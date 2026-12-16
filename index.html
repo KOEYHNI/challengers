@@ -1,5 +1,11 @@
 <!doctype html>
-<!-- 2026-12-16 · 284 칭호 정리 · 에픽 어드벤쳐 아이콘 · 12/16 23:59 마감 배너 · 상단 수동입력(레벨 아코디언) (c5_skill_icons v1.1 / c5_tab_road v2.0.1) -->
+<!-- 2026-12-16 · 39차 상태격리·패스·계산기 P0 수정 트랙1
+     · 캐릭터별 상태 격리(설정·패스·체크·메모·계산기·수동 레벨/티어/점수)
+     · 패스/해방 단일 출처(window.CH5.libPass·libEta·score) · 수동입력 모달 패스·목표 칩 수정
+     · 새로고침해도 마지막 등록 캐릭터 유지(스냅샷) · 진행도 중복 제거 · 캐릭터별 메모
+     · 상단 헤더: 제목 줄(제목 17px + D-1 + ↻ 26px) 한 줄 + 바로 검색창 · 시즌/갱신 메타는 푸터로
+     · 탭: 한 줄 텍스트 탭 바(13px bold · 활성 밑줄 강조 · 아이콘 없음)
+     · 「📅 시즌 캘린더」는 헤더에서 빠지고 현황판 카드([data-cal-open] / window.openSeasonCalendar)로 -->
 <html lang="ko" translate="no" data-wide>
 <head>
 <meta charset="utf-8">
@@ -14,7 +20,7 @@
 :root{
   --bg:#070709;--card:#101116;--card2:#0c0d11;--line:#23252f;--line2:#2f3341;
   --txt:#f2f3f7;--dim:#9ea6b8;--dim2:#6e7688;
-  --red:#da2727;--red2:#b91c1c;--rose:#fda4af;--slate:#94a3b8;
+  --acc:#da2727;--red:#da2727;--red2:#b91c1c;--rose:#fda4af;--slate:#94a3b8;
   --ok:#22c55e;--warn:#fb7185;
 }
 *{box-sizing:border-box}
@@ -51,9 +57,9 @@ img{image-rendering:-webkit-optimize-contrast}
   border-radius:99px;padding:5px 8px;line-height:1;cursor:pointer;white-space:nowrap;
   -webkit-tap-highlight-color:transparent}
 .rf span{font-size:10.5px}
-.goref{flex:0 0 auto;margin-left:auto;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(239,68,68,.42);
+.goref{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(239,68,68,.42);
   border-radius:99px;background:#1a1114;color:#ffd0d0;font-family:inherit;font-size:11px;font-weight:800;
-  height:22px;padding:0 7px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  width:26px;height:26px;min-width:26px;padding:0;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .goref:active{background:#2a1418}
 .goref.busy{opacity:.85}
 @keyframes c5-spin{to{transform:rotate(360deg)}}
@@ -80,39 +86,69 @@ img{image-rendering:-webkit-optimize-contrast}
 .rf.busy{opacity:.75;border-color:rgba(239,68,68,.28)}
 .rf.busy span{animation:rfpulse 1s ease-in-out infinite}
 @keyframes rfpulse{0%,100%{opacity:.45}50%{opacity:1}}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px 12px 5px;min-width:0;width:100%;max-width:980px;margin:0 auto}
+/* 탭 — 한 줄 텍스트 탭 바 (maplescanner 스타일: 박스·아이콘 없이 밑줄 강조) */
+.tabs{display:flex;align-items:stretch;gap:0;padding:0 8px;min-width:0;width:100%;max-width:980px;margin:0 auto}
 .tabs::-webkit-scrollbar{display:none}
-.tab{display:flex;align-items:center;justify-content:center;gap:3px;border:1px solid var(--line);background:#0d0e13;color:var(--dim);
-  font-family:inherit;font-size:11.5px;font-weight:700;line-height:1;text-align:center;
-  padding:4px 2px;min-height:24px;border-radius:3px;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
-.tab.on{background:#da2727;border-color:#da2727;color:#fff;
-  box-shadow:0 2px 10px rgba(218,39,39,.3)}
+.tab{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;
+  background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;
+  color:#9aa2b6;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:-.045em;line-height:1.1;
+  height:auto;min-height:35px;padding:9px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s,border-color .15s}
+.tab:hover{color:#dfe4ee}
+.tab.on{color:#fff;font-weight:800;border-bottom-color:var(--acc);background:transparent;box-shadow:none}
+.tab:focus-visible{outline:2px solid rgba(218,39,39,.55);outline-offset:-2px}
+.tab .tbi{display:none}                 /* 탭 바는 텍스트만 (아이콘은 숨김) */
+@media(max-width:370px){.tab{font-size:12px;padding:9px 1px}}
 @media(min-width:640px){
-  .tabs{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:5px 12px 6px;overflow-x:visible}
-  .tab{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700;padding:5px 4px;border-radius:3px;text-align:center;min-height:28px}
-  .tab:hover{border-color:#525866;color:#fff;background:#161820}
-  .tab.on:hover{background:#c52020;border-color:#c52020;color:#fff}
+  .tabs{padding:0 12px}
+  .tab{font-size:13.5px;padding:10px 8px;letter-spacing:-.03em}
 }
 @media(min-width:960px){
-  .tabs{max-width:980px;gap:6px;padding:5px 12px 6px}
-  .tab{font-size:13.5px;font-weight:800;padding:6px 8px;min-height:30px;border-radius:2px;letter-spacing:-.01em;border-width:1px}
-  .tab.on{box-shadow:0 3px 14px rgba(218,39,39,.32)}
+  .tab{font-size:14px;padding:10px 12px;letter-spacing:-.02em;min-height:38px}
 }
-
 /* 레이아웃 */
 .wrap{width:100%;max-width:980px;margin:0 auto;padding:0 12px;min-width:0}
-.hero{width:100%;max-width:980px;margin:0 auto;padding:4px 12px 2px}
-.hhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.eb{font-size:8.5px;letter-spacing:.12em;color:#ef4444;opacity:.95;line-height:1;margin-bottom:2px}
-h1{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em;font-weight:800;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.hlogo{width:18px;height:18px;object-fit:contain;image-rendering:pixelated;flex:none}
-.hmeta{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0}
+/* 상단 헤더 — 제목 줄(제목 + D-day + 새로고침) 한 줄 + 아주 얇은 메타 한 줄 (세로 2줄 절약) */
+.hero{width:100%;max-width:980px;margin:0 auto;padding:3px 12px 0}
+.hhead{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;min-width:0}
+h1{margin:0;font-size:17px;line-height:1.15;letter-spacing:-.025em;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto}
+.hlogo{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;flex:none}
+.hact{display:flex;align-items:center;gap:5px;flex:0 0 auto;margin-left:auto}
+.hmeta{display:flex;align-items:center;gap:0;flex-wrap:nowrap;min-width:0;margin-top:1px;
+  font-size:8.5px;line-height:1.25;color:#6f7789}
+.hmeta>span{white-space:nowrap}
+.hmeta .eb{font-size:8px;letter-spacing:.1em;color:#ef4444;opacity:.9;flex:0 0 auto}
+.hmeta .hper{color:#8b93a6;flex:0 0 auto}
+.hmeta .hup{color:#7d8598;flex:0 0 auto}
+.hmeta .hsync{color:#6f7789;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hsep{color:#3c414e;padding:0 4px;flex:0 0 auto}
 .hnote{margin-top:2px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#9aa3b8;letter-spacing:-.01em;flex-wrap:wrap}
-.hsync{font-size:9.5px;color:#7f889c;white-space:nowrap;margin-left:auto}
 .season{font-size:9.5px;color:var(--dim2);white-space:nowrap}
-.dday{font-family:"Courier New",Courier,monospace;font-size:9.5px;font-weight:700;padding:2px 5px;border-radius:2px;
-  background:rgba(218,39,39,.18);color:#ffb4b4;border:1px solid rgba(218,39,39,.48);white-space:nowrap}
+.dday{font-family:"Courier New",Courier,monospace;font-size:11px;font-weight:800;padding:3px 7px;border-radius:4px;
+  background:rgba(218,39,39,.18);color:#ffb4b4;border:1px solid rgba(218,39,39,.48);white-space:nowrap;flex:0 0 auto}
 .dday.off{background:#171a21;color:var(--dim2);border-color:var(--line)}
+@media(max-width:430px){.hmeta .eb{display:none}.hmeta .hsep:first-of-type{display:none}}
+/* 푸터 메타 줄 — 시즌 기간·갱신 시각은 스크롤 아래에 조용히 */
+.footmeta{margin:16px auto 0;padding:10px 2px 0;border-top:1px solid #1b1e27;justify-content:center;flex-wrap:wrap;
+  font-size:8.5px;color:#5f6678;max-width:980px}
+.footmeta .eb{font-size:8px;opacity:.75}
+.footmeta .hsync{color:#6b7280}
+/* 앵커 이동이 sticky 헤더에 가리지 않게 */
+[id]{scroll-margin-top:64px}
+section[id],.sec,details{scroll-margin-top:64px}
+/* 탭 터치 영역 — 손가락 기준 최소 40px (coarse 44px) */
+@media(pointer:coarse){.mchip2,.c5m-chip,.mbtn,.go,.nick,.mapply,.mclear,.c5m-ok,.c5m-cancel{min-height:44px}}
+/* 캐릭터별 메모 */
+.memocard{width:100%;max-width:980px;margin:14px auto 2px;padding:0 12px}
+.memocard .mb{background:#101116;border:1px solid #23252f;border-radius:12px;padding:9px 10px}
+.memocard .mh{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.memocard .mh b{font-size:11.5px;font-weight:800;color:#e7eaf2;letter-spacing:-.01em}
+.memocard .mh span{font-size:9.5px;color:#6f7789;margin-left:auto;white-space:nowrap}
+.memocard textarea{width:100%;min-height:64px;max-height:180px;resize:vertical;background:#0c0d11;border:1px solid #262a36;
+  border-radius:9px;color:#e9ecf4;font-family:inherit;font-size:12.5px;line-height:1.5;padding:8px 9px;-webkit-appearance:none}
+.memocard textarea::placeholder{color:#5b6274}
+.memocard .msave{margin-top:4px;font-size:9.5px;color:#6f7789;min-height:12px}
+.memocard .msave.on{color:#8fc9a0}
 
 /* 닉네임 등록 */
 .search{display:flex;gap:4px;margin-top:4px;min-width:0}
@@ -545,11 +581,11 @@ h1{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em;font-weight:80
 .memo,.c5d-manin{font-size:16px}
 .mlv{font-size:16px}
 #c5-key,#c5on-key{font-size:16px}
-.tab{min-height:24px}
+.tab{min-height:35px}
 .c5m-x{min-width:44px;min-height:44px;margin:-8px -8px -8px auto;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
 .c5m-cancel,.c5m-ok,.c5m-mini{min-height:44px}
 .c5m-link{min-height:44px;display:inline-flex;align-items:center;padding:8px 0}
-.goref{min-width:26px;min-height:22px;padding:0 6px}
+.goref{min-width:26px;min-height:26px;width:26px;height:26px;padding:0}
 .mbtn,.go,.apibtn{min-height:28px;height:28px}
 .keyhelp{padding:0 11px;min-height:38px}
 .chk{width:24px;height:24px}
@@ -584,7 +620,7 @@ h1{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em;font-weight:80
   .chk{width:28px;height:28px}
   .chk:checked::after{left:9px;top:4px;width:6px;height:11px}
   .crow{grid-template-columns:28px minmax(0,1fr) auto}
-  .tab{min-height:25px}
+  .tab{min-height:35px}
   .c5m-chip,.c5m-link,.keyhelp,.mapply,.mclear{min-height:40px}
 }
 /* 수동입력 아코디언 — 패스 · 목표 설정 (38차 추가 지시) */
@@ -594,8 +630,11 @@ h1{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em;font-weight:80
 .macc-pl{flex:0 0 58px;font-size:10px;font-weight:700;color:#98a0b3;line-height:1.35;padding-top:5px}
 .macc-pchips{display:flex;flex-wrap:wrap;gap:5px;min-width:0;flex:1 1 auto}
 .mchip2{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:4px 8px;border-radius:8px;border:1px solid #2c3140;background:#181a22;color:#cfd6e6;font-size:10.5px;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}
-.mchip2.on{background:rgba(239,68,68,.16);border-color:#ef4444;color:#fff}
+.mchip2.on{background:rgba(239,68,68,.16);border-color:#ef4444;color:#fff;box-shadow:inset 0 0 0 1px rgba(239,68,68,.28)}
 .mchip2:active{background:#2a1418}
+.mchip2 .msel{margin-left:4px;font-size:9px;font-weight:800;font-style:normal;color:#ffd0d0;letter-spacing:-.01em}
+.mchip2 .mchk{display:inline-block;width:11px;text-align:center;margin-right:3px;font-size:9.5px;opacity:0}
+.mchip2.on .mchk{opacity:1;color:#fecaca}
 .macc-phint{margin-top:6px;font-size:9.5px;color:#7e8699;line-height:1.45}
 @media (pointer:coarse){.mchip2{min-height:38px}}
 /* 📅 시즌 일정 캘린더 (38차) */
@@ -651,17 +690,13 @@ h1{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em;font-weight:80
     </div>
   </div>
   <header class="hero">
-    <div class="eb mono">CHALLENGERS WORLD · SEASON 5</div>
     <div class="hhead">
       <h1><img class="hlogo" src="assets/challengers-logo.png" alt="챌린저스 월드">챌린저스 가이드</h1>
-      <div class="hmeta">
+      <div class="hact">
         <span class="dday" id="dday">D-1</span>
-        <span class="season mono">2026.12.17~2027.03.17</span>
-        <button class="calbtn" id="calbtn" type="button" aria-label="시즌 캘린더 열기">📅 시즌 캘린더</button>
-        <button class="goref" id="rf" type="button" aria-label="API 새로고침" title="API 새로고침"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 6.5A7 7 0 0 1 18.8 11.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="21.5,10 18.6,14.5 15.7,10.4" fill="currentColor"/><path d="M17 17.5A7 7 0 0 1 5.2 12.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="2.5,14 5.4,9.5 8.3,13.6" fill="currentColor"/></svg></button>
+        <button class="goref" id="rf" type="button" aria-label="API 새로고침" title="API 새로고침"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M7 6.5A7 7 0 0 1 18.8 11.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="21.5,10 18.6,14.5 15.7,10.4" fill="currentColor"/><path d="M17 17.5A7 7 0 0 1 5.2 12.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="2.5,14 5.4,9.5 8.3,13.6" fill="currentColor"/></svg></button>
       </div>
     </div>
-    <div class="hnote"><span>모든 내용은 매일 오전 10시 1분 업데이트됩니다</span><span class="hsync mono" id="last-sync"></span></div>
     <div class="search">
       <input class="nick" id="nick" type="text" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24">
       <button class="go" id="go" type="button" aria-label="캐릭터 조회 및 등록" title="등록"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
@@ -671,12 +706,12 @@ h1{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em;font-weight:80
     <div class="shint" id="shint">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></div>
   </header>
   <nav class="tabs" id="tabs">
-    <button class="tab on" id="tb1" data-tab="1" type="button">📊 현황판</button>
-    <button class="tab" id="tb2" data-tab="2" type="button">🗺️ 육성 루트</button>
-    <button class="tab" id="tb3" data-tab="3" type="button">⚔️ 보스·해방</button>
-    <button class="tab" id="tb4" data-tab="4" type="button">🏆 티어·계산기</button>
-    <button class="tab" id="tb5" data-tab="5" type="button">🎯 아이템 루트</button>
-    <button class="tab" id="tb6" data-tab="6" type="button">⚔️ 직업정보</button>
+    <button class="tab on" id="tb1" data-tab="1" type="button" title="현황판">현황판</button>
+    <button class="tab" id="tb2" data-tab="2" type="button" title="육성 루트">육성</button>
+    <button class="tab" id="tb3" data-tab="3" type="button" title="보스 · 해방">보스·해방</button>
+    <button class="tab" id="tb4" data-tab="4" type="button" title="티어 · 계산기">티어·계산</button>
+    <button class="tab" id="tb5" data-tab="5" type="button" title="아이템 루트">아이템</button>
+    <button class="tab" id="tb6" data-tab="6" type="button" title="직업 정보">직업</button>
   </nav>
 </div>
 
@@ -695,10 +730,10 @@ h1{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em;font-weight:80
         </div>
         <div class="mnote" id="mnote">레벨을 넣고 적용하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. API 점검 중에도 쓸 수 있어요.</div>
       </div>
-      <div class="macc-prefs" aria-label="패스 · 목표 설정" style="margin-top:4px">
+      <div class="macc-prefs" id="mprefs" aria-label="패스 · 목표 설정" style="margin-top:4px">
         <div class="macc-prow"><span class="macc-pl">구매한 패스</span><div class="macc-pchips" id="mprefs-pass"></div></div>
         <div class="macc-prow"><span class="macc-pl">목표 티어</span><div class="macc-pchips" id="mprefs-goal"></div></div>
-        <div class="macc-phint">💡 구매한 패스만 켜세요 · 바꾸면 바로 저장되고 화면이 다시 그려져요</div>
+        <div class="macc-phint" id="mprefs-hint">💡 구매한 패스만 켜세요 · 바꾸면 바로 저장되고 모든 탭이 다시 그려져요</div>
       </div>
       <div class="c5m-ft"><button type="button" class="c5m-ok" id="mok">완료</button></div>
     </div>
@@ -706,9 +741,22 @@ h1{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em;font-weight:80
 
   <main id="app"></main>
 
+  <div class="memocard" id="memocard" hidden>
+    <div class="mb">
+      <div class="mh"><b>📝 내 메모</b><span id="memo-who"></span></div>
+      <textarea id="memo-box" rows="3" maxlength="2000" placeholder="이 캐릭터에서 할 일 · 살 것 · 계산 메모 (입력하면 자동 저장)" aria-label="캐릭터별 메모"></textarea>
+      <div class="msave" id="memo-save"></div>
+    </div>
+  </div>
+  <div class="hmeta footmeta mono" id="hmeta" title="시즌 5 기간 · 매일 10:01 업데이트 · 마지막 API 갱신 시각">
+    <span class="eb">CHALLENGERS WORLD · SEASON 5</span><span class="hsep">·</span>
+    <span class="hper">2026.12.17~2027.03.17</span><span class="hsep">·</span>
+    <span class="hup">매일 10:01 업데이트</span><span class="hsep">·</span>
+    <span class="hsync" id="last-sync"></span>
+  </div>
   <footer class="foot">
     2026-12-16 기준 정리 · 최종 수치는 게임 내 공지·이벤트 페이지에서 확인<br>
-    체크·메모는 항목별로 자동 저장돼요. 탭 위치도 기억합니다.
+    체크는 항목별로, 메모는 <b>캐릭터별로</b> 자동 저장돼요. 탭 위치도 기억합니다.
   </footer>
   <div class="credit" id="c5credit">
     <div class="cr-line"></div>
@@ -720,26 +768,26 @@ h1{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em;font-weight:80
   </div>
 </div>
 
-<script src="c5_icons.js?v=7" defer></script>
-<script src="c5_skill_icons.js?v=7" defer></script>
-<script src="c5_calc.js?v=7" defer></script>
-<script src="c5_hero.js?v=7" defer></script>
+<script src="c5_icons.js?v=8" defer></script>
+<script src="c5_skill_icons.js?v=8" defer></script>
+<script src="c5_calc.js?v=8" defer></script>
+<script src="c5_hero.js?v=8" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=7" defer></script>
-<script src="c5_jobs_p2.js?v=7" defer></script>
-<script src="c5_jobs_p3.js?v=7" defer></script>
-<script src="c5_jobs_hexa.js?v=7" defer></script>
+<script src="c5_jobs_data.js?v=8" defer></script>
+<script src="c5_jobs_p2.js?v=8" defer></script>
+<script src="c5_jobs_p3.js?v=8" defer></script>
+<script src="c5_jobs_hexa.js?v=8" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=7" defer></script>
-<script src="class_coef_extra.js?v=7" defer></script>
-<script src="core.js?v=7" defer></script>
-<script src="c5_spec.js?v=7" defer></script>
+<script src="job_cuts_extra.js?v=8" defer></script>
+<script src="class_coef_extra.js?v=8" defer></script>
+<script src="core.js?v=8" defer></script>
+<script src="c5_spec.js?v=8" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=7" defer></script>
-<script src="c5_tab_dash.js?v=7" defer></script>
-<script src="c5_gh_nexon.js?v=7" defer></script>
-<script src="c5_tab_road.js?v=7" defer></script>
-<script src="c5_tab_rest.js?v=7" defer></script>
+<script src="c5_goal.js?v=8" defer></script>
+<script src="c5_tab_dash.js?v=8" defer></script>
+<script src="c5_gh_nexon.js?v=8" defer></script>
+<script src="c5_tab_road.js?v=8" defer></script>
+<script src="c5_tab_rest.js?v=8" defer></script>
 <script>
 (function(){
 "use strict";
@@ -875,9 +923,130 @@ var DEV = {
   }
 };
 
-function ck(id){ return LS.get(P + "ck_" + id) === "1"; }
-function memoTxt(id){ var v = LS.get(P + "memo_" + id); return v === null ? "" : v; }
+/* ══════════════════════════════════════════════════════════════════════
+   캐릭터 스코프 — 체크·메모·설정이 캐릭터끼리 섞이지 않게 (트랙1 P0 #3)
+   · 캐릭터 이름(state.name → 이 기기 저장 닉네임)이 정해지면 모든 사용자 값은
+     이름이 붙은 키로 저장한다. 이름이 없으면 예전처럼 공용 키를 쓴다.
+   · 이름은 쿠키 키에 들어가므로 encodeURIComponent 결과의 %만 _로 바꾼 짧은 토큰을 쓴다.
+   ══════════════════════════════════════════════════════════════════════ */
+function curChar(){
+  try { if (state && state.name) return String(state.name); } catch(e){}
+  try { var n = DEV.get('name') || DEV.get('nick'); return n ? String(n) : ""; } catch(e){}
+  return "";
+}
+function encName(n){ return encodeURIComponent(String(n || "")).replace(/%/g, '_'); }
+function ckKey(id){ var n = curChar(); return n ? (P + "ck_" + encName(n) + "__" + id) : (P + "ck_" + id); }
+function memoKey(id){ var n = curChar(); return n ? (P + "memo_" + encName(n) + "__" + id) : (P + "memo_" + id); }
+function ck(id){ return LS.get(ckKey(id)) === "1"; }
+function setCk(id, on){ if (on) LS.set(ckKey(id), "1"); else LS.del(ckKey(id)); }
+function memoTxt(id){ var v = LS.get(memoKey(id)); return v === null ? "" : v; }
 function bid(id){ return "ck_" + id; }
+/* 예전 공용 체크·메모를 "지금 쓰는 캐릭터"에게 한 번만 넘긴다 */
+var CK_MIG = 'ck_mig_done';
+function migrateChecksTo(name){
+  if (!name) return;
+  if (DEV.get(CK_MIG) === '1') return;
+  try {
+    var keys = [], n = 0, i, k;
+    try { n = localStorage.length || 0; } catch (e) { n = 0; }
+    for (i = 0; i < n; i++){ k = localStorage.key ? localStorage.key(i) : null; if (k) keys.push(k); }
+    for (i = 0; i < keys.length; i++){
+      k = keys[i];
+      if (k.indexOf(P + 'ck_') === 0){
+        var ckId = k.slice((P + 'ck_').length);
+        if (ckId.indexOf('__') < 0) LS.set(P + 'ck_' + encName(name) + '__' + ckId, LS.get(k));
+      } else if (k.indexOf(P + 'memo_') === 0){
+        var mId = k.slice((P + 'memo_').length);
+        if (mId.indexOf('__') < 0) LS.set(P + 'memo_' + encName(name) + '__' + mId, LS.get(k));
+      }
+    }
+  } catch (e) {}
+  try { DEV.set(CK_MIG, '1'); } catch (e) {}
+}
+/* ── 기기 저장 키도 캐릭터별로 (수동 레벨·수동 티어/점수·헥사 설정) ──
+   · 이름이 없으면 예전 공용 키 그대로 → 이름 없는 화면/테스트도 그대로 동작
+   · 이름이 있으면 <키>@<이름토큰> 에 저장하고, 없을 때만 예전 공용 값을 기본값으로 읽는다 */
+var PC_KEYS = { 'manual_lv': 1, 'ch5_tier_man': 1, 'ch5_point_man': 1, 'ch5_hx': 1 };
+function pcScoped(k){ var n = curChar(); return n ? (k + '@' + encName(n)) : k; }
+function pcGetRaw(k){
+  var n = curChar();
+  if (!n) return DEV.get(k);
+  var v = DEV.get(pcScoped(k));
+  return (v === null || v === undefined) ? DEV.get(k) : v;
+}
+function pcSetRaw(k, v){
+  var n = curChar();
+  DEV.set(n ? pcScoped(k) : k, v);
+}
+function pcDelRaw(k){
+  var n = curChar();
+  if (n) DEV.del(pcScoped(k));
+  DEV.del(k);
+}
+/* 예전 공용 값(수동 티어·점수·헥사)도 지금 쓰는 캐릭터에게 한 번만 넘긴다 */
+function takeLegacyPc(){
+  var n = curChar();
+  if (!n) return;
+  try {
+    if (DEV.get('pc_mig') === '1') return;
+    var ks = ['ch5_hx', 'ch5_tier_man', 'ch5_point_man'], i, k, v, o;
+    for (i = 0; i < ks.length; i++) {
+      k = ks[i];
+      v = DEV.get(k);
+      if (v === null || v === undefined) continue;
+      if (k !== 'ch5_hx'){
+        /* 이름이 박혀 있는 값은 주인 캐릭터만 가져간다 */
+        o = null;
+        try { o = JSON.parse(v); } catch (e) { o = null; }
+        if (o && o.name && String(o.name) !== n) continue;
+      }
+      if (DEV.get(pcScoped(k)) === null) DEV.set(pcScoped(k), v);
+      DEV.del(k);
+    }
+    DEV.set('pc_mig', '1');
+  } catch (e) {}
+}
+/* 예전 공용 수동 레벨은 지금 쓰는 캐릭터에게 한 번만 넘긴다(다른 캐릭터로 새지 않게) */
+function takeManualLv(){
+  var n = curChar();
+  if (!n) return;
+  try {
+    if (DEV.get('mlv_mig') === '1') return;
+    var plain = DEV.get('manual_lv');
+    if (plain !== null && plain !== undefined && DEV.get(pcScoped('manual_lv')) === null) DEV.set(pcScoped('manual_lv'), plain);
+    DEV.del('manual_lv');
+    DEV.set('mlv_mig', '1');
+  } catch (e) {}
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   등록한 캐릭터 스냅샷 — 새로고침해도 마지막에 등록한 캐릭터로 시작 (P0 #7)
+   · API 가 늦거나 실패해도 예전 캐릭터로 되돌아가지 않는다
+   · 표시에 필요한 필드만 작게 저장하고, 이름이 다르면 절대 쓰지 않는다
+   ══════════════════════════════════════════════════════════════════════ */
+var SNAP_KEY = 'ch5c_last_v1';
+function snapFields(d){
+  if (!d) return null;
+  return { ok: true, name: d.name || "", world: d.world || "", job: d.job || "",
+    level: d.level || 0, exp: d.exp || 0, image: d.image || "", guild: d.guild || "",
+    combat: d.combat || 0, stats: d.stats || {}, preset: d.preset || null,
+    items: d.items || [], symbols: d.symbols || {}, hexa: d.hexa || null,
+    ability: d.ability || null, scheduler: d.scheduler || null, liberation: d.liberation || null,
+    date: d.date || "", source: d.source || "snapshot",
+    manual: d.manual === true, manualOnly: d.manualOnly === true, apiLevel: d.apiLevel || 0 };
+}
+function writeCharSnapshot(d){
+  try { if (d && d.ok && d.name) LS.set(SNAP_KEY, JSON.stringify({ at: Date.now(), data: snapFields(d) })); } catch (e) {}
+}
+function readCharSnapshot(name){
+  try {
+    var raw = LS.get(SNAP_KEY);
+    if (!raw) return null;
+    var j = JSON.parse(raw);
+    if (!j || !j.data || String(j.data.name || "") !== String(name || "")) return null;
+    return j.data;
+  } catch (e) { return null; }
+}
 function esc(s){
   return String(s === null || s === undefined ? "" : s)
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -919,9 +1088,16 @@ function manualLv(){
   var m = Number(state.manual);
   return (m >= 1 && m <= 300) ? Math.round(m) : 0;
 }
+var _MERGE = { a: null, m: 0, nm: "", out: null };
 function mergeManual(a){
   var m = manualLv();
   if (!m) return a;
+  if (_MERGE.a === a && _MERGE.m === m && _MERGE.nm === String(state.name || "")) return _MERGE.out;
+  var out = mergeManualBuild(a, m);
+  _MERGE = { a: a, m: m, nm: String(state.name || ""), out: out };
+  return out;
+}
+function mergeManualBuild(a, m){
   if (!a){
     return {
       ok:true, found:true, manual:true, manualOnly:true, apiLevel:0,
@@ -939,7 +1115,113 @@ function mergeManual(a){
   o.level = m;
   return o;
 }
-function D(){ return mergeManual((state.data && state.data.ok) ? state.data : null); }
+
+/* ══════════════════════════════════════════════════════════════════════
+   해방·패스 단일 출처 (P0 #1 · P0 #9)
+   · 패스 3배 = 캐릭터 API(대적자의 힘) 값 OR 설정의 「제네시스 패스」 — 어느 탭에서 보든 같은 값
+   · 이번 주 격파 = 해방 계산기에서 체크한 보스(체크·해제가 상단 요약·예상 해방일에 바로 반영)
+   · 이 두 값을 D() 가 data 에 그대로 넣어 주므로 현황판·로드맵·계산기가 같은 값을 본다
+   ══════════════════════════════════════════════════════════════════════ */
+var _REFINE_VER = 0;
+var _DC = { src: null, pass: null, ver: -1, out: null };
+function rawLib(){
+  var d = (state.data && state.data.ok) ? state.data : null;
+  return d ? (d.liberation || null) : null;
+}
+function libPass(){ return !!(rawLib() && rawLib().pass === true) || !!(readPrefs().genPass === true); }
+function libCalcSummary(){
+  try {
+    var C = window.C5_CALC;
+    if (C && C.liberation && typeof C.liberation.summary === "function") return C.liberation.summary();
+  } catch (e) {}
+  return null;
+}
+function refineLib(base, pass){
+  if (!base) return base;
+  var sum = libCalcSummary();
+  var lib0 = base.liberation || null;
+  if (!sum || !sum.touched) {
+    if (!lib0 || lib0.pass === pass) return base;
+    var lo0 = {}, k0;
+    for (k0 in lib0) if (Object.prototype.hasOwnProperty.call(lib0, k0)) lo0[k0] = lib0[k0];
+    lo0.pass = pass;
+    var o0 = {}, k1;
+    for (k1 in base) if (Object.prototype.hasOwnProperty.call(base, k1)) o0[k1] = base[k1];
+    o0.liberation = lo0;
+    return o0;
+  }
+  var lo = {}, k;
+  lib0 = lib0 || {};
+  for (k in lib0) if (Object.prototype.hasOwnProperty.call(lib0, k)) lo[k] = lib0[k];
+  lo.pass = pass;
+  lo.cleared = sum.cleared || [];
+  lo.auto_traces = sum.traces;
+  lo.auto_basis = sum.basis || "";
+  if (sum.stage) lo.stage = sum.stage;
+  var o = {}, k2;
+  for (k2 in base) if (Object.prototype.hasOwnProperty.call(base, k2)) o[k2] = base[k2];
+  o.liberation = lo;
+  return o;
+}
+function D(){
+  var base = mergeManual((state.data && state.data.ok) ? state.data : null);
+  if (!base) return base;
+  var pass = libPass();
+  if (_DC.out && _DC.src === base && _DC.pass === pass && _DC.ver === _REFINE_VER) return _DC.out;
+  var out = refineLib(base, pass);
+  _DC = { src: base, pass: pass, ver: _REFINE_VER, out: out };
+  return out;
+}
+/* 해방 예상일 — 계산기와 현황판이 같이 쓰는 단일 계산 (P0 #1)
+   · 이번 주 격파 = 계산기에서 체크한 보스, 나머지 주간 보스는 최고 난이도로 도는 것으로 본다
+   · 현황판·보스탭이 이 함수만 부르면 해방 날짜가 하나로 모인다 */
+function libEta(){
+  var C = window.C5_CALC;
+  if (!C || !C.liberation || typeof C.liberation.calc !== "function") return null;
+  var sum = libCalcSummary();
+  var lib = rawLib() || {};
+  var pass = libPass();
+  var touched = !!(sum && sum.touched);
+  var stage = touched && sum.stage ? sum.stage : "van-leon";
+  var startDate = touched && sum.startDate ? sum.startDate : dayStr();
+  var clearedList = touched ? (sum.cleared || []) : (lib.cleared || []);
+  var LB = C.liberation.BOSSES || [];
+  var bosses = {}, i, dk, keys, b;
+  for (i = 0; i < LB.length; i++){
+    b = LB[i]; keys = [];
+    for (dk in b.diffs) if (Object.prototype.hasOwnProperty.call(b.diffs, dk)) keys.push(dk);
+    bosses[b.id] = { difficulty: keys[keys.length - 1], party: (b.id === "lotus" ? 1 : 1), clearedThisWeek: false };
+  }
+  for (i = 0; i < clearedList.length; i++){
+    var rec = clearedList[i];
+    var bb = C.liberation.bossByName ? C.liberation.bossByName(rec[0]) : null;
+    if (!bb) continue;
+    var df = C.liberation.normDiff ? C.liberation.normDiff(rec[1]) : rec[1];
+    if (bb.diffs[df] == null) continue;
+    bosses[bb.id] = { difficulty: df, party: 1, clearedThisWeek: true };
+  }
+  var held = touched ? (sum.manualHeld != null ? sum.manualHeld : sum.traces) : (Number(lib.auto_traces) || 0);
+  var res = C.liberation.calc({ startDate: startDate, heldTraces: held, stage: stage,
+    genesisPass: pass, bosses: bosses });
+  if (!res) return null;
+  return { ok: !!res.feasible, endDate: res.endDate || "", endLabel: res.endLabel || "",
+    days: res.days, weeks: (res.weeks || []).length, weekly: (res.weeklyGain || 0) + (res.monthlyGain || 0),
+    held: held, remaining: res.remaining, pass: pass, stage: stage,
+    basis: (touched && sum.basis) ? sum.basis : (lib.auto_basis || "") };
+}
+/* 계산기 체크가 바뀌면 상단 요약을 다시 그린다 (P0 #9) */
+var _IN_PAINT = false;
+function notifyLibChange(){
+  _REFINE_VER++;
+  _MERGE = { a: null, m: 0, nm: "", out: null };
+  _DC = { src: null, pass: null, ver: -1, out: null };
+  if (_IN_PAINT) return;                 /* paint 도중이면 그 paint 가 이미 다시 그린다 */
+  try {
+    var p1 = document.getElementById('p1');
+    if (p1 && typeof tabHtml === 'function'){ p1.innerHTML = tabHtml(1, c5ctx()); try { applyIcons(); } catch (e) {} }
+  } catch (e) {}
+  try { paintCounters(); paintProgress(); } catch (e) {}
+}
 function apiLevel(){ return (state.data && state.data.ok && Number(state.data.level)) ? Number(state.data.level) : 0; }
 function its(){ var d = D(); return (d && d.items) || []; }
 function slotItem(n){
@@ -1095,9 +1377,15 @@ function badge(done, auto){
 function badgeSpan(id, done, auto){
   return '<span class="bd" data-bd="' + id + '">' + badge(done, auto) + '</span>';
 }
+/* 진행도 집계 배열 — 같은 키를 두 번 넣지 않는다 (P0 #8) */
+function pushId(id){
+  if (!id) return;
+  for (var i = 0; i < IDS.length; i++) if (IDS[i] === id) return;
+  IDS.push(id);
+}
 function qrow(id,t,m,opt){
   opt = opt || {};
-  IDS.push(id);
+  pushId(id);
   var auto = isAuto(id);
   var done = questDone(id);
   var dis = locked(id);
@@ -1111,7 +1399,7 @@ function qrow(id,t,m,opt){
     + '</div>';
 }
 function coin(id,name,meta,price,unit){
-  IDS.push(id);
+  pushId(id);
   var done = questDone(id);
   var mv = memoTxt(id);
   return '<div class="item">'
@@ -1126,7 +1414,7 @@ function coin(id,name,meta,price,unit){
     + '</div>';
 }
 function arow(id,label,cls,src,item,act){
-  IDS.push(id);
+  pushId(id);
   var done = questDone(id);
   return '<div class="arow' + (done ? ' done' : '') + '">'
     + '<input class="chk" type="checkbox" id="' + bid(id) + '" data-ck="' + id + '"' + (done ? ' checked' : '') + '>'
@@ -1139,11 +1427,15 @@ function arow(id,label,cls,src,item,act){
 }
 function sec(icon,title,sub,body,cls){
   var found = body.match(/data-ck="([^"]+)"/g) || [];
-  var done = 0, i;
+  var seen = {}, ids = [], i, id;
   for (i = 0; i < found.length; i++){
-    if (questDone(found[i].slice(9, -1))) done++;
+    id = found[i].slice(9, -1);
+    if (!id || seen[id]) continue;      /* 같은 키가 두 번 나와도 1개로 센다 (P0 #8) */
+    seen[id] = 1; ids.push(id);
   }
-  var qc = found.length ? '<span class="qc"><b>' + done + '</b>/' + found.length + '</span>' : '';
+  var done = 0;
+  for (i = 0; i < ids.length; i++) if (questDone(ids[i])) done++;
+  var qc = ids.length ? '<span class="qc" title="이 영역의 서로 다른 체크 항목 수"><b>' + done + '</b>/' + ids.length + '</span>' : '';
   return '<section class="sec">'
     + '<div class="sec-h"><span class="si">' + icon + '</span><h2>' + title + '</h2>'
     + (sub ? '<span class="ss">' + sub + '</span>' : '') + qc + '</div>'
@@ -1364,27 +1656,128 @@ function levelPoints(lv){
   }
   return total;
 }
-function cwTotal(){
-  if (window.C5_CALC && typeof window.C5_CALC.totalPoint === "function"){
-    try { var v = window.C5_CALC.totalPoint(); if (typeof v === "number") return v; } catch(e){}
-  }
-  return levelPoints(lvl());
+/* ══════════════════════════════════════════════════════════════════════
+   통합 점수 — 이 앱에서 점수는 여기서만 계산한다 (트랙1 P0 #2)
+   · 점수 = 레벨 미션(캐릭 레벨·경험치) + 보스 미션(스케줄러 이번 주 격파)
+            + 수동 보정(현황판 '내 점수 직접 입력' 스냅샷 이후 증가분만)
+   · 티어 = 그 점수로 산출(힐데 게이트 포함) → 수동 티어가 더 높을 때만 그 티어
+   · 현황판·티어 사다리·계산기·푸터가 모두 window.CH5.score() 를 쓰면 숫자가 하나가 된다.
+     (레벨은 수동입력이 있으면 수동 레벨 = D().level 을 쓴다)
+   ══════════════════════════════════════════════════════════════════════ */
+function cwBossNameNorm(s){
+  return String(s || "").replace(/\s+/g, "")
+    .replace("가디언엔젤슬라임", "가엔슬").replace("거대괴수더스크", "더스크")
+    .replace("친위대장듄켈", "듄켈").replace("선택받은세렌", "세렌")
+    .replace("감시자칼로스", "칼로스").replace("최초의대적자", "대적자");
 }
-function tierNow(){
-  var p = cwTotal(), best = 0;
-  for (var i = 0; i < TIERS.length; i++){
-    var t = TIERS[i];
-    if (!t.point) continue;
-    if (p >= t.point) {
-      /* 힐데 조건은 계산기 모듈이 있으면 그쪽 판정을 쓴다 */
-      if (window.C5_CALC && typeof window.C5_CALC.tierNo === "function"){
-        try { best = window.C5_CALC.tierNo() || best; continue; } catch(e){}
+/* 스케줄러 이번 주 격파 → 계산기 보스 선택 { bossId: 난이도 } */
+function scoreBossSel(C, d){
+  var out = {};
+  var cl = d && d.scheduler && d.scheduler.cleared ? d.scheduler.cleared : [];
+  var list = (C && C.challengers && C.challengers.BOSSES) || [];
+  if (!cl.length || !list.length) return out;
+  var i, j, k, m;
+  for (i = 0; i < cl.length; i++){
+    var rec = cl[i]; if (!rec) continue;
+    var bn, df;
+    if (typeof rec === "string"){ var pp = rec.split("|"); bn = cwBossNameNorm(pp[0]); df = String(pp[1] || "").toLowerCase(); }
+    else { bn = cwBossNameNorm(rec[0]); df = String(rec[1] || "").toLowerCase(); }
+    for (j = 0; j < list.length; j++){
+      var b = list[j];
+      if (cwBossNameNorm(b.name) !== bn) continue;
+      var idx = -1;
+      for (k = 0; k < b.diffs.length; k++) if (b.diffs[k][0] === df) { idx = k; break; }
+      if (idx < 0) break;
+      if (!out[b.id]) { out[b.id] = df; break; }
+      for (m = 0; m < b.diffs.length; m++){
+        if (b.diffs[m][0] === out[b.id]) { if (idx > m) out[b.id] = df; break; }
       }
-      best = t.n;
+      break;
     }
   }
-  return best;
+  return out;
 }
+function scoreInfo(){
+  var d = D();
+  var out = { has: false, name: (d && d.name) || state.name || "", level: 0, exp: 0,
+    levelPoint: 0, bossPoint: 0, point: 0, tier: 0, tierName: "", blocked: null,
+    manualPoint: false, manualTier: 0, generalWorld: false, challengersWorld: true };
+  var C = window.C5_CALC;
+  var DASH = window.C5_TAB_DASH;
+  if (!d || !d.ok) return out;
+  out.has = true;
+  out.level = Number(d.level) || 0;
+  out.exp = Number(d.exp) || 0;
+  var world = String(d.world || "");
+  out.generalWorld = !!world && world.indexOf("챌린저스") < 0 && d.manualOnly !== true;
+  out.challengersWorld = !out.generalWorld;
+  if (out.generalWorld){
+    out.manualTier = 0;
+    return out;
+  }
+  var sel = scoreBossSel(C, d);
+  var res = null;
+  if (C && C.challengers && typeof C.challengers.calc === "function"){
+    try { res = C.challengers.calc({ level: out.level, exp: out.exp, bosses: sel }); } catch (e) { res = null; }
+  }
+  if (res && typeof res.totalPoint === "number"){
+    out.levelPoint = res.level ? res.level.point : 0;
+    out.bossPoint = res.boss ? res.boss.point : 0;
+    out.point = res.totalPoint;
+    out.tier = res.tier ? res.tier.n : 0;
+    out.tierName = res.tier ? res.tier.name : "";
+    out.blocked = res.blocked || null;
+  } else {
+    out.levelPoint = levelPoints(out.level);
+    out.point = out.levelPoint;
+    for (var i = 0; i < TIERS.length; i++) if (TIERS[i].point && out.point >= TIERS[i].point) out.tier = TIERS[i].n;
+  }
+  /* 수동 점수 — 입력 시점 스냅샷 + 그 뒤 증가분만 (현황판과 같은 규칙) */
+  try {
+    if (DASH && typeof DASH.pointManualInfo === "function" && C && C.challengers){
+      var man = DASH.pointManualInfo(out.name);
+      if (man && typeof man.pt === 'number'){
+        var nowSel = sel, savedMap = man.bossMap || {}, addBoss = 0, bid, bb, dd, ptNow;
+        for (bid in nowSel){
+          if (!Object.prototype.hasOwnProperty.call(nowSel, bid)) continue;
+          bb = C.challengers.boss ? C.challengers.boss(bid) : null;
+          if (!bb) continue;
+          ptNow = 0; dd = nowSel[bid];
+          for (var q = 0; q < bb.diffs.length; q++){ ptNow += bb.diffs[q][1]; if (bb.diffs[q][0] === dd) break; }
+          var oldPt = (savedMap[bid] && typeof savedMap[bid].pt === 'number') ? savedMap[bid].pt : 0;
+          if (ptNow - oldPt > 0) addBoss += ptNow - oldPt;
+        }
+        var lvNow = (C.challengers.levelPoints ? C.challengers.levelPoints(out.level, out.exp) : out.levelPoint);
+        var addLv = Math.max(0, lvNow - (typeof man.lvPt === 'number' ? man.lvPt : 0));
+        out.point = Math.max(0, Math.min(150000, Math.round(man.pt) + addLv + addBoss));
+        out.manualPoint = true;
+        out.levelPoint = lvNow;
+        out.bossPoint = Math.max(0, out.point - lvNow);
+        if (C.challengers.TIERS){
+          out.tier = 0; out.tierName = "";
+          for (var t = 0; t < C.challengers.TIERS.length; t++){
+            var TT = C.challengers.TIERS[t];
+            if (TT.point && out.point >= TT.point){ out.tier = TT.n; out.tierName = TT.name; }
+          }
+        }
+      }
+    }
+  } catch (e) {}
+  /* 수동 티어 — 게임 화면의 실제 티어 보정 (더 높을 때만) */
+  try {
+    if (DASH && typeof DASH.tierManualNo === 'function'){
+      var mt = DASH.tierManualNo(out.name) || 0;
+      out.manualTier = mt;
+      if (mt && (!out.tier || out.tier < mt)){
+        out.tier = mt;
+        for (var z = 0; z < TIERS.length; z++) if (TIERS[z].n === mt) out.tierName = TIERS[z].name;
+      }
+    }
+  } catch (e) {}
+  return out;
+}
+function cwTotal(){ return scoreInfo().point; }
+function tierNow(){ return scoreInfo().tier; }
 function tierStrip(){
   var cur = tierNow(), h = '<div class="tstrip">';
   for (var i = 0; i < TIERS.length; i++){
@@ -1460,7 +1853,7 @@ function todoActions(){
   }
   if (gaps.length) out.push(["ice","비어 있는 부위: " + gaps.join(" · "), "🎯 배분 탭에서 보상 확인"]);
   var na = symSum("arcane"), nb = symSum("authentic");
-  out.push(["gold","심볼 미션 아케인 " + na + "/120 · 어센틱 " + nb + "/40","다음 목표까지 계속 강화"]);
+  out.push(["gold","심볼 미션 아케인 " + na + "/120 · 어센틱 " + nb + "/40" + (nb > 40 ? " (목표 초과)" : ""),"다음 목표까지 계속 강화"]);
   return out;
 }
 function todoSection(){
@@ -1513,8 +1906,11 @@ function symSection(){
     for (var g = 0; g < targets.length; g++){
       if (cur < targets[g]){ nx = targets[g]; gap = targets[g] - cur; break; }
     }
-    var h = '<div class="sym"><div class="symhead"><b>' + title + '</b><span>' + cur + ' / ' + max + '</span></div>'
-      + '<div class="symbar"><i style="width:' + Math.min(100, Math.round(cur / max * 100)) + '%"></i></div>'
+    var over = cur > max;                       /* 지역 최대보다 많아도 66/40 처럼 보이지 않게 */
+    var shown = over ? Math.min(cur, max) : cur;
+    var h = '<div class="sym"><div class="symhead"><b>' + title + '</b><span title="목표 ' + max + ' · 실제 합 ' + cur + '">'
+      + shown + ' / ' + max + (over ? ' · 합 ' + cur + ' (목표 초과)' : '') + '</span></div>'
+      + '<div class="symbar"><i style="width:' + Math.min(100, Math.round(shown / max * 100)) + '%"></i></div>'
       + '<div class="symt">';
     var list = (d && d.symbols && d.symbols[key]) || [];
     if (list.length){
@@ -1527,7 +1923,7 @@ function symSection(){
     h += '</div><div class="symgap">'
       + (gap
           ? ('다음 <b>' + nx + '</b> · <b>' + gap + '레벨</b> 남음 · 하루 1레벨씩이면 <b>' + Math.ceil(gap / 6) + '일</b>')
-          : '모든 목표 달성')
+          : ('모든 목표 달성' + (over && cur > max ? ' · 합 ' + cur + '(목표 ' + max + ' 초과)' : '')))
       + '</div></div>';
     return h;
   }
@@ -1543,7 +1939,7 @@ function symSection(){
   return sec('🎖️','심볼 현황 · 시즌 미션','아케인 120 · 어센틱 40', body);
 }
 function qchip(id,t){
-  IDS.push(id);
+  pushId(id);
   var done = questDone(id);
   return '<button type="button" class="qchip' + (done ? ' done' : '') + '" data-qchip="' + id + '">'
     + '<span class="qt">' + t + '</span>'
@@ -2118,7 +2514,7 @@ function progress(){
   if (els && els.length){
     for (i = 0; i < els.length; i++){
       id = els[i].getAttribute('data-ck');
-      if (!id || seen[id]) continue;
+      if (!id || seen[id]) continue;      /* 중복 키는 분자·분모 한 번만 (P0 #8) */
       seen[id] = 1; total++;
       if (els[i].checked || questDone(id)) done++;
     }
@@ -2139,7 +2535,11 @@ function paintProgress(){
   var pct = p.total ? Math.round(p.done / p.total * 100) : 0;
   var t = document.getElementById('ptext');
   var f = document.getElementById('pfill');
-  if (t) t.textContent = p.done + " / " + p.total;
+  if (t){
+    t.textContent = p.done + " / " + p.total;
+    /* 계산 기준을 항상 볼 수 있게 — 탭 전체에서 서로 다른 체크 항목(같은 키는 1개) */
+    t.title = '진행도 ' + p.done + '/' + p.total + ' — 6개 탭에 그려진 서로 다른 체크 항목 수를 분모로 셉니다(같은 키는 1개, 자동 판정 항목 포함)';
+  }
   if (f && f.style) f.style.width = pct + "%";
 }
 function paintCounters(){
@@ -2151,8 +2551,13 @@ function paintCounters(){
       if (!qc) continue;
       var all = s.querySelectorAll("input.chk");
       if (!all.length) continue;
-      var on = s.querySelectorAll("input.chk:checked");
-      qc.innerHTML = "<b>" + on.length + "</b>/" + all.length;
+      /* 같은 data-ck 가 두 번 그려져도 1개로 센다 (P0 #8) */
+      var seen = {}, ids = [], j, id;
+      for (j = 0; j < all.length; j++){ id = all[j].getAttribute('data-ck'); if (id && !seen[id]) { seen[id] = 1; ids.push(id); } }
+      if (!ids.length) continue;
+      var on = 0;
+      for (j = 0; j < ids.length; j++){ if (questDone(ids[j])) on++; }
+      qc.innerHTML = "<b>" + on + "</b>/" + ids.length;
     }
   } catch(e){}
   /* 현황판 STEP 카드 하단 「N / M 완료」·섹션 합계도 체크 상태에서 다시 센다 */
@@ -2206,6 +2611,10 @@ function syncModalScrollLock(){
 function paint(){
   var app = document.getElementById('app');
   if (!app) return;
+  _IN_PAINT = true;
+  try { paintBody(app); } finally { _IN_PAINT = false; }
+}
+function paintBody(app){
   var html = renderAll();
   if (state.err) html = '<div class="errb" id="errb" role="alert">⚠️ ' + esc(state.err) + '</div>' + html;
   app.innerHTML = html;
@@ -2214,6 +2623,8 @@ function paint(){
   paintCounters();
   mountCalcs();
   syncModalScrollLock();
+  try { paintMemo(); } catch (e) {}
+  try { paintMetaLine(); } catch (e2) {}
 }
 
 /* 외부 모듈 훅 — c5_icons.js / c5_calc.js 가 로드되면 자동으로 붙는다 */
@@ -2250,8 +2661,7 @@ function onChange(e){
   var t = e.target;
   if (!t || !t.dataset || !t.dataset.ck) return;
   var id = t.dataset.ck;
-  if (t.checked) LS.set(P + 'ck_' + id, '1');
-  else LS.del(P + 'ck_' + id);
+  setCk(id, !!t.checked);            /* 캐릭터별 키 (P0 #3) */
   var rowEl = t.closest ? t.closest('.crow, .arow, .trow, .c5r-row') : null;
   if (rowEl && rowEl.classList) rowEl.classList.toggle('done', !!t.checked);
   syncTwins(id, !!t.checked);
@@ -2285,8 +2695,9 @@ function onInput(e){
   var t = e.target;
   if (!t || !t.dataset || !t.dataset.memo) return;
   var v = t.value == null ? '' : String(t.value);
-  if (v) LS.set(P + 'memo_' + t.dataset.memo, v);
-  else LS.del(P + 'memo_' + t.dataset.memo);
+  /* 항목 메모도 캐릭터별로 (P0 #3) */
+  if (v) LS.set(memoKey(t.dataset.memo), v);
+  else LS.del(memoKey(t.dataset.memo));
 }
 function onAppClick(e){
   var t = e.target;
@@ -2309,7 +2720,7 @@ function onAppClick(e){
   if (!chip) return;
   var id = chip.dataset.qchip;
   if (locked(id)) return;
-  if (ck(id)) LS.del(P + 'ck_' + id); else LS.set(P + 'ck_' + id, '1');
+  setCk(id, !ck(id));
   paint();
 }
 function onTabClick(e){
@@ -2466,16 +2877,60 @@ function fmtSyncTime(ts){
   var p = function(n){ return (n < 10 ? '0' : '') + n; };
   return '갱신 ' + p(t.getMonth()+1) + '/' + p(t.getDate()) + ' ' + p(t.getHours()) + ':' + p(t.getMinutes());
 }
+var LAST_SYNC_TS = null;
 function renderSyncStamp(ts){
-  var el = document.getElementById('last-sync');
-  if (!el) return;
-  var txt = ts ? fmtSyncTime(ts) : '';
-  el.textContent = txt;
+  var t = Number(ts);
+  LAST_SYNC_TS = (ts && isFinite(t) && t > 0) ? t : null;
+  paintMetaLine();
 }
 function setSyncStamp(){
   var now = String(Date.now());
   DEV.set('sync_at', now);
   renderSyncStamp(now);
+}
+/* 초박형 메타 줄(푸터) — 시즌 기간 · 매일 갱신 · 마지막 갱신 시각. 헤더에는 두지 않는다 */
+function paintMetaLine(){
+  var el = document.getElementById('hmeta');
+  if (!el) return;
+  var sync = LAST_SYNC_TS ? fmtSyncTime(LAST_SYNC_TS) : '';
+  var h = '<span class="eb">CHALLENGERS WORLD · SEASON 5</span><span class="hsep">·</span>'
+    + '<span class="hper">2026.12.17~2027.03.17</span><span class="hsep">·</span>'
+    + '<span class="hup">매일 10:01 업데이트</span>';
+  if (sync) h += '<span class="hsep">·</span><span class="hsync" id="last-sync">' + esc(sync) + '</span>';
+  el.innerHTML = h;
+}
+/* ── 캐릭터별 메모 (P0 #10) — 입력하면 자동 저장, 캐릭터가 바뀌면 그 캐릭터 메모 ── */
+var MEMO_KEY = 'ch5m_char';
+var _memoTimer = null;
+function charMemoKey(){ var n = curChar(); return n ? (MEMO_KEY + '@' + encName(n)) : MEMO_KEY; }
+function paintMemo(){
+  var card = document.getElementById('memocard'), box = document.getElementById('memo-box'), who = document.getElementById('memo-who');
+  if (!card || !box) return;
+  card.hidden = false;
+  var n = curChar();
+  if (who) who.textContent = n ? (n + ' 전용') : '캐릭터 등록 전 · 공용';
+  var v = LS.get(charMemoKey());
+  try { if (document.activeElement !== box) box.value = (v === null ? '' : v); } catch (e) {}
+  if (!box.value && !_memoTimer){ var s = document.getElementById('memo-save'); if (s) { s.textContent = ''; s.className = 'msave'; } }
+}
+function saveMemoNow(){
+  var box = document.getElementById('memo-box');
+  if (!box) return;
+  var v = String(box.value == null ? '' : box.value);
+  if (v) LS.set(charMemoKey(), v); else LS.del(charMemoKey());
+  var s = document.getElementById('memo-save');
+  if (s){
+    var d = new Date();
+    s.textContent = '✓ 저장됨 ' + pad2n(d.getHours()) + ':' + pad2n(d.getMinutes()) + (v ? '' : ' (비움)');
+    s.className = 'msave on';
+  }
+}
+function onMemoInput(e){
+  if (_memoTimer){ try { clearTimeout(_memoTimer); } catch (err) {} _memoTimer = null; }
+  var s = document.getElementById('memo-save');
+  if (s) { s.textContent = '저장 중…'; s.className = 'msave'; }
+  try { _memoTimer = setTimeout(function(){ _memoTimer = null; saveMemoNow(); }, 350); }
+  catch (err) { saveMemoNow(); }
 }
 /* ══════════════════════════════════════════════════════════════
    조회 실패의 종류를 가른다 (36차)
@@ -2679,8 +3134,21 @@ function query(name, silent){
     if (d && d.ok){
       state.data = d;
       state.name = name;
-      DEV.set('nick', name);            /* 이 기기에만 — 조회에 성공한 닉네임만 저장 */
+      /* P0 #7 — 조회에 성공한 닉네임을 기기에 "최신 등록 캐릭터"로 같이 남긴다.
+         name 은 스냅샷·설정 스코프의 기준이고, nick 은 예전 버전과의 호환용이다. */
+      DEV.set('name', name);
+      DEV.set('nick', name);
+      try { takeManualLv(); takeLegacyPc(); } catch (e0) {}
+      try { migrateChecksTo(name); } catch (e1) {}
+      try { writeCharSnapshot(d); } catch (e2) {}
+      try { var mvlX = parseInt(String(pcGetRaw('manual_lv') === null ? '' : pcGetRaw('manual_lv')).replace(/[^0-9]/g, ''), 10);
+            state.manual = (mvlX >= 1 && mvlX <= 300) ? mvlX : null; } catch (e3) {}
+      _MERGE = { a: null, m: 0, nm: "", out: null };
+      _PREFS_C = { key: "", val: null };
+      _REFINE_VER++;
       LS.del(P + 'nick');               /* 옛 공유 키 정리 */
+      try { syncMaccPrefs(); } catch (e5) {}   /* 캐릭터가 바뀌면 설정 칩도 이 캐릭터 값으로 */
+      try { paintMemo(); } catch (e4) {}
       state.err = "";
       setSyncStamp();
       var pn = (d.preset && d.preset.no) ? ("보스 세팅 P" + d.preset.no) : "장착 세팅";
@@ -2960,7 +3428,9 @@ function applyManual(){
   }
   state.manual = v;
   state.manualOpen = false;
-  DEV.set('manual_lv', String(v));
+  /* 캐릭터별 — 다른 캐릭터에 새지 않는다. 이름 없는 화면(수동입력만)은 예전 공용 키 그대로 */
+  if (curChar()) pcSetRaw('manual_lv', String(v));
+  else DEV.set('manual_lv', String(v));
   syncManualUI();
   paint();
   paintDday();
@@ -2972,7 +3442,7 @@ function applyManual(){
 function clearManual(){
   state.manual = null;
   state.manualOpen = false;
-  DEV.del('manual_lv');
+  pcDelRaw('manual_lv');
   syncManualUI();
   paint();
   paintDday();
@@ -2996,18 +3466,22 @@ function registerNick(name){
 }
 /* 수동입력 아코디언 — 패스 4종 · 목표 티어를 prefs 와 즉시 연동 (38차 추가 지시) */
 function maccPassChips(p){
-  var h = "", i, pd;
+  var h = "", i, pd, on;
   for (i = 0; i < CH5_PASS_DEFS.length; i++){
-    pd = CH5_PASS_DEFS[i];
-    h += '<button type="button" class="mchip2' + (p[pd.k] ? ' on' : '') + '" data-mpass="' + pd.k + '" aria-pressed="' + (p[pd.k] ? 'true' : 'false') + '" title="' + esc(pd.s) + '">' + esc(pd.t) + '</button>';
+    pd = CH5_PASS_DEFS[i]; on = !!p[pd.k];
+    h += '<button type="button" class="mchip2' + (on ? ' on' : '') + '" data-mpass="' + pd.k + '" aria-pressed="' + (on ? 'true' : 'false') + '"'
+      + ' title="' + esc(pd.s) + (on ? ' · 선택됨' : ' · 눌러서 켜기') + '">'
+      + '<i class="mchk">✓</i>' + esc(pd.t) + (on ? '<i class="msel">선택됨</i>' : '') + '</button>';
   }
   return h;
 }
 function maccGoalChips(p){
-  var h = "", i, g;
+  var h = "", i, g, on;
   for (i = 0; i < CH5_GOAL_KEYS.length; i++){
-    g = CH5_GOALS[CH5_GOAL_KEYS[i]];
-    h += '<button type="button" class="mchip2' + (p.goal === g.key ? ' on' : '') + '" data-mgoal="' + g.key + '" aria-pressed="' + (p.goal === g.key ? 'true' : 'false') + '" title="' + esc(g.name) + ' · ' + comma(g.pt) + '점">' + esc(g.label) + '</button>';
+    g = CH5_GOALS[CH5_GOAL_KEYS[i]]; on = (p.goal === g.key);
+    h += '<button type="button" class="mchip2' + (on ? ' on' : '') + '" data-mgoal="' + g.key + '" aria-pressed="' + (on ? 'true' : 'false') + '"'
+      + ' title="' + esc(g.name) + ' · ' + comma(g.pt) + '점' + (on ? ' · 선택됨' : '') + '">'
+      + '<i class="mchk">✓</i>' + esc(g.label) + (on ? '<i class="msel">선택됨</i>' : '') + '</button>';
   }
   return h;
 }
@@ -3019,12 +3493,13 @@ function syncMaccPrefs(){
   if (a) a.innerHTML = maccPassChips(p);
   if (b) b.innerHTML = maccGoalChips(p);
 }
+/* 아코디언 안 패스·목표 칩 — 누르면 즉시 저장 + 모든 탭 다시 그리기 (P0 #4) */
 function onMaccPrefClick(e){
   var t = e && e.target;
   if (!t || !t.closest) return;
   var pb = t.closest('[data-mpass]'), gb = t.closest('[data-mgoal]');
   if (!pb && !gb) return;
-  var p = readPrefs();
+  var p = Object.assign({}, readPrefs());
   if (pb){
     var k = pb.getAttribute('data-mpass');
     if (k === 'expPass' || k === 'premPass' || k === 'genPass' || k === 'genPlus') p[k] = !p[k];
@@ -3032,9 +3507,21 @@ function onMaccPrefClick(e){
     var gk = gb.getAttribute('data-mgoal');
     if (gk && CH5_GOALS[gk]) p.goal = gk;
   }
-  savePrefs(p);
-  syncMaccPrefs();
+  savePrefs(p);            /* savePrefs → syncMaccPrefs(칩 다시 그림) */
+  _REFINE_VER++;           /* 패스는 해방·아이템 판정에도 쓰인다 */
+  var hint = document.getElementById('mprefs-hint');
+  var pp = readPrefs();
+  if (hint) hint.innerHTML = '✅ 저장했어요 · 패스 ' + (passText(pp) || '무과금') + ' · 목표 <b>' + esc((CH5_GOALS[pp.goal] || {}).label || pp.goal) + '</b>';
   paint();
+}
+function passText(p){
+  var t = [];
+  if (!p) return '';
+  if (p.expPass) t.push('EXP');
+  if (p.premPass) t.push('프리미엄');
+  if (p.genPass) t.push('제네시스');
+  if (p.genPlus) t.push('PLUS');
+  return t.join(' · ');
 }
 function bind(){
   var app = document.getElementById('app');
@@ -3094,10 +3581,26 @@ function bind(){
       if (e && e.key === "Enter"){ e.preventDefault(); applyManual(); }
     });
   }
-  /* 수동입력 아코디언 안 패스 · 목표 설정 (38차 추가 지시) */
+  /* 수동입력 아코디언 안 패스 · 목표 설정 (38차 추가 지시 · 39차 P0 #4 수정) */
   var mp = document.getElementById('mprefs');
   if (mp && mp.addEventListener) mp.addEventListener('click', onMaccPrefClick);
+  /* 칩을 다시 그려도(mprefs-pass innerHTML 교체) 이벤트가 살아 있도록 모달에 위임한다 */
+  if (maccBox && maccBox.addEventListener){
+    maccBox.addEventListener('click', function(ev){
+      var t = ev && ev.target;
+      if (!t || !t.closest) return;
+      if (t.closest('[data-mpass],[data-mgoal]')) onMaccPrefClick(ev);
+    });
+  }
+  /* 캐릭터별 메모 — 입력하면 자동 저장 (P0 #10) */
+  var mbox = document.getElementById('memo-box');
+  if (mbox && mbox.addEventListener){
+    mbox.addEventListener('input', onMemoInput);
+    mbox.addEventListener('change', onMemoInput);
+    mbox.addEventListener('blur', onMemoInput);
+  }
   syncMaccPrefs();
+  paintMemo();
 }
 /* ── 상단 새로고침 버튼 (#80885) — 모든 탭에서 최신 API로 다시 불러온다 ── */
 function refreshApi(){
@@ -3282,8 +3785,8 @@ function usedBefore(){
   if (state.name) return true;                 /* 닉네임을 넣어 조회한 적 있음 */
   if (manualLv()) return true;                 /* 수동 레벨을 넣은 적 있음 */
   try {
-    if (DEV.get('nick')) return true;          /* 이 기기에 저장된 내 닉네임 */
-    if (DEV.get('manual_lv')) return true;     /* 저장된 수동 레벨 */
+    if (DEV.get('nick') || DEV.get('name')) return true;   /* 이 기기에 저장된 내 닉네임 */
+    if (pcGetRaw('manual_lv')) return true;     /* 저장된 수동 레벨 */
     if (DEV.get(PREFS_KEY)) return true;       /* 패스·목표 설정(ch5_prefs_v1) */
     if (DEV.get('sync_at')) return true;       /* 마지막 동기화 시각 */
     if (DEV.get(ONB_KEY)) return true;         /* 온보딩을 이미 봤음 */
@@ -3355,10 +3858,26 @@ function boot(){
   state.name = "";
   purgeSharedDeviceKeys();         /* 옛 공유 키 정리(다른 사람 닉네임이 남아 있으면 지운다) */
 
+  /* 39차 — 등록한 캐릭터를 먼저 확정한다(P0 #7).
+     · 기기에 저장된 마지막 등록 닉네임(ch5d_name → ch5d_nick)을 state.name 으로 올려
+       체크·메모·설정이 이 캐릭터 기준으로 읽히게 하고,
+     · 지난번 스냅샷이 있으면 그 캐릭터로 즉시 그린다(API 가 늦거나 실패해도 예전 캐릭터로 되돌아가지 않는다). */
+  var lastChar0 = DEV.get('name') || DEV.get('nick') || "";
+  if (lastChar0){
+    state.name = lastChar0;
+    takeManualLv();
+    takeLegacyPc();
+    migrateChecksTo(lastChar0);
+    var snap0 = readCharSnapshot(lastChar0);
+    if (snap0) { state.data = snap0; state.restored = true; }
+  }
+
   /* 36차 — 첫 페인트는 기기 쿠키에 남은 값만으로 즉시. (화면이 비어 보이지 않게) */
-  var mvlRaw0 = DEV.get('manual_lv');
+  var mvlRaw0 = pcGetRaw('manual_lv');
   var mvl0 = parseInt(String(mvlRaw0 === null || mvlRaw0 === undefined ? "" : mvlRaw0).replace(/[^0-9]/g, ""), 10);
   state.manual = (mvl0 >= 1 && mvl0 <= 300) ? mvl0 : null;
+  paintMetaLine();
+  paintMemo();
   syncManualUI();
   paint();
   paintDday();
@@ -3394,17 +3913,30 @@ function boot(){
 /* 기기 저장소 복원 뒤 한 번 — 저장된 닉네임·수동레벨·API키를 화면에 채우고 조회한다 */
 function afterRestore(){
   var last = DEV.get('nick') || "";   /* 기기(쿠키·IDB)에 저장된 내 닉네임만 */
-  var mvlRaw = DEV.get('manual_lv');
+  if (!last) last = DEV.get('name') || "";   /* 39차 — 최신 등록 캐릭터 키(P0 #7) */
+  if (last){
+    state.name = last;                 /* 등록한 캐릭터로 고정 — 예전 캐릭터로 되돌아가지 않는다 */
+    takeManualLv();
+    takeLegacyPc();
+    migrateChecksTo(last);
+    if (!state.data){
+      var snap = readCharSnapshot(last);
+      if (snap) { state.data = snap; state.restored = true; }
+    }
+  }
+  var mvlRaw = pcGetRaw('manual_lv');
   var mvl = parseInt(String(mvlRaw === null || mvlRaw === undefined ? "" : mvlRaw).replace(/[^0-9]/g, ""), 10);
   if (mvl >= 1 && mvl <= 300) state.manual = mvl;
   var ni = document.getElementById('nick');
   if (last && ni && !ni.value) ni.value = last;
   syncManualUI();
   syncKeyBtn();
+  paintMetaLine();
+  paintMemo();
   renderSyncStamp(DEV.get('sync_at'));
   paint();
   /* 저장된 닉네임이 있으면 그 캐릭터로 조회한다(다른 기기에서는 빈 화면) */
-  if (last && !state.name && !state.loading && typeof fetch === "function"){
+  if (last && !state.loading && typeof fetch === "function"){
     try { query(last, true); } catch (e) {}
   }
   loadSpec(state.name);            /* 저장된 캐릭터로 환산·보스컷도 채운다 */
@@ -3741,6 +4273,20 @@ window.CH5 = {
   presetTag: presetTag,
   scheduler: function(){ var d = D(); return (d && d.scheduler) || null; },
   liberation: function(){ var d = D(); return (d && d.liberation) || null; },
+  /* 단일 출처 — 점수·티어·패스·해방 (P0 #1 · #2 · #9) */
+  score: scoreInfo,
+  tierNow: function(){ return scoreInfo().tier; },
+  libPass: libPass,
+  libEta: libEta,
+  libCalc: libCalcSummary,
+  notifyLibChange: notifyLibChange,
+  passFlags: function(){ var p = readPrefs(); return { expPass: !!p.expPass, premPass: !!p.premPass, genPass: !!p.genPass, genPlus: !!p.genPlus,
+    challengersExp: !!p.expPass, challengersPrem: !!p.premPass, genesisPass: !!p.genPass, genesisPlus: !!p.genPlus }; },
+  setPassFlag: setPassFlag,
+  curChar: curChar,
+  saveMemo: function(){ saveMemoNow(); },      /* 캐릭터별 메모 즉시 저장 */
+  paintMemo: function(){ paintMemo(); },
+  readSnapshot: readCharSnapshot,
   fmt: fmt,
   comma: comma,
   esc: esc,
@@ -3749,6 +4295,7 @@ window.CH5 = {
 
 if (window.CH5) {
   window.CH5.openCalendar = openCalendar;
+  window.CH5.openSeasonCalendar = openCalendar;   /* 다른 탭 모듈이 "📅 시즌 캘린더" 버튼을 달 때 */
   window.CH5.calendarEvents = calEvents;
   window.CH5.calendarIcs = buildCalendarIcs;
   window.CH5.registerNick = registerNick;
@@ -3906,20 +4453,72 @@ var CH5_GOALS = {
   challenger: { key: "challenger", name: "챌린저",       label: "챌린저 · Lv.285",   lv: 285, pt: 150000 }
 };
 var PREFS_KEY = "ch5_prefs_v1";
+var PREFS_MAP_KEY = "prefs_map_v2";        /* 캐릭터별 설정 { 이름토큰: {e,pr,g,gp,goal} } — 쿠키가 작게 */
 var DEFAULT_PREFS = { expPass: false, premPass: false, genPass: false, genPlus: false, goal: "gm285" };  /* 38차 — 구매한 패스만 켜세요(유료 패스 4종 기본 OFF) */
+var _PREFS_C = { key: "", val: null };
+function prefsMap(){
+  try { var raw = DEV.get(PREFS_MAP_KEY); var o = raw ? JSON.parse(raw) : null; return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function writePrefsMap(m){ try { DEV.set(PREFS_MAP_KEY, JSON.stringify(m || {})); } catch (e) {} }
+function compactPrefs(p){
+  return { e: p.expPass ? 1 : 0, pr: p.premPass ? 1 : 0, g: p.genPass ? 1 : 0, gp: p.genPlus ? 1 : 0,
+    goal: CH5_GOALS[p.goal] ? p.goal : "gm285" };
+}
+function expandPrefs(c){
+  c = c || {};
+  return { expPass: !!c.e, premPass: !!c.pr, genPass: !!c.g, genPlus: !!c.gp,
+    goal: CH5_GOALS[c.goal] ? c.goal : "gm285" };
+}
+function normPrefs(p){
+  var out = Object.assign({}, DEFAULT_PREFS, p || {});
+  out.expPass = !!out.expPass; out.premPass = !!out.premPass;
+  out.genPass = !!out.genPass; out.genPlus = !!out.genPlus;
+  if (!CH5_GOALS[out.goal]) out.goal = DEFAULT_PREFS.goal;
+  /* 탭 모듈이 예전·새 이름을 모두 읽을 수 있게 같은 값을 두 이름으로 내려 준다 */
+  out.challengersExp = out.expPass; out.challengersPrem = out.premPass;
+  out.genesisPass = out.genPass; out.genesisPlus = out.genPlus;
+  return out;
+}
 function readPrefs() {
+  var name = curChar();
+  var ck = name + "|" + String(DEV.get(PREFS_KEY) || "") + "|" + String(DEV.get(PREFS_MAP_KEY) || "");
+  if (_PREFS_C.val && _PREFS_C.key === ck) return _PREFS_C.val;
+  var out;
   try {
-    var raw = DEV.get(PREFS_KEY);
-    if (!raw) return Object.assign({}, DEFAULT_PREFS);
-    var p = JSON.parse(raw);
-    var out = Object.assign({}, DEFAULT_PREFS, p || {});
-    if (!CH5_GOALS[out.goal]) out.goal = "gm285";
-    return out;
-  } catch (e) { return Object.assign({}, DEFAULT_PREFS); }
+    var glob = null;
+    try { var raw = DEV.get(PREFS_KEY); glob = raw ? JSON.parse(raw) : null; } catch (e) { glob = null; }
+    out = normPrefs(glob);                       /* 기본값 = 온보딩에서 고른 값 */
+    var m = prefsMap();
+    var per = name && m[encName(name)] ? expandPrefs(m[encName(name)]) : null;
+    if (per) out = normPrefs(Object.assign({}, out, per));   /* 이 캐릭터 설정이 우선 */
+  } catch (e) { out = normPrefs(null); }
+  _PREFS_C = { key: ck, val: out };
+  return out;
 }
 function savePrefs(p) {
-  try { DEV.set(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+  var out = normPrefs(p);
+  var name = curChar();
+  try {
+    if (name){
+      var m = prefsMap();
+      m[encName(name)] = compactPrefs(out);      /* 캐릭터별 */
+      writePrefsMap(m);
+    } else {
+      DEV.set(PREFS_KEY, JSON.stringify({ expPass: out.expPass, premPass: out.premPass,
+        genPass: out.genPass, genPlus: out.genPlus, goal: out.goal }));
+    }
+  } catch (e) {}
+  _PREFS_C = { key: "", val: null };
   try { if (typeof syncMaccPrefs === "function") syncMaccPrefs(); } catch (e2) {}
+}
+/* 패스 하나만 바꾸기 — 계산기 · 설정 팝업 · 아코디언이 모두 이 함수를 쓴다(단일 출처) */
+function setPassFlag(k, on){
+  if (!(k === 'expPass' || k === 'premPass' || k === 'genPass' || k === 'genPlus')) return readPrefs();
+  var p = Object.assign({}, readPrefs());   /* 읽기 캐시를 건드리지 않게 복사 */
+  p[k] = !!on;
+  savePrefs(p);
+  _REFINE_VER++;
+  return readPrefs();
 }
 var setupPendingName = "";
 var setupAlreadyQueried = false;   /* 38차 — 조회를 먼저 마친 뒤 설정 모달을 열었는지 */
@@ -4030,9 +4629,11 @@ if (window.CH5) {
   window.CH5.keyQuery = keyQuery;
   window.CH5.openKeyHelp = openKeyHelp;
   /* 기기 저장소 — 다른 탭 모듈(수동 티어/점수 · 헥사 설정 · 프리셋)도 여기를 쓴다 */
-  window.CH5.devGet = function (k) { return DEV.get(k); };
-  window.CH5.devSet = function (k, v) { DEV.set(k, v); };
-  window.CH5.devDel = function (k) { DEV.del(k); };
+  /* 기기 저장소 — 캐릭터별 값(수동 티어·점수·헥사 설정)은 이름이 붙은 키로 저장한다 (P0 #3)
+     · 이름이 없으면 예전 공용 키 그대로라 다른 모듈·테스트도 그대로 동작한다 */
+  window.CH5.devGet = function (k) { return PC_KEYS[k] ? pcGetRaw(k) : DEV.get(k); };
+  window.CH5.devSet = function (k, v) { if (PC_KEYS[k]) pcSetRaw(k, v); else DEV.set(k, v); };
+  window.CH5.devDel = function (k) { if (PC_KEYS[k]) pcDelRaw(k); else DEV.del(k); };
   /* 선언이 끝난 뒤 수동입력 아코디언의 패스·목표 칩을 채운다 */
   try { syncMaccPrefs(); } catch (e) {}
 }

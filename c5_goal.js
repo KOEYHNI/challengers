@@ -199,7 +199,8 @@
       note: "285+그마는 <b>285 육성 + 하드 힐데 1인</b>이 같이 필요합니다. 장비는 281+그마와 같고, 285 레벨 미션(2,000점)이 더해집니다.",
       gate: { diff: "hard", cut: 46000, txt: "힐데 하드 1인 · 추정컷 헥사환산 46,000" },
       plan: { lv: 285, lvPt: 23700, bossNeed: 94700,
-        bosses: "281+그마 조합 그대로 + Lv.285 레벨 미션 <b>23,700</b>",
+        /* 레벨 점수(23,700)는 위쪽 "Lv.285 23,700점"에 이미 나오므로 여기서 다시 적지 않는다 (중복 표기 수정) */
+        bosses: "281+그마 보스 조합 그대로(세렌 하드·칼로스 이지·대적자 이지·카링·벨로나·힐데 하드) — 레벨만 285로 올린 같은 조합",
         total: 118400,
         tip: "285까지 올리면 같은 보스로 118,400점 — 4번 탭 <b>285+그마</b> 프리셋과 같은 값입니다." },
       buy: ["마력이 깃든 안대(마깃안) — 완작 구매", "레전드리 보조무기", "거대한 공포(거공) — 선택"],
@@ -408,10 +409,12 @@
     })();
     out.label = out.goal.label || (t.tier + " · Lv." + base.lv);
     out.pass = passSummary(p);
-    out.genPass = p.genPass !== false;
-    out.genPlus = !!p.genPlus;
-    out.expPass = p.expPass !== false;
-    out.premPass = p.premPass !== false;
+    /* 39차 — 패스 4종은 설정값 하나만 본다(기본 OFF). 예전에는 "명시적으로 false가 아니면 ON"이라
+       구매하지 않은 패스도 아이템 루트에 보상처럼 떴다 (P0 #1) */
+    out.genPass = p.genPass === true;
+    out.genPlus = p.genPlus === true;
+    out.expPass = p.expPass === true;
+    out.premPass = p.premPass === true;
     return out;
   }
   function passSummary(p) {
