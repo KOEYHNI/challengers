@@ -938,8 +938,7 @@
     }
     h += "</div>";
     if (!gw) {
-      h += '<div class="c5d-tiers-h">지금은 <b>계산으로 매긴 티어</b>예요 — 아이콘을 누르면 <b>내 실제 티어</b>로 바꿀 수 있고, '
-        + "같은 아이콘을 다시 누르면 자동 계산으로 돌아가요</div>";
+      h += '<div class="c5d-tiers-h">· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산</div>';
     } else {
       h += '<div class="c5d-tiers-h"><b>일반 월드 · 챌린저스 미참여 캐릭터라 티어를 매기지 않아요</b></div>';
     }
@@ -1042,7 +1041,7 @@
       + (manualOnly
         ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로만 계산 중이에요. 장비·심볼·보스 기록은 <b>닉네임을 등록</b>하면 채워져요</div>'
         : (generalWorld
-          ? '<div class="c5d-snote c5d-snote-off">' + esc(d0.world || "일반 월드") + ' 캐릭터는 <b>챌린저스 시즌 대상이 아니에요</b> — 챌린저스 티어·시즌 점수는 <b>0점(계산하지 않음)</b>으로 둬요. 가이드·해방·결정석 계산기는 그대로 쓸 수 있어요.</div>'
+          ? '<div class="c5d-snote c5d-snote-off">' + esc(d0.world || "일반 월드") + ' 캐릭터는 <b>챌린저스 시즌 대상이 아니에요</b> — 챌린저스 티어·시즌 점수는 <b>0점(계산하지 않음)</b>으로 둬요.<br>· 가이드·해방 계산기는 그대로 쓸 수 있어요</div>'
           : '<div class="c5d-snote">적용한 장비: <b>' + (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중") + '</b>'
             + (typeof preset.farm_lines === "number" ? " · 사냥 줄 " + preset.farm_lines + "개" : "")
             + ' · 전투력은 <b>지금 접속한 장비</b> 기준이라 보스 세팅과 다를 수 있어요</div>'))
@@ -1855,13 +1854,16 @@
     if (typeof d === "function") { try { d = d(); } catch (e) { d = null; } }
     return String((d && d.job) || "").trim();
   }
-  /* ── 직업정보 상단 선택기 (전사·마법사·궁수·도적·해적 대분류 → 소분류) ─── */
+  /* ── 직업정보 상단 선택기 (전사·마법사·궁수·도적·해적 대분류 → 소분류) ───
+     41차 — 제논을 도적에서 해적으로 옮겼다.
+       · 직업 데이터(c5_jobs_p3)의 branch 가 「해적」이고, 넥슨 공식 직업 소개표도 제논을 해적 줄에 둔다
+       · 예전에는 선택기만 도적으로 두어 «제논 · 해적» 페이지에서 직업군 칸에 도적이 골라져 있었다 */
   var JOB_GROUPS = [
     { k: "전사", list: ["히어로","팔라딘","다크나이트","소울마스터","미하일","아란","제로","블래스터","데몬슬레이어","데몬어벤져","카이저","아델","렌"] },
     { k: "마법사", list: ["아크메이지(불,독)","아크메이지(썬,콜)","비숍","플레임위자드","에반","루미너스","키네시스","배틀메이지","일리움","라라","레테"] },
     { k: "궁수", list: ["보우마스터","신궁","패스파인더","윈드브레이커","메르세데스","와일드헌터","카인"] },
-    { k: "도적", list: ["나이트로드","섀도어","듀얼블레이더","나이트워커","팬텀","제논","카데나","칼리","호영"] },
-    { k: "해적", list: ["바이퍼","캡틴","캐논슈터","스트라이커","은월","메카닉","엔젤릭버스터","아크"] }
+    { k: "도적", list: ["나이트로드","섀도어","듀얼블레이더","나이트워커","팬텀","카데나","칼리","호영"] },
+    { k: "해적", list: ["바이퍼","캡틴","캐논슈터","스트라이커","은월","메카닉","엔젤릭버스터","아크","제논"] }
   ];
   var _jobPick = "";     /* 빈 값 = 조회한 내 캐릭터 직업(디폴트) */
   var _jobGrp = "";      /* 선택된 대분류 (빈 값 = 현재 직업 소속 대분류) */
@@ -1874,6 +1876,38 @@
       }
     }
     return "전사";
+  }
+  /* 링크 스킬 주인 — 이 직업으로 플레이할 때 «자기 링크»는 쓸 수 없다 (41차)
+     · 사냥 12 · 보스 12 링크 표는 히어로(본생) 기준이라, 보는 직업의 링크가 그대로 들어 있다 */
+  var LINK_OWNER = {
+    "룬 퍼시스턴스": ["에반"],
+    "무아": ["아크"],
+    "시그너스 블레스": ["소울마스터", "미하일", "윈드브레이커", "나이트워커", "스트라이커"],
+    "엘프의 축복": ["메르세데스"],
+    "와일드 레이지": ["데몬어벤져"],
+    "이네이트 기프트": ["칼리"],
+    "자신감": ["호영"],
+    "자연의 벗": ["라라"],
+    "전투의 흐름": ["일리움"],
+    "콤보킬 어드밴티지": ["아란"],
+    "판단": ["키네시스"],
+    "하이브리드 로직": ["제논"],
+    "데몬스 퓨리": ["데몬슬레이어"],
+    "소울 컨트랙트": ["엔젤릭버스터"],
+    "시프 커닝": ["나이트로드", "섀도어", "듀얼블레이더"],
+    "인텐시브 인썰트": ["카데나"],
+    "임페리얼 널리지": ["아크메이지(불,독)", "아크메이지(썬,콜)", "비숍"],
+    "커버넌트": ["레테"],
+    "프라이머리 프리퍼레이션": ["카인"]
+  };
+  function ownLinkNames(job) {
+    var fin = finalJobOf(job).name || String(job || ""), out = [], k, i;
+    for (k in LINK_OWNER) {
+      if (!Object.prototype.hasOwnProperty.call(LINK_OWNER, k)) continue;
+      var own = LINK_OWNER[k];
+      for (i = 0; i < own.length; i++){ if (own[i] === fin) { out.push(k); break; } }
+    }
+    return out;
   }
   function jobPickerHtml(curFinal, myFinal) {
     var grp = _jobGrp || groupOfJob(curFinal);
@@ -1898,7 +1932,7 @@
       h += '<button type="button" class="c5d-jpmy" data-jreset="1">내 직업(' + esc(myFinal) + ')</button>';
     }
     h += '<div class="c5d-jpcur"><span class="c5d-jpck">선택됨</span> <b>' + esc(curFinal || "") + '</b>'
-      + (myFinal && curFinal !== myFinal ? ' <em>내 직업 ' + esc(myFinal) + ' 대신 보는 중</em>' : '') + '</div>';
+      + (myFinal && curFinal !== myFinal ? ' <em>· 내 직업 ' + esc(myFinal) + ' 대신 보는 중</em>' : '') + '</div>';
     h += '</div>';
     return h;
   }
@@ -2092,7 +2126,10 @@
     h += '<section class="c5d-sec c5d-sec-first c5d-hero">'
       + sectionHead("⚔️", esc(fin) + " 직업정보",
         "6차 코어 · 어빌리티 · 5차 코강 · 강화 순서 · 링크 · 극딜",
-        '<span class="c5d-tag">' + esc(d.world || "챌린저스") + " · Lv." + (d.level || "—") + "</span>");
+        /* 41차 — 다른 직업을 보는 중에는 «내» 월드·레벨을 그 직업 정보처럼 보여 주지 않는다 */
+        '<span class="c5d-tag">' + (isOwn
+          ? (esc(d.world || "챌린저스") + " · Lv." + (d.level || "—"))
+          : (esc(groupOfJob(fin)) + (jd && jd.mainStat ? " · " + esc(jd.mainStat) : ""))) + "</span>");
 
     /* ── 기준 줄 — 히어로 탭의 「basis」 자리와 같은 모양 ── */
     var jobTxt = String(job || "").trim();
@@ -2110,7 +2147,11 @@
       chips += '<span class="c5d-ch">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp.conv) + "</b></span>"
         + '<span class="c5d-ch">' + gloss("헥사환산", "6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp.hexa) + "</b></span>";
     }
-    chips += '<span class="c5d-ch">6차 코어 <b>' + (cores.length || num(d.hexa && d.hexa.cores)) + "개</b></span>";
+    /* 내 캐릭터가 아닌 직업 화면에서는 «내 코어 개수»를 쓰지 않는다 (41차) */
+    var recoCoreN = 0;
+    if (!isOwn) { var jxCn = jobHexaX(fin); recoCoreN = (jxCn && jxCn.cores) ? jxCn.cores.length : 0; }
+    if (isOwn) chips += '<span class="c5d-ch">6차 코어 <b>' + (cores.length || num(d.hexa && d.hexa.cores)) + "개</b></span>";
+    else if (recoCoreN) chips += '<span class="c5d-ch">6차 코어 <b>' + recoCoreN + "종</b></span>";
     if (isOwn && d.hexa && d.hexa.level_sum != null) {
       chips += '<span class="c5d-ch">Lv 합 <b>' + d.hexa.level_sum + "</b></span>";
     }
@@ -2138,43 +2179,77 @@
         + "🔧 <b>메카닉</b>은 <b>12/17(목) 본섭 리마스터</b> 반영 전 기준이에요.</div>";
     }
 
-    /* ① 다음에 올릴 6차 코어 & 추천 강화 순서 — 직업탭 맨 위 */
+    /* ① 다음에 올릴 6차 코어 & 추천 강화 순서 — 직업탭 맨 위
+       41차 — ①과 ②의 순서가 서로 달랐다(1순위가 다름).
+         · ②는 jd.hexaOrder(직업 추천 순서)인데, ①은 환산 효율 순(S.hexaPlan)/헥사 단계 순을 썼다
+         → ①도 ②와 «같은 순서»를 따르고, 내 코어 레벨·조각·환산만 읽어서 채운다
+           (②에 없는 데이터만 짐작치로 채우고, 둘이 다를 때는 ①을 ②에 맞춘다) */
     var ho = (jd && (jd.hexaOrder || jd.hexaOrderGuide || jd.hexa)) || [];
-    var plan = [];
-    if (isOwn) { try { if (S && S.hexaPlan) plan = S.hexaPlan(24) || []; } catch (e) { plan = []; } }
-    var isZeroFallback = false;
-    if (!plan.length) {
-      isZeroFallback = true;
+    var planEff = [];
+    if (isOwn) { try { if (S && S.hexaPlan) planEff = S.hexaPlan(40) || []; } catch (e) { planEff = []; } }
+    var effMap = {};
+    for (j = 0; j < planEff.length; j++){ var pe = planEff[j] || {}; if (pe.name) effMap[normSkill(pe.name)] = pe; }
+    var plan = [], seenPlan = {};
+    var baseCost = { S: [50,3], M: [50,3], R: [75,4], G: [50,3], X: [50,3] };
+    var jxC = jobHexaX(fin), coreTypeMap = {};
+    if (jxC && jxC.cores) {
+      for (j = 0; j < jxC.cores.length; j++){
+        var cc0 = jxC.cores[j] || {};
+        if (cc0.n) coreTypeMap[normSkill(cc0.n)] = cc0.t || "X";
+      }
+    }
+    for (j = 0; j < ho.length && plan.length < 6; j++){
+      var hn0 = jdName(ho[j]);
+      if (!hn0) continue;
+      var hnKey = normSkill(hn0);
+      if (seenPlan[hnKey]) continue;
+      var myLv = myCoreLv(B, hn0);
+      if (myLv != null && myLv >= 30) continue;          /* 이미 30레벨 — 더 올릴 것이 없다 */
+      seenPlan[hnKey] = 1;
+      var e0 = effMap[hnKey] || null, fromLv = (myLv == null ? 0 : myLv), toLv = fromLv + 1;
+      var bc0 = baseCost[coreTypeMap[hnKey] || "X"] || [50, 3];
+      plan.push({
+        name: hn0, lv: fromLv, to: toLv,
+        piece: e0 ? num(e0.piece) : (fromLv === 0 ? bc0[0] : 15),
+        sole: e0 ? num(e0.sole) : bc0[1],
+        gain: e0 ? num(e0.gain) : 0,
+        kind: e0 ? (e0.kind || "spec") : "",
+        mine: myLv != null
+      });
+    }
+    var isZeroFallback = !plan.length || !plan[0].mine;
+    if (!plan.length){
+      /* 추천 순서 데이터가 없을 때만 — 내 효율 순 → 헥사 단계 순으로 짐작해 채운다 */
+      for (j = 0; j < planEff.length && plan.length < 6; j++){
+        var pe2 = planEff[j] || {};
+        if (!pe2.name || seenPlan[normSkill(pe2.name)]) continue;
+        seenPlan[normSkill(pe2.name)] = 1;
+        plan.push({ name: pe2.name, lv: num(pe2.lv), to: num(pe2.to) || (num(pe2.lv) + 1),
+          piece: num(pe2.piece), sole: num(pe2.sole), gain: num(pe2.gain), kind: pe2.kind || "spec", mine: true });
+      }
       var jx = jobHexaX(fin);
-      if (jx) {
+      if (!plan.length && jx) {
         var jSteps = safe(function () { return hxSteps(jx, hxState()); }, []);
         var seenC = {}, prevL = {};
-        var baseCost = { S: [50,3], M: [50,3], R: [75,4], G: [50,3], X: [50,3] };
         for (j = 0; j < jSteps.length && plan.length < 6; j++) {
           var js = jSteps[j] || {};
           var jCore = hxCore(jx, js.c);
           var jnm = String((jCore && jCore.n) || js.name || "");
-          var fromLv = prevL[js.c] == null ? 0 : prevL[js.c];
-          var toLv = num(js.lv || js.to || 1);
-          prevL[js.c] = toLv;
+          var fromLv2 = prevL[js.c] == null ? 0 : prevL[js.c];
+          var toLv2 = num(js.lv || js.to || 1);
+          prevL[js.c] = toLv2;
           if (!jnm || seenC[jnm]) continue;
           seenC[jnm] = 1;
-          var bc = baseCost[(jCore && jCore.t) || "X"] || [50, 3];
-          var estPiece = fromLv === 0 && toLv === 1 ? bc[0] : (fromLv === 0 && toLv > 1 ? bc[0] + (toLv - 1) * 15 : Math.max(15, (toLv - fromLv) * 15));
-          var estSole = fromLv === 0 ? bc[1] : Math.max(1, toLv - fromLv);
-          plan.push({ name: jnm, lv: fromLv, to: toLv, piece: num(js.piece) || estPiece, sole: estSole, iconUrl: hxIcon(B, jCore) });
-        }
-      }
-      if (!plan.length && ho.length) {
-        for (j = 0; j < ho.length && plan.length < 6; j++) {
-          var hn = jdName(ho[j]);
-          if (hn) plan.push({ name: hn, lv: 0, to: 1, piece: 50, sole: 3 });
+          var bc2 = baseCost[(jCore && jCore.t) || "X"] || [50, 3];
+          var estPiece = fromLv2 === 0 && toLv2 === 1 ? bc2[0] : (fromLv2 === 0 && toLv2 > 1 ? bc2[0] + (toLv2 - 1) * 15 : Math.max(15, (toLv2 - fromLv2) * 15));
+          var estSole = fromLv2 === 0 ? bc2[1] : Math.max(1, toLv2 - fromLv2);
+          plan.push({ name: jnm, lv: fromLv2, to: toLv2, piece: num(js.piece) || estPiece, sole: estSole, iconUrl: hxIcon(B, jCore) });
         }
       }
     }
     var nxH = '<div class="c5d-lab"><span class="c5d-li">🔥</span>다음에 올릴 6차 코어 · 강화 순서'
       + '<span class="c5d-cnt">' + (isZeroFallback ? 'Lv.0 기준' : '내 코어 레벨 기준') + (ho.length ? " · 추천 " + ho.length + "단계" : "") + "</span></div>";
-    nxH += '<div class="c5d-sub"><b>① 다음에 올릴 6차 코어</b><em>' + (isZeroFallback ? 'Lv.0 기준 · 6차 전직 직후 추천 순' : '내 코어 레벨 기준 · 효과 큰 순') + '</em></div>'
+    nxH += '<div class="c5d-sub"><b>① 다음에 올릴 6차 코어</b><em>' + (isZeroFallback ? '추천 순서 1번부터 · Lv.0 기준' : '②추천 강화 순서와 같은 순서 · 내 코어 레벨 기준') + '</em></div>'
       + '<div class="c5d-sixs">';
     if (!plan.length) {
       nxH += '<div class="c5d-note">6차 코어 추천 데이터를 찾지 못했어요.</div>';
@@ -2226,13 +2301,11 @@
       }
       nxH += "</div>";
     }
-    nxH += '<div class="c5d-note">내 코어 레벨에서 <b>한 단계 올렸을 때</b> 드는 조각과 오르는 환산을 계산했어요. '
-      + "솔 야누스처럼 스펙에 영향 없는 코어는 뒤로 보냈어요"
-      + (ho.length ? " · 추천 순서에 같은 이름이 있으면 <b>내 레벨</b>을 함께 표시해요." : ".")
+    nxH += '<div class="c5d-note">· <b>①은 아래 ② 추천 강화 순서와 같은 순서</b>로 보여 줘요<br>'
+      + '· 이미 <b>30레벨</b>인 코어는 건너뛰고, 한 단계 올릴 때 드는 <b>조각·기운·환산</b>을 적었어요'
+      + (ho.length ? "<br>· ②에 같은 이름이 있으면 <b>내 레벨</b>을 함께 표시해요" : "")
       + "</div>"
-      + '<div class="c5d-note" style="color:#8b93a6"><b>다음 헥사 강화</b> 순서는 환산주스탯 기준을 참고해 계산한 추천이라 '
-      + "실제 세팅·직업·코어 비중에 따라 <b>오차 범위</b>가 있을 수 있어요. "
-      + "하이퍼 패시브는 자동 지급이라 이 순서에서 빼요.</div>";
+      + '<div class="c5d-note" style="color:#8b93a6">환산주스탯 기준을 참고한 추천이라 <b>실제 세팅·코어 비중</b>에 따라 <b>오차</b>가 있을 수 있어요<br>하이퍼 패시브는 자동 지급이라 이 순서에서 빼요</div>';
     h += '<div class="c5d-card c5d-hcard">' + nxH + "</div>";
 
     /* ①-2 타직업 6차 강화 순서 추천 아코디언 — C5_JOBS_HEXA(48직업) 우선, 없으면 S.hexaPlan 또는 추천 순서 fallback */
@@ -2349,7 +2422,7 @@
       }
       return /레전/.test(cardGrade) ? "g-uniq" : abGradeCls(cardGrade);
     }
-    function abBox(label, grade, lines, isMine) {
+    function abBox(label, grade, lines, isMine, allLegend) {
       var ls = lines || [], q, ul = "";
       var gc = abGradeCls(grade);
       for (q = 0; q < ls.length; q++) {
@@ -2357,7 +2430,7 @@
         if (!ln) continue;
         var lc = (ls[q] && ls[q].grade)
           ? abGradeCls(ls[q].grade)
-          : (isMine ? abMyLineGrade(ln, grade, q) : (q === 0 ? "g-legend" : "g-uniq"));
+          : (isMine ? abMyLineGrade(ln, grade, q) : ((allLegend || q === 0) ? "g-legend" : "g-uniq"));
         ul += '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(ln) + "</span></li>";
       }
       if (!ul) return "";
@@ -2365,8 +2438,9 @@
         + (grade ? '<span class="c5d-grade ' + gc + '">' + esc(grade) + "</span>" : "")
         + "</div><ul>" + ul + "</ul></div>";
     }
-    var abCards = abBox("일반 어빌리티", "레전드리", abNormal, false)
-      + abBox("고급 어빌리티", "레전드리", abLegend, false)
+    /* 41차 — 고급(legend)은 3줄 전부 레전드리 색, 일반(normal)은 1줄만 레전드리 + 2·3줄 유니크 */
+    var abCards = abBox("일반 어빌리티", "레전드리", abNormal, false, false)
+      + abBox("고급 어빌리티", "레전드리", abLegend, false, true)
       /* 40차 P0 #6 — 다른 직업을 보는 중에는 «내 어빌리티»를 섮지 않는다 */
       + (isOwn ? abBox("내 어빌리티", abLines.length ? (abMine.grade || "기록") : "기록 없음", abLines, true) : "");
     if (abCards) {
@@ -2376,7 +2450,7 @@
         + '<div class="c5d-abs">' + abCards + "</div>"
         + '<div class="c5d-note">'
         + (jd
-          ? "앞의 두 칸이 <b>" + esc(fin) + "</b> 추천(둘 다 <b>레전드리</b> 기준 · 1줄 레전·2·3줄 유니크)"
+          ? "앞의 두 칸이 <b>" + esc(fin) + "</b> 추천(일반은 1줄 레전·2·3줄 유니크, 고급은 3줄 모두 레전드리)"
             + (isOwn ? ", 마지막 칸이 넥슨 API에 기록된 <b>내 어빌리티</b>예요. 누르면 긴 줄 전체를 볼 수 있어요."
                      : ". 내 어빌리티는 <b>내 직업</b> 화면에서만 보여 드려요.")
           : "닉네임을 등록하면 <b>내 어빌리티</b>가 마지막 칸에 함께 떠서 추천과 바로 비교할 수 있어요.")
@@ -2386,11 +2460,15 @@
     h += jobTipsCard(B, fin, jd);
 
     /* ④ 링크 스킬 — 사냥/보스 추천 + 하이퍼스탯 200P (heroLinkCard 와 같은 틀)
-       (40차 — 이 블록은 아래에서 만들어 두었다가 맨 밑에 붙인다) */
+       (40차 — 이 블록은 아래에서 만들어 두었다가 맨 밑에 붙인다)
+       41차 — 보는 직업 «자기 링크»는 추천에서 뺏다 (제논 페이지에 «하이브리드 로직»이 또 나오면 중복) */
     var LK = (B.HERO && B.HERO.linkSkills) || {};
     var lkGroups = [{ k: "hunting", label: "사냥 링크" }, { k: "boss", label: "보스 링크" }];
     var lH = '<div class="c5d-lab"><span class="c5d-li">🔗</span>링크 스킬'
       + '<span class="c5d-cnt">사냥 · 보스 추천 · 하이퍼스탯 200P</span></div>';
+    var ownLink = ownLinkNames(fin);
+    if (ownLink.length) lH += '<div class="c5d-note">· <b>' + esc(fin) + '</b> 자기 링크(<b>' + esc(ownLink.join(" · "))
+      + '</b>)는 이 직업으로 플레이할 땐 쓸 수 없어 추천에서 뺐어요</div>';
     for (j = 0; j < lkGroups.length; j++) {
       var grp = LK[lkGroups[j].k];
       var items = (grp && grp.items) || [];
@@ -2398,6 +2476,11 @@
         var dkL = DK.LINK_SKILLS || [];
         items = [];
         for (i = 0; i < dkL.length; i++) items.push({ name: dkL[i].name, job: dkL[i].eff || "" });
+      }
+      if (ownLink.length) {
+        var kept = [];
+        for (i = 0; i < items.length; i++){ if (ownLink.indexOf(String((items[i] || {}).name || "")) < 0) kept.push(items[i]); }
+        items = kept;
       }
       if (!items.length) continue;
       lH += '<div class="c5d-lk"><div class="c5d-lkh"><b>' + esc(grp && grp.label ? grp.label : lkGroups[j].label) + "</b>"
@@ -3489,11 +3572,11 @@
     }
     if (!picks) h += '<div class="c5d-note c5d-sixnone">지금은 더 강화할 단계가 없어요.</div>';
     h += '</div>'
-      + '<div class="c5d-note">환산주스탯 계산기(히어로)에서 ' + (st.eff === "P" ? "솔 에르다 조각" : "솔 에르다 기운") + '을 아끼는 순서로 매긴 1~6순위예요. '
-      + (myAny ? '내 캐릭터의 <b>6차 코어 레벨</b>과 비교해서 <b>이미 끝낸 단계는 건너뛰고</b> 다음 단계부터 보여줘요. '
-               : '닉네임을 등록하면 <b>내 6차 코어 레벨</b>과 비교해서 이미 끝난 단계는 건너뛰어요. ')
-      + '아래 <b>6차 강화 순서</b>를 펼치면 전체 순서를 볼 수 있고, 기준도 바꿀 수 있어요.<br>'
-      + '<span style="color:#8b93a6">환산주스탯을 참고해 계산한 추천이라, 실제 세팅·직업에 따라 순서가 달라질 수 있어요(오차 범위 있음).</span></div>';
+      + '<div class="c5d-note">· 환산주스탯 계산기(히어로)에서 <b>' + (st.eff === "P" ? "솔 에르다 조각" : "솔 에르다 기운") + '</b>을 아끼는 순서로 매긴 1~6순위<br>'
+      + (myAny ? '· <b>내 6차 코어 레벨</b>과 비교해 <b>이미 끝낸 단계는 건너뛰고</b> 다음 단계부터 <br>'
+               : '· 닉네임을 등록하면 <b>내 6차 코어 레벨</b>과 비교해 끝난 단계는 건너뛰어요<br>')
+      + '· 아래 <b>6차 강화 순서</b>를 펼치면 전체 순서·기준 변경<br>'
+      + '<span style="color:#8b93a6">· 환산주스탯 기반 추천 — <b>실제 세팅·직업</b>에 따라 오차가 있을 수 있어요</span></div>';
     return h;
   }
   function heroSixthCard(B, H) {
@@ -3686,8 +3769,12 @@
     ".c5d-qc b{color:#4ade80}",
     ".c5d-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;",
     "box-shadow:inset 0 1px 0 rgba(255,255,255,.02);min-width:0;width:100%;max-width:100%;",
-    "box-sizing:border-box;overflow-wrap:anywhere}",
+    "box-sizing:border-box;overflow-wrap:break-word;word-break:keep-all}",
     ".c5d-card+.c5d-card,.c5d-hcard+.c5d-hcard{margin-top:12px}",
+    /* 41차 — 스탯 칩 줄과 바로 아래 카드가 맞붙어 보이던 것: 카드 사이 간격(12px)과 같게 */
+    ".c5d-sec>.c5d-chipw{margin-bottom:12px}",
+    ".c5d-sec>.c5d-hcard{margin-top:12px}",
+    ".c5d-sec>.c5d-chipw+.c5d-card{margin-top:12px}",
 
     /* 캐릭터 카드 */
     ".c5d-charcard{padding:12px 12px 10px}",
@@ -3897,7 +3984,7 @@
     ".c5hx-sum1 .c5d-cnt{margin-left:auto;flex:none}",
     ".c5hx-sum2{grid-column:1/3;font-size:9.5px;color:#7c8398;line-height:1.45}",
     ".c5hx-fold>summary::after{grid-column:2;grid-row:1;width:20px;height:20px;background-size:16px 16px;opacity:.95;margin-left:0}",
-    ".c5hx-fold>.c5d-detbody{width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:4px 12px 12px;overflow:hidden}",
+    ".c5hx-fold>.c5d-detbody{width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:10px 12px 12px;overflow:hidden}",
     ".c5hx{margin-top:2px;display:flex;flex-direction:column;gap:8px;min-width:0;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}",
     ".c5hx-card{background:transparent;border:0;border-radius:0;padding:2px 0 0;",
     "min-width:0;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}",
@@ -4118,7 +4205,7 @@
     ".c5d-ab li span{color:inherit;flex:1 1 auto;min-width:0;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-ab li.open span{white-space:normal;overflow:visible;text-overflow:clip}",
     ".c5d-ab li b{color:inherit;font-family:'JetBrains Mono',monospace;font-size:9.5px;white-space:nowrap;opacity:.92}",
-    ".c5d-sub{display:flex;align-items:baseline;gap:6px;margin:10px 0 0;flex-wrap:wrap}",
+    ".c5d-sub{display:flex;align-items:baseline;gap:6px;margin:12px 0 0;flex-wrap:wrap}",
     ".c5d-sub b{font-size:10.5px;font-weight:800;letter-spacing:-.01em;color:#dfe4ee}",
     ".c5d-sub b.req{color:#ffc2c2}",
     ".c5d-sub b.no{color:#8b93a6}",
@@ -4161,8 +4248,8 @@
     ".c5d-fold>summary{padding:0 2px 2px;align-items:baseline}",
     ".c5d-fold>summary span{font-size:12px;font-weight:800;letter-spacing:-.01em}",
     ".c5d-fold[open]>summary{border-bottom:1px solid #23262f;padding-bottom:6px}",
-    ".c5d-fold .c5d-detbody{padding:6px 0 0}",
-    ".c5d-detbody{padding:7px 9px 9px}",
+    ".c5d-fold .c5d-detbody{padding:10px 0 0}",
+    ".c5d-detbody{padding:10px 9px 10px}",
     ".c5d-cc{display:grid;grid-template-columns:16px 18px minmax(0,1fr) auto;gap:6px;align-items:center;",
     "padding:3px 0;border-top:1px solid rgba(255,255,255,.04);font-size:10px}",
     ".c5d-cc:first-child{border-top:0}",
@@ -4924,6 +5011,10 @@
   function etaGoalTierTxt(B, c, goal) {
     var target = (goal && goal.pt) || 110000;
     var gName = (goal && goal.name) || "그랜드마스터";
+    /* 41차 — 일반 월드(챌섭 아님) 캐릭터에 챌린저스 시즌 점수·주간 미션 계획을 붙이지 않는다 */
+    if (c && c.generalWorld) {
+      return { v: "—", m: "일반 월드 캐릭터 — 챌린저스 시즌 점수·주간 미션 계획은 쓰지 않아요" };
+    }
     var wb = etaWeeklyBoss(B, c);
     /* 수동 점수를 넣었으면 그 점수(자동 증가분 포함)가 '지금 내 점수'다 (#82533) */
     var total = c.pointsManual ? num(c.points) : (num(c.levelPoint) + wb.point);
@@ -5083,14 +5174,13 @@
 
   function diagBoard(B, c) {
     var d = B.data;
+    var gw = !!(c && c.generalWorld);          /* 41차 — 일반 월드는 챌린저스 시즌 계획을 붙이지 않는다 */
     var dayNo = seasonDayNo();
     var wk = seasonWeek(), open = wk === 0, over = wk > SP_WEEKS;
     var showWk = open ? 1 : (over ? SP_WEEKS : wk);
     var spNow = spAvail(dayNo);
-    /* 40차 P0 #4 — 09:00 오픈 전에는 «시즌 오픈 전 · D-0 (09:00 오픈)» 로 */
-    var dayTag = open
-      ? (ymd(today()) === OPEN_YMD ? "시즌 오픈 전 · D-0 (09:00 오픈)" : "시즌 오픈 전")
-      : dayNo + "일차";
+    /* 41차 — 헤더 배지가 이미 «시즌 오픈 전»을 보여 주므로 여기서는 짧게 (중복 문구 제거) */
+    var dayTag = open ? "오픈 전" : dayNo + "일차";
     var todayLbl = (todayD().getMonth() + 1) + "/" + todayD().getDate();
     var items = [], i, lv = d ? num(d.level) : 0;
 
@@ -5106,7 +5196,7 @@
     }
 
     /* 0) 오늘 23:59 마감(STEP 0) — 시점별 할 일에 마감이 남아 있는데 코멘트가 "따로 챙길 게 없어요"라고 하지 않게 */
-    if (ymd(today()) < "2026-12-17") {
+    if (!gw && ymd(today()) < "2026-12-17") {
       var s0 = STEPS[0], left0 = [], i0;
       for (i0 = 0; i0 < s0.items.length; i0++) {
         var it0 = s0.items[i0], ok0 = false;
@@ -5122,13 +5212,15 @@
       }
     }
 
-    /* 1) 주차 목표 레벨 — 개막 전에는 목표만 미리 */
-    var tgt = diagWeekLv(showWk);
+    /* 1) 주차 목표 레벨 — 개막 전에는 목표만 미리 · 일반 월드는 «목표 레벨»까지 */
+    var goalLvHere = goalInfo(B).lv;
+    var tgt = gw ? goalLvHere : diagWeekLv(showWk);
     if (lv < tgt) {
-      items.push({ k: dayNo ? "w" : "i", t: (dayNo ? "이번 주 목표 " : "오픈 후 첫 주 목표 ") + "Lv." + tgt + "까지 <b>" + (tgt - lv) + "레벨</b>",
-        m: (showWk <= 1 ? "테라 블링크로 200레벨을 찍고 " : "") + "내 레벨에 맞고 한 방에 잡히는 사냥터로 가고, 경험치 아이템은 레벨 상한 직전에 몰아 쓰세요" });
+      items.push({ k: dayNo ? "w" : "i", t: (gw ? "목표 " : (dayNo ? "이번 주 목표 " : "오픈 후 첫 주 목표 ")) + "Lv." + tgt + "까지 <b>" + (tgt - lv) + "레벨</b>",
+        m: (showWk <= 1 && !gw ? "테라 블링크로 200레벨을 찍고 " : "") + "내 레벨에 맞고 한 방에 잡히는 사냥터로 가고, 경험치 아이템은 레벨 상한 직전에 몰아 쓰세요" });
     } else {
-      items.push({ k: "g", t: (dayNo ? "이번 주" : "오픈 후 첫 주") + " 목표 Lv." + tgt + " 달성 (Lv." + lv + ")", m: "다음 주 Lv." + diagWeekLv(showWk + 1) + "까지 미리" });
+      items.push({ k: "g", t: (gw ? "목표 " : (dayNo ? "이번 주" : "오픈 후 첫 주")) + " Lv." + tgt + " 달성 (Lv." + lv + ")",
+        m: gw ? "다음 목표는 위 목표·패스 설정에서 바꿀 수 있어요" : "다음 주 Lv." + diagWeekLv(showWk + 1) + "까지 미리" });
     }
 
     /* 2) 이번 주 안 잡은 검밑솔 — 개막 전에는 달지 않는다 */
@@ -5173,13 +5265,13 @@
       items.push({ k: "w", t: "열렸는데 아직 없는 심볼 <b>" + missSym.length + "개</b>",
         m: missSym.join(" · ") + " — 일일 퀘스트·몬스터 파크로 바로 받아요" });
     }
-    if (dayNo > 0 && lv >= 284) {
+    if (!gw && dayNo > 0 && lv >= 284) {
       items.push({ k: "i", t: "284 <b>Burning Beyond Max 칭호</b>", m: "칭호는 284레벨에서 한 번만 받아요. 게임 기록으로는 확인되지 않으니 장착했는지는 직접 봐 주세요" });
     }
 
     /* 4) 보약·마감 이벤트 — 오늘 일차까지 모을 수 있는 SP와 비교해 "잘 찍었으면 패스" */
     var D = d.drink || {};
-    if (dayNo > 0 && !manualOnly) {
+    if (!gw && dayNo > 0 && !manualOnly) {
       if (D.found && num(D.level) > 0) {
         var pi = potIndexOf(D.name);
         if (pi >= 0 && spNow > 0) {
@@ -5195,7 +5287,8 @@
           m: "D+" + dayNo + " · SP " + comma(spNow) + "P가 들어왔어요 — 아직 안 찍었다면 선인장 보스 데미지·방어율 무시부터" });
       }
     }
-    for (i = 0; i < DIAG_EVENTS.length; i++) {
+    /* 챌린저스 시즌 이벤트 마감 — 일반 월드 캐릭터에는 붙이지 않는다 */
+    for (i = 0; !gw && i < DIAG_EVENTS.length; i++) {
       var dd = diagDays(DIAG_EVENTS[i].at);
       if (dd >= 0 && dd <= 21) {
         items.push({ k: dd <= 7 ? "w" : "i", t: DIAG_EVENTS[i].n + " <b>D-" + dd + "</b>",
@@ -5258,7 +5351,7 @@
       : "시즌 일정을 한눈에";
     var on = "if(window.openSeasonCalendar){window.openSeasonCalendar();}else{var b=document.getElementById('calbtn');if(b)b.click();}";
     var body = '<div class="c5d-calrow">'
-      + '<div class="c5d-calb"><span class="c5d-caldt">육성 ~3/18 점검 전 · 적립 ~3/17 23:59 · 서플라이 ~3/24 23:59</span>'
+      + '<div class="c5d-calb"><span class="c5d-caldt">시즌 5 일정</span>'
       + '<span class="c5d-calnm">다음 일정 — ' + nextTxt + '</span></div>'
       + '<button type="button" class="c5d-calgo" onclick="' + esc(on) + '" aria-label="시즌 캘린더 열기">📅 시즌 캘린더</button>'
       + '</div>';

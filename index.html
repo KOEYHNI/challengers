@@ -119,12 +119,15 @@ img{image-rendering:-webkit-optimize-contrast}
 /* 레이아웃 */
 .wrap{width:100%;max-width:980px;margin:0 auto;padding:0 12px;min-width:0}
 .topbar + .wrap{padding-top:16px}
+/* 아코디언 본문 상단 여백 — 머리와 첫 줄이 맞붙어 보이지 않게 (41차) */
+.tlstep>.tlbody{padding-top:10px}
+.tlstep>summary+ .tlbody{border-top-color:rgba(255,255,255,.06)}
 /* 상단 헤더 — 제목 줄(제목 + D-day + 새로고침) 한 줄 + 아주 얇은 메타 한 줄 (세로 2줄 절약) */
 .hero{width:100%;max-width:980px;margin:0 auto;padding:5px 12px 2px}
-.hhead{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;min-width:0;padding:6px 0}
-h1{margin:0;font-size:17px;line-height:1.15;letter-spacing:-.025em;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto}
+.hhead{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;min-width:0;padding:6px 0;overflow:hidden}
+h1{margin:0;font-size:17px;line-height:1.15;letter-spacing:-.025em;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hlogo{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;flex:none}
-.hact{display:flex;align-items:center;gap:5px;flex:0 0 auto;margin-left:auto}
+.hact{display:flex;align-items:center;gap:5px;flex:0 0 auto;margin-left:auto;min-width:0}
 .hmeta{display:flex;align-items:center;gap:0;flex-wrap:nowrap;min-width:0;margin-top:1px;
   font-size:8.5px;line-height:1.25;color:#6f7789}
 .hmeta>span{white-space:nowrap}
@@ -135,8 +138,13 @@ h1{margin:0;font-size:17px;line-height:1.15;letter-spacing:-.025em;font-weight:8
 .hsep{color:#3c414e;padding:0 4px;flex:0 0 auto}
 .hnote{margin-top:2px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#9aa3b8;letter-spacing:-.01em;flex-wrap:wrap}
 .season{font-size:9.5px;color:var(--dim2);white-space:nowrap}
-.dday{font-family:"Courier New",Courier,monospace;font-size:11px;font-weight:800;padding:3px 7px;border-radius:4px;
-  background:rgba(218,39,39,.18);color:#ffb4b4;border:1px solid rgba(218,39,39,.48);white-space:nowrap;flex:0 0 auto}
+.dday{font-family:"Courier New",Courier,monospace;font-size:10.5px;font-weight:800;padding:3px 6px;border-radius:4px;
+  background:rgba(218,39,39,.18);color:#ffb4b4;border:1px solid rgba(218,39,39,.48);white-space:nowrap;flex:0 0 auto;
+  display:inline-flex;align-items:center;justify-content:center;max-width:46vw;overflow:hidden}
+/* 상태 배지 — 모바일에서도 한 줄을 넘지 않게 안쪽을 두 줄로 쌓는다 (D-day · 오픈 안내) */
+.dday.dday-2l{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.22;white-space:normal;font-size:10px}
+.dday.dday-2l .dl1,.dday.dday-2l .dl2{display:block;white-space:nowrap}
+.dday.dday-2l .dl2{font-size:9px;font-weight:700;opacity:.92}
 .dday.off{background:#171a21;color:var(--dim2);border-color:var(--line)}
 @media(max-width:430px){.hmeta .eb{display:none}.hmeta .hsep:first-of-type{display:none}}
 /* 푸터 메타 줄 — 시즌 기간·갱신 시각은 스크롤 아래에 조용히 */
@@ -598,6 +606,9 @@ section[id],.sec,details{scroll-margin-top:64px}
 .keyrow input,.c5m-inp input{font-size:16px}
 .memo,.c5d-manin{font-size:16px}
 .mlv{font-size:16px}
+/* 수동 입력 모달의 직업 선택 (41차) */
+#mjob{width:100%;min-width:0;min-height:34px;padding:5px 8px;border-radius:8px;border:1px solid #2c3140;background:#181a22;color:#e9ebf2;font-family:inherit;font-size:16px;line-height:1.3;cursor:pointer}
+#mjob:focus-visible{outline:2px solid rgba(239,68,68,.55);outline-offset:1px}
 #c5-key,#c5on-key{font-size:16px}
 .tab{min-height:35px}
 .c5m-x{min-width:44px;min-height:44px;margin:-8px -8px -8px auto;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
@@ -656,7 +667,8 @@ section[id],.sec,details{scroll-margin-top:64px}
 .macc-phint{margin-top:6px;font-size:9.5px;color:#7e8699;line-height:1.45}
 @media (pointer:coarse){.mchip2{min-height:38px}}
 /* 📅 시즌 일정 캘린더 (38차) */
-.calbtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:3px 7px;border-radius:7px;border:1px solid rgba(239,68,68,.42);background:#1b1216;color:#ffd0d0;font-size:10px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.calbtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:0;padding:0;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:12px;border:1px solid rgba(239,68,68,.42);background:#1b1216;color:#ffd0d0;font-size:10px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.calbtn svg{width:16px;height:16px;display:block}
 .calbtn:active{background:#2a1418}
 .tl-ck{gap:4px}
 .tl-cklab{font-size:10px;font-weight:700;color:#98a0b3;white-space:nowrap;cursor:pointer;line-height:1}
@@ -720,7 +732,9 @@ body{word-break:keep-all;overflow-wrap:break-word;font-variant-numeric:tabular-n
 label.crow{display:grid;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .crow{min-height:44px;align-items:center}
 .crow .chk{width:24px;height:24px}
-.crow .ct{display:flex;align-items:center;min-height:24px}
+.crow .cot{display:flex;align-items:center;min-height:24px}
+/* 41차 — .ct 를 flex 로 두면 텍스트 노드와 <b> 사이 공백이 사라져 «챌린저스1~3 서버» 처럼 붙어 보였다 */
+.crow .ct{display:block;min-height:24px;line-height:1.35}
 /* 캡션 최소 12px */
 .cm,.snote,.de-b,.de-s,.ir-s,.ir-r,.tlr-m,.mnote,.keynote,.fd,.symgap,.note,
 .warnline,.tag,.c5m-sub,.c5m-note2,.macc-phint,.macc-pl,.qr,.sub-h{font-size:12px;line-height:1.5}
@@ -757,7 +771,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <h1><img class="hlogo" src="assets/challengers-logo.png?v=11" alt="챌린저스 월드">챌린저스 가이드</h1>
       <div class="hact">
         <span class="dday" id="dday">D-1</span>
-        <button class="calbtn" id="calbtn" type="button" data-cal-open="1" aria-label="시즌 캘린더" title="시즌 캘린더">📅 캘린더</button>
+        <button class="calbtn" id="calbtn" type="button" data-cal-open="1" aria-label="시즌 캘린더" title="시즌 캘린더"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17"/><path d="M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg></button>
         <button class="goref" id="rf" type="button" aria-label="API 새로고침" title="API 새로고침"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M7 6.5A7 7 0 0 1 18.8 11.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="21.5,10 18.6,14.5 15.7,10.4" fill="currentColor"/><path d="M17 17.5A7 7 0 0 1 5.2 12.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="2.5,14 5.4,9.5 8.3,13.6" fill="currentColor"/></svg></button>
       </div>
     </div>
@@ -797,7 +811,8 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <div class="macc-prefs" id="mprefs" aria-label="패스 · 목표 설정" style="margin-top:4px">
         <div class="macc-prow"><span class="macc-pl">패스 선택</span><div class="macc-pchips" id="mprefs-pass"></div></div>
         <div class="macc-prow"><span class="macc-pl">목표 티어</span><div class="macc-pchips" id="mprefs-goal"></div></div>
-        <div class="macc-phint" id="mprefs-hint">💡 구매하거나 구매 예정인 패스를 선택하세요 · 바꾸면 바로 저장되고 모든 탭이 다시 그려져요</div>
+        <div class="macc-prow"><span class="macc-pl">직업</span><div class="macc-pchips" style="flex:1 1 auto"><select id="mjob" aria-label="직업 직접 선택"></select></div></div>
+        <div class="macc-phint" id="mprefs-hint">💡 구매하거나 구매 예정인 패스를 고르세요 · <b>완료</b>를 누르면 저장해요</div>
       </div>
       <div class="c5m-ft"><button type="button" class="c5m-ok" id="mok">완료</button></div>
     </div>
@@ -812,10 +827,8 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <div class="msave" id="memo-save"></div>
     </div>
   </div>
-  <div class="hmeta footmeta mono" id="hmeta" title="시즌 5 기간 · 매일 10:00 업데이트 · 마지막 API 갱신 시각">
+  <div class="hmeta footmeta mono" id="hmeta" title="시즌 5 · 매일 10:00 업데이트 · 마지막 API 갱신 시각">
     <span class="eb">CHALLENGERS WORLD · SEASON 5</span><span class="hsep">·</span>
-    <span class="hper">육성 ~3/18 점검 전</span><span class="hsep">·</span>
-    <span class="hup">이벤트 적립 ~3/17 23:59</span><span class="hsep">·</span>
     <span class="hsync" id="last-sync"></span>
   </div>
   <footer class="foot">
@@ -836,27 +849,27 @@ input[type=number]{font-variant-numeric:tabular-nums}
   </div>
 </div>
 
-<script src="c5_icons.js?v=32" defer></script>
-<script src="c5_item_icons.js?v=1" defer></script>
-<script src="c5_skill_icons.js?v=25" defer></script>
-<script src="c5_calc.js?v=93" defer></script>
-<script src="c5_hero.js?v=8" defer></script>
+<script src="c5_icons.js?v=33" defer></script>
+<script src="c5_item_icons.js?v=2" defer></script>
+<script src="c5_skill_icons.js?v=26" defer></script>
+<script src="c5_calc.js?v=117" defer></script>
+<script src="c5_hero.js?v=117" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=28" defer></script>
-<script src="c5_jobs_p2.js?v=28" defer></script>
-<script src="c5_jobs_p3.js?v=28" defer></script>
-<script src="c5_jobs_hexa.js?v=8" defer></script>
+<script src="c5_jobs_data.js?v=29" defer></script>
+<script src="c5_jobs_p2.js?v=29" defer></script>
+<script src="c5_jobs_p3.js?v=29" defer></script>
+<script src="c5_jobs_hexa.js?v=9" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=8" defer></script>
-<script src="class_coef_extra.js?v=8" defer></script>
-<script src="core.js?v=8" defer></script>
-<script src="c5_spec.js?v=70" defer></script>
+<script src="job_cuts_extra.js?v=9" defer></script>
+<script src="class_coef_extra.js?v=9" defer></script>
+<script src="core.js?v=9" defer></script>
+<script src="c5_spec.js?v=71" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=78" defer></script>
-<script src="c5_tab_dash.js?v=86" defer></script>
-<script src="c5_gh_nexon.js?v=8" defer></script>
-<script src="c5_tab_road.js?v=87" defer></script>
-<script src="c5_tab_rest.js?v=89" defer></script>
+<script src="c5_goal.js?v=117" defer></script>
+<script src="c5_tab_dash.js?v=117" defer></script>
+<script src="c5_gh_nexon.js?v=9" defer></script>
+<script src="c5_tab_road.js?v=117" defer></script>
+<script src="c5_tab_rest.js?v=117" defer></script>
 <script>
 (function(){
 "use strict";
@@ -1007,9 +1020,44 @@ function encName(n){ return encodeURIComponent(String(n || "")).replace(/%/g, '_
 function ckKey(id){ var n = curChar(); return n ? (P + "ck_" + encName(n) + "__" + id) : (P + "ck_" + id); }
 function memoKey(id){ var n = curChar(); return n ? (P + "memo_" + encName(n) + "__" + id) : (P + "memo_" + id); }
 function ck(id){ return LS.get(ckKey(id)) === "1"; }
-function setCk(id, on){ if (on) LS.set(ckKey(id), "1"); else LS.del(ckKey(id)); }
+function setCk(id, on){ if (on) LS.set(ckKey(id), "1"); else LS.del(ckKey(id)); ckMirror(id, on); }
 function memoTxt(id){ var v = LS.get(memoKey(id)); return v === null ? "" : v; }
 function bid(id){ return "ck_" + id; }
+/* ── 체크 키 거울 (41차) ───────────────────────────────────────────
+   · 진짜 저장은 캐릭터 스코프 키(ch5_ck_<이름>__<항목>) 하나뿐이다.
+   · 그런데 육성·아이템 탭 모듈(c5_tab_road · c5_tab_rest)은 예전 공용 키(ch5_ck_<항목>)로
+     체크를 읽고 쓴다. 그대로 두면 다른 캐릭터의 체크가 그대로 보인다(캐릭터 격리 실패).
+   · 그래서 그 모듈이 보는 공용 키를 «지금 캐릭터의 스코프 체크»와 똑같이 맞춰 두고,
+     체크가 바뀔 때마다 같이 바꿔 준다 → 어느 탭에서 보든 같은 캐릭터의 체크만 보인다. */
+function ckMirrorKeys(pre, scopedOnly){
+  var out = [], i, k;
+  try {
+    for (i = 0; i < localStorage.length; i++){
+      k = localStorage.key(i);
+      if (!k || k.indexOf(pre) !== 0) continue;
+      if (scopedOnly === (k.indexOf('__') >= 0)) out.push(k);
+    }
+  } catch (e) {}
+  return out;
+}
+function ckMirror(id, on){
+  try {
+    if (!id || !curChar()) return;              /* 이름이 없으면 공용 키가 곷 저장소다 */
+    if (on) LS.set(P + 'ck_' + id, '1'); else LS.del(P + 'ck_' + id);
+  } catch (e) {}
+}
+function ckMirrorSync(){
+  try {
+    var pre = P + 'ck_', n = curChar(), i, keys, sp, src = [], k;
+    keys = ckMirrorKeys(pre, false);            /* 공용 키 전부 삭제 → 이 캐릭터 값만 다시 깔다 */
+    for (i = 0; i < keys.length; i++) LS.del(keys[i]);
+    if (!n) return;
+    sp = pre + encName(n) + '__';
+    keys = ckMirrorKeys(sp, true);
+    for (i = 0; i < keys.length; i++){ k = keys[i]; if (LS.get(k) === '1') src.push(k.slice(sp.length)); }
+    for (i = 0; i < src.length; i++) LS.set(pre + src[i], '1');
+  } catch (e) {}
+}
 /* 예전 공용 체크·메모를 "지금 쓰는 캐릭터"에게 한 번만 넘긴다 */
 var CK_MIG = 'ck_mig_done';
 function migrateChecksTo(name){
@@ -1035,7 +1083,7 @@ function migrateChecksTo(name){
 /* ── 기기 저장 키도 캐릭터별로 (수동 레벨·수동 티어/점수·헥사 설정) ──
    · 이름이 없으면 예전 공용 키 그대로 → 이름 없는 화면/테스트도 그대로 동작
    · 이름이 있으면 <키>@<이름토큰> 에 저장하고, 없을 때만 예전 공용 값을 기본값으로 읽는다 */
-var PC_KEYS = { 'manual_lv': 1, 'ch5_tier_man': 1, 'ch5_point_man': 1, 'ch5_hx': 1 };
+var PC_KEYS = { 'manual_lv': 1, 'ch5_tier_man': 1, 'ch5_point_man': 1, 'ch5_hx': 1, 'job_man': 1 };
 function pcScoped(k){ var n = curChar(); return n ? (k + '@' + encName(n)) : k; }
 function pcGetRaw(k){
   var n = curChar();
@@ -1160,13 +1208,26 @@ function manualLv(){
   var m = Number(state.manual);
   return (m >= 1 && m <= 300) ? Math.round(m) : 0;
 }
+/* 수동 직업 — API 조회가 안 되거나 직업이 바뀌었을 때 직접 고른 직업 (캐릭터별, 41차 P1)
+   · 데이터(state.data)는 그대로 두고, 화면이 보는 사본(D())의 job 만 바꿉니다. */
+function manualJob(){
+  try { var v = pcGetRaw('job_man'); return v ? String(v).trim() : ""; } catch (e) { return ""; }
+}
 var _MERGE = { a: null, m: 0, nm: "", out: null };
 function mergeManual(a){
-  var m = manualLv();
-  if (!m) return a;
-  if (_MERGE.a === a && _MERGE.m === m && _MERGE.nm === String(state.name || "")) return _MERGE.out;
+  var m = manualLv(), jm = manualJob();
+  if (!m && !jm) return a;
+  if (_MERGE.a === a && _MERGE.m === m && _MERGE.nm === String(state.name || "") && _MERGE.jm === jm) return _MERGE.out;
   var out = mergeManualBuild(a, m);
-  _MERGE = { a: a, m: m, nm: String(state.name || ""), out: out };
+  if (jm && out && typeof out === "object"){
+    var o2 = {}, k2;
+    for (k2 in out) if (Object.prototype.hasOwnProperty.call(out, k2)) o2[k2] = out[k2];
+    o2.jobApi = String((a && a.job) || "");
+    o2.job = jm;
+    o2.jobManual = true;
+    out = o2;
+  }
+  _MERGE = { a: a, m: m, nm: String(state.name || ""), jm: jm, out: out };
   return out;
 }
 function mergeManualBuild(a, m){
@@ -1260,6 +1321,7 @@ function libEta(){
   var C = window.C5_CALC;
   if (!C || !C.liberation || typeof C.liberation.calc !== "function") return null;
   var sum = libCalcSummary();
+  if (sum && sum.eta && sum.eta.endDate) return sum.eta;
   var lib = rawLib() || {};
   var pass = libPass();
   var touched = !!(sum && sum.touched);
@@ -2602,9 +2664,19 @@ function renderAll(){
      자동 판정(AUTO)·잠금(disabled) 항목은 빼서 «전부 해제 = 0 / 1개당 +1» 이 지켜진다
    · 같은 키가 여러 탭에 그려져도 1개로 센다 */
 var PROG_IDS_KEY = 'ch5k_prog_';     /* 체크 항목 합집합 — 캐릭터별 */
-/* 육성로드맵 STEP 머리 체크(step2·step3 …)는 단계 전체를 한 번에 표시하는 묶음 체크다.
-   → 항목 체크와 중복되고, 레벨에 따라 나타났다 사라져서 분모를 흔든다. 진행도에서는 뺀다. */
-function progSkipId(id){ return /^step[0-9]+$/.test(String(id || "")); }
+/* 41차
+   · 「육성 STEP」 아코디언 체크(step2·i_step3 …)도 이제 전역 진행도에 들어간다 (사용자 P1)
+     예전에는 분모가 흔들려 뺐지만, 합집합으로 고정해 두면 한 번 보인 항목은 계속 분모에 남아 흔들리지 않는다
+   · 단, 아이템 탭의 「🚫 이 목표에서는 사지 않는 줄」 안에 접혀 있는 행은 «할 일»이 아니므로 분모·분자에서 뺍다
+   · 예전 버전이 저장해 둔 «자동 판정» 키가 합집합에 남아 있으면, 아무것도 체크하지 않았는데 1/103 처럼
+     분자가 1로 보이는 원인이 됐다 → 읽을 때 걸러 내고 저장도 청소한다 */
+function progSkipId(id){ return !id; }
+function progSkipEl(el){
+  try {
+    if (!el || !el.closest) return false;
+    return !!(el.closest('.c5i-skip') || el.closest('[data-c5r-skip]'));
+  } catch (e) { return false; }
+}
 function progIdsKey(){ var n = curChar(); return PROG_IDS_KEY + (n ? encName(n) : 'guest'); }
 function progIdsLoad(){
   try {
@@ -2617,8 +2689,16 @@ function progIdsSave(a){
   try { LS.set(progIdsKey(), JSON.stringify(a.slice(-700))); } catch (e) {}
 }
 function progress(){
-  var els, seen = {}, known = progIdsLoad(), knownMap = {}, i, j, id, added = false;
-  for (j = 0; j < known.length; j++) knownMap[known[j]] = 1;
+  var els, seen = {}, known = progIdsLoad(), knownMap = {}, i, j, id, added = false, cleaned = false;
+  /* (1) 저장된 합집합 청소 — 빈 키 · 중복 · 자동 판정 키는 버린다 */
+  var kept = [];
+  for (j = 0; j < known.length; j++){
+    id = known[j];
+    if (!id || knownMap[id] || isAuto(id)) { cleaned = true; continue; }
+    knownMap[id] = 1; kept.push(id);
+  }
+  known = kept;
+  /* (2) 지금 그려진 체크 항목을 합집합에 더한다 */
   try { els = document.querySelectorAll('#app [data-ck]'); } catch(e){ els = []; }
   if (els && els.length){
     for (i = 0; i < els.length; i++){
@@ -2626,21 +2706,33 @@ function progress(){
       if (!id || seen[id]) continue;      /* 중복 키는 분자·분모 한 번만 (P0 #8) */
       seen[id] = 1;
       if (isAuto(id) || els[i].disabled === true) continue;   /* 자동·잠금 항목은 진행도에서 제외 */
-      if (progSkipId(id)) continue;                            /* STEP 묶음 체크 제외 */
+      if (progSkipEl(els[i])) continue;                       /* 「사지 않는 줄」은 할 일이 아니다 */
       if (!knownMap[id]){ knownMap[id] = 1; known.push(id); added = true; }
     }
   } else {
     for (j = 0; j < IDS.length; j++){
       id = IDS[j];
-      if (!id || seen[id] || isAuto(id) || progSkipId(id)) continue;
+      if (!id || seen[id] || isAuto(id)) continue;
       seen[id] = 1;
       if (!knownMap[id]){ knownMap[id] = 1; known.push(id); added = true; }
     }
   }
-  if (added) progIdsSave(known);
-  var done = 0;
-  for (j = 0; j < known.length; j++) if (questDone(known[j])) done++;
-  return { done: done, total: known.length };
+  if (cleaned || added) progIdsSave(known);
+  /* (3) 분자 — 합집홥 중 체크된 개수 (지금 화면에서 「사지 않는 줄」로 내려간 항목은 뺀다) */
+  var skipNow = {}, anyEl = null;
+  try {
+    var sk = document.querySelectorAll('#app .c5i-skip [data-ck]');
+    for (i = 0; i < sk.length; i++){ anyEl = sk[i].getAttribute('data-ck'); if (anyEl) skipNow[anyEl] = 1; }
+  } catch (e3) {}
+  var done = 0, live = [], skippedAny = false;
+  for (j = 0; j < known.length; j++){
+    id = known[j];
+    if (skipNow[id]) { skippedAny = true; continue; }
+    live.push(id);
+    if (questDone(id)) done++;
+  }
+  if (skippedAny) progIdsSave(live);
+  return { done: done, total: live.length };
 }
 function paintProgress(){
   var p = progress();
@@ -2706,20 +2798,21 @@ function paintDday(){
   var todayK = String(n.ymd || "");
   var startStr = SEASON_OPEN.ymd, endStr = "2027-03-17";
   var day = 86400000;
+  /* 상태 배지는 「D-day」와 「오픈 안내」를 두 줄로 쏱아 헤더 한 줄이 밀리지 않게 (가로 오버플로 0) */
+  var two = function(a, b){ el.className = "dday dday-2l off"; el.innerHTML = '<span class="dl1">' + esc(a) + '</span><span class="dl2">' + esc(b) + '</span>'; };
   if (!openPassed()){
     if (todayK === startStr){
-      el.textContent = "시즌 오픈 전 · D-0 (09:00 오픈)";
+      two("시즌 오픈 전", "D-0 · 09:00 오픈");
     } else {
       var left = Math.round((kstYmdToUtc(startStr) - kstYmdToUtc(todayK)) / day);
-      el.textContent = "시즌 오픈 전 · D-" + Math.max(0, left);
+      two("시즌 오픈 전", "D-" + Math.max(0, left));
     }
-    el.className = "dday off";
   } else if (todayK <= endStr){
-    el.textContent = "시즌 " + (Math.round((kstYmdToUtc(todayK) - kstYmdToUtc(startStr)) / day) + 1) + "일차";
     el.className = "dday";
+    el.textContent = "시즌 " + (Math.round((kstYmdToUtc(todayK) - kstYmdToUtc(startStr)) / day) + 1) + "일차";
   } else {
-    el.textContent = "시즌 종료";
     el.className = "dday off";
+    el.textContent = "시즌 종료";
   }
 }
 function switchTab(n, save){
@@ -2760,11 +2853,13 @@ function paintBody(app){
   app.innerHTML = html;
   switchTab(state.tab, false);
   applyIcons();
+  polishText(app);          /* <b> 원문 노출 · 은(는) 조사 교정 (41차) */
   paintCounters();
   mountCalcs();
   syncModalScrollLock();
   try { paintMemo(); } catch (e) {}
   try { paintMetaLine(); } catch (e2) {}
+  try { polishWatch(); } catch (e3) {}
 }
 
 /* 외부 모듈 훅 — c5_icons.js / c5_calc.js 가 로드되면 자동으로 붙는다 */
@@ -2784,6 +2879,118 @@ function applyIcons(){
       els[i].innerHTML = '<img src="' + src + '" alt="" loading="lazy">';
     }
   } catch(e){}
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   글자 다듬기 (41차 QA) — 화면을 그린 뒤 텍스트 노드만 손본다
+   1) 데이터에 <b>…</b> 가 «글자 그대로» 들어와 <b>태가 보이는 곳을 진짜 굵게 푼다
+   2) 「마스터은(는)」 처럼 받침을 무시한 조사를 앞 글자에 맞춰 고른다 (은/는 · 이/가 · 을/를 · 과/와)
+   · HTML 문자열은 건드리지 않고 DOM 텍스트만 바꾸므로 다른 모듈 렌더와 부딪지지 않는다
+   ══════════════════════════════════════════════════════════════════════ */
+var POLISH_SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|CODE|PRE)$/;
+function splitRawBold(t){
+  var v = t.nodeValue || "", p = t.parentNode;
+  if (!p || v.indexOf("<b>") < 0 || v.indexOf("</b>") < 0) return false;
+  var frag = document.createDocumentFragment(), i = 0, open = false, guard = 0;
+  while (i < v.length && guard++ < 200){
+    var a = v.indexOf("<b>", i), b2 = v.indexOf("</b>", i), nx, tag;
+    if (a < 0 && b2 < 0) break;
+    if (a >= 0 && (b2 < 0 || a < b2)) { nx = a; tag = "<b>"; }
+    else { nx = b2; tag = "</b>"; }
+    if (nx > i){
+      var seg = v.slice(i, nx);
+      if (open){ var el = document.createElement("b"); el.textContent = seg; frag.appendChild(el); }
+      else frag.appendChild(document.createTextNode(seg));
+    }
+    open = (tag === "<b>");
+    i = nx + tag.length;
+  }
+  if (i < v.length){
+    var rest = v.slice(i);
+    if (open){ var el2 = document.createElement("b"); el2.textContent = rest; frag.appendChild(el2); }
+    else frag.appendChild(document.createTextNode(rest));
+  }
+  p.replaceChild(frag, t);
+  return true;
+}
+/* 앞 글자 — 조사 바로 앞의 마지막 «글자» (여러 요소를 거슬러 올라간다) */
+function prevCharOf(node){
+  var n = node, guard = 0;
+  while (n && guard++ < 60){
+    var s = n.previousSibling;
+    while (s){
+      if (s.nodeType === 3 && s.nodeValue) return s.nodeValue.charAt(s.nodeValue.length - 1);
+      if (s.nodeType === 1 && !POLISH_SKIP.test(s.nodeName)){
+        var tx = s.textContent || "";
+        if (tx) return tx.charAt(tx.length - 1);
+      }
+      s = s.previousSibling;
+    }
+    n = n.parentNode;
+  }
+  return "";
+}
+var JOSA_HAS_JONG = { "0": 1, "1": 1, "3": 1, "6": 1, "7": 1, "8": 1 };   /* 영·일·삼·육·칠·팔 */
+function hasJong(ch){
+  if (!ch) return null;
+  var c = ch.charCodeAt(0);
+  if (c >= 0xAC00 && c <= 0xD7A3) return ((c - 0xAC00) % 28) !== 0;
+  if (ch >= "0" && ch <= "9") return !!JOSA_HAS_JONG[ch];
+  if (/[A-Za-z]/.test(ch)) return true;            /* 영문 약어는 읽을 때 대부분 받침이 생긴다(L·M·N·R…) */
+  if (ch === ")" || ch === "]") return hasJong("다");   /* (마스터) 같은 괄호는 안쪽 글자로 판단하기 어려움 → 받침 */
+  return null;
+}
+function fixJosa(t){
+  var v = t.nodeValue || "";
+  if (!/\uC740\(\uB294\)|\uC774\(\uAC00\)|\uC744\(\uB960\)|\uACFC\(\uC640\)/.test(v)) return false;
+  var ch = prevCharOf(t), jong = hasJong(ch);
+  if (jong === null) return false;
+  var out = v
+    .replace(/\uC740\(\uB294\)/g, jong ? "\uC740" : "\uB294")
+    .replace(/\uC774\(\uAC00\)/g, jong ? "\uC774" : "\uAC00")
+    .replace(/\uC744\(\uB960\)/g, jong ? "\uC744" : "\uB960")
+    .replace(/\uACFC\(\uC640\)/g, jong ? "\uACFC" : "\uC640");
+  if (out === v) return false;
+  t.nodeValue = out;
+  return true;
+}
+function polishText(rootEl){
+  try {
+    /* 기본은 화면 전체 — 모달·헤더·푸터까지 같은 규칙 (입력·스크립트는 건너뛴다) */
+    var box = rootEl || document.body || document.getElementById("app");
+    if (!box || !document.createTreeWalker) return;
+    var w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    var i, t, p, changed = false;
+    for (i = 0; i < list.length; i++){
+      t = list[i]; p = t.parentNode;
+      if (!p || POLISH_SKIP.test(p.nodeName)) continue;
+      if (splitRawBold(t)) changed = true;
+    }
+    if (changed){                                    /* 나뉜 노드까지 다시 모아 조사를 본다 */
+      list = [];
+      w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null);
+      while ((n = w.nextNode())) list.push(n);
+      for (i = 0; i < list.length; i++);
+    }
+    for (i = 0; i < list.length; i++){
+      t = list[i]; p = t.parentNode;
+      if (!p || POLISH_SKIP.test(p.nodeName)) continue;
+      fixJosa(t);
+    }
+  } catch (e) {}
+}
+/* 다른 모듈이 #app 안을 다시 그려도(직업 탭·계산기 등) 같은 다듬기가 적용되게 */
+function polishWatch(){
+  try {
+    if (!window.MutationObserver) return;
+    var app = document.body || document.getElementById("app");
+    if (!app || app.__polishWatch) return;
+    app.__polishWatch = true;
+    var tm = null;
+    var mo = new MutationObserver(function(){ if (tm) return; tm = setTimeout(function(){ tm = null; polishText(document.body); }, 60); });
+    mo.observe(app, { childList: true, subtree: true });
+  } catch (e) {}
 }
 function mountCalcs(){
   try {
@@ -3033,9 +3240,8 @@ function paintMetaLine(){
   var el = document.getElementById('hmeta');
   if (!el) return;
   var sync = LAST_SYNC_TS ? fmtSyncTime(LAST_SYNC_TS) : '';
-  var h = '<span class="eb">CHALLENGERS WORLD · SEASON 5</span><span class="hsep">·</span>'
-    + '<span class="hper">육성 ~3/18 점검 전</span><span class="hsep">·</span>'
-    + '<span class="hup">이벤트 적립 ~3/17 23:59</span>';
+  /* 41차 — 기간 문구(육성·적립·서플라이 마감)는 푸터 크레딧 한 곳에만 남긴다(중복 제거) */
+  var h = '<span class="eb">CHALLENGERS WORLD · SEASON 5</span>';
   if (sync) h += '<span class="hsep">·</span><span class="hsync" id="last-sync">' + esc(sync) + '</span>';
   el.innerHTML = h;
 }
@@ -3285,6 +3491,7 @@ function query(name, silent){
       try { seedCharPrefs(name, d); } catch (eS) {}
       try { takeManualLv(); takeLegacyPc(); } catch (e0) {}
       try { migrateChecksTo(name); } catch (e1) {}
+      try { ckMirrorSync(); } catch (eCk2) {}      /* 다른 탭 모듈이 보는 공용 체크 키를 이 캐릭터 값으로 */
       try { writeCharSnapshot(d); } catch (e2) {}
       try { var mvlX = parseInt(String(pcGetRaw('manual_lv') === null ? '' : pcGetRaw('manual_lv')).replace(/[^0-9]/g, ''), 10);
             state.manual = (mvlX >= 1 && mvlX <= 300) ? mvlX : null; } catch (e3) {}
@@ -3561,6 +3768,7 @@ function syncManualUI(){
 }
 function toggleManual(){
   state.manualOpen = !state.manualOpen;
+  maccDraftReset();                 /* 열 때마다 지금 저장된 값에서 다시 시작 */
   if (state.manualOpen){
     var inp = document.getElementById('mlv');
     if (inp){
@@ -3582,6 +3790,7 @@ function applyManual(){
   }
   state.manual = v;
   state.manualOpen = false;
+  maccDraftReset();
   /* 캐릭터별 — 다른 캐릭터에 새지 않는다. 이름 없는 화면(수동입력만)은 예전 공용 키 그대로 */
   if (curChar()) pcSetRaw('manual_lv', String(v));
   else DEV.set('manual_lv', String(v));
@@ -3612,6 +3821,7 @@ function clearManual(){
    캐릭터가 이미 바뀌어서, 취소해도 그 캐릭터가 남고 새로고침하면 다른 캐릭터로
    교체된 것처럼 보였다. */
 var setupRestore = null;      /* 등록 모달을 열 때의 이전 캐릭터 스냅샷 */
+var setupPurge = null;        /* 이번 등록 시도 전에 그 닉네임의 설정·체크가 있었는지 (취소 시 정리용) */
 function snapshotCharState(){
   var ni = document.getElementById('nick');
   return {
@@ -3640,11 +3850,29 @@ function cancelSetupRestore(){
     if (p.devNick) DEV.set('nick', p.devNick); else DEV.del('nick');
     if (p.snap) LS.set(SNAP_KEY, p.snap); else LS.del(SNAP_KEY);
   } catch (e) {}
+  /* 41차 — 취소한 등록이 «남겨 둔 것»까지 되돌린다.
+     · 조회가 성공하는 순간 그 닉네임의 설정(prefs)·진행도 합집합·체크 키울이 새로 생기는데,
+       취소했는데 그대로 남으면 다음에 그 닉네임을 등록할 때 «예전 값»이 따라온다. */
+  try {
+    var cn = setupPurge && setupPurge.name ? setupPurge.name : "";
+    if (cn && cn !== (p.name || "")){
+      var key = encName(cn), m = prefsMap();
+      if (!setupPurge.prefs && m[key]) { delete m[key]; writePrefsMap(m); }
+      if (!setupPurge.prog) LS.del(PROG_IDS_KEY + key);
+      if (!setupPurge.checks) {
+        var pre = P + 'ck_' + key + '__', ks = ckMirrorKeys(pre, true), ii;
+        for (ii = 0; ii < ks.length; ii++) LS.del(ks[ii]);
+      }
+    }
+  } catch (ep) {}
+  setupPurge = null;
   try { _MERGE = { a: null, m: 0, nm: "", out: null }; _DC = { src: null, pass: null, ver: -1, out: null }; _PREFS_C = { key: "", val: null }; _REFINE_VER++; } catch (e2) {}
   try { syncManualUI(); } catch (e3) {}
   try { syncMaccPrefs(); } catch (e4) {}
+  try { ckMirrorSync(); } catch (eCk3) {}          /* 공용 체크 키도 이전 캐릭터 값으로 되돌린다 */
   try { restoreNickInput(p.name); if (!p.name && p.nickValue) { var ni = document.getElementById('nick'); if (ni) ni.value = p.nickValue; } } catch (e5) {}
-  setHint(p.name ? (esc(p.name) + " 등록을 취소했어요 — <b>이전 캐릭터 그대로</b>예요") : "등록을 취소했어요 — <b>캐릭터를 바꾸지 않았어요</b>");
+  /* 토스트에는 «이전 닉네임»을 쓰지 않는다 (취소한 사람 이름이 등록된 것처럼 읽힘) */
+  setHint("등록을 취소했어요 — <b>" + (p.name ? "이전 캐릭터 그대로" : "캐릭터를 바꾸지 않았어요") + "</b>" + (p.name ? "예요" : ""));
   try { paint(); } catch (e6) {}
   try { paintDday(); } catch (e7) {}
   try { paintMemo(); } catch (e8) {}
@@ -3655,6 +3883,12 @@ function registerNick(name){
   if (!name) return;
   setupRestore = null;
   var prev = snapshotCharState();
+  /* 취소되면 이번 조회가 남긴 것(설정·진행도·체크)을 되돌리기 위해 «시도 전 상태»를 적어 둔다 */
+  try {
+    var pk = encName(name);
+    setupPurge = { name: name, prefs: !!prefsMap()[pk],
+      prog: LS.get(PROG_IDS_KEY + pk) !== null, checks: ckMirrorKeys(P + 'ck_' + pk + '__', true).length > 0 };
+  } catch (e0) { setupPurge = null; }
   var pr = query(name, false);
   var done = function(d){
     if (d && d.ok) { setupRestore = prev; openSetupModal(name, { registered: true }); }
@@ -3666,7 +3900,18 @@ function registerNick(name){
     openSetupModal(name, { registered: true });
   }
 }
-/* 수동입력 아코디언 — 패스 4종 · 목표 티어를 prefs 와 즉시 연동 (38차 추가 지시) */
+/* 수동입력 아코디언 — 패스 4종 · 목표 티어 · 직업을 고르고 [완료]로 저장
+   41차 P1 — 예전에는 칩을 누를 때마다 바로 저장해서 「✕/바깥 클릭 = 취소」가 무력했다.
+     → 칩은 «초안(maccDraft)»만 바꾸고, [완료]를 눌렀을 때 한 번만 저장한다. 닫으면 초안은 버린다. */
+var maccDraft = null;
+function maccDraftGet(){
+  if (!maccDraft) {
+    var p = readPrefs();
+    maccDraft = { expPass: !!p.expPass, premPass: !!p.premPass, genPass: !!p.genPass, genPlus: !!p.genPlus, goal: p.goal };
+  }
+  return maccDraft;
+}
+function maccDraftReset(){ maccDraft = null; }
 function maccPassChips(p){
   var h = "", i, pd, on;
   for (i = 0; i < CH5_PASS_DEFS.length; i++){
@@ -3690,18 +3935,47 @@ function maccGoalChips(p){
 function syncMaccPrefs(){
   /* 스크립트 초반(boot 직후)에는 CH5_PASS_DEFS·CH5_GOALS 가 아직 없을 수 있다 — 그때는 조용히 넘긴다 */
   if (typeof CH5_PASS_DEFS === "undefined" || typeof CH5_GOAL_KEYS === "undefined" || typeof CH5_GOALS !== "object") return;
-  var p = readPrefs();
+  var p = maccDraftGet();
   var a = document.getElementById('mprefs-pass'), b = document.getElementById('mprefs-goal');
   if (a) a.innerHTML = maccPassChips(p);
   if (b) b.innerHTML = maccGoalChips(p);
+  try { syncMaccJob(); } catch (e) {}
 }
-/* 아코디언 안 패스·목표 칩 — 누르면 즉시 저장 + 모든 탭 다시 그리기 (P0 #4) */
+/* 직업 수동 선택 — API 조회가 안 되거나 직업이 바뀌었을 때 직접 고른다 (41차 P1) */
+function jobListAll(){
+  var out = [], seen = {}, k, add = function(v){
+    var s = String(v == null ? "" : v).trim();
+    if (!s || seen[s]) return;
+    seen[s] = 1; out.push(s);
+  };
+  try {
+    var J = window.C5_JOBS_DATA || {};
+    for (k in J) if (Object.prototype.hasOwnProperty.call(J, k)) add(k);
+    var CS = (window.DK && window.DK.CLASS_STAT) || {};
+    for (k in CS) if (Object.prototype.hasOwnProperty.call(CS, k)) add(k);
+    var HX = window.C5_JOBS_HEXA || {};
+    for (k in HX) if (Object.prototype.hasOwnProperty.call(HX, k)) add(k);
+  } catch (e) {}
+  out.sort(function (x, y) { return String(x).localeCompare(String(y), "ko"); });
+  return out;
+}
+function syncMaccJob(){
+  var sel = document.getElementById('mjob');
+  if (!sel) return;
+  var cur = manualJob(), apiJob = String((state.data && state.data.ok && state.data.job) || "");
+  var list = jobListAll(), i;
+  var h = '<option value="">자동 — API 직업' + (apiJob ? ' (' + esc(apiJob) + ')' : ' (없음)') + '</option>';
+  for (i = 0; i < list.length; i++) h += '<option value="' + esc(list[i]) + '">' + esc(list[i]) + '</option>';
+  sel.innerHTML = h;
+  try { sel.value = list.indexOf(cur) >= 0 ? cur : ""; } catch (e) {}
+}
+/* 아코디언 안 패스·목표 칩 — 누르면 «초안»만 바꾸고, [완료]에서 저장 (41차 P1) */
 function onMaccPrefClick(e){
   var t = e && e.target;
   if (!t || !t.closest) return;
   var pb = t.closest('[data-mpass]'), gb = t.closest('[data-mgoal]');
   if (!pb && !gb) return;
-  var p = Object.assign({}, readPrefs());
+  var p = maccDraftGet();
   if (pb){
     var k = pb.getAttribute('data-mpass');
     if (k === 'expPass' || k === 'premPass' || k === 'genPass' || k === 'genPlus') p[k] = !p[k];
@@ -3709,12 +3983,35 @@ function onMaccPrefClick(e){
     var gk = gb.getAttribute('data-mgoal');
     if (gk && CH5_GOALS[gk]) p.goal = gk;
   }
-  savePrefs(p);            /* savePrefs → syncMaccPrefs(칩 다시 그림) */
-  _REFINE_VER++;           /* 패스는 해방·아이템 판정에도 쓰인다 */
+  syncMaccPrefs();
   var hint = document.getElementById('mprefs-hint');
-  var pp = readPrefs();
-  if (hint) hint.innerHTML = '✅ 저장했어요 · 패스 ' + (passText(pp) || '무과금') + ' · 목표 <b>' + esc((CH5_GOALS[pp.goal] || {}).label || pp.goal) + '</b>';
-  paint();
+  if (hint) hint.innerHTML = '✅ <b>완료</b>를 누르면 저장해요 · 패스 <b>' + esc(passText(p) || '무과금') + '</b> · 목표 <b>'
+    + esc((CH5_GOALS[p.goal] || {}).label || p.goal) + '</b>';
+}
+/* [완료] — 초안을 실제로 저장하고 모든 탭을 다시 그린다 */
+function applyMaccDraft(){
+  var d = maccDraft, p = readPrefs(), changed = false;
+  if (d){
+    changed = (!!p.expPass !== !!d.expPass) || (!!p.premPass !== !!d.premPass) || (!!p.genPass !== !!d.genPass)
+      || (!!p.genPlus !== !!d.genPlus) || (p.goal !== d.goal);
+    if (changed) savePrefs(d);
+  }
+  var sel = document.getElementById('mjob'), jc = false;
+  if (sel){
+    var v = String(sel.value || ""), cur = manualJob();
+    if (v !== cur){
+      if (v) pcSetRaw('job_man', v); else pcDelRaw('job_man');
+      jc = true;
+    }
+  }
+  maccDraftReset();
+  if (changed || jc){
+    _REFINE_VER++;
+    if (_IN_PAINT) return changed || jc;
+    try { paint(); } catch (e) {}
+    try { paintDday(); } catch (e2) {}
+  }
+  return changed || jc;
 }
 function passText(p){
   var t = [];
@@ -3745,9 +4042,20 @@ function bind(){
   var maccBox = document.getElementById('macc');
   var mclose = document.getElementById('mclose');
   var mok = document.getElementById('mok');
-  function closeManualModal(){ state.manualOpen = false; syncManualUI(); try { syncModalScrollLock(); } catch (e) {} }
+  function closeManualModal(){
+    state.manualOpen = false;
+    maccDraftReset();           /* 닫으면 초안은 버린다 — [완료]만 저장 (41차 P1) */
+    try { syncMaccPrefs(); } catch (e) {}
+    var hint = document.getElementById('mprefs-hint');
+    if (hint) hint.innerHTML = '💡 구매하거나 구매 예정인 패스를 고르세요 · <b>완료</b>를 누르면 저장해요';
+    syncManualUI();
+    try { syncModalScrollLock(); } catch (e) {}
+  }
   if (mclose && mclose.addEventListener) mclose.addEventListener('click', closeManualModal);
-  if (mok && mok.addEventListener) mok.addEventListener('click', closeManualModal);
+  if (mok && mok.addEventListener) mok.addEventListener('click', function(){
+    try { applyMaccDraft(); } catch (e) {}
+    closeManualModal();
+  });
   if (maccBox && maccBox.addEventListener) maccBox.addEventListener('click', function(ev){ if (ev.target === maccBox) closeManualModal(); });
   syncKeyBtn();
 
@@ -4092,6 +4400,7 @@ function boot(){
     takeManualLv();
     takeLegacyPc();
     migrateChecksTo(lastChar0);
+    try { ckMirrorSync(); } catch (eCk0) {}
     var snap0 = readCharSnapshot(lastChar0);
     if (snap0) { state.data = snap0; state.restored = true; }
   }
@@ -4143,6 +4452,7 @@ function afterRestore(){
     takeManualLv();
     takeLegacyPc();
     migrateChecksTo(last);
+    try { ckMirrorSync(); } catch (eCk1) {}
     if (!state.data){
       var snap = readCharSnapshot(last);
       if (snap) { state.data = snap; state.restored = true; }
