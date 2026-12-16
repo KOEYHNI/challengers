@@ -316,8 +316,10 @@
     ".c5r-acc-h i{font-style:normal;font-size:10px;color:#8b93a6;font-variant-numeric:tabular-nums}",
     ".c5r-acc-h em{font-style:normal;font-size:9.5px;color:#fda4af;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.26)}",
     ".c5r-acc-h .tot{margin-left:auto;font-size:10px;color:#ffc2c2;font-variant-numeric:tabular-nums}",
-    ".c5r-acc-h .tot::after{content:\" \u25be\";color:#6b7385;font-size:9px}",
-    ".c5r-acc[open]>summary .c5r-acc-h .tot::after{content:\" \u25b4\"}",
+    ".c5r-acc-h .tot.c5r-tgl::before{content:\"펼치기\"}",
+    ".c5r-acc[open]>summary .c5r-acc-h .tot.c5r-tgl::before{content:\"닫기\"}",
+    ".c5r-acc-h .tot::after{content:\" \\25be\";color:#6b7385;font-size:9px}",
+    ".c5r-acc[open]>summary .c5r-acc-h .tot::after{content:\" \\25b4\"}",
     ".c5r-acc>summary:active{background:#161922}",
     ".c5r-steps{margin-top:2px}",
     ".c5r-step.now .c5r-acc{border-color:rgba(34,197,94,.42)}",
@@ -1618,7 +1620,7 @@
     if (libDone) {
       h += note("이 캐릭터는 <b>해방을 마쳤습니다</b> — 아래 계산기에서 새로 키울 캐릭터의 해방 일정을 바로 계산해 볼 수 있습니다.");
       h += toggleDetails('<span class="c5r-acc-h"><b>🔓 해방 완료 — 새 캐릭 계산</b>'
-        + '<i>해방 일정 계산기</i><em>' + esc(lb.weapon || "") + '</em><span class="tot">접기/펼치기</span></span>', inner, true);
+        + '<i>해방 일정 계산기</i><em>' + esc(lb.weapon || "") + '</em><span class="tot c5r-tgl"></span></span>', inner, true);
     } else {
       h += inner;
     }
@@ -1698,10 +1700,9 @@
     h += sec("⚖️", "보스컷 배율", "내 헥사환산 ÷ 보스 요구 환산",
       toggleDetails('<span class="c5r-acc-h"><b>보스별 배율 · 가능 여부</b><i>높은 난이도 기준</i>'
         + '<em>' + (SPEC() && SPEC().ready && SPEC().ready() ? '환산 연동' : '닉네임 등록 필요') + '</em>'
-        + '<span class="tot">펼치기</span></span>', specTableBody(ctx), false));
+        + '<span class="tot c5r-tgl"></span></span>', specTableBody(ctx), false));
     h += sec("🗓️", "첫 주 · 주차별 보스", "12/17 → 03/17", weeksBody(ctx));
     h += sec("🔓", "제네시스 해방 계산기", "흔적 · 패스 · 인원 → 해방 날짜", libBody(ctx), { card: "pad" });
-    h += sec("💎", "주간 결정석 수익", "이번 주 격파 기준", mesoBody(ctx), { card: "pad" });
     h += sec("🔗", "보스 · 해방 공지", "모바일 바로가기", linkBody("boss"));
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="boss">' + h + "</div>";
@@ -1928,7 +1929,7 @@
       + '<div class="c5r-calcgrp-h"><img src="assets/challengers-logo.png" alt="" style="width:16px;height:16px;object-fit:contain;display:block;flex:none"><b>레벨 · 보스 미션</b>'
       + '<span class="sub">목표 프리셋 기준 · 자유롭게 시뮬레이션</span></div>'
       + toggleDetails('<span class="c5r-acc-h"><b>계산기 열기</b><i>현재 ' + comma(cwCalc(ctx).totalPoint) + '점</i>'
-        + '<em>레벨·보스 미션 조정</em><span class="tot">접기/펼치기</span></span>', simBody(ctx), true)
+        + '<em>레벨·보스 미션 조정</em><span class="tot c5r-tgl"></span></span>', simBody(ctx), true)
       + "</div></div></section>";
     /* 3) 11단계 사다리 */
     h += sec("🎖️", "11단계 티어 사다리", "브론즈 5,000 → 챌린저 150,000 + 슈퍼챌린저(랭킹)", ladderBody(ctx), { card: "pad" });
