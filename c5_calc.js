@@ -1123,6 +1123,17 @@
     ".c5cw-tiphd b{font-size:12.5px;color:#f3f5fa}",
     ".c5cw-tiphd span{font-size:10.5px;color:#9aa2b6}",
     ".c5cw-tipx{margin-left:auto;background:none;border:0;color:#8e96a8;font-size:15px;padding:2px 5px;cursor:pointer}",
+    ".c5lib-sec{position:relative;margin-top:10px;padding:12px 11px;border-radius:10px;background:#101218;border:1px solid #222632}",
+    ".c5lib-bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 7px}",
+    ".c5lib-badge{position:absolute;left:3px;top:3px;padding:1px 4px;border-radius:4px;font-size:8.5px;font-weight:800;line-height:1.2;background:rgba(15,17,24,.88);color:#fecaca;border:1px solid rgba(239,68,68,.55);pointer-events:none}",
+    ".c5lib-pbadge{position:absolute;right:3px;bottom:3px;padding:1px 4px;border-radius:4px;font-size:8.5px;font-weight:800;line-height:1.2;background:rgba(15,17,24,.88);color:#cbd5e1;border:1px solid #334155;pointer-events:none}",
+    ".c5lib-clrd{position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:99px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.6)}",
+    ".c5lib-prow{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;padding-top:7px;border-top:1px solid #232736;align-items:center}",
+    ".c5lib-plab{font-size:10px;color:#8e96a8;margin-right:2px;font-weight:700}",
+    ".c5lib-pbtn{padding:4px 7px;border-radius:7px;background:#101218;border:1px solid #2a2f3d;color:#cfd6e6;font-size:10.5px;font-weight:700;cursor:pointer}",
+    ".c5lib-pbtn.sel{background:#ef4444;border-color:#ef4444;color:#fff}",
+    ".c5lib-cbtn{margin-left:auto;padding:4px 8px;border-radius:7px;background:#101218;border:1px solid #2a2f3d;color:#9aa2b6;font-size:10.5px;font-weight:700;cursor:pointer}",
+    ".c5lib-cbtn.sel{background:rgba(239,68,68,.18);border-color:#ef4444;color:#fecaca}",
     ".c5cw-diffs{display:flex;flex-wrap:wrap;gap:5px}",
     ".c5cw-dbtn{flex:1 1 auto;min-width:64px;display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:6px 8px;border-radius:8px;background:#101218;border:1px solid #2a2f3d;color:#cfd6e6;font-size:11px;font-weight:700;cursor:pointer}",
     ".c5cw-dbtn i{font-style:normal;font-size:9.5px;color:#8c93a6;font-weight:600}",
@@ -1377,15 +1388,17 @@
   function libBoxes() {
     return findMounts("liberation", "calc-lib");
   }
-  function paintLibAll(api) {
+  function paintLibAll(api, openBossId) {
     var boxes = libBoxes(), i;
     for (i = 0; i < boxes.length; i++) {
-      try { paintLib(api, boxes[i]); } catch (e) {}
+      try { paintLib(api, boxes[i], openBossId); } catch (e) {}
     }
     return boxes.length;
   }
 
-  function paintLib(api, box) {
+  function paintLib(api, box, openBossId) {
+    if (openBossId === undefined) openBossId = box._openLibBoss || null;
+    box._openLibBoss = openBossId || null;
     var st = libState(api);
     var lib = api && api.liberation ? api.liberation() : null;
     var sched = api && api.scheduler ? api.scheduler() : null;
@@ -1438,27 +1451,58 @@
     h.push('<div class="c5c-note">' + (editing ? "직접 입력값을 씁니다. <b>자동 복귀</b>를 누르면 다시 자동 계산값으로 돌아갑니다." :
       "자동 계산: " + esc(est.basis) + (est.capped ? " · 6,500 상한 적용" : "")) + '</div>');
 
-    /* 보스 스케줄 */
-    h.push('<div class="c5c-note"><b>주간 흔적 보스</b> — 난이도·인원(파티)을 고르면 <b>내림(흔적÷인원)</b> 후 ' +
-      (st.pass ? "<b>×3</b>" : "×1") + '로 계산합니다.</div>');
+    /* 보스 스케줄 — 챌섭 계산기 스타일 4×2 타일 + 클릭 팝오버 툴팁 */
+    h.push('<div class="c5lib-sec">');
+    h.push('<div class="c5cw-bhd"><b>주간 · 월간 흔적 보스</b><span>보스 이미지를 눌러 난이도 · 파티 인원 · 이번 주 격파 설정</span></div>');
+    h.push('<div class="c5lib-bgrid">');
     for (var k = 0; k < LIB_BOSSES.length; k++) {
-      var b = LIB_BOSSES[k], cfg = st.bosses[b.id];
-      var gain = libPerBoss(b, cfg.difficulty, cfg.party, st.pass ? 3 : 1);
-      h.push('<div class="c5c-b">' + icon(api, b.id) +
-        '<span class="nm">' + esc(b.name) + (b.cycle === "monthly" ? '<span class="c5c-tag">월간</span>' : "") + '</span>');
-      h.push('<select data-k="diff" data-boss="' + b.id + '">');
-      for (var dd in b.diffs) {
-        h.push('<option value="' + dd + '"' + (dd === cfg.difficulty ? " selected" : "") + '>' + diffLabel(dd) +
-          " " + comma(b.diffs[dd]) + '</option>');
+      var b = LIB_BOSSES[k], cfg = st.bosses[b.id] || {};
+      var hasDiff = !!(cfg.difficulty && b.diffs[cfg.difficulty] != null);
+      var gain = hasDiff ? libPerBoss(b, cfg.difficulty, cfg.party || 1, st.pass ? 3 : 1) : 0;
+      var cls = "c5cw-btile" + (hasDiff ? " done" : "") + (openBossId === b.id ? " is-open" : "");
+      h.push('<button type="button" class="' + cls + '" data-a="libtile" data-boss="' + b.id + '">');
+      h.push('<div class="c5cw-bimg">' + icon(api, b.id));
+      if (hasDiff) {
+        h.push('<span class="c5lib-badge">' + esc(diffLabel(cfg.difficulty)) + '</span>');
+        h.push('<span class="c5lib-pbadge">' + (cfg.party || 1) + '인 · +' + comma(gain) + '</span>');
+      } else {
+        h.push('<span class="c5lib-pbadge">미격파</span>');
       }
-      h.push('</select>');
-      h.push('<input type="number" data-k="party" data-boss="' + b.id + '" min="1" max="' +
-        ((b.maxParty && b.maxParty[cfg.difficulty]) || 6) + '" step="1" value="' + cfg.party + '" title="파티 인원">');
-      h.push('<label class="c5c-f"><input type="checkbox" data-k="cleared" data-boss="' + b.id + '"' +
-        (cfg.cleared ? " checked" : "") + '> ' + (b.cycle === "monthly" ? "이번 달" : "이번 주") + ' 격파</label>');
-      h.push('<span class="pt' + (gain ? "" : " zero") + '">' + comma(gain) + '</span>');
+      if (cfg.cleared) h.push('<span class="c5lib-clrd" title="이번 주/달 이미 격파">✓</span>');
       h.push('</div>');
+      h.push('<span class="c5cw-bnm">' + esc(b.name) + (b.cycle === "monthly" ? ' (월)' : '') + '</span>');
+      h.push('</button>');
     }
+    h.push('</div>');
+
+    var ob = openBossId ? libBoss(openBossId) : null;
+    if (ob) {
+      var ocfg = st.bosses[ob.id] || {};
+      var ohas = !!(ocfg.difficulty && ob.diffs[ocfg.difficulty] != null);
+      var ogain = ohas ? libPerBoss(ob, ocfg.difficulty, ocfg.party || 1, st.pass ? 3 : 1) : 0;
+      var omaxp = (ob.maxParty && ob.maxParty[ocfg.difficulty]) || (ob.id === "lotus" ? 2 : 6);
+      h.push('<div class="c5cw-tip open" data-lib-tip="' + ob.id + '">');
+      h.push('<div class="c5cw-tiphd">' + icon(api, ob.id) + '<b>' + esc(ob.name) + '</b>');
+      h.push('<span>' + (ohas ? (esc(diffLabel(ocfg.difficulty)) + ' ' + (ocfg.party || 1) + '인 · +' + comma(ogain)) : '미격파 · +0') + '</span>');
+      h.push('<button type="button" class="c5cw-tipx" data-a="closelibtip" aria-label="닫기">✕</button></div>');
+      h.push('<div class="c5cw-diffs">');
+      h.push('<button type="button" class="c5cw-dbtn' + (!ohas ? ' sel' : '') + '" data-a="libdiff" data-boss="' + ob.id + '" data-diff="">미격파<i>0</i></button>');
+      for (var dd in ob.diffs) {
+        var dGain = libPerBoss(ob, dd, ocfg.party || 1, st.pass ? 3 : 1);
+        h.push('<button type="button" class="c5cw-dbtn' + (dd === ocfg.difficulty ? ' sel' : '') + '" data-a="libdiff" data-boss="' + ob.id + '" data-diff="' + dd + '">' +
+          esc(diffLabel(dd)) + '<i>+' + comma(dGain) + '</i></button>');
+      }
+      h.push('</div>');
+      h.push('<div class="c5lib-prow">');
+      h.push('<span class="c5lib-plab">인원</span>');
+      for (var pi = 1; pi <= omaxp; pi++) {
+        h.push('<button type="button" class="c5lib-pbtn' + ((ocfg.party || 1) === pi ? ' sel' : '') + '" data-a="libparty" data-boss="' + ob.id + '" data-party="' + pi + '">' + pi + '인</button>');
+      }
+      h.push('<button type="button" class="c5lib-cbtn' + (ocfg.cleared ? ' sel' : '') + '" data-a="libcleared" data-boss="' + ob.id + '">' +
+        (ob.cycle === "monthly" ? "이번 달 격파" : "이번 주 격파") + (ocfg.cleared ? " ✓" : "") + '</button>');
+      h.push('</div></div>');
+    }
+    h.push('</div>');
 
     /* 결과 */
     h.push('<div class="c5c-out">');
@@ -1497,10 +1541,40 @@
     h.push('</div>');
     box.innerHTML = h.join("");
 
+    if (ob) {
+      try {
+        var secEl = box.querySelector(".c5lib-sec");
+        var tileEl = box.querySelector('.c5cw-btile[data-boss="' + ob.id + '"]');
+        var tipEl = box.querySelector(".c5cw-tip");
+        if (secEl && tileEl && tipEl && secEl.getBoundingClientRect && tileEl.getBoundingClientRect && tipEl.getBoundingClientRect) {
+          var sr = secEl.getBoundingClientRect();
+          var tr = tileEl.getBoundingClientRect();
+          var tpr = tipEl.getBoundingClientRect();
+          var tw = tpr.width || 260, th = tpr.height || 130;
+          var cx = (tr.left - sr.left) + tr.width / 2;
+          var lx = Math.max(6, Math.min((sr.width || 320) - tw - 6, cx - tw / 2));
+          var tyAbove = (tr.top - sr.top) - th - 9;
+          var tyBelow = (tr.bottom - sr.top) + 9;
+          var placeBelow = (tr.bottom - sr.top) + th + 14 <= (sr.height || 600);
+          var placeAbove = !placeBelow && (tyAbove >= 4);
+          tipEl.style.left = Math.round(lx) + "px";
+          tipEl.style.top = Math.round(placeAbove ? tyAbove : tyBelow) + "px";
+          tipEl.classList.add(placeAbove ? "above" : "below");
+          var arrX = Math.max(16, Math.min(tw - 16, cx - lx));
+          tipEl.style.setProperty("--arr-x", Math.round(arrX) + "px");
+        }
+      } catch (ePos) {}
+    }
+
     function save() { st.touched = true; C5._write(C5._KEY_LIB, st); }
     box.onclick = function (e) {
       var t = e.target.closest ? e.target.closest("[data-a]") : null;
-      if (!t) return;
+      if (!t) {
+        if (openBossId && !(e.target.closest && e.target.closest(".c5cw-tip"))) {
+          paintLib(api, box, null);
+        }
+        return;
+      }
       var a = t.getAttribute("data-a");
       if (a === "pass") {
         /* 패스는 계산기 안에서만 바꾸는 값이 아니라 공유 설정 → 모든 탭이 같이 바뀐다 (P0 #1) */
@@ -1510,34 +1584,54 @@
         } catch (e1) {}
         st.pass = canonPass();
         save();
-        if (api && typeof api.rerender === "function") { try { api.rerender(); } catch (e2) { paintLibAll(api); } }
-        else paintLibAll(api);
+        if (api && typeof api.rerender === "function") { try { api.rerender(); } catch (e2) { paintLibAll(api, openBossId); } }
+        else paintLibAll(api, openBossId);
+      }
+      else if (a === "libtile") {
+        var bid = t.getAttribute("data-boss");
+        paintLib(api, box, openBossId === bid ? null : bid);
+      }
+      else if (a === "closelibtip") {
+        paintLib(api, box, null);
+      }
+      else if (a === "libdiff") {
+        var bid2 = t.getAttribute("data-boss"), dv = t.getAttribute("data-diff");
+        if (!st.bosses[bid2]) st.bosses[bid2] = { difficulty: null, party: 1, cleared: false };
+        st.bosses[bid2].difficulty = dv || null;
+        var bb2 = libBoss(bid2);
+        var mp2 = (bb2 && bb2.maxParty && bb2.maxParty[dv]) || (bid2 === "lotus" ? 2 : 6);
+        if ((st.bosses[bid2].party || 1) > mp2) st.bosses[bid2].party = mp2;
+        save(); paintLibAll(api, bid2);
+      }
+      else if (a === "libparty") {
+        var bid3 = t.getAttribute("data-boss"), pv = int(t.getAttribute("data-party"), 1) || 1;
+        if (!st.bosses[bid3]) st.bosses[bid3] = { difficulty: null, party: 1, cleared: false };
+        st.bosses[bid3].party = pv;
+        save(); paintLibAll(api, bid3);
+      }
+      else if (a === "libcleared") {
+        var bid4 = t.getAttribute("data-boss");
+        if (!st.bosses[bid4]) st.bosses[bid4] = { difficulty: null, party: 1, cleared: false };
+        st.bosses[bid4].cleared = !st.bosses[bid4].cleared;
+        save(); paintLibAll(api, bid4);
       }
       else if (a === "edit-held") {
-        st.editing = true; save(); paintLibAll(api);
+        st.editing = true; save(); paintLibAll(api, openBossId);
         var inp = box.querySelector('[data-k="held"]');
         if (inp) { inp.disabled = false; inp.focus(); inp.select && inp.select(); }
       }
-      else if (a === "auto-held") { st.held = null; st.editing = false; save(); paintLibAll(api); }
+      else if (a === "auto-held") { st.held = null; st.editing = false; save(); paintLibAll(api, openBossId); }
     };
     box.onchange = function (e) {
       var t = e.target, key = t.getAttribute && t.getAttribute("data-k");
       if (!key) return;
-      var boss = t.getAttribute("data-boss");
       if (key === "startDate") st.startDate = t.value || st.startDate;
       else if (key === "stage") st.stage = t.value;
       else if (key === "weeks") st.weeks = clamp(int(t.value, 1) || 1, 1, 60);
       else if (key === "held") { st.held = clamp(int(t.value, 0), 0, LIB_TOTAL); st.editing = true; }
-      else if (key === "diff" && boss) st.bosses[boss].difficulty = t.value;
-      else if (key === "party" && boss) {
-        var bb = libBoss(boss);
-        var maxp = (bb.maxParty && bb.maxParty[st.bosses[boss].difficulty]) || 6;
-        st.bosses[boss].party = clamp(int(t.value, 1) || 1, 1, maxp);
-      }
-      else if (key === "cleared" && boss) st.bosses[boss].cleared = !!t.checked;
       else return;
       save();
-      paintLibAll(api);
+      paintLibAll(api, openBossId);
     };
   }
 
