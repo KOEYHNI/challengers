@@ -280,7 +280,8 @@
     var c = emptyCompute();
     if (!d) {
       /* 미조회 프리뷰 — 깨지지 않는 기본값(패스 3배 · 검밑솔 주 1,410 기준) */
-      c.lib.pass = true;
+      try { var pr0 = B && typeof B.prefs === "function" ? B.prefs() : null; } catch (e0) { var pr0 = null; }
+      c.lib.pass = pr0 ? (pr0.genPass === true) : true;
       c.lib.base = 1410;
       c.lib.weekly = 1410;
       c.lib.weeks = Math.ceil(6500 / 1410);
@@ -362,7 +363,9 @@
     /* (2) 제네시스 해방 — 상태 · 흔적 · 단계 · 예상 해방일 (API + 설정 팝업 제네시스 패스 반영) */
     var lib = d.liberation || {};
     var pr = B && typeof B.prefs === "function" ? B.prefs() : null;
-    c.lib.pass = (lib.pass === true) || !!(pr && pr.genPass);
+    /* 40차 P0 #1 — 패스는 설정 하나만 본다. API 감지는 첫 설정을 깔 때만 씨앗으로 쓰고,
+       사용자가 끄면 현황판·해방·아이템·티어가 모두 같은 OFF/1배를 본다. */
+    c.lib.pass = pr ? (pr.genPass === true) : (lib.pass === true);
     c.lib.done = lib.done === true;
     c.lib.weapon = lib.weapon || "";
     if (c.lib.done) {
@@ -486,7 +489,7 @@
 
   /* 주요 군단장 8종 — 이번 주 격파/입장 가능 상태 */
   function libCorps(B, d, c) {
-    var mult = c.lib.pass === false ? 1 : 3;
+    var mult = c.lib.pass === true ? 3 : 1;      /* 패스가 켜졌을 때만 3배 (40차 P0 #1) */
     var cleared = {};
     var i, p;
     var src = (d && d.liberation && d.liberation.cleared) || null;
@@ -1474,6 +1477,8 @@
       until: dateAt(2026, 12, 17),
       cond: function () { return ymd(today()) < "2026-12-17"; },
       condTxt: function () { return "12/16 23:59까지"; },
+      /* 마감(12/17 00:00)이 지나면 이 단계는 목록에서 빠짐 — 40차 P0 #4 */
+      expired: function () { return ymd(today()) >= "2026-12-17"; },
       items: [
         { id: "d_winter", t: "<b>윈터 카운트다운</b> 즉시 선물 <b>수령</b>", m: "상급 EXP 4,000 · 성장의 비약 · VIP 부스터 · 사우나 최대 6장 → <b>본섭</b>에서 [받기] · <b>수령 12/16 23:59</b> · 사용 12/17 02:00" },
         { id: "d_sauna", t: "<b>VIP 사우나</b>는 오늘 23:59 안에 다 태우기", m: "사우나 이용권은 <b>12/16 23:59 사용 종료</b> — 충전해 둔 시간도 같은 시각에 사라져요 · 챌린저스로 옮길 수 없으니 오늘 <b>본섭</b>에서 다 쓰세요", hot: true }
@@ -1481,8 +1486,8 @@
     },
     {
       id: "s1", n: "STEP 1", icon: '<img src="assets/tera-blink.png" alt="" style="width:16px;height:16px;vertical-align:-3px;border-radius:50%">', title: "시즌 첫날 (12/17 · Lv.200~260)",
-      cond: function () { return ymd(today()) >= "2026-12-17" && (!this.lv || this.lv < 260); },
-      condTxt: function () { return ymd(today()) < "2026-12-17" ? "12/17 시작" : "지금"; },
+      cond: function () { return openPassed() && (!this.lv || this.lv < 260); },
+      condTxt: function () { return !openPassed() ? "12/17 09:00 오픈" : "지금"; },
       items: [
         { id: "t1_server", t: "챌린저스 <b>1~3 서버</b>에서 캐릭터 만들기", m: "본섭 <b>엘리시움</b> 연동" },
         { id: "t1_200", t: "<b>테라 블링크</b>로 200레벨까지", m: "슈피겔만 모자로 건너뛰기 → 60·100·200 전직" },
@@ -1495,7 +1500,7 @@
     },
     {
       id: "s2", n: "STEP 2", icon: "🌱", title: "1~2주차 성장 (Lv.260~278)",
-      cond: function () { return this.lv >= 260 && this.lv <= 278; },
+      cond: function () { return openPassed() && this.lv >= 260 && this.lv <= 278; },
       condTxt: function () { return !this.lv ? "Lv.260 달성 시" : (this.lv < 260 ? "Lv.260 달성 시" : "지금"); },
       items: [
         { id: "t2_farm2", t: "<b>블루베리 농장</b> 경험치 몰아 쓰기", m: "270~278 구간 효율 최고 · 280+도 동렙 기준 상향" },
@@ -1509,7 +1514,7 @@
     },
     {
       id: "s3", n: "STEP 3", icon: "🔥", title: "3~4주차 해방 & 280+ (12/31~1/14)",
-      cond: function () { return this.lv >= 279 || ymd(today()) >= "2026-12-31"; },
+      cond: function () { return openPassed() && (this.lv >= 279 || ymd(today()) >= "2026-12-31"); },
       condTxt: function () { return !this.lv ? "12/31 · Lv.280" : (this.lv < 279 && ymd(today()) < "2026-12-31" ? "Lv.280 달성 시" : "지금"); },
       items: [
         { id: "t2_farm3", t: "<b>크림슨 메카베리</b> 수령", m: "280~284 전용 · 12/31 02시 만료" },
@@ -1521,7 +1526,7 @@
       ]
     },
     {
-      id: "s4", n: "STEP 4", icon: "👑", title: "제네시스 PLUS ~ 본섭 이전 준비 (1/21~3/18)",
+      id: "s4", n: "STEP 4", icon: "👑", title: "제네시스 PLUS ~ 본섭 이전 준비 (1/21~3/18 점검 전)",
       cond: function () { return ymd(today()) >= "2027-01-21"; },
       condTxt: function () { return ymd(today()) < "2027-01-21" ? "1/21 세렌부터" : "지금"; },
       items: [
@@ -1532,7 +1537,7 @@
         { id: "t1_p5", t: "<b>벨로나</b>", m: "02/18" },
         { id: "a_g1_4", t: "무기 <b>대적자 블랙큐브</b> 마무리", m: "대적자 코인샵" },
         { id: "a_g5_2", t: "<b>메멘토 18성 강화권 ×3</b> (마스터)", m: "아케인 방어구 3부위" },
-        { id: "t6_supply", t: "<b>서플라이</b> 보상 받기", m: "3/18~3/24 · 일반 월드에서" }
+        { id: "t6_supply", t: "<b>서플라이</b> 보상 받기", m: "3/18~3/24 23:59 · 일반 월드 260+ 에서" }
       ]
     }
   ];
@@ -1554,6 +1559,8 @@
     };
   }
   function stepVisible(st, g) {
+    /* 마감이 지난 단계(STEP 0)는 목표와 무관하게 뺀다 — 오늘 할 일에 남기지 않는다 */
+    try { if (st && typeof st.expired === "function" && st.expired()) return false; } catch (e0) {}
     if (!g) return true;
     if (st.id === "s3") return g.lv >= 280 || g.pt >= 70000;      /* 해방·280+ 단계 */
     if (st.id === "s4") return g.lv >= 281 || g.pt >= 110000;     /* 제네시스 PLUS ~ 리프 */
@@ -1662,14 +1669,15 @@
     var done = stepDone(it.id);
     if (B.ids) B.ids.push(it.id);
     var cbId = "c5dck_" + it.id;
-    return '<div class="crow' + (done ? " done" : "") + (it.hot ? " hot" : "") + '">'
+    /* 40차 P0 #7 — 체크 행 전체가 누르는 영역(label) */
+    return '<label class="crow' + (done ? " done" : "") + (it.hot ? " hot" : "") + '" for="' + cbId + '">'
       + '<input class="chk" type="checkbox" id="' + cbId + '" data-ck="' + it.id + '"' + (done ? " checked" : "") + '>'
-      + '<div class="cb"><div class="ctrow"><label class="ct" for="' + cbId + '">' + it.t + '</label>'
+      + '<div class="cb"><div class="ctrow"><span class="ct">' + it.t + '</span>'
       + '<span class="bd" data-bd="' + it.id + '">'
       + (done ? '<span class="badge clr">완료</span>' : '<span class="badge ing">할 일</span>')
       + '</span></div>'
       + (it.m ? '<div class="cm">' + it.m + '</div>' : '')
-      + '</div></div>';
+      + '</div></label>';
   }
 
   /* STEP 체크박스 변경 직후 — 카드 하단 「N / M 완료」와 섹션 합계를 다시 계산한다.
@@ -1936,6 +1944,8 @@
     var targetJob = _jobPick || myRaw || "히어로";
     var fin = finalJobOf(targetJob);
     if (!fin.known && targetJob === myRaw) fin = { name: myFin, from: myRaw, alias: true, known: knownJob(myFin) };
+    /* 40차 P0 #6 — 내 직업이 히어로가 아니면, 히어로 탭에서 내 6차 코어를 섞지 않는다 */
+    MY_JOB_OK = !B.data || !B.data.job || finalJobOf(B.data.job).name === "히어로";
     var picker = jobPickerHtml(fin.name, myRaw ? myFin : "");
     var body = "";
     if (/히어로/.test(fin.name)) {
@@ -2061,6 +2071,7 @@
 
   function renderJobGeneric(B, job, finalJob) {
     var d = B.data || {};
+    MY_JOB_OK = true;               /* 아래에서 isOwn 으로 다시 정한다 */
     var DK = root.DK || {};
     var S = root.C5_SPEC;
     var fin = String(finalJob || job || "").trim();
@@ -2074,6 +2085,7 @@
     var coef = null;
     try { coef = (DK.CLASS_COEF && DK.CLASS_COEF[fin] != null) ? DK.CLASS_COEF[fin] : null; } catch (e) { coef = null; }
     var cores = isOwn ? ((d.hexa && d.hexa.list) || []) : [];
+    MY_JOB_OK = isOwn;              /* 다른 직업 탭이면 내 코어 레벨·내 코어 진행 상태를 빼둔다 */
     var i, j;
 
     var h = '<div class="c5d">';
@@ -2289,9 +2301,11 @@
 
     /* ② 내 6차 코어 진행 상태 — 히어로 탭과 같은 아코디언 */
     h += '<div class="c5d-card c5d-hcard">'
-      + safe(function () {
-        return coreStatusHtml(B, "6차 코어 기록이 없어요 — 260 이후 <b>6차 전직(아케인 스톤 100억)</b>을 마치면 여기에 채워집니다.");
-      }, "")
+      + (isOwn
+        ? safe(function () {
+          return coreStatusHtml(B, "6차 코어 기록이 없어요 — 260 이후 <b>6차 전직(아케인 스톤 100억)</b>을 마치면 여기에 채워집니다.");
+        }, "")
+        : '<div class="c5d-note">내 6차 코어 진행 상태는 <b>내 캐릭터(' + esc(d.job || "직업 미등록") + ')</b> 화면에만 보여요 — 다른 직업을 보는 중이라 섞지 않았어요.</div>')
       + "</div>";
 
     /* ③ 어빌리티 — 일반(유니크) / 고급(레전드리) 추천 + 내 API 어빌리티 (heroBasicCard 와 같은 틀) */
@@ -2353,7 +2367,8 @@
     }
     var abCards = abBox("일반 어빌리티", "레전드리", abNormal, false)
       + abBox("고급 어빌리티", "레전드리", abLegend, false)
-      + abBox("내 어빌리티", abLines.length ? (abMine.grade || "기록") : "기록 없음", abLines, true);
+      /* 40차 P0 #6 — 다른 직업을 보는 중에는 «내 어빌리티»를 섮지 않는다 */
+      + (isOwn ? abBox("내 어빌리티", abLines.length ? (abMine.grade || "기록") : "기록 없음", abLines, true) : "");
     if (abCards) {
       h += '<div class="c5d-card c5d-hcard">'
         + '<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티'
@@ -2361,13 +2376,17 @@
         + '<div class="c5d-abs">' + abCards + "</div>"
         + '<div class="c5d-note">'
         + (jd
-          ? "앞의 두 칸이 <b>" + esc(fin) + "</b> 추천(둘 다 <b>레전드리</b> 기준 · 1줄 레전·2·3줄 유니크), 마지막 칸이 넥슨 API에 기록된 "
-            + "<b>내 어빌리티</b>예요. 누르면 긴 줄 전체를 볼 수 있어요."
+          ? "앞의 두 칸이 <b>" + esc(fin) + "</b> 추천(둘 다 <b>레전드리</b> 기준 · 1줄 레전·2·3줄 유니크)"
+            + (isOwn ? ", 마지막 칸이 넥슨 API에 기록된 <b>내 어빌리티</b>예요. 누르면 긴 줄 전체를 볼 수 있어요."
+                     : ". 내 어빌리티는 <b>내 직업</b> 화면에서만 보여 드려요.")
           : "닉네임을 등록하면 <b>내 어빌리티</b>가 마지막 칸에 함께 떠서 추천과 바로 비교할 수 있어요.")
         + "</div></div>";
     }
+    /* 40차 추가 지시 — 「팁」은 어빌리티 바로 밑에 */
+    h += jobTipsCard(B, fin, jd);
 
-    /* ④ 링크 스킬 — 사냥/보스 추천 + 하이퍼스탯 200P (heroLinkCard 와 같은 틀) */
+    /* ④ 링크 스킬 — 사냥/보스 추천 + 하이퍼스탯 200P (heroLinkCard 와 같은 틀)
+       (40차 — 이 블록은 아래에서 만들어 두었다가 맨 밑에 붙인다) */
     var LK = (B.HERO && B.HERO.linkSkills) || {};
     var lkGroups = [{ k: "hunting", label: "사냥 링크" }, { k: "boss", label: "보스 링크" }];
     var lH = '<div class="c5d-lab"><span class="c5d-li">🔗</span>링크 스킬'
@@ -2427,12 +2446,12 @@
       ? "<b>하이퍼스탯 200P 배분(내 스펙 기준)</b> — " + esc(hyperTxt) + (hyperMainLbl ? ' <span style="color:#8b93a6">(주스탯 ' + esc(hyperMainLbl) + ' 기준)</span>' : '')
       : "하이퍼스탯·유니온 배분은 내 스펙을 불러온 뒤 계산해요(닉네임 등록).")
       + "<br>챌린저스 서버에는 유니온·링크·아티팩트가 없어요. 위 링크는 <b>본섭 기준 참고용</b>이에요.</div>";
-    h += '<div class="c5d-card c5d-hcard">' + lH + "</div>";
+    /* (링크 블록은 page 끝에서 붙인다 — 40차 추가 지시) */
 
     /* ⑤ 극딜 순서 — 히어로 카드(heroBurstCard)와 같은 구성·같은 밀도
          ① 극딜 시퀀스(묶는 버프) → ② 6분 오리진 극딜 → ③ 2분 극딜 → ④ 1분 극딜 + 핵심 팁
        오리진 쿨은 6분(360초) 기준으로 통일한다. */
-    var s5 = d.skills5 || [];
+    var s5 = isOwn ? (d.skills5 || []) : [];       /* 40차 — 다른 직업 탭에 내 5차 스킬을 섮지 않는다 */
     var s6Cores = [];
     for (j = 0; j < cores.length; j++) {
       if (coreTypeKey(cores[j].type) === "스킬") s6Cores.push(cores[j]);
@@ -2442,7 +2461,7 @@
     for (j = 0; j < s5.length; j++) {
       if (/에르다 노바/.test(s5[j].name || "")) { bindSkill = s5[j]; break; }
     }
-    var eqItems = d.items || [];
+    var eqItems = isOwn ? (d.items || []) : [];   /* 40차 — 내 장비(시드링)를 다른 직업 화면에 쓰지 않는다 */
     for (j = 0; j < eqItems.length; j++) {
       var iname = String((eqItems[j] && eqItems[j].name) || "");
       if (/리스트레인트|웨폰퍼프|컨티뉴어스/.test(iname)) { seedRing = iname; break; }
@@ -2659,7 +2678,7 @@
     var vc = (jd && jd.vCores) || {};
     var tri = vc.trinode || vc.triNode || vc.enhance || (jd && jd.trinode) || [];
     var vsk = vc.vSkills || vc.vskills || vc.skills || (jd && jd.vSkills) || [];
-    var mine5 = d.skills5 || [];
+    var mine5 = isOwn ? (d.skills5 || []) : [];
     var V = (B.HERO && B.HERO.vMatrix) || {};
     var common = (V.commonCoreOrder && V.commonCoreOrder.items) || [];
     var vH = "";
@@ -2720,7 +2739,6 @@
     var vCnt = (tri.length || vsk.length)
       ? ("꼭 강화 " + tri.length + "개 · 스킬 코어 " + vsk.length + "개")
       : ("내 5차 스킬 " + mine5.length + "개");
-    h += jobTipsCard(B, fin, jd);
     /* 5차 코어 강화(코강) 카드는 펼쳐 두고, 안의 공용 쓸만한 코어만 접어 둔다 */
     h += '<div class="c5d-card c5d-hcard">'
       + '<div class="c5d-lab"><span class="c5d-li">🧩</span>5차 코어 강화 (코강)'
@@ -2729,6 +2747,8 @@
 
     h += "</section>"
       + safe(function () { return '<div class="c5d-card c5d-hcard">' + glossaryCard() + '</div>'; })
+      /* 40차 추가 지시 — 「링크 스킬」은 맨 밑으로 */
+      + safe(function () { return '<div class="c5d-card c5d-hcard">' + lH + '</div>'; })
       + '<div class="c5d-foot">직업 정보는 최신 육성 데이터와 게임 기록·환산 계산에서 가져왔어요</div>'
       + "</div>";
     return h;
@@ -2758,14 +2778,18 @@
        사용자 지시: "6차 코어/6차 강화 순서/다음에 올릴 6차 코어를 맨 위로", "5차 코강은 접어서 아래로" */
     h += heroSixthCard(B, H);        /* 다음에 올릴 6차 코어(내 코어 레벨 기준) — 맨 위 */
     h += heroHexaCard(B, H);         /* 6차 강화 순서 추천 아코디언 — 바로 그 밑 */
-    h += '<div class="c5d-card c5d-hcard">' + safe(function () { return coreStatusHtml(B, "닉네임을 등록하고 6차 전직(아케인 스톤 100억)을 마치면 코어별 레벨이 여기에 채워져요."); }, "") + '</div>';
+    h += '<div class="c5d-card c5d-hcard">' + (MY_JOB_OK
+      ? safe(function () { return coreStatusHtml(B, "닉네임을 등록하고 6차 전직(아케인 스톤 100억)을 마치면 코어별 레벨이 여기에 채워져요."); }, "")
+      : '<div class="c5d-note">내 캐릭터는 <b>' + esc(finalJobOf(B.data.job).name) + '</b> 직업이라 히어로 6차 코어 기록은 섞지 않았어요 — 내 6차 코어는 <b>직업 탭의 내 직업</b>에서 보세요.</div>') + '</div>';
     h += heroBasicCard(B, H);        /* 어빌리티 */
-    h += heroLinkCard(B, H);         /* 링크 */
+    /* 40차 추가 지시 — 「팁」은 어빌리티 바로 밑에 */
+    h += jobTipsCard(B, "히어로", (root.C5_JOBS_DATA && root.C5_JOBS_DATA["히어로"]) || null);
     h += heroBurstCard(B);           /* 극딜 순서 */
     h += heroSeqCard(B, H);          /* 생존 · 방어 스킬 순서 */
-    h += jobTipsCard(B, "히어로", (root.C5_JOBS_DATA && root.C5_JOBS_DATA["히어로"]) || null);
-    h += heroCoreCard(B, H);         /* 5차 코어 강화 — 접힘 · 맨 아래 */
+    h += heroCoreCard(B, H);         /* 5차 코어 강화 — 접힘 */
     h += '<div class="c5d-card c5d-hcard">' + glossaryCard() + '</div>';
+    /* 40차 추가 지시 — 「링크 스킬」은 맨 밑으로 */
+    h += heroLinkCard(B, H);
     h += "</section>"
       + '<div class="c5d-foot">6차 아이콘은 게임 데이터에서 가져왔어요</div>'
       + "</div>";
@@ -3052,6 +3076,18 @@
     return "X";
   }
   function jobHexaX(jobName) {
+    /* 40차 P0 #6 — 히어로는 «한 가지 순서»만 쓴다.
+       히어로 탭은 C5_HERO.hexaScouter(조각·기운 표 포함)를 쓰는데,
+       직업 탭은 C5_JOBS_HEXA 의 다른 순서를 써서 같은 캐릭터의 6차 순서가 두 가지로 보였다.
+       → 히어로면 hexaScouter 를 그대로 돌려 두 탭의 순서를 일치시킨다. */
+    try {
+      var HJ = root.C5_HERO && root.C5_HERO.hexaScouter;
+      if (HJ && HJ.cores && HJ.orders && normJob(jobName) === normJob("히어로")) {
+        return { job: "히어로", label: HJ.label || "6차 강화 순서 추천", source: HJ.source || "",
+          capturedAt: HJ.capturedAt || "", standard: HJ.standard || "환산 표준",
+          cores: HJ.cores, orders: HJ.orders, tables: HJ.tables || null, meta: HJ.meta || null };
+      }
+    } catch (e0) {}
     var e = jobHexaEntry(jobName);
     if (!e || !e.cores || !e.orders) return null;
     var cores = [];
@@ -3140,7 +3176,9 @@
      · 이름 매칭은 normSkill(공백·VI 제거) 로 부분 일치
      · API 코어가 없으면(조회 전·수동입력) 전부 null → 화면은 지금까지와 똑같이 동작한다 */
   var MY_CORES = null, MY_SRC = "";
+  var MY_JOB_OK = true;        /* 지금 화면이 「내 직업」인가 — 아니면 내 코어 레벨을 섞지 않는다 */
   function myCoreMap(B) {
+    if (!MY_JOB_OK) return {}; /* 40차 P0 #6 — 다른 직업 탭에 내 코어 정보가 섞이는 것 방지 */
     var d = B && B.data;
     var list = (d && d.hexa && d.hexa.list) || [];
     var key = String((d && d.name) || "") + "|" + list.length + "|" +
@@ -3425,11 +3463,15 @@
       + '<span class="c5d-cnt">' + (st.eff === "P" ? "솔 에르다 조각" : "솔 에르다 기운") + ' 기준</span></div>'
       + '<div class="c5d-sixs">';
     var i, picks = 0, myAny = myLvKey(B) ? Object.keys(myCoreMap(B)).length > 0 : false;
+    var seenCore = {};                                      /* 같은 코어가 여러 단계로 반복되지 않게 */
     for (i = 0; i < steps.length && picks < 6; i++) {
       var s = steps[i], core = hxCore(X, s.c), c = costs[i];
       if (s.dim || c.done || c.from === s.lv) continue;   /* 본인 스펙 구간 안쪽 · 이미 끝난 단계 제외 */
       var my = myCoreLv(B, core.n);
       if (my != null && my >= s.lv) continue;              /* 35차 — 내 코어가 이미 넘은 단계는 건너뛴다 */
+      var ckKey = normSkill(core.n) || String(s.c);
+      if (seenCore[ckKey]) continue;                       /* 40차 — 6순위는 «코어 6개» */
+      seenCore[ckKey] = 1;
       var u = hxIcon(B, core), nm = String(core.n || "");
       var foot = c.has
         ? "조각 <b>" + comma(c.piece) + "</b>" + (c.sole ? " · 기운 <b>" + comma(c.sole) + "</b>" : "")
@@ -3618,7 +3660,7 @@
     if (!src.length) return "";
     var h = '<div class="c5d-srcs">출처 ';
     for (var i = 0; i < src.length; i++) {
-      h += (i ? ' · ' : '') + '<a href="' + esc(src[i].url) + '">' + esc(src[i].title || src[i].id) + '</a>';
+      h += (i ? ' · ' : '') + '<a href="' + esc(src[i].url) + '" target="_blank" rel="noopener noreferrer">' + esc(src[i].title || src[i].id) + '</a>';
     }
     return h + '</div>';
   }
@@ -3653,12 +3695,16 @@
     ".c5d-ava{width:132px;height:132px;border-radius:12px;border:1px solid var(--line2);overflow:hidden;",
     "background:radial-gradient(120% 90% at 50% 20%,#151822,#0a0a0c 70%);display:flex;align-items:center;",
     "justify-content:center;position:relative;flex:none}",
-    ".c5d-ava img{width:100%;height:100%;object-fit:contain;object-position:center 52%;display:block;",
-    "image-rendering:pixelated;transform:scale(1.9);transform-origin:center 52%}",
+    /* 40차 추가 지시 — 아바타는 모바일·데스크톱 모두 «정확히 중앙» 정렬
+       (예전 object-position·transform-origin 52% 는 세로 2% 치우침 + 크기별 오차) */
+    ".c5d-ava img{position:absolute;left:50%;top:50%;width:100%;height:100%;object-fit:contain;",
+    "object-position:center center;display:block;image-rendering:pixelated;",
+    "transform:translate(-50%,-50%) scale(1.85);transform-origin:center center}",
     ".c5d-sil{width:86%;height:86%;opacity:.9}",
     ".c5d-empty-ava{background:radial-gradient(120% 90% at 50% 18%,#141821,#090a0d 72%)}",
     ".c5d-ava-tag{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:8.5px;font-weight:700;",
     "letter-spacing:.02em;color:#8b93a6;background:rgba(10,10,12,.72);border-top:1px solid #22252f;padding:3px 0}",
+    "@media (min-width:720px){.c5d-who{grid-template-columns:152px minmax(0,1fr)}.c5d-ava{width:152px;height:152px}}",
     ".c5d-whoB{min-width:0}",
     ".c5d-wname{font-size:15px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
     ".c5d-pill{font-size:9px;font-weight:700;color:#c2c9d8;background:#191c24;border:1px solid #2f3341;",
@@ -4461,6 +4507,34 @@
     "}"
   ].join("");
 
+  /* ── 40차 P0 #7 — 터치 · 가독성 · 빨강 포커스 · 데스크톱 2컬럼 ── */
+  CSS += [
+    ":where(.c5d button,.c5d a,.c5d summary,.c5d [tabindex]):focus-visible{outline:2px solid rgba(239,68,68,.55);outline-offset:2px}",
+    ".c5d{font-size:15px;word-break:keep-all;font-variant-numeric:tabular-nums}",
+    ".c5d-note,.c5d-sub2,.c5d-snote,.c5d-pbf,.c5d-etam,.c5d-kv2,.c5d-calhint,.c5d-caldt,.c5d-calnm,.c5d-sixc,.c5d-ccu,.c5d-det>summary i{font-size:12px;line-height:1.5}",
+    ".c5d-ct,.c5d-big i,.c5d-pc,.c5d-qc,.c5d-dtag,.c5d-diw,.c5d-scond,.c5d-cnt,.c5d-st,.c5d-pass{font-variant-numeric:tabular-nums}",
+    ".c5hx-num,.c5d-manin{font-size:16px}",     /* iOS 입력 확대 방지 */
+    ".c5d .cm{font-size:12px;line-height:1.5}",
+    ".c5d .badge,.c5d .c5d-st,.c5d .c5d-pass,.c5d .c5d-dtag{font-size:11px}",
+    ".c5d-tb em{font-size:10px}",     /* 티어 스트립 이름 — 8.5px → 10px */
+    "@media (pointer:coarse){",
+    ".c5d-calgo,.c5d-calbtn,.c5d-beam,.c5d-foldbtn,.c5d-manbtn,.c5d-det>summary{min-height:44px}",
+    ".c5d .cref,.c5d-b .c5d-x{min-width:44px;min-height:44px}",
+    "}",
+    "@media (min-width:1024px){",
+    ".c5d{max-width:1200px;margin:0 auto}",
+    ".c5d-top2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}",
+    ".c5d-top2>*{margin-top:0!important}",
+    ".c5d-steps,.c5d-prog{grid-column:1/-1}",
+    "}",
+    "@media (min-width:1100px){",
+    "#p3 .c5r{display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:16px;align-items:start}",
+    "#p3 .c5r>.c5r-intro,#p3 .c5r>.c5r-spec{grid-column:1}",
+    "#p3 .c5r>.c5r-sec{grid-column:2}",
+    "#p3 .c5r-spec{position:sticky;top:204px;z-index:4}",   /* 고정 헤더(약 196px) 아래에 붙게 */
+    "}"
+  ].join("");
+
   function ensureStyle(doc) {
     doc = doc || ((typeof document !== "undefined") ? document : null);
     if (!doc || !doc.createElement) return;
@@ -4503,7 +4577,32 @@
     var n = new Date();
     return new Date(n.getFullYear(), n.getMonth(), n.getDate());
   }
+  /* ── 시즌 오픈 여부 (40차 P0 #4) ───────────────────────────────────
+     · 2026-12-17(목) 09:00 오픈 전에는 시즌 1일차·SP·지금 여기를 보여 주지 않는다
+     · index.html 의 openPassed() 를 먼저 쓰고, 없으면 KST 로 직접 계산한다 */
+  var OPEN_YMD = "2026-12-17", OPEN_HM = "09:00";
+  function kstNow(){
+    try {
+      var f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric',
+        month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+      var o = {};
+      f.formatToParts(new Date()).forEach(function (p) { o[p.type] = p.value; });
+      return { ymd: o.year + '-' + o.month + '-' + o.day, hm: (o.hour === '24' ? '00' : o.hour) + ':' + o.minute };
+    } catch (e) {
+      var d = new Date();
+      function p2(v){ return v < 10 ? '0' + v : String(v); }
+      return { ymd: d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()),
+        hm: p2(d.getHours()) + ':' + p2(d.getMinutes()) };
+    }
+  }
+  function openPassed(){
+    try { if (root.CH5 && typeof root.CH5.openPassed === 'function') return !!root.CH5.openPassed(); } catch (e) {}
+    var n = kstNow();
+    if (n.ymd !== OPEN_YMD) return n.ymd > OPEN_YMD;
+    return n.hm >= OPEN_HM;
+  }
   function seasonWeek() {
+    if (!openPassed()) return 0;                 /* 오픈 전 = 0주차(보약·보스·SP 없음) */
     var t = todayD(), s = new Date(SP_START[0], SP_START[1], SP_START[2]);
     var diff = Math.floor((t.getTime() - s.getTime()) / 86400000);
     if (diff < 0) return 0;
@@ -4720,6 +4819,7 @@
   }
   /* 시즌 일차 — 12/17(목) = 1일차. 개막 전이면 0 */
   function seasonDayNo() {
+    if (!openPassed()) return 0;                 /* 09:00 전에는 0일차 — D+1·SP 지급 없음 */
     var s = new Date(SP_START[0], SP_START[1], SP_START[2]);
     var diff = Math.floor((todayD().getTime() - s.getTime()) / 86400000);
     return diff < 0 ? 0 : diff + 1;
@@ -4987,7 +5087,10 @@
     var wk = seasonWeek(), open = wk === 0, over = wk > SP_WEEKS;
     var showWk = open ? 1 : (over ? SP_WEEKS : wk);
     var spNow = spAvail(dayNo);
-    var dayTag = open ? "시즌 시작 전" : dayNo + "일차";
+    /* 40차 P0 #4 — 09:00 오픈 전에는 «시즌 오픈 전 · D-0 (09:00 오픈)» 로 */
+    var dayTag = open
+      ? (ymd(today()) === OPEN_YMD ? "시즌 오픈 전 · D-0 (09:00 오픈)" : "시즌 오픈 전")
+      : dayNo + "일차";
     var todayLbl = (todayD().getMonth() + 1) + "/" + todayD().getDate();
     var items = [], i, lv = d ? num(d.level) : 0;
 
@@ -4996,7 +5099,7 @@
       var body0 = '<div class="c5d-diag-empty">'
         + '<b>닉네임을 등록하면 오늘 챙길 일을 알려 드려요</b>'
         + '<span>오늘(' + todayLbl + ' · ' + dayTag + ') 기준으로 목표 레벨, 아직 안 잡은 주간 보스, 심볼, 6차 코어, 보약 진도, 마감되는 이벤트만 골라 짧게 알려 드려요.</span>'
-        + '<em>시즌 시작 전에는 보약·보스 이야기를 하지 않아요</em>'
+        + '<em>시즌 오픈(12/17 09:00) 전에는 보약·보스·SP 이야기를 하지 않아요</em>'
         + '</div>';
       return section("🩺", "오늘의 코멘트", todayLbl + " · " + dayTag, etaBlock(B, c) + sunHtml + '<div class="c5d-diag-list">' + body0 + '</div>', "c5d-diagsec",
         '<span class="c5d-dtag">미조회</span>');
@@ -5022,10 +5125,10 @@
     /* 1) 주차 목표 레벨 — 개막 전에는 목표만 미리 */
     var tgt = diagWeekLv(showWk);
     if (lv < tgt) {
-      items.push({ k: dayNo ? "w" : "i", t: (dayNo ? "" : "개막 전 · ") + "이번 주 목표 Lv." + tgt + "까지 <b>" + (tgt - lv) + "레벨</b>",
+      items.push({ k: dayNo ? "w" : "i", t: (dayNo ? "이번 주 목표 " : "오픈 후 첫 주 목표 ") + "Lv." + tgt + "까지 <b>" + (tgt - lv) + "레벨</b>",
         m: (showWk <= 1 ? "테라 블링크로 200레벨을 찍고 " : "") + "내 레벨에 맞고 한 방에 잡히는 사냥터로 가고, 경험치 아이템은 레벨 상한 직전에 몰아 쓰세요" });
     } else {
-      items.push({ k: "g", t: "이번 주 목표 Lv." + tgt + " 달성 (Lv." + lv + ")", m: "다음 주 Lv." + diagWeekLv(showWk + 1) + "까지 미리" });
+      items.push({ k: "g", t: (dayNo ? "이번 주" : "오픈 후 첫 주") + " 목표 Lv." + tgt + " 달성 (Lv." + lv + ")", m: "다음 주 Lv." + diagWeekLv(showWk + 1) + "까지 미리" });
     }
 
     /* 2) 이번 주 안 잡은 검밑솔 — 개막 전에는 달지 않는다 */
@@ -5056,13 +5159,13 @@
       }
     }
 
-    /* 3) 심볼·6차 코어 누락 */
+    /* 3) 심볼·6차 코어 누락 — 오픈 전에는 «아직 안 열렸다» 로 판단하지 않는다 */
     var syms = d.symbols || {};
     var have = {};
     var addNames = function (arr) { for (var k = 0; k < (arr || []).length; k++) have[String(arr[k].name || "")] = 1; };
     addNames(syms.arcane); addNames(syms.authentic); addNames(syms.grand);
     var missSym = [];
-    if (!manualOnly) {
+    if (!manualOnly && dayNo > 0) {
       for (i = 0; i < DIAG_ARK.length; i++) if (lv >= DIAG_ARK[i].lv && !have[DIAG_ARK[i].n]) missSym.push(DIAG_ARK[i].n);
       for (i = 0; i < DIAG_AUTH.length; i++) if (lv >= DIAG_AUTH[i].lv && !have[DIAG_AUTH[i].n]) missSym.push(DIAG_AUTH[i].n);
     }
@@ -5070,7 +5173,7 @@
       items.push({ k: "w", t: "열렸는데 아직 없는 심볼 <b>" + missSym.length + "개</b>",
         m: missSym.join(" · ") + " — 일일 퀘스트·몬스터 파크로 바로 받아요" });
     }
-    if (lv >= 284) {
+    if (dayNo > 0 && lv >= 284) {
       items.push({ k: "i", t: "284 <b>Burning Beyond Max 칭호</b>", m: "칭호는 284레벨에서 한 번만 받아요. 게임 기록으로는 확인되지 않으니 장착했는지는 직접 봐 주세요" });
     }
 
@@ -5107,8 +5210,9 @@
     for (i = 0; i < items.length; i++) if (items[i].k === "w") warns++;
 
     var body = '<div class="c5d-diag-h">'
-      + '<span class="c5d-diag-n">' + (warns ? "⚠️" : "✅") + '</span>'
-      + '<b>' + (warns ? "오늘 챙길 일 " + warns + "개" : "오늘은 따로 챙길 게 없어요. 목표대로 가고 있어요")
+      + '<span class="c5d-diag-n">' + (warns ? "⚠️" : (items.length ? "ℹ️" : "✅")) + '</span>'
+      + '<b>' + (warns ? "오늘 챙길 일 " + warns + "개"
+        : (items.length ? "오늘 참고할 일 " + items.length + "개" : "오늘은 따로 챙길 게 없어요. 목표대로 가고 있어요"))
       + '</b>'
       + '<span class="c5d-diag-wk mono">' + todayLbl + " · " + dayTag + '</span></div>';
     var listHtml = '';
@@ -5119,8 +5223,8 @@
         + '<div class="c5d-dib"><b>' + it.t + '</b><em>' + richM(it.m) + '</em></div></div>';
     }
     body += '<div class="c5d-diag-list">' + listHtml + '</div>';
-    return section("🩺", "오늘의 코멘트", todayLbl + " · " + dayTag + (open ? " · 12/17 시작" : ""),
-      etaBlock(B, c) + sunHtml + body, "c5d-diagsec", '<span class="c5d-dtag' + (warns ? " w" : " g") + '">' + (warns ? warns + "개" : "통과") + '</span>');
+    return section("🩺", "오늘의 코멘트", todayLbl + " · " + dayTag + (open ? "" : ""),
+      etaBlock(B, c) + sunHtml + body, "c5d-diagsec", '<span class="c5d-dtag' + (warns ? " w" : " g") + '">' + (warns ? warns + "개" : (items.length ? items.length + "개" : "통과")) + '</span>');
   }
 
   /* ── 10b. 📅 시즌 일정 캘린더 진입 카드 (38차) ──────────────────────── */
@@ -5154,7 +5258,7 @@
       : "시즌 일정을 한눈에";
     var on = "if(window.openSeasonCalendar){window.openSeasonCalendar();}else{var b=document.getElementById('calbtn');if(b)b.click();}";
     var body = '<div class="c5d-calrow">'
-      + '<div class="c5d-calb"><span class="c5d-caldt">2026.12.17 ~ 2027.03.17 · 시즌 일정</span>'
+      + '<div class="c5d-calb"><span class="c5d-caldt">육성 ~3/18 점검 전 · 적립 ~3/17 23:59 · 서플라이 ~3/24 23:59</span>'
       + '<span class="c5d-calnm">다음 일정 — ' + nextTxt + '</span></div>'
       + '<button type="button" class="c5d-calgo" onclick="' + esc(on) + '" aria-label="시즌 캘린더 열기">📅 시즌 캘린더</button>'
       + '</div>';
@@ -5167,8 +5271,11 @@
     ensureStyle(B.doc);
     var c = safe(function () { return compute(B); }, emptyCompute());
     var h = '<div class="c5d">';
-    h += safe(function () { return charCard(B, c); });
-    h += safe(function () { return diagBoard(B, c); });
+    /* 데스크톱에서는 캐릭터 카드 + 오늘의 코멘트를 2컬럼으로 (40차 P0 #7) */
+    h += '<div class="c5d-top2">'
+      + safe(function () { return charCard(B, c); })
+      + safe(function () { return diagBoard(B, c); })
+      + '</div>';
     h += safe(function () { return calendarRow(); });
     h += safe(function () { return progressSection(B, c); });
     h += safe(function () { return stepsSection(B, c); });

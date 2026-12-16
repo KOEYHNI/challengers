@@ -156,7 +156,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .memocard .mh b{font-size:11.5px;font-weight:800;color:#e7eaf2;letter-spacing:-.01em}
 .memocard .mh span{font-size:9.5px;color:#6f7789;margin-left:auto;white-space:nowrap}
 .memocard textarea{width:100%;min-height:64px;max-height:180px;resize:vertical;background:#0c0d11;border:1px solid #262a36;
-  border-radius:9px;color:#e9ecf4;font-family:inherit;font-size:12.5px;line-height:1.5;padding:8px 9px;-webkit-appearance:none}
+  border-radius:9px;color:#e9ecf4;font-family:inherit;font-size:16px;line-height:1.5;padding:8px 9px;-webkit-appearance:none}
 .memocard textarea::placeholder{color:#5b6274}
 .memocard .msave{margin-top:4px;font-size:9.5px;color:#6f7789;min-height:12px}
 .memocard .msave.on{color:#8fc9a0}
@@ -272,8 +272,13 @@ section[id],.sec,details{scroll-margin-top:64px}
 .who{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0 4px}
 .whoA{width:132px;height:132px;border-radius:12px;border:1px solid var(--line2);position:relative;overflow:hidden;
   background:#0a0a0c;display:flex;align-items:center;justify-content:center}
-.ava{width:100%;height:100%;object-fit:contain;object-position:center 52%;
-  image-rendering:pixelated;transform:scale(1.9);transform-origin:center 52%;display:block}
+/* 40차 추가 지시 — 캐릭터 스프라이트는 어떤 화면 크기에서도 «정확히 중앙».
+   예전에는 object-position·transform-origin 이 52% 라 세로로 2% 치우쳐 있었고,
+   확대(scale)까지 합쳐지면 모바일/데스크톱에서 위치가 달라 보였다. */
+.ava{position:absolute;left:50%;top:50%;width:100%;height:100%;object-fit:contain;
+  object-position:center center;image-rendering:pixelated;display:block;
+  transform:translate(-50%,-50%) scale(1.85);transform-origin:center center}
+@supports (object-fit:contain){.ava{will-change:transform}}
 .phx{font-size:34px;opacity:.7}
 .whoB{min-width:0}
 .wname{font-size:15px;font-weight:800;letter-spacing:-.02em}
@@ -447,7 +452,8 @@ section[id],.sec,details{scroll-margin-top:64px}
 .tscore{font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:500;color:var(--dim)}
 .trewards{font-size:11.5px;color:#cfd6e6;margin-top:3px;line-height:1.45}
 .rw{display:inline-block;margin:1px 4px 1px 0;padding:3px 6px;border-radius:6px;font-size:10.5px;
-  background:#12141a;border:1px solid var(--line);color:#dfe4ee;white-space:nowrap}
+  background:#12141a;border:1px solid var(--line);color:#dfe4ee;white-space:normal;
+  word-break:keep-all;overflow-wrap:anywhere;max-width:100%}
 .trow.done{opacity:.55}
 .trow.done .tname{color:#86efac}
 
@@ -691,6 +697,49 @@ section[id],.sec,details{scroll-margin-top:64px}
 .c5cal-ics{width:100%;flex:1 1 auto}
 
 abbr,abbr[title]{text-decoration:none;-webkit-text-decoration:none;border-bottom:none}
+
+/* ══════════════════════════════════════════════════════════════════
+   40차 P0 · 접근성 · 터치 · 가독성 · 데스크톱 (빨강 테마 유지)
+   · 터치 타깃 44px · 체크 행 전체 label · 포커스 링은 빨강
+   · 캡션 최소 12px · input 16px(iOS 확대 방지) · 숫자 tabular-nums
+   · 데스크톱 1200px · 현황판 2컬럼 · 보스 좌측 요약 고정
+   ══════════════════════════════════════════════════════════════════ */
+html{word-break:keep-all}
+body{word-break:keep-all;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{
+  outline:2px solid rgba(239,68,68,.55);outline-offset:2px}
+:where(button,a):focus-visible{box-shadow:0 0 0 3px rgba(239,68,68,.18)}
+/* 터치 타깃 44px */
+.tab{min-height:44px;padding-top:12px;padding-bottom:12px}
+.go,.mbtn,.apibtn{min-height:44px;height:auto;padding-top:0;padding-bottom:0}
+.goref{min-width:44px;min-height:44px;width:auto;height:auto;border-radius:12px}
+.nick{min-height:44px;height:auto;font-size:16px}
+.keyhelp,.mapply,.mclear,.c5m-ok,.c5m-cancel,.c5m-mini,.c5m-link,.calbtn,.mchip2,.c5m-chip,.macc-prow .mchip2{min-height:44px}
+.c5m-x{min-width:44px;min-height:44px}
+/* 체크 행 전체가 누르는 영역 (label) */
+label.crow{display:grid;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.crow{min-height:44px;align-items:center}
+.crow .chk{width:24px;height:24px}
+.crow .ct{display:flex;align-items:center;min-height:24px}
+/* 캡션 최소 12px */
+.cm,.snote,.de-b,.de-s,.ir-s,.ir-r,.tlr-m,.mnote,.keynote,.fd,.symgap,.note,
+.warnline,.tag,.c5m-sub,.c5m-note2,.macc-phint,.macc-pl,.qr,.sub-h{font-size:12px;line-height:1.5}
+.qc,.ss,.shint,.hmeta,.hnote,.season,.plabel,.foot,.credit .cr-sub,.keyhelp,.sh .scond{font-size:12px}
+.badge,.badge.auto,.badge.ing,.pill,.sw,.nowtag,.mchip,.mchip b,.tb span,.sq,.c5t-st,.c5t-tip-s{font-size:11px}
+.mono,code,.qc b,.dday,.cprice b,.tscore,.q,.rlv,.rrg,.fl,.kv b{font-variant-numeric:tabular-nums}
+/* 개인정보·입력 16px */
+.memo,.c5d-manin,.mlv,.c5m-inp input,.keyrow input,.c5m-inp #c5on-nick{font-size:16px}
+input[type=number]{font-variant-numeric:tabular-nums}
+/* 공식 링크 줄 */
+.offlinks{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;margin:8px auto 0;max-width:1200px;padding:0 12px}
+.offlinks a{display:inline-flex;align-items:center;min-height:32px;font-size:12px;font-weight:700;color:#fca5a5;text-decoration:none;border-bottom:1px solid rgba(239,68,68,.4)}
+.offlinks a:active{color:#fff}
+@media (min-width:1024px){
+  .pwrap,.hero,.tabs,.wrap,.memocard,.footmeta{max-width:1200px}
+  .wrap{padding:0 20px}
+  .hero{padding-left:20px;padding-right:20px}
+  .tabs{padding:0 14px}
+}
 </style>
 </head>
 <body>
@@ -698,8 +747,8 @@ abbr,abbr[title]{text-decoration:none;-webkit-text-decoration:none;border-bottom
 <div class="topbar">
   <div class="pwrap">
     <div class="prow">
-      <span class="plabel">진행도 <b id="ptext">0 / 0</b></span>
-      <span class="track"><span class="fill" id="pfill"></span></span>
+      <span class="plabel">진행도 <b id="ptext" aria-live="polite">0 / 0</b></span>
+      <span class="track" id="ptrack" role="progressbar" aria-label="체크 진행도" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span class="fill" id="pfill"></span></span>
       <span class="mchip" id="mchip">수동 <b id="mchipv">0</b></span>
     </div>
   </div>
@@ -720,13 +769,13 @@ abbr,abbr[title]{text-decoration:none;-webkit-text-decoration:none;border-bottom
     </div>
     <div class="shint" id="shint">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></div>
   </header>
-  <nav class="tabs" id="tabs">
-    <button class="tab on" id="tb1" data-tab="1" type="button" title="현황판">현황판</button>
-    <button class="tab" id="tb2" data-tab="2" type="button" title="육성 루트">육성</button>
-    <button class="tab" id="tb5" data-tab="5" type="button" title="아이템 루트">아이템</button>
-    <button class="tab" id="tb3" data-tab="3" type="button" title="보스 · 해방">보스·해방</button>
-    <button class="tab" id="tb4" data-tab="4" type="button" title="티어 · 계산기">티어·계산</button>
-    <button class="tab" id="tb6" data-tab="6" type="button" title="직업 정보">직업</button>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="챌린저스 가이드 탭">
+    <button class="tab on" id="tb1" data-tab="1" type="button" role="tab" aria-selected="true" aria-controls="p1" title="현황판">현황판</button>
+    <button class="tab" id="tb2" data-tab="2" type="button" role="tab" aria-selected="false" aria-controls="p2" title="육성 루트">육성</button>
+    <button class="tab" id="tb5" data-tab="5" type="button" role="tab" aria-selected="false" aria-controls="p5" title="아이템 루트">아이템</button>
+    <button class="tab" id="tb3" data-tab="3" type="button" role="tab" aria-selected="false" aria-controls="p3" title="보스 · 해방">보스·해방</button>
+    <button class="tab" id="tb4" data-tab="4" type="button" role="tab" aria-selected="false" aria-controls="p4" title="티어 · 계산기">티어·계산</button>
+    <button class="tab" id="tb6" data-tab="6" type="button" role="tab" aria-selected="false" aria-controls="p6" title="직업 정보">직업</button>
   </nav>
 </div>
 
@@ -765,18 +814,22 @@ abbr,abbr[title]{text-decoration:none;-webkit-text-decoration:none;border-bottom
   </div>
   <div class="hmeta footmeta mono" id="hmeta" title="시즌 5 기간 · 매일 10:00 업데이트 · 마지막 API 갱신 시각">
     <span class="eb">CHALLENGERS WORLD · SEASON 5</span><span class="hsep">·</span>
-    <span class="hper">2026.12.17~2027.03.17</span><span class="hsep">·</span>
-    <span class="hup">매일 10:00 업데이트</span><span class="hsep">·</span>
+    <span class="hper">육성 ~3/18 점검 전</span><span class="hsep">·</span>
+    <span class="hup">이벤트 적립 ~3/17 23:59</span><span class="hsep">·</span>
     <span class="hsync" id="last-sync"></span>
   </div>
   <footer class="foot">
-    2026-12-16 기준 정리 · 최종 수치는 게임 내 공지·이벤트 페이지에서 확인<br>
+    2026-12-17 기준 정리 · 최종 수치는 게임 내 공지·이벤트 페이지에서 확인<br>
     체크는 항목별로, 메모는 <b>캐릭터별로</b> 자동 저장돼요. 탭 위치도 기억합니다.
   </footer>
+  <div class="offlinks" aria-label="메이플스토리 공식 링크">
+    <a href="https://maplestory.nexon.com/News/Event" target="_blank" rel="noopener">메이플스토리 공식 이벤트 ↗</a>
+    <a href="https://maplestory.nexon.com/News/Notice" target="_blank" rel="noopener">메이플스토리 공식 공지 ↗</a>
+  </div>
   <div class="credit" id="c5credit">
     <div class="cr-line"></div>
     <div class="cr-row"><span>제작</span><span class="cr-sep">·</span><span class="cr-name">엘리시움 다꺼</span></div>
-    <div class="cr-sub">챌린저스 시즌5 SELECTION · 2026.12.17 ~ 2027.03.17</div>
+    <div class="cr-sub">챌린저스 시즌5 SELECTION · 육성 2026.12.17 ~ 2027.03.18 점검 전 · 이벤트 적립 ~2027.03.17 23:59</div>
     <div class="cr-sub">데이터 기준 : 넥슨 오픈 API · 테스트월드 1.2.209 · 환산주스탯(maplescouter.com) 엔진</div>
     <div class="cr-sub">환산·헥사환산·보스컷은 환산주스탯 사이트를 참고해 자체 구현한 수치로, 실제와 소폭 오차가 있을 수 있습니다</div>
     <div class="cr-sub">이 앱은 넥슨과 무관한 개인 제작 도구입니다</div>
@@ -987,8 +1040,11 @@ function pcScoped(k){ var n = curChar(); return n ? (k + '@' + encName(n)) : k; 
 function pcGetRaw(k){
   var n = curChar();
   if (!n) return DEV.get(k);
+  /* 40차 P0 #1 — 캐릭터가 있으면 그 캐릭터 키만 읽는다.
+     예전에는 값이 없을 때 공용 키로 되돌아가서, 새 캐릭터가 이전 캐릭터의
+     수동 레벨·수동 티어/점수·헥사 설정을 그대로 물려받았다. */
   var v = DEV.get(pcScoped(k));
-  return (v === null || v === undefined) ? DEV.get(k) : v;
+  return (v === null || v === undefined) ? null : v;
 }
 function pcSetRaw(k, v){
   var n = curChar();
@@ -1144,7 +1200,16 @@ function rawLib(){
   var d = (state.data && state.data.ok) ? state.data : null;
   return d ? (d.liberation || null) : null;
 }
-function libPass(){ return !!(rawLib() && rawLib().pass === true) || !!(readPrefs().genPass === true); }
+/* 패스 단일 출처 — 설정의 「제네시스 패스」 하나만 본다 (40차 P0 #1)
+   · API 가 대적자의 힘을 감지해도 그건 '처음 켜 둘지'를 정하는 씨앗일 뿐이다(seedCharPrefs)
+   · 사용자가 끄면 현황판·육성·보스·해방·티어 모두 같은 OFF/1배를 본다
+   · 설정이 아에 없는 화면(미등록·수동)만 API 감지값으로 대신한다 */
+function libPass(){
+  var p = readPrefs();
+  if (p && p.genPass) return true;
+  if (!curChar()) return !!(rawLib() && rawLib().pass === true);
+  return false;
+}
 function libCalcSummary(){
   try {
     var C = window.C5_CALC;
@@ -1405,41 +1470,42 @@ function qrow(id,t,m,opt){
   var auto = isAuto(id);
   var done = questDone(id);
   var dis = locked(id);
-  return '<div class="crow' + (done ? ' done' : '') + (opt.cls ? ' ' + opt.cls : '') + '">'
+  /* 40차 P0 #7 — 체크 행 전체가 누르는 영역(label)이 된다 */
+  return '<label class="crow' + (done ? ' done' : '') + (opt.cls ? ' ' + opt.cls : '') + '" for="' + bid(id) + '">'
     + '<input class="chk" type="checkbox" id="' + bid(id) + '" data-ck="' + id + '"'
     + (done ? ' checked' : '') + (dis ? ' disabled' : '') + '>'
-    + '<div class="cb"><div class="ctrow"><label class="ct" for="' + bid(id) + '">' + t + '</label>'
+    + '<div class="cb"><div class="ctrow"><span class="ct">' + t + '</span>'
     + badgeSpan(id, done, auto) + '</div>'
     + (m ? '<div class="cm">' + m + '</div>' : '') + '</div>'
     + (opt.right ? '<div class="cright">' + opt.right + '</div>' : '')
-    + '</div>';
+    + '</label>';
 }
 function coin(id,name,meta,price,unit){
   pushId(id);
   var done = questDone(id);
   var mv = memoTxt(id);
   return '<div class="item">'
-    + '<div class="crow' + (done ? ' done' : '') + '">'
+    + '<label class="crow' + (done ? ' done' : '') + '" for="' + bid(id) + '">'
     + '<input class="chk" type="checkbox" id="' + bid(id) + '" data-ck="' + id + '"'
     + (done ? ' checked' : '') + '>'
-    + '<div class="cb"><div class="ctrow"><label class="ct" for="' + bid(id) + '">' + name + '</label>'
+    + '<div class="cb"><div class="ctrow"><span class="ct">' + name + '</span>'
     + badgeSpan(id, done, false) + '</div><div class="cm">' + meta + '</div></div>'
     + (price ? '<div class="cprice"><b>' + price + '</b><i>' + (unit || "코인") + '</i></div>' : '')
-    + '</div>'
+    + '</label>'
     + '<div class="mwrap"><input class="memo" type="text" data-memo="' + id + '" value="' + esc(mv) + '" placeholder="수량·메모"></div>'
     + '</div>';
 }
 function arow(id,label,cls,src,item,act){
   pushId(id);
   var done = questDone(id);
-  return '<div class="arow' + (done ? ' done' : '') + '">'
+  return '<label class="arow' + (done ? ' done' : '') + '" for="' + bid(id) + '">'
     + '<input class="chk" type="checkbox" id="' + bid(id) + '" data-ck="' + id + '"' + (done ? ' checked' : '') + '>'
     + '<div class="alab">' + label + '</div>'
     + '<div class="abody"><span class="src ' + cls + '">' + src + '</span>'
     + '<span class="ait">' + item + '</span>'
     + (act ? '<span class="aact">' + act + '</span>' : '')
     + badgeSpan(id, done, false) + '</div>'
-    + '</div>';
+    + '</label>';
 }
 function sec(icon,title,sub,body,cls){
   var found = body.match(/data-ck="([^"]+)"/g) || [];
@@ -1507,6 +1573,8 @@ var STEPS = [
     id:"s0", n:"STEP 0", icon:"⏰", title:"오늘 밤 마감 (12/16 23:59)",
     until: dateAt(2026,12,17),
     cond:function(){ return dayStr() < "2026-12-17"; },
+    /* 12/17 00:00 이 지나면 마감 지난 항목 — 목록에서 빠진다 (40차 P0 #4) */
+    expired:function(){ return dayStr() >= "2026-12-17"; },
     condTxt:function(){ return "12/16 23:59 마감"; },
     items:[ {id:"d_winter", t:"<b>윈터 카운트다운</b> 즉시 선물 <b>수령</b>",
              m:"상급 EXP 4,000 · 성장의 비약 · VIP 부스터 · 사우나 최대 6장 → <b>다꺼</b>에서 [받기] (본섭) · <b>수령 23:59</b> · 사용 12/17 02:00"},
@@ -1516,8 +1584,8 @@ var STEPS = [
   {
     id:"s1", n:"STEP 1", icon:"🚀", title:"오픈런 1일차 (12/17 · Lv.200~260)",
     from: dateAt(2026,12,17),
-    cond:function(){ return dayStr() >= "2026-12-17" && (!lvl() || lvl() < 260); },
-    condTxt:function(){ return dayStr() < "2026-12-17" ? "12/17 오픈" : (lvl() >= 260 ? "260 달성" : "지금"); },
+    cond:function(){ return openPassed() && (!lvl() || lvl() < 260); },
+    condTxt:function(){ return !openPassed() ? "12/17 09:00 오픈" : (lvl() >= 260 ? "260 달성" : "지금"); },
     items:[
       {id:"t1_server", t:"챌섭 <b>1~3 서버</b> 선택", m:"본섭 <b>엘리시움</b> 연동"},
       {id:"t1_200", t:"<b>테라 블링크</b> → 200", m:""},
@@ -1565,7 +1633,7 @@ var STEPS = [
     ]
   },
   {
-    id:"s4", n:"STEP 4", icon:"👑", title:"제네시스 PLUS ~ 리프 대비 (1/21~3/18)",
+    id:"s4", n:"STEP 4", icon:"👑", title:"제네시스 PLUS ~ 리프 대비 (1/21~3/18 점검 전)",
     from: dateAt(2027,1,21),
     cond:function(){ return dayStr() >= "2027-01-21"; },
     condTxt:function(){ return dayStr() < "2027-01-21" ? "1/21 세렌부터" : "지금"; },
@@ -1578,7 +1646,7 @@ var STEPS = [
       {id:"a_g1_4", t:"무기 <b>대적자 블큐</b> 마무리", m:"대적자 코인샵"},
       {id:"a_g2_7", t:"보조·미트라 <b>화에디</b> 마무리", m:"보안관 상점·티어"},
       {id:"a_g5_2", t:"<b>메멘토 18성권 ×3</b> (마스터)", m:"아케인 방어구 3부위"},
-      {id:"t6_supply", t:"<b>서플라이</b> 보상 수령", m:"3/18~3/24 · 일반 월드에서"}
+      {id:"t6_supply", t:"<b>서플라이</b> 보상 수령", m:"3/18~3/24 23:59 · 일반 월드 260+ 에서"}
     ]
   }
 ];
@@ -1634,7 +1702,11 @@ function stepBlock(st, s){
 }
 function stepBlocks(){
   var ord = orderedSteps(), h = "";
-  for (var i = 0; i < ord.length; i++) h += stepBlock(ord[i].st, ord[i].s);
+  for (var i = 0; i < ord.length; i++){
+    var st = ord[i].st;
+    if (st.expired && st.expired()) continue;      /* 마감 지난 단계는 오늘 할 일에 남기지 않는다 */
+    h += stepBlock(st, ord[i].s);
+  }
   return h;
 }
 
@@ -2469,7 +2541,7 @@ function p7(){
   h += sec('🎖️','티어 사다리','브론즈 5,000 → 챌린저 150,000 + 슈퍼챌린저(랭킹)', rows);
 
   h += sec('📦','수령 조건','놓치면 못 받음',
-      qrow('t6_supply','<b>서플라이</b> 보상 수령','<span class="mono">3/18~3/24</span> · 일반 월드에서')
+      qrow('t6_supply','<b>서플라이</b> 보상 수령','<span class="mono">3/18~3/24 23:59</span> · 일반 월드 260+ 에서')
     + '<div class="note">점수 구간(1.2.209 시즌5): 브론즈 5,000 · 실버 10,000 · 골드 15,000 · 플래티넘 20,000 · '
     + '에메랄드 30,000 · 사파이어 40,000 · 다이아 50,000 · 마스터 70,000(힐데 노멀) · '
     + '그랜드마스터 110,000(힐데 하드) · 챌린저 150,000(힐데 익스트림). 슈퍼챌린저는 점수가 아니라 '
@@ -2523,38 +2595,68 @@ function renderAll(){
   }
   return parts.join("");
 }
-/* 진행도는 렌더된 5탭 전체의 data-ck 를 DOM 에서 모아 센다(모듈 체크 행도 포함) */
+/* ── 진행도 (40차 P0 #3) ──────────────────────────────────────────────
+   · 분모 = 이 캐릭터에서 **한 번이라도 그려진 체크 항목**의 합집합(기기에 저장)
+     → 목표 티어를 바꾸거나 수동 레벨을 넣어도 분모가 튀지 않는다(항목이 늘기만 한다)
+   · 분자 = 그중 **사용자가 직접 체크할 수 있는 항목**의 체크 수.
+     자동 판정(AUTO)·잠금(disabled) 항목은 빼서 «전부 해제 = 0 / 1개당 +1» 이 지켜진다
+   · 같은 키가 여러 탭에 그려져도 1개로 센다 */
+var PROG_IDS_KEY = 'ch5k_prog_';     /* 체크 항목 합집합 — 캐릭터별 */
+/* 육성로드맵 STEP 머리 체크(step2·step3 …)는 단계 전체를 한 번에 표시하는 묶음 체크다.
+   → 항목 체크와 중복되고, 레벨에 따라 나타났다 사라져서 분모를 흔든다. 진행도에서는 뺀다. */
+function progSkipId(id){ return /^step[0-9]+$/.test(String(id || "")); }
+function progIdsKey(){ var n = curChar(); return PROG_IDS_KEY + (n ? encName(n) : 'guest'); }
+function progIdsLoad(){
+  try {
+    var raw = LS.get(progIdsKey());
+    var a = raw ? JSON.parse(raw) : [];
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+function progIdsSave(a){
+  try { LS.set(progIdsKey(), JSON.stringify(a.slice(-700))); } catch (e) {}
+}
 function progress(){
-  var els, seen = {}, done = 0, total = 0, i, id;
+  var els, seen = {}, known = progIdsLoad(), knownMap = {}, i, j, id, added = false;
+  for (j = 0; j < known.length; j++) knownMap[known[j]] = 1;
   try { els = document.querySelectorAll('#app [data-ck]'); } catch(e){ els = []; }
   if (els && els.length){
     for (i = 0; i < els.length; i++){
       id = els[i].getAttribute('data-ck');
       if (!id || seen[id]) continue;      /* 중복 키는 분자·분모 한 번만 (P0 #8) */
-      seen[id] = 1; total++;
-      if (els[i].checked || questDone(id)) done++;
+      seen[id] = 1;
+      if (isAuto(id) || els[i].disabled === true) continue;   /* 자동·잠금 항목은 진행도에서 제외 */
+      if (progSkipId(id)) continue;                            /* STEP 묶음 체크 제외 */
+      if (!knownMap[id]){ knownMap[id] = 1; known.push(id); added = true; }
     }
   } else {
-    var list = [], j;
     for (j = 0; j < IDS.length; j++){
       id = IDS[j];
-      if (seen[id]) continue;
-      seen[id] = 1; list.push(id);
-      if (questDone(id)) done++;
+      if (!id || seen[id] || isAuto(id) || progSkipId(id)) continue;
+      seen[id] = 1;
+      if (!knownMap[id]){ knownMap[id] = 1; known.push(id); added = true; }
     }
-    total = list.length;
   }
-  return { done: done, total: total };
+  if (added) progIdsSave(known);
+  var done = 0;
+  for (j = 0; j < known.length; j++) if (questDone(known[j])) done++;
+  return { done: done, total: known.length };
 }
 function paintProgress(){
   var p = progress();
   var pct = p.total ? Math.round(p.done / p.total * 100) : 0;
   var t = document.getElementById('ptext');
   var f = document.getElementById('pfill');
+  var bar = document.getElementById('ptrack');
   if (t){
     t.textContent = p.done + " / " + p.total;
     /* 계산 기준을 항상 볼 수 있게 — 탭 전체에서 서로 다른 체크 항목(같은 키는 1개) */
-    t.title = '진행도 ' + p.done + '/' + p.total + ' — 6개 탭에 그려진 서로 다른 체크 항목 수를 분모로 셉니다(같은 키는 1개, 자동 판정 항목 포함)';
+    t.title = '진행도 ' + p.done + '/' + p.total + ' — 이 캐릭터의 체크 항목 ' + p.total + '개 중 ' + p.done + '개 완료 (같은 키는 1개, 자동 판정 항목 제외)';
+  }
+  if (bar){
+    bar.setAttribute('aria-valuenow', String(p.done));
+    bar.setAttribute('aria-valuemax', String(p.total || 0));
+    bar.setAttribute('aria-valuetext', p.done + ' / ' + p.total + ' (' + pct + '%)');
   }
   if (f && f.style) f.style.width = pct + "%";
 }
@@ -2583,18 +2685,37 @@ function paintCounters(){
     }
   } catch(e){}
 }
+/* ── 시즌 오픈 시각 (40차 P0 #4) ────────────────────────────────────
+   · 챌린저스 시즌5는 2026-12-17(목) 03:00~09:00 점검 후 09:00 오픈
+   · 09:00 전에는 «시즌 1일차·D+1·SP 지급·지금 여기» 를 보여 주지 않는다
+   · 브라우저 시간대와 상관없이 한국 시간(KST) 기준 */
+var SEASON_OPEN = { ymd: "2026-12-17", hm: "09:00" };
+function openPassed(){
+  var n = kstParts();
+  if (String(n.ymd) !== SEASON_OPEN.ymd) return String(n.ymd) > SEASON_OPEN.ymd;
+  return String(n.hm) >= SEASON_OPEN.hm;
+}
+function kstYmdToUtc(s){
+  var q = String(s || "").split("-");
+  return Date.UTC(Number(q[0]) || 0, (Number(q[1]) || 1) - 1, Number(q[2]) || 1);
+}
 function paintDday(){
   var el = document.getElementById('dday');
   if (!el) return;
-  var t0 = today();
-  var start = dateAt(2026,12,17);
-  var end = dateAt(2027,3,17);
+  var n = kstParts();
+  var todayK = String(n.ymd || "");
+  var startStr = SEASON_OPEN.ymd, endStr = "2027-03-17";
   var day = 86400000;
-  if (t0 < start){
-    el.textContent = "D-" + Math.round((start - t0) / day) + " · 오픈까지";
-    el.className = "dday";
-  } else if (t0 <= end){
-    el.textContent = "시즌 " + (Math.floor((t0 - start) / day) + 1) + "일차";
+  if (!openPassed()){
+    if (todayK === startStr){
+      el.textContent = "시즌 오픈 전 · D-0 (09:00 오픈)";
+    } else {
+      var left = Math.round((kstYmdToUtc(startStr) - kstYmdToUtc(todayK)) / day);
+      el.textContent = "시즌 오픈 전 · D-" + Math.max(0, left);
+    }
+    el.className = "dday off";
+  } else if (todayK <= endStr){
+    el.textContent = "시즌 " + (Math.round((kstYmdToUtc(todayK) - kstYmdToUtc(startStr)) / day) + 1) + "일차";
     el.className = "dday";
   } else {
     el.textContent = "시즌 종료";
@@ -2610,7 +2731,10 @@ function switchTab(n, save){
     p = document.getElementById('p' + i);
     if (p) p.className = 'panel' + (String(i) === want ? ' on' : '');
     b = document.getElementById('tb' + i);
-    if (b) b.className = 'tab' + (String(i) === want ? ' on' : '');
+    if (b){
+      b.className = 'tab' + (String(i) === want ? ' on' : '');
+      b.setAttribute('aria-selected', String(i) === want ? 'true' : 'false');
+    }
   }
   if (save !== false) SS.set(S + 'tab', want);
   paintProgress();
@@ -2910,8 +3034,8 @@ function paintMetaLine(){
   if (!el) return;
   var sync = LAST_SYNC_TS ? fmtSyncTime(LAST_SYNC_TS) : '';
   var h = '<span class="eb">CHALLENGERS WORLD · SEASON 5</span><span class="hsep">·</span>'
-    + '<span class="hper">2026.12.17~2027.03.17</span><span class="hsep">·</span>'
-    + '<span class="hup">매일 10:00 업데이트</span>';
+    + '<span class="hper">육성 ~3/18 점검 전</span><span class="hsep">·</span>'
+    + '<span class="hup">이벤트 적립 ~3/17 23:59</span>';
   if (sync) h += '<span class="hsep">·</span><span class="hsync" id="last-sync">' + esc(sync) + '</span>';
   el.innerHTML = h;
 }
@@ -3154,6 +3278,8 @@ function query(name, silent){
          name 은 스냅샷·설정 스코프의 기준이고, nick 은 예전 버전과의 호환용이다. */
       DEV.set('name', name);
       DEV.set('nick', name);
+      /* 40차 P0 #1 — 이 캐릭터 설정을 먼저 확정한다(이전 캐릭터/온보딩 값을 물려받지 않게) */
+      try { seedCharPrefs(name, d); } catch (eS) {}
       try { takeManualLv(); takeLegacyPc(); } catch (e0) {}
       try { migrateChecksTo(name); } catch (e1) {}
       try { writeCharSnapshot(d); } catch (e2) {}
@@ -3469,14 +3595,62 @@ function clearManual(){
 }
 
 /* 38차 — 등록 흐름: 먼저 조회해서 성공하면 설정 모달을 연다.
-   없는/오타 캐릭터면 조회 실패 안내만 띄우고 설정 모달을 열지 않는다. */
+   없는/오타 캐릭터면 조회 실패 안내만 띄우고 설정 모달을 열지 않는다.
+   40차 P0 #2 — **취소하면 등록 전 상태로 되돌린다**. 예전에는 조회가 성공한 순간
+   캐릭터가 이미 바뀌어서, 취소해도 그 캐릭터가 남고 새로고침하면 다른 캐릭터로
+   교체된 것처럼 보였다. */
+var setupRestore = null;      /* 등록 모달을 열 때의 이전 캐릭터 스냅샷 */
+function snapshotCharState(){
+  var ni = document.getElementById('nick');
+  return {
+    name: state.name || "",
+    data: state.data || null,
+    manual: (state.manual === undefined ? null : state.manual),
+    devName: DEV.get('name'),
+    devNick: DEV.get('nick'),
+    snap: LS.get(SNAP_KEY),
+    nickValue: ni ? String(ni.value || "") : "",
+    loading: !!state.loading,
+    err: state.err || ""
+  };
+}
+function cancelSetupRestore(){
+  if (!setupRestore) return false;
+  var p = setupRestore;
+  setupRestore = null;
+  state.name = p.name || "";
+  state.data = p.data || null;
+  state.manual = (p.manual === undefined ? null : p.manual);
+  state.loading = !!p.loading;
+  state.err = p.err || "";
+  try {
+    if (p.devName) DEV.set('name', p.devName); else DEV.del('name');
+    if (p.devNick) DEV.set('nick', p.devNick); else DEV.del('nick');
+    if (p.snap) LS.set(SNAP_KEY, p.snap); else LS.del(SNAP_KEY);
+  } catch (e) {}
+  try { _MERGE = { a: null, m: 0, nm: "", out: null }; _DC = { src: null, pass: null, ver: -1, out: null }; _PREFS_C = { key: "", val: null }; _REFINE_VER++; } catch (e2) {}
+  try { syncManualUI(); } catch (e3) {}
+  try { syncMaccPrefs(); } catch (e4) {}
+  try { restoreNickInput(p.name); if (!p.name && p.nickValue) { var ni = document.getElementById('nick'); if (ni) ni.value = p.nickValue; } } catch (e5) {}
+  setHint(p.name ? (esc(p.name) + " 등록을 취소했어요 — <b>이전 캐릭터 그대로</b>예요") : "등록을 취소했어요 — <b>캐릭터를 바꾸지 않았어요</b>");
+  try { paint(); } catch (e6) {}
+  try { paintDday(); } catch (e7) {}
+  try { paintMemo(); } catch (e8) {}
+  return true;
+}
 function registerNick(name){
   name = (name || "").trim();
   if (!name) return;
+  setupRestore = null;
+  var prev = snapshotCharState();
   var pr = query(name, false);
+  var done = function(d){
+    if (d && d.ok) { setupRestore = prev; openSetupModal(name, { registered: true }); }
+  };
   if (pr && typeof pr.then === "function") {
-    pr.then(function(d){ if (d && d.ok) openSetupModal(name, { registered: true }); }, function(){});
+    pr.then(done, function(){});
   } else if (state.data && state.name === name) {
+    setupRestore = prev;
     openSetupModal(name, { registered: true });
   }
 }
@@ -3597,10 +3771,10 @@ function bind(){
       if (e && e.key === "Enter"){ e.preventDefault(); applyManual(); }
     });
   }
-  /* 수동입력 아코디언 안 패스 · 목표 설정 (38차 추가 지시 · 39차 P0 #4 수정) */
-  var mp = document.getElementById('mprefs');
-  if (mp && mp.addEventListener) mp.addEventListener('click', onMaccPrefClick);
-  /* 칩을 다시 그려도(mprefs-pass innerHTML 교체) 이벤트가 살아 있도록 모달에 위임한다 */
+  /* 수동입력 아코디언 안 패스 · 목표 설정 (38차 추가 지시 · 39차 P0 #4 · 40차 P0 #1)
+     · 칩을 다시 그려도(mprefs-pass innerHTML 교체) 이벤트가 살아 있도록 「모달 한 곳」에만 위임한다.
+     · 예전에는 #mprefs 와 #macc 두 곳에 같이 걸려서 패스 칩 한 번 누름이 두 번 토글돼
+       결국 «안 바뀐 것처럼» 보였다(목표 칩은 같은 값이라 티가 안 났다). */
   if (maccBox && maccBox.addEventListener){
     maccBox.addEventListener('click', function(ev){
       var t = ev && ev.target;
@@ -3742,7 +3916,7 @@ function openOnboard(){
     + '<div class="c5m-sub">닉네임을 몰라도, API 점검 중이어도 괜찮아요 — 아래에서 고르고 바로 시작하세요.</div>'
     + '<div class="c5m-pts">'
     + '<div class="c5m-pt"><span class="ico">🗺️</span><div><b>오픈런 → 285+ 로드맵</b>'
-    + '<small>12/17 오픈부터 3/17까지 주차별 할 일 · 체크는 자동 저장</small></div></div>'
+    + '<small>12/17 오픈부터 3/18 점검 전(육성) · 이벤트 적립은 3/17 23:59까지 · 주차별 할 일과 체크는 자동 저장</small></div></div>'
     + '<div class="c5m-pt"><span class="ico">⚖️</span><div><b>환산 연동 보스컷</b>'
     + '<small>내 환산·헥사환산으로 보스별 배율 · 지금 잡을 수 있는 난이도</small></div></div>'
     + '<div class="c5m-pt"><span class="ico">🛡️</span><div><b>직업별 6차·코강 가이드</b>'
@@ -3861,9 +4035,31 @@ function purgeSharedDeviceKeys(){
   } catch (e) {}
 }
 
+/* 40차 P0 #6 — 입장 레벨 보정
+   core.js 의 보스 컷 표에 카오스 자쿰·벨룸·파풀·카루타 3보스·하드 매그너스·노말 가엔슬이
+   lv:285 로 들어 있어, 저레벨 보스에도 「Lv.285 필요」가 붙고 입장 불가로 보였다.
+   (core.js 는 이번 트랙에서 수정 금지 — 로드된 표만 런타임에 바로잡는다) */
+var BOSS_GATE_FIX = {
+  "카오스 자쿰": 150, "카오스 벨룸": 180, "카오스 파풀라투스": 155,
+  "카오스 블러디 퀸": 180, "카오스 피에르": 180, "카오스 반반": 180,
+  "하드 매그너스": 190, "노말 가엔슬": 255
+};
+function patchBossGateLv(){
+  try {
+    var B = window.DK && window.DK.BOSSES;
+    if (!B || !B.length) return;
+    for (var i = 0; i < B.length; i++) {
+      var b = B[i];
+      if (!b || !b.name) continue;
+      var fix = BOSS_GATE_FIX[b.name];
+      if (fix && (Number(b.lv) || 0) > fix) b.lv = fix;
+    }
+  } catch (e) {}
+}
 function boot(){
   var app = document.getElementById('app');
   if (!app) return;
+  try { patchBossGateLv(); } catch (eP) {}
   var saved = SS.get(S + 'tab');
   state.tab = (saved && saved >= "1" && saved <= "6") ? saved : '1';
   state.potion = LS.get(P + 'potion') || 'hunt';
@@ -3993,7 +4189,7 @@ function calEvents(){
       desc: "12/31(목) 02:00까지 수령." },
     { id: "lib_0101", date: "2027-01-01", time: "", cat: "liberation", short: "해방",
       title: "제네시스 무기 최단 해방 (1/1)",
-      desc: "제네시스 패스(흔적 3배)를 켜고 1주차부터 주간 보스 7종 + 검은 마법사를 돌렸을 때의 최단 해방 창(1/1 목). 해방 전까지는 무기·보조에 최소 투자만." },
+      desc: "제네시스 패스(흔적 3배)를 켜고 1주차부터 주간 보스 7종 + 검은 마법사를 돌렸을 때의 최단 해방 창(1/1 금). 해방 전까지는 무기·보조에 최소 투자만." },
     { id: "lib_0107", date: "2027-01-07", time: "", cat: "liberation", short: "해방 마무리",
       title: "해방 마무리 (1/7)",
       desc: "검은 마법사를 제외하고 주간 보스만 돌렸을 때의 해방 마무리 시점(1/7 목). 늦어져도 이 주에 끝내고 해방 후 무기·보조 직작을 시작하세요." },
@@ -4016,11 +4212,11 @@ function calEvents(){
       title: "힐데 게이트 (2/19~3/17)",
       desc: "마스터 노멀 · 그랜드마스터 하드 1인 · 챌린저 익스트림 1인 격파가 티어 조건입니다. 힐데는 1인 전용." },
     { id: "season_end", date: "2027-03-17", time: "23:59", cat: "deadline", short: "종료",
-      title: "챌린저스 시즌5 종료 (23:59)",
-      desc: "시즌 종료 전까지 카르마 레전드리 잠재 · 큐브 · 강화권 · 심연의 환생의 불꽃을 모두 사용하세요. 남기면 사라집니다." },
+      title: "이벤트 적립·미션 종료 (23:59)",
+      desc: "이벤트 적립·미션은 3/17 23:59까지, 육성은 3/18 점검 전까지입니다. 그 전까지 카르마 레전드리 잠재 · 큐브 · 강화권 · 심연의 환생의 불꽃을 모두 사용하세요." },
     { id: "supply", date: "2027-03-18", time: "", cat: "reward", short: "서플라이",
-      title: "챌린저스 서플라이 보상 수령 (3/18~3/24)",
-      desc: "일반 월드에서 수령 — 경험치 93,600 · 조각 520 · 기운 3,120. 리프 기간(3/18~3/31 23:59) 안에 보상 수령과 정리를 끝내세요." },
+      title: "챌린저스 서플라이 보상 수령 (3/18~3/24 23:59)",
+      desc: "서플라이 수령은 3/24 23:59까지(일반 월드 260+ 캐릭터) — 경험치 93,600 · 조각 520 · 기운 3,120. 리프는 3/18~3/31 23:59이고, 남은 정리는 그 안에 끝내세요." },
     { id: "rift_end", date: "2027-03-31", time: "23:59", cat: "deadline", short: "리프 마감",
       title: "월드 리프 마감 (23:59)",
       desc: "리프 3/18~3/31 23:59 마감. 특수반지는 3/18 02:00, 도전자 장비는 5/19 23:59까지 사용 가능합니다." }
@@ -4114,9 +4310,12 @@ function calPaint(){
   el.innerHTML = '<div class="c5m-box c5cal-box">'
     + '<div class="c5m-hd"><span class="c5m-t">📅 시즌 일정 캘린더</span>'
     + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
-    + '<div class="c5cal-sub">챌린저스 시즌5 · 2026.12.16 ~ 2027.03.31 주요 일정 — 날짜를 누르면 상세 할 일이 보여요</div>'
+    + '<div class="c5cal-sub">챌린저스 시즌5 · 육성 ~2027.03.18 점검 전 · 이벤트 적립 ~03.17 23:59 · 서플라이 수령 ~03.24 23:59 — 날짜를 누르면 상세 할 일이 보여요</div>'
     + calMonthHtml(y, m, sel)
     + '<div class="c5cal-detail">' + calDayHtml(sel) + '</div>'
+    + '<div class="offlinks" style="justify-content:flex-start;margin-top:8px">'
+    + '<a href="https://maplestory.nexon.com/News/Event" target="_blank" rel="noopener">공식 이벤트 ↗</a>'
+    + '<a href="https://maplestory.nexon.com/News/Notice" target="_blank" rel="noopener">공식 공지 ↗</a></div>'
     + '<div class="c5cal-ft"><button type="button" class="c5m-ok c5cal-ics" data-cal-ics="1">📅 캘린더(.ics) 저장</button></div>'
     + '</div>';
 }
@@ -4293,6 +4492,9 @@ window.CH5 = {
   score: scoreInfo,
   tierNow: function(){ return scoreInfo().tier; },
   libPass: libPass,
+  openPassed: openPassed,
+  seasonOpen: SEASON_OPEN,
+  bossGateFix: BOSS_GATE_FIX,
   libEta: libEta,
   libCalc: libCalcSummary,
   notifyLibChange: notifyLibChange,
@@ -4340,6 +4542,39 @@ document.addEventListener("keydown", function (ev) {
   } catch(e){}
 });
 
+/* 40차 P0 #3 — STEP 아코디언(details > summary)의 머리말은 펼침/접힘만.
+   · 헤더 안의 완료 체크(.tl-ck · input)를 누를 때 아코디언이 같이 접히거나,
+     머리말을 눌렀는데 체크가 같이 바뀌는 일을 막는다. */
+(function guardStepHeader(){
+  if (window.__c5StepGuard) return;
+  window.__c5StepGuard = true;
+  var pending = null;
+  document.addEventListener("pointerdown", function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) { pending = null; return; }
+    var ck = t.closest(".tl-ck, .tl-ck input, summary input.chk, summary .chk");
+    if (!ck) { pending = null; return; }
+    var sum = ck.closest("summary");
+    var det = sum && sum.parentElement;
+    pending = (det && det.tagName === "DETAILS") ? { det: det, open: !!det.open } : null;
+  }, true);
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    /* 머리말 클릭이 본문 체크를 토글하지 않도록: 머리말 밖 체크만 자기 일을 한다 */
+    if (pending){
+      var p = pending; pending = null;
+      if (p.det && !!p.det.open !== p.open) p.det.open = p.open;
+      return;
+    }
+    if (t && t.closest && t.closest("summary")){
+      var sum = t.closest("summary"), det = sum.parentElement;
+      if (det && det.tagName === "DETAILS"){
+        /* 헤더 를 누를 때 본문 첫 체크가 딸려 바뀌는 일 없음 — 아무 것도 하지 않는다 */
+      }
+    }
+  }, true);
+})();
+
 /* 38차 — 열린 모달(.c5m-bd)이 있으면 Esc 키로 닫는다 */
 document.addEventListener("keydown", function (ev) {
   if (!ev) return;
@@ -4349,7 +4584,11 @@ document.addEventListener("keydown", function (ev) {
   var closed = false;
   for (var i = els.length - 1; i >= 0; i--) {
     var el = els[i];
-    if (el && el.hidden === false) { el.hidden = true; closed = true; break; }
+    if (el && el.hidden === false) {
+      el.hidden = true; closed = true;
+      if (el.id === "c5-setup-modal") { try { cancelSetupRestore(); } catch (e0) {} }
+      break;
+    }
   }
   if (closed) {
     try { if (ev.preventDefault) ev.preventDefault(); } catch (e) {}
@@ -4508,8 +4747,11 @@ function readPrefs() {
   var out;
   try {
     var glob = null;
-    try { var raw = DEV.get(PREFS_KEY); glob = raw ? JSON.parse(raw) : null; } catch (e) { glob = null; }
-    out = normPrefs(glob);                       /* 기본값 = 온보딩에서 고른 값 */
+    /* 40차 P0 #1 — 공용(온보딩) 설정은 «캐릭터가 없을 때»만 기본값으로 쓴다.
+       캐릭터가 있으면 그 캐릭터 설정만 본다 → 새 캐릭터가 이전 캐릭터/온보딩 목표·패스를 물려받지 않는다.
+       (온보딩 값은 첫 등록 순간 seedCharPrefs 가 그 캐릭터 설정으로 옮기고 공용 값을 지운다) */
+    if (!name) { try { var raw = DEV.get(PREFS_KEY); glob = raw ? JSON.parse(raw) : null; } catch (e) { glob = null; } }
+    out = normPrefs(glob);                       /* 기본값(캐릭터 없음 = 온보딩 값, 있음 = 기본 OFF) */
     var m = prefsMap();
     var per = name && m[encName(name)] ? expandPrefs(m[encName(name)]) : null;
     if (per) out = normPrefs(Object.assign({}, out, per));   /* 이 캐릭터 설정이 우선 */
@@ -4533,6 +4775,28 @@ function savePrefs(p) {
   _PREFS_C = { key: "", val: null };
   try { if (typeof syncMaccPrefs === "function") syncMaccPrefs(); } catch (e2) {}
 }
+/* 40차 P0 #1 — 캐릭터를 처음 등록할 때 그 캐릭터의 설정을 한 번만 씨앗으로 깔아 둔다.
+   · 쿠키의 온보딩 공용 설정(ch5_prefs_v1)이 있으면 그 캐릭터 설정으로 옮기고 공용 값은 지운다
+     → 다음에 등록하는 캐릭터는 그 값을 물려받지 않는다(캐릭터별 완전 격리)
+   · 공용 값도 없으면 «기본값 + API 가 감지한 제네시스 패스» 로 시작한다
+     → 이후에는 설정 값이 패스의 유일한 출처다(끄면 모든 탭 OFF/1배) */
+function seedCharPrefs(name, d){
+  try{
+    name = String(name || "").trim();
+    if (!name) return;
+    var m = prefsMap(), key = encName(name);
+    if (m[key]) return;                          /* 이미 이 캐릭터 설정이 있으면 그대로 */
+    var glob = null;
+    try { var raw = DEV.get(PREFS_KEY); glob = raw ? JSON.parse(raw) : null; } catch (e) { glob = null; }
+    var p = normPrefs(glob || null);
+    if (!glob && d && d.liberation && d.liberation.pass === true) p.genPass = true;
+    m[key] = compactPrefs(p);
+    writePrefsMap(m);
+    if (glob) DEV.del(PREFS_KEY);                /* 공용 값은 이 캐릭터로 옮겼다 — 남겨 두면 다음 캐릭터가 물려받는다 */
+    _PREFS_C = { key: "", val: null };
+    try { if (typeof syncMaccPrefs === "function") syncMaccPrefs(); } catch (e2) {}
+  } catch (e) {}
+}
 /* 패스 하나만 바꾸기 — 계산기 · 설정 팝업 · 아코디언이 모두 이 함수를 쓴다(단일 출처) */
 function setPassFlag(k, on){
   if (!(k === 'expPass' || k === 'premPass' || k === 'genPass' || k === 'genPlus')) return readPrefs();
@@ -4555,9 +4819,9 @@ function ensureSetupModal() {
   el.setAttribute("aria-modal", "true");
   document.body.appendChild(el);
   el.addEventListener("click", function (ev) {
-    if (ev.target === el) { el.hidden = true; return; }
+    if (ev.target === el) { el.hidden = true; cancelSetupRestore(); return; }
     var x = ev.target.closest ? ev.target.closest(".c5m-x,.c5m-cancel") : null;
-    if (x) { el.hidden = true; return; }
+    if (x) { el.hidden = true; cancelSetupRestore(); return; }
     var kh = ev.target.closest ? ev.target.closest("[data-keyhelp]") : null;
     if (kh) { openKeyHelp(); return; }
     var ch = ev.target.closest ? ev.target.closest("[data-pass],[data-goal]") : null;
@@ -4581,6 +4845,7 @@ function ensureSetupModal() {
       };
       try { var ki2 = el.querySelector("#c5-skey"); if (ki2) setApiKey(ki2.value); } catch (e) {}
       savePrefs(np);
+      setupRestore = null;                 /* 적용했으면 이 캐릭터로 확정 (P0 #2) */
       el.hidden = true;
       if (setupPendingName && !setupAlreadyQueried) {
         var nm = setupPendingName; setupPendingName = "";
@@ -4603,6 +4868,8 @@ var CH5_PASS_DEFS = [
 var CH5_GOAL_KEYS = ["emerald", "diamond", "master", "gm281", "gm285", "challenger"];
 function openSetupModal(pendingName, opts) {
   setupPendingName = (pendingName || "").trim();
+  /* 목표·패스만 바꾸는 팝업이면 취소 시 되돌릴 등록 스냅샷을 지운다 (P0 #2) */
+  if (!setupPendingName) setupRestore = null;
   setupAlreadyQueried = !!(opts && opts.registered);
   var p = readPrefs();
   var el = ensureSetupModal();

@@ -22,9 +22,9 @@
  *      근거: 2026-09-17 아케인 30% 인하 반영 비용표(6+6+2지역), 성장치 n²+11 / 9n²+20n
  *  [5] convert    간이 환산 추정(스탯창 값 → 환산주스탯 근사)
  *      근거: 스탯공격력 → 환산 곡선(환산주스탯 사이트 2026-12-15 실측 · 렌 기준 앵커)
- *  [6] price      실시간 시세 & 스펙업 효율·템 추천 (메이플증권 mitemprice.kr)
- *      · 「🔄 현재 시세 불러오기」 버튼을 눌렀을 때만 /api/price 호출(자동 호출 없음)
- *      · 현재 시세표(칠흑·여명·시드링·에테르넬·조각 등) + 보유 메소·목표별 구매 후보
+ *  [6] price      기준일 시세 & 스펙업 효율·템 추천 (아이템프라이스 itemprice.kr)
+ *      · 「🔄 현재 시세 새로고침」 버튼을 눌렀을 때만 /api/price 호출(자동 호출 없음)
+ *      · 기준일 시세표(칠흑·여명·시드링·에테르넬·조각 등) + 보유 메소·목표별 구매 후보
  *      · C5_SPEC(환산) 이 있으면 스타포스 다음 1성 · 헥사 코어 다음 1레벨 효율 순 추천
  *      · 마운트: #calc-price · [data-calc="price"] 자동 + C5_CALC.mountPrice(el, ctx)
  *
@@ -208,9 +208,15 @@
 
     /* 주차별 누적 표 + 완료 날짜
      * 규칙(메애기 계산기와 동일):
-     *  - 이번 주 격파 체크가 없으면 시작 주에 바로 이번 주 몫을 받는다
+     *  - 이번 주 격파 체크가 없으면 시작 주에 바로 '주간' 몫을 받는다
      *  - 이후 매주 목요일 0시(주간 초기화)에 그 주 몫, 매월 1일 0시에 월간 몫
      *  - 패스 종료일을 지나면 배율이 1배로 떨어진다
+     *  ★ 월간(검은 마법사)은 시작 주에 미리 주지 않는다 (P0 · 2026-12-17 수정)
+     *    · 전에는 '이번 달 격파'가 꺼져 있으면 시작일에 검마 흔적을 한 번 더 얹었다.
+     *      보유 흔적에 이미 들어 있는 경우(직접 입력·API 기록)와 겹쳐 이중 계산이 되고,
+     *      검마 체크를 '해제'하면 해방일이 오히려 앞당겨지는(1/1 → 12/31) 역전이 생겼다.
+     *    · 이제 검마 흔적은 매월 1일 0시에만 들어간다. 이번 달 검마를 이미 잡았다면
+     *      '이번 달 격파'를 체크해 보유 흔적에 잡히게 한다(= 체크가 해제보다 항상 이득).
      */
     var cur = start, gained = 0, days = 0, weekly = 0, monthly = 0, rows = [];
     var firstWeek = 0, firstMonth = 0;
@@ -219,12 +225,11 @@
       if (bb.cycle === "monthly") continue;
       if (!weeklyCleared[bb.id]) firstWeek += perBoss[bb.id];
     }
-    if (!monthlyCleared) firstMonth = monthlyGain;
 
-    if (firstWeek || firstMonth) {
-      gained += firstWeek + firstMonth;
-      rows.push({ date: ymd(start), label: dateLabel(start) + " ~", weekly: firstWeek, monthly: firstMonth,
-        gained: firstWeek + firstMonth, cumulative: held + gained,
+    if (firstWeek) {
+      gained += firstWeek;
+      rows.push({ date: ymd(start), label: dateLabel(start) + " ~", weekly: firstWeek, monthly: 0,
+        gained: firstWeek, cumulative: held + gained,
         remaining: Math.max(0, remaining - gained), mult: mult0, first: true });
       if (gained >= remaining) {
         out.days = 0; out.endDate = ymd(start); out.endLabel = dateLabel(start); out.weeks = rows;
@@ -425,6 +430,9 @@
   ];
   var CW_HILDE_ORDER = ["normal", "hard", "extreme"];
   var CW_HILDE_LABEL = { normal: "힐데(노멀)", hard: "힐데(하드)", extreme: "힐데(익스트림)" };
+  /* 주간 · 시즌 미션 코인 최대치 — 레벨 미션 + 보스 미션 코인과 '따로' 쌓인다
+     (시즌 내 주간 미션을 모두 채웠을 때의 상한 · 2026-12-17 사용자 확인값) */
+  var CW_MISSION_COIN = 34900;
   var CW_SUPER = { name: "슈퍼챌린저", note: "챌린저스1~3 월드 999위, 챌린저스4 월드 50위까지 랭킹으로 부여(점수 아님)" };
 
   /* 빠른 설정 — 메애기 시즌5 계산기 프리셋 그대로 + 목표 티어별 최소 비용 루트(37차) */
@@ -527,6 +535,7 @@
     return {
       level: lvSum, boss: { point: bPoint, coin: bCoin, advancedCoin: bAdv },
       totalPoint: total, totalCoin: lvSum.coin + bCoin, totalAdvancedCoin: bAdv,
+      missionCoin: CW_MISSION_COIN, totalCoinAll: lvSum.coin + bCoin + CW_MISSION_COIN,
       tier: tier ? { n: tier.n, name: tier.name, point: tier.point } : null,
       nextTier: nextTier ? { n: nextTier.n, name: nextTier.name, point: nextTier.point,
         need: Math.max(0, nextTier.point - total), hilde: nextTier.hilde || null } : null,
@@ -537,7 +546,7 @@
           hilde: T2.hilde || null };
       }),
       bossRows: rows,
-      max: { level: 51900, boss: 159700, coin: 36000 + 51000, advanced: 620 }
+      max: { level: 51900, boss: 159700, coin: 36000 + 51000, advanced: 620, missionCoin: CW_MISSION_COIN }
     };
   }
 
@@ -817,7 +826,7 @@
   C5.challengers = {
     BOSSES: CW_BOSSES, TIERS: CW_TIERS, LEVEL_ROWS: LEVEL_ROWS, PRESETS: CW_PRESETS,
     SUPER: CW_SUPER, calc: challengersCalc, levelPoints: levelPoints, levelSum: cwLevelSum,
-    boss: cwBoss
+    boss: cwBoss, MISSION_COIN: CW_MISSION_COIN
   };
   C5.crystals = {
     WEEKLY: CRYSTAL_WEEKLY, MONTHLY: CRYSTAL_MONTHLY, LIMIT: CRYSTAL_LIMIT, ID_LIMIT: CRYSTAL_ID_LIMIT,
@@ -853,6 +862,8 @@
     var base = C5._defaultCwState();
     if (!saved || !saved.bosses || !saved.touched) return base;
     var st = { level: clamp(int(saved.level, 0), 0, 295), exp: num(saved.exp, 0), bosses: {}, touched: !!saved.touched };
+    /* 주간·시즌 미션 코인 합계 토글도 같이 살린다 */
+    if (saved.mission === false) st.mission = false;
     for (var i = 0; i < CW_BOSSES.length; i++) {
       var b = CW_BOSSES[i], v = saved.bosses[b.id];
       st.bosses[b.id] = v && cwDiffIndex(b, v) >= 0 ? v : null;
@@ -863,6 +874,66 @@
     liberation: liberationCalc, challengers: challengersCalc, crystals: crystalsCalc,
     symbols: symbolsCalc, convert: convertEstimate, estimateTraces: liberationEstimateTraces
   };
+
+  /* ═══════════════════════════════════════════════════════════════════════
+   * 점수 동기화 (P0 · 2026-12-17)
+   *   본문은 _cwEffective() 로 계산하는데, 머리글('계산기 열기 현재 …점')·
+   *   하단('지금 계산값')·티어 현황판은 index.html 의 CH5.score()(넥슨 API 기록)를
+   *   썼다 → 본문이 31,700~168,400점이어도 나머지는 0점으로 남았다.
+   *   원인은 두 갈래였고 둘 다 고친다:
+   *     ① 초기값이 '목표 프리셋(Lv.285 · 그랜드마스터)'이라 캐릭터 실제 기록과 달랐다
+   *        → _defaultCwState 를 '내 캐릭터 레벨 + 실제 스케줄러 격파'로 맞췄다(초기값 동기화)
+   *     ② 계산기를 만졌을 때는 계산값이 이기도록 — c5_tab_rest.js 의 cwCalc 는
+   *        touched 일 때 계산값을 그대로 쓰고, 여기서는 같은 규칙을 CH5.score 에도 건다(안전망).
+   *        손대지 않았으면 양쪽 모두 캐릭터 실제 기록값을 쓴다.
+   * ─────────────────────────────────────────────────────────────────────── */
+  C5.cwResult = function () {
+    var st = C5._cwEffective();
+    return challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses });
+  };
+  /* 안전망 — 계산기를 직접 만졌을 때(touched)만 CH5.score 를 계산값으로 바꾼다.
+     · c5_tab_rest.js 의 cwCalc 가 같은 규칙(touched → 계산값)으로 맞춰져 있지만,
+       그 파일이 바뀌거나 옛 판본이 섞여도 머리글·하단·현황판이 0점으로 돌아가지 않게 한다.
+     · 손대지 않았으면(untouched) 캐릭터 실제 기록값을 그대로 둔다(일반 월드 표시도 보존).
+     · 현황판에 직접 넣은 점수(manualPoint)는 항상 우선한다. */
+  function cwScoreOverride(o) {
+    var base = (o && typeof o === "object") ? o : {};
+    if (base.manualPoint === true || base.pointsManual === true) return base;
+    var st;
+    try { st = C5._cwEffective(); } catch (e) { return base; }
+    if (!st || st.touched !== true) return base;
+    var res;
+    try { res = cwResultFor(st); } catch (e2) { return base; }
+    if (!res || typeof res.totalPoint !== "number") return base;
+    var out = {}, k;
+    for (k in base) if (Object.prototype.hasOwnProperty.call(base, k)) out[k] = base[k];
+    out.point = res.totalPoint;
+    out.levelPoint = res.level ? res.level.point : 0;
+    out.bossPoint = res.boss ? res.boss.point : 0;
+    out.tier = res.tier ? res.tier.n : 0;
+    out.tierName = res.tier ? res.tier.name : "";
+    out.blocked = res.blocked || null;
+    out.calcBased = true;      /* 화면이 '계산값'임을 알 수 있게 (generalWorld 는 건드리지 않는다) */
+    return out;
+  }
+  function cwResultFor(st) { return challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses || {} }); }
+  function installScoreHook() {
+    var CH = root.CH5;
+    if (!CH || typeof CH.score !== "function") return false;
+    if (CH.score.__c5hook) return true;
+    var orig = CH.score;
+    var wrapped = function () {
+      var o = null;
+      try { o = orig.apply(this, arguments); } catch (e) { o = null; }
+      try { return cwScoreOverride(o); } catch (e2) { return o; }
+    };
+    wrapped.__c5hook = true;
+    wrapped.__c5orig = orig;
+    try { CH.score = wrapped; } catch (e3) { return false; }
+    return true;
+  }
+  C5.installScoreHook = installScoreHook;
+  installScoreHook();    /* index.html 이 CH5 를 먼저 만든다 — 있으면 바로 건다 */
 
   /* localStorage helpers (실패해도 조용히) */
   C5._KEY_CW = "c5c_cw_v1";
@@ -916,23 +987,63 @@
     var st = C5._read(C5._KEY_CW, null);
     return st && st.level ? int(st.level) : 0;
   };
-  C5._defaultCwState = function () {
-    var lv = C5._charLevel();
-    var goalKey = "";
-    try {
-      var pr = root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null;
-      if (pr && pr.goal) goalKey = String(pr.goal);
-    } catch (e) {}
-    var p = (goalKey && CW_PRESETS[goalKey]) ? CW_PRESETS[goalKey] : CW_PRESETS.gm285;
-    if (p && p.key !== "reset") {
-      return {
-        level: Math.max(p.level || 0, lv >= 260 ? lv : 0),
-        exp: p.exp || 0,
-        bosses: Object.assign({}, p.bosses)
-      };
-    }
-    return { level: lv >= 260 ? lv : 0, exp: 0, bosses: {} };
+  /* 스케줄러 이름 → 시즌5 보스 미션 id (이름이 조금 달라도 붙게) */
+  var CW_NAME_ID = {
+    "가디언엔젤슬라임": "guardian-angel-slime", "가엔슬": "guardian-angel-slime",
+    "선택받은세렌": "chosen-seren", "감시자칼로스": "kalos-the-guardian",
+    "최초의대적자": "the-first-adversary", "찬란한흉성": "radiant-ominous-star",
+    "검은마법사": "black-mage", "진힐라": "verus-hilla", "듄켈": "guard-captain-darknell",
+    "더스크": "giant-monster-gloom", "힐데": "hilde"
   };
+  function cwBossIdByName(nm) {
+    var s = String(nm || "").replace(/\s+/g, "").trim();
+    if (!s) return null;
+    for (var i = 0; i < CW_BOSSES.length; i++) {
+      if (CW_BOSSES[i].name.replace(/\s+/g, "") === s) return CW_BOSSES[i].id;
+    }
+    if (CW_NAME_ID[s]) return CW_NAME_ID[s];
+    for (var j = 0; j < CW_BOSSES.length; j++) {
+      var bn = CW_BOSSES[j].name.replace(/\s+/g, "");
+      if (s.indexOf(bn) >= 0) return CW_BOSSES[j].id;
+    }
+    return null;
+  }
+  function cwDiffKeyOf(boss, label) {
+    var s = String(label || "").toLowerCase().replace(/\s+/g, "");
+    var m = { "노말": "normal", "노멀": "normal", "이지": "easy", "하드": "hard", "카오스": "chaos", "익스트림": "extreme" };
+    var key = m[s] || s;
+    return cwDiffIndex(boss, key) >= 0 ? key : null;
+  }
+
+  /* 기본 상태 = '내 캐릭터 지금' (P0 · 2026-12-17)
+     · 예전에는 목표 프리셋(Lv.285 · 그랜드마스터 · 보스 13종)을 그대로 깔아서
+       새 캐릭터가 Lv.285·그랜드마스터를 '상속'했고, 계산기 본문만 118,400점인데
+       머리글·현황판은 0점인 불일치가 생겼다.
+     · 이제는 캐릭터 레벨 + 이번 주 스케줄러에 찍힌 실제 격파만 켜 둔다.
+       목표 세팅은 '빠른 설정' 버튼 한 번으로 그대로 적용된다. */
+  C5._realCwState = function () {
+    var lv = C5._charLevel();
+    var st = { level: lv >= 260 ? lv : 0, exp: 0, bosses: {}, touched: false };
+    var d = null;
+    try {
+      var api = C5._api;
+      d = api && typeof api.data === "function" ? api.data() : null;
+    } catch (e) { d = null; }
+    if (d && d.exp != null) st.exp = clamp(num(d.exp, 0), 0, 99.999);
+    var list = (d && d.scheduler && d.scheduler.cleared) || [];
+    for (var i = 0; i < list.length; i++) {
+      var parts = String(list[i]).split("|");
+      var id = cwBossIdByName(parts[0]);
+      if (!id) continue;
+      var b = cwBoss(id);
+      var key = cwDiffKeyOf(b, parts[1]);
+      if (!key) continue;
+      var prev = st.bosses[id];
+      if (!prev || cwDiffIndex(b, key) > cwDiffIndex(b, prev)) st.bosses[id] = key;
+    }
+    return st;
+  };
+  C5._defaultCwState = function () { return C5._realCwState(); };
 
   /* ═══════════════════════════════════════════════════════════════════════
    * 6. 화면 마운트 — index.html 의 #calc-lib / #calc-meso / #calc-cw
@@ -1040,7 +1151,14 @@
     ".c5cw-sumrow .lbl{display:inline-flex;align-items:center;gap:5px}",
     ".c5cw-sumrow img{width:14px;height:14px;object-fit:contain}",
     ".c5cw-sumrow b{font-family:'JetBrains Mono',monospace;color:#f3f5fa}",
-    /* ── [6] 실시간 시세 & 스펙업 효율·템 추천 ── */
+    ".c5cw-max{font-style:normal;font-size:9px;font-weight:700;color:#8b93a6;margin-left:2px}",
+    ".c5cw-sumopt{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10.5px;color:#94a3b8;",
+      "border-top:1px dashed #2a2f3d;border-bottom:1px dashed #2a2f3d;padding:5px 0;margin:1px 0}",
+    ".c5cw-sumopt label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#cbd5e1}",
+    ".c5cw-sumopt input{width:15px;height:15px;accent-color:#ef4444}",
+    ".c5cw-sumtot{font-size:11px;color:#cfd6e6}",
+    ".c5cw-sumtot b{font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:800;color:#ffd7d7;margin-left:4px}",
+    /* ── [6] 기준일 시세 & 스펙업 효율·템 추천 ── */
     ".c5p-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 4px}",
     ".c5c .c5p-inp{width:96px!important}",
     ".c5p-btn{background:linear-gradient(180deg,#2a1113,#1d0d0f)!important;border-color:#7f1d1d!important;color:#ffd0d0!important}",
@@ -1106,6 +1224,22 @@
     ".c5p-tag.craft{color:#93c5fd;border-color:rgba(96,165,250,.35);background:rgba(59,130,246,.1)}",
     ".c5p-tag.buy{color:#86efac;border-color:rgba(74,222,128,.35);background:rgba(34,197,94,.1)}",
     ".c5p-tag.req{color:#fca5a5;border-color:rgba(248,113,113,.4);background:rgba(239,68,68,.12);font-weight:700}",
+    ".c5p-tag.step{color:#ffd7d7;border-color:rgba(239,68,68,.32);background:#1b1216;font-weight:700}",
+    /* 구매 순서 · 주의 (2026-12-17) */
+    ".c5p-order{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:2px 0 4px;padding:6px 8px;border-radius:8px;",
+      "background:#12141a;border:1px solid #262a36;font-size:10.5px;color:#cfd6e6;line-height:1.5}",
+    ".c5p-order .lb{font-weight:800;color:#ffd7d7;margin-right:2px;white-space:nowrap}",
+    ".c5p-order .ch{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}",
+    ".c5p-order .ch>b{display:inline-flex;align-items:center;justify-content:center;min-width:14px;height:14px;padding:0 3px;",
+      "border-radius:4px;background:rgba(239,68,68,.18);color:#ffd7d7;font-size:9px;font-weight:800}",
+    ".c5p-order .ch>i{font-style:normal;color:#5b6373;margin:0 1px}",
+    ".c5p-order .q{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:50%;",
+      "background:#262a36;color:#aeb6c8;font-size:8.5px;font-weight:800;cursor:help;vertical-align:middle}",
+    ".c5p-caution{margin:0 0 6px;border:1px solid #2a2f3d;border-radius:8px;background:#11131a;padding:5px 8px;font-size:10.5px;color:#cfd6e6}",
+    ".c5p-caution>summary{cursor:pointer;font-weight:800;color:#fde68a;list-style:none;line-height:1.6}",
+    ".c5p-caution>summary::-webkit-details-marker{display:none}",
+    ".c5p-caution .c5p-note{margin-top:4px;color:#cbd5e1;line-height:1.55}",
+    ".c5p-caution .c5p-note b{color:#fca5a5;margin-right:2px}",
     ".c5p-tablewrap summary{font-size:11.5px;font-weight:700;color:#98a0b3}",
     ".c5p-tablewrap .c5p-sec{margin-top:6px}",
     /* 빠른 설정 되돌리기 배너 */
@@ -1559,6 +1693,32 @@
   function cwState(api) {
     return C5._cwEffective();
   }
+  /* 챌섭 계산기 값이 바뀌면 '계산기 열기 현재 N점'(머리글)과 '지금 계산값'(하단)을
+     화면 그 자리에서 같은 숫자로 바꿔 준다 — 탭을 다시 그리지 않고도 동기화 (P0)
+     · 둘 다 c5_tab_rest.js 가 그리는 문구라서 여기서는 글자만 맞춘다(파일은 건드리지 않는다) */
+  function syncScoreTexts(total, tierName) {
+    var doc = root.document;
+    if (!doc || !doc.querySelectorAll) return;
+    total = num(total, 0);
+    try {
+      var accs = doc.querySelectorAll(".c5r-acc-h i");
+      for (var i = 0; i < accs.length; i++) {
+        var t = String(accs[i].textContent || "").replace(/\s+/g, " ").trim();
+        if (/^현재 [\d,]+점$/.test(t)) accs[i].textContent = "현재 " + comma(total) + "점";
+      }
+    } catch (e1) {}
+    try {
+      var kvs = doc.querySelectorAll(".c5r-kvr");
+      for (var j = 0; j < kvs.length; j++) {
+        var sp = kvs[j].querySelector ? kvs[j].querySelector("span") : null;
+        var b = kvs[j].querySelector ? kvs[j].querySelector("b") : null;
+        if (!sp || !b) continue;
+        if (String(sp.textContent || "").replace(/\s+/g, "").indexOf("지금계산값") !== 0) continue;
+        b.innerHTML = comma(total) + "점" + (tierName ? " · " + esc(tierName) : "");
+      }
+    } catch (e2) {}
+  }
+  C5.syncScoreTexts = syncScoreTexts;
   /* 빠른 설정 되돌리기 배너 — 1클릭으로 덮어쓰기 직전 상태 복구 (P0 #5) */
   function showUndo(box, prev, label) {
     if (!box || !root.document) return;
@@ -1575,6 +1735,10 @@
       C5._write(C5._KEY_CW, prev);
       if (bar.parentNode) bar.parentNode.removeChild(bar);
       paintCw(C5._api || null, box);
+      try {
+        var cur = C5.cwResult();
+        syncScoreTexts(cur.totalPoint, cur.tier ? cur.tier.name : "");
+      } catch (e0) {}
       try { if (C5._api && typeof C5._api.rerender === 'function') C5._api.rerender(); } catch (e2) {}
     };
     try { setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 15000); } catch (e3) {}
@@ -1629,7 +1793,10 @@
       var osel = st.bosses[ob.id] || "";
       var oselIdx = osel ? cwDiffIndex(ob, osel) : -1;
       var orow = null;
-      for (var ri = 0; ri < res.bosses.length; ri++) if (res.bosses[ri].id === ob.id) { orow = res.bosses[ri]; break; }
+      /* calc 결과의 보스별 줄은 bossRows (bosses 가 아니다) — 잘못된 이름 때문에
+         보스 타일을 누를 때 TypeError 로 툴팁이 아예 안 뜨던 버그 수정 */
+      var orows = res.bossRows || [];
+      for (var ri = 0; ri < orows.length; ri++) if (orows[ri].id === ob.id) { orow = orows[ri]; break; }
       h.push('<div class="c5cw-tip open" data-cw-tip="' + ob.id + '">');
       h.push('<div class="c5cw-tiphd">' + icon(api, ob.id) + '<b>' + esc(ob.name) + '</b>');
       h.push('<span>' + (osel ? (esc(diffLabel(osel)) + ' · +' + comma(orow ? orow.point : 0) + '점') : '미달성') + '</span>');
@@ -1671,7 +1838,13 @@
     h.push('<div class="c5cw-sumbox">');
     h.push('<div class="c5cw-sumh">총 획득</div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl"><img src="assets/point.png" alt=""> 챌린저스 포인트</span><b>' + comma(res.totalPoint) + '</b></div>');
-    h.push('<div class="c5cw-sumrow"><span class="lbl"><img src="assets/coin.png" alt=""> 챌린저스 코인</span><b>' + comma(res.totalCoin) + '</b></div>');
+    /* 코인 = 레벨 미션 + 보스 미션 코인. 주간·시즌 미션 코인(최대 34,900)은 별도로 계산한다 */
+    var missOn = st.mission !== false;
+    var mission = num(res.missionCoin, 0);
+    h.push('<div class="c5cw-sumrow"><span class="lbl"><img src="assets/coin.png" alt=""> 챌린저스 코인 <i class="c5cw-max">레벨+보스</i></span><b>' + comma(res.totalCoin) + '</b></div>');
+    h.push('<div class="c5cw-sumrow"><span class="lbl"><img src="assets/coin.png" alt=""> 주간·시즌 미션 코인 <i class="c5cw-max">최대</i></span><b>' + comma(mission) + '</b></div>');
+    h.push('<div class="c5cw-sumopt"><label><input type="checkbox" data-a="mission"' + (missOn ? " checked" : "") + '> 합계에 포함</label>' +
+      '<span class="c5cw-sumtot">코인 합계 <b>' + comma(res.totalCoin + (missOn ? mission : 0)) + '</b></span></div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl"><img src="assets/advanced-coin.png" alt=""> 상급 챌린저스 코인</span><b>' + comma(res.totalAdvancedCoin) + '</b></div>');
     h.push('<div class="c5cw-sumh" style="margin-top:8px">획득 포인트 출처</div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl">레벨 미션</span><b>' + comma(res.level.point) + '</b></div>');
@@ -1685,6 +1858,15 @@
     box.innerHTML = h.join("");
 
     function save() { st.touched = true; C5._write(C5._KEY_CW, st); }
+    /* 계산기 값이 바뀔 때마다 머리글·하단·티어 현황판을 같은 숫자로 맞춘다 (P0) */
+    function afterChange(apiRef) {
+      var cur = challengersCalc(st);
+      syncScoreTexts(cur.totalPoint, cur.tier ? cur.tier.name : "");
+      try {
+        if (apiRef && typeof apiRef.rerender === "function") apiRef.rerender();
+        else if (C5._api && typeof C5._api.rerender === "function") C5._api.rerender();
+      } catch (e3) {}
+    }
     box.onclick = function (e) {
       var t = e.target.closest ? e.target.closest("[data-a]") : null;
       if (!t) {
@@ -1697,17 +1879,21 @@
       if (act === "preset") {
         var p = CW_PRESETS[t.getAttribute("data-p")];
         if (!p) return;
-        var prev = { level: st.level, exp: st.exp, bosses: Object.assign({}, st.bosses), touched: !!st.touched };
+        var prev = { level: st.level, exp: st.exp, bosses: Object.assign({}, st.bosses), touched: !!st.touched, mission: st.mission };
         var had = !!(prev.level || (prev.bosses && Object.keys(prev.bosses).length));
-        st = { level: p.level, exp: p.exp || 0, bosses: Object.assign({}, p.bosses), touched: true };
+        st = { level: p.level, exp: p.exp || 0, bosses: Object.assign({}, p.bosses), touched: true, mission: prev.mission };
         save(); paintCw(api, box, null);
         if (had) showUndo(box, prev, p.label);
-        try { if (api && typeof api.rerender === "function") api.rerender(); } catch (err) {}
+        afterChange(api);
       } else if (act === "bosstile") {
         var bid = t.getAttribute("data-boss");
         paintCw(api, box, openBossId === bid ? null : bid);
       } else if (act === "closetip") {
         paintCw(api, box, null);
+      } else if (act === "mission") {
+        st.mission = !!t.checked;
+        save(); paintCw(api, box, openBossId);
+        afterChange(api);
       } else if (act === "bossdiff") {
         var bid2 = t.getAttribute("data-boss");
         var diff2 = t.getAttribute("data-diff");
@@ -1715,6 +1901,7 @@
         if (diff2 && st.bosses[bid2] === diff2) st.bosses[bid2] = null;
         else st.bosses[bid2] = diff2 || null;
         save(); paintCw(api, box, bid2);
+        afterChange(api);
       }
     };
     box.onchange = function (e) {
@@ -1722,6 +1909,7 @@
       if (key !== "level") return;
       st.level = clamp(int(t.value, 0), 0, 295);
       save(); paintCw(api, box, openBossId);
+      afterChange(api);
     };
   }
 
@@ -1799,7 +1987,7 @@
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
-   * 6-6. 실시간 시세 & 스펙업 효율·템 추천 (메이플증권 mitemprice.kr)
+   * 6-6. 기준일 시세 & 스펙업 효율·템 추천 (아이템프라이스 itemprice.kr)
    *   · 「🔄 현재 시세 불러오기」 버튼을 눌렀을 때만 /api/price 를 호출한다(자동 호출 없음).
    *   · 버튼을 누르기 전에는 안내 문구만 보여준다 — 불필요한 트래픽 없음.
    *   · 서버 응답(functions/api/price.js · app.py /api/price):
@@ -1812,7 +2000,8 @@
   var PRICE_GROUP_ORDER = ["칠흑", "여명", "시드링", "에테르넬", "조각·재화", "기타"];
   var PRICE_GROUP_LABEL = {
     "칠흑": "칠흑의 보스 세트", "여명": "여명 장신구", "시드링": "시드링",
-    "에테르넬": "에테르넬 (부위 × 직업)", "조각·재화": "조각 · 강화 재화", "기타": "기타 (큐브 · 스킨 · 소비)"
+    "에테르넬": "에테르넬 (부위 × 직업)", "조각·재화": "조각 · 강화 재화",
+    "기타": "기타 (아케인·앱솔·카루타·광휘 · 소비)"
   };
   var PRICE_ET_SLOT = ["모자", "상의", "하의", "견장", "장갑", "신발", "망토"];
   var PRICE_ET_JOB = ["전사", "마법사", "궁수", "도적", "해적"];
@@ -1882,6 +2071,13 @@
     var h = d.getUTCHours(), m = d.getUTCMinutes();
     return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
   }
+  /* 기준일이 오늘에서 며칠 전인지 — '실시간' 오표기를 막기 위해 쓴다 */
+  function priceAgeDays(dateStr) {
+    var d = parseDate(dateStr);
+    if (!d) return null;
+    var t = todayLocal();
+    return Math.max(0, Math.round((t.getTime() - d.getTime()) / 86400000));
+  }
 
   function priceEternalSlot(it) {
     if (it && it.slot) return String(it.slot);
@@ -1950,11 +2146,12 @@
     return { role: "ref", label: "참고" };
   }
 
-  /* 목표 안에서의 우선순위 — 필수 완작(마깃안) → 칠흑·엠블렘 완작 → 시드링 → 에테르넬(노작) → 선택 → 임시 */
+  /* 목표 안에서의 우선순위 — 보조무기(시세표 밖) → 여명 4부위 → 힐데 드랍 확인 후 마깃안
+     → 시드링 → 에테르넬 (2026-12-17 사용자 지시: 마깃안은 여명 뒤, 힐데 드랍 확인 후) */
   function pricePriority(name, role) {
     if (role === "buy") {
-      if (name === "마력이 깃든 안대") return 1;
-      if (/트왈마|트와일라이트 마크|에스텔라 이어링|가디언 엔젤 링|데이브레이크 펜던트/.test(name)) return 2;
+      if (/트왈마|트와일라이트 마크|에스텔라 이어링|가디언 엔젤 링|데이브레이크 펜던트/.test(name)) return 1;
+      if (name === "마력이 깃든 안대") return 2;
       if (/리스트레인트|컨티뉴어스/.test(name)) return 3;
       if (String(name).indexOf("에테르넬") === 0) return 4;
       return 2;
@@ -2111,12 +2308,36 @@
     return h.join("");
   }
 
+  /* 시세표 그룹 — 서버가 주는 분류가 여섯 묶음 밖(아케인셰이드·앱솔·카루타·광휘 …)이면 '기타'로 묶는다.
+     · 전에는 사전에 없는 분류를 그냥 버려서 '150종'이라 적히고 실제로는 61종만 보였다 */
+  function priceGroupKey(g) {
+    var s = String(g || "").trim();
+    if (!s) return "기타";
+    for (var i = 0; i < PRICE_GROUP_ORDER.length; i++) if (PRICE_GROUP_ORDER[i] === s) return s;
+    return "기타";
+  }
+  /* 화면에 실제로 그려지는 줄 수(에테르넬은 부위×직업 칸 수) — 요약에 'n종'으로 표기 */
+  function priceRenderCount(items) {
+    var n = 0, i, seen = {};
+    for (i = 0; i < (items || []).length; i++) {
+      var it = items[i] || {};
+      var g = priceGroupKey(it.group);
+      if (g === "에테르넬") {
+        var s = priceEternalSlot(it), j = priceEternalJob(it);
+        if (!s || !j) continue;
+        if (seen[s + "/" + j]) continue;
+        seen[s + "/" + j] = 1; n++;
+      } else n++;
+    }
+    return n;
+  }
+
   function renderPriceTableHtml(d) {
     var items = (d && d.items && d.items.length) ? d.items : ((d && d.fallback) ? d.fallback : []);
     if (!items.length) return "";
     var byGroup = {}, i;
     for (i = 0; i < items.length; i++) {
-      var g = String(items[i].group || "기타");
+      var g = priceGroupKey(items[i].group);
       (byGroup[g] = byGroup[g] || []).push(items[i]);
     }
     var h = [];
@@ -2349,7 +2570,7 @@
   }
 
   /* ── 추천 단위 — 장비 구매(강화·잠재 스펙별) + 스타포스·헥사 스펙업을 한 목록으로 ──
-     · 예산이 비어 있어도(=0) 목표·캐릭 스펙·실시간 시세만으로 추천한다
+     · 예산이 비어 있어도(=0) 목표·캐릭 스펙·기준일 시세만으로 추천한다
      · 정렬은 '가성비 효율(억당 환산 상승)' 내림차순 — 1번이 가장 남는 업그레이드 */
   /* ── 현재 캐릭터 직업군·착용 장비 비교 필터 ── */
   function curCharData() {
@@ -2412,18 +2633,18 @@
   function curJobStatInfo() {
     var d = curCharData();
     var j = String((d && d.job) || "");
-    if (/데몬\s*어벤져|데몬어벤져/.test(j)) return { stat: "HP", atk: "공격력", p2: "HP 15%", p3: "HP 21%", p4: "HP 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
-    if (/제논/.test(j)) return { stat: "올스탯", atk: "공격력", p2: "올스탯 12%", p3: "올스탯 18%", p4: "올스탯 24%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
+    if (/데몬\s*어벤져|데몬어벤져/.test(j)) return { stat: "HP", atk: "공격력", p1: "HP 9%", p2: "HP 15%", p3: "HP 21%", p4: "HP 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
+    if (/제논/.test(j)) return { stat: "올스탯", atk: "공격력", p1: "올스탯 6%", p2: "올스탯 12%", p3: "올스탯 18%", p4: "올스탯 24%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
     if (/아크메이지|비숍|플레임|배틀메이지|에반|루미너스|일리움|라라|키네시스|레테/.test(j)) {
-      return { stat: "INT", atk: "마력", p2: "INT 15%", p3: "INT 21%", p4: "INT 27%", w2: "마·보공 2줄", w3: "마·보공 3줄" };
+      return { stat: "INT", atk: "마력", p1: "INT 9%", p2: "INT 15%", p3: "INT 21%", p4: "INT 27%", w2: "마·보공 2줄", w3: "마·보공 3줄" };
     }
     if (/보우마스터|신궁|패스파인더|윈드브레이커|와일드헌터|메르세데스|카인|캡틴|메카닉|엔젤릭버스터/.test(j)) {
-      return { stat: "DEX", atk: "공격력", p2: "DEX 15%", p3: "DEX 21%", p4: "DEX 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
+      return { stat: "DEX", atk: "공격력", p1: "DEX 9%", p2: "DEX 15%", p3: "DEX 21%", p4: "DEX 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
     }
     if (/나이트로드|섀도어|듀얼블레이드|나이트워커|팬텀|카데나|호영|칼리/.test(j)) {
-      return { stat: "LUK", atk: "공격력", p2: "LUK 15%", p3: "LUK 21%", p4: "LUK 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
+      return { stat: "LUK", atk: "공격력", p1: "LUK 9%", p2: "LUK 15%", p3: "LUK 21%", p4: "LUK 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
     }
-    return { stat: "STR", atk: "공격력", p2: "STR 15%", p3: "STR 21%", p4: "STR 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
+    return { stat: "STR", atk: "공격력", p1: "STR 9%", p2: "STR 15%", p3: "STR 21%", p4: "STR 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
   }
   function itemIconUrlOf(nm, eqList) {
     nm = String(nm || "");
@@ -2791,7 +3012,7 @@
     if (u.gain == null || !(u.gain > 0)) return "스펙 상승 —";
     return "환산 +" + comma(Math.round(u.gain)) + (u.gainSrc === "est" ? " (추정)" : "");
   }
-  function renderPriceUnitRow(u, budget) {
+  function renderPriceUnitRow(u, budget, goalKey) {
     var prTxt = u.est
       ? (u.range ? "약 " + fmtEokNum(u.eok) + "~" + fmtEokNum(u.range[1]) : "약 " + fmtEokNum(u.eok))
       : (u.liveBuy ? esc(fmtEokNum(u.eok)) : (u.kind === "item" ? priceDisplayOf(u.item) : (u.eok > 0 ? esc(fmtEokNum(u.eok)) : "-")));
@@ -2826,12 +3047,14 @@
     }
     var icoSrc = u.icon || itemIconUrlOf(u.name || "", null);
     var icoHtml = icoSrc ? '<img class="c5p-ico" src="' + esc(icoSrc) + '" alt="">' : "";
-    return '<div class="c5p-row c5p-up-item">' + icoHtml + '<span class="nm" title="' + esc(u.title + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값" : "")) + '">' +
-      esc(u.title) +
+    var step = u.req ? priceBuyStep(u.name, goalKey) : 0;
+    return '<div class="c5p-row c5p-up-item">' + icoHtml + '<span class="nm" title="' + esc((u.title || u.name || "") + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값" : "")) + '">' +
+      esc(u.title || u.name || "-") +
       (u.evTag ? ' <span class="c5p-tag ev">' + esc(u.evTag) + "</span>" : "") +
       ((u.evTag || u.est) ? ' <span class="c5p-tag craft">직작</span>' : (u.kind === "item" ? ' <span class="c5p-tag buy">구매</span>' : "")) +
       (u.req ? ' <span class="c5p-tag req">필수</span>' : "") +
-      (u.kind === "item" ? ' <span class="c5p-tag">' + esc(u.label) + "</span>" : "") +
+      (step ? ' <span class="c5p-tag step">' + step + "순위</span>" : "") +
+      (u.kind === "item" ? ' <span class="c5p-tag">' + esc(u.label || "") + "</span>" : "") +
       '<span class="c5p-metrics"><span class="m pr2">' + esc(prTxt) + "</span>" +
       '<span class="m gn">' + esc(priceGainText(u)) + "</span>" +
       '<span class="m ef">' + esc(effTxt) + "</span></span>" +
@@ -2839,26 +3062,94 @@
       priceAffTag(u.aff, u.eok, budget) + "</div>";
   }
 
-  /* ── 추천 블록 — 처음엔 효율 상위 10개, 10개 넘으면 [더보기 (+10개)] + 스크롤 ── */
+  /* ── 추천 목록 추리기 (P0 · 2026-12-17) ──
+     · 같은 아이템의 강화·잠재 변형(18성/22성 · 에디 1·2줄 · 직작/구매)은 효율 1등 한 줄만
+     · 같은 부위의 다른 아이템은 부위당 1개만 — '여명의 가디언 엔젤 링'과 '가디언 엔젤 링'처럼
+       접두어만 다른 중복도 같은 이름으로 본다(normEquipName)
+     · 부위 안에서 고를 때는 '목표 필수(buy)' 를 '선택(opt)·임시(temp)' 보다 먼저 고른다
+       (예: 반지 칸에서 거대한 공포(선택)가 효율이 높아도 여명 가엔링(필수)을 남긴다)
+     · 반지는 일반 반지 1 + 시드링 1 까지 (반지 칸이 4개라서) */
+  function priceItemUnits(units) {
+    var rank = { buy: 0, opt: 1, temp: 2 };
+    var list = [], i;
+    for (i = 0; i < (units || []).length; i++) if (units[i] && units[i].kind === "item") list.push(units[i]);
+    list.sort(function (a, b) {
+      var ra = rank[a.group] == null ? 3 : rank[a.group], rb = rank[b.group] == null ? 3 : rank[b.group];
+      if (ra !== rb) return ra - rb;
+      var ea = (a.eff == null) ? -1 : a.eff, eb = (b.eff == null) ? -1 : b.eff;
+      return eb - ea;
+    });
+    var out = [], seenName = {}, seenSlot = {};
+    for (i = 0; i < list.length; i++) {
+      var u = list[i];
+      var nm = normEquipName(u.name || u.title || "");
+      if (seenName[nm]) continue;
+      var slot = itemSlotKey(String(u.name || "")) || String(u.name || u.title || "");
+      var isSeed = /리스트레인트|컨티뉴어스/.test(String(u.name || ""));
+      var key = slot + (slot === "반지" ? (isSeed ? "|seed" : "|ring") : "");
+      if (seenSlot[key]) continue;
+      seenName[nm] = 1;
+      seenSlot[key] = 1;
+      out.push(u);
+    }
+    /* 표시는 억당 효율 내림차순(같은 효율이면 필수 먼저) */
+    out.sort(function (a, b) {
+      var ea = (a.eff == null) ? -1 : a.eff, eb = (b.eff == null) ? -1 : b.eff;
+      if (eb !== ea) return eb - ea;
+      return (rank[a.group] == null ? 3 : rank[a.group]) - (rank[b.group] == null ? 3 : rank[b.group]);
+    });
+    return out;
+  }
+  /* 목표 구매 순서(1~5) — c5_goal.js GUIDE 를 그대로 쓴다 */
+  function priceBuyStep(name, goalKey) {
+    try {
+      if (root.C5_GOAL && typeof root.C5_GOAL.buyStep === "function") return int(root.C5_GOAL.buyStep(name, goalKey), 0);
+    } catch (e) {}
+    return 0;
+  }
+  function priceGuideOf(goalKey) {
+    try {
+      if (root.C5_GOAL && typeof root.C5_GOAL.guide === "function") return root.C5_GOAL.guide(goalKey);
+    } catch (e) {}
+    return null;
+  }
+  function stripTags(s) { return String(s == null ? "" : s).replace(/<[^>]*>/g, ""); }
+  /* 구매 순서·주의 블록 — 목록 위에 한 줄, 주의사항은 접어서 */
+  function renderPriceGuideHtml(goalKey) {
+    var G = priceGuideOf(goalKey);
+    if (!G || !G.order || !G.order.length) return "";
+    var h = [], i;
+    h.push('<div class="c5p-order"><span class="lb">🧭 구매 순서</span><span class="ch">');
+    for (i = 0; i < G.order.length; i++) {
+      var o = G.order[i];
+      if (i) h.push('<i>→</i>');
+      h.push('<b>' + o.n + '</b> ' + String(o.t || "") +
+        (o.d ? ' <span class="q" title="' + esc(stripTags(o.d)) + '">?</span>' : ""));
+    }
+    h.push('</span></div>');
+    if (G.notes && G.notes.length) {
+      h.push('<details class="c5p-caution"><summary>⚠ 구매 주의 ' + G.notes.length + '가지 — 꼭 확인</summary>');
+      for (i = 0; i < G.notes.length; i++) {
+        h.push('<div class="c5p-note"><b>' + (i + 1) + '.</b> ' + G.notes[i] + '</div>');
+      }
+      h.push('</details>');
+    }
+    return h.join("");
+  }
+
+  /* ── 추천 블록 — 처음엔 효율 상위 5개, 넘으면 [더보기 (+5개)] + 스크롤 ── */
   function renderPriceAdviceHtml(st, goal) {
     st = st || { budget: 0, data: null };
     var cleanSt = { budget: 0, data: st.data, loading: st.loading, reveal: st.reveal };
     var P = buildPriceUnits(cleanSt, goal);
     var goalKey = P.goalKey, adv = P.adv;
-    var itemUnits = [], seenItem = {}, i;
-    for (i = 0; i < P.units.length; i++) {
-      var u0 = P.units[i];
-      if (u0.kind !== "item") continue;
-      var ik = u0.name || u0.title;
-      if (seenItem[ik]) continue;
-      seenItem[ik] = true;
-      itemUnits.push(u0);
-    }
+    var itemUnits = priceItemUnits(P.units);
     var reveal = Math.max(5, int(st && st.reveal, 5));
-    var h = [];
+    var h = [], i;
 
     h.push('<div class="c5p-h">🎯 추천 아이템 <span class="c5p-sub">' +
       esc(goal ? (goal.label || goal.tier || goalKey) : "목표 미설정") + " · 억당 효율 순</span></div>");
+    h.push(renderPriceGuideHtml(goalKey));
 
     if (!itemUnits.length) {
       if (!P.items.length) {
@@ -2875,7 +3166,7 @@
     var isScroll = reveal > 5;
     h.push('<div class="c5p-scroll-wrap">');
     h.push('<div class="c5p-list' + (isScroll ? " scroll" : "") + '">');
-    for (i = 0; i < top.length; i++) h.push(renderPriceUnitRow(top[i], 0));
+    for (i = 0; i < top.length; i++) h.push(renderPriceUnitRow(top[i], 0, goalKey));
     h.push("</div>");
     if (isScroll) h.push('<div class="c5p-scroll-fade" data-pk="fade">▾ 아래로 스크롤해서 더 보기</div>');
     h.push("</div>");
@@ -2928,12 +3219,16 @@
     var d = st.data;
     if (d.ok === false) h.push('<div class="c5c-warn">' + esc(d.error || "시세를 불러오지 못했어요.") + "</div>");
     var meta = [];
-    if (d.date) meta.push("기준일 " + esc(d.date));
+    var age = priceAgeDays(d.date);
+    if (d.date) meta.push("기준일 " + esc(d.date) + (age ? " (" + age + "일 전)" : " (오늘)"));
     meta.push("본 서버");
     meta.push('출처 <a href="https://itemprice.kr/" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline">' + esc(d.sourceName || "아이템프라이스") + "(" + esc(d.source || "itemprice.kr") + ")</a>");
     if (d.cached) meta.push("서버 캐시");
     if (st.loadedAt) meta.push("불러온 시각 " + esc(priceKstHHMM(st.loadedAt)));
     h.push('<div class="c5c-note">' + meta.join(" · ") + "</div>");
+    if (age) {
+      h.push('<div class="c5c-warn">ℹ️ 이 시세는 <b>기준일 ' + esc(d.date) + '</b> 스냅샷입니다 — 실시간 호가가 아니므로 지금 경매장 시세와 다를 수 있어요. <b>🔄 현재 시세 새로고침</b>을 누르면 다시 받아옵니다.</div>');
+    }
     h.push('<div class="c5c-note" style="margin-top:2px;color:#94a3b8">조건: 잔여 가위 횟수 30% 이하 매물 제외 · 완작 실거래 중앙값 × 1.1배 (관세 고려)</div>');
 
     if (d.servers && d.servers.length) {
@@ -2948,10 +3243,11 @@
     h.push('<div class="c5p-advice" data-pk="advice">' + renderPriceAdviceHtml(st, goal) + "</div>");
     /* 전체 시세표는 접어 둔다 — 기본 화면은 추천만 (표가 페이지를 길게 만들지 않게) */
     var allItems = (d.items && d.items.length) ? d.items : (d.fallback || []);
-    h.push('<details class="c5p-tablewrap"><summary>📈 전체 시세표 보기 (' + allItems.length + "종 · 노작 기준)</summary>" +
+    var showN = priceRenderCount(allItems);
+    h.push('<details class="c5p-tablewrap"><summary>📈 전체 시세표 보기 (' + showN + "종 · 노작 기준)</summary>" +
       renderPriceTableHtml(d) + "</details>");
     if (d.ok === false && d.fallbackNote) h.push('<div class="c5c-note">' + esc(d.fallbackNote) + "</div>");
-    h.push('<div class="c5c-note">단위: 1,000만 미만은 만 · 그 이상은 억(소수 2자리) · 변동은 직전 기록 대비 · 출처: 아이템프라이스(itemprice.kr)<br>완작 실거래는 <b>잔여 가위 횟수 30% 이하 매물 제외 · 중앙값 × 1.1배(관세 고려)</b> 기준이며 실시간 시세는 시점·서버·옵션에 따라 오차가 있을 수 있습니다.</div>');
+    h.push('<div class="c5c-note">단위: 1,000만 미만은 만 · 그 이상은 억(소수 2자리) · 변동은 직전 기록 대비 · 출처: 아이템프라이스(itemprice.kr)<br>완작 실거래는 <b>잔여 가위 횟수 30% 이하 매물 제외 · 중앙값 × 1.1배(관세 고려)</b> 기준이며 <b>기준일 시세</b>는 시점·서버·옵션에 따라 오차가 있을 수 있습니다.</div>');
     h.push("</div>");
     return h.join("");
   }
@@ -3079,7 +3375,7 @@
       if (PRICE.loading) return;
       PRICE.loading = true;
       PRICE.progress = 8;
-      PRICE.stage = force ? "실시간 경매장 시세 재조회 중…" : "시세 캐시 확인 및 서버 연결 중…";
+      PRICE.stage = force ? "경매장 시세 재조회 중…" : "시세 캐시 확인 및 서버 연결 중…";
       PRICE.error = "";
       rerender();
       stopProgressTimer();
@@ -3164,6 +3460,7 @@
 
   C5.mount = function (api) {
     C5._api = api || null;
+    installScoreHook();    /* CH5.score 안전망(계산기를 만졌을 때만 계산값) */
     if (!root.document) return false;
     style();
     var mounted = 0, i, boxes;

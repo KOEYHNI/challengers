@@ -640,9 +640,39 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
   }
 
   const abD = obj(ab);
+  function bossAbScore(rlist) {
+    let sc = 0;
+    for (const a of rlist) {
+      const v = String(a && a.ability_value || "");
+      if (v.includes("아이템 드롭") || v.includes("메소 획득")) sc -= 120;
+      if (v.includes("보스 몬스터")) sc += 100;
+      if (v.includes("패시브 스킬")) sc += 75;
+      if (v.includes("재사용 대기시간")) sc += 75;
+      if (v.includes("버프 스킬")) sc += 55;
+      if (v.includes("상태 이상")) sc += 45;
+      if (v.includes("크리티컬 확률")) sc += 35;
+      if (v.includes("공격력") || v.includes("마력")) sc += 25;
+    }
+    return sc;
+  }
+  let abBestRows = rows(abD.ability_info);
+  let abBestGrade = abD.ability_grade || "";
+  let abBestScore = abBestRows.length ? bossAbScore(abBestRows) : -9999;
+  for (const no of [1, 2, 3]) {
+    const p = obj(abD[`ability_preset_${no}`]);
+    const pr = rows(p.ability_info);
+    if (pr.length) {
+      const ps = bossAbScore(pr);
+      if (ps > abBestScore) {
+        abBestScore = ps;
+        abBestRows = pr;
+        abBestGrade = p.ability_preset_grade || abBestGrade;
+      }
+    }
+  }
   const ability = {
-    grade: abD.ability_grade || "",
-    lines: rows(abD.ability_info).map((a) => a.ability_value).filter(Boolean)
+    grade: abBestGrade,
+    lines: abBestRows.map((a) => a.ability_value).filter(Boolean)
   };
 
   const scheduler = parseScheduler(sched);

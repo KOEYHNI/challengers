@@ -22,7 +22,9 @@
  *        · 지난 날짜·API 확인분은 흐림·취소선, 강조색은 검빨만 (#81287)
  *        · 맨 위 「📌 기준」 배너 · 목표를 넘는 구간은 「목표 이후 구간」으로 접어 둔다
  *        · 테섭 1.2.209 기준: 육성 2026-12-17(목) 점검 후~2027-03-18(목) 점검 전 · 1차 사전 리프 1/21~2/17 ·
- *          2차 사전 리프 2/18~3/17 · 종료 리프 3/18~3/31 23:59 · 서플라이 적립 12/17~3/17(보상 수령 ~3/24 23:59)
+ *          2차 사전 리프 2/18~3/17 · 종료 리프 3/18~3/31 23:59
+ *          기간 라벨 3종 통일: 육성 12/17 점검 후~2027-03-18 점검 전 · 이벤트 적립 12/17~2027-03-17 23:59 ·
+ *          서플라이 수령 12/17~2027-03-24 23:59 (3/18 0시부터 일반 월드에서만)
  *
  * ■ 이 파일이 지키는 것
  *   · index.html · app.py · 다른 c5_*.js 는 건드리지 않는다. 이 파일 하나로 3~5번 탭이 완성된다.
@@ -50,6 +52,12 @@
   var A = "assets/";                    /* 로컬 보스 PNG 폴백 경로 */
   var LS_PREFIX = "ch5_";               /* index.html 과 같은 접두사 */
   var ICON_CSS_ID = "c5r-icon-css";
+  /* 시즌 기간 라벨 — 육성 / 이벤트 적립 / 서플라이 수령 3종으로 통일 (c5_tab_road.js 와 같은 문자열) */
+  var PERIOD = {
+    grow: { label: "육성", val: "2026-12-17(목) 점검 후 ~ 2027-03-18(목) 점검 전" },
+    accrue: { label: "이벤트 적립", val: "2026-12-17 ~ 2027-03-17(수) 23:59" },
+    claim: { label: "서플라이 수령", val: "2026-12-17 ~ 2027-03-24(수) 23:59" }
+  };
 
   /* ═══════════════════════════════════════════════════════════════════
    * 0. 유틸
@@ -169,7 +177,7 @@
     ".c5r-sub-h span{font-weight:500;font-size:10px;color:#6b7385}",
 
     /* 체크 행 */
-    ".c5r-row{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,.05)}",
+    ".c5r-row{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 0;min-height:44px;cursor:pointer;border-top:1px solid rgba(255,255,255,.05)}",
     ".c5r-row:first-of-type{border-top:0}",
     ".c5r-row.no-ico{grid-template-columns:20px minmax(0,1fr) auto}",
     ".c5r-row.off{opacity:.5}",
@@ -660,31 +668,37 @@
     if (!over && typeof window !== "undefined" && window.CH5 && typeof window.CH5.score === "function") {
       try {
         var sc = window.CH5.score();
-        if (sc && typeof sc.point === "number") {
+        /* 현황판·사다리·머리 숫자를 계산기와 맞춘다(리뷰 P0).
+           · 계산기(포인트 시뮬레이터)를 직접 만졌으면(touched) **계산값이 그대로** 나온다.
+             예전에는 이 경우에도 CH5.score() 의 0 이 계산값을 덮어써, 본문이 31,700점인데
+             현황판은 0점으로 보였다.
+           · 계산기를 건드리지 않았으면 캐릭터 실제값(CH5.score)을 쓴다.
+           · 현황판에 직접 입력한 점수(manualPoint)는 항상 최우선. */
+        var touched = !!(st && st.touched === true);
+        if (sc && sc.generalWorld) {
+          out.generalWorld = true;
+          out.tier = null;
+          out.nextTier = null;
+          out.blocked = null;
+        } else if (sc && (sc.manualPoint || (sc.has && !touched)) && typeof sc.point === "number" && sc.point >= 0) {
           out.totalPoint = sc.point;
           if (out.level) out.level.point = sc.levelPoint != null ? sc.levelPoint : out.level.point;
           if (out.boss) out.boss.point = sc.bossPoint != null ? sc.bossPoint : out.boss.point;
-          if (sc.generalWorld) {
-            out.generalWorld = true;
-            out.tier = null;
-            out.blocked = null;
-          } else {
-            var reachedT = null, nextT = null;
-            for (var ti = 0; ti < TIERS.length; ti++) {
-              var T = TIERS[ti];
-              if (T.point == null) continue;
-              if (sc.point >= T.point && !T.hilde) reachedT = T;
-              else if (!nextT && T.point > sc.point) nextT = T;
-            }
-            if (sc.tier && sc.tierName) {
-              var matched = TIERS.filter(function (t) { return t.n === sc.tier; })[0];
-              out.tier = { n: sc.tier, name: sc.tierName, point: matched ? matched.point : (reachedT ? reachedT.point : 0) };
-            } else {
-              out.tier = reachedT ? { n: reachedT.n, name: reachedT.name, point: reachedT.point } : null;
-            }
-            out.nextTier = nextT ? { n: nextT.n, name: nextT.name, point: nextT.point, need: Math.max(0, nextT.point - sc.point), hilde: nextT.hilde || null } : null;
-            out.blocked = sc.blocked || null;
+          var reachedT = null, nextT = null;
+          for (var ti = 0; ti < TIERS.length; ti++) {
+            var T = TIERS[ti];
+            if (T.point == null) continue;
+            if (sc.point >= T.point && !T.hilde) reachedT = T;
+            else if (!nextT && T.point > sc.point) nextT = T;
           }
+          if (sc.tier && sc.tierName) {
+            var matched = TIERS.filter(function (t) { return t.n === sc.tier; })[0];
+            out.tier = { n: sc.tier, name: sc.tierName, point: matched ? matched.point : (reachedT ? reachedT.point : 0) };
+          } else {
+            out.tier = reachedT ? { n: reachedT.n, name: reachedT.name, point: reachedT.point } : null;
+          }
+          out.nextTier = nextT ? { n: nextT.n, name: nextT.name, point: nextT.point, need: Math.max(0, nextT.point - sc.point), hilde: nextT.hilde || null } : null;
+          out.blocked = sc.blocked || null;
         }
       } catch (e) {}
     }
@@ -855,9 +869,9 @@
     return '<details class="c5r-acc"' + (open ? " open" : "") + "><summary>" + sum + "</summary>"
       + '<div class="c5r-acc-b">' + body + "</div></details>";
   }
-  function extLink(href, label) {
+  function extLink(href, label, sub) {
     return '<a class="c5r-link" href="' + href + '" target="_blank" rel="noopener">'
-      + '<span class="t">' + label + '</span><span class="g">공지 ↗</span></a>';
+      + '<span class="t">' + label + '</span><span class="g">' + (sub || "공지") + ' ↗</span></a>';
   }
   function emptyBox(title, body) {
     return '<div class="c5r-empty"><b>' + title + "</b><span>" + body + "</span></div>";
@@ -905,11 +919,12 @@
         + "해방 직후 <b>제네시스 무기 · 보조 직작</b>이 첫 순위"
     },
     {
-      id: "w5", n: "PLUS 5주", date: "01/21~02/18", lv: "1인 격파 기준",
+      id: "w5", n: "PLUS 5주", date: "01/21~02/18", lv: "파티 격파 가능 · 최대 6인",
       from: "2027-01-21", to: "2027-02-18",
       title: "제네시스 PLUS 주간 보스",
       bosses: [["세렌", "노말"], ["칼로스", "이지"], ["대적자", "이지"], ["카링", "이지"], ["벨로나", "이지"]],
       note: "01/21 세렌 → 01/28 칼로스 → 02/04 대적자 → 02/11 카링 → 02/18 벨로나 · PLUS는 제네시스 패스 구매 + 해방 완료 후 이벤트(+프리미엄 리워드 티켓 30,000 캐시) · "
+        + "<b>PLUS 미션은 솔로 전용이 아니라 파티 격파도 인정</b>(파티 최대 6인 · 2인 이상 최종뎀 -50%, 스우 -60%) · "
         + "프리미엄 포함 대적자 코인 누적 <b>10,500개</b>(2/4까지 7,000개) · 1차 사전 리프 1/21~2/17"
     },
     {
@@ -918,8 +933,8 @@
       title: "힐데 게이트 · 서플라이 · 2차 사전 리프",
       bosses: [["힐데", "노말"], ["힐데", "하드"], ["힐데", "익스트림"]],
       note: "마스터 노멀 · 그랜드마스터 <b>하드 1인</b> · 챌린저 <b>익스트림 1인</b><br>"
-        + "2차 사전 리프 2/18~3/17 · 종료 리프 3/18~3/31 23:59 (육성 2027-03-18 점검 전까지) · "
-        + "서플라이 보상 수령 <b>12/17~3/24 23:59</b> (3/18 0시부터는 일반 월드 이벤트 리스트에서만)"
+        + "2차 사전 리프 2/18~3/17 · 종료 리프 3/18~3/31 23:59 · <b>" + PERIOD.grow.label + "</b> " + PERIOD.grow.val + " · "
+        + "<b>" + PERIOD.accrue.label + "</b> " + PERIOD.accrue.val + " · <b>" + PERIOD.claim.label + "</b> " + PERIOD.claim.val + " (3/18 0시부터는 일반 월드 이벤트 리스트에서만)"
     }
   ];
 
@@ -961,7 +976,7 @@
           opt: "윗잠 <b>보공 2줄 + 공/마 1줄</b>(또는 보·보·방) · 에디 <b>공/마 2줄 (15%+)</b>",
           icon: "r:item_sub_weapon", src: "buy", srcName: "옥션" },
         { id: "a_buy_dawn", lab: "구매", item: "여명 <b>3~4세트</b>",
-          use: "트왈마 · 에스텔라 · 가엔링 · 데브펜 노작 → 2주차 17성권 3장 + 출석 1장(지급 시점에 따라 4번째 부위는 2주차 확정 아님)",
+          use: "트왈마 · 에스텔라 · 가엔링 · 데브펜 노작 → 2주차 17성권 3장 + 출석 1장(지급 시점에 따라 4번째 부위는 2주차 확정 아님) · <b>직작(이 경로)</b>과 <b>완작 구매</b>는 택일 — 같은 부위를 두 번 사지 않습니다",
           opt: "노작 추옵 <b>주스탯 80~100급+(올스탯 5%+)</b> · 2주차 직작 윗잠 <b>15%+</b> / 에디 <b>에픽 2줄</b>",
           icon: "r:item_ga_ring", src: "buy", srcName: "옥션", auto: "dawn3" },
         { id: "a_g5_1", lab: "구매", item: "18성 <b>아케인 장갑</b>",
@@ -969,7 +984,7 @@
           opt: "추옵 <b>100~120급+</b> · 윗잠 <b>크뎀 1줄 + 주스탯 2줄</b>(또는 쌍크뎀) · 에디 <b>공/마 2줄</b>",
           icon: "r:item_arcane_glove", src: "buy", srcName: "옥션", auto: "arcGlove" },
         { id: "a_equip_plan", lab: "1일차", item: "장비 구매 순서 확정",
-          use: "보조 → 여명 → 아케인 → 무기 순서 그대로", icon: "r:starforce_17", src: "buy", srcName: "기획" },
+          use: "<b>보조무기 → 여명 4부위 → (힐데 드랍 확인 후) 마깃안</b> 순서 그대로 · 여명은 <b>직작과 완작 구매 중 하나만</b> 고릅니다", icon: "r:starforce_17", src: "buy", srcName: "기획" },
         { t: "⛔ <b>보조무기 선구매 금지</b>",
           m: "Lv.260 <b>블랙 보조무기 상자</b>를 받기 전에는 보조무기를 사지 않습니다. 상자 결과를 본 뒤에 옥션에서 구매하세요." }
       ]
@@ -1058,7 +1073,7 @@
         { id: "a_g1_10", lab: "추가 옵션", item: "카르마 심연의 환생의 불꽃 ×300",
           use: "무기 추가 옵션 — ⚠️ <b>상급 코인 조기 올인 금지</b>: 블랙 큐브·화이트 에디셔널 큐브·솔 에르다 등 우선순위를 먼저 사고 남는 코인으로", icon: "r:flame_abyssal", src: "sup", srcName: "상급 챌섭샵" },
         { t: "⛔ 상급 코인 조기 올인 금지 — 심연의 환생의 불꽃 · VIP 사우나",
-          m: "상급 챌린저스 코인은 <b>블랙 큐브·화이트 에디셔널 큐브·솔 에르다</b>가 먼저입니다. 심연의 환생의 불꽃 300개와 VIP 사우나 30장은 <b>남는 코인으로 천천히</b> — 초반에 몰아 사지 않습니다." },
+          m: "상급 챌린저스 코인은 <b>블랙 큐브 → 화이트 에디셔널 큐브 → 솔 에르다 → 조각 170개분</b>이 먼저입니다. 심연의 환생의 불꽃 300개와 VIP 사우나 30장은 <b>남는 코인으로 천천히</b> — 초반에 몰아 사지 않습니다." },
         { id: "a_g4_2", lab: "다이아 티어", item: "플라즈마 하트 모듈",
           use: "페어리 하트 업그레이드", icon: "r:plasma_module", src: "tier", srcName: "다이아" },
         { id: "a_g6_4", lab: "그랜드마스터", item: "솔 야누스 20레벨 강화권",
@@ -1136,12 +1151,12 @@
       key: "wri", from: "2027-03-18", to: "2027-03-31", days: "종료 리프 3/18~3/31",
       period: "3/18(목)~3/31(수) 23:59 · 종료 리프",
       icon: "📦", title: "종료 리프 & 서플라이 회수 · 사용 마감",
-      sub: "서플라이 보상 수령 ~<b>3/24 23:59</b>(3/18 0시부터 일반 월드에서만) · 종료 리프 <b>3/18~3/31 23:59</b> · 카르마 아이템·특수반지·도전자 장비 마감 정리",
+      sub: "<b>서플라이 수령</b> ~<b>3/24 23:59</b>(3/18 0시부터 일반 월드에서만) · 종료 리프 <b>3/18~3/31 23:59</b> · 카르마 아이템·특수반지·도전자 장비 마감 정리",
       rows: [
         { t: "📦 이 주는 <b>목요일 사냥도 없습니다</b>",
           m: "육성 기간은 3/18(목) 점검 전까지 · 3/18 점검 후부터 종료 리프 기간입니다. 주간 초기화도 없습니다. 남은 건 <b>수령과 정리</b>뿐입니다." },
         { id: "t6_supply", lab: "~3/24", item: "챌린저스 서플라이 보상 수령",
-          use: "12/17~3/24 23:59 · <b>일반 월드에서</b>(3/18 0시부터) · 챌섭은 시즌 중 [서플라이] 탭에서 매주 수령 (경험치 93,600 · 조각 520 · 기운 3,120)",
+          use: "<b>서플라이 수령</b> " + PERIOD.claim.val + " · <b>일반 월드에서</b>(3/18 0시부터) · 챌섭은 시즌 중 [서플라이] 탭에서 매주 수령 (경험치 93,600 · 조각 520 · 기운 3,120)",
           icon: "r:sol_erda_piece", src: "ev", srcName: "시즌 종료", auto: "supply" },
         { t: "⏳ 사용 마감 — <b>3/17 23:59</b> (리프 전에 끝내야 하는 것)",
           m: "<b>카르마 레전드리 잠재 · 큐브 · 강화권 · 심연의 환생의 불꽃 · 직업 변경 세트</b>는 <b>3/17(수) 23:59까지</b> 챌섭에서 써야 합니다 — 남기면 사라집니다." , cls: "hot" },
@@ -1205,13 +1220,14 @@
     {
       key: "advanced", icon: "💈", title: "상급 챌린저스 샵", chip: "시즌5 확대",
       sub: "오른쪽 = 개당 상급 코인", unit: "상급 코인",
+      /* 구매 순서 = 우선순위 그대로: 블랙 → 화이트 → 솔 에르다 → 조각 170개분 → 심연 불꽃 → VIP 사우나 */
       rows: [
-        { name: "카르마 블랙 큐브", price: "1 ×20", use: "제네시스 무기 · 보조 · 여명 윗잠", icon: "r:karma_black_cube", id: "c_s_black" },
-        { name: "카르마 화이트 에디셔널 큐브", price: "2 ×20", use: "같은 부위 아래잠", icon: "r:karma_white_adic_cube", id: "c_s_whitedi" },
-        { name: "심연의 환생의 불꽃", price: "1 ×300", use: "방어구 · 장신구 추옵 · ⚠️ <b>상급 코인 조기 올인 금지</b> — 블랙/화이트 큐브·솔 에르다 먼저", icon: "r:flame_abyssal", id: "c_s_sim" },
-        { name: "조각 10개", price: "1 ×20", use: "합 200개 → 6차 코어", icon: "r:sol_erda_piece", id: "c_s_jogak" },
-        { name: "VIP 사우나", price: "5 ×30", use: "경험치(레벨링) · ⚠️ <b>282+ 병목까지 보류</b> — 조기 올인 금지", icon: "e:♨️", id: "c_s_sauna" },
-        { name: "솔 에르다", price: "3 ×30", use: "6차 재화", icon: "r:sol_erda", id: "c_s_sole" }
+        { name: "카르마 블랙 큐브 <b>1순위</b>", price: "1 ×20", use: "제네시스 무기 · 보조 · 여명 윗잠", icon: "r:karma_black_cube", id: "c_s_black" },
+        { name: "카르마 화이트 에디셔널 큐브 <b>2순위</b>", price: "2 ×20", use: "같은 부위 아래잠", icon: "r:karma_white_adic_cube", id: "c_s_whitedi" },
+        { name: "솔 에르다 <b>3순위</b>", price: "3 ×30", use: "6차 재화", icon: "r:sol_erda", id: "c_s_sole" },
+        { name: "조각 <b>4순위</b> — 170개분부터", price: "1 ×20", use: "10개 묶음 ×17 = <b>170개</b>를 먼저 확보(최대 200개) → 6차 코어", icon: "r:sol_erda_piece", id: "c_s_jogak" },
+        { name: "심연의 환생의 불꽃", price: "1 ×300", use: "방어구 · 장신구 추옵 · ⚠️ <b>위 4개를 산 뒤 남는 코인으로</b> — 조기 올인 금지", icon: "r:flame_abyssal", id: "c_s_sim" },
+        { name: "VIP 사우나", price: "5 ×30", use: "경험치(레벨링) · ⚠️ <b>282·284 병목까지 보류</b> — 조기 올인 금지", icon: "e:♨️", id: "c_s_sauna" }
       ]
     },
     {
@@ -1227,13 +1243,17 @@
     }
   ];
 
-  /* 모바일 공지 — 실제로 열리는 주소만 */
+  /* 공식 링크 — 2026-12-17 전수 재점검
+     · 예전 `gift`/`sauna`/`astra` 의 `News/Notice/1506xx` 는 존재하지 않는 공지 번호라
+       넥슨 오류 페이지로 떨어졌다(직접 확인) → 항상 열리는 공식 목록으로 교체.
+     · 시즌5 '사막에 눈이 내리면' 페이지는 12/17(목) 점검 후 이벤트 목록 맨 위에 열린다. */
   var LINKS = {
-    notice: "https://m.maplestory.nexon.com/News/Notice",
-    event: "https://m.maplestory.nexon.com/News/Event",
-    gift: "https://m.maplestory.nexon.com/News/Notice/150613",
-    sauna: "https://m.maplestory.nexon.com/News/Notice/150610",
-    astra: "https://m.maplestory.nexon.com/News/Notice/150611"
+    notice: "https://maplestory.nexon.com/News/Notice",
+    event: "https://maplestory.nexon.com/News/Event",
+    update: "https://maplestory.nexon.com/News/Update",
+    gift: "https://maplestory.nexon.com/News/Notice",
+    sauna: "https://maplestory.nexon.com/News/Notice",
+    astra: "https://maplestory.nexon.com/News/Notice"
   };
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -1604,7 +1624,9 @@
     }
     h += note("흔적은 <b>인원으로 나눈 뒤 내림</b> → 제네시스 패스 <b>×3</b> (패스 혜택은 <b>2027-03-17</b>까지). "
       + "주간 초기화 목요일 0시, 검은 마법사는 월간(매월 1일). 파티 최대: 스우 2인, 나머지 6인. "
-      + "제네시스 패스는 <b>30,000 넥슨캐시</b>(판매 ~2027-03-16 23:59)이고, <b>제네시스 패스 PLUS는 독립 패스가 아니라</b> 해방 완료 후 참여하는 이벤트 + <b>프리미엄 리워드 티켓 30,000 넥슨캐시</b>(판매 ~2027-03-17 23:50 · 해방 완료 전 구매 불가)입니다.");
+      + "제네시스 패스는 <b>30,000 넥슨캐시</b>(<b>판매 종료 2027-03-16 23:59</b> · 효과 종료 03-17 23:59)이고, "
+      + "<b>제네시스 패스 PLUS는 독립 패스가 아니라</b> 해방 완료 후 참여하는 이벤트 + <b>프리미엄 리워드 티켓 30,000 넥슨캐시</b>"
+      + "(<b>판매 종료 2027-03-17 23:50</b> · 해방 완료 전 구매 불가 · <b>주차별 미션은 파티 격파도 인정</b>)입니다.");
     return h;
   }
 
@@ -1637,7 +1659,7 @@
     h += '<div class="c5r-tags"><span class="lb">대적자 코인샵 한도</span>'
       + chip("심연의 환생의 불꽃 <b>25</b>") + chip("블랙 큐브 <b>25</b>") + chip("화이트 에디셔널 큐브 <b>50</b>") + "</div>";
     h += warn("⚠️ <b>아스트라 보조무기</b>에는 대적자 코인샵 <b>사용 불가</b> — "
-      + '<a href="' + LINKS.astra + '" target="_blank" rel="noopener">12/17 사양 변경·복구 공지 ↗</a>');
+      + '<a href="' + LINKS.notice + '" target="_blank" rel="noopener">공지 목록에서 “12/17 사양 변경·복구 안내” 찾기 ↗</a>');
     h += note("결정석은 <b>캐릭터당 주 12개</b>, 메이플ID당 주 90개까지 팔 수 있습니다. "
       + "파티로 잡으면 <b>판매가 ÷ 인원(내림)</b>이 내 몫입니다.");
     return h;
@@ -1646,15 +1668,15 @@
   function linkBody(kind) {
     if (kind === "boss") {
       return '<div class="c5r-links">'
-        + extLink(LINKS.astra, "12/17 아스트라 보조무기 사양 변경 및 복구 사전 안내")
-        + extLink(LINKS.sauna, "12/17 챌린저스 월드 VIP 사우나 & MVP 리조트 이용 안내")
-        + extLink(LINKS.notice, "메이플스토리 공지사항 전체")
+        + extLink(LINKS.notice, "12/17 아스트라 보조무기 사양 변경 및 복구 사전 안내", "공지 목록")
+        + extLink(LINKS.notice, "12/17 챌린저스 월드 VIP 사우나 & MVP 리조트 이용 안내", "공지 목록")
+        + extLink(LINKS.notice, "메이플스토리 공지사항 전체", "공지")
         + "</div>";
     }
     return '<div class="c5r-links">'
-      + extLink(LINKS.gift, "SELECTION 쇼케이스 선물지급 안내")
-      + extLink(LINKS.event, "진행 중인 이벤트 전체")
-      + extLink(LINKS.notice, "메이플스토리 공지사항 전체")
+      + extLink(LINKS.event, "겨울 이벤트 '사막에 눈이 내리면' · D.Va 이벤트", "이벤트 목록")
+      + extLink(LINKS.notice, "SELECTION 쇼케이스 선물지급 안내 등 공지", "공지 목록")
+      + extLink(LINKS.notice, "메이플스토리 공지사항 전체", "공지")
       + "</div>";
   }
 
@@ -1691,8 +1713,9 @@
   function boardBody(ctx) {
     var d = charData(ctx), res = cwCalc(ctx), total = res.totalPoint || 0;
     var tn = res.tier ? res.tier.n : 0;
-    /* 일반 월드 캐릭터 — 이 화면은 시뮬레이터로만 본다 (#82491·#82512) */
-    var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
+    var st = root.C5 && typeof root.C5._readCwState === "function" ? root.C5._readCwState() : null;
+    /* 일반 월드 캐릭터 — 시뮬레이터를 직접 만지기 전까지는 0점/미참여 안내 (#82491·#82512) */
+    var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true && !(st && st.touched));
     /* 현황판 수동 티어 보정이 있으면 그 티어를 현재로 (#82512·#82522) */
     var M = (root.C5_TAB_DASH && typeof root.C5_TAB_DASH.tierManualNo === "function") ? root.C5_TAB_DASH.tierManualNo() : 0;
     if (M) tn = M;
@@ -1807,8 +1830,8 @@
       + "</div>";
 
     if (!d) {
-      h += note("닉네임을 등록하면 <b>레벨 미션 점수</b>가 자동으로 들어옵니다. "
-        + "보스 미션은 아래 <b>포인트 시뮬레이터</b>에서 고른 값이 그대로 반영돼요.");
+      h += note("위 점수는 <b>계산기(아래 포인트 시뮬레이터)와 같은 값</b>이고, 지금은 <b>목표 프리셋 기준</b>입니다. "
+        + "닉네임을 등록하면 <b>레벨 미션 점수</b>가 자동으로 들어오고, 보스 미션은 시뮬레이터에서 고른 값이 그대로 반영돼요.");
     } else if (!total) {
       h += note("Lv." + int(d.level, 0) + " → 레벨 미션 <b>0점</b>. 260을 찍으면 3,000점부터 쌓입니다.");
     }
@@ -1865,7 +1888,9 @@
     }
     h += note("전 티어 공통 <b>심볼 페인팅</b>(얼굴장식)이 있고, 티어마다 <b>챌린저스 월드 시즌5 ○○ 훈장 교환권</b>이 지급됩니다. 브론즈 <b>도전자 훈장(보공 +5%)</b>·골드 <b>도전자 칭호(올스탯 +20 · 최대 HP/MP +1,000 · 공마 +10 · 보공 +10%)</b>는 <b>영구</b>라 리프 뒤에도 남습니다. "
       + "<b>챌린저</b>는 150,000점 + 힐데(익스트림) 1인 격파 + 챌린저스 1~3월드 랭킹 1000위~ / 4월드 51위~, <b>슈퍼챌린저</b>는 같은 조건 + 1~3월드 1~999위 / 4월드 1~50위(1~10위는 1st~10th 슈퍼챌린저 훈장)입니다. "
-      + "리프는 <b>1차 사전 1/21~2/17 · 2차 사전 2/18~3/17 · 종료 3/18~3/31 23:59</b>(육성 기간 2027-03-18 점검 전까지)이고, 챌린저스 서플라이는 <b>12/17~3/17</b> 적립·<b>12/17~3/24 23:59</b> 수령(3/18 0시부터는 일반 월드에서만)입니다.");
+      + "리프는 <b>1차 사전 1/21~2/17 · 2차 사전 2/18~3/17 · 종료 3/18~3/31 23:59</b>이고, "
+      + "<b>" + PERIOD.grow.label + "</b> " + PERIOD.grow.val + " · <b>" + PERIOD.accrue.label + "</b> " + PERIOD.accrue.val
+      + " · <b>" + PERIOD.claim.label + "</b> " + PERIOD.claim.val + "(3/18 0시부터는 일반 월드에서만)입니다.");
     return h;
   }
 
@@ -2539,11 +2564,33 @@
     }
     h += warn("⚠️ <b>페어리 하트 · 플라즈마 모듈은 상점에서 사지 말 것</b> — 골드·다이아 티어 보상과 중복");
     h += warn("⚠️ <b>블랙 보조 상자</b>(100)는 12/17 이후에도 <b>가위 불가</b>");
-    h += warn("⛔ <b>브론즈 에디셔널 큐브 1,000개 일괄 구매 금지</b> · <b>메멘토 큐브는 미트라의 분노 확보 후</b> · <b>상급 코인 심연의 환생의 불꽃·VIP 사우나는 조기 올인 금지</b>");
+    h += warn("⛔ <b>브론즈 에디셔널 큐브 1,000개 일괄 구매 금지</b> · <b>메멘토 큐브는 미트라의 분노 확보 후</b> · "
+      + "<b>상급 코인은 블랙 → 화이트 → 솔 에르다 → 조각 170개분을 먼저</b> 사고, <b>심연의 환생의 불꽃·VIP 사우나는 남는 코인으로</b>");
     h += note("잡템(브론즈 큐브 대량 · 에디셔널 잠재 주문서 남발 · 메멘토 실버 도배)은 뺐습니다 — 위 목록만 사도 여명 4부위 · 보조 · 제네시스 무기가 채워집니다.<br>"
-      + "경험치용 <b>VIP 사우나</b>는 상급 샵에서 사되 <b>282+ 병목까지 보류</b>(조기 올인 금지)하고, <b>VIP 부스터</b>는 윈터 카운트다운 · PC방 접속보상으로 받는 것이라 코인샵 목록에는 넣지 않았습니다. "
+      + "경험치용 <b>VIP 사우나</b>는 상급 샵에서 사되 <b>282·284 병목까지 보류</b>(조기 올인 금지)하고, <b>VIP 부스터</b>는 윈터 카운트다운 · PC방 접속보상으로 받는 것이라 코인샵 목록에는 넣지 않았습니다. "
       + "<b>160제 17성권 · 브론즈 에디 큐브 · 메멘토 큐브는 리프불가</b>라 챌섭 캐릭에만 씁니다.");
     return h;
+  }
+
+  /* ── 목표 도달 순서·원칙 (#P0 육성·아이템 추천 전략) ──────────────────
+     · 순서: 보조무기 → 여명 4부위 → (힐데 드랍 확인 후) 마깃안
+     · Lv.260 블랙 보조 상자 확인 전 선구매 금지 · 여명 직작/완작 택일
+     · 상급 코인: 블랙·화이트·솔 에르다·조각 170개 먼저 · 레벨 285가 장비 투자보다 먼저 */
+  function itemStrategyHtml(G) {
+    var lv = (G && G.goal && G.goal.lv) || 285;
+    return '<div class="c5i-guide">'
+      + '<div class="gh"><span class="gt">🧭 순서·원칙</span><span class="gs">레벨이 먼저, 장비는 그다음</span></div>'
+      + '<div class="gl">'
+      + '<b>1 레벨</b><span><b>Lv.' + lv + ' 확보가 장비 추가 투자보다 먼저</b> — 레벨은 점수·해금(사냥터·심볼·사우나 효율)을 통째로 올립니다. '
+      + '무기 22성·에테르넬·칠흑 같은 추가 투자는 <b>목표 레벨을 찍은 뒤</b>에 결정하세요.</span>'
+      + '<b>2 순서</b><span><b>보조무기 → 여명 4부위 → 마깃안</b> — 마깃안(칠흑 눈)은 <b>힐데의 칠흑 장신구 상자 드랍을 확인한 뒤</b> 사고, 파풀마는 그전까지의 임시 눈입니다.</span>'
+      + '<b>3 금지</b><span><b>Lv.260 블랙 보조무기 상자</b>(하이퍼 버닝 MAX 생성 보상)를 <b>열어 확인하기 전에는 보조무기를 사지 않습니다</b> — 가위 불가·교환 불가라 중복이면 그대로 손해입니다.</span>'
+      + '<b>4 택일</b><span><b>여명은 직작과 완작 구매 중 하나만</b> — 직작(노작 + 17성권 3장 + 주문서 + 유니크 잠재)과 완작 구매를 같이 하면 같은 부위를 두 번 삽니다.</span>'
+      + '<b>5 상급 코인</b><span><b>블랙 큐브 → 화이트 에디셔널 큐브 → 솔 에르다 → 조각 170개분(10개×17)</b> 순으로 먼저 확보하고, '
+      + '<b>심연의 환생의 불꽃·VIP 사우나는 남는 코인으로</b> 천천히 — 초반 올인 금지.</span>'
+      + '</div>'
+      + '<div class="gfoot">장비 값·컷은 앱 추정치예요. 실제 시세·컷은 게임과 옥션에서 확인하세요.</div>'
+      + '</div>';
   }
 
   function renderItem(ctx) {
@@ -2570,16 +2617,20 @@
       + '<span class="brow">📌 <b>기준</b> · 이벤트 풀참 · 일퀘 · 주간 보스 · 에픽 던전 · 목요일 사냥 1만 마리</span>'
       + '<span class="brow">🎯 <b>목표</b> · ' + esc(G.goal.label || "") + ' · 패스 <b>' + esc(passTxt) + '</b> · 해방 ' + goalLibText(G) + '</span>'
       + (G.prof && G.prof.gate ? '<span class="brow">⚔️ <b>게이트</b> · ' + esc(G.prof.gate.txt || "") + '</span>' : '')
+      /* 기간 라벨 3종(육성 / 이벤트 적립 / 서플라이 수령) — 2번 탭과 같은 이름·같은 날짜 */
+      + '<span class="brow">🗓️ <b>' + PERIOD.grow.label + '</b> ' + PERIOD.grow.val + '</span>'
+      + '<span class="brow">🗓️ <b>' + PERIOD.accrue.label + '</b> ' + PERIOD.accrue.val + ' · <b>' + PERIOD.claim.label + '</b> ' + PERIOD.claim.val + '</span>'
       + '</div>';
     h += '<details class="c5i-pass">'
       + '<summary><span>💳 패스·리워드 요약</span><em>4종 · 펼치기</em></summary>'
       + '<div class="c5i-pgrid">'
-      + '<div class="c5i-pcard"><b>EXP 패스 · 19,800캐시</b><span>~3/17 23:50 · 260+<br>일몹뎀 +200% · 추경 +20% (먼저 구매)</span></div>'
-      + '<div class="c5i-pcard"><b>프리미엄 패스 · 19,800캐시</b><span>~3/17 23:50 · 260+<br>EXP 패스 구매 후 추가 보상</span></div>'
-      + '<div class="c5i-pcard"><b>제네시스 패스 · 30,000캐시</b><span>~3/16 23:59 · 255+<br>어둠의 흔적 3배 · 해방 1/1(금)</span></div>'
-      + '<div class="c5i-pcard"><b>제네시스 PLUS · 30,000캐시</b><span>~3/17 23:50 · 해방 완료 후<br>프리미엄 리워드 티켓 · 주간 보스</span></div>'
+      + '<div class="c5i-pcard"><b>EXP 패스 · 19,800캐시</b><span>판매 종료 3/17 23:50 · 260+<br>일몹뎀 +200% · 추경 +20% · 프리미엄보다 먼저 <b>사용</b></span></div>'
+      + '<div class="c5i-pcard"><b>프리미엄 패스 · 19,800캐시</b><span>판매 종료 3/17 23:50 · 260+<br>EXP 패스를 <b>사용</b>한 뒤 추가 보상</span></div>'
+      + '<div class="c5i-pcard"><b>제네시스 패스 · 30,000캐시</b><span>판매 종료 3/16 23:59 · 효과 종료 3/17 23:59 · 255+<br>어둠의 흔적 3배 · 해방 1/1(금)</span></div>'
+      + '<div class="c5i-pcard"><b>제네시스 PLUS · 30,000캐시</b><span>판매 종료 3/17 23:50 · 해방 완료 후<br>프리미엄 리워드 티켓 · 주간 보스 <b>파티 격파 가능</b></span></div>'
       + '</div></details>';
     h += goalGuideHtml(G);
+    h += itemStrategyHtml(G);
     h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 루트</h2>'
       + '<span class="sub">12/17(목) Day 1 → 2027-03-18(목) 점검 전 육성 → 3/31(수) 23:59 종료 리프</span></div>'
       + '<div class="c5r-card pad">'
@@ -2738,6 +2789,23 @@
     syncCounters();
   }
 
+  /* 체크 행 전체가 라벨처럼 동작 — 제목·설명·여백 어디를 눌러도 체크된다(터치 타겟 44px 확보).
+     실제 컨트롤(input·label·a·button·summary)은 건너뛴다 → 이중 토글 없음. */
+  var ROW_SKIP = "input,label,a,button,select,textarea,summary,details,input[data-ck],"
+    + "[data-qchip],[data-step],[data-potion],[data-c5dtier],[data-c5spec-retry],[data-c5spec-ps]";
+  function onRowTap(e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    try { if (t.closest(ROW_SKIP)) return; } catch (e0) { return; }
+    var row = null;
+    try { row = t.closest(".c5r-row, .crow"); } catch (e1) { row = null; }
+    if (!row) return;
+    var ck = row.querySelector("input.chk, input.c5r-chk");
+    if (!ck || ck.disabled) return;
+    ck.checked = !ck.checked;
+    try { ck.dispatchEvent(new Event("change", { bubbles: true })); } catch (e2) {}
+  }
+
   var _inited = false;
   function init(ctx) {
     if (ctx) LAST_CTX = ctx;
@@ -2746,6 +2814,7 @@
     ensureCss();
     try {
       DOC.addEventListener("change", onDocChange, true);
+      DOC.addEventListener("click", onRowTap, false);
     } catch (e) {}
     /* 아이콘·계산기 모듈이 늦게 붙으면 한 번만 다시 그린다 */
     if (root.addEventListener) {
