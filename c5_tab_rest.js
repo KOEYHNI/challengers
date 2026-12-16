@@ -674,13 +674,13 @@
              현황판은 0점으로 보였다.
            · 계산기를 건드리지 않았으면 캐릭터 실제값(CH5.score)을 쓴다.
            · 현황판에 직접 입력한 점수(manualPoint)는 항상 최우선. */
-        var touched = !!(st && st.touched === true);
+        var touched = false;
         if (sc && sc.generalWorld) {
           out.generalWorld = true;
           out.tier = null;
           out.nextTier = null;
           out.blocked = null;
-        } else if (sc && (sc.manualPoint || (sc.has && !touched)) && typeof sc.point === "number" && sc.point >= 0) {
+        } else if (sc && (sc.manualPoint || sc.has) && typeof sc.point === "number" && sc.point >= 0) {
           out.totalPoint = sc.point;
           if (out.level) out.level.point = sc.levelPoint != null ? sc.levelPoint : out.level.point;
           if (out.boss) out.boss.point = sc.bossPoint != null ? sc.bossPoint : out.boss.point;
@@ -1715,7 +1715,7 @@
     var tn = res.tier ? res.tier.n : 0;
     var st = root.C5 && typeof root.C5._readCwState === "function" ? root.C5._readCwState() : null;
     /* 일반 월드 캐릭터 — 시뮬레이터를 직접 만지기 전까지는 0점/미참여 안내 (#82491·#82512) */
-    var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true && !(st && st.touched));
+    var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
     /* 현황판 수동 티어 보정이 있으면 그 티어를 현재로 (#82512·#82522) */
     var M = (root.C5_TAB_DASH && typeof root.C5_TAB_DASH.tierManualNo === "function") ? root.C5_TAB_DASH.tierManualNo() : 0;
     if (M) tn = M;

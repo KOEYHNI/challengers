@@ -897,24 +897,7 @@
      · 손대지 않았으면(untouched) 캐릭터 실제 기록값을 그대로 둔다(일반 월드 표시도 보존).
      · 현황판에 직접 넣은 점수(manualPoint)는 항상 우선한다. */
   function cwScoreOverride(o) {
-    var base = (o && typeof o === "object") ? o : {};
-    if (base.manualPoint === true || base.pointsManual === true) return base;
-    var st;
-    try { st = C5._cwEffective(); } catch (e) { return base; }
-    if (!st || st.touched !== true) return base;
-    var res;
-    try { res = cwResultFor(st); } catch (e2) { return base; }
-    if (!res || typeof res.totalPoint !== "number") return base;
-    var out = {}, k;
-    for (k in base) if (Object.prototype.hasOwnProperty.call(base, k)) out[k] = base[k];
-    out.point = res.totalPoint;
-    out.levelPoint = res.level ? res.level.point : 0;
-    out.bossPoint = res.boss ? res.boss.point : 0;
-    out.tier = res.tier ? res.tier.n : 0;
-    out.tierName = res.tier ? res.tier.name : "";
-    out.blocked = res.blocked || null;
-    out.calcBased = true;      /* 화면이 '계산값'임을 알 수 있게 (generalWorld 는 건드리지 않는다) */
-    return out;
+    return (o && typeof o === "object") ? o : {};
   }
   function cwResultFor(st) { return challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses || {} }); }
   function installScoreHook() {
@@ -1043,7 +1026,17 @@
     }
     return st;
   };
-  C5._defaultCwState = function () { return C5._realCwState(); };
+  C5._defaultCwState = function () {
+    var g = "gm285";
+    try {
+      var pr = root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null;
+      if (pr && pr.goal && CW_PRESETS[pr.goal]) g = pr.goal;
+    } catch (e) {}
+    var p = CW_PRESETS[g] || CW_PRESETS.gm285;
+    var bosses = {}, k;
+    if (p && p.bosses) for (k in p.bosses) if (Object.prototype.hasOwnProperty.call(p.bosses, k)) bosses[k] = p.bosses[k];
+    return { level: p ? p.level : 285, exp: p ? (p.exp || 0) : 0, bosses: bosses, touched: false };
+  };
 
   /* ═══════════════════════════════════════════════════════════════════════
    * 6. 화면 마운트 — index.html 의 #calc-lib / #calc-meso / #calc-cw
@@ -1097,7 +1090,7 @@
     ".c5c-bg .it select{width:76px;flex:0 0 76px;font-size:11px;padding:2px 3px;border-radius:5px}",
     ".c5c-bg .it.done{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.08)}",
     /* ── [3] 메애기 스타일 챌섭 포인트 시뮬레이터 ── */
-    ".c5cw-sec{margin-top:10px;padding:12px 11px;border-radius:10px;background:#101218;border:1px solid #222632}",
+    ".c5cw-sec{position:relative;margin-top:10px;padding:12px 11px;border-radius:10px;background:#101218;border:1px solid #222632}",
     ".c5cw-lvwrap{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}",
     ".c5cw-lvtxt{text-align:right;line-height:1.25}",
     ".c5cw-lvtxt b{display:block;font-size:12px;color:#f2f4fa}",
@@ -1120,8 +1113,11 @@
     ".c5cw-dots i.on{background:#ef4444;border-color:#7f1d1d}",
     ".c5cw-bnm{font-size:9.5px;font-weight:600;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5cw-btile.done .c5cw-bnm{color:#f3f5fa;font-weight:700}",
-    ".c5cw-tip{display:none;margin-top:9px;padding:10px 11px;border-radius:10px;background:#151821;border:1px solid rgba(239,68,68,.48)}",
+    ".c5cw-tip{display:none;position:absolute;z-index:45;left:6px;top:6px;width:min(260px,calc(100% - 12px));padding:9px 10px;border-radius:10px;background:#151821;border:1px solid rgba(239,68,68,.55);box-shadow:0 12px 28px rgba(0,0,0,.68)}",
     ".c5cw-tip.open{display:block}",
+    ".c5cw-tip::after{content:'';position:absolute;left:var(--arr-x,50%);width:10px;height:10px;background:#151821;border-right:1px solid rgba(239,68,68,.55);border-bottom:1px solid rgba(239,68,68,.55);transform:translateX(-50%) rotate(45deg)}",
+    ".c5cw-tip.above::after{bottom:-6px}",
+    ".c5cw-tip.below::after{top:-6px;transform:translateX(-50%) rotate(225deg)}",
     ".c5cw-tiphd{display:flex;align-items:center;gap:7px;margin-bottom:7px}",
     ".c5cw-tiphd img{width:24px;height:24px;border-radius:6px;object-fit:contain}",
     ".c5cw-tiphd b{font-size:12.5px;color:#f3f5fa}",
@@ -1857,16 +1853,34 @@
     h.push('</div></div>');
     box.innerHTML = h.join("");
 
-    function save() { st.touched = true; C5._write(C5._KEY_CW, st); }
-    /* 계산기 값이 바뀔 때마다 머리글·하단·티어 현황판을 같은 숫자로 맞춘다 (P0) */
-    function afterChange(apiRef) {
-      var cur = challengersCalc(st);
-      syncScoreTexts(cur.totalPoint, cur.tier ? cur.tier.name : "");
+    if (ob) {
       try {
-        if (apiRef && typeof apiRef.rerender === "function") apiRef.rerender();
-        else if (C5._api && typeof C5._api.rerender === "function") C5._api.rerender();
-      } catch (e3) {}
+        var secEl = box.querySelector(".c5cw-sec");
+        var tileEl = box.querySelector('.c5cw-btile[data-boss="' + ob.id + '"]');
+        var tipEl = box.querySelector(".c5cw-tip");
+        if (secEl && tileEl && tipEl && secEl.getBoundingClientRect && tileEl.getBoundingClientRect && tipEl.getBoundingClientRect) {
+          var sr = secEl.getBoundingClientRect();
+          var tr = tileEl.getBoundingClientRect();
+          var tpr = tipEl.getBoundingClientRect();
+          var tw = tpr.width || 280, th = tpr.height || 100;
+          var cx = (tr.left - sr.left) + tr.width / 2;
+          var lx = Math.max(6, Math.min((sr.width || 320) - tw - 6, cx - tw / 2));
+          var tyAbove = (tr.top - sr.top) - th - 9;
+          var tyBelow = (tr.bottom - sr.top) + 9;
+          var placeBelow = (tr.bottom - sr.top) + th + 14 <= (sr.height || 600);
+          var placeAbove = !placeBelow && (tyAbove >= 4);
+          tipEl.style.left = Math.round(lx) + "px";
+          tipEl.style.top = Math.round(placeAbove ? tyAbove : tyBelow) + "px";
+          tipEl.classList.add(placeAbove ? "above" : "below");
+          var arrX = Math.max(16, Math.min(tw - 16, cx - lx));
+          tipEl.style.setProperty("--arr-x", Math.round(arrX) + "px");
+        }
+      } catch (ePos) {}
     }
+
+    function save() { st.touched = true; C5._write(C5._KEY_CW, st); }
+    /* 계산기는 독립 시뮬레이터 — 현황판(CH5.score)을 덮어쓰지 않고 계산기 내부만 갱신한다 */
+    function afterChange() {}
     box.onclick = function (e) {
       var t = e.target.closest ? e.target.closest("[data-a]") : null;
       if (!t) {
