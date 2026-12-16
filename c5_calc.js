@@ -2550,7 +2550,7 @@
   function renderPriceUnitRow(u, budget) {
     var prTxt = u.est
       ? (u.range ? "약 " + fmtEokNum(u.eok) + "~" + fmtEokNum(u.range[1]) : "약 " + fmtEokNum(u.eok))
-      : (u.kind === "item" ? priceDisplayOf(u.item) : (u.eok > 0 ? esc(fmtEokNum(u.eok)) : "-"));
+      : (u.liveBuy ? esc(fmtEokNum(u.eok)) : (u.kind === "item" ? priceDisplayOf(u.item) : (u.eok > 0 ? esc(fmtEokNum(u.eok)) : "-")));
     var effTxt = (u.eff == null) ? "억당 —" : "억당 +" + (Math.round(u.eff * 10) / 10);
     var sub = "";
     if (u.subNote) sub = u.subNote;
