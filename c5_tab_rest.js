@@ -2309,9 +2309,9 @@
       for (i = 0; i < pf.slots.length; i++) {
         rows += "<tr><td class=\"s\">" + esc(pf.slots[i][0]) + "</td><td class=\"h\">" + pf.slots[i][1] + "</td><td>" + esc(pf.slots[i][2] || "") + "</td></tr>";
       }
-      h += toggleDetails('<span class="c5r-acc-h"><b>🧭 부위 확정표</b><i>' + pf.slots.length + "부위</i>"
-        + '<em>같은 부위를 두 번 사지 않기</em><span class="tot">펼치기</span></span>',
-        '<table class="c5i-slots"><thead><tr><th>부위</th><th>최종 아이템</th><th>어떻게</th></tr></thead><tbody>'
+      h += toggleDetails('<span class="c5r-acc-h"><b>🎯 최종 템 세팅</b><i>' + pf.slots.length + "부위</i>"
+        + '<em>스타포스 · 윗잠 · 에디 기준</em><span class="tot">펼치기</span></span>',
+        '<table class="c5i-slots"><thead><tr><th>부위</th><th>최종 세팅 스펙</th><th>어떻게</th></tr></thead><tbody>'
         + rows + "</tbody></table>", false);
     }
     return h + "</div>";
