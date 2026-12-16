@@ -1691,9 +1691,9 @@
       + '<div class="c5r-u">1/1(금)~1/7(목) 해방 목표 · 검은 마법사 없이도 1/14</div>', badge(isCk("t3_geommit")), { icon: ic("e:⚔️") });
     /* 37차 — 이미 해방을 마친 캐릭터는 계산기를 접어 둔다(새 캐릭 계산할 때만 열면 된다) */
     if (libDone) {
-      h += note("이 캐릭터는 <b>해방을 마쳤습니다</b> — 아래 계산기에서 새로 키울 캐릭터의 해방 일정을 바로 계산해 볼 수 있습니다.");
-      h += toggleDetails('<span class="c5r-acc-h"><b>🔓 해방 완료 — 새 캐릭 계산</b>'
-        + '<i>해방 일정 계산기</i><em>' + esc(lb.weapon || "") + '</em><span class="tot c5r-tgl"></span></span>', inner, true);
+      h += note("이 캐릭터는 <b>해방을 마쳤습니다</b> — 아래 계산기에서 새 캐릭터 해방 일정을 따로 계산해 볼 수 있습니다.");
+      h += toggleDetails('<span class="c5r-acc-h"><b>🔓 해방 일정 계산기</b>'
+        + '<i>시뮬레이터</i><em>' + esc(lb.weapon || "") + '</em><span class="tot c5r-tgl"></span></span>', inner, true);
     } else {
       h += inner;
     }
