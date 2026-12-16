@@ -2283,17 +2283,18 @@ function showMaintModal(info){
   var rows = '';
   rows += '<div class="c5m-mrow"><span>예정 점검</span><b>' + esc(maintWindowText()) + ' (한국 시간)</b></div>';
   if (code || st) rows += '<div class="c5m-mrow"><span>API 응답</span><b>' + esc(code || 'HTTP ' + st) + (code && st ? ' · HTTP ' + st : '') + '</b></div>';
-  rows += '<div class="c5m-mrow"><span>지금 가능한 것</span><b>수동입력 · 루트 · 현황판 · 계산기</b></div>';
+  rows += '<div class="c5m-mrow"><span>⛔ 못 쓰는 기능</span><b>닉네임 조회 · 장비/심볼 · 환산 · 보스컷 · 주간보스</b></div>';
+  rows += '<div class="c5m-mrow"><span>✅ 사용 가능</span><b>수동입력 · 육성/아이템 루트 · 티어/해방 계산기 · 직업정보</b></div>';
   el.innerHTML = '<div class="c5m-box">'
-    + '<div class="c5m-hd"><span class="c5m-t">🛠️ 넥슨 Open API 점검 중</span>'
+    + '<div class="c5m-hd"><span class="c5m-t">🛠️ 넥슨 공식 Open API 점검 중</span>'
     + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
     + '<div class="c5m-sec" style="margin-top:9px">'
-    + '<div style="font-size:12px;font-weight:700;color:#f3f5fa;line-height:1.5">지금은 캐릭터 정보를 불러올 수 없어요</div>'
-    + '<div class="c5m-sub">점검이 끝나면 <b>🔄 새로고침</b> 한 번이면 자동으로 다시 채워집니다. '
-    + '그때까지는 <b>수동입력</b>으로 레벨만 넣어도 루트·현황판·계산기를 그대로 쓸 수 있어요.</div>'
+    + '<div style="font-size:12.5px;font-weight:800;color:#fca5a5;line-height:1.5">넥슨 공식 API 점검으로 캐릭터 연동 기능을 쓸 수 없어요</div>'
+    + '<div class="c5m-sub">캐릭터 자동 조회·장비 프리셋·심볼·6차 코어·실시간 환산/보스컷은 점검이 끝난 뒤 사용할 수 있어요. '
+    + '점검이 끝나면 상단 <b>🔄 새로고침</b> 한 번으로 자동 복구됩니다.</div>'
     + '<div class="c5m-warnbox">' + (win ? ('<b>' + esc(win.label || '점검') + '</b><br>')
-      : '') + '예정된 점검 시간은 <b>' + esc(maintWindowText()) + '</b> (한국 시간)입니다. '
-    + '점검이 연장되면 넥슨 공지사항을 확인해 주세요.</div>'
+      : '') + '예정 점검 시간: <b>' + esc(maintWindowText()) + '</b> (한국 시간)<br>'
+    + '그전까지는 <b>수동입력</b>에 레벨만 넣어도 육성·아이템 루트와 계산기, 48직업 정보는 그대로 쓸 수 있어요.</div>'
     + '<div class="c5m-mrows">' + rows + '</div>'
     + '</div>'
     + '<div class="c5m-ft"><button type="button" class="c5m-cancel" data-maint="close">닫기 (기존 화면)</button>'
