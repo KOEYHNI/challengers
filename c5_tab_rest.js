@@ -1968,10 +1968,10 @@
     ".c5i-goal .gc span:first-child{border-color:rgba(239,68,68,.42);color:#ffd7d7}",
     ".c5i-goal .gn{font-size:10px;color:#8b93a6;line-height:1.55;margin-top:7px}",
     /* 36차 — 기준 배너 · 주차 강화 목표 */
-    ".c5i-basis{margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#11131a;border:1px solid #262a36;font-size:10.5px;color:#cfd6e6;line-height:1.65;display:flex;flex-direction:column;gap:4px}",
+    ".c5i-basis{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#11131a;border:1px solid #262a36;font-size:10.5px;color:#cfd6e6;line-height:1.65;display:flex;flex-direction:column;gap:4px}",
     ".c5i-basis b{color:#ffd7d7}",
     ".c5i-basis .brow{display:block;font-size:10.5px;color:#cfd6e6;line-height:1.55}",
-    ".c5i-pass{margin:0 0 10px;border-radius:10px;background:#11131a;border:1px solid #262a36;overflow:hidden}",
+    ".c5i-pass{margin:0 0 12px;border-radius:10px;background:#11131a;border:1px solid #262a36;overflow:hidden}",
     ".c5i-pass>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;cursor:pointer;list-style:none;font-size:11px;font-weight:800;color:#eef2ff}",
     ".c5i-pass>summary::-webkit-details-marker{display:none}",
     ".c5i-pass>summary em{font-style:normal;font-size:10px;font-weight:700;color:#8b93a6}",
@@ -2549,10 +2549,10 @@
     ensureItemCss();
     var st = itemState(ctx), now = stepNowIdx(), h = "";
     /* 0) 실시간 시세 연동 스펙업 효율 (#calc-price) — 아이템 탭 최상단 */
-    h += '<section class="c5r-sec" data-c5r-price="1">'
+    h += '<section class="c5r-sec" data-c5r-price="1" style="margin-bottom:12px">'
       + secHead("💹", "스펙업 효율 · 실시간 시세", "추천받기 버튼을 누를 때 최신 시세를 불러와 계산해요")
       + '<div class="c5r-card pad">'
-      + '<div class="c5r-mount" id="calc-price" data-price-mount="1">'
+      + '<div id="calc-price" data-price-mount="1" style="margin:0;padding:0;border:0;background:transparent">'
       + '<b>💹 스펙업 효율 · 실시간 시세</b>'
       + '<span class="hint">시세 모듈을 불러오면 여기에 붙습니다 — 새로고침하면 이어서 뜹니다.</span>'
       + '</div></div></section>';
