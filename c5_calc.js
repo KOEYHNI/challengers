@@ -1008,7 +1008,7 @@
     ".c5p-btn-reco{background:linear-gradient(180deg,#3a1418,#221013)!important;border-color:#ef4444!important;color:#ffe1e1!important;font-weight:800!important}",
     ".c5p-top .c5p-budget{font-size:11px}",
     ".c5p-list{margin-top:4px}",
-    ".c5p-list.scroll{max-height:440px;overflow-y:auto;padding-right:4px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
+    ".c5p-list.scroll{max-height:335px;overflow-y:auto;padding-right:4px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
     ".c5p-more{display:block;width:100%;margin-top:6px;padding:7px 8px;border-radius:9px;border:1px dashed #3a3f4d;background:#14161d;color:#cfd6e0;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5p-more:active{background:#1b1e27}",
     ".c5p-row.c5p-up-item{align-items:flex-start;border-top:1px solid #1c1f28;padding:6px 0}",
@@ -2345,11 +2345,22 @@
       bind();
     }
     function bindAdvice() {
-      /* 더보기 (+10개) — 목록이 길어지면 스크롤 박스로 바뀐다 */
+      /* 더보기 (+5개) — 박스 높이는 5칸 크기로 고정하고 안에서 스크롤한다 */
+      var listEl = box.querySelector(".c5p-list");
+      if (listEl) {
+        if (!PRICE._fiveH && !listEl.classList.contains("scroll")) {
+          var h5 = listEl.offsetHeight;
+          if (h5 > 120) PRICE._fiveH = h5;
+        }
+        if (listEl.classList.contains("scroll") && PRICE._fiveH) {
+          listEl.style.maxHeight = PRICE._fiveH + "px";
+        }
+      }
       var more = box.querySelector('[data-pk="more"]');
       if (more) more.onclick = function (e) {
         if (e && e.preventDefault) e.preventDefault();
-        PRICE.reveal = Math.max(10, num(PRICE.reveal, 10)) + 10;
+        if (listEl && !PRICE._fiveH && listEl.offsetHeight > 120) PRICE._fiveH = listEl.offsetHeight;
+        PRICE.reveal = Math.max(5, num(PRICE.reveal, 5)) + 5;
         var adv = box.querySelector('[data-pk="advice"]');
         if (adv) { adv.innerHTML = renderPriceAdviceHtml(PRICE, priceGoalProfile()); bindAdvice(); }
       };
