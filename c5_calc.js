@@ -2481,6 +2481,35 @@
     return false;
   }
 
+  function charSpecScale(conv) {
+    if (!(conv > 0)) return 1;
+    var r = Math.pow(conv / 55000, 0.72);
+    return Math.max(0.05, Math.min(1.6, r));
+  }
+  function equippedSlotBaseGain(slot, eqList) {
+    if (!slot || !eqList || !eqList.length) return 0;
+    var best = 0;
+    for (var i = 0; i < eqList.length; i++) {
+      var eq = eqList[i];
+      var en = String(eq.name || "");
+      if (!en) continue;
+      var es = itemSlotKey(en) || String(eq.slot || "");
+      if (es !== slot) continue;
+      var tr = itemTierRank(en);
+      var st = num(eq.star, 0);
+      var pg = String(eq.potGrade || eq.pot_grade || "");
+      var pm = /레전/.test(pg) ? 1.0 : (/유니크/.test(pg) ? 0.75 : (/에픽/.test(pg) ? 0.45 : 0.2));
+      var sm = st >= 22 ? 1.25 : (st >= 18 ? 0.95 : (st >= 17 ? 0.8 : (st >= 12 ? 0.45 : 0.15)));
+      var baseG = tr >= 4 ? 2200 : (tr === 3 ? 1350 : (tr === 2 ? 950 : 350));
+      var g = baseG * pm * sm;
+      if (slot === "반지") {
+        if (!best || g < best) best = g;
+      } else {
+        if (g > best) best = g;
+      }
+    }
+    return best;
+  }
   function buildPriceUnits(st, goal) {
     var d = (st && st.data) || {};
     var items = (d.items && d.items.length) ? d.items : (d.fallback || []);
@@ -2493,16 +2522,27 @@
     var evMode = activePriceEventMode();
     var units = [], i, j;
     var evUnits = buildEventUpgradeUnits(evMode, eqList, goalKey);
-    for (i = 0; i < evUnits.length; i++) units.push(evUnits[i]);
+    var convScale = (spec && spec.ready && spec.conv > 0) ? charSpecScale(spec.conv) : 1;
+    for (i = 0; i < evUnits.length; i++) {
+      if (convScale !== 1 && evUnits[i].gain > 0) {
+        evUnits[i].gain = Math.max(10, Math.round(evUnits[i].gain * convScale));
+        evUnits[i].eff = (evUnits[i].eok > 0) ? (evUnits[i].gain / evUnits[i].eok) : null;
+      }
+      units.push(evUnits[i]);
+    }
     var jsStat = curJobStatInfo();
     var finishedMap = (d && d.finished) ? d.finished : null;
     for (i = 0; i < adv.cands.length; i++) {
       var c = adv.cands[i];
       var opts = priceSpecOptions(c.item, goalKey, evMode, finishedMap);
+      var slotKey = itemSlotKey(String(c.item.name || ""));
+      var curSlotG = equippedSlotBaseGain(slotKey, eqList);
       for (j = 0; j < opts.length; j++) {
         var o = opts[j];
         if (isFilteredByJobOrEquip(c.item, o.star, jobCat, eqList)) continue;
-        var gain = num(o.gain, 0) * num(o.mult, 1);
+        var rawGain = num(o.gain, 0) * num(o.mult, 1);
+        var netGain = Math.max(30, rawGain - curSlotG * 0.85);
+        var gain = Math.max(10, Math.round(netGain * convScale));
         /* 범위(22성 21~27%)는 가운데 값으로 효율을 낸다 */
         var effBase = o.range ? (o.range[0] + o.range[1]) / 2 : o.eok;
         var candTitle = String(o.title || "")
