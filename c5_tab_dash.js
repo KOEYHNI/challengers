@@ -4272,6 +4272,12 @@
   CSS += [
     ".c5d-wmeta{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}",
     ".c5d-cp2n{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}",
+    /* 긴 스킬명 1줄 … 말줄임 + 탭/호버 시 전체 표시 */
+    ".c5d-sixn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;cursor:pointer;display:block}",
+    ".c5d-sixn.open{white-space:normal;overflow:visible;word-break:keep-all;overflow-wrap:anywhere}",
+    ".c5d-chipw-core .c5d-chip{max-width:100%;cursor:pointer}",
+    ".c5d-chipw-core .c5d-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
+    ".c5d-chipw-core .c5d-chip.open span{white-space:normal;overflow:visible;word-break:keep-all;overflow-wrap:anywhere}",
     ".c5d-cp2s{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}",
     ".c5d-tb em{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.12;font-size:8.5px;letter-spacing:-.03em;word-break:keep-all;overflow-wrap:anywhere}",
     ".c5d-tbsel{display:block;font-style:normal;font-size:7.5px;font-weight:800;line-height:1;color:#ffd0d0;background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.45);border-radius:99px;padding:1px 3px;margin-top:1px}",
@@ -4312,7 +4318,7 @@
     ".c5hx-selb{display:inline-block;font-size:8px;font-weight:800;color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border-radius:99px;padding:1px 5px;margin-left:5px;vertical-align:1px}",
     ".c5hx-acc{white-space:normal;overflow-wrap:anywhere}",
     /* 약어 툴팁 밑줄 + 용어 풀이 카드 */
-    ".c5d-abbr{border-bottom:1px dotted rgba(248,113,113,.7);cursor:help}",
+    ".c5d-abbr{border-bottom:none;cursor:help}",
     ".c5d-gloss{margin-top:2px;display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:4px 8px}",
     ".c5d-gloss div{font-size:9.5px;line-height:1.4;color:#9aa2b4;min-width:0;overflow-wrap:anywhere}",
     ".c5d-gloss b{color:#dfe4ee;font-weight:800;margin-right:4px}",
@@ -5074,4 +5080,17 @@
     pointManualInfo: pointManualInfo,
     refreshStepCounts: refreshStepCounts
   };
+
+  /* 긴 스킬명 탭 시 전체 펼침 토글 */
+  if (typeof document !== "undefined" && !root.__C5_SK_OPEN_BOUND) {
+    root.__C5_SK_OPEN_BOUND = true;
+    document.addEventListener("click", function (ev) {
+      var t = ev && ev.target;
+      if (!t || !t.closest) return;
+      var sixn = t.closest(".c5d-sixn");
+      if (sixn) { sixn.classList.toggle("open"); return; }
+      var chip = t.closest(".c5d-chipw-core .c5d-chip");
+      if (chip) { chip.classList.toggle("open"); }
+    });
+  }
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
