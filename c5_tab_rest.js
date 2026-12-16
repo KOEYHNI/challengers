@@ -1771,14 +1771,14 @@
     h += specBar(ctx);
     h += sec("📅", "이번 주 스케줄러", "인게임 스케줄러 자동", schedBody(ctx));
     var GB = goalCtx();
-    h += sec("👑", (GB.goal && GB.goal.label ? GB.goal.label : "목표") + " 보스 루트",
-      comma(GB.goal && GB.goal.pt ? GB.goal.pt : 110000) + "점 · " + ((GB.prof && GB.prof.gateLabel) || ""),
+    h += sec("👑", "목표 보스 루트",
+      (GB.goal && GB.goal.label ? GB.goal.label + " · " : "") + comma(GB.goal && GB.goal.pt ? GB.goal.pt : 110000) + "점 · " + ((GB.prof && GB.prof.gateLabel) || ""),
       routeBody(ctx), { card: "pad" });
-    h += sec("⚖️", "보스컷 배율", "내 헥사환산 ÷ 보스 요구 환산",
+    h += sec("⚖️", "보스컷 배율", "내 환산 ÷ 보스 요구 환산",
       toggleDetails('<span class="c5r-acc-h"><b>보스컷 기준표</b>'
         + '<span class="tot c5r-tgl"></span></span>', specTableBody(ctx), true));
-    h += sec("🗓️", "첫 주 · 주차별 보스", "12/17 → 03/17", weeksBody(ctx));
-    h += sec("🔓", "제네시스 해방 계산기", "흔적 · 패스 · 인원 → 해방 날짜", libBody(ctx), { card: "pad" });
+    h += sec("🗓️", "주차별 보스 일정", "12/17 ~ 03/17", weeksBody(ctx));
+    h += sec("🔓", "해방 일정 계산기", "흔적 · 패스 · 파티 인원", libBody(ctx), { card: "pad" });
     h += sec("🔗", "보스 · 해방 공지", "모바일 바로가기", linkBody("boss"));
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="boss">' + h + "</div>";
@@ -1994,12 +1994,12 @@
     var h = "";
     /* 1) 현황판 (맨 위) */
     h += '<section class="c5r-sec" data-c5r-board="1">'
-      + secHead("🏆", "티어 현황판", "내 티어 · 포인트 · 남은 점수 · 힐데")
+      + secHead("🏆", "티어 현황판", "현재 티어 · 남은 점수")
       + '<div class="c5r-card">' + boardBody(ctx) + "</div></section>";
     /* 2) 계산기 — 챌섭 포인트 시뮬레이터 (기본 펼침) */
     var cwLogo = '<img src="assets/challengers-logo.png" alt="" style="width:18px;height:18px;object-fit:contain;display:block">';
     h += '<section class="c5r-sec c5r-sec-calc">'
-      + secHead(cwLogo, "챌섭 포인트 시뮬레이터", "레벨 · 보스 미션 · 힐데")
+      + secHead(cwLogo, "챌섭 티어 계산기", "레벨 · 보스 미션")
       + '<div class="c5r-card pad">'
       + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
       + '<div class="c5r-calcgrp-h"><img src="assets/challengers-logo.png" alt="" style="width:16px;height:16px;object-fit:contain;display:block;flex:none"><b>레벨 · 보스 미션</b>'
@@ -2007,7 +2007,7 @@
       + toggleDetails('<span class="c5r-acc-h"><b>챌섭 티어 계산기</b><span class="tot c5r-tgl"></span></span>', simBody(ctx), true)
       + "</div></div></section>";
     /* 3) 11단계 사다리 */
-    h += sec("🎖️", "11단계 티어 사다리", "브론즈 5,000 → 챌린저 150,000 + 슈퍼챌린저(랭킹)", ladderBody(ctx), { card: "pad" });
+    h += sec("🎖️", "티어 기준표", "브론즈 5,000 ~ 슈퍼챌린저", ladderBody(ctx), { card: "pad" });
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="tier">' + h + "</div>";
   }
@@ -2674,7 +2674,7 @@
     var st = itemState(ctx), now = stepNowIdx(), h = "";
     /* 0) 실시간 시세 연동 스펙업 효율 (#calc-price) — 아이템 탭 최상단 */
     h += '<section class="c5r-sec" data-c5r-price="1" style="margin-bottom:12px">'
-      + secHead("💹", "스펙업 효율 · 실시간 시세", "추천받기 버튼을 누를 때 최신 시세를 불러와 계산해요")
+      + secHead("💹", "실시간 스펙업 추천", "실거래 · 직작 억당 효율 순")
       + '<div class="c5r-card pad">'
       + '<div id="calc-price" data-price-mount="1" style="margin:0;padding:0;border:0;background:transparent">'
       + '<b>💹 스펙업 효율 · 실시간 시세</b>'
