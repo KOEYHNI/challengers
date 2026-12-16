@@ -1033,6 +1033,7 @@
     ".c5p-metrics .ef{color:#bcd0ff;background:rgba(96,165,250,.10);border-color:rgba(96,165,250,.30)}",
     ".c5p-tag.est{color:#fbd38d;border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.08)}",
     ".c5p-tag.craft{color:#93c5fd;border-color:rgba(96,165,250,.35);background:rgba(59,130,246,.1)}",
+    ".c5p-tag.buy{color:#86efac;border-color:rgba(74,222,128,.35);background:rgba(34,197,94,.1)}",
     ".c5p-tablewrap summary{font-size:11.5px;font-weight:700;color:#98a0b3}",
     ".c5p-tablewrap .c5p-sec{margin-top:6px}",
     /* 빠른 설정 되돌리기 배너 */
@@ -2547,7 +2548,7 @@
     return '<div class="c5p-row c5p-up-item">' + icoHtml + '<span class="nm" title="' + esc(u.title + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값" : "")) + '">' +
       esc(u.title) +
       (u.evTag ? ' <span class="c5p-tag ev">' + esc(u.evTag) + "</span>" : "") +
-      (u.est ? ' <span class="c5p-tag craft">직작</span>' : "") +
+      (u.est ? ' <span class="c5p-tag craft">직작</span>' : (u.kind === "item" ? ' <span class="c5p-tag buy">구매</span>' : "")) +
       (u.kind === "item" ? ' <span class="c5p-tag">' + esc(u.label) + "</span>" : "") +
       '<span class="c5p-metrics"><span class="m pr2">' + esc(prTxt) + "</span>" +
       '<span class="m gn">' + esc(priceGainText(u)) + "</span>" +
