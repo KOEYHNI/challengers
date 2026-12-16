@@ -973,8 +973,8 @@
     ".c5c-bg .it{display:flex;align-items:center;justify-content:flex-start;gap:5px;background:#12141a;border:1px solid #23262f;",
     "border-radius:8px;padding:4px 6px;font-size:11.5px}",
     ".c5c-bg .it img{width:20px;height:20px;border-radius:4px;object-fit:contain;object-position:center;display:block;margin:0 auto;flex:0 0 auto}",
-    ".c5c-bg .it .nm{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfd4e0}",
-    ".c5c-bg .it select{font-size:11px;padding:2px 3px;border-radius:5px}",
+    ".c5c-bg .it .nm{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfd4e0}",
+    ".c5c-bg .it select{width:76px;flex:0 0 76px;font-size:11px;padding:2px 3px;border-radius:5px}",
     ".c5c-bg .it.done{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.08)}",
     /* ── [6] 실시간 시세 & 스펙업 효율·템 추천 ── */
     ".c5p-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 4px}",
