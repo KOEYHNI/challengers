@@ -1795,7 +1795,7 @@
         name === "컴플리트 언더컨트롤" || name === "블랙 하트" || name === "미트라의 분노") {
       return chal ? { role: "buy", label: "칠흑·엠블렘" } : { role: "skip", label: "목표 밖" };
     }
-    if (name === "리스트레인트 링" || name === "컨티뉴어스 링") {
+    if (/리스트레인트|컨티뉴어스/.test(name)) {
       return (g === "master" || gm || chal) ? { role: "buy", label: "시드링" } : { role: "skip", label: "목표 밖" };
     }
     /* 여명 4부위 — 목표 티어에 따라 구매/교체 대상으로 나뉜다 (39차) */
@@ -1822,7 +1822,7 @@
     if (role === "buy") {
       if (name === "마력이 깃든 안대") return 1;
       if (/트왈마|트와일라이트 마크|에스텔라 이어링|가디언 엔젤 링|데이브레이크 펜던트/.test(name)) return 2;
-      if (name === "리스트레인트 링" || name === "컨티뉴어스 링") return 3;
+      if (/리스트레인트|컨티뉴어스/.test(name)) return 3;
       if (String(name).indexOf("에테르넬") === 0) return 4;
       return 2;
     }
@@ -2018,6 +2018,8 @@
     var nm = String((it && it.name) || "");
     if (PRICE_ITEM_GAIN[nm] != null) return PRICE_ITEM_GAIN[nm];
     if (nm.indexOf("에테르넬") === 0) return 2100;
+    if (/리스트레인트/.test(nm)) return 2400;
+    if (/컨티뉴어스/.test(nm)) return 2300;
     if (/아케인/.test(nm)) return 1600;
     if (/반지|링/.test(nm)) return 1000;
     return 800;
@@ -2157,7 +2159,7 @@
     var g0 = priceItemGain(it);
     if (!e) {
       /* 강화 개념이 없는 것(시드링) — 이름에 단계만 붙인다 */
-      var ringLv = /리스트레인트|컨티뉴어스/.test(nm) ? " Lv.4" : "";
+      var ringLv = (/리스트레인트|컨티뉴어스/.test(nm) && !/Lv\./.test(nm)) ? " Lv.4" : "";
       out.push({ title: nm + ringLv, eok: num(it.meso, 0) / 1e8, est: false, gain: g0, mult: 1 });
       return out;
     }
@@ -2466,7 +2468,7 @@
       var eq = eqList[i];
       var en = String(eq.name || "");
       if (!en) continue;
-      if (en === nm) {
+      if (en === nm || (/리스트레인트/.test(nm) && /리스트레인트/.test(en)) || (/컨티뉴어스/.test(nm) && /컨티뉴어스/.test(en))) {
         if (/리스트레인트|컨티뉴어스/.test(nm)) return true;
         if (eq.star >= (optStar || 0)) return true;
       }
