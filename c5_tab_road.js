@@ -517,6 +517,9 @@ var ROAD_CSS = [
   ".c5t-btn .c5t-info{top:3px!important;right:3px!important;width:16px!important;height:16px!important;font-size:11px!important;font-weight:800;line-height:1;display:inline-flex!important;align-items:center;justify-content:center;color:#fff!important;background:#ef4444!important;border:1.5px solid #fff;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.6);opacity:1!important}",
   ".c5t-btn.is-sel .c5t-info{background:#fff!important;color:#ef4444!important}",
   ".c5t-cap{display:flex;align-items:center;gap:5px;margin:7px 2px 0;font-size:10px;color:#98a0b3;line-height:1.45}",
+  /* 37차 — D.Va 인라인 SVG 는 width/height 가 없으면 타일을 뚫고 커진다 */
+  ".c5t-ico{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;overflow:hidden}",
+  ".c5t-ico svg{width:24px!important;height:24px!important;max-width:24px;max-height:24px;display:block}",
   ".c5t-cap-i{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:999px;background:#ef4444;color:#fff;font-size:9px;font-weight:800;flex:none}",
   ".c5road-basis{margin:2px 0 8px;padding:9px 11px;border-radius:10px;background:#11131a;border:1px solid #262a36;font-size:10.5px;color:#cfd6e6;line-height:1.55}",
   ".c5road-basis b{color:#ffd7d7}",
@@ -547,9 +550,10 @@ var TL_CHIPS = [
   { n: "1", t: "생성~199", lo: 0, hi: 199 },
   { n: "2", t: "200~259", lo: 200, hi: 259 },
   { n: "3", t: "260~269", lo: 260, hi: 269 },
-  { n: "4", t: "270~279", lo: 270, hi: 279 },
-  { n: "5", t: "280~284", lo: 280, hi: 284 },
-  { n: "6", t: "285+", lo: 285, hi: 999 }
+  { n: "4", t: "270~274", lo: 270, hi: 274 },
+  { n: "5", t: "275~279", lo: 275, hi: 279 },
+  { n: "6", t: "280~284", lo: 280, hi: 284 },
+  { n: "7", t: "285+", lo: 285, hi: 999 }
 ];
 /* 오늘(12/16) 23:59 마감 배너 — 본섭 수령/사용 항목을 로드맵 맨 위에 고정 */
 function todayCloseBanner() {
@@ -780,10 +784,25 @@ function lvRewBlock(ctx, grp) {
 function toolsBlock(ctx) {
   var lv = levelOf(ctx);
   var known = !!(ctx && ctx.lv) || !!(dataOf(ctx) && dataOf(ctx).level);
+  /* Lv.200 미만은 아직 아케인리버 구간이 아니다 — 200~209 사냥터를 "지금 구간"으로 띄우지 않는다(37차) */
+  var pre200 = known && lv < 200;
   var s = stageOf(lv);
   var body = "";
 
   /* ── 지금 갈 사냥터 (크게) ── */
+  if (pre200) {
+    body += '<div style="padding:13px 2px 12px">'
+      + '<div class="mono" style="font-size:9.5px;letter-spacing:.16em;color:#fda4af">NOW · Lv.' + lv + " · 200 전 육성</div>"
+      + '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0">'
+      + '<span style="width:42px;height:42px;border-radius:12px;background:#0f1116;border:1px solid #262934;display:inline-flex;align-items:center;justify-content:center;font-size:20px;flex:none">🚀</span>'
+      + '<div style="min-width:0">'
+      + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">테라 블링크로 200까지</div>'
+      + '<div style="font-size:11px;color:' + DIM + ';margin-top:4px">Lv.' + lv + ' 기준 · 아직 아케인리버(200~) 구간이 아닙니다</div>'
+      + '</div></div>'
+      + '<div class="ir-s" style="margin-top:8px">200 전에는 <b>테라 블링크</b>가 가장 빠릅니다 — 사냥터를 고르기 전에 '
+      + '<b>하이퍼 버닝 MAX 지정 → 테라 블링크 200</b>을 먼저 끝내세요. 200을 찍으면 이 카드가 그 레벨의 아케인리버 사냥터로 바뀝니다.</div>'
+      + '</div>';
+  } else {
   body += '<div style="padding:13px 2px 12px">'
     + '<div class="mono" style="font-size:9.5px;letter-spacing:.16em;color:#fda4af">NOW · ' + esc(bandText(s)) + " · " + esc(s.region) + "</div>"
     + '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0">'
@@ -805,6 +824,7 @@ function toolsBlock(ctx) {
     + (s.memo ? '<div class="ir-s" style="margin-top:7px">' + esc(s.memo) + "</div>" : "")
     + (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 구간으로 자동으로 바뀝니다.</div>')
     + "</div>";
+  }
 
   /* ── D.Va 메카 가동 / 자폭 ── */
   var autoOff = lv < 260;
@@ -830,8 +850,8 @@ function toolsBlock(ctx) {
     + "<b>경쿠·보약 도핑 시간</b>에, 금고(열쇠 20개)의 <b>혹한의 폭실리언</b>은 추가 경험치 효과가 없어 <b>그날 최고 레벨 사냥터</b>에서. "
     + "열쇠는 주간 의뢰(2만 마리 10개·3만 마리 20개) · 발굴 못 한 그 주 금고·상자는 소실 · 다른 부스터 사용 중엔 사용 불가";
 
-  var mechaSvg = '<svg viewBox="0 0 24 24" fill="none"><path d="M5 13a7 7 0 0 1 14 0v4.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V13Z" fill="#ef4444" fill-opacity=".22" stroke="#f87171" stroke-width="1.6"/><circle cx="9.5" cy="13.5" r="1.4" fill="#fca5a5"/><circle cx="14.5" cy="13.5" r="1.4" fill="#fca5a5"/><path d="M12 4v2.5M4 13H2.5M21.5 13H20" stroke="#f87171" stroke-width="1.6" stroke-linecap="round"/></svg>';
-  var boomSvg = '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="14" r="6.5" fill="#ef4444" fill-opacity=".22" stroke="#f87171" stroke-width="1.6"/><path d="m15.5 9.5 2-2m1.5-2.5.8 1.6 1.7.3-1.2 1.2.2 1.7-1.5-.8-1.5.7.3-1.7-1.2-1.2 1.7-.3.7-1.5Z" stroke="#fca5a5" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  var mechaSvg = '<svg viewBox="0 0 24 24" width="24" height="24" role="img" aria-hidden="true" style="display:block;width:24px;height:24px" fill="none"><path d="M5 13a7 7 0 0 1 14 0v4.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V13Z" fill="#ef4444" fill-opacity=".22" stroke="#f87171" stroke-width="1.6"/><circle cx="9.5" cy="13.5" r="1.4" fill="#fca5a5"/><circle cx="14.5" cy="13.5" r="1.4" fill="#fca5a5"/><path d="M12 4v2.5M4 13H2.5M21.5 13H20" stroke="#f87171" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  var boomSvg = '<svg viewBox="0 0 24 24" width="24" height="24" role="img" aria-hidden="true" style="display:block;width:24px;height:24px" fill="none"><circle cx="11" cy="14" r="6.5" fill="#ef4444" fill-opacity=".22" stroke="#f87171" stroke-width="1.6"/><path d="m15.5 9.5 2-2m1.5-2.5.8 1.6 1.7.3-1.2 1.2.2 1.7-1.5-.8-1.5.7.3-1.7-1.2-1.2 1.7-.3.7-1.5Z" stroke="#fca5a5" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 
   var toolItems = [
     {
@@ -975,6 +995,12 @@ function dateKoLabel(ymd) {
 function libInfo() {
   var G = goalProf();
   var pass = G.genPass !== false;
+  /* 캐릭터의 '대적자의 힘'(liberation.pass)이 있으면 그 값이 우선 — 계산기·아이템 루트와 같은 기준 */
+  try {
+    var d = (root.CH5 && typeof root.CH5.data === "function") ? root.CH5.data() : null;
+    var lb = d && d.liberation;
+    if (lb && lb.pass !== undefined && lb.pass !== null) pass = lb.pass !== false;
+  } catch (e) {}
   var end = pass ? "2027-01-01" : "2027-02-18";
   try {
     var C = root.C5_CALC;
@@ -1123,37 +1149,37 @@ var GOAL_CUT = {
     "275": "275 달성으로 목표 완료 — 해방은 원할 때만(패스 있으면 " + "1/1, 없으면 2/18" + ")."
   },
   master: {
-    start: "도전자 7세트로 버티다가 <b>3카5아(아케인 장갑·신발·망토 18성)</b> + <b>칠흑 1~2</b> + <b>제네시스 해방</b>이 목표입니다.",
+    start: "도전자 8부위로 버티다가 <b>아이템 버닝 10단계(방어구 22성)</b> + <b>여명 4부위</b> + 파풀마로 <b>노멀 힐데</b>를 깨는 세팅입니다. 해방·칠흑은 선택.",
     "200": "18성 아케인 3부위 · 여명 17~18성 · 레전드리 2~3줄(무기 3줄).",
-    "260": "보조무기 레전드리 2줄 → 여명 4부위 17성 → 18성 아케인 장갑 → 아케인 3부위(3카5아) 순서로 맞춥니다.",
-    "270": "3카5아(아케인 장갑·신발·망토 18성) + 칠흑 1~2(가엔링·거대한 공포). 해방 퀘스트를 미리 받아 두세요.",
+    "260": "보조무기 레전드리 2줄 → 여명 4부위 17성 → 아케인 3부위(3카5아) 순서로 맞춥니다.",
+    "270": "3카5아 = <b>카루타 3부위 + 아케인 5부위(무기·견장·장갑·신발·망토)</b> 중 3부위 18성. 칠흑은 눈(마깃안)부터.",
     "275": "해방 준비 구간 — 무기·보조는 최소 투자만 하고 280에서 해방한 뒤 몰아서 투자합니다.",
     "280": "280 + 제네시스 해방으로 목표 완료 — 해방 뒤 무기 레전드리 3줄·심연의 환생의 불꽃 순서."
   },
   gm281: {
-    start: "도전자 7세트에서 시작해 <b>3카5아 + 칠흑 2~3 + 방어구 22성(아이템 버닝 10단계)</b> + <b>하드 힐데 1인</b>이 목표입니다.",
+    start: "도전자 8부위에서 시작해 <b>도전자 방어구 22성(아이템 버닝 10단계) + 여명 + 마깃안</b> + <b>하드 힐데 1인</b>이 목표입니다.",
     "200": "18~19성 · 아이템 버닝 PLUS 10단계로 방어구 22성 · 무기·보조 레전드리 3줄.",
-    "260": "보조무기 레전드리 2줄 → 여명 4부위 17성 → 18성 아케인 장갑 → 아케인 3부위(3카5아) 순서로 맞춥니다.",
-    "270": "3카5아 + 칠흑 2~3(가엔링·거대한 공포·마지막 잠식의 눈) · 방어구 22성과 무기 22성 3줄을 준비합니다.",
+    "260": "보조무기 레전드리 2줄 → 여명 4부위 17성 → 마깃안(눈) 구매 → 도전자 22성 순서로 맞춥니다.",
+    "270": "도전자 22성 + 여명 <b>가엔링·데브펜</b> + 칠흑 1~2(<b>마깃안</b>·거공) · 무기 22성은 선택.",
     "275": "해방 준비 — 280·281까지 레벨을 올리고 하드 힐데 1인 격파를 준비합니다.",
     "280": "281까지 올린 뒤 하드 힐데 1인 격파로 그랜드마스터 게이트를 통과하세요."
   },
   gm285: {
-    start: "도전자 7세트에서 시작해 <b>3카5아 + 칠흑 2~3 + 285레벨 + 하드 힐데 1인</b>이 목표입니다.",
+    start: "도전자 8부위에서 시작해 <b>도전자 22성 + 여명 + 마깃안 + 285레벨 + 하드 힐데 1인</b>이 목표입니다.",
     "200": "18~19성 · 22성 1~2부위 · 무기·보조·엠블렘 레전드리 3줄.",
-    "260": "보조무기 레전드리 2줄 → 여명 4부위 17성 → 18성 아케인 장갑 → 아케인 3부위(3카5아) 순서로 맞춥니다.",
-    "270": "3카5아 + 칠흑 2~3 · 아이템 버닝 PLUS 10단계(방어구 22성) · 해방 퀘스트 선행.",
-    "275": "해방 준비 — 무기·보조 최소 투자, 280을 찍고 해방한 뒤 무기 22성 3줄과 심연의 환생의 불꽃에 몰아줍니다.",
+    "260": "보조무기 레전드리 2줄 → 여명 4부위 17성 → 마깃안(눈) 구매 → 도전자 22성 순서로 맞춥니다.",
+    "270": "도전자 22성 + 여명 + 마깃안(칠흑 1~2) · 아이템 버닝 PLUS 10단계 · 해방 퀘스트 선행.",
+    "275": "해방 준비 — 무기·보조 최소 투자, 280을 찍고 해방한 뒤 무기 잠재에 몰아줍니다.",
     "280": "280 아르테리아 심볼과 284 하이퍼 성장의 비약으로 285를 찍고, 해방 뒤 카르시온으로 넘어갑니다.",
     "285": "285 + 하드 힐데 1인으로 목표 완료 — 카르시온 사냥과 힐데 미션으로 이어집니다."
   },
   challenger: {
-    start: "도전자 7세트에서 시작해 <b>22성 다수 + 에테르넬 2~3 + 칠흑 다수</b>, 상위 보스·힐데 익스트림 1인이 목표입니다.",
+    start: "도전자 8부위에서 시작해 <b>에테르넬·22성·칠흑 다수</b>, 힐데 익스트림 1인이 목표입니다.",
     "200": "22성 다수 · 에테르넬 2~3부위 · 레전드리 3줄 전부.",
-    "260": "보조무기 레전드리 → 여명 4부위 17성·유니크 → 아케인/에테르넬 장비로 넘어갑니다.",
-    "270": "22성 다수 + 에테르넬 2~3(3카5아 대체) · 칠흑 다수 · 해방 퀘스트 선행.",
+    "260": "보조무기 레전드리 → 여명 <b>가엔링·데브펜만</b> 17성(얼굴·귀고리는 루컨마·커포링으로 교체) → 에테르넬/22성.",
+    "270": "22성 다수 + 에테르넬 2~3(카루타 대체) · 칠흑 다수 · 해방 퀘스트 선행.",
     "275": "해방 준비 — 익스트림/노멀 세렌·칼로스·카링 대비 세팅과 함께 280을 찍습니다.",
-    "280": "해방 후 무기 22성 3줄 · 칠흑 다수 마무리 · 285와 하드(익스트림) 힐데 1인 준비.",
+    "280": "해방 후 무기 22성 3줄 · 칠흑 다수 마무리 · 285와 익스트림 힐데 1인 준비.",
     "285": "285 + 150,000점 + 힐데 익스트림 1인으로 챌린저 목표 완료."
   }
 };
@@ -1358,7 +1384,7 @@ function arkNode(ctx, i) {
 
   if (i === 0) {   /* Lv.200~209 */
     body += trow("⚔️ <b>아이템 버닝 PLUS 시작</b> (200+ · 명의당 1캐릭)",
-      "도전자 장비 8부위 수령 · 주간 사냥 2,000마리당 도전의 문장 100개(주 500개) · 연습 모드/상위 난이도 인정", { cls: "hot", done: ch && lv >= 201 });
+      "<b>도전자 장비 8부위</b> 수령(세트 효과는 <b>7세트</b>) · 주간 사냥 2,000마리당 도전의 문장 100개(주 500개) · 연습 모드/상위 난이도 인정", { cls: "hot", done: ch && lv >= 201 });
     body += trow("5차 전직 후 <b>[5차] 또 하나의 힘, 아케인포스</b> 완료",
       "지역별 <b>아케인심볼 장착</b>까지 확인하세요 — 대화만 끝내면 심볼이 자동으로 장착됩니다.", { done: ch && roadDoneState(ctx).ark > 0 });
     body += trow("255 전까지 <b>일일 퀘스트 · 몬스터파크 7판 아껴 두기</b>",
@@ -1390,7 +1416,7 @@ function arkNode(ctx, i) {
 
   if (i === 9) {   /* Lv.250~259 */
     body += trow("⚔️ <b>아이템 버닝 2단계</b> — <b>루시드(이지)</b> 1인 격파 (Lv.250+)",
-      "주문서·추옵 상승 + <b>무기 에디 유니크 · 방어구 에디 에픽</b>", { cls: "hot", done: ch && lv >= 260 });
+      "<b>무기 유니크 · 방어구 에픽</b> + 주문서·추옵 상승 (연습 모드 1인도 인정)", { cls: "hot", done: ch && lv >= 260 });
     body += '<div class="warnline" style="margin:6px 0">⚠️ <b>몬스터파크 입장 전, 보약 스킬(몬파 경험치) 찍었는지 꼭 확인하세요!</b></div>';
     body += trow("Lv.255부터 <b>리멘 몬스터파크 + 일일 퀘스트</b>로 260 마무리",
       "보약(몬파 경험치) + 경쿠 적용 · <b>6차 아케인스톤 100억은 일퀘·몬파 미적용</b> (260 후 사냥으로 채우기)", { cls: "hot", done: ch && lv >= 260 });
@@ -1471,13 +1497,13 @@ function node270(ctx) {
 
   body += trow("⚔️ <b>아이템 버닝 6·7단계</b> (Lv.270+)",
     "6단계: <b>데미안(하드)</b> 1인(문장 2,500) → 신·망·장 <b>20성</b> · 7단계: <b>진 힐라(노멀)</b> 1인(문장 3,250) → 모·상·하·어 <b>20성</b>", { cls: "hot", done: ch && lv >= 275 });
-  body += subHead("12/24~12/30 · 2주차 보스 · 에픽 · 마감", "주 3,210(패스 기준)");
+  body += subHead("12/24~12/30 · 2주차 보스 · 에픽 · 마감", "주 1,410 + 월 1,800(패스 기준)");
   body += trow("에픽 던전 <b>앵글러 컴퍼니 · EXP 4배</b> (270+ · 주 1회)",
     "270을 달성한 주의 목~수 사이(그 주에 280을 찍으면 280 이후 악몽선경)에 입장하고 <b>EXP 4배 보너스</b>를 받으세요.", { done: ch && lv >= 280 });
   body += trow("<b>워밍업 챌린지</b> 최종 수령 (<b>12/31 23:59 종료</b>)",
     "2주간 진행하는 이벤트라 연말 전에 미션 보상(4배 경험치 쿠폰·부스터·솔 에르다)을 모두 받아야 합니다.", { cls: "hot", done: ch && lv >= 280 });
   body += trow("2주차 <b>주간 보스 7종 + 하드 검은 마법사</b>",
-    "1,410 + 1,800 = 주 3,210(패스 3배 기준) · <b>12/30 전에 280</b>을 찍으면 크림슨 메카베리를 챌섭에서 받을 수 있습니다.", { done: st.geomAll && st.hasBM });
+    "주 <b>1,410</b> + 월간 검마 <b>1,800</b> — 겹치는 주에만 <b>3,210</b>(패스 3배 기준) · <b>12/30 전에 280</b>을 찍으면 크림슨 메카베리를 챌섭에서 받을 수 있습니다.", { done: st.geomAll && st.hasBM });
   body += goalCutBox("270");
   return body;
 }

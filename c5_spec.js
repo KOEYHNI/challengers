@@ -29,6 +29,15 @@
  *    gearPlan()    내 보스 세팅 장비 기준 스타포스 「다음 1성」 기대비용·환산 상승
  *    hexaSum()     내 6차 코어 레벨 합계 / 30레벨까지 남은 조각
  *  · 위 계산도 전부 core.js(= 환산앱 엔진)를 그대로 호출한다. 새 공식을 만들지 않는다.
+ *
+ *  41차(2026-12-16 · P0-2/P0-3/P2-1):
+ *    · 보스 레벨·포스 게이트 — 캐릭터 Lv.30 에 "하드 스우 격파 가능"이 뜨던 문제.
+ *      내 레벨 < 보스 입장 레벨 이거나 아케인/어센틱포스가 모자라면 배율 대신
+ *      "Lv.N 필요" / "아케인포스 N 필요"로 표시하고, 다음 컷·지금 잡는 보스에서 제외한다.
+ *    · 챌린저스 티어 패시브·챌섭 아티팩트는 환산 엔진(core.js)에 **없다** — buffs()/buffNote 로
+ *      "미반영"을 그대로 노출한다(과장 문구 방지).
+ *    · 오류 응답이 JSON 이 아니어도(HTML 502·빈 본문) 한국어로 안전하게 안내한다.
+ *    · 정적 호스팅(GitHub Pages)에서는 `CH5_STATIC_SPEC`(c5_gh_nexon.js) 으로 같은 스키마를 만든다.
  */
 (function (root) {
   "use strict";
@@ -74,6 +83,121 @@
     return (d && typeof d.spec === "function") ? d : null;
   }
   function num(v, d) { var n = Number(v); return isFinite(n) ? n : (d == null ? 0 : d); }
+
+  /* ── 내 캐릭터 레벨 · 월드 ──────────────────────────────────── */
+  function charLv() {
+    var d = ST.payload;
+    return num(d && d.basic && d.basic.character_level);
+  }
+  function worldName() {
+    var d = ST.payload;
+    return String((d && d.basic && d.basic.world_name) || "");
+  }
+  function isChallengers() {
+    var w = worldName();
+    return !w || w.indexOf("챌린저스") >= 0;
+  }
+
+  /* ── 포스 보유량 — spec 페이로드에 심볼이 있으면 그걸, 없으면 페이지가 들고 있는
+   *    /api/char 페이로드(CH5.data().symbols)를 쓴다. 둘 다 없으면 null(= 포스 판정 불가). */
+  var _forceMemo = { name: "", v: null };
+  function forceInfo() {
+    if (_forceMemo.name === ST.name) return _forceMemo.v;
+    var arc = 0, aut = 0, has = false;
+    var d = ST.payload;
+    var sym = d && (d.symbols || d.symbol);
+    if (sym) {
+      for (var k in { arcane: 1, authentic: 1, grand: 1 }) {
+        var arr = sym[k];
+        if (!arr || !arr.length) continue;
+        for (var i = 0; i < arr.length; i++) {
+          var f = num((arr[i] || {}).force, -1);
+          if (f < 0) continue;
+          has = true;
+          if (k === "arcane") arc += f; else aut += f;
+        }
+      }
+    }
+    if (!has) {
+      try {
+        var CH = root.CH5;
+        var cd = (CH && typeof CH.data === "function") ? CH.data() : (CH && CH.data);
+        var cs = cd && cd.symbols;
+        if (cs) {
+          var add = function (list, key2) {
+            if (!list || !list.length) return;
+            for (var j = 0; j < list.length; j++) {
+              var f2 = num((list[j] || {}).force, -1);
+              if (f2 < 0) continue;
+              has = true;
+              if (key2 === "arc") arc += f2; else aut += f2;
+            }
+          };
+          add(cs.arcane, "arc");
+          add(cs.authentic, "aut");
+          add(cs.grand, "aut");
+        }
+      } catch (e) { /* 포스 정보 없음 — 아래에서 null */ }
+    }
+    var out = has ? { arc: arc, aut: aut } : null;
+    /* 값이 없을 때(null)는 캐시하지 않는다 — 페이지가 /api/char 를 받은 뒤 다시 물어보게 */
+    if (out) _forceMemo = { name: ST.name, v: out };
+    return out;
+  }
+
+  /* ── 입장 게이트 — 레벨(항상) · 포스(알 수 있을 때만) ─────────── */
+  function gateOf(r) {
+    if (!r) return null;
+    var lv = charLv(), needLv = num(r.lv);
+    if (lv > 0 && needLv > 0 && lv < needLv) return { blocked: "lv", needLv: needLv };
+    var needF = num(r.force);
+    if (needF > 0) {
+      var fi = forceInfo();
+      if (fi) {
+        var arcBoss = String(r.kind || "") === "arc";
+        var have = arcBoss ? fi.arc : fi.aut;
+        if (have < needF) {
+          return { blocked: "force", needForce: needF, haveForce: have,
+            forceKind: arcBoss ? "아케인" : "어센틱" };
+        }
+      }
+    }
+    return null;
+  }
+  function lockText(g) {
+    if (!g) return "";
+    if (g.blocked === "lv") return "Lv." + g.needLv + " 필요";
+    return (g.forceKind || "") + "포스 " + g.needForce + " 필요";
+  }
+  function lockNote(r) {
+    if (!r) return "";
+    if (r.blocked === "lv") {
+      return "Lv." + r.needLv + " 부터 입장할 수 있어요 (현재 Lv." + charLv() + ")";
+    }
+    if (r.blocked === "force") {
+      return (r.forceKind || "") + "포스 " + r.needForce + " 필요 (현재 " + (r.haveForce || 0) + ")";
+    }
+    return "";
+  }
+
+  /* ── 환산 기준 안내 — Lv.200 미만 · 일반 월드 ──────────────────── */
+  function notes() {
+    var out = [];
+    var lv = charLv();
+    if (lv > 0 && lv < 200) {
+      out.push("Lv.200 미만 — 5차 전직 전이라 6차 코어가 없어 환산·보스컷이 실제보다 낮게 잡혀요. 보스컷은 참고만 하세요");
+    }
+    if (ST.payload && !isChallengers()) {
+      out.push("챌린저스 서버 캐릭터가 아니에요 — 일반 월드 값(유니온·링크 반영)으로 계산했어요");
+    }
+    return out;
+  }
+
+  /* ── 챌린저스 버프·아티팩트 — 엔진(core.js) 미반영을 그대로 알린다 ── */
+  var BUFF_NOTE = "챌린저스 티어 패시브·챌섭 아티팩트는 이 환산에 포함되지 않아요(엔진 미반영) — 인게임 실제 스펙은 표시값보다 높을 수 있어요";
+  function buffs() {
+    return { challengerTier: false, challengerArtifact: false, included: false, note: BUFF_NOTE };
+  }
 
   function sel() {
     var v = LS.get(PS_KEY);
@@ -155,6 +279,9 @@
     return {
       conv: num(s.estConvert), hexa: num(s.estHexa), cls: s.cls || "", pf: num(s.pf, 1),
       eq: eq, pick: pick, cuts: cuts, byFull: rows,
+      level: charLv(), world: worldName(),
+      notes: notes(), note: notes()[0] || "",
+      buffs: buffs(),
       /* 이 앱 이름 기준 배율 맵 */
       byKey: (function () {
         var m = {};
@@ -207,7 +334,11 @@
     return { label: "불가능", cls: "no" };
   }
 
-  /* 보스·난이도 → 컷 행. 표에 없으면 null (힐데·메이린 등 컷 미등록 보스) */
+  /* 보스·난이도 → 컷 행. 표에 없으면 null (힐데·메이린 등 컷 미등록 보스)
+   *  41차: 레벨·포스 게이트 — 입장이 안 되는 보스에 "솔플 가능"을 붙이지 않는다.
+   *   · label 은 "Lv.275 필요" / "아케인포스 550 필요" 로 바꾸고 cls 는 no(회색).
+   *   · ratio 는 판정용으로 0 을 돌려준다(화면의 '가능' 판정이 ratio>=1 을 보기 때문).
+   *     실제 배율은 ratioRaw·pct 에 그대로 남긴다. */
   function cutOf(name, diff) {
     if (!ST.spec || !ST.spec.byKey) return null;
     return ST.spec.byKey[bossKey(name, diff)] || null;
@@ -215,61 +346,120 @@
   function cutBadge(name, diff) {
     var c = cutOf(name, diff);
     if (!c) return null;
+    var g = gateOf(c);
     var v = verdict(num(c.ratio), num(c.party, 1));
     var pct = fmtRatio(c.ratio);
-    return { ratio: num(c.ratio), pct: pct, label: v.label, cls: v.cls,
-             txt: v.label + " · " + pct, src: c.src || "",
-             req: num(c.req), party: num(c.party, 1), boss: c.boss };
+    var label = g ? lockText(g) : v.label;
+    var cls = g ? "no" : v.cls;
+    return { ratio: g ? 0 : num(c.ratio), ratioRaw: num(c.ratio), pct: pct,
+             label: label, cls: cls, txt: label + " · " + pct, src: c.src || "",
+             req: num(c.req), party: num(c.party, 1), boss: c.boss,
+             blocked: g ? g.blocked : "", needLv: num(g && g.needLv), needForce: num(g && g.needForce),
+             haveForce: num(g && g.haveForce), forceKind: (g && g.forceKind) || "",
+             lv: num(c.lv), force: num(c.force),
+             verdict: v.label };
   }
 
   /* ── 페이로드 조회 ──────────────────────────────────────────── */
+  /* 응답 본문 → 객체. JSON 이 아니면(HTML 502·빈 본문) __raw 표시만 남긴다. */
+  function readBody(r) {
+    if (!r) return Promise.resolve(null);
+    if (typeof r.text === "function") {
+      return r.text().then(function (t) {
+        if (!t) return { ok: false, __raw: true };
+        try { return JSON.parse(t); } catch (e) { return { ok: false, __raw: true }; }
+      }).catch(function () { return { ok: false, __raw: true }; });
+    }
+    if (typeof r.json === "function") return r.json().catch(function () { return { ok: false, __raw: true }; });
+    return Promise.resolve({ ok: false, __raw: true });
+  }
+  /* 실패 응답 → 한국어 한 줄. 서버가 error 를 주면 그 말을 그대로 쓰고,
+   * 없을 때는 상태코드로 안전하게 골라 쓴다(영문·HTML 을 화면에 내보내지 않는다). */
+  function errText(st, d) {
+    if (d && d.maintenance) return d.error || "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있습니다.";
+    if (d && d.error) return String(d.error);
+    if (st === 404) return "정적 웹(GitHub)에서는 실시간 환산 계산이 지원되지 않아요";
+    if (st === 429) return "잠시 뒤 다시 시도해 주세요 — 넥슨 API 호출 한도를 넘었어요";
+    if (st === 400) return "환산 요청을 처리하지 못했어요 (요청 값 확인 필요)";
+    if (st >= 500) return "환산 서버가 응답하지 않아요 — 잠시 뒤 다시 시도해 주세요";
+    if (st === 0) {
+      try { if (root.navigator && root.navigator.onLine === false) return "인터넷 연결이 끊겨 있어요 — 연결을 확인해 주세요"; } catch (e) {}
+      return "환산 데이터를 받지 못했어요 (연결 실패)";
+    }
+    return "환산 데이터를 받지 못했어요 (HTTP " + st + ")";
+  }
+  function staticKey() {
+    try {
+      var CH = root.CH5;
+      if (CH && typeof CH.apiKey === "function") return String(CH.apiKey() || "");
+    } catch (e) {}
+    return "";
+  }
+
   function ensure(name, done, force) {
     name = String(name || "").trim();
     var fin = (typeof done === "function") ? done : function () {};
     if (!name) { clear(); return null; }
-    if (force) { ST.payload = null; ST.memo = {}; ST.spec = null; }
+    if (force) { ST.payload = null; ST.memo = {}; ST.spec = null; ST.err = ""; }
     if (ST.name === name && ST.payload) { recompute(); fin(); return ST.spec; }
     if (ST.loading && ST.name === name) return null;
     if (!DK()) { ST.err = "계산 모듈을 못 찾았어요"; fin(); return null; }
     if (typeof root.fetch !== "function") { ST.err = "미리보기 화면"; fin(); return null; }
 
+    var prevName = ST.name;
     ST.name = name;
     ST.loading = true;
     ST.err = "";
+    if (prevName !== name) _forceMemo = { name: "", v: null };
     ST.req++;
     var myReq = ST.req;
-    try {
-      var kq = "";
-      try { if (root.CH5 && typeof root.CH5.keyQuery === "function") kq = root.CH5.keyQuery() || ""; } catch (e2) { kq = ""; }
-      return root.fetch("api/spec?name=" + encodeURIComponent(name) + (force ? "&force=1" : "") + kq).then(function (r) {
-        if (r && r.status === 404) {
-          var es = new Error("STATIC_NO_SPEC"); es.staticNoSpec = true; throw es;
-        }
-        return r.json();
-      }).then(function (d) {
-        if (myReq !== ST.req) return;          /* 그사이 다른 캐릭터로 바뀌었다 */
-        ST.loading = false;
-        if (d && d.ok) {
-          ST.payload = d;
-          ST.memo = {};
-          ST.err = "";
-          recompute();
-        } else {
-          ST.payload = null;
-          ST.spec = null;
-          ST.err = (d && d.error) || "환산 데이터를 받지 못했어요";
-        }
-        fin();
-      }).catch(function (err) {
-        if (myReq !== ST.req) return;
-        ST.loading = false;
+    var kq = "";
+    try { if (root.CH5 && typeof root.CH5.keyQuery === "function") kq = root.CH5.keyQuery() || ""; } catch (e2) { kq = ""; }
+
+    function apply(d) {
+      if (myReq !== ST.req) return;          /* 그사이 다른 캐릭터로 바뀌었다 */
+      ST.loading = false;
+      if (d && d.ok) {
+        ST.payload = d;
+        ST.memo = {};
+        ST.err = "";
+        recompute();
+      } else {
         ST.payload = null;
         ST.spec = null;
-        ST.err = (err && err.staticNoSpec)
-          ? "정적 웹(GitHub)에서는 실시간 환산 계산이 미지원이에요"
-          : "환산 데이터를 받지 못했어요";
-        fin();
-      });
+        ST.err = errText(0, d);
+      }
+      fin();
+    }
+    function fail(st, d) {
+      if (myReq !== ST.req) return;
+      ST.loading = false;
+      ST.payload = null;
+      ST.spec = null;
+      ST.err = errText(st, d);
+      fin();
+    }
+
+    try {
+      return root.fetch("api/spec?name=" + encodeURIComponent(name) + (force ? "&force=1" : "") + kq)
+        .then(function (r) {
+          var st = (r && r.status) || 0;
+          return readBody(r).then(function (d) {
+            var weak = st === 404 || st === 0 || (d && d.__raw);
+            /* 정적 호스팅: 백엔드가 없으면 넥슨 API 를 직접 조회해 **같은 스키마**로 만든다 */
+            if (weak && typeof root.CH5_STATIC_SPEC === "function") {
+              var sk = staticKey();
+              if (sk) {
+                return root.CH5_STATIC_SPEC(name, sk, !!force)
+                  .then(function (p) { apply(p); })
+                  .catch(function (e) { fail(0, (e && e.payload) || null); });
+              }
+            }
+            if (d && d.ok) { apply(d); return; }
+            fail(st, d);
+          });
+        })
+        .catch(function () { fail(0, null); });
     } catch (e) {
       ST.loading = false;
       ST.err = "환산 데이터를 받지 못했어요";
@@ -310,32 +500,51 @@
       var nm = cut > 0 ? k.slice(0, cut) : k;
       var df = cut > 0 ? k.slice(cut + 1) : "";
       var req = num(r.req), hx = num(sp.hexa);
+      var g = gateOf(r);
       out.push({
         name: nm, diff: df, key: k,
         req: req, ratio: num(r.ratio), party: num(r.party, 1),
         left: req - hx,                 /* +면 부족, -면 여유 */
-        src: r.src || "", boss: r.boss || nm
+        src: r.src || "", boss: r.boss || nm,
+        lv: num(r.lv), force: num(r.force), kind: String(r.kind || ""),
+        eligible: !g, blocked: g ? g.blocked : "",
+        needLv: num(g && g.needLv), needForce: num(g && g.needForce),
+        haveForce: num(g && g.haveForce), forceKind: (g && g.forceKind) || "",
+        lockText: lockText(g)
       });
     }
     out.sort(function (a, b) { return a.req - b.req; });
     return out;
   }
 
-  /* 지금 잡는 가장 어려운 컷 + 가장 가까운 다음 컷 */
+  /* 지금 잡는 가장 어려운 컷 + 가장 가까운 다음 컷
+   *  41차: 입장 게이트(레벨·포스)에 걸린 보스는 '잡을 수 있는 보스'에서 뺀다.
+   *   · 전부 잠겨 있으면(예: Lv.30) 가장 낮은 요구 컷을 next 로 주면서 note 에 이유를 적는다. */
   function nextBoss() {
     var sp = ST.spec;
     if (!sp) return null;
-    var list = rows(), best = null, next = null, i;
+    var list = rows(), best = null, next = null, locked = null, i;
     for (i = 0; i < list.length; i++) {
       var r = list[i];
+      if (!r.eligible) {
+        if (!locked || r.req < locked.req) locked = r;   /* 가장 빨리 열리는 컷 */
+        continue;
+      }
       if (r.ratio >= 1) { if (!best || r.req > best.req) best = r; }
       else if (!next || r.req < next.req) next = r;
     }
+    if (!next && !best) next = locked;
     if (!best && !next) return null;
+    var note = "";
+    if (next && next.blocked) note = lockNote(next);
+    else if (!best) note = "아직 입장할 수 있는 보스컷이 없어요";
+    else note = notes()[0] || "";
     return {
       hexa: num(sp.hexa), conv: num(sp.conv), best: best, next: next,
+      level: charLv(),
       /* 다음 컷까지 남은 헥사환산 — 0이면 이미 전부 가능 */
-      need: next ? Math.max(0, next.req - num(sp.hexa)) : 0
+      need: next ? Math.max(0, next.req - num(sp.hexa)) : 0,
+      locked: !!(next && next.blocked), note: note
     };
   }
 
@@ -475,6 +684,14 @@
     hexaSum: hexaSum,
     hexaPlan: hexaPlan,
     gearPlan: gearPlan,
+    /* 41차 — 입장 게이트 · 챌섭 버프 미반영 안내 */
+    buffs: buffs,
+    buffNote: function () { return BUFF_NOTE; },
+    notes: notes,
+    level: charLv,
+    world: worldName,
+    force: forceInfo,
+    gate: function (name, diff) { var c = cutOf(name, diff); return c ? gateOf(c) : null; },
     ensure: ensure,
     clear: clear,
     refresh: refresh,

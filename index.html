@@ -27,17 +27,18 @@ body{
   background-repeat:no-repeat;
   font-family:"Pretendard Variable",Pretendard,"Noto Sans KR","Apple SD Gothic Neo",system-ui,-apple-system,sans-serif;
   font-size:15px;line-height:1.5;letter-spacing:normal;word-spacing:0;
-  padding-bottom:calc(34px + env(safe-area-inset-bottom));
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));
   -webkit-font-smoothing:antialiased;
 }
 img{image-rendering:-webkit-optimize-contrast}
 .mono{font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 
 /* 상단 고정 */
-.topbar{position:sticky;top:0;z-index:30;background:rgba(11,12,16,.92);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-  border-bottom:1px solid rgba(255,255,255,.06);min-width:0}
-.pwrap{width:100%;max-width:760px;margin:0 auto;padding:7px 12px 0;min-width:0}
+.topbar{position:sticky;top:0;z-index:30;background:#0b0c10;
+  border-bottom:1px solid rgba(255,255,255,.08);min-width:0}
+.topbar.slim .hero{display:none}
+.topbar.slim .pwrap{padding:5px 12px 2px}
+.pwrap{width:100%;max-width:980px;margin:0 auto;padding:7px 12px 0;min-width:0}
 .prow{display:flex;align-items:center;gap:9px;min-width:0}
 .track{position:relative;flex:1 1 auto;height:6px;border-radius:99px;background:#1c1f28;overflow:hidden;min-width:0}
 .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;
@@ -81,7 +82,7 @@ img{image-rendering:-webkit-optimize-contrast}
 .rf.busy{opacity:.75;border-color:rgba(239,68,68,.28)}
 .rf.busy span{animation:rfpulse 1s ease-in-out infinite}
 @keyframes rfpulse{0%,100%{opacity:.45}50%{opacity:1}}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px 12px 9px;min-width:0}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px 12px 9px;min-width:0;width:100%;max-width:980px;margin:0 auto}
 .tabs::-webkit-scrollbar{display:none}
 .tab{display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:#0d0e13;color:var(--dim);
   font-family:inherit;font-size:12px;font-weight:700;line-height:1;text-align:center;
@@ -89,20 +90,20 @@ img{image-rendering:-webkit-optimize-contrast}
 .tab.on{background:#da2727;border-color:#da2727;color:#fff;
   box-shadow:0 2px 12px rgba(218,39,39,.32)}
 @media(min-width:640px){
-  .tabs{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px 12px 12px;overflow-x:visible}
-  .tab{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;padding:12px 8px;border-radius:3px;text-align:center}
+  .tabs{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px 12px 12px;overflow-x:visible}
+  .tab{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;padding:12px 8px;border-radius:3px;text-align:center;min-height:44px}
   .tab:hover{border-color:#525866;color:#fff;background:#161820}
   .tab.on:hover{background:#c52020;border-color:#c52020;color:#fff}
 }
 @media(min-width:960px){
-  .tabs{max-width:1160px;gap:10px;padding:12px 24px 14px}
+  .tabs{max-width:980px;gap:10px;padding:12px 12px 14px}
   .tab{font-size:15.5px;font-weight:800;padding:14px 14px;border-radius:2px;letter-spacing:-.01em;border-width:1px}
   .tab.on{box-shadow:0 3px 16px rgba(218,39,39,.35)}
 }
 
 /* 레이아웃 */
-.wrap{width:100%;max-width:760px;margin:0 auto;padding:0 12px;min-width:0}
-.hero{width:100%;max-width:760px;margin:0 auto;padding:6px 12px 2px}
+.wrap{width:100%;max-width:980px;margin:0 auto;padding:0 12px;min-width:0}
+.hero{width:100%;max-width:980px;margin:0 auto;padding:6px 12px 2px}
 .hhead{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .eb{font-size:9.5px;letter-spacing:.14em;color:#ef4444;opacity:.95;line-height:1;margin-bottom:3px}
 h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:800;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
@@ -427,7 +428,7 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
 .credit .cr-line{margin-top:6px;height:1px;background:linear-gradient(90deg,transparent,rgba(239,68,68,.28),transparent)}
 
 @media (min-width:720px){
-  .wrap,.pwrap{max-width:980px}
+  .wrap,.pwrap,.hero,.tabs{max-width:980px}
   .gear{grid-template-columns:repeat(8,minmax(0,1fr))}
   .qchips{grid-template-columns:repeat(5,minmax(0,1fr))}
   .gsec{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -538,6 +539,56 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
 .c5m-mrows{margin-top:8px;border-top:1px solid #232632}
 .c5m-mrow{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:10.5px;color:#aeb5c4}
 .c5m-mrow b{color:#eef1f7;font-weight:700;text-align:right}
+/* ── 트랙3 UI 보정: 16px 입력 · 터치 타깃 · 극소 글씨/저대비 · 오류 배너 ── */
+.errb{margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(239,68,68,.5);
+  background:rgba(239,68,68,.12);color:#ffd7d7;font-size:12.5px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+.go:disabled,.go.busy{opacity:.62;cursor:wait;filter:saturate(.6)}
+.keyrow input,.c5m-inp input{font-size:16px}
+.memo,.c5d-manin{font-size:16px}
+.mlv{font-size:16px}
+#c5-key,#c5on-key{font-size:16px}
+.tab{min-height:44px}
+.c5m-x{min-width:44px;min-height:44px;margin:-8px -8px -8px auto;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
+.c5m-cancel,.c5m-ok,.c5m-mini{min-height:44px}
+.c5m-link{min-height:44px;display:inline-flex;align-items:center;padding:8px 0}
+.goref{min-width:36px;min-height:32px;padding:0 8px}
+.mbtn,.go,.apibtn{min-height:40px}
+.keyhelp{padding:0 11px;min-height:40px}
+.chk{width:24px;height:24px}
+.chk:checked::after{left:7.5px;top:3px}
+.badge{font-size:10px}
+.badge.auto{font-size:10px}
+.badge.ing{font-size:10.5px}
+.keynote{font-size:10.5px;color:#8b93a6}
+.shint{font-size:11px;color:#8b93a6;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
+.hnote{font-size:11px;color:#aeb5c4}
+.hsync{font-size:10px;color:#98a0b3}
+.eb{font-size:10.5px;letter-spacing:.12em}
+.season{font-size:10.5px;color:#8b93a6}
+.plabel{font-size:11px;color:#aeb5c4}
+.mchip{font-size:10px}
+.mchip b{font-size:10px}
+.ct .badge{font-size:10px}
+.tb span{font-size:10px;color:#8b93a6}
+.tb.cur span{color:#ffc2c2}
+.sq{font-size:10px}
+.sw,.nowtag,.pill{font-size:10px}
+.foot{font-size:11px;color:#8b93a6}
+.credit{color:#9aa3b8}
+.credit .cr-sub{color:#8b93a6;font-size:10.5px}
+.credit .cr-sep{color:#6b7385}
+.dday{font-size:11px}
+.rf span{font-size:11px}
+.macc{margin-top:8px;margin-bottom:4px}
+.wrap>.macc{margin:8px 0 2px}
+@media (pointer:coarse){
+  input,select,textarea{font-size:16px !important}
+  .chk{width:28px;height:28px}
+  .chk:checked::after{left:9px;top:4px;width:6px;height:11px}
+  .crow{grid-template-columns:28px minmax(0,1fr) auto}
+  .tab{min-height:46px}
+  .c5m-chip,.c5m-link,.keyhelp,.mapply,.mclear,.mbtn{min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -567,15 +618,6 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
       <button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="macc">수동입력</button>
       <button class="apibtn" id="apibtn" type="button" aria-label="넥슨 Open API 키 설정" hidden>🔑 API</button>
     </div>
-    <div class="macc" id="macc" hidden>
-      <div class="macc-hd"><span class="macc-t">레벨 수동 입력</span><span class="macc-s">API 없이도 이 레벨로 계산</span></div>
-      <div class="macc-row">
-        <input class="mlv" id="mlv" type="number" inputmode="numeric" min="1" max="300" step="1" placeholder="1~300" aria-label="레벨 직접 입력">
-        <button class="mapply" id="mapply" type="button">적용</button>
-        <button class="mclear" id="mclear" type="button" disabled>해제</button>
-      </div>
-      <div class="mnote" id="mnote">레벨을 넣고 적용하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. API 점검 중에도 쓸 수 있어요.</div>
-    </div>
     <div class="shint" id="shint">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></div>
   </header>
   <nav class="tabs" id="tabs">
@@ -589,6 +631,17 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
 </div>
 
 <div class="wrap">
+
+  <!-- 수동입력 아코디언은 고정 헤더 밖(본문 상단)에 둔다 — 헤더가 화면을 가리지 않게 -->
+  <div class="macc" id="macc" hidden>
+    <div class="macc-hd"><span class="macc-t">레벨 수동 입력</span><span class="macc-s">API 없이도 이 레벨로 계산</span></div>
+    <div class="macc-row">
+      <input class="mlv" id="mlv" type="number" inputmode="numeric" min="1" max="300" step="1" placeholder="1~300" aria-label="레벨 직접 입력">
+      <button class="mapply" id="mapply" type="button">적용</button>
+      <button class="mclear" id="mclear" type="button" disabled>해제</button>
+    </div>
+    <div class="mnote" id="mnote">레벨을 넣고 적용하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. API 점검 중에도 쓸 수 있어요.</div>
+  </div>
 
   <main id="app"></main>
 
@@ -606,25 +659,26 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
   </div>
 </div>
 
-<script src="c5_icons.js" defer></script>
-<script src="c5_skill_icons.js" defer></script>
-<script src="c5_calc.js" defer></script>
-<script src="c5_hero.js" defer></script>
+<script src="c5_icons.js?v=4" defer></script>
+<script src="c5_skill_icons.js?v=4" defer></script>
+<script src="c5_calc.js?v=4" defer></script>
+<script src="c5_hero.js?v=4" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js" defer></script>
-<script src="c5_jobs_p2.js" defer></script>
-<script src="c5_jobs_p3.js" defer></script>
+<script src="c5_jobs_data.js?v=4" defer></script>
+<script src="c5_jobs_p2.js?v=4" defer></script>
+<script src="c5_jobs_p3.js?v=4" defer></script>
+<script src="c5_jobs_hexa.js?v=4" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js" defer></script>
-<script src="class_coef_extra.js" defer></script>
-<script src="core.js" defer></script>
-<script src="c5_spec.js?v=3" defer></script>
+<script src="job_cuts_extra.js?v=4" defer></script>
+<script src="class_coef_extra.js?v=4" defer></script>
+<script src="core.js?v=4" defer></script>
+<script src="c5_spec.js?v=4" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js" defer></script>
-<script src="c5_tab_dash.js" defer></script>
-<script src="c5_gh_nexon.js?v=3" defer></script>
-<script src="c5_tab_road.js" defer></script>
-<script src="c5_tab_rest.js" defer></script>
+<script src="c5_goal.js?v=4" defer></script>
+<script src="c5_tab_dash.js?v=4" defer></script>
+<script src="c5_gh_nexon.js?v=4" defer></script>
+<script src="c5_tab_road.js?v=4" defer></script>
+<script src="c5_tab_rest.js?v=4" defer></script>
 <script>
 (function(){
 "use strict";
@@ -871,9 +925,30 @@ var EQ = [
     get:function(){ return slotItem("기계 심장"); }, test:function(it){ return /페어리|플라즈마/.test(it.name); }},
   {key:"ring", label:"특수반지", need:"리레4 / 컨티4", src:"실버 티어 선택권",
     get:function(){ return findSlotRe(/^반지/, /리스트레인트|컨티뉴어스/); }, test:function(it){ return true; }},
-  {key:"glove", label:"장갑", need:"아케인 18성", src:"옥션 18성 아케인",
-    get:function(){ return slotItem("장갑"); }, test:function(it){ return /아케인/.test(it.name); }}
+  {key:"glove", label:"장갑", need:"아케인 18성+ · 유효 2줄", src:"옥션 18성 아케인 (크뎀·주스탯 등 유효 2줄)",
+    get:function(){ return slotItem("장갑"); }, test:function(it){ return gloveOk(it); }}
 ];
+/* 장갑 판정 — 아케인 18성 이상 + 유효 잠재 2줄(크뎀·주스탯%·공/마). API가 잠재 줄을 생략하면 등급으로 대신한다 */
+function gloveLines(it){
+  var a = [];
+  if (!it) return a;
+  if (it.p1) a.push(it.p1); if (it.p2) a.push(it.p2); if (it.p3) a.push(it.p3);
+  return a;
+}
+function gloveOk(it){
+  if (!it) return false;
+  if (!/아케인/.test(String(it.name || ""))) return false;
+  if (!(Number(it.star) >= 18)) return false;
+  var ls = gloveLines(it);
+  if (ls.length){
+    var good = 0;
+    for (var i = 0; i < ls.length; i++){
+      if (/크리티컬\s*데미지|크뎀|공격력|마력|(^|\s)(STR|DEX|INT|LUK)\s*\+?\s*\d+\s*%/i.test(String(ls[i]))) good++;
+    }
+    return good >= 2;
+  }
+  return /레전드리|유니크/.test(String(it.pot || ""));
+}
 function byKey(k){
   for (var i = 0; i < EQ.length; i++) if (EQ[i].key === k) return EQ[i];
   return null;
@@ -1078,7 +1153,7 @@ var STEPS = [
       {id:"t1_server", t:"챌섭 <b>1~3 서버</b> 선택", m:"본섭 <b>엘리시움</b> 연동"},
       {id:"t1_200", t:"<b>테라 블링크</b> → 200", m:""},
       {id:"t1_260", t:"260 즉시 찍기", m:"<b>버닝 BEYOND MAX(1+1)</b> + <b>솔 야누스 30레벨</b> 지원 수령"},
-      {id:"t1_pass", t:"패스 3종 활성화", m:"<b>EXP</b> · <b>프리미엄</b> · <b>제네시스 패스 PLUS</b>"},
+      {id:"t1_pass", t:"패스 4종 활성화", m:"<b>EXP</b> · <b>프리미엄</b> · <b>제네시스</b> · <b>PLUS</b>"},
       {id:"t1_dvaoff", t:"<b>D.Va 자폭</b> 자동 발동 OFF", m:"<b>260 전 필수</b> · 메플ID당 일 1회 · 경쿠 미적용", hot:true},
       {id:"t1_gift", t:"겨울 · 쇼케이스 선물 수령", m:"에르다 10 · 조각 300"},
       {id:"t1_crimson", t:"크림슨 수령 캐릭 결정", m:"12/31 02시 만료 · 280+ 전용 → 12/30까지 280 미달이면 <b>다꺼</b>"}
@@ -1284,7 +1359,7 @@ function charCard(){
     + '<div class="wrow">'
     + '<span class="wlv mono">Lv.' + d.level + '</span>'
     + '<span class="wexp mono">EXP ' + d.exp + '%</span>'
-    + (d.combat ? '<span class="wcp mono">전투력 ' + fmt(d.combat) + '<i>접속 기준</i></span>' : '')
+    + (d.combat ? '<span class="wcp mono">전투력 ' + fmt(d.combat) + ' <i>· 최근 접속</i></span>' : '')
     + (p.no || p.fallback ? '<span class="wcp mono">' + presetTag() + '</span>' : '')
     + ((d.hexa && d.hexa.cores) ? '<span class="wcp mono">6차 ' + d.hexa.cores + '코어 · ' + d.hexa.level_sum + '</span>' : '')
     + (d.scheduler ? '<span class="wcp mono">결정석 ' + d.scheduler.weekly_clears + '/' + d.scheduler.weekly_limit + '<i>이번 주</i></span>' : '')
@@ -1512,7 +1587,7 @@ function p2(){
       qrow('t1_server','챌섭 <b>1~3 서버</b> 선택','본섭 <b>엘리시움</b> 연동')
     + qrow('t1_200','<b>테라 블링크</b> → 200','')
     + qrow('t1_260','260 즉시 찍기','<b>버닝 BEYOND MAX(1+1)</b> + <b>솔 야누스 30레벨</b> 지원 수령')
-    + qrow('t1_pass','패스 3종 활성화','<b>EXP</b> · <b>프리미엄</b> · <b>제네시스 패스 PLUS</b>')
+    + qrow('t1_pass','패스 4종 활성화','<b>EXP</b> · <b>프리미엄</b> · <b>제네시스</b> · <b>PLUS</b>')
     + qrow('t1_gift','겨울 · 쇼케이스 선물 수령','에르다 10 · 조각 300')
     + qrow('t1_crimson','크림슨 수령 캐릭 결정','12/31 02시 만료 · 280+ 전용 → 12/30까지 280 미달이면 <b>다꺼</b>'));
 
@@ -2058,14 +2133,26 @@ function switchTab(n, save){
   if (save !== false) SS.set(S + 'tab', want);
   paintProgress();
 }
+/* 모달(.c5m-bd)이 하나라도 열려 있으면 배경 스크롤을 잠근다 */
+function syncModalScrollLock(){
+  try {
+    if (!document.body || !document.body.style) return;
+    var any = false, els = document.querySelectorAll ? document.querySelectorAll('.c5m-bd') : [];
+    for (var i = 0; i < els.length; i++) if (els[i] && els[i].hidden === false) { any = true; break; }
+    document.body.style.overflow = any ? 'hidden' : '';
+  } catch (e) {}
+}
 function paint(){
   var app = document.getElementById('app');
   if (!app) return;
-  app.innerHTML = renderAll();
+  var html = renderAll();
+  if (state.err) html = '<div class="errb" id="errb" role="alert">⚠️ ' + esc(state.err) + '</div>' + html;
+  app.innerHTML = html;
   switchTab(state.tab, false);
   applyIcons();
   paintCounters();
   mountCalcs();
+  syncModalScrollLock();
 }
 
 /* 외부 모듈 훅 — c5_icons.js / c5_calc.js 가 로드되면 자동으로 붙는다 */
@@ -2186,7 +2273,7 @@ function setHint(msg){
    · 응답이 없을 때(브라우저 네트워크 실패)는 예정 점검 시간대(한국 시간)일 때만 점검으로 본다
    · 점검 팝업에는 「수동입력 열기」가 있어 막히지 않는다
    ══════════════════════════════════════════════════════════════ */
-var MAINT_CODES = ['OPENAPI00001', 'OPENAPI00005', 'OPENAPI00007', 'OPENAPI00009'];
+var MAINT_CODES = ['OPENAPI00010', 'OPENAPI00011'];
 var MAINT_WINDOWS = [{ date: '2026-12-17', from: '03:00', to: '09:00',
                        label: '12/17(목) ver1.2.422 정기점검 · 챌린저스 시즌5 오픈' }];
 var MAINT_KEY = 'ch5_maint_ack';
@@ -2226,8 +2313,8 @@ function maintWindowText(){
 function isMaintPayload(d){
   if (!d) return false;
   if (d.maintenance === true) return true;
-  if (MAINT_CODES.indexOf(String(d.err_code || '')) >= 0) return true;
-  if (Number(d.status) >= 500) return true;
+  var mc = String(d.err_code || d.code || '');
+  if (MAINT_CODES.indexOf(mc) >= 0) return true;
   if (d.windows && d.windows.length) {
     /* 서버가 구버전 창(예: 12/17 06:00~13:00)을 내려도 이미 가진 날짜는 덮어쓰지 않는다 */
     var known = {}, i, extra = [];
@@ -2367,14 +2454,56 @@ function probeApi(cb){
   } catch (e) { once("none"); }
 }
 var NOT_FOUND_TEXT = "없는 캐릭터예요 — 닉네임을 다시 확인해 주세요";
-/* 넥슨 Open API OPENAPI00004 · HTTP 400 은 잠시 오류가 아니라 「없는 캐릭터·닉네임 오타」다 */
+/* 넥슨 Open API 오류 코드 분류 — 00003/00004 없는 캐릭터 · 00005 키 오류 · 00007 호출량 초과 · 00009 준비 중 · 00010/00011 점검 */
 function isNotFoundErr(st, code, msg){
   code = String(code || "");
   msg = String(msg || "");
-  if (code === "OPENAPI00004") return true;
+  if (code === "OPENAPI00003" || code === "OPENAPI00004") return true;
+  if (code) return false;                      /* 다른 알려진 코드(00005·00007·00009·점검)는 없는 캐릭터가 아니다 */
   if (msg.indexOf("API 키") >= 0 || msg.indexOf("닉네임을 입력") >= 0) return false;
   if (/찾지 못|찾을 수 없|존재하지|없는 캐릭|not[\s_-]*found/i.test(msg)) return true;
   return Number(st) === 400;
+}
+/* 점검이 아닌 API 오류 코드는 각각 다른 안내를 준다 */
+function apiCodeText(code){
+  code = String(code || "");
+  var mv = manualLv();
+  if (code === "OPENAPI00005") return {
+    kind: "key",
+    err: "넥슨 Open API 키가 올바르지 않아요 — 🔑 API 키를 확인해 주세요",
+    hint: mv ? ("API 키 오류 · <b>수동 Lv." + mv + "</b> 기준으로 계속 볼 수 있어요")
+            : "상단 <b>🔑 API</b> 키를 확인하거나 <b>수동입력</b>을 이용해 주세요"
+  };
+  if (code === "OPENAPI00007") return {
+    kind: "limit",
+    err: "넥슨 Open API 호출 한도를 넘었어요 — 잠시 뒤 다시 시도해 주세요",
+    hint: mv ? ("호출 한도 초과 · <b>수동 Lv." + mv + "</b> 기준으로 계속 볼 수 있어요")
+            : "잠시 뒤 <b>새로고침</b>을 눌러 다시 시도해 주세요"
+  };
+  if (code === "OPENAPI00009") return {
+    kind: "ready",
+    err: "넥슨 Open API 데이터를 준비 중이에요 — 잠시 뒤 다시 시도해 주세요",
+    hint: mv ? ("데이터 준비 중 · <b>수동 Lv." + mv + "</b> 기준으로 계속 볼 수 있어요")
+            : "잠시 뒤 <b>새로고침</b>을 눌러 다시 시도해 주세요"
+  };
+  return null;
+}
+/* 조회 실패 시 입력칸을 이전 유효 닉네임으로 되돌린다 */
+function restoreNickInput(good){
+  try {
+    var ni = document.getElementById('nick');
+    var keep = good || state.name || DEV.get('nick') || "";
+    if (ni) ni.value = keep;
+  } catch (e) {}
+}
+function setLoadingUI(on){
+  try {
+    var go = document.getElementById('go');
+    if (!go) return;
+    go.disabled = !!on;
+    if (go.classList) go.classList.toggle('busy', !!on);
+    go.textContent = on ? "조회 중…" : "등록";
+  } catch (e) {}
 }
 function queryFailText(kind, st, code, msg){
   var withLv = manualLv();
@@ -2415,23 +2544,56 @@ function query(name, silent){
   }
   /* 조회에 성공했을 때만 닉네임·캐릭터를 바꿔 저장한다.
      실패(없는 닉네임·오타·오류) 때는 이전 캐릭터(state.data)와 기기 저장 닉네임(ch5d_nick)을 그대로 유지한다. */
+  var prevNick = state.name || DEV.get('nick') || "";
   state.loading = true;
   state.err = "";
+  setLoadingUI(true);
   paint();
-  setHint("'" + name + "' 조회 중…");
-  var url = "api/char?name=" + encodeURIComponent(name) + (silent ? "" : "&force=1") + keyQuery();
+  setHint("'" + esc(name) + "' 조회 중…");
+  var url = "api/char?name=" + encodeURIComponent(name) + (silent ? "" : "&force=1");
   if (typeof fetch !== "function"){
     state.loading = false;
+    setLoadingUI(false);
     state.err = "미리보기 화면이라 조회할 수 없어요. 앱에서 열면 자동으로 불러와요.";
     paint(); setHint("앱에서 열면 캐릭터 정보가 자동으로 붙어요");
     return null;
   }
-  return fetch(url).then(function(r){
-    if (!r || !r.ok){                        /* 4xx·5xx — 정적 호스팅(404) 또는 백엔드 한도 초과(429·5xx) 시 넥슨 API 직접 조회 fallback */
+  function nfFail(errCode, rawMsg){
+    var nf = queryFailText("notfound", 0, errCode || "OPENAPI00004", rawMsg || "");
+    state.loading = false;
+    setLoadingUI(false);
+    state.err = nf.err;
+    setHint(nf.hint);
+    restoreNickInput(prevNick);
+    syncManualUI();
+    paint();
+    return null;
+  }
+  /* API 키는 URL 쿼리가 아니라 x-nxopen-api-key 헤더로 보낸다 */
+  var fopts = { headers: {} };
+  var k0 = apiKey();
+  if (k0) fopts.headers["x-nxopen-api-key"] = k0;
+  return fetch(url, fopts).then(function(r){
+    if (!r || !r.ok){                        /* 4xx·5xx — 정적 호스팅(비JSON 404)·한도(429·5xx)만 직접 조회 fallback */
       var st = (r && r.status) || 0;
       return r.json().catch(function(){ return null; }).then(function(errBody){
         if (errBody && isMaintPayload(errBody)) return errBody;
-        if ((st === 404 || st === 429 || st >= 500) && typeof window.CH5_STATIC_CHAR === "function") {
+        var code0 = String((errBody && (errBody.err_code || errBody.code)) || "");
+        if (errBody && (errBody.not_found === true || code0 === "OPENAPI00003" || code0 === "OPENAPI00004")) {
+          var en = new Error((errBody && errBody.error) || "not_found");
+          en.httpStatus = st || 404;
+          en.errCode = code0 || "OPENAPI00004";
+          en.notFound = true;
+          en.payload = errBody;
+          throw en;
+        }
+        var known = apiCodeText(code0);
+        if (known) {
+          var ec = new Error(known.err);
+          ec.httpStatus = st; ec.errCode = code0; ec.apiKind = known.kind; ec.payload = errBody || null;
+          throw ec;
+        }
+        if (!errBody && (st === 404 || st === 429 || st >= 500) && typeof window.CH5_STATIC_CHAR === "function") {
           var k = apiKey();
           if (k) return window.CH5_STATIC_CHAR(name, k);
           var ek = new Error(st === 404 ? "STATIC_NO_KEY" : "BACKEND_LIMIT_NO_KEY");
@@ -2442,7 +2604,7 @@ function query(name, silent){
         }
         var e = new Error((errBody && errBody.error) || ("HTTP " + st));
         e.httpStatus = st;
-        e.errCode = String((errBody && (errBody.err_code || errBody.code)) || "");
+        e.errCode = code0;
         e.payload = errBody || null;
         throw e;
       });
@@ -2450,6 +2612,7 @@ function query(name, silent){
     return r.json();
   }).then(function(d){
     state.loading = false;
+    setLoadingUI(false);
     if (d && d.ok){
       state.data = d;
       state.name = name;
@@ -2470,6 +2633,7 @@ function query(name, silent){
         var nf0 = queryFailText("notfound", dSt, dCode, dMsg);
         state.err = nf0.err;
         setHint(nf0.hint);
+        restoreNickInput(prevNick);
       } else if (maint) {
         /* 넥슨 오픈 API 점검 — 실패 대신 점검 안내 팝업 (35차) */
         state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
@@ -2477,6 +2641,12 @@ function query(name, silent){
                            : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
         if (!silent || !maintAcked()) showMaintModal(d);
         LS.set(MAINT_KEY, String(Date.now()));
+      } else if (apiCodeText(dCode)) {
+        var ct0 = apiCodeText(dCode);
+        state.err = ct0.err;
+        setHint(ct0.hint);
+        if (ct0.kind === "key") { try { var ab1 = document.getElementById("apibtn"); if (ab1) ab1.hidden = false; } catch (e) {} }
+        if (ct0.kind === "key" && !silent && typeof openKeyHelp === "function") openKeyHelp();
       } else {
         state.err = dMsg || "캐릭터 정보를 불러오지 못했어요.";
         setHint(manualLv() ? ("API 조회는 안 됐지만 <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
@@ -2488,15 +2658,10 @@ function query(name, silent){
     if (d && d.ok) loadSpec(name, !silent);   /* 환산·보스컷도 같이 받아 온다 */
   }).catch(function(err){
     state.loading = false;
+    setLoadingUI(false);
+    if (err && err.notFound) { nfFail(err.errCode, err.message); return; }
     var st = Number((err && err.httpStatus) || 0);
-    var win = inMaintWindow();
-    if (win) {
-      /* 브라우저에서 응답을 못 받았는데 예정 점검 시간대라면 점검으로 안내 */
-      state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
-      if (!silent || !maintAcked()) { showMaintModal({ window: win }); LS.set(MAINT_KEY, String(Date.now())); }
-      setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
-                         : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
-    } else if (err && err.staticNoKey) {
+    if (err && err.staticNoKey) {
       try { var ab0 = document.getElementById("apibtn"); if (ab0) ab0.hidden = false; } catch (e) {}
       state.err = err.limitFallback
         ? "서버 무료 조회 한도가 가득 찼어요. 내 넥슨 API 키를 넣으면 바로 계속 조회할 수 있어요!"
@@ -2506,17 +2671,38 @@ function query(name, silent){
       syncManualUI();
       paint();
       if (!silent && typeof openApiKeyModal === "function") openApiKeyModal();
+    } else if (err && err.apiKind) {
+      var ct1 = apiCodeText(err.errCode);
+      state.err = ct1 ? ct1.err : "일시적인 조회 오류예요 — 잠시 뒤 다시 시도해 주세요.";
+      setHint(ct1 ? ct1.hint : "잠시 뒤 <b>새로고침</b>을 눌러 다시 시도해 주세요");
+      if (ct1 && ct1.kind === "key") { try { var ab2 = document.getElementById("apibtn"); if (ab2) ab2.hidden = false; } catch (e) {} }
+      syncManualUI();
+      paint();
     } else if (st >= 400) {
-      /* 서버가 오류로 답했다 — 400/OPENAPI00004 는 없는 캐릭터로 따로 안내한다 */
+      /* 서버가 오류로 답했다 — OPENAPI00003/00004 는 없는 캐릭터로 따로 안내한다 */
       var eCode = String((err && err.errCode) || "");
       var eMsg = String((err && ((err.payload && err.payload.error) || err.message)) || "");
+      if (eCode === "OPENAPI00003" || eCode === "OPENAPI00004" || (err && err.payload && err.payload.not_found === true)) {
+        nfFail(eCode, eMsg);
+        return;
+      }
       var ft0 = queryFailText("error", st, eCode, eMsg);
       state.err = ft0.err;
       setHint(ft0.hint);
       syncManualUI();
       paint();
     } else {
-      /* 응답 자체를 못 받았다 — 백엔드가 있는지 확인해서 보기 전용과 구분한다 */
+      /* 응답 자체를 못 받았다 — 점검 시간대면 점검으로, 아니면 백엔드가 있는지 확인해 보기 전용과 구분한다 */
+      var win = inMaintWindow();
+      if (win) {
+        state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
+        if (!silent || !maintAcked()) { showMaintModal({ window: win }); LS.set(MAINT_KEY, String(Date.now())); }
+        setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
+                           : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
+        syncManualUI();
+        paint();
+        return;
+      }
       var ft1 = queryFailText("error", 0);
       state.err = ft1.err;
       setHint(ft1.hint);
@@ -2558,9 +2744,30 @@ function syncKeyBtn(){
   b.setAttribute('title', on ? '내 API 키 사용 중 — 눌러서 변경' : '넥슨 Open API 키 등록(선택)');
 }
 function keyQuery(){
-  var k = apiKey();
-  return k ? ('&key=' + encodeURIComponent(k)) : '';
+  return "";                       /* 키를 URL 쿼리에 싣지 않는다 — 아래 fetch 래퍼가 x-nxopen-api-key 헤더로 보낸다 */
 }
+/* 모든 내부 fetch 에서 &key= 쿼리를 헤더로 옮긴다 (c5_spec 등 다른 모듈 호출도 함께 보호) */
+(function installKeyHeader(){
+  try {
+    if (typeof window.fetch !== 'function' || window.__c5KeyHeader) return;
+    var orig = window.fetch;
+    window.fetch = function(input, init){
+      try {
+        var iz = (init && typeof init === 'object') ? init : {};
+        var hd = {};
+        if (iz.headers) { for (var hk in iz.headers) if (Object.prototype.hasOwnProperty.call(iz.headers, hk)) hd[hk] = iz.headers[hk]; }
+        var k = apiKey();
+        if (k && !hd['x-nxopen-api-key']) hd['x-nxopen-api-key'] = k;
+        if (typeof input === 'string' && /[?&]key=/.test(input)) {
+          input = input.replace(/([?&])key=[^&]*&?/, '$1').replace(/[?&]$/, '').replace(/\?$/, '');
+        }
+        iz.headers = hd;
+        return orig.call(this, input, iz);
+      } catch (e) { return orig.call(this, input, init); }
+    };
+    window.__c5KeyHeader = true;
+  } catch (e) {}
+})();
 function openKeyHelp(){
   var el = document.getElementById('c5-keyhelp');
   if (!el) {
@@ -2729,7 +2936,7 @@ function bind(){
   if (go && go.addEventListener){
     go.addEventListener('click', function(){
       var v = (nick ? nick.value : "").trim();
-      if (!v) { query(""); return; }
+      if (!v) { setHint('닉네임을 입력한 뒤 <b>등록</b>을 눌러 주세요'); if (nick) nick.focus(); return; }
       openSetupModal(v);
     });
   }
@@ -2738,7 +2945,7 @@ function bind(){
       if (e && e.key === "Enter"){
         e.preventDefault();
         var v = (nick.value || "").trim();
-        if (!v) { query(""); return; }
+        if (!v) { setHint('닉네임을 입력한 뒤 <b>등록</b>을 눌러 주세요'); nick.focus(); return; }
         openSetupModal(v);
       }
     });
@@ -2772,7 +2979,7 @@ function refreshApi(){
   if (state.loading) return;
   if (rf) rf.classList.add('busy');
   if (rf2) rf2.classList.add('busy');
-  setHint("'" + state.name + "' 최신 데이터로 다시 불러오는 중…");
+  setHint("'" + esc(state.name) + "' 최신 데이터로 다시 불러오는 중…");
   var fin = function(){
     var b = document.getElementById('rf');
     var b2 = document.getElementById('rf2');
@@ -3027,16 +3234,20 @@ function boot(){
        복원되기 전 빈 화면·온보딩이 먼저 떠 "닉네임을 다시 입력하라"는 것처럼 보였다.
      · 복원이 늦어도 화면이 막히지 않도록 1.2초 뒤에는 쿠키 값만으로 진행한다. */
   var fired = false;
-  function go(){
-    if (fired) return;
+  function go(filled){
+    var hasNew = false;
+    if (filled && typeof filled === "object"){
+      for (var fk in filled) if (Object.prototype.hasOwnProperty.call(filled, fk)) { hasNew = true; break; }
+    }
+    if (fired && !hasNew) return;
     fired = true;
     afterRestore();
   }
   var ready = null;
   try { ready = DEV.init(); } catch (e) { ready = null; }
   try {
-    if (ready && ready.then) ready.then(go, go);
-    setTimeout(go, 1200);
+    if (ready && ready.then) ready.then(go, function(){ go(); });
+    setTimeout(function(){ go(); }, 1200);
   } catch (e) { go(); }
   /* 외부 모듈이 늦게 로드되면 다시 붙인다 */
   try {
@@ -3219,8 +3430,8 @@ document.addEventListener("click", function (ev) {
 
 /* ── 등록/설정 팝업 (구매 패스 + 목표 티어/레벨) (#82350 · #82366) ── */
 var CH5_GOALS = {
-  emerald:    { key: "emerald",    name: "에메랄드",     label: "에메랄드 · Lv.260", lv: 260, pt: 20000 },
-  diamond:    { key: "diamond",    name: "다이아",       label: "다이아 · Lv.275",   lv: 275, pt: 40000 },
+  emerald:    { key: "emerald",    name: "에메랄드",     label: "에메랄드 · Lv.260", lv: 260, pt: 30000 },
+  diamond:    { key: "diamond",    name: "다이아",       label: "다이아 · Lv.275",   lv: 275, pt: 50000 },
   master:     { key: "master",     name: "마스터",       label: "마스터 · Lv.280",   lv: 280, pt: 70000 },
   gm281:      { key: "gm281",      name: "그랜드마스터", label: "281+그마",          lv: 281, pt: 110000 },
   gm285:      { key: "gm285",      name: "그랜드마스터", label: "285+그마",          lv: 285, pt: 110000 },
@@ -3548,6 +3759,38 @@ if (window.CH5) {
         if (scrollers[i].scrollTop > 0 && scrollers[i].scrollTo) scrollers[i].scrollTo({ top: 0, behavior: "smooth" });
       }
     });
+  }
+
+  /* ── 모달 배경 스크롤 잠금 · 포커스 복원 보조 ── */
+  if (!window.__c5ModalLock) {
+    window.__c5ModalLock = true;
+    try {
+      if (typeof MutationObserver === "function" && document.body) {
+        try { new MutationObserver(function(){ syncModalScrollLock(); }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["hidden"] }); } catch (e) {}
+      }
+      document.addEventListener("click", function(){ try { setTimeout(syncModalScrollLock, 0); } catch (e) { syncModalScrollLock(); } }, true);
+    } catch (e) {}
+  }
+
+  /* ── 상단 고정 헤더 슬림화 — 스크롤 다운 시 로고·검색줄·힌트를 접는다 ── */
+  if (!window.__c5SlimHeader) {
+    window.__c5SlimHeader = true;
+    try {
+      var lastSlimY = 0;
+      var getSlimY = function(){ try { return Number(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0) || 0; } catch (e) { return 0; } };
+      var onSlimScroll = function(){
+        try {
+          var tb = document.querySelector ? document.querySelector(".topbar") : null;
+          if (!tb) return;
+          var y = getSlimY(), dy = y - lastSlimY;
+          if (y <= 90) tb.classList.remove("slim");
+          else if (dy > 6 && y > 140) tb.classList.add("slim");
+          else if (dy < -6) tb.classList.remove("slim");
+          lastSlimY = y;
+        } catch (e) {}
+      };
+      window.addEventListener("scroll", onSlimScroll, { passive: true });
+    } catch (e) {}
   }
 })();
 </script>

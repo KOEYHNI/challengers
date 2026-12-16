@@ -1,7 +1,18 @@
-/* 정적 호스팅(GitHub Pages)용 넥슨 Open API 직접 조회 fallback + api/img 프록시 자동 해제 */
+/* 정적 호스팅(GitHub Pages)용 넥슨 Open API 직접 조회 fallback + api/img 프록시 자동 해제
+ *
+ *  41차(2026-12-16 · P2-1):
+ *   · IS_STATIC 은 **github.io 정적 호스팅에서만** 참이 된다.
+ *     .pages.dev 는 Cloudflare Pages Functions(/api/*)가 있으므로 프록시 해제·직접 조회를 하지 않는다
+ *     (예전에는 .pages.dev 에서도 api/img 를 풀어 이중 요청·CORS 실패가 생겼다).
+ *   · CH5_STATIC_SPEC — 정적 모드에서도 /api/spec 과 **같은 스키마**를 만든다(장비 프리셋·어빌
+ *     프리셋·유니온 점령·링크 프리셋·헥사 코어). 이것이 없으면 정적 배포에서 보스·해방 탭의
+ *     환산·보스컷이 통째로 비었다.
+ */
 (function (root) {
   var BASE = "https://open.api.nexon.com/maplestory/v1/";
-  var IS_STATIC = typeof location !== "undefined" && (/\.github\.io$/i.test(location.hostname || "") || /\.pages\.dev$/i.test(location.hostname || ""));
+  var host = "";
+  try { host = String((location && location.hostname) || ""); } catch (e) { host = ""; }
+  var IS_STATIC = /\.github\.io$/i.test(host);
   var GOAL = root.C5_GOAL || {};
   var MAINT = (GOAL.maintenance && GOAL.maintenance.codes && GOAL.maintenance.windows)
     ? GOAL.maintenance
@@ -50,6 +61,15 @@
     var n = Number(String(v == null ? "" : v).replace(/,/g, ""));
     return isFinite(n) ? n : 0;
   }
+  /* 정적 호스팅에서 넥슨 호출이 끝없이 매달리지 않게 — 12초에 끊는다 */
+  function timeoutSignal(ms) {
+    try { if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") return AbortSignal.timeout(ms); } catch (e) {}
+    try {
+      var ctl = new AbortController();
+      setTimeout(function () { try { ctl.abort(); } catch (e2) {} }, ms);
+      return ctl.signal;
+    } catch (e) { return undefined; }
+  }
   function intVal(v, d) {
     if (v == null) return d == null ? 0 : d;
     var s = String(v).replace(/,/g, "").trim();
@@ -73,7 +93,7 @@
   }
 
   function getJson(path, key) {
-    return fetch(BASE + path, { headers: { "x-nxopen-api-key": key } }).then(function (r) {
+    return fetch(BASE + path, { headers: { "x-nxopen-api-key": key }, signal: timeoutSignal(12000) }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok) {
           var ej = (j && j.error && typeof j.error === "object") ? j.error : {};
@@ -619,6 +639,210 @@
       date: String(basic.date || "").slice(0, 10)
     };
   }
+
+  /* ═══════════════════════════════════════════════════════════════
+   * 정적 모드 환산 페이로드 (41차)
+   *   /api/spec(functions/api/spec.js · app.py _spec_payload)와 **같은 스키마**로 만든다.
+   *   core.js spec() 이 읽는 필드만: basic · stat.final_stat · equip(presets) ·
+   *   ability(프리셋) · union_raider(점령 행) · links(프리셋) · hexa(코어 level)
+   * ═══════════════════════════════════════════════════════════════ */
+  function specAbility(list) {
+    var out = [], arr = Object.prototype.toString.call(list) === "[object Array]" ? list : [];
+    for (var i = 0; i < arr.length; i++) {
+      var a = arr[i] || {};
+      if (!a.ability_value) continue;
+      out.push({ ability_grade: a.ability_grade || "", ability_value: a.ability_value });
+    }
+    return out;
+  }
+  function specLinks(list) {
+    var out = [], arr = Object.prototype.toString.call(list) === "[object Array]" ? list : [];
+    for (var i = 0; i < arr.length; i++) {
+      var sk = arr[i] || {};
+      var nm = String(sk.skill_name || "").trim();
+      if (!nm) continue;
+      out.push([nm, intVal(sk.skill_level), sk.skill_effect || ""]);
+    }
+    return out;
+  }
+  function specList(v) {
+    var out = [], arr = Object.prototype.toString.call(v) === "[object Array]" ? v : [];
+    for (var i = 0; i < arr.length; i++) if (arr[i]) out.push(String(arr[i]));
+    return out;
+  }
+  function specUnionRows(raw) {
+    raw = obj(raw);
+    var by = {}, i, row, lst, arr;
+    var p = raw.union_state_stat_preset;
+    if (Object.prototype.toString.call(p) === "[object Array]") {
+      for (i = 0; i < p.length; i++) {
+        row = p[i];
+        if (!row) continue;
+        var idx = i + 1, no2 = idx;
+        if (Object.prototype.toString.call(row) === "[object Array]") lst = row;
+        else if (typeof row === "object") {
+          no2 = intVal(row.preset_no, idx) || idx;
+          lst = row.union_state_stat || row.union_raider_stat || [];
+        } else continue;
+        arr = specList(lst);
+        if (arr.length) by[no2] = arr;
+      }
+    }
+    var keys = [];
+    for (var k in by) if (Object.prototype.hasOwnProperty.call(by, k)) keys.push(Number(k));
+    if (!keys.length) {
+      for (i = 1; i <= 5; i++) {
+        row = raw["union_raider_preset_" + i];
+        if (row && typeof row === "object") {
+          arr = specList(row.union_raider_stat || row.union_state_stat || []);
+          if (arr.length) by[i] = arr;
+        }
+      }
+      keys = [];
+      for (var k2 in by) if (Object.prototype.hasOwnProperty.call(by, k2)) keys.push(Number(k2));
+    }
+    if (!keys.length) {
+      var cur0 = specList(raw.union_state_stat);
+      return cur0.length ? [cur0] : [];
+    }
+    var top = Math.min(20, Math.max.apply(null, keys));
+    var out = [], last = [];
+    for (i = 1; i <= top; i++) {
+      var cur = by[i] || last;
+      last = cur;
+      out.push(cur);
+    }
+    return out;
+  }
+  function sameList(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (JSON.stringify(a[i]) !== JSON.stringify(b[i])) return false;
+    return true;
+  }
+
+  function buildSpecPayload(name, data) {
+    var basic = obj(data.basic);
+    var eqRaw = obj(data.equip), presets = {}, no;
+    for (no = 1; no <= 3; no++) {
+      var raw = eqRaw["item_equipment_preset_" + no] || [];
+      var has = Object.prototype.toString.call(raw) === "[object Array]"
+        ? raw.length > 0
+        : (raw && typeof raw === "object" && Object.keys(raw).length > 0);
+      if (has) presets[String(no)] = slimItems(raw);
+    }
+    var equippedNo = intVal(eqRaw.preset_no, 1) || 1;
+    var available = [];
+    for (var pk in presets) if (Object.prototype.hasOwnProperty.call(presets, pk)) available.push(Number(pk));
+    available.sort(function (a, b) { return a - b; });
+    if (!available.length) available = [equippedNo];
+    var picked = pickBossEq(presets);
+
+    var abRaw = obj(data.ability);
+    var ability = { grade: abRaw.ability_grade || "" };
+    for (no = 1; no <= 3; no++) {
+      var abL = specAbility(obj(abRaw["ability_preset_" + no]).ability_info);
+      if (abL.length) ability["ability_preset_" + no] = { ability_info: abL };
+    }
+    var abCur = specAbility(abRaw.ability_info);
+    var abNo = intVal(abRaw.preset_no, 1) || 1;
+    ability.no = abNo;
+    ability.equipped_no = abNo;
+    ability.ability_info = abCur;
+
+    var urRaw = obj(data.union);
+    var urRows = specUnionRows(urRaw);
+    var urCur = specList(urRaw.union_state_stat);
+    var urNo = Math.min(Math.max(1, intVal(urRaw.use_preset_no, 1) || 1), Math.max(1, urRows.length));
+    if (!urRows.length && urCur.length) urRows = [urCur];
+
+    var lkRaw = obj(data.link), links = {};
+    for (no = 1; no <= 3; no++) {
+      var lkL = specLinks(lkRaw["character_link_skill_preset_" + no]);
+      if (lkL.length) links["preset_" + no] = lkL;
+    }
+    var lkCur = specLinks(lkRaw.character_link_skill), lkEq = 0;
+    for (no = 1; no <= 3; no++) {
+      if (links["preset_" + no] && sameList(links["preset_" + no], lkCur)) { lkEq = no; break; }
+    }
+    links.active = lkCur;
+    links.equipped_no = lkEq;
+
+    var cores = [], hexaRows = rows(obj(data.hexa).character_hexa_core_equipment);
+    for (var ci = 0; ci < hexaRows.length; ci++) {
+      var c = hexaRows[ci];
+      var cn = String(c.hexa_core_name || "").trim();
+      if (!cn) continue;
+      cores.push({ name: cn, lv: intVal(c.hexa_core_level), type: c.hexa_core_type || "" });
+    }
+
+    var statRows = rows(obj(data.stat).final_stat), finalStat = [];
+    for (var si = 0; si < statRows.length; si++) {
+      finalStat.push({ stat_name: statRows[si].stat_name, stat_value: statRows[si].stat_value });
+    }
+
+    return {
+      ok: true,
+      source: "static-nexon",
+      name: basic.character_name || name,
+      date: String(basic.date || "").slice(0, 10),
+      basic: {
+        character_name: basic.character_name || name,
+        character_class: basic.character_class || "",
+        character_level: intVal(basic.character_level),
+        world_name: basic.world_name || ""
+      },
+      stat: { final_stat: finalStat },
+      equip: {
+        preset_no: equippedNo,
+        equipped_no: equippedNo,
+        preset_available: available,
+        boss_preset_no: picked.no || 0,
+        item_equipment: slimItems(eqRaw.item_equipment || []),
+        presets: presets
+      },
+      ability: ability,
+      union_raider: {
+        use_preset_no: urNo,
+        equipped_no: urNo,
+        union_state_stat: urCur,
+        union_state_stat_preset: urRows
+      },
+      links: links,
+      hexa: { character_hexa_core_equipment: cores }
+    };
+  }
+
+  root.CH5_STATIC_SPEC = function (name, key) {
+    if (!key) return Promise.reject(new Error("NO_KEY"));
+    return getJson("id?character_name=" + encodeURIComponent(name), key).then(function (idRes) {
+      var ocid = idRes && idRes.ocid;
+      if (!ocid) {
+        return {
+          ok: false, name: name, not_found: true, err_code: "OPENAPI00004", status: 404,
+          error: "'" + name + "' 캐릭터를 찾지 못했어요. 닉네임을 확인해 주세요."
+        };
+      }
+      var q = "?ocid=" + encodeURIComponent(ocid);
+      return Promise.all([
+        getJson("character/basic" + q, key),
+        safeJson("character/stat" + q, key),
+        safeJson("character/item-equipment" + q, key),
+        safeJson("character/ability" + q, key),
+        safeJson("character/hexamatrix" + q, key),
+        safeJson("character/link-skill" + q, key),
+        safeJson("user/union-raider" + q, key)
+      ]).then(function (r) {
+        return buildSpecPayload(name, {
+          basic: r[0] || {}, stat: r[1] || {}, equip: r[2] || {}, ability: r[3] || {},
+          hexa: r[4] || {}, link: r[5] || {}, union: r[6] || {}
+        });
+      });
+    }).catch(function (err) {
+      var payload = apiFailure(err, name);
+      if (payload) return payload;
+      throw err;
+    });
+  };
 
   root.CH5_STATIC_CHAR = function (name, key) {
     if (!key) return Promise.reject(new Error("NO_KEY"));

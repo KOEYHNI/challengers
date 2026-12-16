@@ -2,6 +2,10 @@ const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
 const CACHE_PATH = "/__ch5_cache/v2/char";
 
+/* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
+const NX_TIMEOUT_MS = 8000;
+const NX_RETRY_WAIT_MS = 450;
+
 /* 넥슨 오픈 API 공식 응답코드 — 00007(호출량 초과)·00009(데이터 준비 중)은 점검이 아니다. */
 const MAINT_CODES = ["OPENAPI00010", "OPENAPI00011"];
 const MAINT_WINDOWS = [
@@ -86,18 +90,30 @@ function errorResult(name, e) {
   if (upper === "OPENAPI00007") {
     return {
       status: 429,
+      headers: { "retry-after": "60" },
       body: {
-        ok: false, name, maintenance: false, err_code: code, status: 429,
-        error: "넥슨 API 호출 한도가 초과됐어요. 잠시 뒤 다시 시도해 주세요."
+        ok: false, name, maintenance: false, err_code: code, status: 429, retry_after: 60,
+        error: "넥슨 API 호출 한도가 초과됐어요. 잠시(1분) 뒤 다시 시도해 주세요."
       }
     };
   }
+  /* 00009 = 데이터 준비 중 — 잠시 뒤 다시 걸면 되는 오류라 429 + Retry-After(spec.js 와 동일) */
   if (upper === "OPENAPI00009") {
     return {
-      status: 400,
+      status: 429,
+      headers: { "retry-after": "15" },
       body: {
-        ok: false, name, maintenance: false, err_code: code, status: 400,
-        error: "넥슨 데이터를 준비 중이에요. 잠시 뒤 다시 시도해 주세요."
+        ok: false, name, maintenance: false, err_code: code, status: 429, retry_after: 15,
+        error: "넥슨이 아직 캐릭터 데이터를 준비 중이에요. 잠시 뒤 다시 시도해 주세요."
+      }
+    };
+  }
+  if (upper === "OPENAPI00002" || upper === "OPENAPI00006") {
+    return {
+      status: 403,
+      body: {
+        ok: false, name, maintenance: false, err_code: code, status: 403,
+        error: "이 API 키로는 조회할 수 없는 요청이에요. 🔑 API에서 키 권한을 확인해 주세요."
       }
     };
   }
@@ -122,14 +138,46 @@ function errorResult(name, e) {
 /* ------------------------------------------------------------------ */
 /* 넥슨 Open API                                                       */
 /* ------------------------------------------------------------------ */
-async function nxGet(path, key) {
+function timeoutSignal(ms) {
+  try {
+    if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+      return AbortSignal.timeout(ms);
+    }
+  } catch (e) { /* 구형 런타임 — 아래 fallback */ }
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => { try { ctl.abort(); } catch (e2) {} }, ms);
+    if (t && typeof t.unref === "function") t.unref();
+    return ctl.signal;
+  } catch (e) { return undefined; }
+}
+
+function isTimeoutErr(e) {
+  const nm = String(e?.name || "");
+  return nm === "TimeoutError" || nm === "AbortError";
+}
+
+/* 다시 걸어 볼 만한 실패 — 00001(내부 오류) · 00007(한도) · 00009(준비 중) · 5xx · 연결 실패 */
+function isTransient(e) {
+  const c = String(e?.code || "").toUpperCase();
+  const st = intVal(e?.status, 0);
+  if (e?.timeout || st === 0) return true;
+  if (["OPENAPI00001", "OPENAPI00007", "OPENAPI00009"].includes(c)) return true;
+  return st >= 500;
+}
+
+const sleep = (ms) => new Promise((r) => { try { setTimeout(r, ms); } catch (e) { r(); } });
+
+async function nxOnce(path, key) {
+  const signal = timeoutSignal(NX_TIMEOUT_MS);
   let r;
   try {
-    r = await fetch(BASE + path, { headers: { "x-nxopen-api-key": key } });
+    r = await fetch(BASE + path, { headers: { "x-nxopen-api-key": key }, signal });
   } catch (e) {
-    const err = new Error(e?.message || "network error");
+    const err = new Error(isTimeoutErr(e) ? "timeout" : (e?.message || "network error"));
     err.status = 0;
     err.code = "";
+    err.timeout = isTimeoutErr(e);
     throw err;
   }
   const j = await r.json().catch(() => ({}));
@@ -143,6 +191,17 @@ async function nxGet(path, key) {
     throw err;
   }
   return j;
+}
+
+/* 타임아웃 8초 · 일시 오류(00001·00007·00009·5xx·연결 실패) 1회만 짧게 재시도 */
+async function nxGet(path, key) {
+  try {
+    return await nxOnce(path, key);
+  } catch (e) {
+    if (!isTransient(e)) throw e;
+    await sleep(NX_RETRY_WAIT_MS);
+    return await nxOnce(path, key);
+  }
 }
 
 async function nxSafeMeta(path, key) {
@@ -720,7 +779,7 @@ export async function onRequestGet(context) {
     if (!basic.character_name) {
       const m = meta.basic || {};
       const f = errorResult(name, m);
-      return json(f.body, f.status, { "x-ch5-cache": force ? "BYPASS" : "MISS" });
+      return json(f.body, f.status, { ...(f.headers || {}), "x-ch5-cache": force ? "BYPASS" : "MISS" });
     }
 
     const payload = buildPayload(
@@ -747,6 +806,6 @@ export async function onRequestGet(context) {
     return json(payload, 200, { "x-ch5-cache": force ? "BYPASS" : "MISS" });
   } catch (e) {
     const f = errorResult(name, e);
-    return json(f.body, f.status);
+    return json(f.body, f.status, f.headers || {});
   }
 }

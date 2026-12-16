@@ -422,8 +422,17 @@
   var CW_HILDE_LABEL = { normal: "힐데(노멀)", hard: "힐데(하드)", extreme: "힐데(익스트림)" };
   var CW_SUPER = { name: "슈퍼챌린저", note: "챌린저스1~3 월드 999위, 챌린저스4 월드 50위까지 랭킹으로 부여(점수 아님)" };
 
-  /* 빠른 설정 — 메애기 시즌5 계산기 프리셋 그대로 */
+  /* 빠른 설정 — 메애기 시즌5 계산기 프리셋 그대로 + 목표 티어별 최소 비용 루트(37차) */
   var CW_PRESET_BOSSES = {
+    /* 에메랄드 30,000 — Lv.260 3,000 + 하드 7종·카더스크 23,800 + 가엔슬 카오스 3,000 + 잡보스 900 + 메이린 1,000 = 31,700 */
+    emerald: { zakum: "chaos", magnus: "hard", vellum: "chaos", papulatus: "chaos",
+      lotus: "hard", damien: "hard", "guardian-angel-slime": "chaos", lucid: "hard", will: "hard",
+      "giant-monster-gloom": "chaos", "verus-hilla": "hard", "guard-captain-darknell": "hard", meilin: "normal" },
+    /* 다이아 50,000 — Lv.275 10,200 + 에메랄드 조합 28,700 + 검마 하드 6,000 + 세렌 노말 6,000 = 50,900 */
+    diamond: { zakum: "chaos", magnus: "hard", vellum: "chaos", papulatus: "chaos",
+      lotus: "hard", damien: "hard", "guardian-angel-slime": "chaos", lucid: "hard", will: "hard",
+      "giant-monster-gloom": "chaos", "verus-hilla": "hard", "guard-captain-darknell": "hard", meilin: "normal",
+      "black-mage": "hard", "chosen-seren": "normal" },
     master: { zakum: "chaos", magnus: "hard", vellum: "chaos", papulatus: "chaos", lotus: "hard", damien: "hard",
       "guardian-angel-slime": "chaos", lucid: "hard", will: "hard", "giant-monster-gloom": "chaos",
       "verus-hilla": "hard", "guard-captain-darknell": "hard", meilin: "normal", "black-mage": "hard",
@@ -440,6 +449,8 @@
     for (k in grand) chall[k] = grand[k];
     chall["kalos-the-guardian"] = "normal"; chall["the-first-adversary"] = "normal"; chall.hilde = "extreme";
     return {
+      emerald: { key: "emerald", label: "3만 + Lv.260", level: 260, exp: 0, bosses: CW_PRESET_BOSSES.emerald },
+      diamond: { key: "diamond", label: "5만 + Lv.275", level: 275, exp: 0, bosses: CW_PRESET_BOSSES.diamond },
       master: { key: "master", label: "7만 + Lv.282", level: 282, exp: 0, bosses: master },
       grandmaster: { key: "grandmaster", label: "11만 + Lv.282", level: 282, exp: 0, bosses: grand },
       grandmaster281: { key: "grandmaster281", label: "281+그마", level: 281, exp: 0, bosses: grand },
@@ -963,8 +974,16 @@
   }
 
   /* ── 6-1. 해방 계산기 ─────────────────────────────────────────────────── */
+  /* 온보딩·설정의 패스 선택(genPass·genPlus) — 계산기 기본값이 이 값을 따르게 한다(37차) */
+  function prefsOf() {
+    try { if (root.CH5 && typeof root.CH5.prefs === "function") return root.CH5.prefs() || {}; } catch (e) {}
+    return {};
+  }
   function libDefaults(api) {
     var lib = api && api.liberation ? api.liberation() : null;
+    var pf = prefsOf();
+    /* 캐릭터의 '대적자의 힘'(liberation.pass)이 있으면 그게 사실값, 없으면 온보딩 설정값 */
+    var passFromChar = !!(lib && lib.pass !== undefined && lib.pass !== null);
     var bosses = {};
     for (var i = 0; i < LIB_BOSSES.length; i++) {
       var b = LIB_BOSSES[i];
@@ -985,7 +1004,9 @@
     }
     return {
       startDate: ymd(todayLocal()), stage: "van-leon",   /* 기본 = 퀘스트 처음(반 레온)부터 남은 6,500 */
-      pass: lib ? lib.pass !== false : true,
+      pass: passFromChar ? (lib.pass !== false) : (pf.genPass !== false),
+      passSrc: passFromChar ? "char" : "prefs",
+      plus: pf.genPlus !== false,
       held: null, weeks: 1, bosses: bosses
     };
   }
@@ -1000,6 +1021,8 @@
       held: (saved.held === 0 || saved.held) ? num(saved.held) : null,
       weeks: saved.weeks ? clamp(int(saved.weeks, 1), 1, 60) : 1,
       editing: !!saved.editing,
+      passSrc: (saved.pass === undefined) ? base.passSrc : "saved",
+      plus: base.plus,
       bosses: {}
     };
     for (var i = 0; i < LIB_BOSSES.length; i++) {
@@ -1056,6 +1079,10 @@
     h.push('</select></label>');
     h.push('<button type="button" data-a="pass" class="' + (st.pass ? "on" : "") + '">제네시스 패스 ' + (st.pass ? "ON · 3배" : "OFF") + '</button>');
     h.push('</div>');
+    h.push('<div class="c5c-note">패스 기본값: ' + (st.passSrc === "char"
+      ? "<b>캐릭터의 대적자의 힘</b>(게임 안 보유 여부)"
+      : (st.passSrc === "saved" ? "<b>이 계산기에서 마지막으로 고른 값</b>"
+        : "<b>온보딩·설정의 패스 선택</b>")) + ' — 버튼으로 바꾸면 이 계산기에만 적용됩니다.</div>');
 
     /* 보유 흔적 — 기본 비활성(자동), [수정] 눌렀을 때만 입력 */
     h.push('<div class="c5c-row">');
@@ -1257,7 +1284,8 @@
       (res.monthlyTotal ? ' · 월간(검은 마법사) ' + won(res.monthlyTotal) + ' 별도' : '') + '</div>');
     h.push('<div class="c5c-grid">');
     h.push('<div class="c5c-kv"><span>1주 합계</span><b>' + won(res.weeklyTotal) + '</b></div>');
-    h.push('<div class="c5c-kv"><span>4주(월) 환산</span><b>' + won(res.weeklyTotal * 4.345 + res.monthlyTotal) + '</b></div>');
+    h.push('<div class="c5c-kv"><span>4주 합계 (주간 × 4)</span><b>' + won(res.weeklyTotal * 4) + '</b></div>');
+    h.push('<div class="c5c-kv"><span>월 환산 (주간 × 4.345 + 월간)</span><b>' + won(res.weeklyTotal * 4.345 + res.monthlyTotal) + '</b></div>');
     h.push('<div class="c5c-kv"><span>선택</span><b>' + res.count + ' / ' + res.limit + '</b></div>');
     h.push('</div>');
     if (res.over) {
@@ -1311,7 +1339,7 @@
     var h = [];
     h.push('<div class="c5c">');
     h.push('<div class="c5c-row"><span class="c5c-f">빠른 설정</span>');
-    ["master", "grandmaster281", "grandmaster285", "challenger", "reset"].forEach(function (k) {
+    ["emerald", "diamond", "master", "grandmaster281", "grandmaster285", "challenger", "reset"].forEach(function (k) {
       h.push('<button type="button" data-a="preset" data-p="' + k + '">' + esc(CW_PRESETS[k].label) + '</button>');
     });
     h.push('</div>');

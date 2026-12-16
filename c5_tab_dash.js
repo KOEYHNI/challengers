@@ -91,14 +91,26 @@
   var KEY_TIER_MAN = "ch5_tier_man";        /* 직접 고른 티어 n (1~11) */
   var KEY_POINT_MAN = "ch5_point_man";      /* {pt, lvPt, bossMap:{id:{diff,pt}}, at, name} */
 
-  function tierManualNo() {
-    var v = parseInt(String(dvGet(KEY_TIER_MAN) || "").replace(/[^0-9]/g, ""), 10);
+  function tierManualNo(curName) {
+    var raw = dvGet(KEY_TIER_MAN);
+    if (raw === null || raw === undefined || raw === "") return 0;
+    var s = String(raw), o = null, v = 0;
+    try { o = JSON.parse(s); } catch (e) { o = null; }
+    if (o && typeof o === "object") {
+      v = parseInt(String(o.n == null ? "" : o.n).replace(/[^0-9]/g, ""), 10);
+      if (!(v >= 1 && v <= TIERS.length)) return 0;
+      var nm = String(o.name || "");
+      if (nm && curName && nm !== String(curName)) return 0;   /* 다른 캐릭터의 수동 티어는 쓰지 않는다 */
+      return v;
+    }
+    v = parseInt(s.replace(/[^0-9]/g, ""), 10);
     return (v >= 1 && v <= TIERS.length) ? v : 0;
   }
-  function pointManualInfo() {
+  function pointManualInfo(curName) {
     var raw = dvGet(KEY_POINT_MAN), o = null;
     try { o = raw ? JSON.parse(raw) : null; } catch (e) { o = null; }
     if (!o || typeof o.pt !== "number" || !isFinite(o.pt)) return null;
+    if (o.name && curName && String(o.name) !== String(curName)) return null;   /* 캐릭터가 바뀌면 섞지 않는다 */
     return o;
   }
   /* 보스 하나의 누적 미션 점수(그 난이도까지 합산) */
@@ -312,7 +324,7 @@
        *   기준 시점에 이미 깨져 있던 보스는 savedBossMap 에 있어 중복 합산되지 않는다.
        *   현재 점수 = 기준 + max(0, 지금 레벨점수 − 입력시점 레벨점수)
        *                + Σ max(0, 지금 그 보스 점수 − 입력시점 그 보스 점수) */
-      var manP = pointManualInfo();
+      var manP = pointManualInfo(d.name);
       if (manP) {
         var savedMap = manP.bossMap || {};
         var nowMap = bossMapOf(B, d);
@@ -337,7 +349,7 @@
       c.tier = ti.tier;
       c.next = ti.next;
       c.blocked = ti.blocked;
-      var manT = tierManualNo();
+      var manT = tierManualNo(d.name);
       c.tierManual = manT || 0;
       if (manT) {
         var mt = tierByNo(manT);
@@ -810,7 +822,7 @@
   }
   /* 11단계 티어 뱃지 줄 — 슈퍼챌린저까지 전부 C5_ICONS */
   function tierStrip(B, cur, c) {
-    var manN = tierManualNo();
+    var manN = tierManualNo(B && B.data && B.data.name);
     var gw = !!(c && c.generalWorld === true);
     var h = '<div class="c5d-tiers' + (gw ? " c5d-tiers-off" : "") + '">';
     for (var i = 0; i < TIERS.length; i++) {
@@ -879,7 +891,7 @@
     var chips = "";
     chips += '<span class="c5d-lv">Lv.' + (d0.level ? esc(d0.level) : "—") + '</span>';
     if (typeof d0.exp !== "undefined") chips += '<span class="c5d-cp">EXP <b>' + esc(fixExp(d0.exp)) + '%</b></span>';
-    if (d0.combat) chips += '<span class="c5d-cp">전투력 <b>' + esc(B.fmt(d0.combat)) + '</b><i>접속</i></span>';
+    if (d0.combat) chips += '<span class="c5d-cp">전투력 <b>' + esc(B.fmt(d0.combat)) + '</b><i> · 최근 접속</i></span>';
     if (generalWorld) chips += '<span class="c5d-ps c5d-ps-off">일반 월드 · 챌린저스 미참여</span>';
     if (manualOnly) chips += '<span class="c5d-ps">직접 넣은 레벨</span>';
     else chips += '<span class="c5d-ps">' + (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중") + '</span>';
@@ -1027,8 +1039,10 @@
     var p = pct(L.held, 6500);
     var cuts = stageCuts(B);
     var st = L.stage;
+    var gateLock = c.has && !L.done && num(c.lv) < 255;   /* 해방 퀘스트는 Lv.255부터 */
     var status, stCls;
     if (L.done) { status = "해방 완료"; stCls = "done"; }
+    else if (gateLock) { status = "Lv.255 해금"; stCls = "lock"; }
     else if (L.weapon) { status = "봉인"; stCls = "lock"; }
     else if (c.has) { status = "미해방"; stCls = "pre"; }
     else { status = "불러오기 전"; stCls = "none"; }
@@ -1039,8 +1053,15 @@
       + '<span class="c5d-st ' + stCls + '">' + status + '</span>'
       + '<span class="c5d-pass' + (L.pass ? " on" : "") + '">'
       + (L.pass ? passIcon(B) + (c.has ? "패스로 3배" : "패스 있으면 3배") : "패스 없음")
-      + '</span></div>'
-      + '<div class="c5d-big"><b>' + comma(L.held) + '</b><i>/ 6,500</i>'
+      + '</span></div>';
+    if (gateLock) {
+      return h + '<div class="c5d-big"><b>Lv.255</b><i>해금</i><span class="c5d-pc">Lv.' + c.lv + '</span></div>'
+        + '<div class="c5d-bar c5d-bar-lg"><i style="width:0%"></i></div>'
+        + '<div class="c5d-pbf"><b>해방 퀘스트는 Lv.255부터</b>'
+        + '<span class="c5d-sub2">지금 Lv.' + c.lv + ' — Lv.255를 달성하면 흔적 게이지와 예상 해방일을 계산해요</span></div>'
+        + '</div>';
+    }
+    h += '<div class="c5d-big"><b>' + comma(L.held) + '</b><i>/ 6,500</i>'
       + '<span class="c5d-pc">' + p + '%</span></div>'
       + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + p + '%"></i>';
     for (var i = 0; i < cuts.length; i++) {
@@ -1226,6 +1247,9 @@
     var full = !over && lv >= max;
     var src = symIcon(B, s);
     var g = num(s.growth), n = num(s.need);
+    /* 그랜드 심볼(탈라하트 등)은 API 성장치가 필요치보다 크게 오는 경우가 있다(예: 3,326/581).
+       레벨이 아직 최대가 아니면 다음 레벨 시작(0)으로 보정해 100%·미만렙 모순을 막는다 */
+    if (n > 0 && g >= n && !full) g = 0;
     var p = full ? 100
       : (n > 0 ? Math.min(100, Math.round(g / n * 100)) : Math.min(100, Math.round(lv / max * 100)));
     var r = (!full && !over && lv > 0) ? safe(function () { return symCalcOne(B, c, s); }, null) : null;
@@ -1341,7 +1365,7 @@
         { id: "t1_server", t: "챌린저스 <b>1~3 서버</b>에서 캐릭터 만들기", m: "본섭 <b>엘리시움</b> 연동" },
         { id: "t1_200", t: "<b>테라 블링크</b>로 200레벨까지", m: "슈피겔만 모자로 건너뛰기 → 60·100·200 전직" },
         { id: "t1_260", t: "260레벨까지 바로 올리기", m: "<b>버닝 BEYOND MAX(1+1)</b> + <b>솔 야누스 30레벨</b> 지원 수령" },
-        { id: "t1_pass", t: "패스 3종 켜기", m: "<b>EXP 패스</b> · <b>프리미엄 패스</b> · <b>제네시스 패스 PLUS</b>" },
+        { id: "t1_pass", t: "패스 4종 켜기", m: "<b>EXP</b> · <b>프리미엄</b> · <b>제네시스</b> · <b>PLUS</b>" },
         { id: "t1_dvaoff", t: "<b>D.Va 자폭</b> 자동 발동 끄기", m: "<b>260 전엔 꼭 끄기</b> · 경험치 증가 효과가 안 붙어요 · 하루 1회, 최대 5회까지 쌓여요", hot: true },
         { id: "t1_gift", t: "겨울·쇼케이스 선물 받기", m: "에르다 10 · 조각 300" },
         { id: "t1_crimson", t: "크림슨 메카베리 받을 캐릭터 정하기", m: "12/31 02시까지 · 280레벨 이상만 받아요 → 12/30까지 280을 못 넘으면 <b>본섭 캐릭터</b>로" }
@@ -1391,14 +1415,56 @@
     }
   ];
 
-  function stepState(st, lv) {
-    var items = st.items.length, done = 0;
-    for (var i = 0; i < st.items.length; i++) if (stepDone(st.items[i].id)) done++;
-    if (st.until && ymd(today()) >= ymd(st.until)) return { k: "done", done: done, total: items };
-    if (done >= items) return { k: "done", done: done, total: items };
+  /* 목표(에메랄드/다이아/마스터/그마/챌린저) 연동 — 목표 밖 단계·항목은 목록에서 뺀다 */
+  var GOAL_LV_FB = { emerald: 260, diamond: 275, master: 280, gm281: 281, gm285: 285, challenger: 285 };
+  var GOAL_PT_FB = { emerald: 30000, diamond: 50000, master: 70000, gm281: 110000, gm285: 110000, challenger: 150000 };
+  var GOAL_NAME_FB = { emerald: "에메랄드", diamond: "다이아", master: "마스터", gm281: "281+그마", gm285: "285+그마", challenger: "챌린저" };
+  function goalInfo(B) {
+    var pr = null;
+    try { if (B && typeof B.prefs === "function") pr = B.prefs(); } catch (e) { pr = null; }
+    var key = (pr && pr.goal) || "gm285";
+    var g = (B && B.goals && B.goals[key]) || {};
+    return {
+      key: key,
+      lv: num(g.lv) || GOAL_LV_FB[key] || 285,
+      pt: num(g.pt) || GOAL_PT_FB[key] || 110000,
+      name: g.name || GOAL_NAME_FB[key] || "그랜드마스터"
+    };
+  }
+  function stepVisible(st, g) {
+    if (!g) return true;
+    if (st.id === "s3") return g.lv >= 280 || g.pt >= 70000;      /* 해방·280+ 단계 */
+    if (st.id === "s4") return g.lv >= 281 || g.pt >= 110000;     /* 제네시스 PLUS ~ 리프 */
+    return true;
+  }
+  function stepItemAllowed(id, g) {
+    if (!g) return true;
+    if (id === "t3_hill") return g.pt >= 110000;                  /* 하드 힐데 = 그랜드마스터 게이트 */
+    if (id === "t2_farm3" || id === "t3_quest" || id === "t3_geommit" ||
+        id === "a_g1_1" || id === "a_g1_5" || id === "t1_crimson") return g.lv >= 280;   /* 크림슨·해방·제네시스 무기 */
+    if (id === "t2_farm2") return g.lv >= 270;                   /* 블루베리 농장 270~278 */
+    if (id === "a_g5_1") return g.pt >= 50000;                   /* 아케인 장갑 18성 = 다이아 이상 */
+    if (id === "t1_p1" || id === "t1_p2" || id === "t1_p3" || id === "t1_p4" || id === "t1_p5" ||
+        id === "a_g1_4" || id === "a_g5_2" || id === "t6_supply") return g.lv >= 281 || g.pt >= 110000;
+    return true;
+  }
+  function stepItemsFor(st, g) {
+    var out = [];
+    if (!stepVisible(st, g)) return out;
+    for (var i = 0; i < st.items.length; i++) if (stepItemAllowed(st.items[i].id, g)) out.push(st.items[i]);
+    return out;
+  }
+
+  function stepState(st, lv, items) {
+    items = items || st.items;
+    var total = items.length, done = 0;
+    for (var i = 0; i < total; i++) if (stepDone(items[i].id)) done++;
+    if (!total) return { k: "done", done: 0, total: 0, hide: true };
+    if (st.until && ymd(today()) >= ymd(st.until)) return { k: "done", done: done, total: total };
+    if (done >= total) return { k: "done", done: done, total: total };
     var ok = false;
     try { ok = !!st.cond.call({ lv: lv }); } catch (e) { ok = false; }
-    return { k: ok ? "now" : "soon", done: done, total: items };
+    return { k: ok ? "now" : "soon", done: done, total: total };
   }
 
   var CURRENT_DONE = null;   /* render 시 ctx.questDone 로 교체 */
@@ -1410,9 +1476,14 @@
   function stepsSection(B, c) {
     CURRENT_DONE = B.questDone;
     var lv = c.lv;
+    var g = goalInfo(B);
     var rows = [];
     var i;
-    for (i = 0; i < STEPS.length; i++) rows.push({ st: STEPS[i], s: stepState(STEPS[i], lv), i: i });
+    for (i = 0; i < STEPS.length; i++) {
+      var its = stepItemsFor(STEPS[i], g);
+      if (!its.length) continue;
+      rows.push({ st: STEPS[i], items: its, s: stepState(STEPS[i], lv, its), i: i });
+    }
     var rank = { now: 0, soon: 1, done: 2 };
     rows.sort(function (a, b) {
       if (rank[a.s.k] !== rank[b.s.k]) return rank[a.s.k] - rank[b.s.k];
@@ -1422,28 +1493,32 @@
     var head = "";
     var doneAll = 0, totalAll = 0;
     for (i = 0; i < rows.length; i++) { doneAll += rows[i].s.done; totalAll += rows[i].s.total; }
+    if (g.key === "emerald" || g.key === "diamond" || g.key === "master") {
+      head += '<div class="c5d-note">🎯 목표 <b>' + esc(g.name) + ' · Lv.' + g.lv + ' (' + comma(g.pt) + '점)</b> 기준으로 정리 — 목표보다 위인 단계·항목은 뺐어요</div>';
+    }
     for (i = 0; i < rows.length; i++) {
       if (rows[i].s.k !== "now") continue;
-      head = '<div class="c5d-nowbar">🟢 지금 할 일은 <b>' + rows[i].st.n + ' · ' + rows[i].st.icon + ' ' + esc(rows[i].st.title) + '</b>'
+      head += '<div class="c5d-nowbar">🟢 지금 할 일은 <b>' + rows[i].st.n + ' · ' + rows[i].st.icon + ' ' + esc(rows[i].st.title) + '</b>'
         + (rows[i].s.total - rows[i].s.done > 0 ? ' <span>' + (rows[i].s.total - rows[i].s.done) + '개 남았어요</span>' : '')
         + '</div>';
       break;
     }
 
     var body = head;
-    for (i = 0; i < rows.length; i++) body += stepBlock(B, rows[i].st, rows[i].s, lv);
+    for (i = 0; i < rows.length; i++) body += stepBlock(B, rows[i].st, rows[i].s, lv, rows[i].items);
 
     return section("🎯", "시점별 지금 할 일", "🟢 지금 → ⏳ 나중 → ✅ 완료", body, "c5d-steps",
       '<span class="c5d-qc"><b>' + doneAll + '</b>/' + totalAll + '</span>');
   }
 
-  function stepBlock(B, st, s, lv) {
+  function stepBlock(B, st, s, lv, items) {
     var open = s.k === "now";
     var condTxt;
     try { condTxt = st.condTxt.call({ lv: lv || 0 }); } catch (e) { condTxt = ""; }
     var lab = s.k === "now" ? "🟢 지금 여기" : (s.k === "done" ? "✅ 완료" : "⏳ " + condTxt);
+    var list0 = items || st.items;
     var rows = [];
-    for (var i = 0; i < st.items.length; i++) rows.push({ it: st.items[i], done: stepDone(st.items[i].id) });
+    for (var i = 0; i < list0.length; i++) rows.push({ it: list0[i], done: stepDone(list0[i].id) });
     rows.sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
     var body = "";
     for (var k = 0; k < rows.length; k++) {
@@ -1653,14 +1728,83 @@
     if (typeof d === "function") { try { d = d(); } catch (e) { d = null; } }
     return String((d && d.job) || "").trim();
   }
+  /* ── 직업정보 상단 선택기 (전사·마법사·궁수·도적·해적 대분류 → 소분류) ─── */
+  var JOB_GROUPS = [
+    { k: "전사", list: ["히어로","팔라딘","다크나이트","소울마스터","미하일","아란","제로","블래스터","데몬슬레이어","데몬어벤져","카이저","아델","렌","레테"] },
+    { k: "마법사", list: ["아크메이지(불,독)","아크메이지(썬,콜)","비숍","플레임위자드","에반","루미너스","키네시스","배틀메이지","일리움","라라"] },
+    { k: "궁수", list: ["보우마스터","신궁","패스파인더","윈드브레이커","메르세데스","와일드헌터","카인"] },
+    { k: "도적", list: ["나이트로드","섀도어","듀얼블레이더","나이트워커","팬텀","제논","카데나","칼리","호영"] },
+    { k: "해적", list: ["바이퍼","캡틴","캐논슈터","스트라이커","은월","메카닉","엔젤릭버스터","아크"] }
+  ];
+  var _jobPick = "";     /* 빈 값 = 조회한 내 캐릭터 직업(디폴트) */
+  var _jobGrp = "";      /* 선택된 대분류 (빈 값 = 현재 직업 소속 대분류) */
+  function groupOfJob(j) {
+    var i, k, fin = finalJobOf(j).name;
+    for (i = 0; i < JOB_GROUPS.length; i++) {
+      for (k = 0; k < JOB_GROUPS[i].list.length; k++) {
+        if (JOB_GROUPS[i].list[k] === fin || JOB_GROUPS[i].list[k] === j) return JOB_GROUPS[i].k;
+      }
+    }
+    return "전사";
+  }
+  function jobPickerHtml(curFinal, myFinal) {
+    var grp = _jobGrp || groupOfJob(curFinal);
+    var g, list = [], i;
+    for (i = 0; i < JOB_GROUPS.length; i++) {
+      if (JOB_GROUPS[i].k === grp) { list = JOB_GROUPS[i].list; break; }
+    }
+    var h = '<div class="c5d-jpick" id="c5d-jpick">';
+    h += '<div class="c5d-jprow">';
+    for (i = 0; i < JOB_GROUPS.length; i++) {
+      g = JOB_GROUPS[i].k;
+      h += '<button type="button" class="c5d-jpg' + (g === grp ? ' on' : '') + '" data-jgrp="' + esc(g) + '">' + esc(g) + '</button>';
+    }
+    if (_jobPick && myFinal && _jobPick !== myFinal) {
+      h += '<button type="button" class="c5d-jpmy" data-jreset="1">내 직업(' + esc(myFinal) + ')</button>';
+    }
+    h += '</div><div class="c5d-jpsub">';
+    for (i = 0; i < list.length; i++) {
+      var nm = list[i];
+      h += '<button type="button" class="c5d-jpj' + (nm === curFinal ? ' on' : '') + '" data-jpick="' + esc(nm) + '">' + esc(nm) + '</button>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+  function bindJobPicker(ctx) {
+    var B = bridge(ctx);
+    var el = B.mount;
+    if (!el || el._jpickBound) return;
+    el._jpickBound = true;
+    el.addEventListener("click", function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest("[data-jgrp],[data-jpick],[data-jreset]") : null;
+      if (!t) return;
+      if (t.getAttribute("data-jreset")) { _jobPick = ""; _jobGrp = ""; renderJob(ctx); return; }
+      var g = t.getAttribute("data-jgrp");
+      if (g) { _jobGrp = g; renderJob(ctx); return; }
+      var p = t.getAttribute("data-jpick");
+      if (p) { _jobPick = p; _jobGrp = groupOfJob(p); renderJob(ctx); }
+    });
+  }
   function renderJob(ctx) {
     var B = bridge(ctx);
     ensureStyle(B.doc);
-    var job = String((B.data && B.data.job) || "").trim();
-    var fin = finalJobOf(job);
-    if (!job) return renderHero(ctx);                       /* 닉네임 미등록 → 히어로 기본 가이드 */
-    if (/히어로/.test(fin.name)) return renderHero(ctx);    /* 히어로 계열(검사·파이터·크루세이더) */
-    return renderJobGeneric(B, job, fin.name);
+    var myRaw = String((B.data && B.data.job) || "").trim();
+    var myFin = myRaw ? finalJobOf(myRaw).name : "히어로";
+    var targetJob = _jobPick || myRaw || "히어로";
+    var fin = finalJobOf(targetJob);
+    var picker = jobPickerHtml(fin.name, myRaw ? myFin : "");
+    var body = "";
+    if (/히어로/.test(fin.name)) {
+      var hOut = renderHero(ctx);
+      body = (B.mount && B.mount.innerHTML) ? B.mount.innerHTML : String(hOut || "");
+    } else {
+      body = renderJobGeneric(B, targetJob, fin.name);
+    }
+    if (B.mount) {
+      B.mount.innerHTML = picker + body;
+      bindJobPicker(ctx);
+    }
+    return picker + body;
   }
 
   /* ── 내 6차 코어 진행 상태 — API hexa.list · 히어로·타직업 공용 ────── */
@@ -1753,6 +1897,7 @@
     var DK = root.DK || {};
     var S = root.C5_SPEC;
     var fin = String(finalJob || job || "").trim();
+    hxBind(B);                        /* 헥사 순서 컨트롤 클릭 위임(1회) — 전 직업 카드 공용 */
     var jd = jobEntry(fin) || jobEntry(job);
     var sp = null;
     try { if (S && (!S.ready || S.ready())) sp = S.spec(); } catch (e) { sp = null; }
@@ -1864,8 +2009,11 @@
       + "하이퍼 패시브는 자동 지급이라 이 순서에서 빼요.</div>";
     h += '<div class="c5d-card c5d-hcard">' + nxH + "</div>";
 
-    /* ①-2 타직업 6차 강화 순서 추천 아코디언 (히어로와 같은 형태 · S.hexaPlan 또는 추천 순서 fallback) */
-    if (plan.length || ho.length) {
+    /* ①-2 타직업 6차 강화 순서 추천 아코디언 — C5_JOBS_HEXA(48직업) 우선, 없으면 S.hexaPlan 또는 추천 순서 fallback */
+    var jhxCard = safe(function () { return jobHexaCard(B, fin); }, "");
+    if (jhxCard) {
+      h += jhxCard;
+    } else if (plan.length || ho.length) {
       var gTotP = 0, gTotS = 0, gTotG = 0, gGrid = "", gCnt = 0;
       if (plan.length) {
         gCnt = plan.length;
@@ -2456,7 +2604,11 @@
 
   function hxState() {
     if (HX) return HX;
-    var o = safe(function () { return lsJSON(HX_KEY); }, null) || {};
+    /* 35차 — 수동 티어·점수·헥사 설정은 이 기기(쿠키+IDB, dvGet)에 둔다. 새로고침 뒤에도 설정이 남는다 */
+    var raw0 = safe(function () { return dvGet(HX_KEY); }, null);
+    var o = null;
+    try { o = raw0 ? JSON.parse(raw0) : null; } catch (e) { o = null; }
+    o = (o && typeof o === "object") ? o : {};
     var ty = o.types || {};
     HX = {
       eff: o.eff === "M" ? "M" : "P",
@@ -2540,9 +2692,130 @@
       try { if (B && B.SKILL) u = B.SKILL(names[i]); } catch (e) { u = ""; }
       if (u) return u;
     }
+    if (core.url) return "https://maplescouter.com" + core.url;   /* 전 직업 헥사 아이콘(C5_JOBS_HEXA) */
     return "";
   }
   function hxTypeOf(X, s) { return hxCore(X, s.c).t || "X"; }
+
+  /* ══════════════════════════════════════════════════════════════════
+   * 전 직업 6차 강화 순서 — window.C5_JOBS_HEXA (48직업 × 8조합)
+   *   · cores: [[id, 코어명, 아이콘경로], ...] (1-based) · orders: "P|N|cur" → "번호:레벨[플래그];..."
+   *   · 스티어링 지시: 6차 강화 순서 추천 카드에서 C5_JOBS_HEXA[jobName] 우선 사용
+   * ══════════════════════════════════════════════════════════════════ */
+  function jobHexaEntry(jobName) {
+    var H = root.C5_JOBS_HEXA;
+    if (!H || typeof H !== "object") return null;
+    var j = String(jobName == null ? "" : jobName).trim();
+    if (!j) return null;
+    if (H[j]) return H[j];
+    var n = normJob(j), k, nm;
+    for (k in H) {
+      if (!Object.prototype.hasOwnProperty.call(H, k)) continue;
+      if (normJob(k) === n) return H[k];
+    }
+    var fin = finalJobOf(j);
+    if (fin && fin.name) {
+      if (H[fin.name]) return H[fin.name];
+      var fn = normJob(fin.name);
+      for (k in H) if (Object.prototype.hasOwnProperty.call(H, k) && normJob(k) === fn) return H[k];
+    }
+    for (k in H) {
+      if (!Object.prototype.hasOwnProperty.call(H, k)) continue;
+      nm = normJob(k);
+      if (nm.length >= 3 && n.length >= 3 && (nm.indexOf(n) >= 0 || n.indexOf(nm) >= 0)) return H[k];
+    }
+    return null;
+  }
+  function hexaCoreType(id) {
+    id = String(id || "");
+    if (/^masteryCore/i.test(id)) return "M";
+    if (/^reinCore/i.test(id)) return "R";
+    if (/^skillCore/i.test(id)) return "S";
+    if (/^generalCore/i.test(id)) return "G";
+    return "X";
+  }
+  function jobHexaX(jobName) {
+    var e = jobHexaEntry(jobName);
+    if (!e || !e.cores || !e.orders) return null;
+    var cores = [];
+    for (var i = 0; i < e.cores.length; i++) {
+      var c = e.cores[i] || [];
+      var id = String(c[0] || ""), nm = String(c[1] || ""), path = String(c[2] || "");
+      cores.push({ i: i + 1, n: nm, t: hexaCoreType(id), icon: nm, url: path, tb: "" });
+    }
+    return {
+      job: String(jobName || ""), label: "6차 강화 순서 추천",
+      source: "https://maplescouter.com/ko/manual/hexa",
+      capturedAt: "2026-12-16", standard: "환산주스탯 헥사 순서",
+      cores: cores, orders: e.orders, tables: null, meta: e.meta || null
+    };
+  }
+  function hxImgTag(B, core) {
+    var u = hxIcon(B, core);
+    var nm = String((core && core.n) || "").split("/")[0].trim();
+    var ch = esc(nm.slice(0, 1) || "?");
+    if (!u) return '<i class="c5hx-fb" style="display:flex">' + ch + '</i>';
+    return '<img src="' + esc(u) + '" alt="" loading="lazy"'
+      + ' onerror="this.style.display=\'none\';if(this.nextSibling&&this.nextSibling.style)this.nextSibling.style.display=\'flex\';">'
+      + '<i class="c5hx-fb" style="display:none">' + ch + '</i>';
+  }
+  function hxJobBody(B, jobName) {
+    var X = jobHexaX(jobName);
+    if (!X) return '<div class="c5d-note">이 직업의 6차 강화 순서 데이터를 불러오지 못했어요.</div>';
+    var st = hxState();
+    var steps = hxSteps(X, st);
+    var h = '<div class="c5hx-card">'
+      + '<div class="c5hx-head"><b>6차 강화 순서 추천</b><span class="c5hx-fx">' + esc(jobName) + ' · 환산주스탯 기준</span>'
+      + '<button type="button" class="c5hx-reset" data-hx="reset" aria-label="기본값">↻</button></div>'
+      + '<div class="c5hx-meta"><span class="c5hx-kv">직업: <b>' + esc(jobName) + '</b></span>'
+      + '<span class="c5hx-kv">기준: <b>' + esc(X.standard) + '</b></span>'
+      + '<span class="c5hx-kv">' + steps.length + '단계</span></div>';
+    h += hxSeg("무엇을 아낄까", "eff", [["P", "솔 에르다 조각"], ["M", "솔 에르다 기운"]], st.eff);
+    h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp);
+    h += hxSeg("시작 상태", "start", [["cur", "현재 강화"], ["c30", "강코 30렙"]], st.start);
+    var myMap = myCoreMap(B), mySum = 0, myKeys = 0, kk;
+    for (kk in myMap) if (Object.prototype.hasOwnProperty.call(myMap, kk)) { myKeys++; mySum += myMap[kk]; }
+    if (myKeys) {
+      h += '<div class="c5hx-mine"><b>내 6차 코어</b> <span>' + myKeys + '개 · Lv 합 ' + mySum + '</span>'
+        + '<i>초록 테두리 = 이미 달성한 레벨 · 작은 숫자 = 내 코어 레벨</i></div>';
+    }
+    h += '<div class="c5hx-grid">';
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i], core = hxCore(X, s.c), t = core.t || "X";
+      var my = myCoreLv(B, core.n);
+      var met = (my != null && my >= s.lv);
+      var cls = "c5hx-t " + t + (s.dim ? " dim" : "") + (met ? " met" : "") + (i === 0 ? " next" : "");
+      var tip = "#" + (i + 1) + " " + core.n + " Lv." + s.lv + (my != null ? " (내 " + my + ")" : "");
+      h += '<div class="c5hx-cell">'
+        + (i > 0 ? '<span class="c5hx-cn"></span>' : "")
+        + '<div class="' + cls + '" title="' + esc(tip) + '">'
+        + hxImgTag(B, core)
+        + '<span class="c5hx-lv' + (s.lv >= 30 ? " gold" : "") + '">' + s.lv + '</span>'
+        + (s.plus ? '<span class="c5hx-pb">+</span>' : '')
+        + (my != null ? '<span class="c5hx-my' + (met ? " ok" : "") + '">' + my + '</span>' : '')
+        + '</div></div>';
+    }
+    h += '</div>';
+    if (!steps.length) h += '<div class="c5d-note">표시할 단계가 없어요 — 다른 기준을 골라 보세요.</div>';
+    h += '<div class="c5hx-foot">왼쪽 위부터 이 순서로 강화해요 · 타일 숫자 = 그 코어의 목표 레벨 · <b>+</b> = 한 번에 2레벨 이상 오르는 단계<br>'
+      + '출처: 환산주스탯 헥사 강화 순서(maplescouter.com, 2026-12-16 수집 · 전 직업 공통 기준) · 실제 세팅·코어 비중에 따라 순서가 달라질 수 있어요.</div>'
+      + '</div>';
+    return h;
+  }
+  function jobHexaCard(B, jobName) {
+    var X = jobHexaX(jobName);
+    if (!X) return "";
+    var st = hxState();
+    var n = safe(function () { return hxSteps(X, st).length; }, 0);
+    return '<details class="c5d-det c5hx-fold c5hxj-fold">'
+      + '<summary><div class="c5hx-sum1"><span class="c5d-li">🔥</span><b>6차 강화 순서 추천 (' + esc(jobName) + ')</b>'
+      + '<em class="c5d-cnt" id="c5hxj-cnt">' + n + '단계</em></div>'
+      + '<div class="c5hx-sum2">눌러서 전 직업 6차 강화 순서를 펼쳐 보세요 — 조각·기운, 일반·카링, 현재·강코 30렙 기준 전환.</div>'
+      + '</summary>'
+      + '<div class="c5d-detbody"><div class="c5hx" id="c5hxj-wrap" data-job="' + esc(jobName) + '">'
+      + safe(function () { return hxJobBody(B, jobName); }, "")
+      + '</div></div></details>';
+  }
 
   /* ── 35차: 내 캐릭터의 실제 6차 코어 레벨 (넥슨 API character/hexamatrix) ──
      · 이름 매칭은 normSkill(공백·VI 제거) 로 부분 일치
@@ -2785,16 +3058,31 @@
     }, false);
   }
   function hxRepaint(B) {
-    var doc = (B && B.doc) || null, H = B && B.HERO;
-    if (!doc || !H) return;
+    var doc = (B && B.doc) || ((typeof document !== "undefined") ? document : null);
+    if (!doc) return;
+    var Bc = null;
+    try { Bc = bridge({}); } catch (e) { Bc = null; }
+    if (!Bc) Bc = B;
+    if (!Bc.doc) Bc.doc = doc;
+    var H = (B && B.HERO) || (Bc && Bc.HERO) || null;
     var wrap = doc.getElementById("c5hx-wrap");
-    if (wrap) wrap.innerHTML = safe(function () { return hxBody(B, H); }, "");
+    if (wrap && H) wrap.innerHTML = safe(function () { return hxBody(Bc, H); }, "");
     var six = doc.getElementById("c5hx-six");
-    if (six) six.innerHTML = safe(function () { return heroSixthInner(B, H); }, "");
+    if (six && H) six.innerHTML = safe(function () { return heroSixthInner(Bc, H); }, "");
     var cnt = doc.getElementById("c5hx-cnt");
-    if (cnt) {
+    if (cnt && H) {
       var X = H.hexaScouter || {}, n = safe(function () { return hxSteps(X, hxState()).length; }, 0);
       if (n) cnt.innerHTML = n + "단계";
+    }
+    var jw = doc.getElementById("c5hxj-wrap");
+    if (jw) {
+      var jn = jw.getAttribute("data-job") || "";
+      jw.innerHTML = safe(function () { return hxJobBody(Bc, jn); }, "");
+      var jc = doc.getElementById("c5hxj-cnt");
+      if (jc) {
+        var jx = jobHexaX(jn), jn2 = jx ? safe(function () { return hxSteps(jx, hxState()).length; }, 0) : 0;
+        if (jn2) jc.innerHTML = jn2 + "단계";
+      }
     }
   }
 
@@ -3402,7 +3690,15 @@
     ".c5d-tag{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;color:#ffb4b4;",
     "background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.32);border-radius:99px;padding:2px 7px;",
     "white-space:nowrap;margin-left:auto}",
-    ".c5d-hero-basis{font-size:9.5px;color:#6b7385;line-height:1.5;margin:0 2px 8px}",
+    ".c5d-hero-basis{font-size:11px;color:#9aa2b4;line-height:1.5;margin:0 2px 8px}",
+    ".c5d-jpick{background:#12141a;border:1px solid #242733;border-radius:10px;padding:10px;margin-bottom:10px}",
+    ".c5d-jprow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}",
+    ".c5d-jpg,.c5d-jpj,.c5d-jpmy{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #2b2f3d;background:#171922;color:#b8c0d4;padding:6px 11px;font-size:12px;font-weight:700;min-height:34px}",
+    ".c5d-jpg.on{background:#e11d48;border-color:#fb7185;color:#fff}",
+    ".c5d-jpsub{display:flex;flex-wrap:wrap;gap:5px}",
+    ".c5d-jpj{padding:5px 9px;font-size:11.5px;min-height:32px}",
+    ".c5d-jpj.on{background:rgba(225,29,72,.22);border-color:#e11d48;color:#fecdd3}",
+    ".c5d-jpmy{margin-left:auto;background:#1d212d;border-color:#3b4257;color:#e2e8f0}",
     ".c5d-hcard{padding:11px 12px}",
     ".c5d-lab{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:-.01em;",
     "margin:2px 0 7px;flex-wrap:wrap}",
@@ -3661,6 +3957,47 @@
     ".c5d-abs{grid-template-columns:repeat(2,minmax(0,1fr))}",
     ".c5d-duo{grid-template-columns:repeat(2,minmax(0,1fr))}",
     ".c5d-chipw{gap:5px}",
+    "}",
+    /* ── 트랙3 보정: 헥사 타일 대체글자 · 극소 글씨/저대비 · 모바일 터치 ── */
+    ".c5hx-fb{font-style:normal;display:none;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#e9ebf2;line-height:1}",
+    ".c5d-etal{font-size:10px;color:#aeb5c4}",
+    ".c5d-etam{font-size:10px;color:#9aa2b4;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}",
+    ".c5d-etac{padding:7px 6px 6px}",
+    ".c5d-ss{font-size:11px;color:#8b93a6}",
+    ".c5d-snote{font-size:11px;color:#9aa2b4}",
+    ".c5d-dib em{font-size:10.5px;color:#9aa2b4}",
+    ".c5d-diag-wk{font-size:10px;color:#98a0b3}",
+    ".c5d-poteff,.c5d-potwk{font-size:10.5px;color:#aeb5c4}",
+    ".c5d-potcum{font-size:10px;color:#8b93a6}",
+    ".c5d-potwc em{font-size:10px;color:#8b93a6}",
+    ".c5d-potwl span{color:#98a0b3;font-size:10px}",
+    ".c5d-potrnm em{font-size:10px;color:#9aa2b4}",
+    ".c5d-potrv em{font-size:10px;color:#9aa2b4}",
+    ".c5d-sixh .c5d-st{font-size:10px}",
+    ".c5d-sixlv{font-size:10px}",
+    ".c5d-sixc{font-size:10px;color:#aeb5c4}",
+    ".c5d-sixn{font-size:10.5px}",
+    ".c5d-sylv,.c5d-sypct{font-size:10px}",
+    ".c5d-syeta,.c5d-syetad,.c5d-sydays{font-size:10px;color:#aeb5c4}",
+    ".c5d-cp2s{font-size:10px;color:#aeb5c4;opacity:1}",
+    ".c5d-cp2n{font-size:10.5px}",
+    ".c5d-sub2,.c5d-note2{font-size:10.5px;color:#aeb5c4}",
+    ".c5d-stageline{font-size:10.5px;color:#aeb5c4}",
+    ".c5d-foot{font-size:11px;color:#8b93a6}",
+    ".c5hx-fx{font-size:10px;color:#8b93a6}",
+    ".c5hx-kv{font-size:10.5px;color:#aeb5c4}",
+    ".c5hx-foot{font-size:10.5px;color:#8b93a6}",
+    ".c5hx-sum2{font-size:10.5px;color:#9aa2b4}",
+    ".c5d-ski-t{font-size:10px}",
+    ".c5hx-b{font-size:11px;min-height:32px;padding:6px 10px}",
+    ".c5hx-reset{width:32px;height:32px}",
+    ".c5d-foldbtn{min-height:36px}",
+    "@media (pointer:coarse){",
+    ".c5d-manin,.c5hx-num{font-size:16px}",
+    ".c5d-manbtn{min-height:40px;padding:0 12px}",
+    ".c5hx-b{min-height:40px}",
+    ".c5d-foldbtn{min-height:44px}",
+    ".c5hx-t{max-width:44px}",
     "}"
   ].join("");
 
@@ -4010,6 +4347,20 @@
     if (!out) out = num(c.bossPoint);
     return { point: out, sel: sel };
   }
+  /* 공식 주간 미션 상한 — 미션당 100점 × 최대 5개 = 주 500점 */
+  var WEEKLY_MISSION_CAP = 500;
+  var HILDE_RANK = { easy: 1, normal: 2, hard: 3, extreme: 4 };
+  function hildeNeedFor(target) {
+    if (target >= 150000) return "extreme";
+    if (target >= 110000) return "hard";
+    if (target >= 70000) return "normal";
+    return "";
+  }
+  function hildeDone(c, need) {
+    if (!need) return true;
+    var cur = String((c && c.hilde) || "").toLowerCase();
+    return (HILDE_RANK[cur] || 0) >= (HILDE_RANK[need] || 99);
+  }
   function etaGoalTierTxt(B, c, goal) {
     var target = (goal && goal.pt) || 110000;
     var gName = (goal && goal.name) || "그랜드마스터";
@@ -4017,15 +4368,28 @@
     /* 수동 점수를 넣었으면 그 점수(자동 증가분 포함)가 '지금 내 점수'다 (#82533) */
     var total = c.pointsManual ? num(c.points) : (num(c.levelPoint) + wb.point);
     if (total >= target) return { v: "완료", m: gName + " 달성" };
-    var lvGain = c.lv > 260 ? Math.round(num(c.levelPoint) / Math.max(1, c.lv - 259) * 5) : 1500;
-    var weekly = Math.max(1, wb.point + lvGain);
-    var weeks = Math.ceil((target - total) / weekly);
-    var hid = (c.sc && c.sc.cleared) || [], hasHard = false, i;
-    for (i = 0; i < hid.length; i++) if (hid[i].name === "힐데" && hid[i].diff === "hard") hasHard = true;
-    var needHilde = target >= 110000 && !hasHard;
+    var needPts = Math.max(0, target - total);
+    var needHilde = hildeNeedFor(target);
+    var hildeTxt = { normal: "노멀", hard: "하드", extreme: "익스트림" }[needHilde] || "";
+    var needHildeTxt = (needHilde && !hildeDone(c, needHilde)) ? " · " + hildeTxt + " 힐데 격파 필요" : "";
+    /* 260 미만 — 레벨 · 보스 점수는 1회성이라 주 1,500 같은 고정값을 쓰지 않는다 */
+    if (!c.lv || c.lv < 260) {
+      return { v: "Lv.260 후", m: "+" + comma(needPts) + "점 · 레벨 260 달성 후 계산 (주간 미션 상한 주 " + WEEKLY_MISSION_CAP + "점)" + needHildeTxt };
+    }
+    /* 목표 레벨까지 남은 레벨 미션 점수(단계적) + 주간 미션 500점을 분리해 계산 */
+    var goalLv = num(goal && goal.lv) || 285;
+    var lvRest = 0;
+    if (goalLv > c.lv) {
+      var lpGoal = lvPtOf(B, { level: goalLv, exp: 0 });
+      lvRest = Math.max(0, Math.min(needPts, lpGoal - num(c.levelPoint)));
+    }
+    var afterLv = Math.max(0, needPts - lvRest);
+    var weeks = Math.ceil(afterLv / WEEKLY_MISSION_CAP);
     return {
-      v: weeks > 40 ? "시즌 내 어려움" : etaMd(etaNextReset(weeks)),
-      m: "+" + comma(target - total) + "점 · 주 " + comma(weekly) + (needHilde ? " · 하드 힐데 격파 필요" : "")
+      v: weeks <= 0 ? "1주 내" : (weeks > 40 ? "시즌 내 어려움" : etaMd(etaNextReset(weeks))),
+      m: "+" + comma(needPts) + "점" + (lvRest > 0 ? " (Lv." + goalLv + "까지 +" + comma(lvRest) + ")" : "")
+        + " · 주간 미션 주 " + WEEKLY_MISSION_CAP + (afterLv > 0 ? " → " + weeks + "주" : "")
+        + needHildeTxt
     };
   }
   function etaBlock(B, c) {
@@ -4049,8 +4413,9 @@
     out.push(eLv
       ? cell("Lv." + goal.lv, etaMd(eLv), lv + " → " + goal.lv + " · " + (goal.lv - lv) + "레벨")
       : cell("Lv." + goal.lv, "달성 완료", "Lv." + lv));
-    /* 2) 해방 */
+    /* 2) 해방 — Lv.255 미만이면 퀘스트 해금 전이므로 1/14·0/6,500 같은 예상치를 띄우지 않는다 */
     if (c.lib.done) out.push(cell("무기 해방", "완료", c.lib.weapon ? "해방 완료" : "패스/무기 확인"));
+    else if (lv < 255) out.push(cell("무기 해방", "Lv.255 해금", "지금 Lv." + lv + " · 해방 퀘스트 전"));
     else out.push(cell("무기 해방", etaMd(etaNextReset(c.lib.weeks || 4)),
       "흔적 " + comma(c.lib.held) + "/6,500" + (c.lib.pass ? " · 패스 3배" : " · 1배")));
     /* 3) 목표 티어 */
@@ -4264,9 +4629,12 @@
   /* ── 수동 보정 API — index.html 클릭 핸들러가 부른다 (#82512·#82522·#82533·#82544) ── */
   function setTierManual(n) {
     var v = parseInt(String(n == null ? "" : n).replace(/[^0-9]/g, ""), 10);
-    if (!v || v === tierManualNo()) dvDel(KEY_TIER_MAN);       /* 같은 티어 다시 탭 = 해제 */
-    else dvSet(KEY_TIER_MAN, Math.max(1, Math.min(TIERS.length, v)));
-    return tierManualNo();
+    var curName = "";
+    try { var B0 = bridge({}); curName = String((B0 && B0.data && B0.data.name) || ""); } catch (e) { curName = ""; }
+    if (!curName) { try { curName = String((root.CH5 && root.CH5.state && root.CH5.state.name) || ""); } catch (e2) {} }
+    if (!v || v === tierManualNo(curName)) dvDel(KEY_TIER_MAN);       /* 같은 티어 다시 탭 = 해제 */
+    else dvSet(KEY_TIER_MAN, JSON.stringify({ n: Math.max(1, Math.min(TIERS.length, v)), name: curName }));
+    return tierManualNo(curName);
   }
   function clearTierManual() { dvDel(KEY_TIER_MAN); }
   function clearPointManual() { dvDel(KEY_POINT_MAN); }
