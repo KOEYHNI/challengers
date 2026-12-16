@@ -534,8 +534,8 @@ var ROAD_CSS = [
   ".tlstep.tip .tlbody{padding:0 9px 4px}",
   ".tlstep.tip[open]{background:#101218;border-color:rgba(255,255,255,.09)}",
   /* 36차 — 사냥 도구 타일 ⓘ 배지 강화 + 로드맵 기준 배너 */
-  ".c5t-btn .c5t-info{top:3px!important;right:3px!important;width:16px!important;height:16px!important;font-size:11px!important;font-weight:800;line-height:1;display:inline-flex!important;align-items:center;justify-content:center;color:#0b0c10!important;background:#ffffff!important;border:1.5px solid #ffffff;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.6);opacity:.92!important}",
-  ".c5t-btn.is-sel .c5t-info{background:#ffffff!important;color:#0b0c10!important;opacity:1!important}",
+  ".c5t-btn .c5t-info{top:3px!important;right:3px!important;width:16px!important;height:16px!important;font-size:12px!important;font-weight:700;line-height:1;display:inline-flex!important;align-items:center;justify-content:center;color:#cfd6e6!important;background:transparent!important;border:0!important;box-shadow:none!important;opacity:.92!important}",
+  ".c5t-btn.is-sel .c5t-info{background:transparent!important;color:#ef4444!important;opacity:1!important}",
   ".c5t-cap{display:block;margin:7px 2px 0;font-size:10.5px!important;color:var(--dim);line-height:1.4;-webkit-text-size-adjust:100%}",
   /* 37차 — D.Va 인라인 SVG 는 width/height 가 없으면 타일을 뚫고 커진다 */
   ".c5t-ico{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;overflow:hidden}",

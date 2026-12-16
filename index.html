@@ -4425,7 +4425,13 @@ document.addEventListener("click", function (ev) {
     return;
   }
   var btn = ev.target && ev.target.closest ? ev.target.closest("[data-c5t]") : null;
-  if (!btn) return;
+  if (!btn) {
+    if (!(ev.target && ev.target.closest && ev.target.closest(".c5t-tip"))) {
+      document.querySelectorAll(".c5t-tip.open").forEach(function (t) { t.classList.remove("open"); });
+      document.querySelectorAll(".c5t-btn.is-sel").forEach(function (b) { b.classList.remove("is-sel"); });
+    }
+    return;
+  }
   var wrap = btn.closest(".c5t-wrap");
   if (!wrap) return;
   var tip = wrap.querySelector(".c5t-tip");
