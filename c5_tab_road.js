@@ -536,14 +536,16 @@ var ROAD_CSS = [
   /* 36차 — 사냥 도구 타일 ⓘ 배지 강화 + 로드맵 기준 배너 */
   ".c5t-btn .c5t-info{top:3px!important;right:3px!important;width:16px!important;height:16px!important;font-size:11px!important;font-weight:800;line-height:1;display:inline-flex!important;align-items:center;justify-content:center;color:#fff!important;background:#ef4444!important;border:1.5px solid #fff;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.6);opacity:1!important}",
   ".c5t-btn.is-sel .c5t-info{background:#fff!important;color:#ef4444!important}",
-  ".c5t-cap{display:block;margin:7px 2px 0;font-size:10.5px;color:var(--dim);line-height:1.4;-webkit-text-size-adjust:100%}",
+  ".c5t-cap{display:block;margin:7px 2px 0;font-size:10.5px!important;color:var(--dim);line-height:1.4;-webkit-text-size-adjust:100%}",
   /* 37차 — D.Va 인라인 SVG 는 width/height 가 없으면 타일을 뚫고 커진다 */
   ".c5t-ico{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;overflow:hidden}",
   ".c5t-ico svg{width:24px!important;height:24px!important;max-width:24px;max-height:24px;display:block}",
   ".c5t-cap-i{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:999px;background:#ef4444;color:#fff;font-size:8.5px;font-weight:800;vertical-align:-2px;margin-right:4px}",
-  ".c5road-basis{margin:2px 0 8px;padding:9px 11px;border-radius:10px;background:#11131a;border:1px solid #262a36;font-size:10.5px;color:#cfd6e6;line-height:1.55}",
+  ".c5road-basis{margin:2px 0 8px;padding:8px 10px;border-radius:10px;background:#11131a;border:1px solid #262a36;font-size:10.5px!important;color:#b7bfd1;line-height:1.45;-webkit-text-size-adjust:100%}",
   ".c5road-basis b{color:#ffd7d7}",
-  ".c5road-basis-sub{display:block;margin-top:3px;font-size:10px;color:#98a0b3}",
+  ".c5road-brow{display:block;font-size:10.5px;color:#b7bfd1;line-height:1.45}",
+  ".c5road-brow+.c5road-brow{margin-top:3px}",
+  ".c5road-basis-sub{display:block;margin-top:3px;font-size:10.5px;color:#98a0b3}",
   ".c5r-potbox{margin-top:8px;padding:8px 10px;border-radius:9px;background:#0f1118;border:1px solid rgba(239,68,68,.2)}",
   ".c5r-potrow{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;border-top:1px solid rgba(255,255,255,.05)}",
   ".c5r-potn{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;font-weight:800;color:#ffd7d7}",
@@ -1045,13 +1047,27 @@ function passInfoHtml() {
     + '<summary><div class="tl-hd" style="padding:0;min-width:0;width:100%">'
     + '<span style="font-size:10px;font-weight:800;letter-spacing:-.01em;color:#ffd7d7;min-width:0">💳 패스 가격 · 판매 기간 · 핵심 버프 · 전제조건</span>'
     + '<span class="tl-arr" aria-hidden="true" style="margin-left:auto"></span></div></summary>'
-    + '<div class="tlbody" style="padding:0 0 4px;border-top:1px solid rgba(255,255,255,.06)"><div style="padding-top:7px;font-size:10px;color:#aeb6c8;line-height:1.55">'
-    + '<div><b style="color:#ffd7d7">제네시스 패스</b> · 30,000 넥슨캐시 · 판매 12/17 점검 후~2027-03-16 23:59 · 적용 12/17~2027-03-17 23:59<br>'
-    + '대상 255+ · <b>사자왕 반 레온의 흔적</b> 진행/완료 + <b>힘의 해방, 두 번째</b> 미완료 캐릭터. 효과: 어둠의 흔적 <b>3배</b> · 패스 파티 최대 6인(2인 이상 최종뎀 -50%, 스우 -60%) · 해방 전 <b>대적자의 힘</b>(공마+20 · 올스탯+20 · 보공+10% · 방무+10% · HP/MP+1,000) · 해방 완료 시 위대한 군단장의 소울 상자(공마 3% 확정).</div>'
-    + '<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.05)"><b style="color:#ffd7d7">제네시스 패스 PLUS</b> — <b>독립 패스 아님</b>: 제네시스 패스 구매 + 제네시스 무기 해방 완료 후 참여하는 <b>이벤트</b> + <b>프리미엄 리워드 티켓</b>(30,000 넥슨캐시 · 판매 12/17~2027-03-17 23:50 · 해방 완료 전 구매 불가 · 명의당 1회). 12/17~3/17 23:59 · 해방 직후 검마 하드 → 1/21 세렌 → 1/28 칼로스 → 2/4 대적자 → 2/11 카링 → 2/18 벨로나 미션. 프리미엄 포함 대적자 코인 누적 <b>10,500개</b>(2/4까지 7,000개).</div>'
-    + '<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.05)"><b style="color:#ffd7d7">챌린저스 패스</b> · 무료 / EXP 패스 19,800 넥슨캐시 / 프리미엄 패스 19,800 넥슨캐시 · 판매 12/17~2027-03-17 23:50 · 260+ 캐릭터<br>'
-    + '0~30Lv · 주간 최대 500점(100점=1Lv) · 100점당 1,000 메이플포인트로 지난주 미달성분 보충 가능. <b>EXP 패스 핵심 버프: 일반 몬스터 데미지 +200% · 추가 경험치 +20%</b>. <b>EXP 패스 먼저 → 프리미엄 패스</b> 순서(프리미엄은 EXP 사용 후에만 구매 가능).</div>'
-    + '<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.05)"><b style="color:#ffd7d7">챌린저스 서플라이</b> · 적립·이벤트 12/17~2027-03-17 23:59 · 보상 수령 12/17~3/24 23:59 (3/18 0시부터는 일반 월드 이벤트 리스트에서만) · 시즌 중 챌섭 UI [서플라이] 탭에서 매주 수령.</div>'
+    + '<div class="tlbody" style="padding:0 0 6px;border-top:1px solid rgba(255,255,255,.06)"><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px;font-size:10.5px;color:#b7bfd1;line-height:1.65">'
+    + '<div style="padding:8px 10px;border-radius:8px;background:#0e1016;border:1px solid rgba(255,255,255,.05)">'
+    + '<div style="font-weight:800;color:#ffd7d7;margin-bottom:3px">제네시스 패스 · 30,000 넥슨캐시</div>'
+    + '<div>• 판매 12/17 점검 후 ~ 2027-03-16 23:59 (적용 ~ 03-17 23:59)</div>'
+    + '<div>• 대상: 255+ · 반 레온 흔적 진행/완료 + 힘의 해방 2단계 미완료</div>'
+    + '<div>• 혜택: 흔적 <b>3배</b> · 파티 최대 6인 · 해방 전 대적자의 힘 · 완료 시 위대한 군단장 소울</div>'
+    + '</div>'
+    + '<div style="padding:8px 10px;border-radius:8px;background:#0e1016;border:1px solid rgba(255,255,255,.05)">'
+    + '<div style="font-weight:800;color:#ffd7d7;margin-bottom:3px">제네시스 패스 PLUS · 리워드 티켓 30,000 넥슨캐시</div>'
+    + '<div>• 조건: 제네시스 패스 구매 + <b>무기 해방 완료 후</b> 구매 가능 (명의당 1회)</div>'
+    + '<div>• 판매 12/17 ~ 2027-03-17 23:50 · 주차별 검마→벨로나 미션 · 대적자 코인 총 <b>10,500개</b></div>'
+    + '</div>'
+    + '<div style="padding:8px 10px;border-radius:8px;background:#0e1016;border:1px solid rgba(255,255,255,.05)">'
+    + '<div style="font-weight:800;color:#ffd7d7;margin-bottom:3px">챌린저스 패스 · 무료 / EXP 19,800 / 프리미엄 19,800</div>'
+    + '<div>• 판매 12/17 ~ 2027-03-17 23:50 · 260+ · 0~30Lv (주간 500점)</div>'
+    + '<div>• <b>EXP 먼저 → 프리미엄</b> 순서 · EXP 버프: 일몹뎀 +200% · 추경 +20%</div>'
+    + '</div>'
+    + '<div style="padding:8px 10px;border-radius:8px;background:#0e1016;border:1px solid rgba(255,255,255,.05)">'
+    + '<div style="font-weight:800;color:#ffd7d7;margin-bottom:3px">챌린저스 서플라이</div>'
+    + '<div>• 적립 12/17 ~ 2027-03-17 23:59 · 수령 ~ 03-24 23:59 (챌섭 UI [서플라이] 탭)</div>'
+    + '</div>'
     + '</div></div></details>';
 }
 
@@ -1060,10 +1076,8 @@ function basisBanner(ctx) {
   var G = goalProf();
   var passTxt = G.pass || "";
   return '<div class="c5road-basis">'
-    + '📌 <b>기준</b>: 이벤트 풀참 · 일일 퀘스트 / 주간 보스 / 에픽 던전 개근 · 목요일 오픈 사냥 10,000마리 · 현재 설정한 패스·목표 반영'
-    + '<span class="c5road-basis-sub">🎯 목표 <b>' + esc(G.label || "") + '</b>' + (passTxt ? ' · 패스 ' + esc(passTxt) : ' · 패스 없음(무과금)') + '</span>'
-    + '<span class="c5road-basis-sub">🕒 육성 기간 <b>12/17(목) 점검 후 ~ 2027-03-18(목) 점검 전</b> · 서플라이 12/17~3/17 23:59 (수령 ~3/24 23:59) · 리프 <b>1차 사전 1/21~2/17</b> · <b>2차 사전 2/18~3/17</b> · <b>종료 3/18~3/31 23:59</b></span>'
-    + '<span class="c5road-basis-sub">💳 패스: <b>제네시스 30,000</b> (~3/16 23:59) · <b>제네시스 PLUS 리워드 티켓 30,000</b>(해방 후 · ~3/17 23:50) · <b>챌린저스 EXP/프리미엄 각 19,800</b>(~3/17 23:50 · EXP 먼저)</span>'
+    + '<div class="c5road-brow">📌 <b>기준</b>: 이벤트 풀참 · 일퀘/주간보스/에픽 개근 · 오픈 사냥 10,000마리 · 설정 패스·목표 반영</div>'
+    + '<div class="c5road-brow">🎯 목표 <b>' + esc(G.label || "") + '</b>' + (passTxt ? ' · 패스 ' + esc(passTxt) : ' · 패스 없음') + '</div>'
     + passInfoHtml()
     + '</div>';
 }

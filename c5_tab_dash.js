@@ -880,8 +880,8 @@
     if (!uri) {
       var hxU = hexaGlobalIcon(raw) || (aliased !== raw ? hexaGlobalIcon(aliased) : "");
       if (hxU) return '<img class="c5d-ski' + (cls ? " " + cls : "") + '" src="' + esc(hxU) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
-      if (raw.indexOf("/") >= 0 && !iconUrl) {
-        var sp = raw.split("/"), pfx = (sp[0].trim().match(/^(\S+\s+)/) || ["", ""])[1];
+      if ((raw.indexOf("/") >= 0 || raw.indexOf("·") >= 0) && !iconUrl) {
+        var sp = raw.split(/[\/·]/), pfx = (sp[0].trim().match(/^(\S+\s+)/) || ["", ""])[1];
         for (var si = 0; si < sp.length; si++) {
           var pt = sp[si].trim();
           if (!pt) continue;
@@ -2022,16 +2022,41 @@
        ⑥ 극딜 순서                       (hero: heroBurstCard — 시퀀스 · 6분 오리진 · 2분 · 1분)
      ※ 하이퍼 패시브 추천 카드는 넣지 않는다 — 자동 지급이라 사용자가 고르지 않는다.
      ※ 오리진 쿨은 6분(360초) 기준으로 통일. */
-  function jobTipsCard(jobLabel, jd) {
+  function jobTipsCard(B, jobLabel, jd) {
     var tips = (jd && Array.isArray(jd.tips) && jd.tips.length) ? jd.tips : [];
-    if (!tips.length) return "";
+    var ks = (jd && jd.keySkills && typeof jd.keySkills === "object") ? jd.keySkills : null;
+    if (!tips.length && !ks) return "";
     var out = '<div class="c5d-lab"><span class="c5d-li">💡</span>' + esc(jobLabel) + ' 실전 팁'
-      + '<span class="c5d-cnt">' + tips.length + '가지 · 사냥·보스 운영</span></div>'
-      + '<ul class="c5d-ul">';
-    for (var i = 0; i < tips.length; i++) {
-      out += '<li>' + esc(tips[i]) + '</li>';
+      + '<span class="c5d-cnt">' + (ks ? '핵심 4스킬 · ' : '') + tips.length + '가지</span></div>';
+    if (ks) {
+      var kItems = [
+        { k: "main", lb: "주력기" },
+        { k: "bind", lb: "바인드" },
+        { k: "iframe", lb: "무적기" },
+        { k: "dash", lb: "돌진기" }
+      ];
+      out += '<div class="c5d-kgrid">';
+      for (var ki = 0; ki < kItems.length; ki++) {
+        var it = kItems[ki], val = String(ks[it.k] || "없음").trim() || "없음";
+        var isNone = (val === "없음" || val === "-");
+        var isCommonBind = (it.k === "bind" && val === "에르다 노바");
+        out += '<div class="c5d-kchip' + (isNone ? " none" : "") + '" title="' + esc(it.lb + " · " + val) + '">'
+          + (isNone
+            ? '<span class="c5d-kno">—</span>'
+            : '<span class="c5d-kico">' + skIcon(B, val) + '</span>')
+          + '<b>' + esc(val) + '</b>'
+          + '<em>' + esc(it.lb) + (isCommonBind ? " (공용)" : "") + '</em>'
+          + '</div>';
+      }
+      out += '</div>';
     }
-    out += '</ul>';
+    if (tips.length) {
+      out += '<ul class="c5d-ul">';
+      for (var i = 0; i < tips.length; i++) {
+        out += '<li>' + esc(tips[i]) + '</li>';
+      }
+      out += '</ul>';
+    }
     return '<div class="c5d-card c5d-hcard">' + out + '</div>';
   }
 
@@ -2657,7 +2682,7 @@
     var vCnt = (tri.length || vsk.length)
       ? ("꼭 강화 " + tri.length + "개 · 스킬 코어 " + vsk.length + "개")
       : ("내 5차 스킬 " + mine5.length + "개");
-    h += jobTipsCard(fin, jd);
+    h += jobTipsCard(B, fin, jd);
     /* 5차 코어 강화(코강) 카드는 펼쳐 두고, 안의 공용 쓸만한 코어만 접어 둔다 */
     h += '<div class="c5d-card c5d-hcard">'
       + '<div class="c5d-lab"><span class="c5d-li">🧩</span>5차 코어 강화 (코강)'
@@ -2700,7 +2725,7 @@
     h += heroLinkCard(B, H);         /* 링크 */
     h += heroBurstCard(B);           /* 극딜 순서 */
     h += heroSeqCard(B, H);          /* 생존 · 방어 스킬 순서 */
-    h += jobTipsCard("히어로", (root.C5_JOBS_DATA && root.C5_JOBS_DATA["히어로"]) || null);
+    h += jobTipsCard(B, "히어로", (root.C5_JOBS_DATA && root.C5_JOBS_DATA["히어로"]) || null);
     h += heroCoreCard(B, H);         /* 5차 코어 강화 — 접힘 · 맨 아래 */
     h += '<div class="c5d-card c5d-hcard">' + glossaryCard() + '</div>';
     h += "</section>"
@@ -4304,10 +4329,26 @@
     ".c5d-jpcur em{font-style:normal;color:#8b93a6;font-size:9.5px}",
     ".c5d-jpck{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:800;color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border:1px solid #22c55e;border-radius:99px;padding:2px 6px;line-height:1}",
     "@media (max-width:430px){.c5d-jpick{flex-direction:column}.c5d-jsel,.c5d-jsel-job{flex:1 1 auto;width:100%}}",
-    /* 코어·링크·코어 타일 이름은 말줄임 없이 줄바꿈해 항상 전체가 보이게 */
-    ".c5d-core{white-space:normal;overflow:visible;max-width:100%}",
-    ".c5d-core .c5d-cname{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}",
-    ".c5d-sixn{display:block;-webkit-line-clamp:unset;overflow:visible;min-height:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.25}",
+    /* 코어·링크·코어 타일 — 긴 이름은 1줄 … 말줄임, 탭하면 전체 펼침 */
+    ".c5d-card,.c5d-hcard,.c5d-note{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}",
+    ".c5d-six{min-width:0;overflow:hidden}",
+    ".c5d-sixn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:0;line-height:1.3;cursor:pointer}",
+    ".c5d-sixn.open{white-space:normal;overflow:visible;word-break:keep-all;overflow-wrap:anywhere}",
+    ".c5d-core{max-width:100%;min-width:0;overflow:hidden;cursor:pointer}",
+    ".c5d-core .c5d-cname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.25}",
+    ".c5d-core.open .c5d-cname{white-space:normal;overflow:visible;word-break:keep-all;overflow-wrap:anywhere}",
+    ".c5d-det.c5hx-fold>summary{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:5px;padding:12px}",
+    ".c5d-det.c5hx-fold>summary b{font-family:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:#dfe4ee;background:none;border:0;border-radius:0;padding:0;white-space:normal;line-height:1.3}",
+    ".c5d-kgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 10px}",
+    "@media (max-width:480px){.c5d-kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}",
+    ".c5d-kchip{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:8px 6px;border-radius:9px;background:#13161f;border:1px solid #262a36;min-width:0}",
+    ".c5d-kchip.none{opacity:.55;border-style:dashed}",
+    ".c5d-kico{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px}",
+    ".c5d-kico .c5d-ski{width:26px;height:26px;margin:0;border-radius:6px}",
+    ".c5d-kno{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;background:#1a1e29;color:#6b7385;font-size:12px;font-weight:800}",
+    ".c5d-kchip b{font-size:10.5px;font-weight:700;color:#e6e9f2;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;max-width:100%}",
+    ".c5d-kchip.none b{color:#7c8398;font-weight:600}",
+    ".c5d-kchip em{font-style:normal;font-size:9px;color:#8b93a6;line-height:1.1}",
     ".c5d-sixc{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;overflow-wrap:anywhere}",
     ".c5d-sixlv{overflow:visible}",
     ".c5d-cc b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;overflow-wrap:anywhere}",
@@ -5103,7 +5144,7 @@
       if (!t || !t.closest) return;
       var sixn = t.closest(".c5d-sixn");
       if (sixn) { sixn.classList.toggle("open"); return; }
-      var chip = t.closest(".c5d-chipw-core .c5d-chip");
+      var chip = t.closest(".c5d-core, .c5d-chipw-core .c5d-chip");
       if (chip) { chip.classList.toggle("open"); }
     });
   }
