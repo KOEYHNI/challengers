@@ -2164,15 +2164,20 @@
     var isCraftOnly = /에테르넬/.test(nm);
     function mkOpt(key, title, estEok, sfEok, potEok, potMax, mult, star, potRank, range) {
       var fv = (!isCraftOnly && fin && fin[key] && fin[key].meso > 0) ? fin[key] : null;
-      if (fv) {
+      var buyEok = fv ? (fv.meso / 1e8) * 1.1 : 0;
+      var craftEok = range ? (range[0] + range[1]) / 2 : estEok;
+      if (fv && buyEok <= craftEok) {
         return {
-          title: title, eok: (fv.meso / 1e8) * 1.1, est: false, liveBuy: true, sampleN: fv.n || 1,
+          title: title, eok: buyEok, est: false, liveBuy: true, sampleN: fv.n || 1,
+          altMode: "craft", altEok: craftEok,
           gain: g0, mult: mult, star: star, potRank: potRank
         };
       }
       return {
         title: title, eok: estEok, sfEok: sfEok, potEok: potEok, potEokMax: potMax || 0,
-        range: range || null, est: true, gain: g0, mult: mult, star: star, potRank: potRank
+        range: range || null, est: true,
+        altMode: fv ? "buy" : "", altEok: buyEok, sampleN: fv ? (fv.n || 1) : 0,
+        gain: g0, mult: mult, star: star, potRank: potRank
       };
     }
     out.push(mkOpt("u18", "18성 " + nm + " · 유니크 2줄 (15%)", e.u18, e.s18, e.u15, 0, PRICE_SPEC_MULT.u18, 18, 3));
@@ -2507,6 +2512,7 @@
           icon: itemIconUrlOf(String(c.item.name || ""), eqList), label: c.label,
           eok: o.eok, sfEok: num(o.sfEok, 0), potEok: num(o.potEok, 0), potEokMax: num(o.potEokMax, 0),
           liveBuy: !!o.liveBuy, sampleN: num(o.sampleN, 0),
+          altMode: o.altMode || "", altEok: num(o.altEok, 0),
           range: o.range || null, est: !!o.est, gain: gain, gainSrc: "est",
           eff: (effBase > 0 && gain > 0) ? gain / effBase : null, pri: c.pri,
           aff: budget > 0 ? (o.eok <= budget + 1e-9) : null
@@ -2556,13 +2562,19 @@
     if (u.subNote) sub = u.subNote;
     else if (u.kind === "item") {
       if (u.liveBuy) {
-        sub = "아이템프라이스 완작 실거래 " + (u.sampleN || 1) + "건 중앙값 × 1.1 (관세 반영 · 유효옵 2줄+)";
+        sub = "완작 실거래 " + (u.sampleN || 1) + "건 중앙값 × 1.1 (유효옵 2줄+)";
+        if (u.altMode === "craft" && u.altEok > u.eok) {
+          sub += " · 직작(" + fmtEokNum(u.altEok) + ")보다 약 " + fmtEokNum(u.altEok - u.eok) + " 저렴";
+        }
       } else if (u.est) {
         var potTxt = u.potEokMax ? (fmtEokNum(u.potEok) + "~" + fmtEokNum(u.potEokMax)) : fmtEokNum(u.potEok);
         sub = "노작 " + priceDisplayOf(u.item)
           + (u.sfEok ? " + 강화 " + fmtEokNum(u.sfEok) : "")
           + (u.potEok ? " + 옵션 " + potTxt : "")
           + " (기댓값)";
+        if (u.altMode === "buy" && u.altEok > u.eok) {
+          sub += " · 완작 " + (u.sampleN || 1) + "건×1.1(" + fmtEokNum(u.altEok) + ")보다 약 " + fmtEokNum(u.altEok - u.eok) + " 저렴";
+        }
       } else {
         sub = "실거래가";
       }
@@ -2574,7 +2586,7 @@
     return '<div class="c5p-row c5p-up-item">' + icoHtml + '<span class="nm" title="' + esc(u.title + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값" : "")) + '">' +
       esc(u.title) +
       (u.evTag ? ' <span class="c5p-tag ev">' + esc(u.evTag) + "</span>" : "") +
-      ((u.evTag || (u.est && /에테르넬/.test(u.name || ""))) ? ' <span class="c5p-tag craft">직작</span>' : (u.kind === "item" ? ' <span class="c5p-tag buy">구매</span>' : "")) +
+      ((u.evTag || u.est) ? ' <span class="c5p-tag craft">직작</span>' : (u.kind === "item" ? ' <span class="c5p-tag buy">구매</span>' : "")) +
       (u.kind === "item" ? ' <span class="c5p-tag">' + esc(u.label) + "</span>" : "") +
       '<span class="c5p-metrics"><span class="m pr2">' + esc(prTxt) + "</span>" +
       '<span class="m gn">' + esc(priceGainText(u)) + "</span>" +
