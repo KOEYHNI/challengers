@@ -155,9 +155,9 @@
     { n: 6,  key: "sapphire",        name: "사파이어",     short: "사파",    point: 40000 },
     { n: 7,  key: "diamond",         name: "다이아몬드",   short: "다이아",  point: 50000 },
     { n: 8,  key: "master",          name: "마스터",       short: "마스터",  point: 70000,  hilde: "normal" },
-    { n: 9,  key: "grandmaster",     name: "그랜드마스터", short: "그랜드",  point: 110000, hilde: "hard" },
+    { n: 9,  key: "grandmaster",     name: "그랜드마스터", short: "그마",  point: 110000, hilde: "hard" },
     { n: 10, key: "challenger",      name: "챌린저",       short: "챌린저",  point: 150000, hilde: "extreme" },
-    { n: 11, key: "superchallenger", name: "슈퍼챌린저",   short: "슈퍼",    point: 0, rank: true }
+    { n: 11, key: "superchallenger", name: "슈퍼챌린저",   short: "슈챌",    point: 0, rank: true }
   ];
   var HILDE_KR = { normal: "노멀", hard: "하드", extreme: "익스트림" };
 
@@ -915,7 +915,7 @@
         + ' title="' + esc(t.name) + (t.point ? " · " + comma(t.point) + "점" : " · 랭킹")
         + (gw ? "" : " · 누르면 내 실제 티어로 바꿔요") + '">'
         + tierImg(B, t.key)
-        + '<em>' + esc(t.name) + '</em>'
+        + '<em>' + esc(t.short || t.name) + '</em>'
         + (selTxt ? '<i class="c5d-tbsel">' + selTxt + '</i>' : '')
         + '</span>';
     }
@@ -2026,10 +2026,10 @@
     var DK = root.DK || {};
     var S = root.C5_SPEC;
     var fin = String(finalJob || job || "").trim();
-    var ownFin = String(finalJobName(d.job) || d.job || "").trim();
-    var isOwn = !!(d.job && ownFin && ownFin === fin);
     hxBind(B);                        /* 헥사 순서 컨트롤 클릭 위임(1회) — 전 직업 카드 공용 */
     var jd = jobEntry(fin) || jobEntry(job);
+    var ownJd = d.job ? jobEntry(d.job) : null;
+    var isOwn = !!(d.job && (String(d.job).trim() === fin || String(d.job).trim() === String(job || "").trim() || (ownJd && jd && ownJd === jd)));
     var sp = null;
     if (isOwn) { try { if (S && (!S.ready || S.ready())) sp = S.spec(); } catch (e) { sp = null; } }
     var pair = classStatOf(fin) || classStatOf(job);
@@ -3628,18 +3628,18 @@
     ".c5d-mannt b.now{color:#86efac}",
     ".c5d-mannt i{font-style:normal;color:#5c6478}",
 
-    /* 티어 뱃지 줄 */
-    ".c5d-tiers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 2px;margin-top:10px;padding-top:10px;",
-    "border-top:1px solid rgba(255,255,255,.05);min-width:0;align-items:start}",
-    "@media(min-width:640px){.c5d-tiers{display:flex;gap:4px;justify-content:space-between}}",
-    ".c5d-tb{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:3px 1px;border-radius:7px}",
+    /* 티어 뱃지 줄 — 항상 1줄 칼정렬 */
+    ".c5d-tiers{display:flex;gap:1px;justify-content:space-between;margin-top:10px;padding-top:10px;",
+    "border-top:1px solid rgba(255,255,255,.05);min-width:0;align-items:flex-start}",
+    ".c5d-tb{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:2px 0;border-radius:7px}",
     ".c5d-tb[role=button]:focus-visible{outline:1.5px solid #f87171;outline-offset:1px}",
-    ".c5d-tb img{width:34px;max-width:100%;height:34px;object-fit:contain;object-position:center;display:block;margin:0 auto;",
+    ".c5d-tb img{width:28px;max-width:100%;height:28px;object-fit:contain;object-position:center;display:block;margin:0 auto;",
     "opacity:.45;filter:grayscale(1) brightness(1.05)}",
+    "@media(min-width:640px){.c5d-tb img{width:34px;height:34px}}",
     ".c5d-tb.on img{opacity:1;filter:none}",
     ".c5d-tb.next img{opacity:.52;filter:grayscale(1) brightness(1.08)}",
     ".c5d-tb.cur img{opacity:1;filter:drop-shadow(0 0 7px rgba(239,68,68,.6))}",
-    ".c5d-tb em{font-style:normal;font-size:9.5px;line-height:1.15;letter-spacing:-.04em;color:#c2c9d9;max-width:100%;",
+    ".c5d-tb em{font-style:normal;font-size:8.5px;line-height:1.15;letter-spacing:-.05em;color:#c2c9d9;max-width:100%;",
     "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}",
     ".c5d-tb.on em,.c5d-tb.next em{color:#d5dbe8}",
     ".c5d-tb.cur em{color:#ffc2c2;font-weight:800}",
