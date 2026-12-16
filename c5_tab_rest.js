@@ -1616,9 +1616,9 @@
       + '<div class="c5r-u">1/1(금)~1/7(목) 해방 목표 · 검은 마법사 없이도 1/14</div>', badge(isCk("t3_geommit")), { icon: ic("e:⚔️") });
     /* 37차 — 이미 해방을 마친 캐릭터는 계산기를 접어 둔다(새 캐릭 계산할 때만 열면 된다) */
     if (libDone) {
-      h += note("이 캐릭터는 <b>해방을 마쳤습니다</b> — 해방 일정표는 <b>새로 키울 캐릭터</b>를 계산할 때만 쓰면 됩니다.");
-      h += toggleDetails('<span class="c5r-acc-h"><b>🔓 해방 완료 — 새 캐릭 계산 시 열기</b>'
-        + '<i>해방 일정 계산기</i><em>' + esc(lb.weapon || "") + '</em><span class="tot">펼치기</span></span>', inner, false);
+      h += note("이 캐릭터는 <b>해방을 마쳤습니다</b> — 아래 계산기에서 새로 키울 캐릭터의 해방 일정을 바로 계산해 볼 수 있습니다.");
+      h += toggleDetails('<span class="c5r-acc-h"><b>🔓 해방 완료 — 새 캐릭 계산</b>'
+        + '<i>해방 일정 계산기</i><em>' + esc(lb.weapon || "") + '</em><span class="tot">접기/펼치기</span></span>', inner, true);
     } else {
       h += inner;
     }
@@ -1919,16 +1919,16 @@
     h += '<section class="c5r-sec" data-c5r-board="1">'
       + secHead("🏆", "티어 현황판", "내 티어 · 포인트 · 남은 점수 · 힐데")
       + '<div class="c5r-card">' + boardBody(ctx) + "</div></section>";
-    /* 2) 계산기 — 챌섭 포인트 시뮬레이터 (접은 상태) */
+    /* 2) 계산기 — 챌섭 포인트 시뮬레이터 (기본 펼침) */
     var cwLogo = '<img src="assets/challengers-logo.png" alt="" style="width:18px;height:18px;object-fit:contain;display:block">';
     h += '<section class="c5r-sec c5r-sec-calc">'
       + secHead(cwLogo, "챌섭 포인트 시뮬레이터", "레벨 · 보스 미션 · 힐데")
       + '<div class="c5r-card pad">'
       + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
       + '<div class="c5r-calcgrp-h"><img src="assets/challengers-logo.png" alt="" style="width:16px;height:16px;object-fit:contain;display:block;flex:none"><b>레벨 · 보스 미션</b>'
-      + '<span class="sub">고른 값이 현황판에 바로 반영됩니다</span></div>'
+      + '<span class="sub">목표 프리셋 기준 · 자유롭게 시뮬레이션</span></div>'
       + toggleDetails('<span class="c5r-acc-h"><b>계산기 열기</b><i>현재 ' + comma(cwCalc(ctx).totalPoint) + '점</i>'
-        + '<em>레벨·보스 미션 조정</em><span class="tot">펼치기</span></span>', simBody(ctx), false)
+        + '<em>레벨·보스 미션 조정</em><span class="tot">접기/펼치기</span></span>', simBody(ctx), true)
       + "</div></div></section>";
     /* 3) 11단계 사다리 */
     h += sec("🎖️", "11단계 티어 사다리", "브론즈 5,000 → 챌린저 150,000 + 슈퍼챌린저(랭킹)", ladderBody(ctx), { card: "pad" });
