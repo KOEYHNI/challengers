@@ -1032,6 +1032,7 @@
     ".c5p-metrics .gn{color:#a7e0b4;background:rgba(34,197,94,.10);border-color:rgba(34,197,94,.30)}",
     ".c5p-metrics .ef{color:#bcd0ff;background:rgba(96,165,250,.10);border-color:rgba(96,165,250,.30)}",
     ".c5p-tag.est{color:#fbd38d;border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.08)}",
+    ".c5p-tag.craft{color:#93c5fd;border-color:rgba(96,165,250,.35);background:rgba(59,130,246,.1)}",
     ".c5p-tablewrap summary{font-size:11.5px;font-weight:700;color:#98a0b3}",
     ".c5p-tablewrap .c5p-sec{margin-top:6px}",
     /* 빠른 설정 되돌리기 배너 */
@@ -2038,7 +2039,8 @@
     var s18 = PRICE_SF["18"][lv] || PRICE_SF["18"][160];
     var s22 = PRICE_SF["22"][lv] || PRICE_SF["22"][160];
     return {
-      lv: lv, base: base,
+      lv: lv, base: base, s18: s18, s22: s22,
+      u15: PRICE_POT.uni15, l21: PRICE_POT.leg21, l27: PRICE_POT.leg27,
       u18: base + s18 + PRICE_POT.uni15,
       l18: base + s18 + PRICE_POT.leg21,
       l22: base + s22 + PRICE_POT.leg21,
@@ -2063,9 +2065,9 @@
       out.push({ title: nm + ringLv, eok: num(it.meso, 0) / 1e8, est: false, gain: g0, mult: 1 });
       return out;
     }
-    out.push({ title: "18성 " + nm + " · 유니크 2줄 (15%)", eok: e.u18, est: true, gain: g0, mult: PRICE_SPEC_MULT.u18, star: 18, potRank: 3 });
-    out.push({ title: "18성 " + nm + " · 레전드리 2줄 (21%)", eok: e.l18, est: true, gain: g0, mult: PRICE_SPEC_MULT.l18, star: 18, potRank: 4 });
-    if (endgame) out.push({ title: "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", eok: e.l22, range: [e.l22, e.l22h], est: true, gain: g0, mult: PRICE_SPEC_MULT.l22, star: 22, potRank: 4 });
+    out.push({ title: "18성 " + nm + " · 유니크 2줄 (15%)", eok: e.u18, sfEok: e.s18, potEok: e.u15, est: true, gain: g0, mult: PRICE_SPEC_MULT.u18, star: 18, potRank: 3 });
+    out.push({ title: "18성 " + nm + " · 레전드리 2줄 (21%)", eok: e.l18, sfEok: e.s18, potEok: e.l21, est: true, gain: g0, mult: PRICE_SPEC_MULT.l18, star: 18, potRank: 4 });
+    if (endgame) out.push({ title: "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", eok: e.l22, sfEok: e.s22, potEok: e.l21, potEokMax: e.l27, range: [e.l22, e.l22h], est: true, gain: g0, mult: PRICE_SPEC_MULT.l22, star: 22, potRank: 4 });
     return out;
   }
 
@@ -2392,7 +2394,8 @@
           kind: "item", group: (c.role === "buy" ? "buy" : (c.role === "opt" ? "opt" : "temp")),
           title: candTitle, name: String(c.item.name || ""), item: c.item,
           icon: itemIconUrlOf(String(c.item.name || ""), eqList), label: c.label,
-          eok: o.eok, range: o.range || null, est: !!o.est, gain: gain, gainSrc: "est",
+          eok: o.eok, sfEok: num(o.sfEok, 0), potEok: num(o.potEok, 0), potEokMax: num(o.potEokMax, 0),
+          range: o.range || null, est: !!o.est, gain: gain, gainSrc: "est",
           eff: (effBase > 0 && gain > 0) ? gain / effBase : null, pri: c.pri,
           aff: budget > 0 ? (o.eok <= budget + 1e-9) : null
         });
@@ -2440,16 +2443,24 @@
     var sub = "";
     if (u.subNote) sub = u.subNote;
     else if (u.kind === "item") {
-      sub = u.est ? "노작 " + priceDisplayOf(u.item) + " + 강화·잠재" : "노작 실거래가";
+      if (u.est) {
+        var potTxt = u.potEokMax ? (fmtEokNum(u.potEok) + "~" + fmtEokNum(u.potEokMax)) : fmtEokNum(u.potEok);
+        sub = "노작 " + priceDisplayOf(u.item)
+          + (u.sfEok ? " + 강화 " + fmtEokNum(u.sfEok) : "")
+          + (u.potEok ? " + 옵션 " + potTxt : "")
+          + " (기댓값)";
+      } else {
+        sub = "노작 실거래가";
+      }
     } else {
       sub = u.sub || "";
     }
     var icoSrc = u.icon || itemIconUrlOf(u.name || "", null);
     var icoHtml = icoSrc ? '<img class="c5p-ico" src="' + esc(icoSrc) + '" alt="">' : "";
-    return '<div class="c5p-row c5p-up-item">' + icoHtml + '<span class="nm" title="' + esc(u.title + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값 추정" : "")) + '">' +
+    return '<div class="c5p-row c5p-up-item">' + icoHtml + '<span class="nm" title="' + esc(u.title + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값" : "")) + '">' +
       esc(u.title) +
       (u.evTag ? ' <span class="c5p-tag ev">' + esc(u.evTag) + "</span>" : "") +
-      (u.est && !u.evTag ? ' <span class="c5p-tag est">추정</span>' : "") +
+      (u.est ? ' <span class="c5p-tag craft">직작</span>' : "") +
       (u.kind === "item" ? ' <span class="c5p-tag">' + esc(u.label) + "</span>" : "") +
       '<span class="c5p-metrics"><span class="m pr2">' + esc(prTxt) + "</span>" +
       '<span class="m gn">' + esc(priceGainText(u)) + "</span>" +
