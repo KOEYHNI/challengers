@@ -534,13 +534,13 @@ var ROAD_CSS = [
   ".tlstep.tip .tlbody{padding:0 9px 4px}",
   ".tlstep.tip[open]{background:#101218;border-color:rgba(255,255,255,.09)}",
   /* 36차 — 사냥 도구 타일 ⓘ 배지 강화 + 로드맵 기준 배너 */
-  ".c5t-btn .c5t-info{top:3px!important;right:3px!important;width:16px!important;height:16px!important;font-size:11px!important;font-weight:800;line-height:1;display:inline-flex!important;align-items:center;justify-content:center;color:#fff!important;background:#ef4444!important;border:1.5px solid #fff;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.6);opacity:1!important}",
-  ".c5t-btn.is-sel .c5t-info{background:#fff!important;color:#ef4444!important}",
+  ".c5t-btn .c5t-info{top:3px!important;right:3px!important;width:16px!important;height:16px!important;font-size:11px!important;font-weight:800;line-height:1;display:inline-flex!important;align-items:center;justify-content:center;color:#0b0c10!important;background:#ffffff!important;border:1.5px solid #ffffff;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.6);opacity:.92!important}",
+  ".c5t-btn.is-sel .c5t-info{background:#ffffff!important;color:#0b0c10!important;opacity:1!important}",
   ".c5t-cap{display:block;margin:7px 2px 0;font-size:10.5px!important;color:var(--dim);line-height:1.4;-webkit-text-size-adjust:100%}",
   /* 37차 — D.Va 인라인 SVG 는 width/height 가 없으면 타일을 뚫고 커진다 */
   ".c5t-ico{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;overflow:hidden}",
   ".c5t-ico svg{width:24px!important;height:24px!important;max-width:24px;max-height:24px;display:block}",
-  ".c5t-cap-i{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:999px;background:#ef4444;color:#fff;font-size:8.5px;font-weight:800;vertical-align:-2px;margin-right:4px}",
+  ".c5t-cap-i{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:999px;background:#ffffff;color:#0b0c10;font-size:8.5px;font-weight:800;vertical-align:-2px;margin-right:4px}",
   ".c5road-basis{margin:2px 0 8px;padding:8px 10px;border-radius:10px;background:#11131a;border:1px solid #262a36;font-size:10.5px!important;color:#b7bfd1;line-height:1.45;-webkit-text-size-adjust:100%}",
   ".c5road-basis b{color:#ffd7d7}",
   ".c5road-brow{display:block;font-size:10.5px;color:#b7bfd1;line-height:1.45}",
