@@ -323,6 +323,10 @@
     ".c5r-scgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 5px;margin-bottom:10px}",
     "@media(max-width:390px){.c5r-scgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}",
     ".c5r-sccard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px 7px;border-radius:9px;background:#11141c;border:1.5px solid #262b38;min-width:0;text-align:center}",
+    ".c5r-sccard.off{opacity:.36}",
+    ".c5r-sccard.is-clr .c5r-scimg img{filter:brightness(.42)}",
+    ".c5r-scdone{position:absolute;left:3px;top:3px;padding:1px 4px;border-radius:4px;background:#16a34a;color:#fff;font-size:8px;font-weight:900;border:1px solid rgba(255,255,255,.3)}",
+    ".c5r-scnm{font-size:9.5px;font-weight:700;color:#cfd5e4;letter-spacing:-.04em;line-height:1.18;word-break:keep-all}",
     ".c5r-sccard.s-no{border-color:rgba(239,68,68,.55);background:linear-gradient(180deg,rgba(127,29,29,.22),#11141c 58%)}",
     ".c5r-sccard.s-party{border-color:rgba(99,102,241,.5);background:linear-gradient(180deg,rgba(49,46,129,.2),#11141c 58%)}",
     ".c5r-sccard.s-min{border-color:rgba(202,138,4,.6);background:linear-gradient(180deg,rgba(113,63,18,.22),#11141c 58%)}",
@@ -1394,21 +1398,41 @@
       if (!pr) continue;
       var res;
       try { res = C.challengers.calc({ level: pr.level, exp: pr.exp || 0, bosses: pr.bosses }); } catch (e) { continue; }
-      var rows = res.bossRows || [], body = "";
+      var rows = res.bossRows || [], body = '<div class="c5r-scgrid">';
       var lvp = int(pr.level, 0), total = int(res.totalPoint, 0);
+      var S = SPEC();
+      var specReady = !!(S && (!S.ready || S.ready()));
       for (var j = 0; j < rows.length; j++) {
         var b = rows[j];
         var has = !!b.diff;
         var clr = has ? routeCleared(done, b) : "";
         if (clr && !hitIds[b.id]) { hitIds[b.id] = 1; hitN++; }
-        body += '<div class="c5r-brow' + (has ? "" : " off") + (clr ? " is-clr" : "") + '">'
-          + '<span class="c5r-ico">' + ic("b:" + b.name, b.diff ? DIFF_KR(b.diff) : "") + "</span>"
-          + '<div class="c5r-body"><div class="c5r-t">' + esc(b.name) + "</div>"
-          + '<div class="c5r-u">' + (has ? DIFF_KR(b.diff) + " · 일반 코인 " + comma(b.coin) + (b.advancedCoin ? " · 상급 코인 " + comma(b.advancedCoin) : "") : "이 루트에선 안 잡음") + (has ? " " + cutChip(b.name, b.diff, { miss: true }) : "") + "</div></div>"
-          + '<div class="c5r-right"><span class="num' + (has ? "" : " dim") + '">' + (has ? "+" + comma(b.point) : "—") + "</span>"
-          + (clr ? '<span class="c5r-chip done">' + clr + "</span>" : "")
-          + "</div></div>";
+        var c = (has && specReady) ? null : null;
+        if (has && specReady) { try { c = S.cutBadge(b.name, b.diff); } catch (e) { c = null; } }
+        var r = c && typeof c.ratio === "number" ? c.ratio : -1;
+        var cardCls = "", pillCls = "s-no", pctCls = "s-no", pillTxt = has ? ("코인 " + comma(b.coin)) : "안 잡음";
+        if (has && c) {
+          if (c.lvNeed || r < 0.5) { cardCls = "s-no"; pillCls = "s-no"; pctCls = "s-no"; pillTxt = c.label || "불가능"; }
+          else if (r < 0.9) { cardCls = "s-party"; pillCls = (r < 0.6) ? "s-pmin" : "s-party"; pctCls = "s-party"; pillTxt = c.label || ((r < 0.6) ? "파티 최소컷" : "파티격 가능"); }
+          else if (r < 1.0) { cardCls = "s-min"; pillCls = "s-min"; pctCls = "s-min"; pillTxt = c.label || "솔플 최소컷"; }
+          else if (r < 2.0) { cardCls = "s-ok"; pillCls = "s-ok"; pctCls = "s-ok"; pillTxt = c.label || "솔플 가능"; }
+          else { cardCls = "s-over"; pillCls = "s-over"; pctCls = "s-over"; pillTxt = c.label || "솔플 여유컷"; }
+        } else if (has) {
+          cardCls = "s-over"; pillCls = "s-over"; pctCls = "s-over";
+        }
+        var dEn = has ? String(b.diff || "").toUpperCase() : "";
+        body += '<div class="c5r-sccard ' + cardCls + (has ? "" : " off") + (clr ? " is-clr" : "") + '" title="' + esc(b.name + (has ? " " + DIFF_KR(b.diff) : "")) + '">'
+          + '<div class="c5r-scimg">' + ic("b:" + b.name, has ? DIFF_KR(b.diff) : "")
+          + (clr ? '<span class="c5r-scdone">✓ ' + esc(clr) + '</span>' : (c && c.lvNeed ? '<span class="c5r-sclv">LV</span>' : ''))
+          + (has ? '<span class="c5r-scdiff d-' + esc(String(b.diff || "").toLowerCase()) + '">' + esc(dEn) + '</span>' : '')
+          + '</div>'
+          + '<div class="c5r-scpill ' + pillCls + '">' + esc(pillTxt) + '</div>'
+          + '<div class="c5r-scnm">' + esc(b.name) + '</div>'
+          + '<div class="c5r-screq">' + (has ? "+" + comma(b.point) : "—") + '</div>'
+          + (c && c.pct ? '<div class="c5r-scpct ' + pctCls + '">' + esc(c.pct) + '</div>' : '')
+          + '</div>';
       }
+      body += '</div>';
       var over = res.totalPoint - o.need;
       body += '<div class="c5r-sum">'
         + '<div><span>합계 · Lv.' + lvp + '</span><b>' + comma(res.totalPoint) + "점</b></div>"
