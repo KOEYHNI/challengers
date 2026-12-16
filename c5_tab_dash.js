@@ -840,7 +840,8 @@
     "쓸샤": "쓸만한 샤프 아이즈", "쓸컴": "쓸만한 컴뱃 오더스",
     "쓸어블": "쓸만한 어드밴스드 블레스", "쓸윈부": "쓸만한 윈드 부스터",
     "쓸미스": "쓸만한 미스틱 도어", "쓸하바": "쓸만한 하이퍼 바디",
-    "에르다": "에르다 노바", "에르다노바": "에르다 노바"
+    "에르다": "에르다 노바", "에르다노바": "에르다 노바",
+    "창룡파천검": "창룡파천검 : 만참", "망혼검 절기": "망혼검 절기 : 심검"
   };
   var _hxAllMap = null;
   function hexaGlobalIcon(name) {
@@ -879,6 +880,19 @@
     if (!uri) {
       var hxU = hexaGlobalIcon(raw) || (aliased !== raw ? hexaGlobalIcon(aliased) : "");
       if (hxU) return '<img class="c5d-ski' + (cls ? " " + cls : "") + '" src="' + esc(hxU) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+      if (raw.indexOf("/") >= 0 && !iconUrl) {
+        var sp = raw.split("/"), pfx = (sp[0].trim().match(/^(\S+\s+)/) || ["", ""])[1];
+        for (var si = 0; si < sp.length; si++) {
+          var pt = sp[si].trim();
+          if (!pt) continue;
+          var r1 = skIcon(B, pt, cls);
+          if (r1.indexOf("c5d-ski-t") < 0) return r1;
+          if (si > 0 && pfx && pt.indexOf(pfx.trim()) < 0) {
+            var r2 = skIcon(B, pfx + pt, cls);
+            if (r2.indexOf("c5d-ski-t") < 0) return r2;
+          }
+        }
+      }
       return '<span class="c5d-ski c5d-ski-t" title="' + esc(raw) + '">' + ch + "</span>";
     }
     return '<img class="c5d-ski' + (cls ? " " + cls : "") + '" src="' + uri + '" alt="" onerror="this.style.display=\'none\'">';
