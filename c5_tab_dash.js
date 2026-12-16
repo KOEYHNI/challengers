@@ -2039,9 +2039,8 @@
       for (var ki = 0; ki < kItems.length; ki++) {
         var it = kItems[ki], val = String(ks[it.k] || "없음").trim() || "없음";
         var isNone = (val === "없음" || val === "-");
-        var isCommonBind = (it.k === "bind" && val === "에르다 노바");
         out += '<div class="c5d-kchip k-' + it.k + (isNone ? " none" : "") + '" title="' + esc(it.lb + " · " + val) + '">'
-          + '<span class="c5d-ktag k-' + it.k + '">' + esc(it.lb) + (isCommonBind ? ' <span class="c5d-ksub">공용</span>' : '') + '</span>'
+          + '<span class="c5d-ktag k-' + it.k + '">' + esc(it.lb) + '</span>'
           + (isNone
             ? '<span class="c5d-kno">—</span>'
             : '<span class="c5d-kico">' + skIcon(B, val) + '</span>')
