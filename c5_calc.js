@@ -2144,85 +2144,37 @@
   /* ── 추천 블록 — 처음엔 효율 상위 10개, 10개 넘으면 [더보기 (+10개)] + 스크롤 ── */
   function renderPriceAdviceHtml(st, goal) {
     st = st || { budget: 0, data: null };
-    var P = buildPriceUnits(st, goal);
-    var budget = P.budget, goalKey = P.goalKey, spec = P.spec, adv = P.adv;
+    var cleanSt = { budget: 0, data: st.data, loading: st.loading, reveal: st.reveal };
+    var P = buildPriceUnits(cleanSt, goal);
+    var goalKey = P.goalKey, adv = P.adv;
+    var itemUnits = [], i;
+    for (i = 0; i < P.units.length; i++) if (P.units[i].kind === "item") itemUnits.push(P.units[i]);
     var reveal = Math.max(10, int(st && st.reveal, 10));
-    var h = [], i;
+    var h = [];
 
-    h.push('<div class="c5p-h">🎯 목표·예산 추천 <span class="c5p-sub">' +
-      esc(goal ? (goal.label || goal.tier || goalKey) : "목표 미설정") +
-      (budget > 0 ? " · 보유 " + fmtEokNum(budget) : " · 예산 없이도 추천") + "</span></div>");
-    if (goal && goal.hint) h.push('<div class="c5c-note">' + esc(goal.hint) + "</div>");
-    h.push('<div class="c5c-note">가격은 <b>노작 실거래가</b>, 18성·22성은 <b>약 …억(노작 실거래가 + 강화·잠재 기댓값 추정)</b>입니다. ' +
-      "환산 상승·억당 효율은 앱 자체 추정이며 실제와 다를 수 있어요.</div>");
+    h.push('<div class="c5p-h">🎯 추천 아이템 <span class="c5p-sub">' +
+      esc(goal ? (goal.label || goal.tier || goalKey) : "목표 미설정") + " · 억당 효율 순</span></div>");
 
-    if (!P.units.length) {
+    if (!itemUnits.length) {
       if (!P.items.length) {
-        h.push('<div class="c5c-note">🔄 <b>현재 시세 불러오기</b>나 <b>✨ 추천받기</b>를 누르면 목표에 맞는 구매 후보를 골라 드려요.</div>');
+        h.push('<div class="c5c-note"><b>✨ 추천받기</b>를 누르면 현재 목표에 맞는 추천 아이템을 골라 드려요.</div>');
       } else {
         h.push('<div class="c5c-note">' + (goalKey
-          ? "이 목표에서 시세표 기준으로 살 만한 후보가 없어요 — 목표 밖 장비 구매는 권하지 않아요."
-          : "목표 티어를 설정하면 목표에 맞는 구매 후보를 골라 드려요.") + "</div>");
+          ? "이 목표에서 시세표 기준으로 살 만한 추천 아이템이 없어요."
+          : "목표 티어를 설정하면 추천 아이템을 골라 드려요.") + "</div>");
       }
-    } else {
-      var top = P.units.slice(0, reveal);
-      h.push('<div class="c5p-list' + (reveal > 10 ? " scroll" : "") + '">');
-      for (i = 0; i < top.length; i++) h.push(renderPriceUnitRow(top[i], budget));
-      h.push("</div>");
-      if (P.units.length > reveal) {
-        h.push('<button type="button" class="c5p-more" data-pk="more">더보기 (+' +
-          Math.min(10, P.units.length - reveal) + "개) · " + P.units.length + "개 중 " + reveal + "개 표시</button>");
-      }
-      h.push('<div class="c5c-note">🛒 목표 후보 <b>' + adv.cands.length + "</b>종(강화·잠재별) · ⚡ 스펙업 후보 <b>" +
-        (spec.ready ? (spec.gear.length + spec.hexaList.length) : 0) + "</b>개 · <b>억당 효율 높은 순</b>입니다.</div>");
-    }
-
-    if (budget > 0) {
-      if (adv.picks.length) {
-        h.push('<div class="c5c-out"><div class="big">' + esc(fmtEokNum(adv.spent)) + " 우선 담기</div>");
-        h.push('<div class="sub">' + esc(adv.picks.map(function (p) { return p.item.name + " " + priceDisplayOf(p.item); }).join(" + ")) +
-          " · 남은 예산 " + esc(fmtEokNum(adv.left)) + "</div></div>");
-      } else if (P.units.length) {
-        var cheap = adv.cands[0];
-        h.push('<div class="c5c-note">보유 ' + esc(fmtEokNum(budget)) + "으로 담을 수 있는 목표 후보가 없어요" +
-          (cheap ? " — 가장 저렴한 후보: " + esc(cheap.item.name + " " + priceDisplayOf(cheap.item)) : "") + ".</div>");
-      }
-    }
-    if (adv.missing.length) h.push('<div class="c5c-note">시세표 미제공(사이트 비노출): ' + esc(adv.missing.join(" · ")) + "</div>");
-    if (goal && goal.skip && goal.skip.length) {
-      h.push('<details><summary>목표 밖(사지 않아도 되는 것) 보기</summary><div class="c5c-note">' + esc(goal.skip.join(" · ")) + "</div></details>");
-    }
-
-    h.push('<div class="c5p-h">⚡ 스펙업 효율 <span class="c5p-sub">' +
-      (spec.ready ? "환산 " + comma(spec.conv) + " · 헥사환산 " + comma(spec.hexa) : "환산 미연동") + "</span></div>");
-    if (!spec.ready) {
-      h.push('<div class="c5c-note">캐릭터를 조회하면 내 장비 기준 <b>스타포스 다음 1성(기대비용·환산 상승)</b>과 <b>헥사 코어 다음 1레벨(조각 비용·헥사환산 상승)</b>을 효율 순으로 위 목록에 섞어 보여 드려요.</div>');
-      h.push('<div class="c5c-note">솔 에르다 조각 시세를 함께 불러와 헥사 코어 비용을 메소로 환산합니다.</div>');
       return h.join("");
     }
-    var bestG = spec.gear.length ? spec.gear[0] : null;
-    var bestH = null;
-    for (i = 0; i < spec.hexaList.length; i++) { if (spec.hexaList[i].eff != null) { bestH = spec.hexaList[i]; break; } }
-    var tips = [];
-    if (bestG) tips.push("스타포스 " + bestG.name + " " + bestG.from + "→" + bestG.to + "성(" + fmtEokNum(bestG.costEok) + " · 환산 +" + comma(Math.round(bestG.gain)) + ")");
-    if (bestH) tips.push("헥사 " + bestH.name + " " + bestH.from + "→" + bestH.to + "Lv(조각 " + bestH.piece + "개 = " + fmtEokNum(bestH.costEok) + " · 헥사환산 +" + comma(Math.round(bestH.gain)) + ")");
-    if (tips.length) {
-      h.push('<div class="c5c-out"><div class="sub"><b>' + (budget > 0 ? "보유 " + esc(fmtEokNum(budget)) + " 안에서 " : "") +
-        "효율 1순위</b><br>" + esc(tips.join(" · ")) + "</div></div>");
-    }
-    h.push('<div class="c5c-note">기대비용은 노이벤 기준 스타포스 기댓값 · 실제 결과와 다를 수 있어요. 조각 ' +
-      (spec.solMeso > 0 ? esc(priceDisplayOf({ price: spec.solMeso / 1e4, unit: "만" })) : "시세 없음") + " 기준 · 기운(솔 에르다) 값은 별도.</div>");
 
-    if (budget > 0 && adv.affordable.length) {
-      h.push('<details><summary>보유 ' + esc(fmtEokNum(budget)) + "로 시세표에서 살 수 있는 아이템(참고) " + adv.affordable.length + "종</summary>");
-      for (i = 0; i < adv.affordable.length; i++) {
-        var af = adv.affordable[i];
-        h.push('<div class="c5p-row"><span class="nm">' + esc(af.name) + ' <span class="c5p-sub">' + esc(af.group || "") + "</span></span>" +
-          '<span class="pr">' + esc(priceDisplayOf(af)) + "</span>" +
-          '<span class="df ' + priceDiffClass(af) + '">' + esc(priceDiffText(af)) + "</span></div>");
-      }
-      h.push("</details>");
+    var top = itemUnits.slice(0, reveal);
+    h.push('<div class="c5p-list' + (reveal > 10 ? " scroll" : "") + '">');
+    for (i = 0; i < top.length; i++) h.push(renderPriceUnitRow(top[i], 0));
+    h.push("</div>");
+    if (itemUnits.length > reveal) {
+      h.push('<button type="button" class="c5p-more" data-pk="more">더보기 (+' +
+        Math.min(10, itemUnits.length - reveal) + "개) · " + itemUnits.length + "개 중 " + reveal + "개 표시</button>");
     }
+    if (adv.missing.length) h.push('<div class="c5c-note">시세 미제공: ' + esc(adv.missing.join(" · ")) + "</div>");
     return h.join("");
   }
 
@@ -2234,8 +2186,6 @@
       (st.loading ? "⏳ 불러오는 중…" : "✨ 추천받기") + "</button>");
     h.push('<button type="button" class="c5p-btn" data-pk="load"' + (st.loading ? " disabled" : "") + ">" +
       (st.loading ? "⏳ 불러오는 중…" : "🔄 현재 시세 불러오기") + "</button>");
-    h.push('<label class="c5c-f c5p-budget">보유 메소(억) <input class="c5p-inp" type="number" inputmode="decimal" min="0" step="0.1" data-pk="budget" value="' +
-      (st.budget ? esc(st.budget) : "") + '" placeholder="선택"></label>');
     var goalLabel = goal ? (goal.label || goal.tier || goal.key) : "";
     h.push('<span class="c5c-tag"' + (goal && goal.hint ? ' title="' + esc(goal.hint) + '"' : "") + '>목표: ' + esc(goalLabel || "미설정") + "</span>");
     h.push("</div>");
@@ -2244,15 +2194,9 @@
 
     if (!st.data) {
       if (!st.loading) {
-        h.push('<div class="c5p-msg"><b>✨ 추천받기</b>를 누르면 <b>지금 목표 티어 · 내 환산 스펙</b> 기준으로 ' +
-          "<b>가성비 좋은 업그레이드 10개</b>를 바로 골라 드립니다(최신 시세를 함께 불러와요).<br>" +
-          "보유 메소를 넣으면 그 예산 안에서 다시 골라 드리고, 비워 두면 예산 제한 없이 추천합니다.</div>");
+        h.push('<div class="c5p-msg"><b>✨ 추천받기</b>를 누르면 현재 목표 기준으로 사야 할 <b>추천 아이템 Top 10</b>을 시세와 함께 보여드려요.</div>');
       }
       if (st.error) h.push('<div class="c5c-warn">' + esc(st.error) + "</div>");
-      if (goal && goal.hint) h.push('<div class="c5c-note">목표 요약: ' + esc(goal.hint) + "</div>");
-      /* 시세가 없어도 스펙업 효율(스타포스·헥사)은 보여 준다 */
-      var specOnly = renderPriceAdviceHtml(st, goal);
-      if (specOnly) h.push('<div class="c5p-advice" data-pk="advice">' + specOnly + "</div>");
       h.push("</div>");
       return h.join("");
     }
