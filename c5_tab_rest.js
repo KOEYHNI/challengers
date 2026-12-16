@@ -1895,11 +1895,12 @@
       + secHead("🏆", "티어 현황판", "내 티어 · 포인트 · 남은 점수 · 힐데")
       + '<div class="c5r-card">' + boardBody(ctx) + "</div></section>";
     /* 2) 계산기 — 챌섭 포인트 시뮬레이터 (접은 상태) */
+    var cwLogo = '<img src="assets/challengers-logo.png" alt="" style="width:18px;height:18px;object-fit:contain;display:block">';
     h += '<section class="c5r-sec c5r-sec-calc">'
-      + secHead("🧮", "챌섭 포인트 시뮬레이터", "레벨 · 보스 미션 · 힐데")
+      + secHead(cwLogo, "챌섭 포인트 시뮬레이터", "레벨 · 보스 미션 · 힐데")
       + '<div class="c5r-card pad">'
       + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
-      + '<div class="c5r-calcgrp-h">' + ic("e:🏆", "sm") + '<b>레벨 · 보스 미션</b>'
+      + '<div class="c5r-calcgrp-h"><img src="assets/challengers-logo.png" alt="" style="width:16px;height:16px;object-fit:contain;display:block;flex:none"><b>레벨 · 보스 미션</b>'
       + '<span class="sub">고른 값이 현황판에 바로 반영됩니다</span></div>'
       + toggleDetails('<span class="c5r-acc-h"><b>계산기 열기</b><i>현재 ' + comma(cwCalc(ctx).totalPoint) + '점</i>'
         + '<em>레벨·보스 미션 조정</em><span class="tot">펼치기</span></span>', simBody(ctx), false)
