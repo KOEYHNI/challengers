@@ -1784,7 +1784,8 @@
       return chal ? { role: "buy", label: "에테르넬" } : { role: "skip", label: "목표 밖" };
     }
     if (name === "마력이 깃든 안대") {
-      return (gm || chal) ? { role: "buy", label: "칠흑" } : { role: "skip", label: "목표 밖" };
+      if (chal) return { role: "buy", label: "칠흑" };
+      return gm ? { role: "opt", label: "칠흑(선택)" } : { role: "skip", label: "목표 밖" };
     }
     if (name === "거대한 공포") {
       if (chal) return { role: "buy", label: "칠흑" };
