@@ -242,6 +242,9 @@
       var kq = "";
       try { if (root.CH5 && typeof root.CH5.keyQuery === "function") kq = root.CH5.keyQuery() || ""; } catch (e2) { kq = ""; }
       return root.fetch("api/spec?name=" + encodeURIComponent(name) + (force ? "&force=1" : "") + kq).then(function (r) {
+        if (r && r.status === 404) {
+          var es = new Error("STATIC_NO_SPEC"); es.staticNoSpec = true; throw es;
+        }
         return r.json();
       }).then(function (d) {
         if (myReq !== ST.req) return;          /* 그사이 다른 캐릭터로 바뀌었다 */
@@ -257,12 +260,14 @@
           ST.err = (d && d.error) || "환산 데이터를 받지 못했어요";
         }
         fin();
-      }).catch(function () {
+      }).catch(function (err) {
         if (myReq !== ST.req) return;
         ST.loading = false;
         ST.payload = null;
         ST.spec = null;
-        ST.err = "환산 데이터를 받지 못했어요";
+        ST.err = (err && err.staticNoSpec)
+          ? "정적 웹(GitHub)에서는 실시간 환산 계산이 미지원이에요"
+          : "환산 데이터를 받지 못했어요";
         fin();
       });
     } catch (e) {
