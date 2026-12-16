@@ -2399,6 +2399,9 @@
       h.push('<button type="button" class="c5p-more" data-pk="more">더보기 (+' +
         Math.min(5, itemUnits.length - reveal) + "개) · " + itemUnits.length + "개 중 " + reveal + "개 표시</button>");
     }
+    if (reveal > 5) {
+      h.push('<button type="button" class="c5p-more" style="margin-top:4px;color:#94a3b8;border-style:solid;border-color:#262a36" data-pk="less">▲ 접기 (5개만 보기)</button>');
+    }
     if (adv.missing.length) h.push('<div class="c5c-note">시세 미제공: ' + esc(adv.missing.join(" · ")) + "</div>");
     return h.join("");
   }
@@ -2502,6 +2505,13 @@
         if (e && e.preventDefault) e.preventDefault();
         if (listEl && !PRICE._fiveH && listEl.offsetHeight > 120) PRICE._fiveH = listEl.offsetHeight;
         PRICE.reveal = Math.max(5, num(PRICE.reveal, 5)) + 5;
+        var adv = box.querySelector('[data-pk="advice"]');
+        if (adv) { adv.innerHTML = renderPriceAdviceHtml(PRICE, priceGoalProfile()); bindAdvice(); }
+      };
+      var less = box.querySelector('[data-pk="less"]');
+      if (less) less.onclick = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        PRICE.reveal = 5;
         var adv = box.querySelector('[data-pk="advice"]');
         if (adv) { adv.innerHTML = renderPriceAdviceHtml(PRICE, priceGoalProfile()); bindAdvice(); }
       };
