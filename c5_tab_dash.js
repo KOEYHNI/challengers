@@ -794,16 +794,55 @@
     }
     return best;
   }
+  var _SKILL_ALIAS = {
+    "링 액티베이션": "리스트레인트 링", "시드링": "리스트레인트 링",
+    "엔버 링크": "소울 컨트랙트", "엔젤릭버스터 링크": "소울 컨트랙트",
+    "오버 드라이브": "오버드라이브", "레디 투 다이": "레디투다이",
+    "메용": "메이플 용사", "메용2": "메이플월드 여신의 축복",
+    "쓸샤": "쓸만한 샤프 아이즈", "쓸컴": "쓸만한 컴뱃 오더스",
+    "쓸어블": "쓸만한 어드밴스드 블레스", "쓸윈부": "쓸만한 윈드 부스터",
+    "쓸미스": "쓸만한 미스틱 도어", "쓸하바": "쓸만한 하이퍼 바디",
+    "에르다": "에르다 노바", "에르다노바": "에르다 노바"
+  };
+  var _hxAllMap = null;
+  function hexaGlobalIcon(name) {
+    if (!_hxAllMap) {
+      _hxAllMap = {};
+      var all = root.C5_JOBS_HEXA || {};
+      var keys = Object.keys(all);
+      for (var i = 0; i < keys.length; i++) {
+        var cs = (all[keys[i]] && all[keys[i]].cores) || [];
+        for (var j = 0; j < cs.length; j++) {
+          var c = cs[j];
+          if (!c || !c[1] || !c[2]) continue;
+          var url = /^https?:/.test(c[2]) ? c[2] : ("https://maplescouter.com" + c[2]);
+          var pts = String(c[1]).split("/");
+          for (var k = 0; k < pts.length; k++) _hxAllMap[normSkill(pts[k])] = url;
+          _hxAllMap[normSkill(c[1])] = url;
+        }
+      }
+    }
+    var n = normSkill(name);
+    if (_hxAllMap[n]) return _hxAllMap[n];
+    var nNoVi = normSkill(String(name || "").replace(/\s*VI\s*$/i, ""));
+    return _hxAllMap[nNoVi] || "";
+  }
   function skIcon(B, name, cls, iconUrl) {
-    var ch = esc(String(name || "?").slice(0, 1));
-    var u = iconUrl || findApiSkillIcon(B, name);
+    var raw = String(name || "").trim();
+    var ch = esc((raw || "?").slice(0, 1));
+    var aliased = _SKILL_ALIAS[raw] || raw;
+    var u = iconUrl || findApiSkillIcon(B, raw) || (aliased !== raw ? findApiSkillIcon(B, aliased) : "");
     if (u) {
       var src = /^data:|^api\//.test(u) ? u : ("api/img?url=" + encodeURIComponent(u));
       return '<img class="c5d-ski' + (cls ? " " + cls : "") + '" src="' + esc(src) + '" alt="" onerror="this.style.display=\'none\'">';
     }
     var uri = "";
-    try { if (B.SKILL) uri = B.SKILL(name); } catch (e) { uri = ""; }
-    if (!uri) return '<span class="c5d-ski c5d-ski-t" title="' + esc(name) + '">' + ch + "</span>";
+    try { if (B.SKILL) uri = B.SKILL(raw) || (aliased !== raw ? B.SKILL(aliased) : "") || B.SKILL(raw.replace(/\s*VI\s*$/i, "")); } catch (e) { uri = ""; }
+    if (!uri) {
+      var hxU = hexaGlobalIcon(raw) || (aliased !== raw ? hexaGlobalIcon(aliased) : "");
+      if (hxU) return '<img class="c5d-ski' + (cls ? " " + cls : "") + '" src="' + esc(hxU) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+      return '<span class="c5d-ski c5d-ski-t" title="' + esc(raw) + '">' + ch + "</span>";
+    }
     return '<img class="c5d-ski' + (cls ? " " + cls : "") + '" src="' + uri + '" alt="" onerror="this.style.display=\'none\'">';
   }
 
