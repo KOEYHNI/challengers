@@ -1255,7 +1255,7 @@ function charCard(){
       + '<div class="de-s">위 입력창에 닉네임 → <b>등록</b> · 한 번 등록하면 앱을 다시 열어도 그 캐릭터로 시작하고, 최신 값은 상단 <b>🔄 새로고침</b>으로</div>'
       + '</div>' + tierStrip() + '</div></section>';
   }
-  var img = d.image ? 'api/img?url=' + encodeURIComponent(d.image) : '';
+  var img = d.image ? (d.source === "static-nexon" ? d.image : ('api/img?url=' + encodeURIComponent(d.image))) : '';
   var p = d.preset || {};
   return '<section class="sec"><div class="card">'
     + '<div class="who">'

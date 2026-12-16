@@ -103,11 +103,15 @@
       ]).then(function (res) {
         var basic = res[0] || {}, stat = res[1] || {}, equip = res[2] || {}, sym = res[3] || {};
         var hexa = res[4] || {}, ab = res[5] || {}, sk0 = res[6] || {}, sk5 = res[7] || {}, sk6 = res[8] || {};
-        var cores = [];
+        var cores = [], totalLv = 0;
         var hrows = (hexa && hexa.character_hexa_core_equipment) || [];
         for (var i = 0; i < hrows.length; i++) {
           var c = hrows[i] || {};
-          if (c.hexa_core_name) cores.push({ name: c.hexa_core_name, level: num(c.hexa_core_level), type: c.hexa_core_type || "" });
+          var clv = num(c.hexa_core_level);
+          if (c.hexa_core_name) {
+            totalLv += clv;
+            cores.push({ name: c.hexa_core_name, level: clv, type: c.hexa_core_type || "" });
+          }
         }
         var abList = [];
         var arows = (ab && ab.ability_info) || [];
@@ -127,7 +131,7 @@
           stats: parseStat(stat),
           preset: { no: num(equip.preset_no), items: [] },
           symbols: parseSymbols(sym),
-          hexa: { cores: cores, total_cores: cores.length },
+          hexa: { count: cores.length, total_cores: cores.length, total_lv: totalLv, cores: cores },
           ability: abList,
           skills5: parseSkills(sk5),
           skills6: parseSkills(sk6),
