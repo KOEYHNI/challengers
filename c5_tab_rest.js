@@ -1890,13 +1890,7 @@
   function renderTier(ctx) {
     ensureCss();
     var h = "";
-    /* 1) 현황판 (맨 위) */
-    h += '<section class="c5r-sec" data-c5r-board="1">'
-      + secHead("🏆", "티어 현황판", "내 티어 · 포인트 · 남은 점수 · 힐데")
-      + '<div class="c5r-card">' + boardBody(ctx) + "</div></section>";
-    /* 2) 11단계 사다리 */
-    h += sec("🎖️", "11단계 티어 사다리", "브론즈 5,000 → 챌린저 150,000 + 슈퍼챌린저(랭킹)", ladderBody(ctx), { card: "pad" });
-    /* 3) 계산기 — 티어·포인트만 (해방 계산기는 3번 탭) */
+    /* 1) 계산기 — 챌섭 포인트 시뮬레이터 (맨 위 · 기본 펼침) */
     h += '<section class="c5r-sec c5r-sec-calc">'
       + secHead("🧮", "챌섭 포인트 시뮬레이터", "레벨 · 보스 미션 · 힐데")
       + '<div class="c5r-card pad">'
@@ -1904,8 +1898,14 @@
       + '<div class="c5r-calcgrp-h">' + ic("e:🏆", "sm") + '<b>레벨 · 보스 미션</b>'
       + '<span class="sub">고른 값이 현황판에 바로 반영됩니다</span></div>'
       + toggleDetails('<span class="c5r-acc-h"><b>계산기 열기</b><i>현재 ' + comma(cwCalc(ctx).totalPoint) + '점</i>'
-        + '<em>레벨·보스 미션 조정</em><span class="tot">펼치기</span></span>', simBody(ctx), false)
+        + '<em>레벨·보스 미션 조정</em><span class="tot">접기</span></span>', simBody(ctx), true)
       + "</div></div></section>";
+    /* 2) 현황판 */
+    h += '<section class="c5r-sec" data-c5r-board="1">'
+      + secHead("🏆", "티어 현황판", "내 티어 · 포인트 · 남은 점수 · 힐데")
+      + '<div class="c5r-card">' + boardBody(ctx) + "</div></section>";
+    /* 3) 11단계 사다리 */
+    h += sec("🎖️", "11단계 티어 사다리", "브론즈 5,000 → 챌린저 150,000 + 슈퍼챌린저(랭킹)", ladderBody(ctx), { card: "pad" });
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="tier">' + h + "</div>";
   }
