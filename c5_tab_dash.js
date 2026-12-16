@@ -2033,7 +2033,7 @@
         { k: "main", lb: "주력기" },
         { k: "bind", lb: "바인드" },
         { k: "iframe", lb: "무적기" },
-        { k: "dash", lb: "돌진기" }
+        { k: "dash", lb: "이동기" }
       ];
       out += '<div class="c5d-kgrid">';
       for (var ki = 0; ki < kItems.length; ki++) {
