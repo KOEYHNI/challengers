@@ -601,11 +601,11 @@ h1{margin:7px 0 9px;font-size:21px;line-height:1.25;letter-spacing:-.02em;font-w
 <script src="job_cuts_extra.js" defer></script>
 <script src="class_coef_extra.js" defer></script>
 <script src="core.js" defer></script>
-<script src="c5_spec.js" defer></script>
+<script src="c5_spec.js?v=3" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
 <script src="c5_goal.js" defer></script>
 <script src="c5_tab_dash.js" defer></script>
-<script src="c5_gh_nexon.js" defer></script>
+<script src="c5_gh_nexon.js?v=3" defer></script>
 <script src="c5_tab_road.js" defer></script>
 <script src="c5_tab_rest.js" defer></script>
 <script>
@@ -3284,10 +3284,7 @@ if (window.CH5) {
   /* ── 공통 UX: 가로 마우스 드래그/휠 스크롤 + 뒤로가기/TOP 플로팅 버튼 ── */
   if (!window.__uxNavInstalled) {
     window.__uxNavInstalled = true;
-    var uxCss = ".ux-fab-wrap{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:950;display:flex;gap:6px;pointer-events:none}"
-      + ".ux-fab{pointer-events:auto;width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(18,20,27,.86);color:#eef1f8;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.38);transition:opacity .15s,transform .12s,background .15s;padding:0;line-height:1}"
-      + ".ux-fab:hover{background:rgba(36,40,54,.95)}.ux-fab:active{transform:scale(.93)}.ux-fab.dim{opacity:.42}"
-      + ".tabs,.c5-hscroll,[data-hscroll]{cursor:grab}.tabs.ux-dragging,.ux-dragging{cursor:grabbing !important}";
+    var uxCss = ".ux-fab{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:990;width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.26);background:rgba(18,21,30,.92);color:#f3f4f6;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .18s,transform .15s,border-color .15s,background .15s;padding:0}.ux-fab svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}#uxBackBtn{left:14px}#uxTopBtn{right:14px}.ux-fab:hover{background:rgba(36,41,58,.98);border-color:rgba(255,255,255,.45);color:#fff}.ux-fab:active{transform:scale(.92)}.ux-fab.dim{opacity:.42}.tabs,.c5-hscroll,[data-hscroll]{cursor:grab}.tabs.ux-dragging,.ux-dragging{cursor:grabbing !important}";
     if (document.head) {
       var uxSt = document.createElement("style");
       uxSt.id = "ux-nav-style";
@@ -3383,12 +3380,13 @@ if (window.CH5) {
       }, 0);
     });
 
-    var wrap = document.createElement("div");
-    wrap.className = "ux-fab-wrap";
-    wrap.innerHTML =
-      '<button type="button" class="ux-fab dim" id="uxBackBtn" title="뒤로가기" aria-label="뒤로가기">←</button>'
-      + '<button type="button" class="ux-fab dim" id="uxTopBtn" title="맨 위로" aria-label="맨 위로">↑</button>';
-    if (document.body) document.body.appendChild(wrap);
+    var b1 = document.createElement('button');
+    b1.type = 'button'; b1.className = 'ux-fab dim'; b1.id = 'uxBackBtn'; b1.title = '뒤로가기'; b1.setAttribute('aria-label', '뒤로가기');
+    b1.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/><path d="M9 12h11"/></svg>';
+    var b2 = document.createElement('button');
+    b2.type = 'button'; b2.className = 'ux-fab dim'; b2.id = 'uxTopBtn'; b2.title = '맨 위로'; b2.setAttribute('aria-label', '맨 위로');
+    b2.innerHTML = '<svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/><path d="M12 9v11"/></svg>';
+    if (document.body) { document.body.appendChild(b1); document.body.appendChild(b2); }
 
     var backBtn = document.getElementById && document.getElementById("uxBackBtn");
     var topBtn = document.getElementById && document.getElementById("uxTopBtn");
