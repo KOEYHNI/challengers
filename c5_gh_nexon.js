@@ -1,7 +1,7 @@
 /* 정적 호스팅(GitHub Pages)용 넥슨 Open API 직접 조회 fallback + api/img 프록시 자동 해제 */
 (function (root) {
   var BASE = "https://open.api.nexon.com/maplestory/v1/";
-  var IS_STATIC = typeof location !== "undefined" && /\.github\.io$/i.test(location.hostname || "");
+  var IS_STATIC = typeof location !== "undefined" && (/\.github\.io$/i.test(location.hostname || "") || /\.pages\.dev$/i.test(location.hostname || ""));
 
   function unwrapProxyImg(img) {
     if (!img || !img.getAttribute) return;

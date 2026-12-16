@@ -560,7 +560,7 @@ h1{margin:7px 0 9px;font-size:21px;line-height:1.25;letter-spacing:-.02em;font-w
       <input class="nick" id="nick" type="text" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24">
       <button class="go" id="go" type="button">등록</button>
       <button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="macc">수동입력</button>
-      <button class="apibtn" id="apibtn" type="button" aria-label="넥슨 Open API 키 설정">🔑 API</button>
+      <button class="apibtn" id="apibtn" type="button" aria-label="넥슨 Open API 키 설정" hidden>🔑 API</button>
     </div>
     <div class="macc" id="macc" hidden>
       <div class="macc-hd"><span class="macc-t">레벨 수동 입력</span><span class="macc-s">API 없이도 이 레벨로 계산</span></div>
@@ -2383,16 +2383,23 @@ function query(name, silent){
     return null;
   }
   return fetch(url).then(function(r){
-    if (!r || !r.ok){                        /* 4xx·5xx — GitHub 정적 호스팅(404) 시 넥슨 API 직접 조회 fallback */
+    if (!r || !r.ok){                        /* 4xx·5xx — 정적 호스팅(404) 또는 백엔드 한도 초과(429·5xx) 시 넥슨 API 직접 조회 fallback */
       var st = (r && r.status) || 0;
-      if (st === 404 && typeof window.CH5_STATIC_CHAR === "function") {
-        var k = apiKey();
-        if (k) return window.CH5_STATIC_CHAR(name, k);
-        var ek = new Error("STATIC_NO_KEY"); ek.httpStatus = 404; ek.staticNoKey = true; throw ek;
-      }
-      var e = new Error("HTTP " + st);
-      e.httpStatus = st;
-      throw e;
+      return r.json().catch(function(){ return null; }).then(function(errBody){
+        if (errBody && isMaintPayload(errBody)) return errBody;
+        if ((st === 404 || st === 429 || st >= 500) && typeof window.CH5_STATIC_CHAR === "function") {
+          var k = apiKey();
+          if (k) return window.CH5_STATIC_CHAR(name, k);
+          var ek = new Error(st === 404 ? "STATIC_NO_KEY" : "BACKEND_LIMIT_NO_KEY");
+          ek.httpStatus = st;
+          ek.staticNoKey = true;
+          ek.limitFallback = (st === 429 || st >= 500);
+          throw ek;
+        }
+        var e = new Error((errBody && errBody.error) || ("HTTP " + st));
+        e.httpStatus = st;
+        throw e;
+      });
     }
     return r.json();
   }).then(function(d){
@@ -2434,11 +2441,15 @@ function query(name, silent){
       setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                          : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
     } else if (err && err.staticNoKey) {
-      state.err = "GitHub 페이지에서는 상단 🔑 API 버튼에 내 넥슨 API 키를 넣으면 조회돼요 (또는 수동입력)";
-      setHint(manualLv() ? ("정적 웹 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
+      try { var ab0 = document.getElementById("apibtn"); if (ab0) ab0.hidden = false; } catch (e) {}
+      state.err = err.limitFallback
+        ? "서버 무료 조회 한도가 가득 찼어요. 내 넥슨 API 키를 넣으면 바로 계속 조회할 수 있어요!"
+        : "상단 🔑 API 버튼에 내 넥슨 API 키를 넣으면 조회돼요 (또는 수동입력)";
+      setHint(manualLv() ? ("API 키 필요 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                          : "상단 <b>🔑 API</b> 키 등록 또는 <b>수동입력</b>을 이용해 주세요");
       syncManualUI();
       paint();
+      if (!silent && typeof openApiKeyModal === "function") openApiKeyModal();
     } else if (st >= 400) {
       /* 서버가 오류로 답했다 — 이 기기·앱 안에서 난 오류다 */
       var ft0 = queryFailText("error", st);
@@ -2821,10 +2832,10 @@ function openOnboard(){
     + '<div class="c5m-inp"><input id="c5on-nick" type="text" placeholder="캐릭터 닉네임 (나중에 등록해도 OK)"'
     + ' autocomplete="off" spellcheck="false" maxlength="24" value="' + esc(onbName || '') + '">'
     + '<button type="button" class="c5m-mini" data-onb="start">시작</button></div>'
-    + '<div class="keyrow"><input id="c5on-key" type="password" placeholder="넥슨 Open API 키 (선택 · 없으면 기본 조회)"'
+    + '<div class="keyrow" hidden><input id="c5on-key" type="password" placeholder="넥슨 Open API 키 (선택 · 없으면 기본 조회)"'
     + ' autocomplete="new-password" spellcheck="false" value="' + esc(apiKey()) + '">'
     + '<button type="button" class="keyhelp" data-onb="keyhelp">발급·등록 방법 ?</button></div>'
-    + '<div class="keynote">키를 넣으면 내 키로 조회합니다 · <b>이 기기에만</b> 저장 · openapi.nexon.com에서 무료 발급</div>'
+    + '<div class="keynote" hidden>키를 넣으면 내 키로 조회합니다 · <b>이 기기에만</b> 저장 · openapi.nexon.com에서 무료 발급</div>'
     + '<div class="c5m-lbl" style="margin-top:12px">구매한 패스 <span>복수 선택 가능 · 나중에 변경</span></div>'
     + '<div class="c5m-chips">';
   for (var i = 0; i < CH5_PASS_DEFS.length; i++) {
@@ -3253,7 +3264,7 @@ function openSetupModal(pendingName) {
       + '<b>' + esc(g.label) + '</b><small>' + comma(g.pt) + '점</small></button>';
   }
   h += '</div></div>'
-    + '<div class="c5m-sec"><div class="c5m-lbl">넥슨 Open API 키 <span>선택 · 미입력 시 기본 키</span></div>'
+    + '<div class="c5m-sec" hidden><div class="c5m-lbl">넥슨 Open API 키 <span>선택 · 미입력 시 기본 키</span></div>'
     + '<div class="keyrow"><input id="c5-skey" type="password" placeholder="넥슨 Open API 키 (선택)" autocomplete="new-password" spellcheck="false" value="'
     + esc(apiKey()) + '"><button type="button" class="keyhelp" data-keyhelp="1">발급·등록 방법 ?</button></div>'
     + '<div class="keynote">키를 넣으면 <b>내 키로 직접 조회</b>합니다 · 이 기기에만 저장 · openapi.nexon.com 무료 발급</div></div>'
