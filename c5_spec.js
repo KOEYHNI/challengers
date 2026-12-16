@@ -684,6 +684,11 @@
     hexaSum: hexaSum,
     hexaPlan: hexaPlan,
     gearPlan: gearPlan,
+    items: function () {
+      return withState(function (E) {
+        try { return E.items(E.state.preset.eq) || []; } catch (e) { return []; }
+      }) || [];
+    },
     /* 41차 — 입장 게이트 · 챌섭 버프 미반영 안내 */
     buffs: buffs,
     buffNote: function () { return BUFF_NOTE; },

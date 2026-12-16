@@ -2284,7 +2284,19 @@
   function curEquippedList() {
     var list = [];
     var S = root.C5_SPEC;
-    if (S && typeof S.gearPlan === "function") {
+    if (S && typeof S.items === "function") {
+      try {
+        var si = S.items() || [];
+        for (var k = 0; k < si.length; k++) if (si[k]) list.push({
+          name: String(si[k].name || ""),
+          slot: String(si[k].slot || ""),
+          star: num(si[k].star, 0),
+          potGrade: String(si[k].potGrade || si[k].pot_grade || ""),
+          icon: si[k].icon || ""
+        });
+      } catch (e0) {}
+    }
+    if (!list.length && S && typeof S.gearPlan === "function") {
       try {
         var gp = S.gearPlan(40) || [];
         for (var i = 0; i < gp.length; i++) if (gp[i]) list.push({ name: String(gp[i].name || ""), slot: String(gp[i].slot || ""), star: num(gp[i].star, 0) });
@@ -2292,7 +2304,7 @@
     }
     var d = curCharData();
     var eq = (d && Array.isArray(d.items) && d.items) || (d && d.equip && d.equip.items) || [];
-    if (Array.isArray(eq)) {
+    if (!list.length && Array.isArray(eq)) {
       for (var j = 0; j < eq.length; j++) if (eq[j]) list.push({
         name: String(eq[j].item_name || eq[j].name || ""),
         slot: String(eq[j].item_equipment_slot || eq[j].slot || ""),
@@ -2458,8 +2470,12 @@
     }
     return out;
   }
+  function normEquipName(s) {
+    return String(s || "").replace(/^(여명의|칠흑의)\s+/, "").replace(/\s+Lv\.\d+$/, "").trim();
+  }
   function isFilteredByJobOrEquip(it, optStar, jobCat, eqList) {
     var nm = String((it && it.name) || "");
+    var nClean = normEquipName(nm);
     var ij = inferItemJob(nm, it && it.job);
     if (jobCat && ij && ij !== "공용" && ij.indexOf(jobCat) === -1) return true;
     var candSlot = itemSlotKey(nm);
@@ -2468,7 +2484,8 @@
       var eq = eqList[i];
       var en = String(eq.name || "");
       if (!en) continue;
-      if (en === nm || (/리스트레인트/.test(nm) && /리스트레인트/.test(en)) || (/컨티뉴어스/.test(nm) && /컨티뉴어스/.test(en))) {
+      var eClean = normEquipName(en);
+      if (en === nm || eClean === nClean || (/리스트레인트/.test(nm) && /리스트레인트/.test(en)) || (/컨티뉴어스/.test(nm) && /컨티뉴어스/.test(en))) {
         if (/리스트레인트|컨티뉴어스/.test(nm)) return true;
         if (eq.star >= (optStar || 0)) return true;
       }
