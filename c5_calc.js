@@ -2017,10 +2017,92 @@
   /* ── 강화·잠재 기댓값 — 노작 실거래가에 더해 "18성 유닉 15%" 같은 완작가를 어림한다 ──
      · mitemprice.kr 는 노작(베이스)·시드링 가격만 준다 → 강화·잠재는 앱 자체 기댓값(추정)
      · 표시할 때 항상 "약 …억 · (노작 실거래가 + 강화·잠재 기댓값 추정)" 이라고 밝힌다 */
-  var PRICE_SF = {
-    "18": { 150: 6.5, 160: 9.0, 200: 20.0, 250: 45.0 },
-    "22": { 150: 80, 160: 110, 200: 250, 250: 520 }
+  /* ── 스타포스 기댓값 계산기 미니앱과 동일한 KMS 정밀 DP 확률식 ── */
+  var SF_BASE_RATES = [
+    [0.95, 0], [0.90, 0], [0.85, 0], [0.85, 0], [0.80, 0],
+    [0.75, 0], [0.70, 0], [0.65, 0], [0.60, 0], [0.55, 0],
+    [0.50, 0], [0.45, 0], [0.40, 0], [0.35, 0], [0.30, 0],
+    [0.30, 0.021], [0.30, 0.021], [0.15, 0.068], [0.15, 0.068], [0.15, 0.085],
+    [0.30, 0.105], [0.15, 0.1275], [0.15, 0.17], [0.10, 0.18], [0.10, 0.18],
+    [0.10, 0.18], [0.07, 0.186], [0.05, 0.19], [0.03, 0.194], [0.01, 0.198]
+  ];
+  var SF_DIVISORS = { 10: 400, 11: 220, 12: 225, 13: 110, 14: 75, 15: 200, 16: 200, 17: 150, 18: 70, 19: 45, 20: 200, 21: 125 };
+  var SF_RESTORE_SPARES = { 15: 1, 16: 1, 17: 1, 18: 1, 19: 2, 20: 2, 21: 3, 22: 4 };
+  var SF_RESTORE_TABLE = {
+    15: { 140: 149e6, 160: 222e6, 200: 433e6, 250: 846e6 },
+    16: { 140: 359e6, 160: 535e6, 200: 1050e6, 250: 2040e6 },
+    17: { 140: 606e6, 160: 904e6, 200: 1770e6, 250: 3450e6 },
+    18: { 140: 1380e6, 160: 2060e6, 200: 4010e6, 250: 7830e6 },
+    19: { 140: 2280e6, 160: 3410e6, 200: 6650e6, 250: 13000e6 },
+    20: { 140: 4020e6, 160: 6000e6, 200: 11800e6, 250: 22900e6 },
+    21: { 140: 5050e6, 160: 7540e6, 200: 14800e6, 250: 28800e6 },
+    22: { 140: 8290e6, 160: 12400e6, 200: 24200e6, 250: 47300e6 }
   };
+  function sfBaseCost(L, s) {
+    if (s < 10) return Math.round((1000 + Math.pow(L, 3) * (s + 1) / 25) / 100) * 100;
+    return Math.round((1000 + Math.pow(L, 3) * Math.pow(s + 1, 2.7) / (SF_DIVISORS[s] || 200)) / 100) * 100;
+  }
+  function sfRestoreBase(L, s) {
+    var r = SF_RESTORE_TABLE[s];
+    if (!r) return 0;
+    if (r[L]) return r[L];
+    var ks = [140, 160, 200, 250];
+    if (L <= 140) return 1e6 * Math.round(r[140] * Math.pow(L / 140, 3) / 1e6);
+    if (L >= 250) return 1e6 * Math.round(r[250] * Math.pow(L / 250, 3) / 1e6);
+    for (var i = 0; i < ks.length - 1; i++) {
+      var a = ks[i], b = ks[i + 1];
+      if (L > a && L < b) return 1e6 * Math.round((r[a] + ((Math.pow(L, 3) - Math.pow(a, 3)) / (Math.pow(b, 3) - Math.pow(a, 3))) * (r[b] - r[a])) / 1e6);
+    }
+    return 0;
+  }
+  function sfExpectedEok(level, fromStar, toStar, isShata, spareEok) {
+    var L = Math.max(100, Math.min(300, int(level, 160)));
+    var f = Math.max(0, Math.min(25, int(fromStar, 0)));
+    var t = Math.max(f, Math.min(25, int(toStar, 18)));
+    if (t <= f) return 0;
+    var spareMeso = Math.max(0, num(spareEok, 0)) * 1e8;
+    var costMult = isShata ? 0.7 : 1.0;
+    var destMult = isShata ? 0.7 : 1.0;
+    var restoreMult = isShata ? 0.8 : 1.0;
+    var cumCost = [], cumBoom = [], cumTries = [], s;
+    for (s = 0; s <= 30; s++) { cumCost[s] = 0; cumBoom[s] = 0; cumTries[s] = 0; }
+    for (s = 0; s < t; s++) {
+      var c12 = s >= 12 ? (cumCost[s] - cumCost[12]) : 0;
+      var b12 = s >= 12 ? (cumBoom[s] - cumBoom[12]) : 0;
+      var t12 = s >= 12 ? (cumTries[s] - cumTries[12]) : 0;
+      var p = SF_BASE_RATES[s][0], baseD = SF_BASE_RATES[s][1];
+      var baseC = sfBaseCost(L, s);
+      var sgChoices = (s >= 15 && s <= 17) ? [false, true] : [false];
+      var rsChoices = (s >= 15 && s <= 22) ? [false, true] : [false];
+      var best = null, si, ri;
+      for (si = 0; si < sgChoices.length; si++) {
+        for (ri = 0; ri < rsChoices.length; ri++) {
+          var sg = sgChoices[si], rs = rsChoices[ri];
+          if (sg && rs) continue;
+          var tryCost = baseC * costMult + (sg ? baseC * 2.0 : 0);
+          var d = sg ? 0 : (s <= 21 ? baseD * destMult : baseD);
+          var bpCost = 0, bpBoom = 0, bpTries = 0;
+          if (d > 0) {
+            if (s >= 15 && s <= 22 && rs) {
+              bpCost = sfRestoreBase(L, s) * restoreMult + (SF_RESTORE_SPARES[s] || 1) * spareMeso;
+            } else {
+              bpCost = spareMeso + c12;
+              bpBoom = b12;
+              bpTries = t12;
+            }
+          }
+          var stepCost = (tryCost + d * bpCost) / p;
+          if (!best || stepCost < best.stepCost) {
+            best = { stepCost: stepCost, stepBoom: (d * (1 + bpBoom)) / p, stepTries: (1 + d * bpTries) / p };
+          }
+        }
+      }
+      cumCost[s + 1] = cumCost[s] + best.stepCost;
+      cumBoom[s + 1] = cumBoom[s] + best.stepBoom;
+      cumTries[s + 1] = cumTries[s] + best.stepTries;
+    }
+    return Math.round(((cumCost[t] - cumCost[f]) / 1e8) * 10) / 10;
+  }
   var PRICE_POT = { uni15: 5.5, leg21: 26, leg27: 72 };
   function priceItemLevel(name) {
     var n = String(name || "");
@@ -2036,10 +2118,10 @@
     if (base <= 0) return null;
     var lv = priceItemLevel(it && it.name);
     if (!lv) return null;
-    var sfMult = (evMode === "shata") ? 0.65 : 1;
+    var isShata = (evMode === "shata");
     var potMult = (evMode === "miracle") ? 0.68 : 1;
-    var s18 = Math.round(((PRICE_SF["18"][lv] || PRICE_SF["18"][160]) * sfMult) * 10) / 10;
-    var s22 = Math.round(((PRICE_SF["22"][lv] || PRICE_SF["22"][160]) * sfMult) * 10) / 10;
+    var s18 = sfExpectedEok(lv, 0, 18, isShata, base);
+    var s22 = sfExpectedEok(lv, 0, 22, isShata, base);
     var u15 = Math.round((PRICE_POT.uni15 * potMult) * 10) / 10;
     var l21 = Math.round((PRICE_POT.leg21 * potMult) * 10) / 10;
     var l27 = Math.round((PRICE_POT.leg27 * potMult) * 10) / 10;
@@ -2242,50 +2324,50 @@
         var st = num(eq.star, 0);
         var isCoreGear = /에테르넬|마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원|커맨더 포스|가디언 엔젤|아케인/.test(nm);
         if (st >= 12 && st < 18) {
-          var cost18 = (lv >= 250) ? 29.0 : (lv >= 200 ? 13.0 : (lv >= 160 ? 5.8 : 4.2));
+          var cost18 = sfExpectedEok(lv, st, 18, true, 0);
           var gain18 = (lv >= 250) ? 1450 : (lv >= 200 ? 1180 : 920);
           out.push({
             kind: "item", group: "ev", evTag: "⭐ 샤타",
             title: nm + " " + st + "→18성 직작",
-            name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
+            name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
             eok: cost18, est: true, gain: gain18, gainSrc: "est",
             eff: gain18 / cost18, pri: 1, aff: null,
-            subNote: "내 착용 " + st + "성 → 샤타 18성 직작 기대비용 (파방·샤타 기준)"
+            subNote: "내 착용 " + st + "성 → 샤타 18성 직작 기대비용 (스타포스 계산기 공식)"
           });
           if (endgame && isCoreGear) {
-            var cost21a = (lv >= 250) ? 175.0 : (lv >= 200 ? 78.0 : 36.0);
+            var cost21a = sfExpectedEok(lv, st, 21, true, 0);
             var gain21a = (lv >= 250) ? 2350 : (lv >= 200 ? 1850 : 1480);
             out.push({
               kind: "item", group: "ev", evTag: "⭐ 샤타",
               title: nm + " " + st + "→21성 직작",
-              name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
+              name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
               eok: cost21a, est: true, gain: gain21a, gainSrc: "est",
               eff: gain21a / cost21a, pri: 2, aff: null,
-              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (파방·샤타 기준)"
+              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (스타포스 계산기 공식)"
             });
           }
         } else if (endgame && st >= 18 && st < 22 && isCoreGear) {
           if (st < 21) {
-            var cost21 = (lv >= 250) ? 146.0 : (lv >= 200 ? 65.0 : 30.0);
+            var cost21 = sfExpectedEok(lv, st, 21, true, 0);
             var gain21 = (lv >= 250) ? 1450 : (lv >= 200 ? 1150 : 920);
             out.push({
               kind: "item", group: "ev", evTag: "⭐ 샤타",
               title: nm + " " + st + "→21성 직작",
-              name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
+              name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
               eok: cost21, est: true, gain: gain21, gainSrc: "est",
               eff: gain21 / cost21, pri: 2, aff: null,
-              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (파방·샤타 기준)"
+              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (스타포스 계산기 공식)"
             });
           }
-          var cost22 = (lv >= 250) ? 270.0 : (lv >= 200 ? 122.0 : 56.0);
+          var cost22 = sfExpectedEok(lv, st, 22, true, 0);
           var gain22 = (lv >= 250) ? 2600 : (lv >= 200 ? 2050 : 1650);
           out.push({
             kind: "item", group: "ev", evTag: "⭐ 샤타",
             title: nm + " " + st + "→22성 직작",
-            name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
+            name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
             eok: cost22, est: true, gain: gain22, gainSrc: "est",
             eff: gain22 / cost22, pri: 2, aff: null,
-            subNote: "내 착용 " + st + "성 → 샤타 22성 직작 기대비용 (파방·샤타 기준)"
+            subNote: "내 착용 " + st + "성 → 샤타 22성 직작 기대비용 (스타포스 계산기 공식)"
           });
         }
       } else if (evMode === "miracle") {
