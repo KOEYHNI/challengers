@@ -2006,11 +2006,12 @@
     ".c5i-guide .ch{display:inline-flex;align-items:center;font-size:9.5px;line-height:1.4;padding:2px 6px;border-radius:6px;margin:0 3px 3px 0;background:#14171f;border:1px solid #2b3040;color:#c3cad8}",
     ".c5i-guide .ch.skip{color:#8b93a6;text-decoration:line-through;text-decoration-color:rgba(239,68,68,.5)}",
     ".c5i-guide .gfoot{margin-top:8px;font-size:9.5px;color:#8b93a6;line-height:1.5}",
-    ".c5i-slots{width:100%;border-collapse:collapse;margin-top:6px}",
-    ".c5i-slots th,.c5i-slots td{font-size:10px;text-align:left;padding:4px 5px;border-top:1px solid rgba(255,255,255,.06);vertical-align:top}",
+    ".c5i-slots{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:6px}",
+    ".c5i-slots th,.c5i-slots td{font-size:10.5px;line-height:1.45;text-align:left;padding:6px 5px;border-top:1px solid rgba(255,255,255,.06);vertical-align:top;word-break:keep-all;overflow-wrap:break-word}",
     ".c5i-slots th{color:#8b93a6;font-weight:700;border-top:0}",
-    ".c5i-slots td.s{color:#8b93a6;white-space:nowrap}",
-    ".c5i-slots td.h{color:#ffc2c2;white-space:nowrap}"
+    ".c5i-slots th:first-child,.c5i-slots td.s{color:#8b93a6;width:74px;white-space:normal}",
+    ".c5i-slots td.h{color:#ffc2c2;white-space:normal}",
+    ".c5i-slots th:last-child,.c5i-slots td:last-child{width:68px;white-space:normal;text-align:right;color:#a8b0c2}"
   ].join("");
   function ensureItemCss() {
     try {
