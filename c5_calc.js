@@ -1367,7 +1367,7 @@
     var st = {
       startDate: saved.startDate || base.startDate,
       stage: saved.stage || base.stage,
-      pass: canonPass(),                     /* 패스는 항상 공유 설정·캐릭터 값에서 (한 곳) */
+      pass: (saved.touched && typeof saved.pass === "boolean") ? saved.pass : canonPass(),
       held: (saved.held === 0 || saved.held) ? num(saved.held) : null,
       weeks: saved.weeks ? clamp(int(saved.weeks, 1), 1, 60) : 1,
       editing: !!saved.editing,
@@ -1440,9 +1440,9 @@
     h.push('</select></label>');
     h.push('<button type="button" data-a="pass" class="' + (st.pass ? "on" : "") + '">제네시스 패스 ' + (st.pass ? "ON · 3배" : "OFF") + '</button>');
     h.push('</div>');
-    h.push('<div class="c5c-note">패스는 <b>한 곳(설정 · 캐릭터의 대적자의 힘)</b>에서만 정해집니다 — 현황판·로드맵·계산기가 같은 값을 씁니다. ' +
-      (st.pass ? "지금은 <b>패스 ON(흔적 3배)</b>" : "지금은 <b>패스 OFF(흔적 1배)</b>") +
-      ' · 버튼으로 바꾸면 설정도 함께 바뀝니다.</div>');
+    h.push('<div class="c5c-note">계산기는 독립 시뮬레이터입니다 — 현황판·로드맵 설정을 바꾸지 않고 여기에서만 ' +
+      (st.pass ? "<b>패스 ON(흔적 3배)</b>" : "<b>패스 OFF(흔적 1배)</b>") +
+      ' 조건을 따로 시험해 볼 수 있습니다.</div>');
 
     /* 보유 흔적 — 기본 비활성(자동), [수정] 눌렀을 때만 입력 */
     h.push('<div class="c5c-row">');
@@ -1581,15 +1581,9 @@
       }
       var a = t.getAttribute("data-a");
       if (a === "pass") {
-        /* 패스는 계산기 안에서만 바꾸는 값이 아니라 공유 설정 → 모든 탭이 같이 바뀐다 (P0 #1) */
-        var next = !canonPass();
-        try {
-          if (root.CH5 && typeof root.CH5.setPassFlag === "function") root.CH5.setPassFlag("genPass", next);
-        } catch (e1) {}
-        st.pass = canonPass();
+        st.pass = !st.pass;
         save();
-        if (api && typeof api.rerender === "function") { try { api.rerender(); } catch (e2) { paintLibAll(api, openBossId); } }
-        else paintLibAll(api, openBossId);
+        paintLibAll(api, openBossId);
       }
       else if (a === "libtile") {
         var bid = t.getAttribute("data-boss");
