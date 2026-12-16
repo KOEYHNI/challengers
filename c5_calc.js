@@ -1041,6 +1041,7 @@
     ".c5p-tag.est{color:#fbd38d;border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.08)}",
     ".c5p-tag.craft{color:#93c5fd;border-color:rgba(96,165,250,.35);background:rgba(59,130,246,.1)}",
     ".c5p-tag.buy{color:#86efac;border-color:rgba(74,222,128,.35);background:rgba(34,197,94,.1)}",
+    ".c5p-tag.req{color:#fca5a5;border-color:rgba(248,113,113,.4);background:rgba(239,68,68,.12);font-weight:700}",
     ".c5p-tablewrap summary{font-size:11.5px;font-weight:700;color:#98a0b3}",
     ".c5p-tablewrap .c5p-sec{margin-top:6px}",
     /* 빠른 설정 되돌리기 배너 */
@@ -1780,13 +1781,13 @@
     var gm = g === "gm281" || g === "gm285";
     if (name === "솔 에르다 조각") return { role: "mat", label: "헥사 코어 재화" };
     if (String(name).indexOf("에테르넬") === 0) {
-      return chal ? { role: "buy", label: "에테르넬 (노작 시세)" } : { role: "skip", label: "목표 밖" };
+      return chal ? { role: "buy", label: "에테르넬" } : { role: "skip", label: "목표 밖" };
     }
     if (name === "마력이 깃든 안대") {
-      return (gm || chal) ? { role: "buy", label: "칠흑(필수)" } : { role: "skip", label: "목표 밖" };
+      return (gm || chal) ? { role: "buy", label: "칠흑" } : { role: "skip", label: "목표 밖" };
     }
     if (name === "거대한 공포") {
-      if (chal) return { role: "buy", label: "칠흑(필수)" };
+      if (chal) return { role: "buy", label: "칠흑" };
       return gm ? { role: "opt", label: "칠흑(선택)" } : { role: "skip", label: "목표 밖" };
     }
     if (name === "루즈 컨트롤 머신 마크" || name === "커맨더 포스 이어링" || name === "몽환의 벨트" ||
@@ -2509,7 +2510,7 @@
         units.push({
           kind: "item", group: (c.role === "buy" ? "buy" : (c.role === "opt" ? "opt" : "temp")),
           title: candTitle, name: String(c.item.name || ""), item: c.item,
-          icon: itemIconUrlOf(String(c.item.name || ""), eqList), label: c.label,
+          icon: itemIconUrlOf(String(c.item.name || ""), eqList), label: c.label, req: (c.role === "buy"),
           eok: o.eok, sfEok: num(o.sfEok, 0), potEok: num(o.potEok, 0), potEokMax: num(o.potEokMax, 0),
           liveBuy: !!o.liveBuy, sampleN: num(o.sampleN, 0),
           altMode: o.altMode || "", altEok: num(o.altEok, 0),
@@ -2587,6 +2588,7 @@
       esc(u.title) +
       (u.evTag ? ' <span class="c5p-tag ev">' + esc(u.evTag) + "</span>" : "") +
       ((u.evTag || u.est) ? ' <span class="c5p-tag craft">직작</span>' : (u.kind === "item" ? ' <span class="c5p-tag buy">구매</span>' : "")) +
+      (u.req ? ' <span class="c5p-tag req">필수</span>' : "") +
       (u.kind === "item" ? ' <span class="c5p-tag">' + esc(u.label) + "</span>" : "") +
       '<span class="c5p-metrics"><span class="m pr2">' + esc(prTxt) + "</span>" +
       '<span class="m gn">' + esc(priceGainText(u)) + "</span>" +
