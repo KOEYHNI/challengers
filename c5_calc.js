@@ -2181,25 +2181,24 @@
   function renderPriceHtml(st, goal) {
     st = st || { budget: 0, data: null, loading: false };
     var h = ['<div class="c5c c5p">'];
-    h.push('<div class="c5p-top">');
-    h.push('<button type="button" class="c5p-btn c5p-btn-reco" data-pk="reco"' + (st.loading ? " disabled" : "") + ">" +
-      (st.loading ? "⏳ 불러오는 중…" : "✨ 추천받기") + "</button>");
-    h.push('<button type="button" class="c5p-btn" data-pk="load"' + (st.loading ? " disabled" : "") + ">" +
-      (st.loading ? "⏳ 불러오는 중…" : "🔄 현재 시세 불러오기") + "</button>");
-    var goalLabel = goal ? (goal.label || goal.tier || goal.key) : "";
-    h.push('<span class="c5c-tag"' + (goal && goal.hint ? ' title="' + esc(goal.hint) + '"' : "") + '>목표: ' + esc(goalLabel || "미설정") + "</span>");
-    h.push("</div>");
-
-    if (st.loading) h.push('<div class="c5p-msg">🔄 메이플증권(mitemprice.kr)에서 현재 시세를 불러오는 중…</div>');
-
     if (!st.data) {
-      if (!st.loading) {
-        h.push('<div class="c5p-msg"><b>✨ 추천받기</b>를 누르면 현재 목표 기준으로 사야 할 <b>추천 아이템 Top 10</b>을 시세와 함께 보여드려요.</div>');
-      }
+      h.push('<div class="c5p-top" style="justify-content:center;padding:8px 0">');
+      h.push('<button type="button" class="c5p-btn c5p-btn-reco" style="padding:10px 22px;font-size:13px" data-pk="reco"' + (st.loading ? " disabled" : "") + ">" +
+        (st.loading ? "⏳ 불러오는 중…" : "✨ 추천받기") + "</button>");
+      h.push("</div>");
+      if (st.loading) h.push('<div class="c5p-msg" style="text-align:center">🔄 메이플증권(mitemprice.kr)에서 현재 시세를 불러오는 중…</div>');
       if (st.error) h.push('<div class="c5c-warn">' + esc(st.error) + "</div>");
       h.push("</div>");
       return h.join("");
     }
+    h.push('<div class="c5p-top">');
+    h.push('<button type="button" class="c5p-btn c5p-btn-reco" data-pk="reco"' + (st.loading ? " disabled" : "") + ">" +
+      (st.loading ? "⏳ 불러오는 중…" : "✨ 추천받기") + "</button>");
+    h.push('<button type="button" class="c5p-btn" data-pk="load"' + (st.loading ? " disabled" : "") + ">" +
+      (st.loading ? "⏳ 불러오는 중…" : "🔄 현재 시세 새로고침") + "</button>");
+    var goalLabel = goal ? (goal.label || goal.tier || goal.key) : "";
+    h.push('<span class="c5c-tag"' + (goal && goal.hint ? ' title="' + esc(goal.hint) + '"' : "") + '>목표: ' + esc(goalLabel || "미설정") + "</span>");
+    h.push("</div>");
 
     var d = st.data;
     if (d.ok === false) h.push('<div class="c5c-warn">' + esc(d.error || "시세를 불러오지 못했어요.") + "</div>");
