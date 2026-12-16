@@ -79,7 +79,7 @@ function addValidCnt(it) {
   }
   return hits;
 }
-function isGoodFinished(it) {
+function validPot2(it) {
   const sMax = Number((it && it.scissors_max) || 0);
   const sRem = Number((it && it.scissors_remain) || 0);
   if (sMax > 0 && (sRem / sMax) <= 0.30) return false;
