@@ -2239,7 +2239,7 @@
           var gainL = /보조무기|엠블렘/.test(sl) ? 1650 : (/장갑/.test(sl) ? 1280 : 450);
           out.push({
             kind: "item", group: "ev", evTag: "🎲 미라클",
-            title: nm + " → 레전드리 유효옵 (등업+옵션)",
+            title: nm + " → 레전드리 2줄 (등업+옵션)",
             name: nm, item: { name: nm }, label: "미라클 등업+옵션 기대",
             eok: costL, est: true, gain: gainL, gainSrc: "est",
             eff: gainL / costL, pri: 2, aff: null,
