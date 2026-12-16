@@ -1982,6 +1982,7 @@
       if (jx) {
         var jSteps = safe(function () { return hxSteps(jx, hxState()); }, []);
         var seenC = {}, prevL = {};
+        var baseCost = { S: [50,3], M: [50,3], R: [75,4], G: [50,3], X: [50,3] };
         for (j = 0; j < jSteps.length && plan.length < 6; j++) {
           var js = jSteps[j] || {};
           var jCore = hxCore(jx, js.c);
@@ -1991,13 +1992,16 @@
           prevL[js.c] = toLv;
           if (!jnm || seenC[jnm]) continue;
           seenC[jnm] = 1;
-          plan.push({ name: jnm, lv: fromLv, to: toLv, piece: num(js.piece), iconUrl: hxIcon(B, jCore) });
+          var bc = baseCost[(jCore && jCore.t) || "X"] || [50, 3];
+          var estPiece = fromLv === 0 && toLv === 1 ? bc[0] : (fromLv === 0 && toLv > 1 ? bc[0] + (toLv - 1) * 15 : Math.max(15, (toLv - fromLv) * 15));
+          var estSole = fromLv === 0 ? bc[1] : Math.max(1, toLv - fromLv);
+          plan.push({ name: jnm, lv: fromLv, to: toLv, piece: num(js.piece) || estPiece, sole: estSole, iconUrl: hxIcon(B, jCore) });
         }
       }
       if (!plan.length && ho.length) {
         for (j = 0; j < ho.length && plan.length < 6; j++) {
           var hn = jdName(ho[j]);
-          if (hn) plan.push({ name: hn, lv: 0, to: 1, piece: 0 });
+          if (hn) plan.push({ name: hn, lv: 0, to: 1, piece: 50, sole: 3 });
         }
       }
     }
@@ -2015,23 +2019,39 @@
       nxH += '<div class="c5d-six' + (j === 0 ? " now" : "") + '">'
         + '<div class="c5d-sixh"><span class="c5d-st ' + (j === 0 ? "pre" : "none") + '">' + (j + 1) + "순위</span>"
         + '<span class="c5d-sixlv mono">Lv.' + num(pl.lv) + " → " + num(pl.to) + "</span></div>"
-        + '<div class="c5d-sixi">' + (pl.iconUrl ? '<img src="' + esc(pl.iconUrl) + '" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:6px">' : skIcon(B, plName)) + "</div>"
+        + '<div class="c5d-sixi">' + (pl.iconUrl ? '<img class="c5d-ski" src="' + esc(pl.iconUrl) + '" alt="" style="width:28px;height:28px;object-fit:contain;border-radius:6px">' : skIcon(B, plName)) + "</div>"
         + '<div class="c5d-sixn" title="' + esc(plName) + '">' + esc(plName.split("/")[0]) + "</div>"
-        + '<div class="c5d-sixc">' + (num(pl.piece) > 0 ? '조각 <b>' + comma(pl.piece) + '</b>' : '6차 첫 추천')
+        + '<div class="c5d-sixc">' + (num(pl.piece) > 0 ? '조각 <b>' + comma(pl.piece) + '</b>' + (num(pl.sole) > 0 ? ' · 기운 <b>' + comma(pl.sole) + '</b>' : '') : '6차 첫 추천')
         + (num(pl.gain) > 0 ? " · 헥사환산 <b>+" + comma(pl.gain) + "</b>"
           : (pl.kind === "nospec" ? " · 스펙 영향 없음" : ""))
         + "</div></div>";
     }
     nxH += "</div>";
     if (ho.length) {
+      var jx2 = jobHexaX(fin), jxMap = {};
+      if (jx2 && jx2.cores) {
+        for (var ci = 0; ci < jx2.cores.length; ci++) {
+          var jc0 = jx2.cores[ci];
+          if (jc0 && jc0.n) {
+            var u0 = hxIcon(B, jc0);
+            if (u0) {
+              var pts0 = String(jc0.n).split("/");
+              for (var pi = 0; pi < pts0.length; pi++) jxMap[normSkill(pts0[pi])] = u0;
+              jxMap[normSkill(jc0.n)] = u0;
+            }
+          }
+        }
+      }
       nxH += '<div class="c5d-sub"><b>② 추천 강화 순서</b><em>' + esc(fin) + " · 왼쪽부터</em></div>"
         + '<div class="c5d-chipw c5d-chipw-core">';
       for (j = 0; j < ho.length; j++) {
         var hoNm = jdName(ho[j]);
         if (!hoNm) continue;
         var mylv = myCoreLv(B, hoNm);
+        var hoUrl = jxMap[normSkill(hoNm)] || jxMap[normSkill(hoNm.split("/")[0])] || "";
+        var hoIc = hoUrl ? '<img class="c5d-ski" src="' + esc(hoUrl) + '" alt="" style="width:18px;height:18px;object-fit:contain;border-radius:4px;flex:none">' : skIcon(B, hoNm);
         nxH += '<span class="c5d-core' + (j < 2 ? " req" : "") + '"><i>' + (j + 1) + "</i>"
-          + skIcon(B, hoNm) + '<span class="c5d-cname" title="' + esc(hoNm) + '">' + esc(hoNm) + '</span>'
+          + hoIc + '<span class="c5d-cname" title="' + esc(hoNm) + '">' + esc(hoNm) + '</span>'
           + (mylv != null
             ? '<b class="c5d-cval" style="margin-left:2px;color:' + (mylv >= 30 ? "#22c55e" : "#ffb4b4") + '">Lv.' + mylv + "</b>"
             : "")
