@@ -1776,16 +1776,16 @@
       return chal ? { role: "buy", label: "에테르넬 (노작 시세)" } : { role: "skip", label: "목표 밖" };
     }
     if (name === "마력이 깃든 안대") {
-      return (gm || chal) ? { role: "buy", label: chal ? "칠흑 완작 구매" : "완작 구매(필수)" } : { role: "skip", label: "목표 밖" };
+      return (gm || chal) ? { role: "buy", label: "칠흑(필수)" } : { role: "skip", label: "목표 밖" };
     }
     if (name === "거대한 공포") {
-      if (chal) return { role: "buy", label: "칠흑 완작 구매" };
-      return gm ? { role: "opt", label: "선택 구매" } : { role: "skip", label: "목표 밖" };
+      if (chal) return { role: "buy", label: "칠흑(필수)" };
+      return gm ? { role: "opt", label: "칠흑(선택)" } : { role: "skip", label: "목표 밖" };
     }
     if (name === "루즈 컨트롤 머신 마크" || name === "커맨더 포스 이어링" || name === "몽환의 벨트" ||
         name === "고통의 근원" || name === "창세의 뱃지" || name === "마도서" ||
         name === "컴플리트 언더컨트롤" || name === "블랙 하트" || name === "미트라의 분노") {
-      return chal ? { role: "buy", label: "칠흑·엠블렘 완작 구매" } : { role: "skip", label: "목표 밖" };
+      return chal ? { role: "buy", label: "칠흑·엠블렘" } : { role: "skip", label: "목표 밖" };
     }
     if (name === "리스트레인트 링" || name === "컨티뉴어스 링") {
       return (g === "master" || gm || chal) ? { role: "buy", label: "시드링" } : { role: "skip", label: "목표 밖" };
@@ -2548,7 +2548,7 @@
     return '<div class="c5p-row c5p-up-item">' + icoHtml + '<span class="nm" title="' + esc(u.title + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값" : "")) + '">' +
       esc(u.title) +
       (u.evTag ? ' <span class="c5p-tag ev">' + esc(u.evTag) + "</span>" : "") +
-      (u.est ? ' <span class="c5p-tag craft">직작</span>' : (u.kind === "item" ? ' <span class="c5p-tag buy">구매</span>' : "")) +
+      ((u.evTag || (u.est && /에테르넬/.test(u.name || ""))) ? ' <span class="c5p-tag craft">직작</span>' : (u.kind === "item" ? ' <span class="c5p-tag buy">구매</span>' : "")) +
       (u.kind === "item" ? ' <span class="c5p-tag">' + esc(u.label) + "</span>" : "") +
       '<span class="c5p-metrics"><span class="m pr2">' + esc(prTxt) + "</span>" +
       '<span class="m gn">' + esc(priceGainText(u)) + "</span>" +
