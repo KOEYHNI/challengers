@@ -2224,26 +2224,26 @@
       } else if (evMode === "miracle") {
         var pr = potRankOf(eq.pot);
         if (pr > 0 && pr < 3 && /보조무기|엠블렘|장갑|반지|펜던트|얼굴장식|눈장식|귀고리|벨트|망토|상의|하의|모자|신발|어깨장식/.test(sl)) {
-          var costU = /보조무기|엠블렘|장갑/.test(sl) ? 1.8 : 1.5;
-          var gainU = /보조무기|엠블렘/.test(sl) ? 1150 : (/장갑/.test(sl) ? 980 : 620);
+          var costU = /보조무기|엠블렘|장갑/.test(sl) ? 3.2 : 2.6;
+          var gainU = /보조무기|엠블렘/.test(sl) ? 950 : (/장갑/.test(sl) ? 820 : 480);
           out.push({
             kind: "item", group: "ev", evTag: "🎲 미라클",
-            title: nm + " → 유니크 등업",
-            name: nm, item: { name: nm }, label: "미라클 등업 2배",
+            title: nm + " → 유니크 2줄 (등업+옵션)",
+            name: nm, item: { name: nm }, label: "미라클 등업+옵션 기대",
             eok: costU, est: true, gain: gainU, gainSrc: "est",
             eff: gainU / costU, pri: 1, aff: null,
-            subNote: "내 착용 " + (eq.pot || "에픽 이하") + " → 미라클 유니크 등업 + 2줄 기대"
+            subNote: "등업 직후 잡옵 가능 → 유효 2줄 재설정까지 포함한 기대비용"
           });
         } else if (pr === 3 && /보조무기|엠블렘|장갑|눈장식|얼굴장식|반지|벨트|귀고리|펜던트/.test(sl)) {
-          var costL = /보조무기|엠블렘|장갑/.test(sl) ? 6.2 : 5.4;
-          var gainL = /보조무기|엠블렘/.test(sl) ? 1650 : (/장갑/.test(sl) ? 1480 : 880);
+          var costL = /보조무기|엠블렘/.test(sl) ? 18.0 : (/장갑/.test(sl) ? 14.5 : 11.5);
+          var gainL = /보조무기|엠블렘/.test(sl) ? 1650 : (/장갑/.test(sl) ? 1280 : 450);
           out.push({
             kind: "item", group: "ev", evTag: "🎲 미라클",
-            title: nm + " → 레전드리 등업",
-            name: nm, item: { name: nm }, label: "미라클 등업 2배",
+            title: nm + " → 레전드리 유효옵 (등업+옵션)",
+            name: nm, item: { name: nm }, label: "미라클 등업+옵션 기대",
             eok: costL, est: true, gain: gainL, gainSrc: "est",
-            eff: gainL / costL, pri: 1, aff: null,
-            subNote: "내 착용 유니크 → 미라클 레전드리 등업 + 유효옵 기대"
+            eff: gainL / costL, pri: 2, aff: null,
+            subNote: "등업 직후 잡옵 시 환산 하락 가능 · 유효옵 완성까지 포함"
           });
         }
       }
