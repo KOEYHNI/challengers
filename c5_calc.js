@@ -2307,8 +2307,9 @@
       var buyEok = fv ? (fv.meso / 1e8) * 1.1 : 0;
       var craftEok = range ? (range[0] + range[1]) / 2 : estEok;
       if (fv && buyEok <= craftEok) {
+        var needAdd = fv.add && fv.add !== "에디 0~1줄" && title.indexOf(fv.add) < 0;
         return {
-          title: title + (fv.add && fv.add !== "에디 0~1줄" ? " · " + fv.add : ""),
+          title: title + (needAdd ? " · " + fv.add : ""),
           eok: buyEok, est: false, liveBuy: true, sampleN: fv.n || 1,
           addNote: fv.add || "", altMode: "craft", altEok: craftEok,
           gain: g0, mult: mult, star: star, potRank: potRank
