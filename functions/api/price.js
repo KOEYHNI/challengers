@@ -71,7 +71,14 @@ const FIN_NAMES = [
   '데이브레이크 펜던트', '가디언 엔젤 링',
 ];
 
-function validPot2(it) {
+function addValidCnt(it) {
+  const lines = Array.isArray(it && it.additional_lines) ? it.additional_lines : [];
+  let hits = 0;
+  for (const ln of lines) {
+    if (/STR|DEX|INT|LUK|올스탯|HP|공격력|마력|9레벨|크리티컬 데미지/.test(String(ln))) hits++;
+  }
+  return hits;
+}
   const sMax = Number((it && it.scissors_max) || 0);
   const sRem = Number((it && it.scissors_remain) || 0);
   if (sMax > 0 && (sRem / sMax) <= 0.30) return false;
@@ -108,13 +115,18 @@ export async function onRequestGet({ request }) {
     const pool = raw.filter((x) => x && x.item_name === nm && Number(x.price_meso) > 0 && validPot2(x));
     const rf = {};
     for (const [key, sLo, sHi, pg] of [['u18', 17, 19, 3], ['l18', 17, 19, 4], ['l22', 22, 22, 4]]) {
-      let sub = pool.filter((x) => Number(x.starforce) >= sLo && Number(x.starforce) <= sHi && Number(x.potential_grade) === pg && Number(x.additional_grade || 0) <= 2)
-        .map((x) => Number(x.price_meso)).sort((a, b) => a - b);
-      if (!sub.length) {
-        sub = pool.filter((x) => Number(x.starforce) >= sLo && Number(x.starforce) <= sHi && Number(x.potential_grade) === pg)
-          .map((x) => Number(x.price_meso)).sort((a, b) => a - b);
+      const baseP = pool.filter((x) => Number(x.starforce) >= sLo && Number(x.starforce) <= sHi && Number(x.potential_grade) === pg);
+      const sub01 = baseP.filter((x) => Number(x.additional_grade || 0) <= 2 && addValidCnt(x) <= 1).map((x) => Number(x.price_meso)).sort((a, b) => a - b);
+      const sub2 = baseP.filter((x) => addValidCnt(x) >= 2).map((x) => Number(x.price_meso)).sort((a, b) => a - b);
+      if (sub01.length) {
+        rf[key] = { meso: sub01[Math.floor(sub01.length / 2)], n: sub01.length, add: '에디 0~1줄' };
+      } else if (baseP.length) {
+        const subAll = baseP.map((x) => Number(x.price_meso)).sort((a, b) => a - b);
+        rf[key] = { meso: subAll[Math.floor(subAll.length / 2)], n: subAll.length, add: '에디 혼합' };
       }
-      if (sub.length) rf[key] = { meso: sub[Math.floor(sub.length / 2)], n: sub.length };
+      if (sub2.length) {
+        rf[key + '_a2'] = { meso: sub2[Math.floor(sub2.length / 2)], n: sub2.length, add: '에디 2줄+' };
+      }
     }
     if (Object.keys(rf).length) finished[nm] = rf;
   }

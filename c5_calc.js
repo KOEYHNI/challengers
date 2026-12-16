@@ -2171,8 +2171,9 @@
       var craftEok = range ? (range[0] + range[1]) / 2 : estEok;
       if (fv && buyEok <= craftEok) {
         return {
-          title: title, eok: buyEok, est: false, liveBuy: true, sampleN: fv.n || 1,
-          altMode: "craft", altEok: craftEok,
+          title: title + (fv.add && fv.add !== "에디 0~1줄" ? " · " + fv.add : ""),
+          eok: buyEok, est: false, liveBuy: true, sampleN: fv.n || 1,
+          addNote: fv.add || "", altMode: "craft", altEok: craftEok,
           gain: g0, mult: mult, star: star, potRank: potRank
         };
       }
@@ -2180,12 +2181,27 @@
         title: title, eok: estEok, sfEok: sfEok, potEok: potEok, potEokMax: potMax || 0,
         range: range || null, est: true,
         altMode: fv ? "buy" : "", altEok: buyEok, sampleN: fv ? (fv.n || 1) : 0,
+        addNote: fv ? (fv.add || "") : "",
         gain: g0, mult: mult, star: star, potRank: potRank
       };
     }
+    function pushAdd2(key, title, mult, star, potRank) {
+      var fa = (!isCraftOnly && fin && fin[key + "_a2"] && fin[key + "_a2"].meso > 0) ? fin[key + "_a2"] : null;
+      if (!fa) return;
+      out.push({
+        title: title + " · 에디 2줄+",
+        eok: (fa.meso / 1e8) * 1.1, est: false, liveBuy: true, sampleN: fa.n || 1,
+        addNote: "에디 2줄+", gain: g0, mult: mult + 0.14, star: star, potRank: potRank
+      });
+    }
     out.push(mkOpt("u18", "18성 " + nm + " · 유니크 2줄 (15%)", e.u18, e.s18, e.u15, 0, PRICE_SPEC_MULT.u18, 18, 3));
+    pushAdd2("u18", "18성 " + nm + " · 유니크 2줄 (15%)", PRICE_SPEC_MULT.u18, 18, 3);
     out.push(mkOpt("l18", "18성 " + nm + " · 레전드리 2줄 (21%)", e.l18, e.s18, e.l21, 0, PRICE_SPEC_MULT.l18, 18, 4));
-    if (endgame) out.push(mkOpt("l22", "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", e.l22, e.s22, e.l21, e.l27, PRICE_SPEC_MULT.l22, 22, 4, [e.l22, e.l22h]));
+    pushAdd2("l18", "18성 " + nm + " · 레전드리 2줄 (21%)", PRICE_SPEC_MULT.l18, 18, 4);
+    if (endgame) {
+      out.push(mkOpt("l22", "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", e.l22, e.s22, e.l21, e.l27, PRICE_SPEC_MULT.l22, 22, 4, [e.l22, e.l22h]));
+      pushAdd2("l22", "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", PRICE_SPEC_MULT.l22, 22, 4);
+    }
     return out;
   }
 
@@ -2572,7 +2588,7 @@
           icon: itemIconUrlOf(String(c.item.name || ""), eqList), label: c.label, req: (c.role === "buy"),
           eok: o.eok, sfEok: num(o.sfEok, 0), potEok: num(o.potEok, 0), potEokMax: num(o.potEokMax, 0),
           liveBuy: !!o.liveBuy, sampleN: num(o.sampleN, 0),
-          altMode: o.altMode || "", altEok: num(o.altEok, 0),
+          addNote: o.addNote || "", altMode: o.altMode || "", altEok: num(o.altEok, 0),
           range: o.range || null, est: !!o.est, gain: gain, gainSrc: "est",
           eff: (effBase > 0 && gain > 0) ? gain / effBase : null, pri: c.pri,
           aff: budget > 0 ? (o.eok <= budget + 1e-9) : null
@@ -2622,7 +2638,7 @@
     if (u.subNote) sub = u.subNote;
     else if (u.kind === "item") {
       if (u.liveBuy) {
-        sub = "완작 실거래 " + (u.sampleN || 1) + "건 중앙값 × 1.1 (유효옵 2줄+)";
+        sub = "완작 실거래 " + (u.sampleN || 1) + "건 중앙값 × 1.1 (윗잠 2줄+" + (u.addNote ? " · " + u.addNote : "") + ")";
         if (u.altMode === "craft" && u.altEok > u.eok) {
           sub += " · 직작(" + fmtEokNum(u.altEok) + ")보다 약 " + fmtEokNum(u.altEok - u.eok) + " 저렴";
         }
