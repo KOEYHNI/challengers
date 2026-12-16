@@ -1174,7 +1174,7 @@
       + '<b>제네시스 해방</b>'
       + '<span class="c5d-st ' + stCls + '">' + status + '</span>'
       + '<span class="c5d-pass' + (L.pass ? " on" : "") + '">'
-      + (L.pass ? passIcon(B) + (c.has ? "패스로 3배" : "패스 있으면 3배") : "패스 없음")
+      + (L.pass ? passIcon(B) + (c.has ? "제네시스 패스 적용" : "제네시스 패스 기준") : "패스 미적용")
       + '</span></div>';
     if (gateLock) {
       return h + '<div class="c5d-big"><b>Lv.255</b><i>해금</i><span class="c5d-pc">Lv.' + c.lv + '</span></div>'
