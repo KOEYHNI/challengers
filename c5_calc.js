@@ -2142,7 +2142,7 @@
       + " · 22성 레전 21~27% " + fmtEokNum(e.l22) + "~" + fmtEokNum(e.l22h);
   }
   /* 목표에 맞는 "강화 + 잠재" 조합 — 목록의 한 줄이 곧 하나의 구매 스펙 */
-  function priceSpecOptions(it, goalKey, evMode) {
+  function priceSpecOptions(it, goalKey, evMode, finishedMap) {
     var out = [], e = priceEstTiers(it, evMode);
     var nm = String((it && it.name) || "");
     var endgame = (goalKey === "challenger" || goalKey === "gm285");
@@ -2153,9 +2153,24 @@
       out.push({ title: nm + ringLv, eok: num(it.meso, 0) / 1e8, est: false, gain: g0, mult: 1 });
       return out;
     }
-    out.push({ title: "18성 " + nm + " · 유니크 2줄 (15%)", eok: e.u18, sfEok: e.s18, potEok: e.u15, est: true, gain: g0, mult: PRICE_SPEC_MULT.u18, star: 18, potRank: 3 });
-    out.push({ title: "18성 " + nm + " · 레전드리 2줄 (21%)", eok: e.l18, sfEok: e.s18, potEok: e.l21, est: true, gain: g0, mult: PRICE_SPEC_MULT.l18, star: 18, potRank: 4 });
-    if (endgame) out.push({ title: "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", eok: e.l22, sfEok: e.s22, potEok: e.l21, potEokMax: e.l27, range: [e.l22, e.l22h], est: true, gain: g0, mult: PRICE_SPEC_MULT.l22, star: 22, potRank: 4 });
+    var fin = (finishedMap && finishedMap[nm]) ? finishedMap[nm] : null;
+    var isCraftOnly = /에테르넬/.test(nm);
+    function mkOpt(key, title, estEok, sfEok, potEok, potMax, mult, star, potRank, range) {
+      var fv = (!isCraftOnly && fin && fin[key] && fin[key].meso > 0) ? fin[key] : null;
+      if (fv) {
+        return {
+          title: title, eok: fv.meso / 1e8, est: false, liveBuy: true, sampleN: fv.n || 1,
+          gain: g0, mult: mult, star: star, potRank: potRank
+        };
+      }
+      return {
+        title: title, eok: estEok, sfEok: sfEok, potEok: potEok, potEokMax: potMax || 0,
+        range: range || null, est: true, gain: g0, mult: mult, star: star, potRank: potRank
+      };
+    }
+    out.push(mkOpt("u18", "18성 " + nm + " · 유니크 2줄 (15%)", e.u18, e.s18, e.u15, 0, PRICE_SPEC_MULT.u18, 18, 3));
+    out.push(mkOpt("l18", "18성 " + nm + " · 레전드리 2줄 (21%)", e.l18, e.s18, e.l21, 0, PRICE_SPEC_MULT.l18, 18, 4));
+    if (endgame) out.push(mkOpt("l22", "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", e.l22, e.s22, e.l21, e.l27, PRICE_SPEC_MULT.l22, 22, 4, [e.l22, e.l22h]));
     return out;
   }
 
@@ -2465,9 +2480,10 @@
     var evUnits = buildEventUpgradeUnits(evMode, eqList, goalKey);
     for (i = 0; i < evUnits.length; i++) units.push(evUnits[i]);
     var jsStat = curJobStatInfo();
+    var finishedMap = (data && data.finished) ? data.finished : null;
     for (i = 0; i < adv.cands.length; i++) {
       var c = adv.cands[i];
-      var opts = priceSpecOptions(c.item, goalKey, evMode);
+      var opts = priceSpecOptions(c.item, goalKey, evMode, finishedMap);
       for (j = 0; j < opts.length; j++) {
         var o = opts[j];
         if (isFilteredByJobOrEquip(c.item, o.star, jobCat, eqList)) continue;
@@ -2483,6 +2499,7 @@
           title: candTitle, name: String(c.item.name || ""), item: c.item,
           icon: itemIconUrlOf(String(c.item.name || ""), eqList), label: c.label,
           eok: o.eok, sfEok: num(o.sfEok, 0), potEok: num(o.potEok, 0), potEokMax: num(o.potEokMax, 0),
+          liveBuy: !!o.liveBuy, sampleN: num(o.sampleN, 0),
           range: o.range || null, est: !!o.est, gain: gain, gainSrc: "est",
           eff: (effBase > 0 && gain > 0) ? gain / effBase : null, pri: c.pri,
           aff: budget > 0 ? (o.eok <= budget + 1e-9) : null
@@ -2531,14 +2548,16 @@
     var sub = "";
     if (u.subNote) sub = u.subNote;
     else if (u.kind === "item") {
-      if (u.est) {
+      if (u.liveBuy) {
+        sub = "아이템프라이스 완작 실거래 " + (u.sampleN || 1) + "건 중앙값 (유효옵 2줄+)";
+      } else if (u.est) {
         var potTxt = u.potEokMax ? (fmtEokNum(u.potEok) + "~" + fmtEokNum(u.potEokMax)) : fmtEokNum(u.potEok);
         sub = "노작 " + priceDisplayOf(u.item)
           + (u.sfEok ? " + 강화 " + fmtEokNum(u.sfEok) : "")
           + (u.potEok ? " + 옵션 " + potTxt : "")
           + " (기댓값)";
       } else {
-        sub = "노작 실거래가";
+        sub = "실거래가";
       }
     } else {
       sub = u.sub || "";

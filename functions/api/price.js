@@ -65,6 +65,21 @@ async function fetchJson(url, ms = 7500) {
   }
 }
 
+const FIN_NAMES = [
+  '마력이 깃든 안대', '거대한 공포', '루즈 컨트롤 머신 마크', '커맨더 포스 이어링',
+  '몽환의 벨트', '고통의 근원', '트와일라이트 마크', '에스텔라 이어링',
+  '데이브레이크 펜던트', '가디언 엔젤 링',
+];
+
+function validPot2(it) {
+  const lines = Array.isArray(it && it.potential_lines) ? it.potential_lines : [];
+  let hits = 0;
+  for (const ln of lines) {
+    if (/STR|DEX|INT|LUK|올스탯|HP|크리티컬 데미지/.test(String(ln))) hits++;
+  }
+  return hits >= 2;
+}
+
 export async function onRequestGet({ request }) {
   const cache = caches.default;
   const cacheKey = new Request(new URL(request.url).toString(), { method: 'GET' });
@@ -75,11 +90,31 @@ export async function onRequestGet({ request }) {
     return new Response(hit.body, { status: hit.status, headers: h });
   }
 
-  const [ticker, ror4, cont4] = await Promise.all([
+  const [ticker, ror4, cont4, ...finRes] = await Promise.all([
     fetchJson(TICKER_URL, 8000),
     fetchJson(`${SEARCH_URL}?q=${encodeURIComponent('리스트레인트 링')}&limit=8`, 6000),
     fetchJson(`${SEARCH_URL}?q=${encodeURIComponent('컨티뉴어스 링')}&limit=8`, 6000),
+    ...FIN_NAMES.map((nm) => fetchJson(`${SEARCH_URL}?q=${encodeURIComponent(nm)}&limit=100`, 6000)),
   ]);
+
+  const finished = {};
+  for (let fi = 0; fi < FIN_NAMES.length; fi++) {
+    const nm = FIN_NAMES[fi];
+    const obj = finRes[fi];
+    const raw = (obj && Array.isArray(obj.items)) ? obj.items : [];
+    const pool = raw.filter((x) => x && x.item_name === nm && Number(x.price_meso) > 0 && validPot2(x));
+    const rf = {};
+    for (const [key, sLo, sHi, pg] of [['u18', 17, 19, 3], ['l18', 17, 19, 4], ['l22', 22, 22, 4]]) {
+      let sub = pool.filter((x) => Number(x.starforce) >= sLo && Number(x.starforce) <= sHi && Number(x.potential_grade) === pg && Number(x.additional_grade || 0) <= 2)
+        .map((x) => Number(x.price_meso)).sort((a, b) => a - b);
+      if (!sub.length) {
+        sub = pool.filter((x) => Number(x.starforce) >= sLo && Number(x.starforce) <= sHi && Number(x.potential_grade) === pg)
+          .map((x) => Number(x.price_meso)).sort((a, b) => a - b);
+      }
+      if (sub.length) rf[key] = { meso: sub[Math.floor(sub.length / 2)], n: sub.length };
+    }
+    if (Object.keys(rf).length) finished[nm] = rf;
+  }
 
   if (!ticker || !Array.isArray(ticker.rows) || !ticker.rows.length) {
     return jsonRes({ ok: false, error: '아이템프라이스(itemprice.kr) 시세를 불러오지 못했어요.' }, 502);
@@ -147,6 +182,7 @@ export async function onRequestGet({ request }) {
     date: latestDay || new Date().toISOString().slice(0, 10),
     count: items.length,
     items,
+    finished,
   };
   const res = jsonRes(out, 200);
   try { await cache.put(cacheKey, res.clone()); } catch {}
