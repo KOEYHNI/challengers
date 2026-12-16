@@ -1,8 +1,9 @@
 <!doctype html>
 <!-- 2026-12-16 · 284 칭호 정리 · 에픽 어드벤쳐 아이콘 · 12/16 23:59 마감 배너 · 상단 수동입력(레벨 아코디언) (c5_skill_icons v1.1 / c5_tab_road v2.0.1) -->
-<html lang="ko" data-wide>
+<html lang="ko" translate="no" data-wide>
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1117">
 <meta name="color-scheme" content="dark">
@@ -604,6 +605,7 @@ h1{margin:7px 0 9px;font-size:21px;line-height:1.25;letter-spacing:-.02em;font-w
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
 <script src="c5_goal.js" defer></script>
 <script src="c5_tab_dash.js" defer></script>
+<script src="c5_gh_nexon.js" defer></script>
 <script src="c5_tab_road.js" defer></script>
 <script src="c5_tab_rest.js" defer></script>
 <script>
@@ -2380,9 +2382,15 @@ function query(name, silent){
     return null;
   }
   return fetch(url).then(function(r){
-    if (!r || !r.ok){                        /* 4xx·5xx — 보기 전용이 아니라 서버 오류 */
-      var e = new Error("HTTP " + ((r && r.status) || 0));
-      e.httpStatus = (r && r.status) || 0;
+    if (!r || !r.ok){                        /* 4xx·5xx — GitHub 정적 호스팅(404) 시 넥슨 API 직접 조회 fallback */
+      var st = (r && r.status) || 0;
+      if (st === 404 && typeof window.CH5_STATIC_CHAR === "function") {
+        var k = apiKey();
+        if (k) return window.CH5_STATIC_CHAR(name, k);
+        var ek = new Error("STATIC_NO_KEY"); ek.httpStatus = 404; ek.staticNoKey = true; throw ek;
+      }
+      var e = new Error("HTTP " + st);
+      e.httpStatus = st;
       throw e;
     }
     return r.json();
@@ -2424,6 +2432,12 @@ function query(name, silent){
       if (!silent || !maintAcked()) { showMaintModal({ window: win }); LS.set(MAINT_KEY, String(Date.now())); }
       setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                          : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
+    } else if (err && err.staticNoKey) {
+      state.err = "GitHub 페이지에서는 상단 🔑 API 버튼에 내 넥슨 API 키를 넣으면 조회돼요 (또는 수동입력)";
+      setHint(manualLv() ? ("정적 웹 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
+                         : "상단 <b>🔑 API</b> 키 등록 또는 <b>수동입력</b>을 이용해 주세요");
+      syncManualUI();
+      paint();
     } else if (st >= 400) {
       /* 서버가 오류로 답했다 — 이 기기·앱 안에서 난 오류다 */
       var ft0 = queryFailText("error", st);
