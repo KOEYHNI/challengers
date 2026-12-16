@@ -4850,6 +4850,7 @@
     image: "",
     url: ""
   };
+  root.C5_SUNDAY_MAPLE = SUNDAY_MAPLE;
   function sundayMapleHtml() {
     try {
       var now = todayD();
@@ -4878,8 +4879,9 @@
         h += '<div class="c5d-sun-tip"><b>💡 챌섭 추천</b>' + esc(SUNDAY_MAPLE.tips.join(" · ")) + '</div>';
       }
       var sunTxt = [SUNDAY_MAPLE.title || ""].concat(SUNDAY_MAPLE.perks || [], SUNDAY_MAPLE.tips || []).join(" ");
-      if (SUNDAY_MAPLE.action === "price" || /샤타|샤이닝|스타포스/.test(sunTxt)) {
-        h += '<button type="button" class="c5d-sun-go" data-sun-go="price">💹 스펙업 효율 · 실시간 시세 바로가기 →</button>';
+      var evType = /미라클/.test(sunTxt) ? "miracle" : (/샤타|샤이닝|스타포스/.test(sunTxt) ? "shata" : "");
+      if (SUNDAY_MAPLE.action === "price" || evType) {
+        h += '<button type="button" class="c5d-sun-go" data-sun-go="price" data-sun-ev="' + esc(evType) + '">💹 스펙업 효율 · 실시간 시세 바로가기 →</button>';
       }
       h += '</div>';
       return h;
@@ -4891,6 +4893,10 @@
       try {
         var btn = ev.target && ev.target.closest ? ev.target.closest('[data-sun-go="price"]') : null;
         if (!btn) return;
+        var evMode = btn.getAttribute("data-sun-ev") || "";
+        if (evMode && root.C5_CALC && root.C5_CALC.price && typeof root.C5_CALC.price.setEvent === "function") {
+          root.C5_CALC.price.setEvent(evMode);
+        }
         var tb5 = document.getElementById("tb5") || document.querySelector('[data-tab="5"]');
         if (tb5) tb5.click();
         setTimeout(function () {

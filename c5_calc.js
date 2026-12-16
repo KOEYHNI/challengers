@@ -1016,6 +1016,11 @@
     ".c5p-list.scroll::-webkit-scrollbar-thumb:active{background:#94a3b8}",
     ".c5p-scroll-fade{position:sticky;bottom:0;left:0;right:0;height:28px;margin-top:-28px;background:linear-gradient(180deg,rgba(15,17,24,0),rgba(15,17,24,.92) 75%);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;font-size:10.5px;font-weight:700;color:#94a3b8;transition:opacity .15s ease}",
     ".c5p-scroll-fade.at-end{opacity:0}",
+    ".c5p-evbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:4px 0 6px}",
+    ".c5p-evlbl{font-size:10px;color:#8b93a6;font-weight:700;margin-right:2px}",
+    ".c5p-evb{padding:3px 8px;border-radius:99px;border:1px solid #2b2f3c;background:#141720;color:#98a0b3;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer}",
+    ".c5p-evb.on{background:#3a1418;border-color:#ef4444;color:#ffe1e1}",
+    ".c5p-tag.ev{background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.42);color:#fde68a}",
     ".c5p-more{display:block;width:100%;margin-top:6px;padding:7px 8px;border-radius:9px;border:1px dashed #3a3f4d;background:#14161d;color:#cfd6e0;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5p-more:active{background:#1b1e27}",
     ".c5p-row.c5p-up-item{align-items:flex-start;border-top:1px solid #1c1f28;padding:6px 0}",
@@ -2136,9 +2141,114 @@
     var d = curCharData();
     var eq = (d && Array.isArray(d.items) && d.items) || (d && d.equip && d.equip.items) || [];
     if (Array.isArray(eq)) {
-      for (var j = 0; j < eq.length; j++) if (eq[j]) list.push({ name: String(eq[j].item_name || eq[j].name || ""), slot: String(eq[j].item_equipment_slot || eq[j].slot || ""), star: num(eq[j].starforce || eq[j].star, 0) });
+      for (var j = 0; j < eq.length; j++) if (eq[j]) list.push({
+        name: String(eq[j].item_name || eq[j].name || ""),
+        slot: String(eq[j].item_equipment_slot || eq[j].slot || ""),
+        star: num(eq[j].starforce || eq[j].star, 0),
+        lv: num(eq[j].lv || eq[j].item_base_option && eq[j].item_base_option.base_equipment_level, 160),
+        pot: String(eq[j].pot || eq[j].potential_option_grade || "")
+      });
     }
     return list;
+  }
+  function activePriceEventMode() {
+    if (PRICE.eventMode) return PRICE.eventMode;
+    try {
+      var sm = root.C5_SUNDAY_MAPLE;
+      if (sm && sm.sundayDate) {
+        var now = new Date(Date.now() + 9 * 3600000);
+        var dow = now.getUTCDay();
+        if (dow === 5 || dow === 6 || dow === 0) {
+          var add = (dow === 5) ? 2 : (dow === 6 ? 1 : 0);
+          var sun = new Date(now.getTime() + add * 86400000);
+          var sunYmd = sun.toISOString().slice(0, 10);
+          if (sm.sundayDate === sunYmd) {
+            var txt = [sm.title || ""].concat(sm.perks || [], sm.tips || []).join(" ");
+            if (/미라클/.test(txt)) return "miracle";
+            if (/샤타|샤이닝|스타포스/.test(txt)) return "shata";
+          }
+        }
+      }
+    } catch (e) {}
+    return "normal";
+  }
+  function potRankOf(p) {
+    p = String(p || "");
+    if (/레전/.test(p)) return 4;
+    if (/유니/.test(p)) return 3;
+    if (/에픽/.test(p)) return 2;
+    if (/레어/.test(p)) return 1;
+    return 0;
+  }
+  function buildEventUpgradeUnits(evMode, eqList, goalKey) {
+    var out = [], i;
+    if (evMode !== "shata" && evMode !== "miracle") return out;
+    var endgame = /master|gm|grand|chal|챌린|그마|마스터/i.test(String(goalKey || ""));
+    if (!eqList || !eqList.length) return out;
+    var seen = {};
+    for (i = 0; i < eqList.length; i++) {
+      var eq = eqList[i], nm = String(eq.name || ""), sl = String(eq.slot || "");
+      if (!nm || /칭호|훈장|뱃지|포켓|엠블렘|보조무기|하트|안드로이드/.test(sl)) {
+        if (evMode === "shata") continue;
+        if (!/엠블렘|보조무기/.test(sl)) continue;
+      }
+      if (seen[nm + "@" + sl]) continue;
+      seen[nm + "@" + sl] = 1;
+      var lv = num(eq.lv, 160);
+      if (evMode === "shata") {
+        if (/제네시스|데스티니|리스트레인트|컨티뉴어스|웨폰퍼프|리스크테이커/.test(nm)) continue;
+        var st = num(eq.star, 0);
+        if (st >= 12 && st < 18) {
+          var cost18 = (lv >= 250) ? 9.5 : (lv >= 200 ? 6.2 : 3.4);
+          var gain18 = (lv >= 250) ? 1450 : (lv >= 200 ? 1180 : 920);
+          out.push({
+            kind: "item", group: "ev", evTag: "⭐ 샤타",
+            title: nm + " " + st + "→18성 직작",
+            name: nm, item: { name: nm }, label: "샤타 30%·15성 100%",
+            eok: cost18, est: true, gain: gain18, gainSrc: "est",
+            eff: gain18 / cost18, pri: 1, aff: null,
+            subNote: "내 착용 " + st + "성 → 샤타포스 18성 직작 기대비용"
+          });
+        } else if (endgame && st >= 18 && st < 22 && /에테르넬|마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원|커맨더 포스|가디언 엔젤|아케인/.test(nm)) {
+          var cost22 = (lv >= 250) ? 46.0 : (lv >= 200 ? 31.0 : 18.5);
+          var gain22 = (lv >= 250) ? 2600 : (lv >= 200 ? 2050 : 1650);
+          out.push({
+            kind: "item", group: "ev", evTag: "⭐ 샤타",
+            title: nm + " " + st + "→22성 직작",
+            name: nm, item: { name: nm }, label: "샤타 30%·15성 100%",
+            eok: cost22, est: true, gain: gain22, gainSrc: "est",
+            eff: gain22 / cost22, pri: 2, aff: null,
+            subNote: "내 착용 " + st + "성 → 샤타포스 22성 직작 기대비용"
+          });
+        }
+      } else if (evMode === "miracle") {
+        var pr = potRankOf(eq.pot);
+        if (pr > 0 && pr < 3 && /보조무기|엠블렘|장갑|반지|펜던트|얼굴장식|눈장식|귀고리|벨트|망토|상의|하의|모자|신발|어깨장식/.test(sl)) {
+          var costU = /보조무기|엠블렘|장갑/.test(sl) ? 1.8 : 1.5;
+          var gainU = /보조무기|엠블렘/.test(sl) ? 1150 : (/장갑/.test(sl) ? 980 : 620);
+          out.push({
+            kind: "item", group: "ev", evTag: "🎲 미라클",
+            title: nm + " → 유니크 등업",
+            name: nm, item: { name: nm }, label: "미라클 등업 2배",
+            eok: costU, est: true, gain: gainU, gainSrc: "est",
+            eff: gainU / costU, pri: 1, aff: null,
+            subNote: "내 착용 " + (eq.pot || "에픽 이하") + " → 미라클 유니크 등업 + 2줄 기대"
+          });
+        } else if (pr === 3 && /보조무기|엠블렘|장갑|눈장식|얼굴장식|반지|벨트|귀고리|펜던트/.test(sl)) {
+          var costL = /보조무기|엠블렘|장갑/.test(sl) ? 6.2 : 5.4;
+          var gainL = /보조무기|엠블렘/.test(sl) ? 1650 : (/장갑/.test(sl) ? 1480 : 880);
+          out.push({
+            kind: "item", group: "ev", evTag: "🎲 미라클",
+            title: nm + " → 레전드리 등업",
+            name: nm, item: { name: nm }, label: "미라클 등업 2배",
+            eok: costL, est: true, gain: gainL, gainSrc: "est",
+            eff: gainL / costL, pri: 1, aff: null,
+            subNote: "내 착용 유니크 → 미라클 레전드리 등업 + 유효옵 기대"
+          });
+        }
+      }
+    }
+    return out;
   }
   function isFilteredByJobOrEquip(it, optStar, jobCat, eqList) {
     var nm = String((it && it.name) || "");
@@ -2172,7 +2282,10 @@
     var spec = buildPriceSpec(items);
     var jobCat = curJobCategory();
     var eqList = curEquippedList();
+    var evMode = activePriceEventMode();
     var units = [], i, j;
+    var evUnits = buildEventUpgradeUnits(evMode, eqList, goalKey);
+    for (i = 0; i < evUnits.length; i++) units.push(evUnits[i]);
     for (i = 0; i < adv.cands.length; i++) {
       var c = adv.cands[i];
       var opts = priceSpecOptions(c.item, goalKey);
@@ -2231,14 +2344,16 @@
       : (u.kind === "item" ? priceDisplayOf(u.item) : (u.eok > 0 ? esc(fmtEokNum(u.eok)) : "-"));
     var effTxt = (u.eff == null) ? "억당 —" : "억당 +" + (Math.round(u.eff * 10) / 10);
     var sub = "";
-    if (u.kind === "item") {
+    if (u.subNote) sub = u.subNote;
+    else if (u.kind === "item") {
       sub = u.est ? "노작 " + priceDisplayOf(u.item) + " + 강화·잠재" : "노작 실거래가";
     } else {
       sub = u.sub || "";
     }
     return '<div class="c5p-row c5p-up-item"><span class="nm" title="' + esc(u.title + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값 추정" : "")) + '">' +
       esc(u.title) +
-      (u.est ? ' <span class="c5p-tag est">추정</span>' : "") +
+      (u.evTag ? ' <span class="c5p-tag ev">' + esc(u.evTag) + "</span>" : "") +
+      (u.est && !u.evTag ? ' <span class="c5p-tag est">추정</span>' : "") +
       (u.kind === "item" ? ' <span class="c5p-tag">' + esc(u.label) + "</span>" : "") +
       '<span class="c5p-metrics"><span class="m pr2">' + esc(prTxt) + "</span>" +
       '<span class="m gn">' + esc(priceGainText(u)) + "</span>" +
@@ -2309,6 +2424,12 @@
     var goalLabel = goal ? (goal.label || goal.tier || goal.key) : "";
     h.push('<span class="c5c-tag"' + (goal && goal.hint ? ' title="' + esc(goal.hint) + '"' : "") + '>목표: ' + esc(goalLabel || "미설정") + "</span>");
     h.push("</div>");
+    var curEv = activePriceEventMode();
+    h.push('<div class="c5p-evbar"><span class="c5p-evlbl">기준</span>'
+      + '<button type="button" class="c5p-evb' + (curEv === "normal" ? " on" : "") + '" data-pk-ev="normal">평시</button>'
+      + '<button type="button" class="c5p-evb' + (curEv === "shata" ? " on" : "") + '" data-pk-ev="shata">⭐ 샤타포스</button>'
+      + '<button type="button" class="c5p-evb' + (curEv === "miracle" ? " on" : "") + '" data-pk-ev="miracle">🎲 미라클</button>'
+      + "</div>");
 
     var d = st.data;
     if (d.ok === false) h.push('<div class="c5c-warn">' + esc(d.error || "시세를 불러오지 못했어요.") + "</div>");
@@ -2417,6 +2538,15 @@
           if (e && (e.key === "Enter" || e.keyCode === 13)) { inp.blur(); }
         };
       }
+      var evBtns = box.querySelectorAll("[data-pk-ev]");
+      for (var ei = 0; ei < evBtns.length; ei++) {
+        evBtns[ei].onclick = function (e) {
+          if (e && e.preventDefault) e.preventDefault();
+          PRICE.eventMode = this.getAttribute("data-pk-ev") || "normal";
+          PRICE._fiveH = 0;
+          rerender();
+        };
+      }
       bindAdvice();
     }
     /* 추천 블록만 다시 그린다(스크롤·포커스 유지) */
@@ -2490,6 +2620,7 @@
     buildSpec: function (items) { return buildPriceSpec(items || []); },
     role: priceRole,
     state: PRICE,
+    setEvent: function (m) { PRICE.eventMode = m || ""; PRICE._fiveH = 0; },
     reset: function () { PRICE.data = null; PRICE.error = ""; PRICE.loading = false; PRICE.loadedAt = 0; }
   };
 
