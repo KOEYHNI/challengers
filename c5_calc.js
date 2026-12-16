@@ -2031,20 +2031,25 @@
     if (/리스트레인트|컨티뉴어스/.test(n)) return 0;      /* 시드링은 강화 개념 없음 */
     return 160;
   }
-  function priceEstTiers(it) {
+  function priceEstTiers(it, evMode) {
     var base = num(it && it.meso, 0) / 1e8;
     if (base <= 0) return null;
     var lv = priceItemLevel(it && it.name);
     if (!lv) return null;
-    var s18 = PRICE_SF["18"][lv] || PRICE_SF["18"][160];
-    var s22 = PRICE_SF["22"][lv] || PRICE_SF["22"][160];
+    var sfMult = (evMode === "shata") ? 0.65 : 1;
+    var potMult = (evMode === "miracle") ? 0.68 : 1;
+    var s18 = Math.round(((PRICE_SF["18"][lv] || PRICE_SF["18"][160]) * sfMult) * 10) / 10;
+    var s22 = Math.round(((PRICE_SF["22"][lv] || PRICE_SF["22"][160]) * sfMult) * 10) / 10;
+    var u15 = Math.round((PRICE_POT.uni15 * potMult) * 10) / 10;
+    var l21 = Math.round((PRICE_POT.leg21 * potMult) * 10) / 10;
+    var l27 = Math.round((PRICE_POT.leg27 * potMult) * 10) / 10;
     return {
       lv: lv, base: base, s18: s18, s22: s22,
-      u15: PRICE_POT.uni15, l21: PRICE_POT.leg21, l27: PRICE_POT.leg27,
-      u18: base + s18 + PRICE_POT.uni15,
-      l18: base + s18 + PRICE_POT.leg21,
-      l22: base + s22 + PRICE_POT.leg21,
-      l22h: base + s22 + PRICE_POT.leg27
+      u15: u15, l21: l21, l27: l27,
+      u18: base + s18 + u15,
+      l18: base + s18 + l21,
+      l22: base + s22 + l21,
+      l22h: base + s22 + l27
     };
   }
   function priceEstText(it) {
@@ -2054,8 +2059,8 @@
       + " · 22성 레전 21~27% " + fmtEokNum(e.l22) + "~" + fmtEokNum(e.l22h);
   }
   /* 목표에 맞는 "강화 + 잠재" 조합 — 목록의 한 줄이 곧 하나의 구매 스펙 */
-  function priceSpecOptions(it, goalKey) {
-    var out = [], e = priceEstTiers(it);
+  function priceSpecOptions(it, goalKey, evMode) {
+    var out = [], e = priceEstTiers(it, evMode);
     var nm = String((it && it.name) || "");
     var endgame = (goalKey === "challenger" || goalKey === "gm285");
     var g0 = priceItemGain(it);
@@ -2379,7 +2384,7 @@
     var jsStat = curJobStatInfo();
     for (i = 0; i < adv.cands.length; i++) {
       var c = adv.cands[i];
-      var opts = priceSpecOptions(c.item, goalKey);
+      var opts = priceSpecOptions(c.item, goalKey, evMode);
       for (j = 0; j < opts.length; j++) {
         var o = opts[j];
         if (isFilteredByJobOrEquip(c.item, o.star, jobCat, eqList)) continue;
