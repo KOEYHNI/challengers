@@ -1983,7 +1983,7 @@
     var meta = [];
     if (d.date) meta.push("기준일 " + esc(d.date));
     meta.push("본 서버");
-    meta.push("출처 " + esc(d.sourceName || "메이플증권") + "(" + esc(d.source || "mitemprice.kr") + ")");
+    meta.push('출처 <a href="https://mitemprice.kr/" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline">' + esc(d.sourceName || "메이플증권") + "(" + esc(d.source || "mitemprice.kr") + ")</a>");
     if (d.via === "html") meta.push("HTML 파싱");
     if (d.cached) meta.push("서버 캐시");
     if (st.loadedAt) meta.push("불러온 시각 " + esc(priceKstHHMM(st.loadedAt)));
@@ -2002,7 +2002,7 @@
       esc(d.ok === false ? "기본 참고 시세 (고정값)" : "실시간 시세") + "</span></div>");
     if (d.ok === false && d.fallbackNote) h.push('<div class="c5c-note">' + esc(d.fallbackNote) + "</div>");
     h.push(renderPriceTableHtml(d));
-    h.push('<div class="c5c-note">단위: 1,000만 미만은 만 · 그 이상은 억(소수 2자리) · 변동은 직전 기록 대비 · 참고용 시세입니다.</div>');
+    h.push('<div class="c5c-note">단위: 1,000만 미만은 만 · 그 이상은 억(소수 2자리) · 변동은 직전 기록 대비 · 출처: 메이플증권(mitemprice.kr)이며 <b>실시간 시세는 시점·서버·옵션에 따라 오차가 있을 수 있습니다</b>.</div>');
     h.push('<div class="c5p-advice" data-pk="advice">' + renderPriceAdviceHtml(st, goal) + "</div>");
     h.push("</div>");
     return h.join("");
