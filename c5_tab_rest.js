@@ -1968,9 +1968,18 @@
     ".c5i-goal .gc span:first-child{border-color:rgba(239,68,68,.42);color:#ffd7d7}",
     ".c5i-goal .gn{font-size:10px;color:#8b93a6;line-height:1.55;margin-top:7px}",
     /* 36차 — 기준 배너 · 주차 강화 목표 */
-    ".c5i-basis{margin:8px 0 2px;padding:9px 11px;border-radius:10px;background:#11131a;border:1px solid #262a36;font-size:10.5px;color:#cfd6e6;line-height:1.55}",
+    ".c5i-basis{margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#11131a;border:1px solid #262a36;font-size:10.5px;color:#cfd6e6;line-height:1.65;display:flex;flex-direction:column;gap:4px}",
     ".c5i-basis b{color:#ffd7d7}",
-    ".c5i-basis span{display:block;margin-top:3px;font-size:10px;color:#98a0b3}",
+    ".c5i-basis .brow{display:block;font-size:10.5px;color:#cfd6e6;line-height:1.55}",
+    ".c5i-pass{margin:0 0 10px;border-radius:10px;background:#11131a;border:1px solid #262a36;overflow:hidden}",
+    ".c5i-pass>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;cursor:pointer;list-style:none;font-size:11px;font-weight:800;color:#eef2ff}",
+    ".c5i-pass>summary::-webkit-details-marker{display:none}",
+    ".c5i-pass>summary em{font-style:normal;font-size:10px;font-weight:700;color:#8b93a6}",
+    ".c5i-pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 10px 10px}",
+    "@media (max-width:520px){.c5i-pgrid{grid-template-columns:1fr}}",
+    ".c5i-pcard{padding:8px 10px;border-radius:8px;background:#161923;border:1px solid #262a36;font-size:10px;color:#c3cad8;line-height:1.55}",
+    ".c5i-pcard b{display:block;font-size:10.5px;color:#f3f5f8;margin-bottom:2px}",
+    ".c5i-pcard span{display:block;color:#98a0b3}",
     ".c5i-cut{margin:2px 0 8px;padding:7px 9px;border-radius:9px;background:#11131a;border:1px solid rgba(239,68,68,.28);font-size:10px;color:#cfd6e6;line-height:1.5}",
     ".c5i-cut b{color:#ffb4b4}",
     /* 37차 — 결제 유형 라벨(완작 구매/임시·교체/코인샵 직작/티어·패스) · 목표 밖 접기 · 목표 가이드 */
@@ -2285,16 +2294,15 @@
       + '<span class="gs">' + esc(gate.txt || "") + " · 목표 <b>" + comma(pf.pt) + "</b>점</span></div>";
     h += '<div class="gl">';
     h += "<b>점수</b><span>Lv." + (pl.lv || pf.lv) + " <b>" + comma(pl.lvPt) + "</b>점 + 보스 <b>" + comma(pl.bossNeed)
-      + "</b>점 → " + (pl.bosses || "") + " = 합계 <b>" + comma(pl.total) + "점</b> (목표 " + comma(pf.pt) + "점)"
-      + (pl.tip ? '<br><span style="color:#8b93a6">' + pl.tip + "</span>" : "") + "</span>";
+      + "</b>점 = <b>" + comma(pl.total) + "점</b> (목표 " + comma(pf.pt) + "점)<br>"
+      + '<span style="color:#8b93a6">' + (pl.bosses || "") + "</span></span>";
     h += "<b>완작 구매</b><span>" + chipList(pf.buy) + "</span>";
     h += "<b>임시·교체</b><span>" + chipList(pf.temp) + "</span>";
     h += "<b>직작·교불</b><span>" + chipList(pf.craft) + "</span>";
     h += "<b>안 사는 것</b><span>" + chipList(pf.skip, "skip") + "</span>";
     h += "</div>";
     h += '<div class="gfoot">🧤 <b>장갑</b> · ' + (pf.glove || "") + "<br>"
-      + "보스 조합은 목표 점수를 채우는 <b>최소 예시</b>입니다 — 컷에 못 미치면 <b>레벨 미션</b>으로 메우거나 한 단계 아래 보스로 바꾸세요.<br>"
-      + "환산 컷은 <b>앱 자체 추정치</b>입니다(보스 380·20분 기준 공개 컷을 참고해 구현). 실제 컷은 게임 안에서 확인하세요." + "</div>";
+      + "보스 조합·환산 컷은 앱 추정치예요. 실제 컷은 게임 안에서 확인하세요." + "</div>";
     if (pf.slots && pf.slots.length) {
       var rows = "", i;
       for (i = 0; i < pf.slots.length; i++) {
@@ -2547,11 +2555,19 @@
       + (st.ch ? "<em>Lv." + st.lv + " 기준 · 지금 구간 " + esc(STEPS[now].days) + "</em>"
         : "<em>닉네임 등록 전 — 일정은 그대로 쓸 수 있어요</em>")
       + "</div>";
-    h += '<div class="c5i-basis">📌 <b>기준</b>: 이벤트 풀참 · 일일 퀘스트 / 주간 보스 / 에픽 던전 개근 · 목요일 오픈 사냥 10,000마리 · 현재 설정한 패스·목표 반영'
-      + "<span>🎯 목표 <b>" + esc(G.goal.label || "") + "</b> · 패스 <b>" + esc(passTxt) + "</b> · 해방 " + goalLibText(G)
-      + (G.prof && G.prof.gate ? "<br>⚔️ 게이트 <b>" + esc(G.prof.gate.txt || "") + "</b>" : "") + "</span>"
-      + "<span>🕒 육성 기간 <b>12/17(목) 점검 후 ~ 2027-03-18(목) 점검 전</b> · 리프 <b>1차 사전 1/21~2/17</b> · <b>2차 사전 2/18~3/17</b> · <b>종료 3/18~3/31 23:59</b> · 서플라이 적립 12/17~3/17 23:59 · 보상 수령 12/17~3/24 23:59 (3/18 0시부터 일반 월드에서만)</span>"
-      + "<span>💳 <b>제네시스 패스 30,000</b>(~3/16 23:59 · 255+) · <b>제네시스 패스 PLUS는 독립 패스 아님</b> — 해방 완료 후 이벤트 + <b>프리미엄 리워드 티켓 30,000</b>(~3/17 23:50) · <b>챌린저스 EXP/프리미엄 각 19,800</b>(~3/17 23:50 · 260+ · EXP 먼저) · EXP 버프 일몹뎀 +200% · 추가 경험치 +20%</span></div>";
+    h += '<div class="c5i-basis">'
+      + '<span class="brow">📌 <b>기준</b> · 이벤트 풀참 · 일퀘 · 주간 보스 · 에픽 던전 · 목요일 사냥 1만 마리</span>'
+      + '<span class="brow">🎯 <b>목표</b> · ' + esc(G.goal.label || "") + ' · 패스 <b>' + esc(passTxt) + '</b> · 해방 ' + goalLibText(G) + '</span>'
+      + (G.prof && G.prof.gate ? '<span class="brow">⚔️ <b>게이트</b> · ' + esc(G.prof.gate.txt || "") + '</span>' : '')
+      + '</div>';
+    h += '<details class="c5i-pass">'
+      + '<summary><span>💳 패스·리워드 요약</span><em>4종 · 펼치기</em></summary>'
+      + '<div class="c5i-pgrid">'
+      + '<div class="c5i-pcard"><b>EXP 패스 · 19,800캐시</b><span>~3/17 23:50 · 260+<br>일몹뎀 +200% · 추경 +20% (먼저 구매)</span></div>'
+      + '<div class="c5i-pcard"><b>프리미엄 패스 · 19,800캐시</b><span>~3/17 23:50 · 260+<br>EXP 패스 구매 후 추가 보상</span></div>'
+      + '<div class="c5i-pcard"><b>제네시스 패스 · 30,000캐시</b><span>~3/16 23:59 · 255+<br>어둠의 흔적 3배 · 해방 1/1(금)</span></div>'
+      + '<div class="c5i-pcard"><b>제네시스 PLUS · 30,000캐시</b><span>~3/17 23:50 · 해방 완료 후<br>프리미엄 리워드 티켓 · 주간 보스</span></div>'
+      + '</div></details>';
     h += goalGuideHtml(G);
     h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 루트</h2>'
       + '<span class="sub">12/17(목) Day 1 → 2027-03-18(목) 점검 전 육성 → 3/31(수) 23:59 종료 리프</span></div>'
