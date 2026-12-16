@@ -80,12 +80,11 @@ img{image-rendering:-webkit-optimize-contrast}
 .rf.busy{opacity:.75;border-color:rgba(239,68,68,.28)}
 .rf.busy span{animation:rfpulse 1s ease-in-out infinite}
 @keyframes rfpulse{0%,100%{opacity:.45}50%{opacity:1}}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding:7px 12px 8px;min-width:0;
-  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px 12px 9px;min-width:0}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:0 0 auto;border:1px solid var(--line);background:#0d0e13;color:var(--dim);
-  font-family:inherit;font-size:12.5px;font-weight:700;line-height:1;
-  padding:9px 12px;border-radius:3px;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.tab{display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:#0d0e13;color:var(--dim);
+  font-family:inherit;font-size:12px;font-weight:700;line-height:1;text-align:center;
+  padding:9px 4px;border-radius:3px;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
 .tab.on{background:#da2727;border-color:#da2727;color:#fff;
   box-shadow:0 2px 12px rgba(218,39,39,.32)}
 @media(min-width:640px){
