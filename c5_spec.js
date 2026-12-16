@@ -305,14 +305,10 @@
       var r = Math.round(p * 10) / 10;
       return (r % 1 === 0 ? r.toFixed(1) : String(r)) + "%";
     }
-    return Math.round(p) + "%";
+    return Math.round(p).toLocaleString("en-US") + "%";
   }
-  /* 10배 이상은 ×N 으로 — 낡은 보스가 "94823%" 처럼 보이지 않게 */
   function fmtRatio(ratio) {
-    var r = num(ratio);
-    if (r < 10) return fmtPct(r);
-    var x = r < 100 ? Math.round(r * 10) / 10 : Math.round(r);
-    return "\u00d7" + x;
+    return fmtPct(ratio);
   }
   /* 보스 판정 밴드 — maplescouter 보스컷 기준 (#82567)
    *   ≥200%  솔플 여유컷 · 100~199.9% 솔플 가능 · 90~99.9% 솔플 최소컷
