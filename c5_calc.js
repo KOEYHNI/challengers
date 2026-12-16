@@ -2304,8 +2304,8 @@
     var isCraftOnly = /에테르넬/.test(nm);
     function mkOpt(key, title, estEok, sfEok, potEok, potMax, mult, star, potRank, range) {
       var fv = (!isCraftOnly && fin && fin[key] && fin[key].meso > 0) ? fin[key] : null;
-      /* 기본 키(u18 등)가 에디 혼합인데 _a2/_ae1 과 같은 매물/가격이면 중복 표시를 건너뛴다 */
-      if (fv && fv.add === "에디 혼합" && !/_ae1$|_a2$/.test(key)) {
+      /* 기본 키(u18 등)가 에디 미분류(혼합)인데 _a2/_ae1 과 같은 매물/가격이면 중복 표시를 건너뛴다 */
+      if (fv && (fv.add === "에디 혼합" || fv.add === "에디 미분류") && !/_ae1$|_a2$/.test(key)) {
         var f1 = fin[key + "_ae1"], f2 = fin[key + "_a2"];
         if ((f2 && Math.abs(f2.meso - fv.meso) < 1000) || (f1 && Math.abs(f1.meso - fv.meso) < 1000)) {
           fv = null;
@@ -2314,19 +2314,21 @@
       var buyEok = fv ? (fv.meso / 1e8) * 1.1 : 0;
       var craftEok = range ? (range[0] + range[1]) / 2 : estEok;
       if (fv && buyEok <= craftEok) {
-        var needAdd = fv.add && fv.add !== "에디 0~1줄" && title.indexOf(fv.add) < 0;
+        var normAdd = (fv.add === "에디 0~1줄") ? "에디 기본(0~1줄)" : ((fv.add === "에디 혼합") ? "에디 미분류" : (fv.add || ""));
+        var needAdd = normAdd && normAdd !== "에디 기본(0~1줄)" && title.indexOf(normAdd) < 0;
         return {
-          title: title + (needAdd ? " · " + fv.add : ""),
+          title: title + (needAdd ? " · " + normAdd : ""),
           eok: buyEok, est: false, liveBuy: true, sampleN: fv.n || 1,
-          addNote: fv.add || "", altMode: "craft", altEok: craftEok,
+          addNote: normAdd, altMode: "craft", altEok: craftEok,
           gain: g0, mult: mult, star: star, potRank: potRank
         };
       }
+      var normAdd2 = fv ? ((fv.add === "에디 0~1줄") ? "에디 기본(0~1줄)" : ((fv.add === "에디 혼합") ? "에디 미분류" : (fv.add || ""))) : "";
       return {
         title: title, eok: estEok, sfEok: sfEok, potEok: potEok, potEokMax: potMax || 0,
         range: range || null, est: true,
         altMode: fv ? "buy" : "", altEok: buyEok, sampleN: fv ? (fv.n || 1) : 0,
-        addNote: fv ? (fv.add || "") : "",
+        addNote: normAdd2,
         gain: g0, mult: mult, star: star, potRank: potRank
       };
     }
@@ -2798,7 +2800,9 @@
     if (u.subNote) sub = u.subNote;
     else if (u.kind === "item") {
       if (u.liveBuy) {
-        sub = "완작 실거래 " + (u.sampleN || 1) + "건 중앙값 × 1.1 (윗잠 2줄+" + (u.addNote ? " · " + u.addNote : "") + ")";
+        var sn = u.sampleN || 1;
+        sub = (sn === 1 ? "⚠ 표본 1건 실거래(참고용) × 1.1" : ("완작 실거래 " + sn + "건 중앙값 × 1.1")) +
+          " (윗잠 2줄+" + (u.addNote ? " · " + u.addNote : "") + ")";
         if (u.altMode === "craft" && u.altEok > u.eok) {
           sub += " · 직작(" + fmtEokNum(u.altEok) + ")보다 약 " + fmtEokNum(u.altEok - u.eok) + " 저렴";
         }
@@ -2841,8 +2845,15 @@
     var cleanSt = { budget: 0, data: st.data, loading: st.loading, reveal: st.reveal };
     var P = buildPriceUnits(cleanSt, goal);
     var goalKey = P.goalKey, adv = P.adv;
-    var itemUnits = [], i;
-    for (i = 0; i < P.units.length; i++) if (P.units[i].kind === "item") itemUnits.push(P.units[i]);
+    var itemUnits = [], seenItem = {}, i;
+    for (i = 0; i < P.units.length; i++) {
+      var u0 = P.units[i];
+      if (u0.kind !== "item") continue;
+      var ik = u0.name || u0.title;
+      if (seenItem[ik]) continue;
+      seenItem[ik] = true;
+      itemUnits.push(u0);
+    }
     var reveal = Math.max(5, int(st && st.reveal, 5));
     var h = [];
 
@@ -2901,8 +2912,6 @@
       return h.join("");
     }
     h.push('<div class="c5p-top">');
-    h.push('<button type="button" class="c5p-btn c5p-btn-reco" data-pk="reco"' + (st.loading ? " disabled" : "") + ">" +
-      (st.loading ? "⏳ 불러오는 중…" : "✨ 추천받기") + "</button>");
     h.push('<button type="button" class="c5p-btn" data-pk="load"' + (st.loading ? " disabled" : "") + ">" +
       (st.loading ? "⏳ 새로고침 중…" : "🔄 현재 시세 새로고침") + "</button>");
     var goalLabel = goal ? (goal.label || goal.tier || goal.key) : "";
