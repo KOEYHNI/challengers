@@ -1111,7 +1111,7 @@
     ".c5cw-dots{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:3px;pointer-events:none}",
     ".c5cw-dots i{width:7px;height:7px;transform:rotate(45deg);border-radius:1.5px;background:rgba(255,255,255,.22);border:1px solid rgba(0,0,0,.6)}",
     ".c5cw-dots i.on{background:#ef4444;border-color:#7f1d1d}",
-    ".c5cw-bnm{font-size:10.5px;font-weight:600;line-height:1.18;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5cw-bnm{font-size:9.5px;font-weight:600;letter-spacing:-.04em;line-height:1.2;max-width:100%;white-space:normal;word-break:keep-all;text-align:center}",
     ".c5cw-btile.done .c5cw-bnm{color:#f3f5fa;font-weight:700}",
     ".c5cw-tip{display:none;position:absolute;z-index:45;left:6px;top:6px;width:min(260px,calc(100% - 12px));padding:9px 10px;border-radius:10px;background:#151821;border:1px solid rgba(239,68,68,.55);box-shadow:0 12px 28px rgba(0,0,0,.68)}",
     ".c5cw-tip.open{display:block}",
