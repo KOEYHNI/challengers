@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5a5f'/%3E%3Cstop offset='1' stop-color='%23b91c1c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%2311131a'/%3E%3Cpath d='M32 10l6 10 11-4-4 11 9 6-9 5 2 8-10-3-3 11h-4l-3-11-10 3 2-8-9-5 9-6-4-11 11 4z' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/challengers-logo.png">
 <style>
 :root{
   --bg:#070709;--card:#101116;--card2:#0c0d11;--line:#23252f;--line2:#2f3341;
@@ -102,32 +102,34 @@ img{image-rendering:-webkit-optimize-contrast}
 
 /* 레이아웃 */
 .wrap{width:100%;max-width:760px;margin:0 auto;padding:0 12px;min-width:0}
-.hero{padding:16px 2px 4px}
-.eb{font-size:10px;letter-spacing:.16em;color:#ef4444;opacity:.95}
-h1{margin:7px 0 9px;font-size:21px;line-height:1.25;letter-spacing:-.02em;font-weight:800}
-.hmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.hnote{margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#9aa3b8;letter-spacing:-.01em;flex-wrap:wrap}
-.hsync{font-size:10px;color:#7f889c;white-space:nowrap;margin-left:auto}
-.season{font-size:11px;color:var(--dim2)}
-.dday{font-family:"Courier New",Courier,monospace;font-size:11px;font-weight:700;padding:5px 8px;border-radius:2px;
+.hero{width:100%;max-width:760px;margin:0 auto;padding:6px 12px 2px}
+.hhead{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.eb{font-size:9.5px;letter-spacing:.14em;color:#ef4444;opacity:.95;line-height:1;margin-bottom:3px}
+h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:800;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.hlogo{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;flex:none}
+.hmeta{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0}
+.hnote{margin-top:3px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;color:#9aa3b8;letter-spacing:-.01em;flex-wrap:wrap}
+.hsync{font-size:9.5px;color:#7f889c;white-space:nowrap;margin-left:auto}
+.season{font-size:10px;color:var(--dim2);white-space:nowrap}
+.dday{font-family:"Courier New",Courier,monospace;font-size:10px;font-weight:700;padding:3px 6px;border-radius:2px;
   background:rgba(218,39,39,.18);color:#ffb4b4;border:1px solid rgba(218,39,39,.48);white-space:nowrap}
 .dday.off{background:#171a21;color:var(--dim2);border-color:var(--line)}
 
 /* 닉네임 등록 */
-.search{display:flex;gap:7px;margin-top:13px;min-width:0}
+.search{display:flex;gap:6px;margin-top:6px;min-width:0}
 .nick{flex:1 1 auto;min-width:0;background:#0c0d11;border:1px solid var(--line2);border-radius:4px;
-  color:var(--txt);font-family:inherit;font-size:16px;padding:10px 12px;-webkit-appearance:none}
+  color:var(--txt);font-family:inherit;font-size:16px;padding:6px 10px;min-height:36px;-webkit-appearance:none}
 .nick::placeholder{color:#5a6172}
 .nick:focus{outline:none;border-color:#da2727;background:#121319;box-shadow:0 0 0 2px rgba(218,39,39,.18)}
 .go{flex:0 0 auto;border:1px solid #da2727;border-radius:3px;color:#fff;
-  background:#da2727;font-family:inherit;font-size:13px;font-weight:800;
-  padding:0 17px;min-height:43px;cursor:pointer;box-shadow:0 3px 12px rgba(218,39,39,.28)}
+  background:#da2727;font-family:inherit;font-size:12.5px;font-weight:800;
+  padding:0 14px;min-height:36px;cursor:pointer;box-shadow:0 2px 8px rgba(218,39,39,.25)}
 .go:active{filter:brightness(.92)}
-.shint{margin-top:7px;font-size:10.5px;color:var(--dim2);line-height:1.45}
+.shint{margin-top:4px;font-size:10px;color:var(--dim2);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 상단 수동입력 — 레벨 직접 입력 버튼 · 아코디언 */
 .mbtn{flex:0 0 auto;border:1px solid #343948;border-radius:3px;color:#cfd6e6;background:#101116;
-  font-family:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.02em;
-  padding:0 10px;min-height:43px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  font-family:inherit;font-size:11px;font-weight:800;letter-spacing:-.02em;
+  padding:0 9px;min-height:36px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .mbtn:active{background:#1b1e27}
 .mbtn.on{color:#fff;border-color:#da2727;background:#1f0d10;
   box-shadow:inset 0 0 0 1px rgba(218,39,39,.18)}
@@ -545,27 +547,17 @@ h1{margin:7px 0 9px;font-size:21px;line-height:1.25;letter-spacing:-.02em;font-w
       <span class="plabel">진행도 <b id="ptext">0 / 0</b></span>
       <span class="track"><span class="fill" id="pfill"></span></span>
       <span class="mchip" id="mchip">수동 <b id="mchipv">0</b></span>
-      <button class="rf" id="rf" type="button" aria-label="API 새로고침" title="API 새로고침"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 6.5A7 7 0 0 1 18.8 11.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="21.5,10 18.6,14.5 15.7,10.4" fill="currentColor"/><path d="M17 17.5A7 7 0 0 1 5.2 12.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="2.5,14 5.4,9.5 8.3,13.6" fill="currentColor"/></svg></button>
     </div>
   </div>
-  <nav class="tabs" id="tabs">
-    <button class="tab on" id="tb1" data-tab="1" type="button">📊 현황판</button>
-    <button class="tab" id="tb2" data-tab="2" type="button">🗺️ 육성 루트</button>
-    <button class="tab" id="tb3" data-tab="3" type="button">⚔️ 보스·해방</button>
-    <button class="tab" id="tb4" data-tab="4" type="button">🏆 티어·계산기</button>
-    <button class="tab" id="tb5" data-tab="5" type="button">🎯 아이템 루트</button>
-    <button class="tab" id="tb6" data-tab="6" type="button">⚔️ 직업정보</button>
-  </nav>
-</div>
-
-<div class="wrap">
   <header class="hero">
     <div class="eb mono">CHALLENGERS WORLD · SEASON 5</div>
-    <h1>🍁 챌린저스 가이드</h1>
-    <div class="hmeta">
-      <span class="dday" id="dday">D-1</span>
-      <span class="season mono">2026.12.17(목) ~ 2027.03.17</span>
-      <button class="goref" id="rf2" type="button" aria-label="API 새로고침" title="API 새로고침"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 6.5A7 7 0 0 1 18.8 11.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="21.5,10 18.6,14.5 15.7,10.4" fill="currentColor"/><path d="M17 17.5A7 7 0 0 1 5.2 12.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="2.5,14 5.4,9.5 8.3,13.6" fill="currentColor"/></svg></button>
+    <div class="hhead">
+      <h1><img class="hlogo" src="assets/challengers-logo.png" alt="챌린저스 월드">챌린저스 가이드</h1>
+      <div class="hmeta">
+        <span class="dday" id="dday">D-1</span>
+        <span class="season mono">2026.12.17~2027.03.17</span>
+        <button class="goref" id="rf" type="button" aria-label="API 새로고침" title="API 새로고침"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 6.5A7 7 0 0 1 18.8 11.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="21.5,10 18.6,14.5 15.7,10.4" fill="currentColor"/><path d="M17 17.5A7 7 0 0 1 5.2 12.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="2.5,14 5.4,9.5 8.3,13.6" fill="currentColor"/></svg></button>
+      </div>
     </div>
     <div class="hnote"><span>모든 내용은 매일 오전 11시 업데이트됩니다</span><span class="hsync mono" id="last-sync"></span></div>
     <div class="search">
@@ -585,6 +577,17 @@ h1{margin:7px 0 9px;font-size:21px;line-height:1.25;letter-spacing:-.02em;font-w
     </div>
     <div class="shint" id="shint">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></div>
   </header>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" id="tb1" data-tab="1" type="button">📊 현황판</button>
+    <button class="tab" id="tb2" data-tab="2" type="button">🗺️ 육성 루트</button>
+    <button class="tab" id="tb3" data-tab="3" type="button">⚔️ 보스·해방</button>
+    <button class="tab" id="tb4" data-tab="4" type="button">🏆 티어·계산기</button>
+    <button class="tab" id="tb5" data-tab="5" type="button">🎯 아이템 루트</button>
+    <button class="tab" id="tb6" data-tab="6" type="button">⚔️ 직업정보</button>
+  </nav>
+</div>
+
+<div class="wrap">
 
   <main id="app"></main>
 

@@ -1217,7 +1217,7 @@
   }
   function symEtaShort(days) {
     var dt = addDays(todayD(), num(days));
-    return (dt.getMonth() + 1) + "/" + dt.getDate();
+    return (dt.getMonth() + 1) + "월" + dt.getDate() + "일";
   }
   function symTile(B, c, s, kind, first) {
     var lv = num(s.level);
@@ -1239,7 +1239,7 @@
       + '<div class="c5d-sylv mono">Lv.' + lv + '</div>'
       + '<div class="c5d-sybar"><i style="width:' + p + '%"></i></div>'
       + '<div class="c5d-sypct">' + (lv <= 0 ? "0%" : p + "%") + '</div>'
-      + '<div class="c5d-syeta">' + (full ? "만렙" : (lv <= 0 ? "미보유" : (eta ? ("완료 " + eta + '<span class="c5d-sydays">' + r.days + "일</span>") : "—"))) + '</div>'
+      + '<div class="c5d-syeta">' + (full ? "만렙" : (lv <= 0 ? "미보유" : (eta ? (eta + '<span class="c5d-syetad">완료예정</span><span class="c5d-sydays">' + r.days + "일</span>") : "—"))) + '</div>'
       + '</div>';
   }
   /* 한 그리드에 3줄 — 각 줄 첫 타일이 1열에서 시작해 줄을 끊는다 */
@@ -3155,8 +3155,9 @@
     ".c5d-syt.full .c5d-sybar i{background:linear-gradient(90deg,#15803d,#22c55e)}",
     ".c5d-sypct{font-size:9px;font-weight:800;color:#e2e8f0;line-height:1.1;margin-top:2px}",
     ".c5d-syt.full .c5d-sypct{color:#4ade80}",
-    ".c5d-syeta{font-size:8.5px;color:#fda4af;line-height:1.25;text-align:center;white-space:nowrap;letter-spacing:-.02em}",
-    ".c5d-sydays{display:block;font-size:8px;color:#94a3b8}",
+    ".c5d-syeta{font-size:9px;font-weight:700;color:#fda4af;line-height:1.22;text-align:center;white-space:nowrap;letter-spacing:-.02em}",
+    ".c5d-syetad{display:block;font-size:8px;font-weight:500;color:#cbd5e1}",
+    ".c5d-sydays{display:block;font-size:8px;font-weight:500;color:#94a3b8}",
     ".c5d-syt.full .c5d-syeta{color:#4ade80}",
     ".c5d-synone{margin-top:8px;font-size:10.5px;color:#8b93a6;line-height:1.5}",
 
