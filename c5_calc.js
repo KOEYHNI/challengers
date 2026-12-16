@@ -2670,6 +2670,7 @@
     if (d.date) meta.push("기준일 " + esc(d.date));
     meta.push("본 서버");
     meta.push('출처 <a href="https://itemprice.kr/" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline">' + esc(d.sourceName || "아이템프라이스") + "(" + esc(d.source || "itemprice.kr") + ")</a>");
+    meta.push("잔여 가위 30% 이하 제외");
     if (d.cached) meta.push("서버 캐시");
     if (st.loadedAt) meta.push("불러온 시각 " + esc(priceKstHHMM(st.loadedAt)));
     h.push('<div class="c5c-note">' + meta.join(" · ") + "</div>");
@@ -2689,7 +2690,7 @@
     h.push('<details class="c5p-tablewrap"><summary>📈 전체 시세표 보기 (' + allItems.length + "종 · 노작 기준)</summary>" +
       renderPriceTableHtml(d) + "</details>");
     if (d.ok === false && d.fallbackNote) h.push('<div class="c5c-note">' + esc(d.fallbackNote) + "</div>");
-    h.push('<div class="c5c-note">단위: 1,000만 미만은 만 · 그 이상은 억(소수 2자리) · 변동은 직전 기록 대비 · 출처: 아이템프라이스(itemprice.kr)이며 <b>실시간 시세는 시점·서버·옵션에 따라 오차가 있을 수 있습니다</b>.</div>');
+    h.push('<div class="c5c-note">단위: 1,000만 미만은 만 · 그 이상은 억(소수 2자리) · 변동은 직전 기록 대비 · 출처: 아이템프라이스(itemprice.kr) · 완작 실거래는 <b>잔여 가위 횟수 30% 이하 매물 제외</b> 기준이며 <b>실시간 시세는 시점·서버·옵션에 따라 오차가 있을 수 있습니다</b>.</div>');
     h.push("</div>");
     return h.join("");
   }
