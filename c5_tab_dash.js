@@ -4404,6 +4404,8 @@
     ".c5d-sun-ul li{margin:1px 0}",
     ".c5d-sun-tip{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(15,17,24,.72);border:1px solid rgba(251,191,36,.25);font-size:10.5px;line-height:1.45;color:#fef3c7}",
     ".c5d-sun-tip b{color:#fbbf24;margin-right:4px}",
+    ".c5d-sun-go{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;margin-top:7px;padding:8px 10px;border-radius:9px;background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}",
+    ".c5d-sun-go:active{background:#47161c}",
     "@media (pointer:coarse){",
     ".c5d-calgo{min-height:44px}",
     ".c5d-pass .c5d-passbm{width:16px;height:16px;border-radius:5px}",
@@ -4875,9 +4877,31 @@
       if (Array.isArray(SUNDAY_MAPLE.tips) && SUNDAY_MAPLE.tips.length) {
         h += '<div class="c5d-sun-tip"><b>💡 챌섭 추천</b>' + esc(SUNDAY_MAPLE.tips.join(" · ")) + '</div>';
       }
+      var sunTxt = [SUNDAY_MAPLE.title || ""].concat(SUNDAY_MAPLE.perks || [], SUNDAY_MAPLE.tips || []).join(" ");
+      if (SUNDAY_MAPLE.action === "price" || /샤타|샤이닝|스타포스/.test(sunTxt)) {
+        h += '<button type="button" class="c5d-sun-go" data-sun-go="price">💹 스펙업 효율 · 실시간 시세 바로가기 →</button>';
+      }
       h += '</div>';
       return h;
     } catch (e) { return ""; }
+  }
+  if (typeof document !== "undefined" && !root.__c5SunGoBound) {
+    root.__c5SunGoBound = true;
+    document.addEventListener("click", function (ev) {
+      try {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('[data-sun-go="price"]') : null;
+        if (!btn) return;
+        var tb5 = document.getElementById("tb5") || document.querySelector('[data-tab="5"]');
+        if (tb5) tb5.click();
+        setTimeout(function () {
+          try {
+            var pel = document.getElementById("calc-price");
+            if (pel && pel.scrollIntoView) pel.scrollIntoView({ behavior: "smooth", block: "start" });
+            else window.scrollTo({ top: 0, behavior: "smooth" });
+          } catch (e2) {}
+        }, 60);
+      } catch (e) {}
+    });
   }
 
   /* 35차 — 오늘의 코멘트 머리에 내 환산·보스컷 한 줄 (환산앱 연동) */
