@@ -2544,6 +2544,22 @@
     }
     return best;
   }
+  function equippedSlotLabel(slot, eqList) {
+    if (!slot || !eqList || !eqList.length) return "";
+    var chosen = null, chosenScore = 1e9;
+    for (var i = 0; i < eqList.length; i++) {
+      var eq = eqList[i];
+      var en = String(eq.name || "");
+      if (!en) continue;
+      var es = itemSlotKey(en) || String(eq.slot || "");
+      if (es !== slot) continue;
+      var sc = itemTierRank(en) * 100 + num(eq.star, 0);
+      if (sc < chosenScore) { chosenScore = sc; chosen = eq; }
+    }
+    if (!chosen) return "미착용(빈 슬롯)";
+    var st = num(chosen.star, 0);
+    return (st > 0 ? st + "성 " : "") + String(chosen.name || "");
+  }
   function buildPriceUnits(st, goal) {
     var d = (st && st.data) || {};
     var items = (d.items && d.items.length) ? d.items : (d.fallback || []);
@@ -2571,6 +2587,7 @@
       var opts = priceSpecOptions(c.item, goalKey, evMode, finishedMap);
       var slotKey = itemSlotKey(String(c.item.name || ""));
       var curSlotG = equippedSlotBaseGain(slotKey, eqList);
+      var curSlotTxt = equippedSlotLabel(slotKey, eqList);
       for (j = 0; j < opts.length; j++) {
         var o = opts[j];
         if (isFilteredByJobOrEquip(c.item, o.star, jobCat, eqList)) continue;
@@ -2586,6 +2603,7 @@
         units.push({
           kind: "item", group: (c.role === "buy" ? "buy" : (c.role === "opt" ? "opt" : "temp")),
           title: candTitle, name: String(c.item.name || ""), item: c.item,
+          curSlotTxt: curSlotTxt,
           icon: itemIconUrlOf(String(c.item.name || ""), eqList), label: c.label, req: (c.role === "buy"),
           eok: o.eok, sfEok: num(o.sfEok, 0), potEok: num(o.potEok, 0), potEokMax: num(o.potEokMax, 0),
           liveBuy: !!o.liveBuy, sampleN: num(o.sampleN, 0),
@@ -2654,6 +2672,9 @@
         }
       } else {
         sub = "실거래가";
+      }
+      if (u.curSlotTxt && !u.subNote) {
+        sub = "현재 착용: " + u.curSlotTxt + " → 교체 · " + sub;
       }
     } else {
       sub = u.sub || "";
