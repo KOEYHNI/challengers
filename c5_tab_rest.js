@@ -1890,14 +1890,6 @@
   function renderTier(ctx) {
     ensureCss();
     var h = "";
-    /* 0) 트랙 A — 실시간 시세 연동 스펙업 효율 (#calc-price) */
-    h += '<section class="c5r-sec" data-c5r-price="1">'
-      + secHead("💹", "스펙업 효율 · 실시간 시세", "추천받기 버튼을 누를 때 최신 시세를 불러와 계산해요")
-      + '<div class="c5r-card pad">'
-      + '<div class="c5r-mount" id="calc-price" data-price-mount="1">'
-      + '<b>💹 스펙업 효율 · 실시간 시세</b>'
-      + '<span class="hint">시세 모듈을 불러오면 여기에 붙습니다 — 새로고침하면 이어서 뜹니다.</span>'
-      + '</div></div></section>';
     /* 1) 현황판 (맨 위) */
     h += '<section class="c5r-sec" data-c5r-board="1">'
       + secHead("🏆", "티어 현황판", "내 티어 · 포인트 · 남은 점수 · 힐데")
@@ -2556,6 +2548,14 @@
     ensureCss();
     ensureItemCss();
     var st = itemState(ctx), now = stepNowIdx(), h = "";
+    /* 0) 실시간 시세 연동 스펙업 효율 (#calc-price) — 아이템 탭 최상단 */
+    h += '<section class="c5r-sec" data-c5r-price="1">'
+      + secHead("💹", "스펙업 효율 · 실시간 시세", "추천받기 버튼을 누를 때 최신 시세를 불러와 계산해요")
+      + '<div class="c5r-card pad">'
+      + '<div class="c5r-mount" id="calc-price" data-price-mount="1">'
+      + '<b>💹 스펙업 효율 · 실시간 시세</b>'
+      + '<span class="hint">시세 모듈을 불러오면 여기에 붙습니다 — 새로고침하면 이어서 뜹니다.</span>'
+      + '</div></div></section>';
     var G = goalCtx();
     var passTxt = passSummary(G.p);
     h += '<div class="c5r-intro">'
