@@ -847,14 +847,12 @@
       return c.tier ? c.tier.n : 0;
     } catch (e) { return 0; }
   };
-  /* 저장된 상태 + 캐릭터 레벨을 합친 '지금 계산기 상태' */
+  /* 저장된 상태 + 캐릭터 등록 목표를 합친 '지금 계산기 상태' */
   C5._cwEffective = function () {
     var saved = C5._read(C5._KEY_CW, null);
     var base = C5._defaultCwState();
-    if (!saved || !saved.bosses) return base;
+    if (!saved || !saved.bosses || !saved.touched) return base;
     var st = { level: clamp(int(saved.level, 0), 0, 295), exp: num(saved.exp, 0), bosses: {}, touched: !!saved.touched };
-    /* 사용자가 손대기 전이면 캐릭터 레벨을 계속 따라간다 */
-    if (!st.touched && !st.level && base.level) st.level = base.level;
     for (var i = 0; i < CW_BOSSES.length; i++) {
       var b = CW_BOSSES[i], v = saved.bosses[b.id];
       st.bosses[b.id] = v && cwDiffIndex(b, v) >= 0 ? v : null;
@@ -920,7 +918,19 @@
   };
   C5._defaultCwState = function () {
     var lv = C5._charLevel();
-    /* 기본은 '캐릭터 레벨만' — 보스 미션은 사용자가 고르거나 빠른 설정으로 채운다 */
+    var goalKey = "";
+    try {
+      var pr = root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null;
+      if (pr && pr.goal) goalKey = String(pr.goal);
+    } catch (e) {}
+    var p = (goalKey && CW_PRESETS[goalKey]) ? CW_PRESETS[goalKey] : CW_PRESETS.gm285;
+    if (p && p.key !== "reset") {
+      return {
+        level: Math.max(p.level || 0, lv >= 260 ? lv : 0),
+        exp: p.exp || 0,
+        bosses: Object.assign({}, p.bosses)
+      };
+    }
     return { level: lv >= 260 ? lv : 0, exp: 0, bosses: {} };
   };
 
