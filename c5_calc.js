@@ -454,13 +454,12 @@
     for (k in grand) chall[k] = grand[k];
     chall["kalos-the-guardian"] = "normal"; chall["the-first-adversary"] = "normal"; chall.hilde = "extreme";
     return {
-      emerald: { key: "emerald", label: "3만 + Lv.260", level: 260, exp: 0, bosses: CW_PRESET_BOSSES.emerald },
-      diamond: { key: "diamond", label: "5만 + Lv.275", level: 275, exp: 0, bosses: CW_PRESET_BOSSES.diamond },
-      master: { key: "master", label: "7만 + Lv.282", level: 282, exp: 0, bosses: master },
-      grandmaster: { key: "grandmaster", label: "11만 + Lv.282", level: 282, exp: 0, bosses: grand },
-      grandmaster281: { key: "grandmaster281", label: "281+그마", level: 281, exp: 0, bosses: grand },
-      grandmaster285: { key: "grandmaster285", label: "285+그마", level: 285, exp: 0, bosses: grand },
-      challenger: { key: "challenger", label: "15만 + Lv.285", level: 285, exp: 0, bosses: chall },
+      emerald: { key: "emerald", label: "에메랄드 · Lv.260", level: 260, exp: 0, bosses: CW_PRESET_BOSSES.emerald },
+      diamond: { key: "diamond", label: "다이아 · Lv.275", level: 275, exp: 0, bosses: CW_PRESET_BOSSES.diamond },
+      master: { key: "master", label: "마스터 · Lv.280", level: 280, exp: 0, bosses: master },
+      gm281: { key: "gm281", label: "281+그마", level: 281, exp: 0, bosses: grand },
+      gm285: { key: "gm285", label: "285+그마", level: 285, exp: 0, bosses: grand },
+      challenger: { key: "challenger", label: "챌린저 · Lv.285", level: 285, exp: 0, bosses: chall },
       reset: { key: "reset", label: "초기화", level: 0, exp: 0, bosses: {} }
     };
   })();
@@ -976,6 +975,61 @@
     ".c5c-bg .it .nm{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfd4e0}",
     ".c5c-bg .it select{width:76px;flex:0 0 76px;font-size:11px;padding:2px 3px;border-radius:5px}",
     ".c5c-bg .it.done{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.08)}",
+    /* ── [3] 메애기 스타일 챌섭 포인트 시뮬레이터 ── */
+    ".c5cw-sec{margin-top:10px;padding:12px 11px;border-radius:10px;background:#101218;border:1px solid #222632}",
+    ".c5cw-lvwrap{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}",
+    ".c5cw-lvtxt{text-align:right;line-height:1.25}",
+    ".c5cw-lvtxt b{display:block;font-size:12px;color:#f2f4fa}",
+    ".c5cw-lvtxt span{font-size:10px;color:#8e95a8}",
+    ".c5cw-lvinp{width:88px;padding:6px 10px;border-radius:99px;background:#161923;border:1px solid #2c3140;color:#fff;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:800;text-align:center}",
+    ".c5cw-bhd{text-align:center;margin-bottom:8px}",
+    ".c5cw-bhd b{display:block;font-size:12.5px;color:#f3f5fa}",
+    ".c5cw-bhd span{font-size:10px;color:#8a92a6}",
+    ".c5cw-bgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 5px}",
+    "@media(max-width:340px){.c5cw-bgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}",
+    ".c5cw-btile{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;color:#aeb6c8;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}",
+    ".c5cw-bimg{position:relative;width:100%;aspect-ratio:1/1;border-radius:8px;overflow:hidden;border:1.5px solid #272b38;background:#141720;display:flex;align-items:center;justify-content:center}",
+    ".c5cw-bimg img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.72);transition:filter .15s}",
+    ".c5cw-btile.done .c5cw-bimg{border-color:#d97706}",
+    ".c5cw-btile.done.full .c5cw-bimg img{filter:brightness(.38)}",
+    ".c5cw-btile.is-open .c5cw-bimg{border-color:#ef4444;box-shadow:0 0 0 1.5px rgba(239,68,68,.55)}",
+    ".c5cw-chk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fbbf24;text-shadow:0 1px 6px rgba(0,0,0,.85);pointer-events:none}",
+    ".c5cw-dots{position:absolute;left:0;right:0;bottom:3px;display:flex;justify-content:center;gap:3px;pointer-events:none}",
+    ".c5cw-dots i{width:7px;height:7px;transform:rotate(45deg);border-radius:1.5px;background:rgba(255,255,255,.22);border:1px solid rgba(0,0,0,.6)}",
+    ".c5cw-dots i.on{background:#fbbf24;border-color:#78350f}",
+    ".c5cw-bnm{font-size:9.5px;font-weight:600;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5cw-btile.done .c5cw-bnm{color:#f3f5fa;font-weight:700}",
+    ".c5cw-tip{display:none;margin-top:9px;padding:10px 11px;border-radius:10px;background:#151821;border:1px solid rgba(239,68,68,.48)}",
+    ".c5cw-tip.open{display:block}",
+    ".c5cw-tiphd{display:flex;align-items:center;gap:7px;margin-bottom:7px}",
+    ".c5cw-tiphd img{width:24px;height:24px;border-radius:6px;object-fit:contain}",
+    ".c5cw-tiphd b{font-size:12.5px;color:#f3f5fa}",
+    ".c5cw-tiphd span{font-size:10.5px;color:#9aa2b6}",
+    ".c5cw-tipx{margin-left:auto;background:none;border:0;color:#8e96a8;font-size:15px;padding:2px 5px;cursor:pointer}",
+    ".c5cw-diffs{display:flex;flex-wrap:wrap;gap:5px}",
+    ".c5cw-dbtn{flex:1 1 auto;min-width:64px;display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:6px 8px;border-radius:8px;background:#101218;border:1px solid #2a2f3d;color:#cfd6e6;font-size:11px;font-weight:700;cursor:pointer}",
+    ".c5cw-dbtn i{font-style:normal;font-size:9.5px;color:#8c93a6;font-weight:600}",
+    ".c5cw-dbtn.sub{background:rgba(239,68,68,.09);border-color:rgba(239,68,68,.35);color:#ffd2d2}",
+    ".c5cw-dbtn.sel{background:linear-gradient(180deg,#ef4444,#b91c1c);border-color:#ef4444;color:#fff}",
+    ".c5cw-dbtn.sel i{color:#ffe4e6}",
+    ".c5cw-res{margin-top:10px;padding:13px 11px;border-radius:10px;background:#101218;border:1px solid #222632;text-align:center}",
+    ".c5cw-rtit{font-size:12.5px;font-weight:800;color:#f3f5fa;margin-bottom:10px}",
+    ".c5cw-tgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 4px;margin-bottom:10px}",
+    ".c5cw-tcell{display:flex;flex-direction:column;align-items:center;gap:3px}",
+    ".c5cw-tcell img{width:34px;height:34px;object-fit:contain;filter:grayscale(.9);opacity:.35}",
+    ".c5cw-tcell.on img{filter:none;opacity:1}",
+    ".c5cw-tbar{width:100%;height:4px;border-radius:99px;background:#1d212c;overflow:hidden}",
+    ".c5cw-tbar i{display:block;height:100%;background:#6366f1;border-radius:99px}",
+    ".c5cw-tcell span{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:#788096}",
+    ".c5cw-tcell.on span{color:#e2e8f0;font-weight:700}",
+    ".c5cw-headline{font-size:14.5px;font-weight:800;color:#4ade80;line-height:1.4;margin:8px 0 11px}",
+    ".c5cw-headline.none{color:#fca5a5}",
+    ".c5cw-sumbox{display:inline-flex;flex-direction:column;gap:4px;min-width:210px;margin:0 auto;text-align:left}",
+    ".c5cw-sumh{font-size:11px;font-weight:800;color:#cbd5e1;text-align:center;margin:4px 0 2px}",
+    ".c5cw-sumrow{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:11.5px;color:#aeb6c8}",
+    ".c5cw-sumrow .lbl{display:inline-flex;align-items:center;gap:5px}",
+    ".c5cw-sumrow img{width:14px;height:14px;object-fit:contain}",
+    ".c5cw-sumrow b{font-family:'JetBrains Mono',monospace;color:#f3f5fa}",
     /* ── [6] 실시간 시세 & 스펙업 효율·템 추천 ── */
     ".c5p-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 4px}",
     ".c5c .c5p-inp{width:96px!important}",
@@ -1515,81 +1569,149 @@
     };
     try { setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 15000); } catch (e3) {}
   }
-  function paintCw(api, box) {
+  function paintCw(api, box, openBossId) {
     var st = cwState(api);
     var res = challengersCalc(st);
     var h = [];
     h.push('<div class="c5c">');
+
+    /* 1. 빠른 설정 — 등록 모달과 동일한 6개 목표 + 초기화 */
     h.push('<div class="c5c-row"><span class="c5c-f">빠른 설정</span>');
-    ["emerald", "diamond", "master", "grandmaster281", "grandmaster285", "challenger", "reset"].forEach(function (k) {
+    ["emerald", "diamond", "master", "gm281", "gm285", "challenger", "reset"].forEach(function (k) {
       h.push('<button type="button" data-a="preset" data-p="' + k + '">' + esc(CW_PRESETS[k].label) + '</button>');
     });
     h.push('</div>');
-    h.push('<div class="c5c-row">');
-    h.push('<label class="c5c-f">목표 레벨 <input type="number" data-k="level" min="260" max="295" step="1" value="' + (st.level || "") + '"></label>');
-    h.push('<label class="c5c-f">경험치% <input type="number" data-k="cwexp" min="0" max="99.9" step="0.1" value="' + st.exp + '"></label>');
-    h.push('<span class="c5c-note" style="margin:0">캐릭터 레벨 자동 반영 · 클리어 난이도 이하 자동 완료</span>');
+
+    /* 2. 목표 레벨 + 목표 보스 미션 (메애기 화면 구성 그대로) */
+    h.push('<div class="c5cw-sec">');
+    h.push('<div class="c5cw-lvwrap">');
+    h.push('<div class="c5cw-lvtxt"><b>목표 레벨</b><span>Lv.260 ~ 295</span></div>');
+    h.push('<input type="number" class="c5cw-lvinp" data-k="level" min="260" max="295" step="1" placeholder="260~295" value="' + (st.level || "") + '">');
     h.push('</div>');
-    h.push('<div class="c5c-bg">');
+
+    h.push('<div class="c5cw-bhd"><b>목표 보스 미션</b><span>클리어 난이도 이하 자동 완료 · 보스 이미지를 눌러 체크</span></div>');
+    h.push('<div class="c5cw-bgrid">');
     for (var i = 0; i < CW_BOSSES.length; i++) {
       var b = CW_BOSSES[i], sel = st.bosses[b.id];
-      h.push('<div class="it' + (sel ? " done" : "") + '">' + icon(api, b.id) + '<span class="nm">' + esc(b.name) + '</span>');
-      h.push('<select data-k="cwboss" data-boss="' + b.id + '"><option value="">—</option>');
-      for (var d = 0; d < b.diffs.length; d++) {
-        h.push('<option value="' + b.diffs[d][0] + '"' + (sel === b.diffs[d][0] ? " selected" : "") + '>' +
-          diffLabel(b.diffs[d][0]) + ' ' + comma(b.diffs[d][1]) + '</option>');
+      var selIdx = sel ? cwDiffIndex(b, sel) : -1;
+      var isFull = selIdx >= 0 && selIdx === b.diffs.length - 1;
+      var cls = "c5cw-btile" + (sel ? " done" : "") + (isFull ? " full" : "") + (openBossId === b.id ? " is-open" : "");
+      h.push('<button type="button" class="' + cls + '" data-a="bosstile" data-boss="' + b.id + '">');
+      h.push('<div class="c5cw-bimg">' + icon(api, b.id));
+      if (isFull) {
+        h.push('<span class="c5cw-chk">✓</span>');
+      } else if (b.diffs.length > 1) {
+        h.push('<span class="c5cw-dots">');
+        for (var di = 0; di < b.diffs.length; di++) {
+          h.push('<i' + (selIdx >= di ? ' class="on"' : '') + '></i>');
+        }
+        h.push('</span>');
       }
-      h.push('</select></div>');
+      h.push('</div>');
+      h.push('<span class="c5cw-bnm">' + esc(b.name) + '</span>');
+      h.push('</button>');
     }
     h.push('</div>');
 
-    h.push('<div class="c5c-out">');
-    h.push('<div class="big">' + comma(res.totalPoint) + '점' + (res.tier ? ' · ' + res.tier.name : '') + '</div>');
-    h.push('<div class="sub">레벨 미션 ' + comma(res.level.point) + ' + 보스 미션 ' + comma(res.boss.point) +
-      ' · 코인 ' + comma(res.totalCoin) + (res.totalAdvancedCoin ? ' · 상급 ' + comma(res.totalAdvancedCoin) : '') + '</div>');
-    h.push('<div class="c5c-grid">');
-    if (res.nextTier) {
-      h.push('<div class="c5c-kv"><span>다음 티어</span><b>' + esc(res.nextTier.name) + '</b></div>');
-      h.push('<div class="c5c-kv"><span>' + comma(res.nextTier.point) + '까지</span><b>+' + comma(res.nextTier.need) + '점</b></div>');
-    } else {
-      h.push('<div class="c5c-kv"><span>다음 티어</span><b>최고 티어</b></div>');
+    /* 열린 보스 툴팁 */
+    var ob = openBossId ? cwBoss(openBossId) : null;
+    if (ob) {
+      var osel = st.bosses[ob.id] || "";
+      var oselIdx = osel ? cwDiffIndex(ob, osel) : -1;
+      var orow = null;
+      for (var ri = 0; ri < res.bosses.length; ri++) if (res.bosses[ri].id === ob.id) { orow = res.bosses[ri]; break; }
+      h.push('<div class="c5cw-tip open" data-cw-tip="' + ob.id + '">');
+      h.push('<div class="c5cw-tiphd">' + icon(api, ob.id) + '<b>' + esc(ob.name) + '</b>');
+      h.push('<span>' + (osel ? (esc(diffLabel(osel)) + ' · +' + comma(orow ? orow.point : 0) + '점') : '미달성') + '</span>');
+      h.push('<button type="button" class="c5cw-tipx" data-a="closetip" aria-label="닫기">✕</button></div>');
+      h.push('<div class="c5cw-diffs">');
+      h.push('<button type="button" class="c5cw-dbtn' + (!osel ? ' sel' : '') + '" data-a="bossdiff" data-boss="' + ob.id + '" data-diff="">미달성<i>0점</i></button>');
+      var accPt = 0;
+      for (var d = 0; d < ob.diffs.length; d++) {
+        var df = ob.diffs[d];
+        accPt += df[1];
+        var dCls = "c5cw-dbtn" + (d === oselIdx ? " sel" : (oselIdx >= 0 && d < oselIdx ? " sub" : ""));
+        h.push('<button type="button" class="' + dCls + '" data-a="bossdiff" data-boss="' + ob.id + '" data-diff="' + df[0] + '">' +
+          esc(diffLabel(df[0])) + '<i>+' + comma(accPt) + '점</i></button>');
+      }
+      h.push('</div></div>');
     }
-    h.push('<div class="c5c-kv"><span>챌린저스 코인</span><b>' + comma(res.totalCoin) + '</b></div>');
-    h.push('<div class="c5c-kv"><span>상급 코인</span><b>' + comma(res.totalAdvancedCoin) + '</b></div>');
     h.push('</div>');
+
+    /* 3. 포인트 계산 결과 — 티어 아이콘 5×2 게이지 + 총 획득 + 획득 포인트 출처 */
+    h.push('<div class="c5cw-res">');
+    h.push('<div class="c5cw-rtit">포인트 계산 결과</div>');
+    h.push('<div class="c5cw-tgrid">');
+    for (var ti = 0; ti < CW_TIERS.length; ti++) {
+      var T = CW_TIERS[ti];
+      var prevPt = ti === 0 ? 0 : CW_TIERS[ti - 1].point;
+      var pct = res.totalPoint >= T.point ? 100 : (res.totalPoint <= prevPt ? 0 : Math.round((res.totalPoint - prevPt) / (T.point - prevPt) * 100));
+      var on = res.totalPoint >= T.point;
+      h.push('<div class="c5cw-tcell' + (on ? ' on' : '') + '">');
+      h.push('<img src="assets/tier' + T.n + '.png" alt="' + esc(T.name) + '">');
+      h.push('<div class="c5cw-tbar"><i style="width:' + pct + '%"></i></div>');
+      h.push('<span>' + T.point + '</span></div>');
+    }
+    h.push('</div>');
+
+    h.push('<div class="c5cw-headline' + (res.tier ? '' : ' none') + '">' + (res.tier
+      ? ('총 ' + comma(res.totalPoint) + ' 포인트로<br>' + esc(res.tier.name) + ' 티어 달성 가능')
+      : ('총 ' + comma(res.totalPoint) + ' 포인트<br>브론즈(5,000)까지 +' + comma(Math.max(0, 5000 - res.totalPoint)) + '점')) + '</div>');
+
+    h.push('<div class="c5cw-sumbox">');
+    h.push('<div class="c5cw-sumh">총 획득</div>');
+    h.push('<div class="c5cw-sumrow"><span class="lbl"><img src="assets/point.png" alt=""> 챌린저스 포인트</span><b>' + comma(res.totalPoint) + '</b></div>');
+    h.push('<div class="c5cw-sumrow"><span class="lbl"><img src="assets/coin.png" alt=""> 챌린저스 코인</span><b>' + comma(res.totalCoin) + '</b></div>');
+    h.push('<div class="c5cw-sumrow"><span class="lbl"><img src="assets/advanced-coin.png" alt=""> 상급 챌린저스 코인</span><b>' + comma(res.totalAdvancedCoin) + '</b></div>');
+    h.push('<div class="c5cw-sumh" style="margin-top:8px">획득 포인트 출처</div>');
+    h.push('<div class="c5cw-sumrow"><span class="lbl">레벨 미션</span><b>' + comma(res.level.point) + '</b></div>');
+    h.push('<div class="c5cw-sumrow"><span class="lbl">보스 미션</span><b>' + comma(res.boss.point) + '</b></div>');
+    h.push('</div>');
+
     if (res.blocked) {
       h.push('<div class="c5c-warn">⚠ ' + esc(res.blocked.name) + ' 티어는 <b>' + esc(res.blocked.label) + ' 1인 격파</b>가 있어야 받을 수 있습니다.</div>');
     }
-    h.push('<div class="c5c-note">티어: ' + CW_TIERS.map(function (t) { return t.name + ' ' + comma(t.point); }).join(' · ') +
-      '<br>슈퍼챌린저는 점수가 아니라 ' + esc(CW_SUPER.note) + '.</div>');
     h.push('</div></div>');
     box.innerHTML = h.join("");
 
     function save() { st.touched = true; C5._write(C5._KEY_CW, st); }
     box.onclick = function (e) {
       var t = e.target.closest ? e.target.closest("[data-a]") : null;
-      if (!t) return;
-      if (t.getAttribute("data-a") !== "preset") return;
-      var p = CW_PRESETS[t.getAttribute("data-p")];
-      if (!p) return;
-      /* P0 #5 — 빠른 설정이 기존 선택을 덮어쓰기 전에 되돌릴 수 있게 스냅샷을 남긴다 */
-      var prev = { level: st.level, exp: st.exp, bosses: Object.assign({}, st.bosses), touched: !!st.touched };
-      var had = !!(prev.level || (prev.bosses && Object.keys(prev.bosses).length));
-      st = { level: p.level, exp: p.exp || 0, bosses: Object.assign({}, p.bosses), touched: true };
-      save(); paintCw(api, box);
-      if (had) showUndo(box, prev, p.label);
-      /* 상단 진행/티어 줄도 같이 맞춘다 */
-      try { if (api && typeof api.rerender === "function") api.rerender(); } catch (e) {}
+      if (!t) {
+        if (openBossId && !(e.target.closest && e.target.closest(".c5cw-tip"))) {
+          paintCw(api, box, null);
+        }
+        return;
+      }
+      var act = t.getAttribute("data-a");
+      if (act === "preset") {
+        var p = CW_PRESETS[t.getAttribute("data-p")];
+        if (!p) return;
+        var prev = { level: st.level, exp: st.exp, bosses: Object.assign({}, st.bosses), touched: !!st.touched };
+        var had = !!(prev.level || (prev.bosses && Object.keys(prev.bosses).length));
+        st = { level: p.level, exp: p.exp || 0, bosses: Object.assign({}, p.bosses), touched: true };
+        save(); paintCw(api, box, null);
+        if (had) showUndo(box, prev, p.label);
+        try { if (api && typeof api.rerender === "function") api.rerender(); } catch (err) {}
+      } else if (act === "bosstile") {
+        var bid = t.getAttribute("data-boss");
+        paintCw(api, box, openBossId === bid ? null : bid);
+      } else if (act === "closetip") {
+        paintCw(api, box, null);
+      } else if (act === "bossdiff") {
+        var bid2 = t.getAttribute("data-boss");
+        var diff2 = t.getAttribute("data-diff");
+        if (!bid2) return;
+        if (diff2 && st.bosses[bid2] === diff2) st.bosses[bid2] = null;
+        else st.bosses[bid2] = diff2 || null;
+        save(); paintCw(api, box, bid2);
+      }
     };
     box.onchange = function (e) {
       var t = e.target, key = t.getAttribute && t.getAttribute("data-k");
-      if (!key) return;
-      var id = t.getAttribute("data-boss");
-      if (key === "level") st.level = clamp(int(t.value, 0), 0, 295);
-      else if (key === "cwexp") st.exp = clamp(num(t.value, 0), 0, 99.999);
-      else if (key === "cwboss" && id) st.bosses[id] = t.value || null;
-      else return;
-      save(); paintCw(api, box);
+      if (key !== "level") return;
+      st.level = clamp(int(t.value, 0), 0, 295);
+      save(); paintCw(api, box, openBossId);
     };
   }
 
