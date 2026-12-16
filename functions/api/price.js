@@ -115,18 +115,22 @@ export async function onRequestGet({ request }) {
     const raw = (obj && Array.isArray(obj.items)) ? obj.items : [];
     const pool = raw.filter((x) => x && x.item_name === nm && Number(x.price_meso) > 0 && validPot2(x));
     const rf = {};
-    for (const [key, sLo, sHi, pg] of [['u18', 17, 19, 3], ['l18', 17, 19, 4], ['l22', 22, 22, 4]]) {
+    for (const [key, sLo, sHi, pg] of [['e18', 17, 19, 2], ['u18', 17, 19, 3], ['l18', 17, 19, 4], ['l22', 22, 22, 4]]) {
       const baseP = pool.filter((x) => Number(x.starforce) >= sLo && Number(x.starforce) <= sHi && Number(x.potential_grade) === pg);
-      const sub01 = baseP.filter((x) => Number(x.additional_grade || 0) <= 2 && addValidCnt(x) <= 1).map((x) => Number(x.price_meso)).sort((a, b) => a - b);
-      const sub2 = baseP.filter((x) => addValidCnt(x) >= 2).map((x) => Number(x.price_meso)).sort((a, b) => a - b);
-      if (sub01.length) {
-        rf[key] = { meso: sub01[Math.floor(sub01.length / 2)], n: sub01.length, add: '에디 0~1줄' };
+      const sub0 = baseP.filter((x) => Number(x.additional_grade || 0) <= 1 || addValidCnt(x) === 0).map((x) => Number(x.price_meso)).sort((a, b) => a - b);
+      const subAe1 = baseP.filter((x) => Number(x.additional_grade || 0) === 2 && addValidCnt(x) === 1).map((x) => Number(x.price_meso)).sort((a, b) => a - b);
+      const sub2 = baseP.filter((x) => Number(x.additional_grade || 0) >= 2 && addValidCnt(x) >= 2).map((x) => Number(x.price_meso)).sort((a, b) => a - b);
+      if (sub0.length) {
+        rf[key] = { meso: sub0[Math.floor(sub0.length / 2)], n: sub0.length, add: '에디 레어·0줄' };
       } else if (baseP.length) {
         const subAll = baseP.map((x) => Number(x.price_meso)).sort((a, b) => a - b);
         rf[key] = { meso: subAll[Math.floor(subAll.length / 2)], n: subAll.length, add: '에디 혼합' };
       }
+      if (subAe1.length) {
+        rf[key + '_ae1'] = { meso: subAe1[Math.floor(subAe1.length / 2)], n: subAe1.length, add: '에디 에픽 1줄' };
+      }
       if (sub2.length) {
-        rf[key + '_a2'] = { meso: sub2[Math.floor(sub2.length / 2)], n: sub2.length, add: '에디 2줄+' };
+        rf[key + '_a2'] = { meso: sub2[Math.floor(sub2.length / 2)], n: sub2.length, add: '에디 에픽 2줄+' };
       }
     }
     if (Object.keys(rf).length) finished[nm] = rf;

@@ -2115,7 +2115,7 @@
     }
     return Math.round(((cumCost[t] - cumCost[f]) / 1e8) * 10) / 10;
   }
-  var PRICE_POT = { uni15: 5.5, leg21: 26, leg27: 72 };
+  var PRICE_POT = { epi9: 0.6, uni15: 5.5, leg21: 26, leg27: 72, ae1: 3.5, ae2: 14 };
   function priceItemLevel(name) {
     var n = String(name || "");
     if (n.indexOf("에테르넬") === 0) return 250;
@@ -2134,12 +2134,16 @@
     var potMult = (evMode === "miracle") ? 0.68 : 1;
     var s18 = sfExpectedEok(lv, 0, 18, isShata, base);
     var s22 = sfExpectedEok(lv, 0, 22, isShata, base);
+    var e9 = Math.round((PRICE_POT.epi9 * potMult) * 10) / 10;
     var u15 = Math.round((PRICE_POT.uni15 * potMult) * 10) / 10;
     var l21 = Math.round((PRICE_POT.leg21 * potMult) * 10) / 10;
     var l27 = Math.round((PRICE_POT.leg27 * potMult) * 10) / 10;
+    var ae1 = Math.round((PRICE_POT.ae1 * potMult) * 10) / 10;
+    var ae2 = Math.round((PRICE_POT.ae2 * potMult) * 10) / 10;
     return {
       lv: lv, base: base, s18: s18, s22: s22,
-      u15: u15, l21: l21, l27: l27,
+      e9: e9, u15: u15, l21: l21, l27: l27, ae1: ae1, ae2: ae2,
+      e18: base + s18 + e9,
       u18: base + s18 + u15,
       l18: base + s18 + l21,
       l22: base + s22 + l21,
@@ -2186,22 +2190,18 @@
         gain: g0, mult: mult, star: star, potRank: potRank
       };
     }
-    function pushAdd2(key, title, mult, star, potRank) {
-      var fa = (!isCraftOnly && fin && fin[key + "_a2"] && fin[key + "_a2"].meso > 0) ? fin[key + "_a2"] : null;
-      if (!fa) return;
-      out.push({
-        title: title + " · 에디 2줄+",
-        eok: (fa.meso / 1e8) * 1.1, est: false, liveBuy: true, sampleN: fa.n || 1,
-        addNote: "에디 2줄+", gain: g0, mult: mult + 0.14, star: star, potRank: potRank
-      });
+    function pushAddTiers(key, title, estEok, sfEok, potEok, potMax, mult, star, potRank, range) {
+      out.push(mkOpt(key, title, estEok, sfEok, potEok, potMax, mult, star, potRank, range));
+      var r1 = range ? [range[0] + e.ae1, range[1] + e.ae1] : null;
+      out.push(mkOpt(key + "_ae1", title + " · 에디 에픽 1줄", estEok + e.ae1, sfEok, potEok + e.ae1, potMax ? potMax + e.ae1 : 0, mult + 0.08, star, potRank, r1));
+      var r2 = range ? [range[0] + e.ae2, range[1] + e.ae2] : null;
+      out.push(mkOpt(key + "_a2", title + " · 에디 에픽 2줄+", estEok + e.ae2, sfEok, potEok + e.ae2, potMax ? potMax + e.ae2 : 0, mult + 0.16, star, potRank, r2));
     }
-    out.push(mkOpt("u18", "18성 " + nm + " · 유니크 2줄 (15%)", e.u18, e.s18, e.u15, 0, PRICE_SPEC_MULT.u18, 18, 3));
-    pushAdd2("u18", "18성 " + nm + " · 유니크 2줄 (15%)", PRICE_SPEC_MULT.u18, 18, 3);
-    out.push(mkOpt("l18", "18성 " + nm + " · 레전드리 2줄 (21%)", e.l18, e.s18, e.l21, 0, PRICE_SPEC_MULT.l18, 18, 4));
-    pushAdd2("l18", "18성 " + nm + " · 레전드리 2줄 (21%)", PRICE_SPEC_MULT.l18, 18, 4);
+    pushAddTiers("e18", "18성 " + nm + " · 에픽 2줄 (9%)", e.e18, e.s18, e.e9, 0, PRICE_SPEC_MULT.u18 * 0.78, 18, 2);
+    pushAddTiers("u18", "18성 " + nm + " · 유니크 2줄 (15%)", e.u18, e.s18, e.u15, 0, PRICE_SPEC_MULT.u18, 18, 3);
+    pushAddTiers("l18", "18성 " + nm + " · 레전드리 2줄 (21%)", e.l18, e.s18, e.l21, 0, PRICE_SPEC_MULT.l18, 18, 4);
     if (endgame) {
-      out.push(mkOpt("l22", "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", e.l22, e.s22, e.l21, e.l27, PRICE_SPEC_MULT.l22, 22, 4, [e.l22, e.l22h]));
-      pushAdd2("l22", "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", PRICE_SPEC_MULT.l22, 22, 4);
+      pushAddTiers("l22", "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", e.l22, e.s22, e.l21, e.l27, PRICE_SPEC_MULT.l22, 22, 4, [e.l22, e.l22h]);
     }
     return out;
   }
@@ -2597,6 +2597,7 @@
         /* 범위(22성 21~27%)는 가운데 값으로 효율을 낸다 */
         var effBase = o.range ? (o.range[0] + o.range[1]) / 2 : o.eok;
         var candTitle = String(o.title || "")
+          .replace("(9%)", "(" + jsStat.p1 + ")")
           .replace("(15%)", "(" + jsStat.p2 + ")")
           .replace("(21%)", "(" + jsStat.p3 + ")")
           .replace("(21~27%)", "(" + jsStat.p3 + "~" + jsStat.p4.replace(/^[A-Z가-힣]+\s*/, "") + ")");
