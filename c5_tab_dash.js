@@ -2300,16 +2300,26 @@
     var abLines = abMine.lines || [];
     var abNormal = abRec.normal || abRec.general || abRec.unique || [];
     var abLegend = abRec.legend || abRec.advanced || abRec.legendary || [];
+    function abGradeCls(g) {
+      g = String(g || "");
+      if (/레전/.test(g)) return "g-legend";
+      if (/유니/.test(g)) return "g-uniq";
+      if (/에픽/.test(g)) return "g-epic";
+      if (/레어/.test(g)) return "g-rare";
+      return "";
+    }
     function abBox(label, grade, lines) {
       var ls = lines || [], q, ul = "";
+      var gc = abGradeCls(grade);
       for (q = 0; q < ls.length; q++) {
         var ln = jdName(ls[q]);
         if (!ln) continue;
-        ul += "<li><span>" + esc(ln) + "</span></li>";
+        var lc = (ls[q] && ls[q].grade) ? abGradeCls(ls[q].grade) : gc;
+        ul += '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(ln) + "</span></li>";
       }
       if (!ul) return "";
       return '<div class="c5d-ab"><div class="c5d-abh"><b>' + esc(label) + "</b>"
-        + (grade ? '<span class="c5d-grade">' + esc(grade) + "</span>" : "")
+        + (grade ? '<span class="c5d-grade ' + gc + '">' + esc(grade) + "</span>" : "")
         + "</div><ul>" + ul + "</ul></div>";
     }
     var abCards = abBox("일반 어빌리티", "유니크", abNormal)
@@ -2742,11 +2752,13 @@
       var a = list[j];
       if (!a) continue;
       var lines = "";
+      var gc2 = /레전/.test(a.grade || "") ? "g-legend" : (/유니/.test(a.grade || "") ? "g-uniq" : (/에픽/.test(a.grade || "") ? "g-epic" : (/레어/.test(a.grade || "") ? "g-rare" : "")));
       for (var k = 0; k < (a.lines || []).length; k++) {
-        lines += '<li><span>' + esc(a.lines[k].option) + '</span><b>' + esc(a.lines[k].value) + '</b></li>';
+        var lnTxt = String(a.lines[k].option || "") + (a.lines[k].value ? " " + a.lines[k].value : "");
+        lines += '<li class="' + gc2 + '" title="' + esc(lnTxt) + '"><span>' + esc(a.lines[k].option) + '</span><b>' + esc(a.lines[k].value) + '</b></li>';
       }
       abCards += '<div class="c5d-ab">'
-        + '<div class="c5d-abh"><b>' + esc(a.label || "") + '</b><span class="c5d-grade">' + esc(a.grade || "") + '</span></div>'
+        + '<div class="c5d-abh"><b>' + esc(a.label || "") + '</b><span class="c5d-grade ' + gc2 + '">' + esc(a.grade || "") + '</span></div>'
         + '<ul>' + lines + '</ul></div>';
     }
     var body = '<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티<span class="c5d-cnt">등급별 추천</span></div>'
@@ -4015,14 +4027,22 @@
     ".c5d-ab{background:#101218;border:1px solid #23262f;border-radius:9px;padding:8px 9px;min-width:0}",
     ".c5d-abh{display:flex;align-items:center;gap:5px;margin-bottom:5px}",
     ".c5d-abh b{font-size:10.5px;font-weight:800;letter-spacing:-.01em}",
-    ".c5d-grade{font-size:8.5px;font-weight:700;color:#ffc2c2;background:rgba(239,68,68,.12);",
-    "border:1px solid rgba(239,68,68,.3);border-radius:99px;padding:1px 5px;margin-left:auto;white-space:nowrap}",
-    ".c5d-ab ul{list-style:none;margin:0;padding:0}",
-    ".c5d-ab li{display:flex;align-items:baseline;gap:6px;font-size:9.5px;padding:3px 0;",
-    "border-top:1px solid rgba(255,255,255,.04)}",
-    ".c5d-ab li:first-child{border-top:0}",
-    ".c5d-ab li span{color:#98a0b3;flex:1 1 auto;min-width:0;line-height:1.35}",
-    ".c5d-ab li b{color:#ffd0d0;font-family:'JetBrains Mono',monospace;font-size:9.5px;white-space:nowrap}",
+    ".c5d-grade{font-size:8.5px;font-weight:800;color:#ffc2c2;background:rgba(239,68,68,.12);",
+    "border:1px solid rgba(239,68,68,.3);border-radius:99px;padding:1px 6px;margin-left:auto;white-space:nowrap}",
+    ".c5d-grade.g-legend{color:#a7f3d0;background:rgba(16,185,129,.16);border-color:rgba(52,211,153,.45)}",
+    ".c5d-grade.g-uniq{color:#fef08a;background:rgba(234,179,8,.16);border-color:rgba(250,204,21,.45)}",
+    ".c5d-grade.g-epic{color:#e9d5ff;background:rgba(168,85,247,.16);border-color:rgba(192,132,252,.45)}",
+    ".c5d-grade.g-rare{color:#bae6fd;background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.45)}",
+    ".c5d-ab ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}",
+    ".c5d-ab li{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;padding:5px 8px;border-radius:7px;",
+    "background:#161922;border:1px solid rgba(255,255,255,.08);cursor:pointer;min-width:0}",
+    ".c5d-ab li.g-legend{background:#0f4f33;border-color:rgba(52,211,153,.42);color:#ecfdf5}",
+    ".c5d-ab li.g-uniq{background:#684b09;border-color:rgba(250,204,21,.42);color:#fef9c3}",
+    ".c5d-ab li.g-epic{background:#421f66;border-color:rgba(192,132,252,.42);color:#f3e8ff}",
+    ".c5d-ab li.g-rare{background:#163b63;border-color:rgba(56,189,248,.42);color:#e0f2fe}",
+    ".c5d-ab li span{color:inherit;flex:1 1 auto;min-width:0;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5d-ab li.open span{white-space:normal;overflow:visible;text-overflow:clip}",
+    ".c5d-ab li b{color:inherit;font-family:'JetBrains Mono',monospace;font-size:9.5px;white-space:nowrap;opacity:.92}",
     ".c5d-sub{display:flex;align-items:baseline;gap:6px;margin:10px 0 0;flex-wrap:wrap}",
     ".c5d-sub b{font-size:10.5px;font-weight:800;letter-spacing:-.01em;color:#dfe4ee}",
     ".c5d-sub b.req{color:#ffc2c2}",
@@ -4891,6 +4911,8 @@
     root.__c5SunGoBound = true;
     document.addEventListener("click", function (ev) {
       try {
+        var abLi = ev.target && ev.target.closest ? ev.target.closest(".c5d-ab li") : null;
+        if (abLi) { abLi.classList.toggle("open"); return; }
         var btn = ev.target && ev.target.closest ? ev.target.closest('[data-sun-go="price"]') : null;
         if (!btn) return;
         var evMode = btn.getAttribute("data-sun-ev") || "";
