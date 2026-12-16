@@ -1771,8 +1771,7 @@
       comma(GB.goal && GB.goal.pt ? GB.goal.pt : 110000) + "점 · " + ((GB.prof && GB.prof.gateLabel) || ""),
       routeBody(ctx), { card: "pad" });
     h += sec("⚖️", "보스컷 배율", "내 헥사환산 ÷ 보스 요구 환산",
-      toggleDetails('<span class="c5r-acc-h"><b>보스별 배율 · 가능 여부</b><i>높은 난이도 기준</i>'
-        + '<em>' + (SPEC() && SPEC().ready && SPEC().ready() ? '환산 연동' : '닉네임 등록 필요') + '</em>'
+      toggleDetails('<span class="c5r-acc-h"><b>보스컷 기준표</b>'
         + '<span class="tot c5r-tgl"></span></span>', specTableBody(ctx), true));
     h += sec("🗓️", "첫 주 · 주차별 보스", "12/17 → 03/17", weeksBody(ctx));
     h += sec("🔓", "제네시스 해방 계산기", "흔적 · 패스 · 인원 → 해방 날짜", libBody(ctx), { card: "pad" });
@@ -2001,8 +2000,7 @@
       + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
       + '<div class="c5r-calcgrp-h"><img src="assets/challengers-logo.png" alt="" style="width:16px;height:16px;object-fit:contain;display:block;flex:none"><b>레벨 · 보스 미션</b>'
       + '<span class="sub">목표 프리셋 기준 · 자유롭게 시뮬레이션</span></div>'
-      + toggleDetails('<span class="c5r-acc-h"><b>계산기 열기</b><i>현재 ' + comma(cwCalc(ctx).totalPoint) + '점</i>'
-        + '<em>레벨·보스 미션 조정</em><span class="tot c5r-tgl"></span></span>', simBody(ctx), true)
+      + toggleDetails('<span class="c5r-acc-h"><b>챌섭 티어 계산기</b><span class="tot c5r-tgl"></span></span>', simBody(ctx), true)
       + "</div></div></section>";
     /* 3) 11단계 사다리 */
     h += sec("🎖️", "11단계 티어 사다리", "브론즈 5,000 → 챌린저 150,000 + 슈퍼챌린저(랭킹)", ladderBody(ctx), { card: "pad" });
@@ -2410,8 +2408,8 @@
       for (i = 0; i < pf.slots.length; i++) {
         rows += "<tr><td class=\"s\">" + esc(pf.slots[i][0]) + "</td><td class=\"h\">" + pf.slots[i][1] + "</td><td>" + esc(pf.slots[i][2] || "") + "</td></tr>";
       }
-      h += toggleDetails('<span class="c5r-acc-h"><b>🎯 최종 템 세팅</b><i>' + pf.slots.length + "부위</i>"
-        + '<em>스타포스 · 윗잠 · 에디 기준</em><span class="tot">펼치기</span></span>',
+      h += toggleDetails('<span class="c5r-acc-h"><b>🎯 최종 템 세팅</b>'
+        + '<span class="tot c5r-tgl"></span></span>',
         '<table class="c5i-slots"><thead><tr><th>부위</th><th>최종 세팅 스펙</th><th>어떻게</th></tr></thead><tbody>'
         + rows + "</tbody></table>", false);
     }
@@ -2556,7 +2554,7 @@
       rows += '<div style="margin:11px 0 3px;padding-top:10px;border-top:1px solid rgba(239,68,68,.18);font-size:11px;font-weight:800;color:#ffd7d7">🔁 매주 목요일 초기화 루틴</div>' + routineHtml();
       rows += '<div style="margin-top:9px">'
         + toggleDetails('<span class="c5r-acc-h"><b>🪙 이번 주 코인샵 · 메소 사용처</b>'
-          + '<span class="c5r-chip dim">매주 목요일 반복 · 눌러서 펼치기</span></span>', shopHtml(ss.k), false)
+          + '<span class="tot c5r-tgl"></span></span>', shopHtml(ss.k), false)
         + "</div>";
     }
     var tag = "";
@@ -2632,8 +2630,7 @@
       h += toggleDetails(
         '<span class="c5r-acc-h"><b>' + g.icon + " " + g.title + "</b>"
         + '<i class="mono">' + don + "/" + cnt + "</i>"
-        + '<span class="c5r-chip">' + g.chip + "</span>"
-        + '<span class="c5r-chip dim">' + g.sub + "</span></span>",
+        + '<span class="tot c5r-tgl"></span></span>',
         rows + (g.note ? note(g.note) : ""), false);
     }
     h += warn("⚠️ <b>페어리 하트 · 플라즈마 모듈은 상점에서 사지 말 것</b> — 골드·다이아 티어 보상과 중복");
