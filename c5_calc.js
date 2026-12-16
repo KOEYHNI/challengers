@@ -2060,16 +2060,31 @@
      · 예산이 비어 있어도(=0) 목표·캐릭 스펙·실시간 시세만으로 추천한다
      · 정렬은 '가성비 효율(억당 환산 상승)' 내림차순 — 1번이 가장 남는 업그레이드 */
   /* ── 현재 캐릭터 직업군·착용 장비 비교 필터 ── */
+  function curCharData() {
+    try { if (root.CH5 && typeof root.CH5.data === "function") return root.CH5.data() || null; } catch (e) {}
+    return (root.C5 && root.C5.data) || null;
+  }
   function curJobCategory() {
-    var d = root.C5 && root.C5.data;
+    var d = curCharData();
     var j = String((d && d.job) || "");
     if (!j) return "";
     if (/히어로|팔라딘|다크나이트|소울마스터|미하일|블래스터|데몬|아란|카이저|아델|제로|렌/.test(j)) return "전사";
-    if (/아크메이지|비숍|플레임|배틀메이지|에반|루미너스|일리움|라라|키네시스/.test(j)) return "마법사";
+    if (/아크메이지|비숍|플레임|배틀메이지|에반|루미너스|일리움|라라|키네시스|레테/.test(j)) return "마법사";
     if (/보우마스터|신궁|패스파인더|윈드브레이커|와일드헌터|메르세데스|카인/.test(j)) return "궁수";
     if (/나이트로드|섀도어|듀얼블레이드|나이트워커|팬텀|카데나|호영|칼리/.test(j)) return "도적";
     if (/바이퍼|캡틴|캐논|스트라이커|메카닉|제논|은월|엔젤릭버스터|아크/.test(j)) return "해적";
     return "";
+  }
+  function inferItemJob(nm, rawJob) {
+    var j = String(rawJob || "");
+    if (j && j !== "공용") return j;
+    nm = String(nm || "");
+    if (/나이트|워리어/.test(nm) && !/아크메이지|나이트로드|나이트워커/.test(nm)) return "전사";
+    if (/메이지|던위치/.test(nm)) return "마법사";
+    if (/아처|레인저/.test(nm)) return "궁수";
+    if (/시프|어쌔신/.test(nm)) return "도적";
+    if (/파이렛|원더러/.test(nm)) return "해적";
+    return j || "공용";
   }
   function itemTierRank(nm) {
     nm = String(nm || "");
@@ -2111,8 +2126,8 @@
         for (var i = 0; i < gp.length; i++) if (gp[i]) list.push({ name: String(gp[i].name || ""), slot: String(gp[i].slot || ""), star: num(gp[i].star, 0) });
       } catch (e) {}
     }
-    var d = root.C5 && root.C5.data;
-    var eq = d && d.equip && d.equip.items;
+    var d = curCharData();
+    var eq = (d && Array.isArray(d.items) && d.items) || (d && d.equip && d.equip.items) || [];
     if (Array.isArray(eq)) {
       for (var j = 0; j < eq.length; j++) if (eq[j]) list.push({ name: String(eq[j].item_name || eq[j].name || ""), slot: String(eq[j].item_equipment_slot || eq[j].slot || ""), star: num(eq[j].starforce || eq[j].star, 0) });
     }
@@ -2120,7 +2135,7 @@
   }
   function isFilteredByJobOrEquip(it, optStar, jobCat, eqList) {
     var nm = String((it && it.name) || "");
-    var ij = String((it && it.job) || "공용");
+    var ij = inferItemJob(nm, it && it.job);
     if (jobCat && ij && ij !== "공용" && ij.indexOf(jobCat) === -1) return true;
     var candSlot = itemSlotKey(nm);
     var candTier = itemTierRank(nm);
