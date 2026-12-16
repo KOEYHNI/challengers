@@ -2304,6 +2304,13 @@
     var isCraftOnly = /에테르넬/.test(nm);
     function mkOpt(key, title, estEok, sfEok, potEok, potMax, mult, star, potRank, range) {
       var fv = (!isCraftOnly && fin && fin[key] && fin[key].meso > 0) ? fin[key] : null;
+      /* 기본 키(u18 등)가 에디 혼합인데 _a2/_ae1 과 같은 매물/가격이면 중복 표시를 건너뛴다 */
+      if (fv && fv.add === "에디 혼합" && !/_ae1$|_a2$/.test(key)) {
+        var f1 = fin[key + "_ae1"], f2 = fin[key + "_a2"];
+        if ((f2 && Math.abs(f2.meso - fv.meso) < 1000) || (f1 && Math.abs(f1.meso - fv.meso) < 1000)) {
+          fv = null;
+        }
+      }
       var buyEok = fv ? (fv.meso / 1e8) * 1.1 : 0;
       var craftEok = range ? (range[0] + range[1]) / 2 : estEok;
       if (fv && buyEok <= craftEok) {
