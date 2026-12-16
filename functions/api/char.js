@@ -582,7 +582,7 @@ function parseDrink(skill0) {
   return { found: true, name: top.name, level: top.level, max_level: 6, effect: top.effect, lines: found };
 }
 
-function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, lk, skill0, skill4, skillHa, skill5, skill6) {
+function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, lk, skill0, skill4, skillHa, skill5, skill6, skill1, skill2, skill3, skillHp) {
   const basic = obj(basicIn);
 
   /* 장비: 저장 프리셋만 채점해 보스 세팅을 고른다 */
@@ -608,8 +608,12 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
 
   const statsOut = parseStat(stat);
   const skillIcons = {};
+  addSkillRows(skill1, skillIcons, null);
+  addSkillRows(skill2, skillIcons, null);
+  addSkillRows(skill3, skillIcons, null);
   addSkillRows(skill4, skillIcons, null);
   addSkillRows(skillHa, skillIcons, null);
+  addSkillRows(skillHp, skillIcons, null);
   const skills5 = [];
   addSkillRows(skill5, skillIcons, skills5);
   const skills6 = [];
@@ -763,8 +767,12 @@ export async function onRequestGet(context) {
       ability: "character/ability" + q,
       link: "character/link-skill" + q,
       skill0: "character/skill" + q + "&character_skill_grade=0",
+      skill1: "character/skill" + q + "&character_skill_grade=1",
+      skill2: "character/skill" + q + "&character_skill_grade=2",
+      skill3: "character/skill" + q + "&character_skill_grade=3",
       skill4: "character/skill" + q + "&character_skill_grade=4",
       skillHa: "character/skill" + q + "&character_skill_grade=hyperactive",
+      skillHp: "character/skill" + q + "&character_skill_grade=hyperpassive",
       skill5: "character/skill" + q + "&character_skill_grade=5",
       skill6: "character/skill" + q + "&character_skill_grade=6",
       sched: "scheduler/character-state?ocid=" + encodeURIComponent(ocid),
@@ -784,7 +792,8 @@ export async function onRequestGet(context) {
 
     const payload = buildPayload(
       name, basic, data.stat, data.equip, data.symbol, data.sched, data.other,
-      data.hexa, data.ability, data.link, data.skill0, data.skill4, data.skillHa, data.skill5, data.skill6
+      data.hexa, data.ability, data.link, data.skill0, data.skill4, data.skillHa, data.skill5, data.skill6,
+      data.skill1, data.skill2, data.skill3, data.skillHp
     );
     const bodyStr = JSON.stringify(payload);
 

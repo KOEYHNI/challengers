@@ -47,7 +47,7 @@ img{image-rendering:-webkit-optimize-contrast}
 .mono{font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 
 /* 상단 고정 */
-.topbar{position:sticky;top:0;z-index:30;background:#0b0c10;
+.topbar{position:sticky;top:0;z-index:30;background:#0b0c10;padding-top:env(safe-area-inset-top,0px);
   border-bottom:1px solid rgba(255,255,255,.08);min-width:0}
 .pwrap{width:100%;max-width:980px;margin:0 auto;padding:4px 12px 0;min-width:0}
 .prow{display:flex;align-items:center;gap:9px;min-width:0}
@@ -115,6 +115,7 @@ img{image-rendering:-webkit-optimize-contrast}
 }
 /* 레이아웃 */
 .wrap{width:100%;max-width:980px;margin:0 auto;padding:0 12px;min-width:0}
+main.wrap{padding-top:12px}
 /* 상단 헤더 — 제목 줄(제목 + D-day + 새로고침) 한 줄 + 아주 얇은 메타 한 줄 (세로 2줄 절약) */
 .hero{width:100%;max-width:980px;margin:0 auto;padding:5px 12px 2px}
 .hhead{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;min-width:0;padding:6px 0}
@@ -206,7 +207,8 @@ section[id],.sec,details{scroll-margin-top:64px}
 .mchip b{font-family:"JetBrains Mono",monospace;font-size:9px;font-weight:700;color:#ffd7d7}
 
 .panel{display:none}
-.panel.on{display:block}
+.panel.on{display:flex;flex-direction:column;gap:12px}
+.panel.on>*{margin-top:0!important;margin-bottom:0!important}
 
 /* 섹션 */
 .sec{margin-top:20px;min-width:0}
@@ -779,13 +781,13 @@ abbr,abbr[title]{text-decoration:none;-webkit-text-decoration:none;border-bottom
 </div>
 
 <script src="c5_icons.js?v=8" defer></script>
-<script src="c5_skill_icons.js?v=8" defer></script>
+<script src="c5_skill_icons.js?v=25" defer></script>
 <script src="c5_calc.js?v=15" defer></script>
 <script src="c5_hero.js?v=8" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
 <script src="c5_jobs_data.js?v=22" defer></script>
-<script src="c5_jobs_p2.js?v=22" defer></script>
-<script src="c5_jobs_p3.js?v=23" defer></script>
+<script src="c5_jobs_p2.js?v=25" defer></script>
+<script src="c5_jobs_p3.js?v=25" defer></script>
 <script src="c5_jobs_hexa.js?v=8" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
 <script src="job_cuts_extra.js?v=8" defer></script>
@@ -794,7 +796,7 @@ abbr,abbr[title]{text-decoration:none;-webkit-text-decoration:none;border-bottom
 <script src="c5_spec.js?v=8" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
 <script src="c5_goal.js?v=8" defer></script>
-<script src="c5_tab_dash.js?v=22" defer></script>
+<script src="c5_tab_dash.js?v=25" defer></script>
 <script src="c5_gh_nexon.js?v=8" defer></script>
 <script src="c5_tab_road.js?v=24" defer></script>
 <script src="c5_tab_rest.js?v=8" defer></script>
