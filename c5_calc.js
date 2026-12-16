@@ -2018,8 +2018,8 @@
      · mitemprice.kr 는 노작(베이스)·시드링 가격만 준다 → 강화·잠재는 앱 자체 기댓값(추정)
      · 표시할 때 항상 "약 …억 · (노작 실거래가 + 강화·잠재 기댓값 추정)" 이라고 밝힌다 */
   var PRICE_SF = {
-    "18": { 150: 1.9, 160: 2.6, 200: 4.6, 250: 9.0 },
-    "22": { 150: 21, 160: 27, 200: 44, 250: 82 }
+    "18": { 150: 6.5, 160: 9.0, 200: 20.0, 250: 45.0 },
+    "22": { 150: 80, 160: 110, 200: 250, 250: 520 }
   };
   var PRICE_POT = { uni15: 5.5, leg21: 26, leg27: 72 };
   function priceItemLevel(name) {
@@ -2235,14 +2235,14 @@
       }
       if (seen[nm + "@" + sl]) continue;
       seen[nm + "@" + sl] = 1;
-      var lv = num(eq.lv, 160);
+      var lv = priceItemLevel(nm) || num(eq.lv, 160);
       var ico = itemIconUrlOf(nm, eqList);
       if (evMode === "shata") {
         if (/제네시스|데스티니|리스트레인트|컨티뉴어스|웨폰퍼프|리스크테이커/.test(nm)) continue;
         var st = num(eq.star, 0);
         var isCoreGear = /에테르넬|마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원|커맨더 포스|가디언 엔젤|아케인/.test(nm);
         if (st >= 12 && st < 18) {
-          var cost18 = (lv >= 250) ? 9.5 : (lv >= 200 ? 6.2 : 3.4);
+          var cost18 = (lv >= 250) ? 29.0 : (lv >= 200 ? 13.0 : (lv >= 160 ? 5.8 : 4.2));
           var gain18 = (lv >= 250) ? 1450 : (lv >= 200 ? 1180 : 920);
           out.push({
             kind: "item", group: "ev", evTag: "⭐ 샤타",
@@ -2250,10 +2250,10 @@
             name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
             eok: cost18, est: true, gain: gain18, gainSrc: "est",
             eff: gain18 / cost18, pri: 1, aff: null,
-            subNote: "내 착용 " + st + "성 → 샤타 18성 직작 기대비용"
+            subNote: "내 착용 " + st + "성 → 샤타 18성 직작 기대비용 (파방·샤타 기준)"
           });
           if (endgame && isCoreGear) {
-            var cost21a = (lv >= 250) ? 28.0 : (lv >= 200 ? 19.0 : 11.5);
+            var cost21a = (lv >= 250) ? 175.0 : (lv >= 200 ? 78.0 : 36.0);
             var gain21a = (lv >= 250) ? 2350 : (lv >= 200 ? 1850 : 1480);
             out.push({
               kind: "item", group: "ev", evTag: "⭐ 샤타",
@@ -2261,12 +2261,12 @@
               name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
               eok: cost21a, est: true, gain: gain21a, gainSrc: "est",
               eff: gain21a / cost21a, pri: 2, aff: null,
-              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용"
+              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (파방·샤타 기준)"
             });
           }
         } else if (endgame && st >= 18 && st < 22 && isCoreGear) {
           if (st < 21) {
-            var cost21 = (lv >= 250) ? 21.0 : (lv >= 200 ? 14.5 : 8.8);
+            var cost21 = (lv >= 250) ? 146.0 : (lv >= 200 ? 65.0 : 30.0);
             var gain21 = (lv >= 250) ? 1450 : (lv >= 200 ? 1150 : 920);
             out.push({
               kind: "item", group: "ev", evTag: "⭐ 샤타",
@@ -2274,10 +2274,10 @@
               name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
               eok: cost21, est: true, gain: gain21, gainSrc: "est",
               eff: gain21 / cost21, pri: 2, aff: null,
-              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용"
+              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (파방·샤타 기준)"
             });
           }
-          var cost22 = (lv >= 250) ? 46.0 : (lv >= 200 ? 31.0 : 18.5);
+          var cost22 = (lv >= 250) ? 270.0 : (lv >= 200 ? 122.0 : 56.0);
           var gain22 = (lv >= 250) ? 2600 : (lv >= 200 ? 2050 : 1650);
           out.push({
             kind: "item", group: "ev", evTag: "⭐ 샤타",
@@ -2285,7 +2285,7 @@
             name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
             eok: cost22, est: true, gain: gain22, gainSrc: "est",
             eff: gain22 / cost22, pri: 2, aff: null,
-            subNote: "내 착용 " + st + "성 → 샤타 22성 직작 기대비용"
+            subNote: "내 착용 " + st + "성 → 샤타 22성 직작 기대비용 (파방·샤타 기준)"
           });
         }
       } else if (evMode === "miracle") {
