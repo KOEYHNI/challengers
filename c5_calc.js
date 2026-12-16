@@ -2487,7 +2487,7 @@
     var evUnits = buildEventUpgradeUnits(evMode, eqList, goalKey);
     for (i = 0; i < evUnits.length; i++) units.push(evUnits[i]);
     var jsStat = curJobStatInfo();
-    var finishedMap = (data && data.finished) ? data.finished : null;
+    var finishedMap = (d && d.finished) ? d.finished : null;
     for (i = 0; i < adv.cands.length; i++) {
       var c = adv.cands[i];
       var opts = priceSpecOptions(c.item, goalKey, evMode, finishedMap);
