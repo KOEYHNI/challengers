@@ -2308,13 +2308,42 @@
       if (/레어/.test(g)) return "g-rare";
       return "";
     }
-    function abBox(label, grade, lines) {
+    function abMyLineGrade(txt, cardGrade, idx) {
+      if (idx === 0) return abGradeCls(cardGrade);
+      var s = String(txt || "");
+      var m;
+      if (/보스 몬스터 공격 시 데미지/.test(s) && (m = s.match(/(\d+)/))) {
+        var v = Number(m[1]); return v >= 9 ? "g-uniq" : (v >= 5 ? "g-epic" : "g-rare");
+      }
+      if (/상태 이상에 걸린 대상/.test(s) && (m = s.match(/(\d+)/))) {
+        var v2 = Number(m[1]); return v2 >= 7 ? "g-uniq" : (v2 >= 4 ? "g-epic" : "g-rare");
+      }
+      if (/크리티컬 확률/.test(s) && (m = s.match(/(\d+)/))) {
+        var v3 = Number(m[1]); return v3 >= 15 ? "g-uniq" : (v3 >= 8 ? "g-epic" : "g-rare");
+      }
+      if (/재사용 대기시간/.test(s) && (m = s.match(/(\d+)/))) {
+        var v4 = Number(m[1]); return v4 >= 7 ? "g-uniq" : (v4 >= 4 ? "g-epic" : "g-rare");
+      }
+      if (/버프 스킬 지속 시간/.test(s) && (m = s.match(/(\d+)/))) {
+        var v5 = Number(m[1]); return v5 >= 32 ? "g-uniq" : (v5 >= 19 ? "g-epic" : "g-rare");
+      }
+      if (/(공격력|마력)/.test(s) && (m = s.match(/(\d+)/))) {
+        var v6 = Number(m[1]); return v6 >= 18 ? "g-uniq" : (v6 >= 12 ? "g-epic" : "g-rare");
+      }
+      if (/(드롭률|메소)/.test(s) && (m = s.match(/(\d+)/))) {
+        var v7 = Number(m[1]); return v7 >= 13 ? "g-uniq" : (v7 >= 8 ? "g-epic" : "g-rare");
+      }
+      return /레전/.test(cardGrade) ? "g-uniq" : abGradeCls(cardGrade);
+    }
+    function abBox(label, grade, lines, isMine) {
       var ls = lines || [], q, ul = "";
       var gc = abGradeCls(grade);
       for (q = 0; q < ls.length; q++) {
         var ln = jdName(ls[q]);
         if (!ln) continue;
-        var lc = (ls[q] && ls[q].grade) ? abGradeCls(ls[q].grade) : gc;
+        var lc = (ls[q] && ls[q].grade)
+          ? abGradeCls(ls[q].grade)
+          : (isMine ? abMyLineGrade(ln, grade, q) : (q === 0 ? "g-legend" : "g-uniq"));
         ul += '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(ln) + "</span></li>";
       }
       if (!ul) return "";
@@ -2322,18 +2351,18 @@
         + (grade ? '<span class="c5d-grade ' + gc + '">' + esc(grade) + "</span>" : "")
         + "</div><ul>" + ul + "</ul></div>";
     }
-    var abCards = abBox("일반 어빌리티", "유니크", abNormal)
-      + abBox("고급 어빌리티", "레전드리", abLegend)
-      + abBox("내 어빌리티", abLines.length ? (abMine.grade || "기록") : "기록 없음", abLines);
+    var abCards = abBox("일반 어빌리티", "레전드리", abNormal, false)
+      + abBox("고급 어빌리티", "레전드리", abLegend, false)
+      + abBox("내 어빌리티", abLines.length ? (abMine.grade || "기록") : "기록 없음", abLines, true);
     if (abCards) {
       h += '<div class="c5d-card c5d-hcard">'
         + '<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티'
-        + '<span class="c5d-cnt">' + (jd ? "등급별 추천 vs 내 기록" : "내 기록") + "</span></div>"
+        + '<span class="c5d-cnt">' + (jd ? "레전드리 기준 추천 vs 내 기록" : "내 기록") + "</span></div>"
         + '<div class="c5d-abs">' + abCards + "</div>"
         + '<div class="c5d-note">'
         + (jd
-          ? "앞의 두 칸이 <b>" + esc(fin) + "</b> 추천(일반=유니크 · 고급=레전드리), 마지막 칸이 넥슨 API에 기록된 "
-            + "<b>내 어빌리티</b>예요. 같은 줄이면 이미 맞춰진 상태예요."
+          ? "앞의 두 칸이 <b>" + esc(fin) + "</b> 추천(둘 다 <b>레전드리</b> 기준 · 1줄 레전·2·3줄 유니크), 마지막 칸이 넥슨 API에 기록된 "
+            + "<b>내 어빌리티</b>예요. 누르면 긴 줄 전체를 볼 수 있어요."
           : "닉네임을 등록하면 <b>내 어빌리티</b>가 마지막 칸에 함께 떠서 추천과 바로 비교할 수 있어요.")
         + "</div></div>";
     }
