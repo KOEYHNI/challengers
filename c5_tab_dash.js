@@ -1981,15 +1981,20 @@
       var jx = jobHexaX(fin);
       if (jx) {
         var jSteps = safe(function () { return hxSteps(jx, hxState()); }, []);
-        var seenC = {};
+        var seenC = {}, prevL = {};
         for (j = 0; j < jSteps.length && plan.length < 6; j++) {
           var js = jSteps[j] || {};
-          var jnm = String(js.name || "");
+          var jCore = hxCore(jx, js.c);
+          var jnm = String((jCore && jCore.n) || js.name || "");
+          var fromLv = prevL[js.c] == null ? 0 : prevL[js.c];
+          var toLv = num(js.lv || js.to || 1);
+          prevL[js.c] = toLv;
           if (!jnm || seenC[jnm]) continue;
           seenC[jnm] = 1;
-          plan.push({ name: jnm, lv: num(js.from), to: num(js.to), piece: num(js.piece) });
+          plan.push({ name: jnm, lv: fromLv, to: toLv, piece: num(js.piece), iconUrl: hxIcon(B, jCore) });
         }
-      } else if (ho.length) {
+      }
+      if (!plan.length && ho.length) {
         for (j = 0; j < ho.length && plan.length < 6; j++) {
           var hn = jdName(ho[j]);
           if (hn) plan.push({ name: hn, lv: 0, to: 1, piece: 0 });
@@ -2010,7 +2015,7 @@
       nxH += '<div class="c5d-six' + (j === 0 ? " now" : "") + '">'
         + '<div class="c5d-sixh"><span class="c5d-st ' + (j === 0 ? "pre" : "none") + '">' + (j + 1) + "순위</span>"
         + '<span class="c5d-sixlv mono">Lv.' + num(pl.lv) + " → " + num(pl.to) + "</span></div>"
-        + '<div class="c5d-sixi">' + skIcon(B, plName) + "</div>"
+        + '<div class="c5d-sixi">' + (pl.iconUrl ? '<img src="' + esc(pl.iconUrl) + '" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:6px">' : skIcon(B, plName)) + "</div>"
         + '<div class="c5d-sixn" title="' + esc(plName) + '">' + esc(plName.split("/")[0]) + "</div>"
         + '<div class="c5d-sixc">' + (num(pl.piece) > 0 ? '조각 <b>' + comma(pl.piece) + '</b>' : '6차 첫 추천')
         + (num(pl.gain) > 0 ? " · 헥사환산 <b>+" + comma(pl.gain) + "</b>"
