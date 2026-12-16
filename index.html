@@ -3371,7 +3371,28 @@ if (window.CH5) {
       var on = document.querySelector && document.querySelector(".tabs .tab.on, .tab.on, [data-tab].active, [data-tab].on");
       return on ? (on.getAttribute("data-tab") || on.id || "") : "";
     }
-    var lastTab = getCurTab();
+    var lastTab = getCurTab() || "1";
+    function pushTabHistory(tabId) {
+      if (isBackNav || !tabId || !window.history || !window.history.pushState) return;
+      try {
+        var curStateTab = (window.history.state && window.history.state.c5Tab) ? String(window.history.state.c5Tab) : "";
+        if (curStateTab !== String(tabId)) {
+          window.history.pushState({ c5Tab: String(tabId) }, "", "#tab-" + String(tabId));
+        }
+      } catch (e) {}
+    }
+    try {
+      if (window.history && window.history.replaceState) {
+        var mHash = String(location.hash || "").match(/^#tab-(\d+)$/);
+        var initTab = mHash ? mHash[1] : lastTab;
+        if (mHash && initTab !== lastTab && typeof switchTab === "function") {
+          isBackNav = true;
+          try { switchTab(Number(initTab)); } finally { isBackNav = false; }
+          lastTab = initTab;
+        }
+        window.history.replaceState({ c5Tab: String(lastTab) }, "", "#tab-" + String(lastTab));
+      }
+    } catch (e) {}
 
     if (typeof switchTab === "function") {
       var origSwitch = switchTab;
@@ -3382,6 +3403,7 @@ if (window.CH5) {
         if (!isBackNav && prev && next && prev !== next) {
           navHist.push(prev);
           if (navHist.length > 30) navHist.shift();
+          pushTabHistory(next);
           syncBtns();
         }
         lastTab = next;
@@ -3398,10 +3420,38 @@ if (window.CH5) {
         if (prev && next && prev !== next && navHist[navHist.length - 1] !== prev) {
           navHist.push(prev);
           if (navHist.length > 30) navHist.shift();
+          pushTabHistory(next);
         }
         lastTab = next;
         syncBtns();
       }, 0);
+    });
+
+    window.addEventListener("popstate", function(e){
+      var openModal = document.querySelector("#c5-onb:not([hidden]), #c5-setup:not([hidden]), #c5-maint:not([hidden]), #c5-keym:not([hidden])");
+      if (openModal) {
+        openModal.hidden = true;
+        return;
+      }
+      var target = (e && e.state && e.state.c5Tab) ? String(e.state.c5Tab) : "";
+      if (!target) {
+        var mh = String(location.hash || "").match(/^#tab-(\d+)$/);
+        if (mh) target = mh[1];
+      }
+      if (!target && navHist.length > 0) target = navHist.pop();
+      if (!target || target === getCurTab()) return;
+      isBackNav = true;
+      try {
+        if (typeof switchTab === "function" && /^\d+$/.test(target)) {
+          switchTab(Number(target));
+        } else {
+          var el = document.querySelector('[data-tab="' + target + '"]') || document.getElementById(target);
+          if (el) el.click();
+        }
+        lastTab = getCurTab();
+      } finally {
+        setTimeout(function(){ isBackNav = false; syncBtns(); }, 20);
+      }
     });
 
     var b1 = document.createElement('button');
