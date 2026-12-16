@@ -4270,8 +4270,6 @@
 
   /* ── 재점검 트랙3: 이름 잘림 해소 · 선택됨 텍스트 · 약어 툴팁 · 코멘트 스크롤 · 캘린더 행 ── */
   CSS += [
-    /* 상단 고정 헤더의 캘린더 버튼은 숨기고 현황판 「오늘의 코멘트」 아래로 옮긴다 */
-    "#calbtn{display:none!important}",
     ".c5d-wmeta{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}",
     ".c5d-cp2n{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}",
     ".c5d-cp2s{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}",
