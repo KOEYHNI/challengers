@@ -1,6 +1,44 @@
-/* 정적 호스팅(GitHub Pages)용 넥슨 Open API 직접 조회 fallback */
+/* 정적 호스팅(GitHub Pages)용 넥슨 Open API 직접 조회 fallback + api/img 프록시 자동 해제 */
 (function (root) {
   var BASE = "https://open.api.nexon.com/maplestory/v1/";
+  var IS_STATIC = typeof location !== "undefined" && /\.github\.io$/i.test(location.hostname || "");
+
+  function unwrapProxyImg(img) {
+    if (!img || !img.getAttribute) return;
+    var src = img.getAttribute("src") || "";
+    var idx = src.indexOf("api/img?url=");
+    if (idx < 0) return;
+    try {
+      var raw = decodeURIComponent(src.slice(idx + 12));
+      if (/^https?:\/\//i.test(raw)) img.setAttribute("src", raw);
+    } catch (e) {}
+  }
+
+  function scanProxyImgs(node) {
+    if (!IS_STATIC || !node || !node.querySelectorAll) return;
+    if (node.tagName === "IMG") unwrapProxyImg(node);
+    var imgs = node.querySelectorAll('img[src*="api/img?url="]');
+    for (var i = 0; i < imgs.length; i++) unwrapProxyImg(imgs[i]);
+  }
+
+  if (IS_STATIC && typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
+    var startObs = function () {
+      scanProxyImgs(document);
+      var mo = new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var m = muts[i];
+          if (m.type === "attributes" && m.target && m.target.tagName === "IMG") unwrapProxyImg(m.target);
+          else if (m.addedNodes) {
+            for (var j = 0; j < m.addedNodes.length; j++) scanProxyImgs(m.addedNodes[j]);
+          }
+        }
+      });
+      mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startObs);
+    else startObs();
+  }
+
   function num(v) {
     var n = Number(String(v == null ? "" : v).replace(/,/g, ""));
     return isFinite(n) ? n : 0;
@@ -62,14 +100,17 @@
     }
     return out;
   }
-  function parseSkills(skObj) {
-    var out = [];
+  function collectIcons(skObj, map) {
     var rows = (skObj && skObj.character_skill) || [];
+    var list = [];
     for (var i = 0; i < rows.length; i++) {
       var s = rows[i] || {};
-      if (s.skill_name) out.push({ name: s.skill_name, level: num(s.skill_level), icon: s.skill_icon || "" });
+      if (s.skill_name) {
+        if (s.skill_icon && !map[s.skill_name]) map[s.skill_name] = s.skill_icon;
+        list.push({ name: s.skill_name, level: num(s.skill_level), icon: s.skill_icon || "" });
+      }
     }
-    return out;
+    return list;
   }
   function parseDrink(sk0) {
     var rows = (sk0 && sk0.character_skill) || [];
@@ -97,12 +138,26 @@
         safeJson("character/symbol-equipment" + q, key),
         safeJson("character/hexamatrix" + q, key),
         safeJson("character/ability" + q, key),
+        safeJson("character/link-skill" + q, key),
         safeJson("character/skill" + q + "&character_skill_grade=0", key),
+        safeJson("character/skill" + q + "&character_skill_grade=4", key),
         safeJson("character/skill" + q + "&character_skill_grade=5", key),
         safeJson("character/skill" + q + "&character_skill_grade=6", key)
       ]).then(function (res) {
         var basic = res[0] || {}, stat = res[1] || {}, equip = res[2] || {}, sym = res[3] || {};
-        var hexa = res[4] || {}, ab = res[5] || {}, sk0 = res[6] || {}, sk5 = res[7] || {}, sk6 = res[8] || {};
+        var hexa = res[4] || {}, ab = res[5] || {}, lk = res[6] || {};
+        var sk0 = res[7] || {}, sk4 = res[8] || {}, sk5 = res[9] || {}, sk6 = res[10] || {};
+        var stats = parseStat(stat);
+        var skillIcons = {};
+        collectIcons(sk0, skillIcons);
+        collectIcons(sk4, skillIcons);
+        var skills5 = collectIcons(sk5, skillIcons);
+        var skills6 = collectIcons(sk6, skillIcons);
+        var lkRows = (lk && lk.character_link_skill) || [];
+        for (var li = 0; li < lkRows.length; li++) {
+          var l = lkRows[li] || {};
+          if (l.skill_name && l.skill_icon && !skillIcons[l.skill_name]) skillIcons[l.skill_name] = l.skill_icon;
+        }
         var cores = [], totalLv = 0;
         var hrows = (hexa && hexa.character_hexa_core_equipment) || [];
         for (var i = 0; i < hrows.length; i++) {
@@ -110,7 +165,7 @@
           var clv = num(c.hexa_core_level);
           if (c.hexa_core_name) {
             totalLv += clv;
-            cores.push({ name: c.hexa_core_name, level: clv, type: c.hexa_core_type || "" });
+            cores.push({ name: c.hexa_core_name, level: clv, type: c.hexa_core_type || "", icon: skillIcons[c.hexa_core_name] || "" });
           }
         }
         var abList = [];
@@ -128,13 +183,17 @@
           exp: num(basic.character_exp_rate),
           image: basic.character_image || "",
           guild: basic.character_guild_name || "",
-          stats: parseStat(stat),
-          preset: { no: num(equip.preset_no), items: [] },
+          combat: stats.combat_power || 0,
+          combat_basis: "equipped",
+          stats: stats,
+          preset: { no: num(equip.preset_no) || 1, available: [1, 2, 3], items: 0 },
+          items: [],
           symbols: parseSymbols(sym),
-          hexa: { count: cores.length, total_cores: cores.length, total_lv: totalLv, cores: cores },
-          ability: abList,
-          skills5: parseSkills(sk5),
-          skills6: parseSkills(sk6),
+          hexa: { cores: cores.length, level_sum: totalLv, list: cores },
+          ability: { grade: ab.ability_grade || "", lines: abList },
+          skill_icons: skillIcons,
+          skills5: skills5,
+          skills6: skills6,
           drink: parseDrink(sk0),
           scheduler: { cleared: [] },
           liberation: {}
