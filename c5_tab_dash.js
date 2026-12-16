@@ -1478,6 +1478,39 @@
       + '</div></div>';
   }
 
+  /* STEP 체크박스 변경 직후 — 카드 하단 「N / M 완료」와 섹션 합계를 다시 계산한다.
+     index.html onChange/paint 가 호출한다. (전역 진행도만 갱신되던 문제 수정) */
+  function refreshStepCounts(doc) {
+    doc = doc || root.document || ((typeof document !== "undefined") ? document : null);
+    if (!doc || !doc.querySelectorAll) return;
+    try {
+      var steps = doc.querySelectorAll(".c5d-step");
+      for (var i = 0; i < steps.length; i++) {
+        var st = steps[i];
+        var all = st.querySelectorAll ? st.querySelectorAll("input.chk") : [];
+        if (!all || !all.length) continue;
+        var on = st.querySelectorAll ? st.querySelectorAll("input.chk:checked") : [];
+        var foot = st.querySelector ? st.querySelector(".c5d-stepfoot") : null;
+        if (foot) foot.textContent = (on ? on.length : 0) + " / " + all.length + " 완료";
+      }
+      var sec = doc.querySelector(".c5d-steps");
+      if (sec) {
+        var qc = sec.querySelector ? sec.querySelector(".c5d-qc") : null;
+        var a2 = sec.querySelectorAll ? sec.querySelectorAll("input.chk") : [];
+        var o2 = sec.querySelectorAll ? sec.querySelectorAll("input.chk:checked") : [];
+        if (qc && a2 && a2.length) qc.innerHTML = "<b>" + (o2 ? o2.length : 0) + "</b>/" + a2.length;
+        var cur = sec.querySelector ? sec.querySelector(".c5d-step.now") : null;
+        var nowSpan = sec.querySelector ? sec.querySelector(".c5d-nowbar span") : null;
+        if (cur && nowSpan && cur.querySelectorAll) {
+          var ca = cur.querySelectorAll("input.chk") || [];
+          var co = cur.querySelectorAll("input.chk:checked") || [];
+          var rem = ca.length - co.length;
+          nowSpan.textContent = rem > 0 ? (rem + "개 남았어요") : "다 끝냈어요";
+        }
+      }
+    } catch (e) {}
+  }
+
   /* ── 9. 🛡️ 히어로(2026) 세팅 — 별도 탭 ──────────────────────────────── */
   /* 마스터리·강화 코어 1차 목표선 — 환산주스탯 헥사 화면이 쓰는 구간 */
   var HEXA_FIRST_TARGET = 4;
@@ -1674,14 +1707,16 @@
         + '<b class="mono">' + avg + '</b>'
         + '<em>' + arr.length + '개' + (done ? ' · 만렙 ' + done : '') + '</em></div>';
     }
-    body += '</div><div class="c5d-chipw">';
+    body += '</div><div class="c5d-chipw c5d-chipw-core">';
     /* 코어 칩 — 레벨 높은 순 */
     var flat = cores.slice(0).sort(function (a, b) { return hxInt(b.level) - hxInt(a.level); });
     for (j = 0; j < flat.length; j++) {
       var c0 = flat[j], lv1 = hxInt(c0.level), met = lv1 >= 30;
+      var c0nm = String(c0.name || "");
       body += '<span class="c5d-core' + (met ? "" : " red") + '" style="' + (met ? "opacity:.55" : "") + '">'
-        + '<i>' + (met ? "✓" : "") + '</i>' + skIcon(B, c0.name, "", c0.icon) + esc(String(c0.name || ""))
-        + '<b style="margin-left:2px;color:' + (met ? "#22c55e" : "#ffb4b4") + '">' + lv1 + '</b></span>';
+        + '<i>' + (met ? "✓" : "") + '</i>' + skIcon(B, c0.name, "", c0.icon)
+        + '<span class="c5d-cname" title="' + esc(c0nm) + '">' + esc(c0nm) + '</span>'
+        + '<b class="c5d-cval" style="margin-left:2px;color:' + (met ? "#22c55e" : "#ffb4b4") + '">' + lv1 + '</b></span>';
     }
     body += '</div>';
     return '<details class="c5d-det c5d-fold"><summary><span>🧩 내 6차 코어 진행 상태</span>'
@@ -1806,15 +1841,15 @@
     nxH += "</div>";
     if (ho.length) {
       nxH += '<div class="c5d-sub"><b>② 추천 강화 순서</b><em>' + esc(fin) + " · 왼쪽부터</em></div>"
-        + '<div class="c5d-chipw">';
+        + '<div class="c5d-chipw c5d-chipw-core">';
       for (j = 0; j < ho.length; j++) {
         var hoNm = jdName(ho[j]);
         if (!hoNm) continue;
         var mylv = myCoreLv(B, hoNm);
         nxH += '<span class="c5d-core' + (j < 2 ? " req" : "") + '"><i>' + (j + 1) + "</i>"
-          + skIcon(B, hoNm) + esc(hoNm)
+          + skIcon(B, hoNm) + '<span class="c5d-cname" title="' + esc(hoNm) + '">' + esc(hoNm) + '</span>'
           + (mylv != null
-            ? '<b style="margin-left:2px;color:' + (mylv >= 30 ? "#22c55e" : "#ffb4b4") + '">Lv.' + mylv + "</b>"
+            ? '<b class="c5d-cval" style="margin-left:2px;color:' + (mylv >= 30 ? "#22c55e" : "#ffb4b4") + '">Lv.' + mylv + "</b>"
             : "")
           + "</span>";
       }
@@ -2169,31 +2204,35 @@
     var vH = "";
     if (tri.length) {
       vH += '<div class="c5d-sub"><b class="req">① 트라이노드 필수 스킬</b><em>같은 스킬 3개 묶음 · 3중첩 목표</em></div>'
-        + '<div class="c5d-chipw">';
+        + '<div class="c5d-chipw c5d-chipw-core">';
       for (j = 0; j < tri.length; j++) {
         var triN = jdName(tri[j]);
         if (!triN) continue;
-        vH += '<span class="c5d-core req"><i>' + (j + 1) + "</i>" + skIcon(B, triN) + esc(triN) + "</span>";
+        vH += '<span class="c5d-core req"><i>' + (j + 1) + "</i>" + skIcon(B, triN)
+          + '<span class="c5d-cname" title="' + esc(triN) + '">' + esc(triN) + '</span></span>';
       }
       vH += "</div>";
     }
     if (vsk.length) {
       vH += '<div class="c5d-sub"><b>② 5차 스킬 코어 순서</b><em>왼쪽부터 · 5레벨까지</em></div>'
-        + '<div class="c5d-chipw">';
+        + '<div class="c5d-chipw c5d-chipw-core">';
       for (j = 0; j < vsk.length; j++) {
         var vskN = jdName(vsk[j]);
         if (!vskN) continue;
-        vH += '<span class="c5d-core red"><i>' + (j + 1) + "</i>" + skIcon(B, vskN) + esc(vskN) + "</span>";
+        vH += '<span class="c5d-core red"><i>' + (j + 1) + "</i>" + skIcon(B, vskN)
+          + '<span class="c5d-cname" title="' + esc(vskN) + '">' + esc(vskN) + '</span></span>';
       }
       vH += "</div>";
     }
     if (!tri.length && !vsk.length) {
       if (mine5.length) {
-        vH += '<div class="c5d-sub"><b>내 5차 스킬</b><em>넥슨 API 기록</em></div><div class="c5d-chipw">';
+        vH += '<div class="c5d-sub"><b>내 5차 스킬</b><em>넥슨 API 기록</em></div><div class="c5d-chipw c5d-chipw-core">';
         for (j = 0; j < mine5.length; j++) {
           var m5 = mine5[j] || {};
-          vH += '<span class="c5d-core">' + skIcon(B, m5.name, "", m5.icon) + esc(m5.name)
-            + '<i style="margin-left:2px">Lv.' + num(m5.level) + "</i></span>";
+          var m5nm = String(m5.name || "");
+          vH += '<span class="c5d-core">' + skIcon(B, m5.name, "", m5.icon)
+            + '<span class="c5d-cname" title="' + esc(m5nm) + '">' + esc(m5nm) + '</span>'
+            + '<i class="c5d-cval" style="margin-left:2px">Lv.' + num(m5.level) + "</i></span>";
         }
         vH += "</div>";
       }
@@ -2317,18 +2356,20 @@
 
     /* 필수 */
     body += '<div class="c5d-sub"><b class="req">꼭 강화</b>' + (V.requiredCores && V.requiredCores.note ? '<em>' + esc(V.requiredCores.note) + '</em>' : '') + '</div>';
-    body += '<div class="c5d-chipw">';
+    body += '<div class="c5d-chipw c5d-chipw-core">';
     for (var i = 0; i < req.length; i++) {
       var note = req[i].note ? ' title="' + esc(req[i].note) + '"' : '';
-      body += '<span class="c5d-core req"' + note + '><i>' + (i + 1) + '</i>' + skIcon(B, (req[i].covers && req[i].covers[0]) || req[i].name) + esc(req[i].name) + '</span>';
+      body += '<span class="c5d-core req"' + note + '><i>' + (i + 1) + '</i>' + skIcon(B, (req[i].covers && req[i].covers[0]) || req[i].name)
+        + '<span class="c5d-cname" title="' + esc(req[i].name) + '">' + esc(req[i].name) + '</span></span>';
     }
     body += '</div>';
 
     /* 비추천 */
     if (bad.length) {
-      body += '<div class="c5d-sub"><b class="no">강화하지 마세요</b></div><div class="c5d-chipw">';
+      body += '<div class="c5d-sub"><b class="no">강화하지 마세요</b></div><div class="c5d-chipw c5d-chipw-core">';
       for (var j = 0; j < bad.length; j++) {
-        body += '<span class="c5d-core no"><i>✕</i>' + skIcon(B, (bad[j].covers && bad[j].covers[0]) || bad[j].name) + esc(bad[j].name) + '</span>';
+        body += '<span class="c5d-core no"><i>✕</i>' + skIcon(B, (bad[j].covers && bad[j].covers[0]) || bad[j].name)
+          + '<span class="c5d-cname" title="' + esc(bad[j].name) + '">' + esc(bad[j].name) + '</span></span>';
       }
       body += '</div>';
       if (V.notRecommendedCores && V.notRecommendedCores.reason) {
@@ -2338,9 +2379,10 @@
 
     /* 스킬 코어 순서 */
     if (skillOrder.length) {
-      body += '<div class="c5d-sub"><b>스킬 코어 강화 순서</b><em>왼쪽부터</em></div><div class="c5d-chipw">';
+      body += '<div class="c5d-sub"><b>스킬 코어 강화 순서</b><em>왼쪽부터</em></div><div class="c5d-chipw c5d-chipw-core">';
       for (var k = 0; k < skillOrder.length; k++) {
-        body += '<span class="c5d-core red"><i>' + (k + 1) + '</i>' + skIcon(B, skillOrder[k]) + esc(skillOrder[k]) + '</span>';
+        body += '<span class="c5d-core red"><i>' + (k + 1) + '</i>' + skIcon(B, skillOrder[k])
+          + '<span class="c5d-cname" title="' + esc(skillOrder[k]) + '">' + esc(skillOrder[k]) + '</span></span>';
       }
       body += '</div>';
     }
@@ -3026,9 +3068,9 @@
     ".c5d-snote b{color:#cfd4e0}",
     ".c5d-snote-off{padding:7px 9px;border-radius:8px;background:#12141a;border:1px solid #2b2f3c;color:#a7aebf}",
     /* 티어 수동 보정 · 점수 직접 입력 (#82512·#82522·#82533) */
-    ".c5d-tiers-h{margin-top:5px;font-size:8.5px;color:#5c6478;line-height:1.45;text-align:center}",
-    ".c5d-tiers-h b{color:#a9b0c0}",
-    ".c5d-tiers-off{opacity:.45}",
+    ".c5d-tiers-h{margin-top:6px;font-size:9.5px;color:#aab2c5;line-height:1.5;text-align:center}",
+    ".c5d-tiers-h b{color:#e6e9f2}",
+    ".c5d-tiers-off{opacity:.95}",
     ".c5d-tb[role=button]{cursor:pointer}",
     ".c5d-tb.man img{opacity:1;filter:none;outline:1px solid #f87171;border-radius:6px}",
     ".c5d-manchip{font-size:8.5px;font-weight:800;color:#ffd0d0;background:rgba(239,68,68,.14);",
@@ -3051,14 +3093,16 @@
     /* 티어 뱃지 줄 */
     ".c5d-tiers{display:flex;gap:2px;justify-content:space-between;margin-top:10px;padding-top:10px;",
     "border-top:1px solid rgba(255,255,255,.05);min-width:0}",
-    ".c5d-tb{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}",
+    ".c5d-tb{flex:1 1 0;min-width:0;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:2px 0;border-radius:7px}",
+    ".c5d-tb[role=button]:focus-visible{outline:1.5px solid #f87171;outline-offset:1px}",
     ".c5d-tb img{width:34px;max-width:100%;height:34px;object-fit:contain;object-position:center;display:block;margin:0 auto;",
-    "opacity:.26;filter:grayscale(1)}",
-    ".c5d-tb.on img{opacity:.5;filter:grayscale(.72)}",
-    ".c5d-tb.next img{opacity:.36;filter:grayscale(.9)}",
+    "opacity:.8;filter:grayscale(.55) brightness(1.08)}",
+    ".c5d-tb.on img{opacity:.9;filter:grayscale(.35) brightness(1.06)}",
+    ".c5d-tb.next img{opacity:.84;filter:grayscale(.65) brightness(1.06)}",
     ".c5d-tb.cur img{opacity:1;filter:drop-shadow(0 0 7px rgba(239,68,68,.6))}",
-    ".c5d-tb em{font-style:normal;font-size:7px;letter-spacing:-.04em;color:#7c8398;max-width:100%;",
+    ".c5d-tb em{font-style:normal;font-size:9px;line-height:1.15;letter-spacing:-.04em;color:#c2c9d9;max-width:100%;",
     "overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".c5d-tb.on em,.c5d-tb.next em{color:#d5dbe8}",
     ".c5d-tb.cur em{color:#ffc2c2;font-weight:800}",
     ".c5d-tno{font-size:8px;color:var(--dim2)}",
 
@@ -3132,7 +3176,11 @@
     ".c5d-symrow>span{font-size:9.5px;color:var(--dim2);white-space:nowrap}",
     ".c5d-minibar{display:block;height:5px;border-radius:99px;background:#1c1f28;overflow:hidden}",
     ".c5d-minibar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444)}",
-    ".c5d-chipw{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;min-width:0}",
+    ".c5d-chipw{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;min-width:0;max-width:100%}",
+    ".c5d-chipw-core{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%}",
+    ".c5d-chipw-core .c5d-core{display:flex;width:100%;box-sizing:border-box}",
+    ".c5d-core .c5d-cname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".c5d-core .c5d-cval{flex:none}",
     ".c5d-syc{display:inline-flex;align-items:center;gap:3px;font-size:9px;line-height:1;padding:3px 5px;",
     "border-radius:6px;background:#12141a;border:1px solid var(--line);color:#98a0b3;white-space:nowrap}",
     ".c5d-syc img{width:14px;height:14px;object-fit:contain;display:block}",
@@ -3391,9 +3439,11 @@
     ".c5d-sub b.req{color:#ffc2c2}",
     ".c5d-sub b.no{color:#8b93a6}",
     ".c5d-sub em{font-style:normal;font-size:9px;color:#6b7385;line-height:1.4}",
-    ".c5d-core{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;line-height:1;",
-    "padding:5px 7px;border-radius:7px;background:#171a21;border:1px solid #2f3341;color:#dfe4ee;white-space:nowrap}",
-    ".c5d-core i{font-style:normal;font-family:'JetBrains Mono',monospace;font-size:8.5px;color:#8b93a6}",
+    ".c5d-core{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;line-height:1.25;",
+    "padding:5px 7px;border-radius:7px;background:#171a21;border:1px solid #2f3341;color:#dfe4ee;",
+    "white-space:nowrap;min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}",
+    ".c5d-core .c5d-ski{flex:none}",
+    ".c5d-core i{font-style:normal;font-family:'JetBrains Mono',monospace;font-size:8.5px;color:#8b93a6;flex:none}",
     ".c5d-core.req{border-color:rgba(239,68,68,.42);background:rgba(239,68,68,.1);color:#ffd0d0}",
     ".c5d-core.req i{color:#ff9c9c}",
     ".c5d-core.no{color:#6b7385;background:#0f1116;border-color:#242835;text-decoration:line-through;",
@@ -4260,6 +4310,7 @@
     clearTierManual: clearTierManual,
     applyPointManual: applyPointManual,
     clearPointManual: clearPointManual,
-    pointManualInfo: pointManualInfo
+    pointManualInfo: pointManualInfo,
+    refreshStepCounts: refreshStepCounts
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

@@ -495,11 +495,12 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
 .c5t-tip-ft{display:flex;justify-content:flex-end;margin-top:7px}
 .c5m-bd{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .c5m-bd[hidden]{display:none}
-.c5m-box{width:100%;max-width:390px;max-height:86vh;overflow-y:auto;background:#121319;border:1px solid rgba(239,68,68,.42);border-radius:14px;padding:14px 14px 12px;box-shadow:0 16px 40px rgba(0,0,0,.65);color:#eef1f7}
+.c5m-box{width:100%;max-width:390px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#121319;border:1px solid rgba(239,68,68,.42);border-radius:14px;padding:14px 14px 16px;box-shadow:0 16px 40px rgba(0,0,0,.65);color:#eef1f7}
 .c5m-hd{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #232632}
 .c5m-t{font-size:14px;font-weight:800;letter-spacing:-.02em}
 .c5m-x{margin-left:auto;background:none;border:0;color:#8e96a8;font-size:16px;padding:2px 5px;cursor:pointer}
 .c5m-sec{margin-top:12px}
+.c5m-box>.c5m-sec:nth-last-child(2),.c5m-box>.c5m-sec:nth-last-child(3){padding-bottom:26px}
 .c5m-lbl{font-size:11px;font-weight:700;color:#b8c0d2;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
 .c5m-lbl span{font-size:10px;font-weight:500;color:#7e8699}
 .c5m-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -511,8 +512,8 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
 .c5m-chip.on b{color:#fca5a5}
 .c5m-chip.on small{color:#f3b5b5}
 .c5m-ft{display:flex;gap:7px;margin-top:14px;padding-top:10px;border-top:1px solid #232632;
-  position:sticky;bottom:-12px;background:linear-gradient(180deg,rgba(18,19,25,.86),#121319 38%);
-  padding-bottom:2px;z-index:2}
+  position:sticky;bottom:0;background:linear-gradient(180deg,rgba(18,19,25,.92),#121319 34%);
+  padding-bottom:2px;z-index:2;box-shadow:0 -8px 12px -6px rgba(10,10,14,.85)}
 .c5m-cancel{flex:1;padding:10px;border-radius:10px;background:#1a1c24;border:1px solid #2c3140;color:#aeb6c8;font-size:12.5px;font-weight:600;cursor:pointer}
 .c5m-ok{flex:2;padding:10px;border-radius:10px;background:#ef4444;border:0;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer}
 /* 온보딩 · API 점검 안내 (35차) — c5m-* 팝업 위에 내용만 갈아 끼운다 */
@@ -2018,6 +2019,12 @@ function paintCounters(){
       qc.innerHTML = "<b>" + on.length + "</b>/" + all.length;
     }
   } catch(e){}
+  /* 현황판 STEP 카드 하단 「N / M 완료」·섹션 합계도 체크 상태에서 다시 센다 */
+  try {
+    if (window.C5_TAB_DASH && typeof window.C5_TAB_DASH.refreshStepCounts === "function"){
+      window.C5_TAB_DASH.refreshStepCounts(document);
+    }
+  } catch(e){}
 }
 function paintDday(){
   var el = document.getElementById('dday');
@@ -2180,8 +2187,8 @@ function setHint(msg){
    · 점검 팝업에는 「수동입력 열기」가 있어 막히지 않는다
    ══════════════════════════════════════════════════════════════ */
 var MAINT_CODES = ['OPENAPI00001', 'OPENAPI00005', 'OPENAPI00007', 'OPENAPI00009'];
-var MAINT_WINDOWS = [{ date: '2026-12-17', from: '06:00', to: '13:00',
-                       label: '챌린저스 시즌5 오픈 · 넥슨 오픈 API 점검' }];
+var MAINT_WINDOWS = [{ date: '2026-12-17', from: '03:00', to: '09:00',
+                       label: '12/17(목) ver1.2.422 정기점검 · 챌린저스 시즌5 오픈' }];
 var MAINT_KEY = 'ch5_maint_ack';
 
 function pad2n(n){ return n < 10 ? '0' + n : String(n); }
@@ -2221,7 +2228,16 @@ function isMaintPayload(d){
   if (d.maintenance === true) return true;
   if (MAINT_CODES.indexOf(String(d.err_code || '')) >= 0) return true;
   if (Number(d.status) >= 500) return true;
-  if (d.windows && d.windows.length) MAINT_WINDOWS = d.windows;
+  if (d.windows && d.windows.length) {
+    /* 서버가 구버전 창(예: 12/17 06:00~13:00)을 내려도 이미 가진 날짜는 덮어쓰지 않는다 */
+    var known = {}, i, extra = [];
+    for (i = 0; i < MAINT_WINDOWS.length; i++) known[MAINT_WINDOWS[i].date] = 1;
+    for (i = 0; i < d.windows.length; i++) {
+      var w = d.windows[i];
+      if (w && w.date && !known[w.date]) { extra.push(w); known[w.date] = 1; }
+    }
+    if (extra.length) MAINT_WINDOWS = MAINT_WINDOWS.concat(extra);
+  }
   return false;
 }
 function maintAcked(){
@@ -2349,8 +2365,25 @@ function probeApi(cb){
       .catch(function () { once("none"); });
   } catch (e) { once("none"); }
 }
-function queryFailText(kind, st){
+var NOT_FOUND_TEXT = "없는 캐릭터예요 — 닉네임을 다시 확인해 주세요";
+/* 넥슨 Open API OPENAPI00004 · HTTP 400 은 잠시 오류가 아니라 「없는 캐릭터·닉네임 오타」다 */
+function isNotFoundErr(st, code, msg){
+  code = String(code || "");
+  msg = String(msg || "");
+  if (code === "OPENAPI00004") return true;
+  if (msg.indexOf("API 키") >= 0 || msg.indexOf("닉네임을 입력") >= 0) return false;
+  if (/찾지 못|찾을 수 없|존재하지|없는 캐릭|not[\s_-]*found/i.test(msg)) return true;
+  return Number(st) === 400;
+}
+function queryFailText(kind, st, code, msg){
   var withLv = manualLv();
+  if (kind === "notfound" || (kind === "error" && isNotFoundErr(st, code, msg))){
+    return {
+      err: NOT_FOUND_TEXT,
+      hint: withLv ? ("없는 캐릭터예요 · <b>수동 Lv." + withLv + "</b> 기준 화면은 그대로 유지돼요")
+                   : ("없는 캐릭터예요 · <b>닉네임을 다시 확인해 주세요</b>")
+    };
+  }
   if (kind === "view"){
     return {
       err: "보기 전용 화면이라 캐릭터 조회는 안 돼요 — 수동입력으로는 그대로 볼 수 있어요.",
@@ -2379,13 +2412,8 @@ function query(name, silent){
     paint();
     return null;
   }
-  state.name = name;
-  DEV.set('nick', name);                /* 이 기기에만 */
-  LS.del(P + 'nick');                   /* 옛 공유 키 정리 */
-  /* 35차 — 공유 localStorage 의 캐릭터 스냅샷은 쓰지 않는다(다른 사람 캐릭터가 보일 수 있음).
-     이 기기 쿠키에 저장된 닉네임으로만 조회하고, 화면은 메모리에만 들고 있는다. */
-  var hit = (state.data && state.name === name && state.data.ok) ? state.data : null;
-  state.data = hit;
+  /* 조회에 성공했을 때만 닉네임·캐릭터를 바꿔 저장한다.
+     실패(없는 닉네임·오타·오류) 때는 이전 캐릭터(state.data)와 기기 저장 닉네임(ch5d_nick)을 그대로 유지한다. */
   state.loading = true;
   state.err = "";
   paint();
@@ -2413,6 +2441,8 @@ function query(name, silent){
         }
         var e = new Error((errBody && errBody.error) || ("HTTP " + st));
         e.httpStatus = st;
+        e.errCode = String((errBody && (errBody.err_code || errBody.code)) || "");
+        e.payload = errBody || null;
         throw e;
       });
     }
@@ -2421,6 +2451,9 @@ function query(name, silent){
     state.loading = false;
     if (d && d.ok){
       state.data = d;
+      state.name = name;
+      DEV.set('nick', name);            /* 이 기기에만 — 조회에 성공한 닉네임만 저장 */
+      LS.del(P + 'nick');               /* 옛 공유 키 정리 */
       state.err = "";
       setSyncStamp();
       var pn = (d.preset && d.preset.no) ? ("보스 세팅 P" + d.preset.no) : "장착 세팅";
@@ -2428,9 +2461,15 @@ function query(name, silent){
       setHint(mv ? (esc(d.name) + " · API Lv." + d.level + " · <b>수동 Lv." + mv + " 적용 중</b> — 화면은 수동 값")
                 : (esc(d.name) + " · Lv." + d.level + " — " + pn + " 기준으로 자동 정리했어요"));
     } else {
-      state.err = (d && d.error) || "캐릭터 정보를 불러오지 못했어요.";
+      var dCode = String((d && (d.err_code || d.code)) || "");
+      var dMsg = String((d && d.error) || "");
+      var dSt = Number((d && (d.status || d.httpStatus)) || 0);
       var maint = isMaintPayload(d);
-      if (maint) {
+      if (!maint && ((d && d.not_found === true) || isNotFoundErr(dSt, dCode, dMsg))) {
+        var nf0 = queryFailText("notfound", dSt, dCode, dMsg);
+        state.err = nf0.err;
+        setHint(nf0.hint);
+      } else if (maint) {
         /* 넥슨 오픈 API 점검 — 실패 대신 점검 안내 팝업 (35차) */
         state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
         setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
@@ -2438,6 +2477,7 @@ function query(name, silent){
         if (!silent || !maintAcked()) showMaintModal(d);
         LS.set(MAINT_KEY, String(Date.now()));
       } else {
+        state.err = dMsg || "캐릭터 정보를 불러오지 못했어요.";
         setHint(manualLv() ? ("API 조회는 안 됐지만 <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                            : "닉네임을 확인해 주세요");
       }
@@ -2466,8 +2506,10 @@ function query(name, silent){
       paint();
       if (!silent && typeof openApiKeyModal === "function") openApiKeyModal();
     } else if (st >= 400) {
-      /* 서버가 오류로 답했다 — 이 기기·앱 안에서 난 오류다 */
-      var ft0 = queryFailText("error", st);
+      /* 서버가 오류로 답했다 — 400/OPENAPI00004 는 없는 캐릭터로 따로 안내한다 */
+      var eCode = String((err && err.errCode) || "");
+      var eMsg = String((err && ((err.payload && err.payload.error) || err.message)) || "");
+      var ft0 = queryFailText("error", st, eCode, eMsg);
       state.err = ft0.err;
       setHint(ft0.hint);
       syncManualUI();
@@ -2869,7 +2911,7 @@ function openOnboard(){
   h += '</div>'
     + '<button type="button" class="c5m-link" data-onb="manual">닉네임 없이 수동입력으로 시작 →</button>'
     + '<div class="c5m-note2">닉네임을 등록하면 레벨·장비·심볼·6차 코어·이번 주 보스까지 자동으로 채워집니다. '
-    + '넥슨 오픈 API 점검 중(12/17 06:00~13:00)에는 수동입력으로도 모든 탭을 그대로 쓸 수 있어요.</div>'
+    + '넥슨 Open API 점검 중(' + esc(maintWindowText()) + ')에는 수동입력으로도 모든 탭을 그대로 쓸 수 있어요.</div>'
     + '</div>'
     + '<div class="c5m-ft"><button type="button" class="c5m-cancel" data-onb="skip">건너뛰기</button>'
     + '<button type="button" class="c5m-ok" data-onb="start">시작하기</button></div></div>';

@@ -1,15 +1,142 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
-const num = (v) => {
+const CACHE_TTL = 180;
+const CACHE_PATH = "/__ch5_cache/v2/char";
+
+/* 넥슨 오픈 API 공식 응답코드 — 00007(호출량 초과)·00009(데이터 준비 중)은 점검이 아니다. */
+const MAINT_CODES = ["OPENAPI00010", "OPENAPI00011"];
+const MAINT_WINDOWS = [
+  { date: "2026-12-17", from: "03:00", to: "09:00", label: "챌린저스 시즌5 오픈 · 넥슨 오픈 API 점검" }
+];
+
+function num(v) {
   const n = Number(String(v ?? "").replace(/,/g, ""));
   return Number.isFinite(n) ? n : 0;
-};
+}
 
+function intVal(v, d = 0) {
+  if (v == null) return d;
+  const s = String(v).replace(/,/g, "").trim();
+  if (!s) return d;
+  const n = Number(s);
+  return Number.isFinite(n) ? Math.trunc(n) : d;
+}
+
+function obj(v) {
+  return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+}
+
+function rows(v) {
+  if (Array.isArray(v)) return v.filter((x) => x && typeof x === "object" && !Array.isArray(x));
+  if (v && typeof v === "object") return [v];
+  return [];
+}
+
+/* ------------------------------------------------------------------ */
+/* 넥슨 API 오류/점검 구분                                              */
+/* ------------------------------------------------------------------ */
+function isMaintError(code, status, message) {
+  const c = String(code || "").toUpperCase();
+  const m = String(message || "");
+  return MAINT_CODES.includes(c) || status === 503 || /점검|maintenance|service\s*unavailable/i.test(m);
+}
+
+function currentMaintWindow() {
+  const d = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const ymd = d.toISOString().slice(0, 10);
+  const hm = d.toISOString().slice(11, 16);
+  for (const w of MAINT_WINDOWS) {
+    if (w.date === ymd && w.from <= hm && hm < w.to) return w;
+  }
+  return null;
+}
+
+function errorResult(name, e) {
+  const code = String(e?.code || "");
+  const status = intVal(e?.status, 0);
+  const msg = String(e?.message || "");
+  const upper = code.toUpperCase();
+  if (upper === "OPENAPI00004" || upper === "OPENAPI00003") {
+    return {
+      status: 404,
+      body: {
+        ok: false, name, not_found: true, err_code: code, status: 404,
+        error: `'${name}' 캐릭터를 찾지 못했어요. 닉네임을 확인해 주세요.`
+      }
+    };
+  }
+  if (isMaintError(code, status, msg)) {
+    return {
+      status: 503,
+      body: {
+        ok: false, name, maintenance: true, err_code: code, status: 503,
+        window: currentMaintWindow(), windows: MAINT_WINDOWS,
+        error: "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있습니다."
+      }
+    };
+  }
+  if (upper === "OPENAPI00005") {
+    return {
+      status: 400,
+      body: {
+        ok: false, name, maintenance: false, err_code: code, status: 400,
+        error: "넥슨 API 키가 유효하지 않아요. 🔑 API에서 키를 확인해 주세요."
+      }
+    };
+  }
+  if (upper === "OPENAPI00007") {
+    return {
+      status: 429,
+      body: {
+        ok: false, name, maintenance: false, err_code: code, status: 429,
+        error: "넥슨 API 호출 한도가 초과됐어요. 잠시 뒤 다시 시도해 주세요."
+      }
+    };
+  }
+  if (upper === "OPENAPI00009") {
+    return {
+      status: 400,
+      body: {
+        ok: false, name, maintenance: false, err_code: code, status: 400,
+        error: "넥슨 데이터를 준비 중이에요. 잠시 뒤 다시 시도해 주세요."
+      }
+    };
+  }
+  if (!status) {
+    return {
+      status: 502,
+      body: {
+        ok: false, name, maintenance: false, err_code: code, status: 502,
+        error: "넥슨 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요."
+      }
+    };
+  }
+  return {
+    status: status >= 400 && status <= 599 ? status : 502,
+    body: {
+      ok: false, name, maintenance: false, err_code: code, status: status || 502,
+      error: "캐릭터 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."
+    }
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* 넥슨 Open API                                                       */
+/* ------------------------------------------------------------------ */
 async function nxGet(path, key) {
-  const r = await fetch(BASE + path, { headers: { "x-nxopen-api-key": key } });
+  let r;
+  try {
+    r = await fetch(BASE + path, { headers: { "x-nxopen-api-key": key } });
+  } catch (e) {
+    const err = new Error(e?.message || "network error");
+    err.status = 0;
+    err.code = "";
+    throw err;
+  }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
-    const code = j?.error?.name || "";
-    const msg = j?.error?.message || ("HTTP " + r.status);
+    const ej = j && typeof j.error === "object" && j.error ? j.error : {};
+    const code = String(ej.name || j?.name || "");
+    const msg = String(ej.message || j?.message || ("HTTP " + r.status));
     const err = new Error(msg);
     err.status = r.status;
     err.code = code;
@@ -18,143 +145,608 @@ async function nxGet(path, key) {
   return j;
 }
 
-const nxSafe = (path, key) => nxGet(path, key).catch(() => ({}));
+async function nxSafeMeta(path, key) {
+  try {
+    return { data: await nxGet(path, key), meta: null };
+  } catch (e) {
+    return { data: {}, meta: { status: e.status || 0, code: e.code || "", message: e.message || "" } };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 스탯 · 심볼                                                         */
+/* ------------------------------------------------------------------ */
+const STAT_KEEP = {
+  "전투력": 1, "보스 몬스터 데미지": 1, "방어율 무시": 1, "크리티컬 확률": 1,
+  "크리티컬 데미지": 1, "데미지": 1, "최종 데미지": 1, "공격력": 1
+};
 
 function parseStat(statObj) {
-  const out = {};
-  for (const row of statObj?.final_stat || []) {
-    if (row.stat_name) out[row.stat_name] = num(row.stat_value);
+  const stats = {};
+  let combat = 0;
+  for (const st of rows(obj(statObj).final_stat)) {
+    const nm = String(st.stat_name || "");
+    if (!STAT_KEEP[nm]) continue;
+    const raw = String(st.stat_value ?? "0").replace(/,/g, "").replace(/%/g, "");
+    const val = num(raw);
+    if (nm === "전투력") combat = intVal(raw);
+    else stats[nm] = Math.round(val * 100) / 100;
   }
-  return {
-    combat_power: out["전투력"] || 0,
-    str: out["STR"] || 0, dex: out["DEX"] || 0, int: out["INT"] || 0, luk: out["LUK"] || 0,
-    hp: out["HP"] || 0,
-    arcane_force: out["아케인포스"] || 0,
-    authentic_force: out["어센틱포스"] || 0,
-    boss_dmg: out["보스 몬스터 데미지"] || 0,
-    ignore_def: out["방어율 무시"] || 0,
-    crit_dmg: out["크리티컬 데미지"] || 0,
-    dmg: out["데미지"] || 0,
-    final_dmg: out["최종 데미지"] || 0
-  };
+  return { stats, combat };
 }
 
 function parseSymbols(symObj) {
   const out = { arcane: [], authentic: [], grand: [] };
-  for (const s of symObj?.symbol || []) {
-    const nm = s.symbol_name || "";
+  for (const s of rows(obj(symObj).symbol)) {
+    const nm = String(s.symbol_name || "");
     const short = nm.includes(":") ? nm.split(":").pop().trim() : nm;
     const rec = {
-      name: short, level: num(s.symbol_level), icon: s.symbol_icon || "",
-      force: num(s.symbol_force), growth: num(s.symbol_growth_count), require: num(s.symbol_require_growth_count)
+      name: short, level: intVal(s.symbol_level), icon: s.symbol_icon || "",
+      growth: intVal(s.symbol_growth_count),
+      need: intVal(s.symbol_require_growth_count),
+      force: intVal(s.symbol_force)
     };
-    if (nm.includes("아케인심볼")) out.arcane.push(rec);
-    else if (nm.includes("그랜드 어센틱심볼")) out.grand.push(rec);
-    else if (nm.includes("어센틱심볼")) out.authentic.push(rec);
+    if (nm.startsWith("그랜드") || nm.includes("그랜드")) out.grand.push(rec);
+    else if (nm.startsWith("어센틱") || nm.includes("어센틱")) out.authentic.push(rec);
+    else out.arcane.push(rec);
   }
   return out;
 }
 
-function collectIcons(skObj, map) {
-  const list = [];
-  for (const s of skObj?.character_skill || []) {
-    if (s.skill_name) {
-      if (s.skill_icon && !map[s.skill_name]) map[s.skill_name] = s.skill_icon;
-      list.push({ name: s.skill_name, level: num(s.skill_level), icon: s.skill_icon || "" });
-    }
+/* ------------------------------------------------------------------ */
+/* 보스 세팅 프리셋 채점 (app.py _compact 로직 포팅)                    */
+/* ------------------------------------------------------------------ */
+const FARM_EQ_TXT = /메소\s*획득량|아이템\s*드롭률|경험치|일반\s*몬스터/;
+const OPT_KEYS = [
+  "str", "dex", "int", "luk", "max_hp", "max_mp", "attack_power", "magic_power",
+  "armor", "speed", "jump", "boss_damage", "ignore_monster_armor", "all_stat",
+  "damage", "equipment_level_decrease"
+];
+const POT_KEYS = ["p1", "p2", "p3", "q1", "q2", "q3"];
+const PL_RULES = [
+  ["boss", /보스 몬스터\s*(?:공격 시\s*)?데미지\s*\+?\s*([\d.]+)\s*%/],
+  ["atkPct", /^공격력\s*\+([\d.]+)%/],
+  ["atk", /^공격력\s*\+([\d.]+)$/],
+  ["atkPct", /^마력\s*\+([\d.]+)%/],
+  ["atk", /^마력\s*\+([\d.]+)$/],
+  ["normal", /일반 몬스터\s*(?:공격 시\s*)?데미지\s*\+([\d.]+)%/],
+  ["dmg", /^데미지\s*\+([\d.]+)%/],
+  ["criDmg", /크리티컬 데미지\s*\+([\d.]+)%/],
+  ["ignore", /방어율 무시\s*\+([\d.]+)%/],
+  ["allPct", /올스탯\s*\+([\d.]+)%/],
+  ["mainPct", /^(STR|DEX|INT|LUK)\s*\+([\d.]+)%/],
+  ["mainFlat", /^(STR|DEX|INT|LUK)\s*\+([\d.]+)$/]
+];
+
+function opt(o) {
+  const out = {};
+  if (!o || typeof o !== "object") return out;
+  for (const k of OPT_KEYS) {
+    const v = o[k];
+    if (v == null || v === "" || v === "0" || v === 0) continue;
+    const n = Math.trunc(Number(String(v).replace(/,/g, "")));
+    if (Number.isFinite(n)) out[k] = n;
   }
-  return list;
+  return out;
 }
 
-function parseDrink(sk0) {
+function addOpts(a, b) {
+  const out = { ...(a || {}) };
+  for (const [k, v] of Object.entries(b || {})) out[k] = (out[k] || 0) + v;
+  return out;
+}
+
+function parseLine(s) {
+  const t = String(s || "").trim();
+  if (!t) return null;
+  for (const [key, rx] of PL_RULES) {
+    const m = rx.exec(t);
+    if (m) return [key, num(m[m.length - 1])];
+  }
+  return null;
+}
+
+function potSum(it) {
+  const o = {
+    boss: 0, dmg: 0, atkPct: 0, atk: 0, ignore: 0, criDmg: 0,
+    allPct: 0, mainPct: 0, mainFlat: 0, normal: 0
+  };
+  for (const k of POT_KEYS) {
+    const r = parseLine(it[k]);
+    if (r && Object.prototype.hasOwnProperty.call(o, r[0])) o[r[0]] += r[1];
+  }
+  return o;
+}
+
+function eqMetrics(items) {
+  const m = { stat: 0, pct: 0, atk: 0, atkPct: 0, boss: 0, dmg: 0, cd: 0, ignore: 0 };
+  for (const it of items || []) {
+    if (!it || !it.slot || String(it.slot).startsWith("예비")) continue;
+    const t = it.total || {};
+    const p = potSum(it);
+    m.stat += num(t.str) + num(t.dex) * 0.35 + num(t.int) * 0.1 + num(t.luk) * 0.1 + p.mainFlat;
+    m.atk += num(t.attack_power);
+    m.boss += num(t.boss_damage) + p.boss;
+    m.dmg += num(t.damage) + p.dmg;
+    m.cd += p.criDmg;
+    m.ignore += num(t.ignore_monster_armor) + p.ignore;
+    m.pct += p.mainPct + p.allPct + num(t.all_stat);
+    m.atkPct += p.atkPct;
+  }
+  return m;
+}
+
+function eqScore(m) {
+  return m.stat + m.atk * 4 + m.pct * 40 + m.atkPct * 40 +
+    m.boss * 6 + m.dmg * 5 + m.cd * 22 + m.ignore * 4;
+}
+
+function farmItems(items) {
+  let n = 0;
+  for (const it of items || []) {
+    if (!it) continue;
+    for (const k of POT_KEYS) {
+      const v = it[k];
+      if (v && FARM_EQ_TXT.test(String(v))) n++;
+    }
+  }
+  return n;
+}
+
+function pickBoss(cands) {
+  let best = null;
+  for (const c of (cands || []).filter(Boolean)) {
+    if (!best) { best = c; continue; }
+    if (c[1] < best[1]) best = c;
+    else if (c[1] === best[1]) {
+      if (c[2] > best[2] + 1e-9) best = c;
+      else if (Math.abs(c[2] - best[2]) <= 1e-9) {
+        const ce = c.length > 3 ? c[3] : 0;
+        const be = best.length > 3 ? best[3] : 0;
+        if (ce > be) best = c;
+      }
+    }
+  }
+  return best;
+}
+
+function slimItems(rawItems) {
+  const out = [];
+  for (const it of rows(rawItems)) {
+    const baseObj = obj(it.item_base_option);
+    const base = opt(baseObj);
+    const add = opt(it.item_add_option);
+    const etc = opt(it.item_etc_option);
+    const sf = opt(it.item_starforce_option);
+    const exc = opt(it.item_exceptional_option);
+    const totalRaw = it.item_total_option;
+    let tot;
+    if (totalRaw && typeof totalRaw === "object" && Object.keys(totalRaw).length) {
+      tot = opt(totalRaw);
+    } else {
+      tot = opt(addOpts(addOpts(addOpts(base, add), etc), addOpts(sf, exc)));
+    }
+    const lv = baseObj.base_equipment_level || it.item_level;
+    const row = {
+      slot: it.item_equipment_slot || it.item_equipment_part,
+      name: it.item_name || "",
+      lv: intVal(lv),
+      star: intVal(it.starforce),
+      pot: it.potential_option_grade || "",
+      addpot: it.additional_potential_option_grade || "",
+      total: tot
+    };
+    const srl = intVal(it.special_ring_level);
+    if (srl) row.srl = srl;
+    for (const k of [
+      "potential_option_1", "potential_option_2", "potential_option_3",
+      "additional_potential_option_1", "additional_potential_option_2", "additional_potential_option_3"
+    ]) {
+      const v = it[k];
+      if (v) row[(k.startsWith("potential_option") ? "p" : "q") + k.slice(-1)] = v;
+    }
+    out.push(row);
+  }
+  return out;
+}
+
+function pickBossEq(presets) {
+  const cands = [];
+  const nos = Object.keys(presets || {}).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+  for (const no of nos) {
+    const items = presets[String(no)] || presets[no];
+    if (!items || !items.length) continue;
+    cands.push([no, farmItems(items), eqScore(eqMetrics(items)), items.length]);
+  }
+  const best = pickBoss(cands);
+  if (!best) return { no: 0, items: [], score: 0 };
+  return { no: best[0], items: presets[String(best[0])] || presets[best[0]], score: best[2] };
+}
+
+function publicItems(slim) {
+  const keep = ["slot", "name", "star", "pot", "addpot", "lv", "srl"];
+  const out = [];
+  for (const it of slim || []) {
+    const row = {};
+    for (const k of keep) {
+      const v = it[k];
+      if (v != null && v !== "" && v !== 0) row[k] = v;
+    }
+    out.push(row);
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* 스케줄러 · 해방 상태 (app.py _scheduler / _liberation)               */
+/* ------------------------------------------------------------------ */
+const LIB_TRACES = {
+  "스우": { normal: 10, hard: 50, extreme: 50 },
+  "데미안": { normal: 10, hard: 50 },
+  "루시드": { easy: 15, normal: 20, hard: 65 },
+  "윌": { easy: 15, normal: 25, hard: 75 },
+  "더스크": { normal: 20, chaos: 65 },
+  "진 힐라": { normal: 45, hard: 90 },
+  "듄켈": { normal: 25, hard: 75 },
+  "검은 마법사": { hard: 600, extreme: 600 }
+};
+const LIB_ALIAS = { "진힐라": "진 힐라", "가디언 엔젤 슬라임": null };
+
+function flagTrue(v) {
+  return v === true || String(v).toLowerCase() === "true";
+}
+
+function parseScheduler(sched) {
+  const s = obj(sched);
+  if (!s.character_name) return null;
+  const cleared = [], registered = [], daily = [];
+  for (const b of rows(s.boss_contents)) {
+    const nm = String(b.content_name || "").trim();
+    const diff = String(b.difficulty || "").trim().toLowerCase();
+    if (!nm) continue;
+    if (flagTrue(b.complete_flag)) {
+      const rec = nm + "|" + diff;
+      if (!cleared.includes(rec)) cleared.push(rec);
+    }
+  }
+  for (const c of rows(s.weekly_contents)) {
+    const nm = String(c.content_name || "").trim();
+    if (!nm) continue;
+    if (flagTrue(c.registration_flag)) registered.push(nm);
+  }
+  for (const c of rows(s.daily_contents)) {
+    if (!flagTrue(c.registration_flag)) continue;
+    const nm = String(c.content_name || "").trim();
+    if (nm) daily.push(nm);
+  }
+  return {
+    date: String(s.date || "").slice(0, 10),
+    cleared,
+    weekly_clears: intVal(s.weekly_boss_clear_count),
+    weekly_limit: intVal(s.weekly_boss_clear_limit_count),
+    registered_weekly: registered,
+    registered_daily: daily
+  };
+}
+
+function buildLiberation(other, items, scheduler) {
+  const statRows = rows(obj(other).other_stat);
+  let hasPass = false;
+  for (const s of statRows) {
+    if (String(s.stat_name || "").includes("대적자의 힘")) { hasPass = true; break; }
+  }
+  let weapon = "", sealed = null, done = false;
+  for (const it of rows(items)) {
+    const nm = it.name || "";
+    if (nm.includes("제네시스")) {
+      weapon = nm;
+      const pot = it.pot || "";
+      sealed = !pot;
+      done = !!pot;
+      break;
+    }
+  }
+  const mult = hasPass ? 3 : 1;
+  const cleared = [];
+  let auto = 0;
+  if (scheduler) {
+    for (const rec of scheduler.cleared || []) {
+      const parts = String(rec).split("|");
+      if (parts.length < 2) continue;
+      let nm = parts[0];
+      const diff = parts.slice(1).join("|");
+      nm = Object.prototype.hasOwnProperty.call(LIB_ALIAS, nm) ? LIB_ALIAS[nm] : nm;
+      const tbl = nm ? LIB_TRACES[nm] : null;
+      if (!tbl) continue;
+      const base = tbl[diff];
+      if (base == null) continue;
+      const got = base * mult;
+      auto += got;
+      cleared.push([nm, diff, got]);
+    }
+  }
+  return {
+    pass: hasPass,
+    pass_src: statRows.length ? "other-stat" : "none",
+    weapon, sealed, done,
+    auto_traces: auto,
+    auto_basis: "이번 주 격파 × 1인 가정" + (hasPass ? " × 패스 3배" : ""),
+    cleared
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* 스킬 아이콘 · 헥사 · 어빌리티 · 보약                                 */
+/* ------------------------------------------------------------------ */
+function addSkillRows(src, map, list) {
+  for (const s of rows(obj(src).character_skill)) {
+    const sn = String(s.skill_name || "").trim();
+    const si = String(s.skill_icon || "").trim();
+    if (sn && si && !map[sn]) map[sn] = si;
+    if (list && sn) list.push({ name: sn, level: intVal(s.skill_level), icon: si });
+  }
+}
+
+function findCoreIcon(c, skillIcons) {
+  const cn = String(c.hexa_core_name || "").trim();
+  if (Object.prototype.hasOwnProperty.call(skillIcons, cn)) return skillIcons[cn];
+  for (const ls of rows(c.linked_skill)) {
+    const lid = String(ls.hexa_skill_id || "").trim();
+    if (lid && Object.prototype.hasOwnProperty.call(skillIcons, lid)) return skillIcons[lid];
+  }
+  const parts = cn.split(/[\/,]/).map((p) => p.trim()).filter(Boolean);
+  for (const p of parts) {
+    if (Object.prototype.hasOwnProperty.call(skillIcons, p)) return skillIcons[p];
+    const pvi = p + " VI";
+    if (Object.prototype.hasOwnProperty.call(skillIcons, pvi)) return skillIcons[pvi];
+  }
+  for (const [sn, si] of Object.entries(skillIcons)) {
+    if (cn && (cn.includes(sn) || sn.includes(cn))) return si;
+  }
+  return "";
+}
+
+const DRINK_RX = /드링크|보약|특제\s*(?:음료|드링크)|영약/;
+
+function parseDrink(skill0) {
+  const out = { found: false, name: "", level: 0, max_level: 6, effect: "", lines: [] };
   const found = [];
-  for (const s of sk0?.character_skill || []) {
-    const nm = s.skill_name || "";
-    if (nm.includes("보약") || nm.includes("드링크")) {
-      found.push({ name: nm, level: num(s.skill_level), effect: String(s.skill_effect || "").replace(/[\r\n]+/g, " · ") });
-    }
+  for (const sk of rows(obj(skill0).character_skill)) {
+    const nm = String(sk.skill_name || "").trim();
+    if (!nm || !DRINK_RX.test(nm)) continue;
+    const effect = String(sk.skill_effect || "").replace(/[\r\n]+/g, " · ").replace(/^[ ·]+|[ ·]+$/g, "");
+    found.push({ name: nm, level: intVal(sk.skill_level), effect });
   }
-  if (!found.length) return { found: false, name: "", level: 0, max_level: 6, effect: "", lines: [] };
-  return { found: true, name: found[0].name, level: found[0].level, max_level: 6, effect: found[0].effect, lines: found };
+  if (!found.length) return out;
+  let top = found[0];
+  for (const r of found) if (r.level > top.level) top = r;
+  return { found: true, name: top.name, level: top.level, max_level: 6, effect: top.effect, lines: found };
 }
 
-export async function onRequestGet({ request, env }) {
+function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, lk, skill0, skill4, skillHa, skill5, skill6) {
+  const basic = obj(basicIn);
+
+  /* 장비: 저장 프리셋만 채점해 보스 세팅을 고른다 */
+  const eqRaw = obj(equip);
+  const presets = {};
+  for (const no of [1, 2, 3]) {
+    const raw = eqRaw["item_equipment_preset_" + no] || [];
+    const has = Array.isArray(raw) ? raw.length > 0 : (raw && typeof raw === "object" && Object.keys(raw).length > 0);
+    if (has) presets[no] = slimItems(raw);
+  }
+  const equippedNo = intVal(eqRaw.preset_no, 1);
+  const picked = pickBossEq(presets);
+  let fallback = false;
+  let pItems = picked.items;
+  let pScore = picked.score;
+  if (!picked.no) {
+    fallback = true;
+    pItems = slimItems(eqRaw.item_equipment || []);
+    pScore = pItems.length ? eqScore(eqMetrics(pItems)) : 0;
+  }
+  const items = publicItems(pItems);
+  const available = Object.keys(presets).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+
+  const statsOut = parseStat(stat);
+  const skillIcons = {};
+  addSkillRows(skill4, skillIcons, null);
+  addSkillRows(skillHa, skillIcons, null);
+  const skills5 = [];
+  addSkillRows(skill5, skillIcons, skills5);
+  const skills6 = [];
+  addSkillRows(skill6, skillIcons, skills6);
+  const lkD = obj(lk);
+  for (const key of ["character_link_skill", "character_owned_link_skill"]) {
+    for (const s of rows(lkD[key])) {
+      const sn = String(s.skill_name || "").trim();
+      const si = String(s.skill_icon || "").trim();
+      if (sn && si && !skillIcons[sn]) skillIcons[sn] = si;
+    }
+  }
+
+  const cores = rows(obj(hexa).character_hexa_core_equipment);
+  const hexaList = [];
+  let totalLv = 0;
+  for (const c of cores) {
+    const cn = String(c.hexa_core_name || "").trim();
+    const ic = findCoreIcon(c, skillIcons);
+    if (cn && ic && !skillIcons[cn]) skillIcons[cn] = ic;
+    const lv = intVal(c.hexa_core_level);
+    totalLv += lv;
+    hexaList.push({ name: cn, level: lv, type: c.hexa_core_type || "", icon: ic });
+  }
+
+  const abD = obj(ab);
+  const ability = {
+    grade: abD.ability_grade || "",
+    lines: rows(abD.ability_info).map((a) => a.ability_value).filter(Boolean)
+  };
+
+  const scheduler = parseScheduler(sched);
+  const liberation = buildLiberation(other, items, scheduler);
+  const drink = parseDrink(skill0);
+
+  return {
+    ok: true,
+    name: basic.character_name || name,
+    world: basic.world_name || "",
+    job: basic.character_class || "",
+    level: intVal(basic.character_level),
+    exp: num(String(basic.character_exp_rate ?? "0").replace(/,/g, "")),
+    image: basic.character_image || "",
+    guild: basic.character_guild_name || "",
+    combat: statsOut.combat,
+    combat_basis: "equipped",
+    stats: statsOut.stats,
+    preset: {
+      no: picked.no,
+      available,
+      farm_lines: farmItems(pItems),
+      items: items.length,
+      score: Math.round(pScore * 10) / 10,
+      equipped_no: equippedNo,
+      fallback
+    },
+    items,
+    symbols: parseSymbols(sym),
+    hexa: { cores: cores.length, level_sum: totalLv, list: hexaList },
+    ability,
+    scheduler,
+    liberation,
+    drink,
+    skill_icons: skillIcons,
+    skills5,
+    skills6,
+    date: String(basic.date || "").slice(0, 10)
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Cloudflare Cache API — 동일 캐릭터 180초 캐시                         */
+/* ------------------------------------------------------------------ */
+async function keyScope(key, env) {
+  const srv = String(env?.NEXON_API_KEY || "").trim();
+  if (key === srv) return "srv";
+  try {
+    const data = new TextEncoder().encode("ch5|" + key);
+    const buf = await crypto.subtle.digest("SHA-256", data);
+    const bytes = Array.from(new Uint8Array(buf)).slice(0, 8);
+    return "k" + bytes.map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) {
+    return "key";
+  }
+}
+
+function cacheRequestFor(url, name, scope) {
+  const u = new URL(url.origin + CACHE_PATH);
+  u.searchParams.set("name", name);
+  u.searchParams.set("k", scope);
+  return new Request(u.toString(), { method: "GET" });
+}
+
+export async function onRequestGet(context) {
+  const { request, env } = context || {};
+  const waitUntil = typeof context?.waitUntil === "function" ? context.waitUntil.bind(context) : null;
   const url = new URL(request.url);
   const name = (url.searchParams.get("name") || "").trim();
-  const key = (url.searchParams.get("key") || request.headers.get("x-nxopen-api-key") || env.NEXON_API_KEY || "").trim();
-  const json = (obj, st = 200) => new Response(JSON.stringify(obj), {
-    status: st, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  const key = (url.searchParams.get("key") || request.headers.get("x-nxopen-api-key") || env?.NEXON_API_KEY || "").trim();
+  const force = url.searchParams.get("force") === "1" || url.searchParams.get("refresh") === "1";
+  const json = (o, st = 200, extra = {}) => new Response(JSON.stringify(o), {
+    status: st,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...extra
+    }
   });
 
   if (!name) return json({ ok: false, error: "닉네임을 입력해 주세요." }, 400);
   if (!key) return json({ ok: false, error: "API 키가 설정되지 않았습니다. 상단 🔑 API에 키를 입력해 주세요." }, 400);
 
+  let cache = null;
+  let cacheReq = null;
+  try {
+    if (typeof caches !== "undefined" && caches.default) cache = caches.default;
+  } catch (e) { cache = null; }
+  if (cache) {
+    try { cacheReq = cacheRequestFor(url, name, await keyScope(key, env)); } catch (e) { cacheReq = null; }
+  }
+
+  if (cache && cacheReq && !force) {
+    try {
+      const hit = await cache.match(cacheReq);
+      if (hit) {
+        const h = new Headers(hit.headers);
+        h.set("cache-control", "no-store");
+        h.set("x-ch5-cache", "HIT");
+        return new Response(hit.body, { status: hit.status, headers: h });
+      }
+    } catch (e) { /* 캐시 조회 실패 시 그대로 원본 조회 */ }
+  }
+
   try {
     const idRes = await nxGet("id?character_name=" + encodeURIComponent(name), key);
     const ocid = idRes?.ocid;
-    if (!ocid) return json({ ok: false, name, error: `'${name}' 캐릭터를 찾지 못했어요.` }, 404);
+    if (!ocid) {
+      return json({
+        ok: false, name, not_found: true, err_code: "OPENAPI00004", status: 404,
+        error: `'${name}' 캐릭터를 찾지 못했어요. 닉네임을 확인해 주세요.`
+      }, 404, { "x-ch5-cache": force ? "BYPASS" : "MISS" });
+    }
+
     const q = "?ocid=" + encodeURIComponent(ocid);
-    const [basic, stat, equip, sym, hexa, ab, lk, sk0, sk4, sk5, sk6] = await Promise.all([
-      nxGet("character/basic" + q, key),
-      nxSafe("character/stat" + q, key),
-      nxSafe("character/item-equipment" + q, key),
-      nxSafe("character/symbol-equipment" + q, key),
-      nxSafe("character/hexamatrix" + q, key),
-      nxSafe("character/ability" + q, key),
-      nxSafe("character/link-skill" + q, key),
-      nxSafe("character/skill" + q + "&character_skill_grade=0", key),
-      nxSafe("character/skill" + q + "&character_skill_grade=4", key),
-      nxSafe("character/skill" + q + "&character_skill_grade=5", key),
-      nxSafe("character/skill" + q + "&character_skill_grade=6", key),
-    ]);
-    const stats = parseStat(stat);
-    const skillIcons = {};
-    collectIcons(sk0, skillIcons);
-    collectIcons(sk4, skillIcons);
-    const skills5 = collectIcons(sk5, skillIcons);
-    const skills6 = collectIcons(sk6, skillIcons);
-    for (const l of lk?.character_link_skill || []) {
-      if (l.skill_name && l.skill_icon && !skillIcons[l.skill_name]) skillIcons[l.skill_name] = l.skill_icon;
+    const paths = {
+      basic: "character/basic" + q,
+      stat: "character/stat" + q,
+      equip: "character/item-equipment" + q,
+      symbol: "character/symbol-equipment" + q,
+      hexa: "character/hexamatrix" + q,
+      ability: "character/ability" + q,
+      link: "character/link-skill" + q,
+      skill0: "character/skill" + q + "&character_skill_grade=0",
+      skill4: "character/skill" + q + "&character_skill_grade=4",
+      skillHa: "character/skill" + q + "&character_skill_grade=hyperactive",
+      skill5: "character/skill" + q + "&character_skill_grade=5",
+      skill6: "character/skill" + q + "&character_skill_grade=6",
+      sched: "scheduler/character-state?ocid=" + encodeURIComponent(ocid),
+      other: "character/other-stat" + q
+    };
+    const keys = Object.keys(paths);
+    const results = await Promise.all(keys.map((k) => nxSafeMeta(paths[k], key)));
+    const data = {}, meta = {};
+    keys.forEach((k, i) => { data[k] = results[i].data || {}; meta[k] = results[i].meta; });
+
+    const basic = obj(data.basic);
+    if (!basic.character_name) {
+      const m = meta.basic || {};
+      const f = errorResult(name, m);
+      return json(f.body, f.status, { "x-ch5-cache": force ? "BYPASS" : "MISS" });
     }
-    const cores = [];
-    let totalLv = 0;
-    for (const c of hexa?.character_hexa_core_equipment || []) {
-      const lv = num(c.hexa_core_level);
-      if (c.hexa_core_name) {
-        totalLv += lv;
-        cores.push({ name: c.hexa_core_name, level: lv, type: c.hexa_core_type || "", icon: skillIcons[c.hexa_core_name] || "" });
-      }
+
+    const payload = buildPayload(
+      name, basic, data.stat, data.equip, data.symbol, data.sched, data.other,
+      data.hexa, data.ability, data.link, data.skill0, data.skill4, data.skillHa, data.skill5, data.skill6
+    );
+    const bodyStr = JSON.stringify(payload);
+
+    if (cache && cacheReq) {
+      try {
+        const stored = new Response(bodyStr, {
+          status: 200,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "public, max-age=" + CACHE_TTL
+          }
+        });
+        const putP = cache.put(cacheReq, stored).catch(() => {});
+        if (waitUntil) waitUntil(putP);
+        else await putP;
+      } catch (e) { /* 캐시 저장 실패는 응답에 영향 없음 */ }
     }
-    const abList = (ab?.ability_info || []).map((a) => a.ability_value).filter(Boolean);
-    return json({
-      ok: true,
-      name: basic.character_name || name,
-      world: basic.world_name || "",
-      job: basic.character_class || "",
-      level: num(basic.character_level),
-      exp: num(basic.character_exp_rate),
-      image: basic.character_image || "",
-      guild: basic.character_guild_name || "",
-      combat: stats.combat_power || 0,
-      combat_basis: "equipped",
-      stats,
-      preset: { no: num(equip.preset_no) || 1, available: [1, 2, 3], items: 0 },
-      items: [],
-      symbols: parseSymbols(sym),
-      hexa: { cores: cores.length, level_sum: totalLv, list: cores },
-      ability: { grade: ab.ability_grade || "", lines: abList },
-      skill_icons: skillIcons,
-      skills5,
-      skills6,
-      drink: parseDrink(sk0),
-      scheduler: { cleared: [] },
-      liberation: {}
-    });
+
+    return json(payload, 200, { "x-ch5-cache": force ? "BYPASS" : "MISS" });
   } catch (e) {
-    const maint = ["OPENAPI00007", "OPENAPI00009"].includes(e.code || "");
-    return json({
-      ok: false, name, maintenance: maint, err_code: e.code || "", status: e.status || 500,
-      error: maint ? "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있습니다." : (e.message || "조회 오류")
-    }, maint ? 503 : (e.status || 500));
+    const f = errorResult(name, e);
+    return json(f.body, f.status);
   }
 }

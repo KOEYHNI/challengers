@@ -21,13 +21,25 @@
 (function (root) {
   "use strict";
 
+  /* 시즌5 챌린저스 월드 공식 티어 표 (2026-12-17 공개 기준) */
+  var TIER_POINTS = {
+    bronze: 5000, silver: 10000, gold: 15000, plat: 20000,
+    emerald: 30000, sapphire: 40000, diamond: 50000,
+    master: 70000, grand: 110000, challenger: 150000
+  };
   var TIERS = {
-    emerald: { pt: 20000, tier: "에메랄드" },
-    diamond: { pt: 40000, tier: "다이아" },
-    master: { pt: 70000, tier: "마스터" },
-    gm281: { pt: 110000, tier: "그랜드마스터" },
-    gm285: { pt: 110000, tier: "그랜드마스터" },
-    challenger: { pt: 150000, tier: "챌린저" }
+    emerald: { pt: TIER_POINTS.emerald, tier: "에메랄드" },
+    diamond: { pt: TIER_POINTS.diamond, tier: "다이아" },
+    master: { pt: TIER_POINTS.master, tier: "마스터" },
+    gm281: { pt: TIER_POINTS.grand, tier: "그랜드마스터" },
+    gm285: { pt: TIER_POINTS.grand, tier: "그랜드마스터" },
+    challenger: { pt: TIER_POINTS.challenger, tier: "챌린저" }
+  };
+
+  /* 넥슨 오픈 API 점검 코드·일정 — 00007(호출량 초과)·00009(데이터 준비 중)은 점검이 아니다 */
+  var MAINT = {
+    codes: ["OPENAPI00010", "OPENAPI00011"],
+    windows: [{ date: "2026-12-17", from: "03:00", to: "09:00", label: "챌린저스 시즌5 오픈 · 넥슨 오픈 API 점검" }]
   };
 
   /* 목표별 프로필 --------------------------------------------------------- */
@@ -165,8 +177,14 @@
     out.tier = t.tier;
     out.hint = HINT[k] || "";
     out.goal = (function () {
-      try { if (root.CH5 && root.CH5.goals && root.CH5.goals[k]) return root.CH5.goals[k]; } catch (e) {}
-      return { key: k, name: t.tier, label: t.tier + " · Lv." + base.lv, lv: base.lv, pt: t.pt };
+      var g = null;
+      try { if (root.CH5 && root.CH5.goals && root.CH5.goals[k]) g = root.CH5.goals[k]; } catch (e) {}
+      if (!g) return { key: k, name: t.tier, label: t.tier + " · Lv." + base.lv, lv: base.lv, pt: t.pt };
+      var o = {};
+      for (var f in g) if (Object.prototype.hasOwnProperty.call(g, f)) o[f] = g[f];
+      o.pt = t.pt;                       /* CH5_GOALS 쪽 값이 낡아도 공식 표를 우선한다 */
+      if (!o.label) o.label = t.tier + " · Lv." + base.lv;
+      return o;
     })();
     out.label = out.goal.label || (t.tier + " · Lv." + base.lv);
     out.pass = passSummary(p);
@@ -208,6 +226,7 @@
   root.C5_GOAL = {
     profile: profile, rowTag: rowTag, roadStep: roadStep, eqChips: eqChips,
     passOf: passOf, keyOf: keyOf, profiles: P, marks: MARK, hints: HINT,
-    version: "1.0.0"
+    tiers: TIERS, tierPoints: TIER_POINTS, maintenance: MAINT,
+    version: "1.1.0"
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
