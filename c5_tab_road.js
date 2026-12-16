@@ -501,7 +501,7 @@ function stepWrap(ctx, icon, n, title, sub, now, body) {
 }
 
 /* 육성로드맵 아코디언 CSS — 기존 카드 비주얼은 그대로, 머리만 접이식 (#80759 · #80874) */
-var ROAD_STYLE_ID = "c5r-style";
+var ROAD_STYLE_ID = "c5road-style";
 var ROAD_CSS = [
   /* #80929 — STEP 하나가 골로 드러나는 다크 카드, 열림/접힘 동일 머리 모양 */
   ".tlstep{margin:0 0 8px;border:1px solid rgba(255,255,255,.09);border-radius:12px;",
@@ -1681,11 +1681,12 @@ function roadmapBlock(ctx) {
     if (nd.lo <= goalLv) main.push(html); else over.push(html);
   }
   var body = "";
-  body += '<div class="ir-s" style="margin:9px 0 0;line-height:1.55">12/17(목) 오픈부터 <b>Lv.' + goalLv
-    + (goalLv >= 285 ? "+" : "") + '</b> 목표까지 실제로 밟는 순서 그대로입니다. '
-    + "육성 기간은 <b>2027-03-18(목) 점검 전까지</b> · 사전 리프 1차 1/21~2/17 · 2차 2/18~3/17 · 종료 리프 3/18~3/31 23:59. "
-    + "칸 하나에 <b>그 레벨에 갈 사냥터 · 받을 보상 · 농장·사우나·EXP · 이벤트 보상 비약 · 꼭 챙길 것</b>을 한 번에 담았습니다. "
-    + "캐릭터를 등록하면 지금 레벨 구간이 자동으로 펼쳐집니다.</div>";
+  body += '<div class="ir-s" style="margin:9px 0 0;line-height:1.6">12/17(목) 오픈부터 <b>Lv.' + goalLv
+    + (goalLv >= 285 ? "+" : "") + '</b> 목표까지 실제로 밟는 순서 그대로입니다.<br>'
+    + '육성 기간은 <b>2027-03-18(목) 점검 전까지</b><br>'
+    + '· 사전 리프 1차 1/21~2/17 · 2차 2/18~3/17 · 종료 리프 3/18~3/31 23:59.<br>'
+    + '칸 하나에 <b>그 레벨에 갈 사냥터 · 받을 보상 · 농장·사우나·EXP · 이벤트 보상 비약 · 꼭 챙길 것</b>을 한 번에 담았습니다.<br>'
+    + '캐릭터를 등록하면 지금 레벨 구간이 자동으로 펼쳐집니다.</div>';
   body += todayCloseBanner();
   body += basisBanner(ctx);
   body += stripBlock(ctx);
