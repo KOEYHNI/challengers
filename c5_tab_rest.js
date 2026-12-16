@@ -1660,7 +1660,8 @@
     var libDone = !!(lb && lb.done);
     if (lb && lb.weapon) {
       var stTxt = lb.done ? "해방 완료" : (lb.sealed ? "봉인(미해방)" : "확인 필요");
-      var wUri = (root.C5_ITEM_ICONS && root.C5_ITEM_ICONS[lb.weapon]) || "";
+      var wKey = String(lb.weapon || "").replace(/^봉인된\s+/, "");
+      var wUri = (root.C5_ITEM_ICONS && (root.C5_ITEM_ICONS[lb.weapon] || root.C5_ITEM_ICONS[wKey])) || "";
       var wIco = wUri
         ? '<img src="' + wUri + '" alt="' + esc(lb.weapon) + '" style="width:28px;height:28px;object-fit:contain;display:block">'
         : ic("e:🔓");
