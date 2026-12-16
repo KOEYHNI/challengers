@@ -2237,7 +2237,7 @@
       + "</div>";
     h += '<div class="c5i-basis">📌 <b>기준</b>: 이벤트 풀참 · 일일 퀘스트 / 주간 보스 / 에픽 던전 개근 · 목요일 오픈 사냥 10,000마리 · 현재 설정한 패스·목표 반영'
       + "<span>🎯 목표 <b>" + esc(G.goal.label || "") + "</b> · 패스 <b>" + esc(passTxt) + "</b> · 해방 " + libTimingText(G.p) + "</span></div>";
-    h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 로드맵</h2>'
+    h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 루트</h2>'
       + '<span class="sub">12/17(목) Day 1 → 3/24(수) 리프</span></div>'
       + '<div class="c5r-card pad">'
       + '<div class="c5r-steps c5i-tl">' + timelineHtml(ctx, st) + "</div>"
@@ -2400,7 +2400,7 @@
     tabs: [
       { id: "boss", n: 3, title: "⚔️ 보스·해방" },
       { id: "tier", n: 4, title: "🏆 티어·계산기" },
-      { id: "item", n: 5, title: "🎯 아이템 로드맵" }
+      { id: "item", n: 5, title: "🎯 아이템 루트" }
     ],
     renderBoss: renderBoss,
     renderTier: renderTier,

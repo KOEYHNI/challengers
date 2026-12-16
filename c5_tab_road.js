@@ -1615,7 +1615,7 @@ function roadmapBlock(ctx) {
     + "</div>"
     + '<div class="snote">' + esc(G.pass || "패스 없음(무과금)")
     + (G.lib ? " · " + G.lib : "") + "</div>";
-  return section(ctx, "🗺️", "육성 로드맵 (Lv.1 → Lv." + goalLv + (goalLv >= 285 ? "+" : "") + ")",
+  return section(ctx, "🗺️", "육성 루트 (Lv.1 → Lv." + goalLv + (goalLv >= 285 ? "+" : "") + ")",
     "🎯 " + esc(G.label || "") + " 기준 · 위에서 아래로 따라가면 됩니다", body);
 }
 

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1117">
 <meta name="color-scheme" content="dark">
-<title>챌섭 시즌5 로드맵 &amp; 보상</title>
+<title>챌섭 시즌5 루트 &amp; 보상</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5a5f'/%3E%3Cstop offset='1' stop-color='%23b91c1c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%2311131a'/%3E%3Cpath d='M32 10l6 10 11-4-4 11 9 6-9 5 2 8-10-3-3 11h-4l-3-11-10 3 2-8-9-5 9-6-4-11 11 4z' fill='url(%23g)'/%3E%3C/svg%3E">
 <style>
@@ -31,7 +31,7 @@ body{
   -webkit-font-smoothing:antialiased;
 }
 img{image-rendering:-webkit-optimize-contrast}
-.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.mono{font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 
 /* 상단 고정 */
 .topbar{position:sticky;top:0;z-index:30;background:rgba(11,12,16,.92);
@@ -550,10 +550,10 @@ h1{margin:7px 0 9px;font-size:21px;line-height:1.25;letter-spacing:-.02em;font-w
   </div>
   <nav class="tabs" id="tabs">
     <button class="tab on" id="tb1" data-tab="1" type="button">📊 현황판</button>
-    <button class="tab" id="tb2" data-tab="2" type="button">🗺️ 육성 로드맵</button>
+    <button class="tab" id="tb2" data-tab="2" type="button">🗺️ 육성 루트</button>
     <button class="tab" id="tb3" data-tab="3" type="button">⚔️ 보스·해방</button>
     <button class="tab" id="tb4" data-tab="4" type="button">🏆 티어·계산기</button>
-    <button class="tab" id="tb5" data-tab="5" type="button">🎯 아이템 로드맵</button>
+    <button class="tab" id="tb5" data-tab="5" type="button">🎯 아이템 루트</button>
     <button class="tab" id="tb6" data-tab="6" type="button">⚔️ 직업정보</button>
   </nav>
 </div>
@@ -561,7 +561,7 @@ h1{margin:7px 0 9px;font-size:21px;line-height:1.25;letter-spacing:-.02em;font-w
 <div class="wrap">
   <header class="hero">
     <div class="eb mono">CHALLENGERS WORLD · SEASON 5</div>
-    <h1>🍁 챌섭 시즌5 로드맵 &amp; 보상</h1>
+    <h1>🍁 챌섭 시즌5 루트 &amp; 보상</h1>
     <div class="hmeta">
       <span class="dday" id="dday">D-1</span>
       <span class="season mono">2026.12.17(목) ~ 2027.03.17</span>
@@ -581,7 +581,7 @@ h1{margin:7px 0 9px;font-size:21px;line-height:1.25;letter-spacing:-.02em;font-w
         <button class="mapply" id="mapply" type="button">적용</button>
         <button class="mclear" id="mclear" type="button" disabled>해제</button>
       </div>
-      <div class="mnote" id="mnote">레벨을 넣고 적용하면 <b>로드맵 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. API 점검 중에도 쓸 수 있어요.</div>
+      <div class="mnote" id="mnote">레벨을 넣고 적용하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. API 점검 중에도 쓸 수 있어요.</div>
     </div>
     <div class="shint" id="shint">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></div>
   </header>
@@ -1517,7 +1517,7 @@ function p2(){
     + qrow('t1_dvaoff','<b>자폭</b> 자동 발동 OFF','<b>260 전 필수</b> · 메플ID당 일 1회 · 최대 5회 · 280+ 보너스 · 경쿠 미적용',{cls:'hot'})
     + qrow('t1_dvause','첫날 자폭은 상위렙에서','<b>다꺼(Lv.293)</b> 또는 챌섭 <b>260+/280+</b>'),'warn');
 
-  h += sec('🗓️','주차별 로드맵','12/17 → 02/18',
+  h += sec('🗓️','주차별 루트','12/17 → 02/18',
       qrow('t1_w1','<span class="mono">12/17~12/23</span> · 1주차','260~270 · 카루타 · 스데미')
     + qrow('t1_w2','<span class="mono">12/24~12/30</span> · 2주차','270~275 · 블루베리 농장 몰아쓰기 · 루윌 · 진힐라')
     + qrow('t1_w34','<span class="mono">12/31~01/14</span> · 3~4주차','280+ · 검밑솔 · 제네시스 해방'));
@@ -2247,7 +2247,7 @@ function ensureMaintModal(){
         state.manualOpen = true;
         syncManualUI();
         try { window.scrollTo(0, 0); } catch (e) {}
-        setHint('API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 로드맵·현황판·계산기가 그대로 동작합니다');
+        setHint('API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 루트·현황판·계산기가 그대로 동작합니다');
         return;
       }
       if (t.closest('[data-maint="close"]')) { el.hidden = true; return; }
@@ -2264,14 +2264,14 @@ function showMaintModal(info){
   var rows = '';
   rows += '<div class="c5m-mrow"><span>예정 점검</span><b>' + esc(maintWindowText()) + ' (한국 시간)</b></div>';
   if (code || st) rows += '<div class="c5m-mrow"><span>API 응답</span><b>' + esc(code || 'HTTP ' + st) + (code && st ? ' · HTTP ' + st : '') + '</b></div>';
-  rows += '<div class="c5m-mrow"><span>지금 가능한 것</span><b>수동입력 · 로드맵 · 현황판 · 계산기</b></div>';
+  rows += '<div class="c5m-mrow"><span>지금 가능한 것</span><b>수동입력 · 루트 · 현황판 · 계산기</b></div>';
   el.innerHTML = '<div class="c5m-box">'
     + '<div class="c5m-hd"><span class="c5m-t">🛠️ 넥슨 Open API 점검 중</span>'
     + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
     + '<div class="c5m-sec" style="margin-top:9px">'
     + '<div style="font-size:12px;font-weight:700;color:#f3f5fa;line-height:1.5">지금은 캐릭터 정보를 불러올 수 없어요</div>'
     + '<div class="c5m-sub">점검이 끝나면 <b>🔄 새로고침</b> 한 번이면 자동으로 다시 채워집니다. '
-    + '그때까지는 <b>수동입력</b>으로 레벨만 넣어도 로드맵·현황판·계산기를 그대로 쓸 수 있어요.</div>'
+    + '그때까지는 <b>수동입력</b>으로 레벨만 넣어도 루트·현황판·계산기를 그대로 쓸 수 있어요.</div>'
     + '<div class="c5m-warnbox">' + (win ? ('<b>' + esc(win.label || '점검') + '</b><br>')
       : '') + '예정된 점검 시간은 <b>' + esc(maintWindowText()) + '</b> (한국 시간)입니다. '
     + '점검이 연장되면 넥슨 공지사항을 확인해 주세요.</div>'
@@ -2351,7 +2351,7 @@ function queryFailText(kind, st){
   if (kind === "view"){
     return {
       err: "보기 전용 화면이라 캐릭터 조회는 안 돼요 — 수동입력으로는 그대로 볼 수 있어요.",
-      hint: "보기 전용 화면 · <b>수동입력</b>에 레벨을 넣으면 로드맵·계산기가 그대로 움직여요"
+      hint: "보기 전용 화면 · <b>수동입력</b>에 레벨을 넣으면 루트·계산기가 그대로 움직여요"
     };
   }
   if (kind === "net"){
@@ -2613,7 +2613,7 @@ function syncManualUI(){
       + (api ? ('API Lv.' + api + ' — <b>해제</b>하면 API 값으로 돌아갑니다.')
              : 'API 값이 없어 수동 값만 씁니다.'));
   } else {
-    setManualNote('레벨을 넣고 적용하면 <b>로드맵 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. '
+    setManualNote('레벨을 넣고 적용하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. '
       + 'API 점검 중에도 쓸 수 있어요.');
   }
 }
@@ -2644,7 +2644,7 @@ function applyManual(){
   paint();
   paintDday();
   var api = apiLevel();
-  setHint('수동 <b>Lv.' + v + '</b> 적용 — 로드맵 · 현황판 · 계산기가 이 레벨 기준입니다'
+  setHint('수동 <b>Lv.' + v + '</b> 적용 — 루트 · 현황판 · 계산기가 이 레벨 기준입니다'
     + (api ? ' (API Lv.' + api + ')' : '') + ' · 위 <b>수동</b>을 다시 눌러 값을 바꾸거나 해제할 수 있어요');
   return v;
 }
@@ -2794,7 +2794,7 @@ function ensureOnboard(){
       el.hidden = true;
       state.manualOpen = true;
       syncManualUI();
-      setHint('레벨을 넣고 <b>적용</b>을 누르면 로드맵·현황판·계산기가 바로 움직합니다 · 닉네임은 나중에 등록해도 돼요');
+      setHint('레벨을 넣고 <b>적용</b>을 누르면 루트·현황판·계산기가 바로 움직합니다 · 닉네임은 나중에 등록해도 돼요');
       try { window.scrollTo(0, 0); } catch (e) {}
       try { var mi = document.getElementById('mlv'); if (mi && mi.focus) mi.focus(); } catch (e) {}
       return;
