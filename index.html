@@ -3236,6 +3236,9 @@ function query(name, silent){
       var st = (r && r.status) || 0;
       return r.json().catch(function(){ return null; }).then(function(errBody){
         if (errBody && isMaintPayload(errBody)) return errBody;
+        if (st === 503 || (st >= 500 && inMaintWindow())) {
+          return { ok: false, name: name, maintenance: true, status: st, err_code: (errBody && errBody.err_code) || "", error: (errBody && errBody.error) || "넥슨 오픈 API 점검 중이에요.", window: inMaintWindow() };
+        }
         var code0 = String((errBody && (errBody.err_code || errBody.code)) || "");
         if (errBody && (errBody.not_found === true || code0 === "OPENAPI00003" || code0 === "OPENAPI00004")) {
           var en = new Error((errBody && errBody.error) || "not_found");
@@ -3357,6 +3360,15 @@ function query(name, silent){
       /* 서버가 오류로 답했다 — OPENAPI00003/00004 는 없는 캐릭터로 따로 안내한다 */
       var eCode = String((err && err.errCode) || "");
       var eMsg = String((err && ((err.payload && err.payload.error) || err.message)) || "");
+      if (isMaintPayload({ status: st, err_code: eCode, error: eMsg }) || (st >= 500 && inMaintWindow())) {
+        state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
+        if (!silent || !maintAcked()) { showMaintModal({ status: st, err_code: eCode, error: eMsg, window: inMaintWindow() }); LS.set(MAINT_KEY, String(Date.now())); }
+        setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
+                           : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
+        syncManualUI();
+        paint();
+        return null;
+      }
       if (eCode === "OPENAPI00003" || eCode === "OPENAPI00004" || (err && err.payload && err.payload.not_found === true)) {
         nfFail(eCode, eMsg);
         return null;
