@@ -320,6 +320,37 @@
     ".c5r-acc[open]>summary .c5r-acc-h .tot.c5r-tgl::before{content:\"닫기\"}",
     ".c5r-acc-h .tot::after{content:\" \\25be\";color:#6b7385;font-size:9px}",
     ".c5r-acc[open]>summary .c5r-acc-h .tot::after{content:\" \\25b4\"}",
+    ".c5r-scgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 5px;margin-bottom:10px}",
+    "@media(max-width:390px){.c5r-scgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}",
+    ".c5r-sccard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px 7px;border-radius:9px;background:#11141c;border:1.5px solid #262b38;min-width:0;text-align:center}",
+    ".c5r-sccard.s-no{border-color:rgba(239,68,68,.55);background:linear-gradient(180deg,rgba(127,29,29,.22),#11141c 58%)}",
+    ".c5r-sccard.s-party{border-color:rgba(99,102,241,.5);background:linear-gradient(180deg,rgba(49,46,129,.2),#11141c 58%)}",
+    ".c5r-sccard.s-min{border-color:rgba(202,138,4,.6);background:linear-gradient(180deg,rgba(113,63,18,.22),#11141c 58%)}",
+    ".c5r-sccard.s-ok{border-color:rgba(34,197,94,.48);background:linear-gradient(180deg,rgba(20,83,45,.2),#11141c 58%)}",
+    ".c5r-sccard.s-over{border-color:rgba(239,68,68,.42)}",
+    ".c5r-scimg{position:relative;width:100%;aspect-ratio:1/1;border-radius:7px;overflow:hidden;background:#0c0e14;border:1px solid #232836}",
+    ".c5r-scimg img{width:100%;height:100%;object-fit:cover;display:block}",
+    ".c5r-sclv{position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:99px;background:#dc2626;color:#fff;font-size:8px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35)}",
+    ".c5r-scdiff{position:absolute;right:3px;bottom:3px;padding:1px 4px;border-radius:4px;font-size:8px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;color:#fff;background:rgba(12,14,20,.88);border:1px solid rgba(255,255,255,.22)}",
+    ".c5r-scdiff.d-easy{background:rgba(71,85,105,.92)}",
+    ".c5r-scdiff.d-normal{background:rgba(8,145,178,.92)}",
+    ".c5r-scdiff.d-hard{background:rgba(190,18,60,.92)}",
+    ".c5r-scdiff.d-chaos{background:rgba(51,65,85,.94);border-color:rgba(248,113,113,.55)}",
+    ".c5r-scdiff.d-extreme{background:rgba(153,27,27,.95);border-color:rgba(252,165,165,.6)}",
+    ".c5r-scpill{width:100%;padding:2px 3px;border-radius:4px;font-size:9.5px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5r-scpill.s-no{background:#374151;color:#e5e7eb}",
+    ".c5r-scpill.s-pmin{background:#4f46e5;color:#eef2ff}",
+    ".c5r-scpill.s-party{background:#2563eb;color:#eff6ff}",
+    ".c5r-scpill.s-min{background:#a16207;color:#fef9c3}",
+    ".c5r-scpill.s-ok{background:#16a34a;color:#f0fdf4}",
+    ".c5r-scpill.s-over{background:#b91c1c;color:#fef2f2}",
+    ".c5r-screq{font-size:11.5px;font-weight:800;color:#eef1f7;font-variant-numeric:tabular-nums;line-height:1.15}",
+    ".c5r-scpct{font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}",
+    ".c5r-scpct.s-no{color:#fca5a5}",
+    ".c5r-scpct.s-party{color:#93c5fd}",
+    ".c5r-scpct.s-min{color:#fde047}",
+    ".c5r-scpct.s-ok{color:#86efac}",
+    ".c5r-scpct.s-over{color:#60a5fa}",
     ".c5r-acc>summary:active{background:#161922}",
     ".c5r-steps{margin-top:2px}",
     ".c5r-step.now .c5r-acc{border-color:rgba(34,197,94,.42)}",
@@ -1513,40 +1544,58 @@
   function specTableBody(ctx) {
     var S = SPEC(), C = CALC(), h = "";
     if (!S || (S.ready && !S.ready())) {
-      return note("환산이 계산되면 <b>보스별 배율</b>이 여기에 표로 나옵니다 (닉네임 등록 필요).");
+      return note("환산이 계산되면 <b>보스별 배율</b>이 여기에 카드로 나옵니다 (닉네임 등록 필요).");
     }
     var bosses = (C && C.challengers && C.challengers.BOSSES) || [];
     if (!bosses.length) return note("보스 목록을 못 찾았습니다.");
+    var cards = [];
     for (var i = 0; i < bosses.length; i++) {
       var b = bosses[i], diffs = b.diffs || [];
-      var top = null, topIdx = -1, ok = null;
       for (var j = 0; j < diffs.length; j++) {
-        var c = null;
-        try { c = S.cutBadge(b.name, diffs[j][0]); } catch (e) { c = null; }
+        var dk = diffs[j][0], c = null;
+        try { c = S.cutBadge(b.name, dk); } catch (e) { c = null; }
         if (!c) continue;
-        top = c; topIdx = j;
-        if (c.ratio >= 1) ok = { c: c, diff: diffs[j][0] };
+        cards.push({ name: b.name, dk: dk, c: c });
       }
-      var sub, topDiff = top ? DIFF_KR(diffs[topIdx][0]) : "";
-      if (!top) sub = "요구 환산 컷 표에 없음";
-      else if (ok && ok.diff === diffs[topIdx][0]) sub = topDiff + " 요구 <b>" + comma(top.req) + "</b> · 이 난이도까지 가능";
-      else if (ok) sub = topDiff + " 요구 <b>" + comma(top.req) + "</b> · 잡을 수 있는 최고 <b>" + DIFF_KR(ok.diff) + " " + ok.c.pct + "</b>";
-      else sub = topDiff + " 요구 <b>" + comma(top.req) + "</b> · 아직 <b>가능한 난이도 없음</b>";
-      h += '<div class="c5r-cutrow">'
-        + '<span class="c5r-ico">' + ic("b:" + b.name, top ? DIFF_KR(diffs[topIdx][0]) : "") + "</span>"
-        + '<div class="c5r-body"><div class="c5r-t">' + esc(b.name) + "</div>"
-        + '<div class="c5r-u">' + sub + "</div></div>"
-        + '<div class="c5r-right">'
-        + (top ? '<span class="c5r-cut ' + top.cls + '">' + esc(top.txt || (top.label + " · " + top.pct)) + "</span>"
-          + (top.src ? '<i class="c5r-est">' + esc(top.src) + "</i>" : "")
-          : '<span class="c5r-cut no">컷 미등록</span>')
-        + "</div></div>";
     }
-    h += note("요구 환산은 <b>보스 380 · 20분 제한</b> 기준 공개 컷입니다. 판정은 <b>솔플 여유컷(200% 이상) · "
-      + "솔플 가능(100~199%) · 솔플 최소컷(90~99%) · 파티격 가능(50~89% · 파티 보스만) · 불가능</b>이고, "
-      + "<b>×N</b> 은 요구 컷의 N배라는 뜻입니다. <b>힐데</b>는 테스트 서버 1.2.209에서 확인한 "
-      + "추정 컷(노멀 3.0만 · 하드 4.6만 · 익스트림 6.3만)이고 1인 전용이라 파티격 판정이 없습니다. "
-      + "메이린처럼 컷 표에 없는 보스는 <b>컷 미등록</b>으로 둡니다.<br>"
+    cards.sort(function (a, b) {
+      var ra = a.c && typeof a.c.ratio === "number" ? a.c.ratio : 0;
+      var rb = b.c && typeof b.c.ratio === "number" ? b.c.ratio : 0;
+      return ra - rb;
+    });
+    h += '<div class="c5r-scgrid">';
+    for (var k = 0; k < cards.length; k++) {
+      var it = cards[k], c = it.c, r = typeof c.ratio === "number" ? c.ratio : 0;
+      var cardCls = "s-over", pillCls = "s-over", pctCls = "s-over", label = c.label || "";
+      if (c.lvNeed || r < 0.5) {
+        cardCls = "s-no"; pillCls = "s-no"; pctCls = "s-no";
+        if (!label) label = "불가능";
+      } else if (r < 0.9) {
+        cardCls = "s-party"; pillCls = (r < 0.6) ? "s-pmin" : "s-party"; pctCls = "s-party";
+        if (!label) label = (r < 0.6) ? "파티 최소컷" : "파티격 가능";
+      } else if (r < 1.0) {
+        cardCls = "s-min"; pillCls = "s-min"; pctCls = "s-min";
+        if (!label) label = "솔플 최소컷";
+      } else if (r < 2.0) {
+        cardCls = "s-ok"; pillCls = "s-ok"; pctCls = "s-ok";
+        if (!label) label = "솔플 가능";
+      } else {
+        cardCls = "s-over"; pillCls = "s-over"; pctCls = "s-over";
+        if (!label) label = "솔플 여유컷";
+      }
+      var dEn = String(it.dk || "").toUpperCase();
+      h += '<div class="c5r-sccard ' + cardCls + '" title="' + esc(it.name + " " + DIFF_KR(it.dk)) + '">'
+        + '<div class="c5r-scimg">' + ic("b:" + it.name, DIFF_KR(it.dk))
+        + (c.lvNeed ? '<span class="c5r-sclv" title="레벨 ' + esc(String(c.lvNeed)) + ' 필요">LV</span>' : '')
+        + '<span class="c5r-scdiff d-' + esc(String(it.dk || "").toLowerCase()) + '">' + esc(dEn) + '</span>'
+        + '</div>'
+        + '<div class="c5r-scpill ' + pillCls + '">' + esc(label) + '</div>'
+        + '<div class="c5r-screq">' + comma(c.req) + '</div>'
+        + '<div class="c5r-scpct ' + pctCls + '">' + esc(c.pct || (Math.round(r * 1000) / 10 + "%")) + '</div>'
+        + '</div>';
+    }
+    h += '</div>';
+    h += note("요구 환산은 <b>보스 380 · 20분 제한</b> 기준 공개 컷입니다. 상단 <b>요구 환산</b>과 하단 <b>내 환산 배율(%)</b>을 함께 보여줍니다.<br>"
       + "<b>환산주스탯 기준을 참고해 자체 구현한 수치라 오차 범위가 있을 수 있습니다.</b> 컷 경계에 걸친 보스는 여유를 두고 판단하세요.");
     return h;
   }
@@ -1700,7 +1749,7 @@
     h += sec("⚖️", "보스컷 배율", "내 헥사환산 ÷ 보스 요구 환산",
       toggleDetails('<span class="c5r-acc-h"><b>보스별 배율 · 가능 여부</b><i>높은 난이도 기준</i>'
         + '<em>' + (SPEC() && SPEC().ready && SPEC().ready() ? '환산 연동' : '닉네임 등록 필요') + '</em>'
-        + '<span class="tot c5r-tgl"></span></span>', specTableBody(ctx), false));
+        + '<span class="tot c5r-tgl"></span></span>', specTableBody(ctx), true));
     h += sec("🗓️", "첫 주 · 주차별 보스", "12/17 → 03/17", weeksBody(ctx));
     h += sec("🔓", "제네시스 해방 계산기", "흔적 · 패스 · 인원 → 해방 날짜", libBody(ctx), { card: "pad" });
     h += sec("🔗", "보스 · 해방 공지", "모바일 바로가기", linkBody("boss"));
