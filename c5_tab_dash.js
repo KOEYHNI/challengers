@@ -1484,11 +1484,8 @@
       if (!its.length) continue;
       rows.push({ st: STEPS[i], items: its, s: stepState(STEPS[i], lv, its), i: i });
     }
-    var rank = { now: 0, soon: 1, done: 2 };
-    rows.sort(function (a, b) {
-      if (rank[a.s.k] !== rank[b.s.k]) return rank[a.s.k] - rank[b.s.k];
-      return a.i - b.i;
-    });
+    /* 38차 — STEP 은 시간순(0 → 1 → 2 → 3 → 4) 그대로 둔다. 지금/예정/완료로 섞지 않는다 */
+    rows.sort(function (a, b) { return a.i - b.i; });
 
     var head = "";
     var doneAll = 0, totalAll = 0;
@@ -1507,7 +1504,7 @@
     var body = head;
     for (i = 0; i < rows.length; i++) body += stepBlock(B, rows[i].st, rows[i].s, lv, rows[i].items);
 
-    return section("🎯", "시점별 지금 할 일", "🟢 지금 → ⏳ 나중 → ✅ 완료", body, "c5d-steps",
+    return section("🎯", "시점별 지금 할 일", "시간순 STEP 0 → 4 · 🟢 지금 여기", body, "c5d-steps",
       '<span class="c5d-qc"><b>' + doneAll + '</b>/' + totalAll + '</span>');
   }
 
@@ -1754,20 +1751,22 @@
       if (JOB_GROUPS[i].k === grp) { list = JOB_GROUPS[i].list; break; }
     }
     var h = '<div class="c5d-jpick" id="c5d-jpick">';
-    h += '<div class="c5d-jprow">';
+    h += '<select class="c5d-jsel" data-jgrpsel="1" aria-label="직업군 선택">';
     for (i = 0; i < JOB_GROUPS.length; i++) {
       g = JOB_GROUPS[i].k;
-      h += '<button type="button" class="c5d-jpg' + (g === grp ? ' on' : '') + '" data-jgrp="' + esc(g) + '">' + esc(g) + '</button>';
+      h += '<option value="' + esc(g) + '"' + (g === grp ? ' selected' : '') + '>' + esc(g) + '</option>';
     }
+    h += '</select>';
+    h += '<select class="c5d-jsel c5d-jsel-job" data-jpicksel="1" aria-label="세부 직업 선택">';
+    for (i = 0; i < list.length; i++) {
+      var nm = list[i];
+      h += '<option value="' + esc(nm) + '"' + (nm === curFinal ? ' selected' : '') + '>' + esc(nm) + '</option>';
+    }
+    h += '</select>';
     if (_jobPick && myFinal && _jobPick !== myFinal) {
       h += '<button type="button" class="c5d-jpmy" data-jreset="1">내 직업(' + esc(myFinal) + ')</button>';
     }
-    h += '</div><div class="c5d-jpsub">';
-    for (i = 0; i < list.length; i++) {
-      var nm = list[i];
-      h += '<button type="button" class="c5d-jpj' + (nm === curFinal ? ' on' : '') + '" data-jpick="' + esc(nm) + '">' + esc(nm) + '</button>';
-    }
-    h += '</div></div>';
+    h += '</div>';
     return h;
   }
   function bindJobPicker(ctx) {
@@ -1776,13 +1775,26 @@
     if (!el || el._jpickBound) return;
     el._jpickBound = true;
     el.addEventListener("click", function (ev) {
-      var t = ev.target && ev.target.closest ? ev.target.closest("[data-jgrp],[data-jpick],[data-jreset]") : null;
+      var t = ev.target && ev.target.closest ? ev.target.closest("[data-jreset]") : null;
       if (!t) return;
-      if (t.getAttribute("data-jreset")) { _jobPick = ""; _jobGrp = ""; renderJob(ctx); return; }
-      var g = t.getAttribute("data-jgrp");
-      if (g) { _jobGrp = g; renderJob(ctx); return; }
-      var p = t.getAttribute("data-jpick");
-      if (p) { _jobPick = p; _jobGrp = groupOfJob(p); renderJob(ctx); }
+      _jobPick = ""; _jobGrp = ""; renderJob(ctx);
+    });
+    el.addEventListener("change", function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute) return;
+      if (t.getAttribute("data-jgrpsel")) {
+        _jobGrp = t.value || "전사";
+        var gl = [];
+        for (var i = 0; i < JOB_GROUPS.length; i++) {
+          if (JOB_GROUPS[i].k === _jobGrp) { gl = JOB_GROUPS[i].list; break; }
+        }
+        if (gl.length) _jobPick = gl[0];
+        renderJob(ctx);
+      } else if (t.getAttribute("data-jpicksel")) {
+        _jobPick = t.value || "";
+        if (_jobPick) _jobGrp = groupOfJob(_jobPick);
+        renderJob(ctx);
+      }
     });
   }
   function renderJob(ctx) {
@@ -1961,13 +1973,33 @@
     var ho = (jd && (jd.hexaOrder || jd.hexaOrderGuide || jd.hexa)) || [];
     var plan = [];
     try { if (S && S.hexaPlan) plan = S.hexaPlan(24) || []; } catch (e) { plan = []; }
+    var isZeroFallback = false;
+    if (!plan.length) {
+      isZeroFallback = true;
+      var jx = jobHexaX(fin);
+      if (jx) {
+        var jSteps = safe(function () { return hxSteps(jx, hxState()); }, []);
+        var seenC = {};
+        for (j = 0; j < jSteps.length && plan.length < 6; j++) {
+          var js = jSteps[j] || {};
+          var jnm = String(js.name || "");
+          if (!jnm || seenC[jnm]) continue;
+          seenC[jnm] = 1;
+          plan.push({ name: jnm, lv: num(js.from), to: num(js.to), piece: num(js.piece) });
+        }
+      } else if (ho.length) {
+        for (j = 0; j < ho.length && plan.length < 6; j++) {
+          var hn = jdName(ho[j]);
+          if (hn) plan.push({ name: hn, lv: 0, to: 1, piece: 0 });
+        }
+      }
+    }
     var nxH = '<div class="c5d-lab"><span class="c5d-li">🔥</span>다음에 올릴 6차 코어 · 강화 순서'
-      + '<span class="c5d-cnt">내 코어 레벨 기준' + (ho.length ? " · 추천 " + ho.length + "단계" : "") + "</span></div>";
-    nxH += '<div class="c5d-sub"><b>① 다음에 올릴 6차 코어</b><em>내 코어 레벨 기준 · 효과 큰 순</em></div>'
+      + '<span class="c5d-cnt">' + (isZeroFallback ? 'Lv.0 기준' : '내 코어 레벨 기준') + (ho.length ? " · 추천 " + ho.length + "단계" : "") + "</span></div>";
+    nxH += '<div class="c5d-sub"><b>① 다음에 올릴 6차 코어</b><em>' + (isZeroFallback ? 'Lv.0 기준 · 6차 전직 직후 추천 순' : '내 코어 레벨 기준 · 효과 큰 순') + '</em></div>'
       + '<div class="c5d-sixs">';
     if (!plan.length) {
-      nxH += '<div class="c5d-note">6차 코어 기록이 있으면 <b>다음에 올릴 코어</b>를 계산해 보여줘요. '
-        + "닉네임을 등록하면 내 코어 레벨로 계산해요.</div>";
+      nxH += '<div class="c5d-note">6차 코어 추천 데이터를 찾지 못했어요.</div>';
     }
     var topN = Math.min(6, plan.length);
     for (j = 0; j < topN; j++) {
@@ -1978,7 +2010,7 @@
         + '<span class="c5d-sixlv mono">Lv.' + num(pl.lv) + " → " + num(pl.to) + "</span></div>"
         + '<div class="c5d-sixi">' + skIcon(B, plName) + "</div>"
         + '<div class="c5d-sixn" title="' + esc(plName) + '">' + esc(plName.split("/")[0]) + "</div>"
-        + '<div class="c5d-sixc">조각 <b>' + comma(pl.piece) + "</b>"
+        + '<div class="c5d-sixc">' + (num(pl.piece) > 0 ? '조각 <b>' + comma(pl.piece) + '</b>' : '6차 첫 추천')
         + (num(pl.gain) > 0 ? " · 헥사환산 <b>+" + comma(pl.gain) + "</b>"
           : (pl.kind === "nospec" ? " · 스펙 영향 없음" : ""))
         + "</div></div>";
@@ -2260,26 +2292,44 @@
       + "②·③ 순서 안의 <b>극딜 시퀀스</b> 단계에서 그 시퀀스를 <b>한 번 더 발동</b>해요. "
       + "오리진은 <b>6분(360초)</b> 쿨마다 함께 터뜨리고, 남는 2분은 ③으로 채워요.</div>";
 
-    /* ① 극딜 시퀀스 — 데이터의 sequence, 없으면 내 5차 스킬 중 공용 버프 */
-    var seqChips = "", seqCnt = 0;
-    if (seqNames.length) {
-      for (j = 0; j < seqNames.length; j++) {
-        var sn = jdName(seqNames[j]);
-        if (!sn) continue;
-        seqChips += '<span class="c5d-fc">' + skIcon(B, sn) + "<b>" + esc(sn) + "</b></span>";
-        seqCnt++;
+    /* ① 극딜 시퀀스 — 다중 sequences 우선, 없으면 sequence, 없으면 내 5차 스킬 중 공용 버프 */
+    var seqMulti = (jd && Array.isArray(jd.sequences) && jd.sequences.length) ? jd.sequences : null;
+    if (seqMulti) {
+      for (var sm = 0; sm < seqMulti.length; sm++) {
+        var sqObj = seqMulti[sm] || {};
+        var sqSk = sqObj.skills || [];
+        var smChips = "", smCnt = 0;
+        for (j = 0; j < sqSk.length; j++) {
+          var smn = jdName(sqSk[j]);
+          if (!smn) continue;
+          smChips += '<span class="c5d-fc">' + skIcon(B, smn) + "<b>" + esc(smn) + "</b></span>";
+          smCnt++;
+        }
+        if (smChips) {
+          sqH += flowGroup((sm === 0 ? "① " : "") + (sqObj.name || "극딜 시퀀스"), smCnt + "개 · 1키", smChips);
+        }
       }
     } else {
-      for (j = 0; j < s5.length && seqCnt < 8; j++) {
-        if (!seqRx.test(s5[j].name || "")) continue;
-        seqChips += '<span class="c5d-fc">' + skIcon(B, s5[j].name, "", s5[j].icon)
-          + "<b>" + esc(s5[j].name) + "</b></span>";
-        seqCnt++;
+      var seqChips = "", seqCnt = 0;
+      if (seqNames.length) {
+        for (j = 0; j < seqNames.length; j++) {
+          var sn = jdName(seqNames[j]);
+          if (!sn) continue;
+          seqChips += '<span class="c5d-fc">' + skIcon(B, sn) + "<b>" + esc(sn) + "</b></span>";
+          seqCnt++;
+        }
+      } else {
+        for (j = 0; j < s5.length && seqCnt < 8; j++) {
+          if (!seqRx.test(s5[j].name || "")) continue;
+          seqChips += '<span class="c5d-fc">' + skIcon(B, s5[j].name, "", s5[j].icon)
+            + "<b>" + esc(s5[j].name) + "</b></span>";
+          seqCnt++;
+        }
       }
-    }
-    if (seqChips) {
-      sqH += flowGroup("① 극딜 시퀀스 (묶는 버프)",
-        seqCnt + "개" + (seqNames.length ? " · 1키" : " · 내 5차 기준"), seqChips);
+      if (seqChips) {
+        sqH += flowGroup("① 극딜 시퀀스 (묶는 버프)",
+          seqCnt + "개" + (seqNames.length ? " · 1키" : " · 내 5차 기준"), seqChips);
+      }
     }
 
     /* ② 6분 오리진 극딜 — 데이터의 전체 순서 */
@@ -2298,17 +2348,28 @@
       sqH += flowGroup("③ 2분 극딜", "오리진 빼고 " + twoMin.length + "단계", stepsChips(twoMin));
     }
 
-    /* ④ 1분 극딜 — 내가 배운 5차 스킬 중 시퀀스에 없는 것(짧은 쿨)로 사이 채우기 */
+    /* ④ 1분 준극딜 — 데이터의 miniBurst 우선, 없으면 공용/유틸 코어를 제외한 5차 공격 스킬 */
     var oneMinChips = "", oneMinCnt = 0;
-    for (j = 0; j < s5.length && oneMinCnt < 3; j++) {
-      var om = s5[j] || {};
-      var omN = String(om.name || "");
-      if (!omN || seqNameSet[normSkill(omN)] || seqRx.test(omN)) continue;
-      oneMinChips += '<span class="c5d-fc">' + skIcon(B, omN, "", om.icon) + "<b>" + esc(omN) + "</b></span>";
-      oneMinCnt++;
+    var miniB = (jd && Array.isArray(jd.miniBurst) && jd.miniBurst.length) ? jd.miniBurst : [];
+    if (miniB.length) {
+      for (j = 0; j < miniB.length; j++) {
+        var mbN = jdName(miniB[j]);
+        if (!mbN) continue;
+        oneMinChips += '<span class="c5d-fc">' + skIcon(B, mbN) + "<b>" + esc(mbN) + "</b></span>";
+        oneMinCnt++;
+      }
+    } else {
+      var utilRx = /쓸만한|로프|블링크|에르다 노바|스파이더|솔 야누스|에르다 샤워|크레스트|의지/;
+      for (j = 0; j < s5.length && oneMinCnt < 4; j++) {
+        var om = s5[j] || {};
+        var omN = String(om.name || "");
+        if (!omN || seqNameSet[normSkill(omN)] || seqRx.test(omN) || utilRx.test(omN)) continue;
+        oneMinChips += '<span class="c5d-fc">' + skIcon(B, omN, "", om.icon) + "<b>" + esc(omN) + "</b></span>";
+        oneMinCnt++;
+      }
     }
     if (oneMinChips) {
-      sqH += flowGroup("④ 1분 극딜", "쿨 사이 채우기", oneMinChips);
+      sqH += flowGroup("④ 1분 준극딜", miniB.length ? (oneMinCnt + "개 · 쿨마다") : "쿨 사이 채우기", oneMinChips);
     }
 
     sqH += '<ul class="c5d-ul">'
@@ -3516,7 +3577,7 @@
     "min-width:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}",
     ".c5hx-fold>summary::-webkit-details-marker{display:none}",
     ".c5hx-sum1{grid-column:1;display:flex;align-items:center;gap:6px;min-width:0}",
-    ".c5hx-sum1 b{font-size:12px;font-weight:800;letter-spacing:-.01em;color:#dfe4ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".c5hx-sum1 b{font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:#dfe4ee;white-space:normal;line-height:1.3}",
     ".c5hx-sum1 .c5d-cnt{margin-left:auto;flex:none}",
     ".c5hx-sum2{grid-column:1/3;font-size:9.5px;color:#7c8398;line-height:1.45}",
     ".c5hx-fold>summary::after{grid-column:2;grid-row:1;width:20px;height:20px;background-size:16px 16px;opacity:.95;margin-left:0}",
@@ -3691,7 +3752,10 @@
     "background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.32);border-radius:99px;padding:2px 7px;",
     "white-space:nowrap;margin-left:auto}",
     ".c5d-hero-basis{font-size:11px;color:#9aa2b4;line-height:1.5;margin:0 2px 8px}",
-    ".c5d-jpick{background:#12141a;border:1px solid #242733;border-radius:10px;padding:10px;margin-bottom:10px}",
+    ".c5d-jpick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#12141a;border:1px solid #242733;border-radius:10px;padding:8px 10px;margin-bottom:10px}",
+    ".c5d-jsel{flex:1 1 0;min-width:92px;background:#181b24;border:1px solid #2f3444;border-radius:7px;color:#eef1f7;font-family:inherit;font-size:13px;font-weight:700;padding:7px 10px;min-height:36px;cursor:pointer}",
+    ".c5d-jsel-job{flex:1.6 1 0;min-width:130px}",
+    ".c5d-jsel:focus{outline:none;border-color:#da2727}",
     ".c5d-jprow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}",
     ".c5d-jpg,.c5d-jpj,.c5d-jpmy{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #2b2f3d;background:#171922;color:#b8c0d4;padding:6px 11px;font-size:12px;font-weight:700;min-height:34px}",
     ".c5d-jpg.on{background:#e11d48;border-color:#fb7185;color:#fff}",
@@ -3999,6 +4063,19 @@
     ".c5d-foldbtn{min-height:44px}",
     ".c5hx-t{max-width:44px}",
     "}"
+  ].join("");
+
+  /* 38차 — 📅 시즌 일정 캘린더 진입 카드 */
+  CSS += [
+    ".c5d-calcard{display:grid;gap:8px}",
+    ".c5d-calnext{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}",
+    ".c5d-calcap{font-size:9.5px;font-weight:800;color:#fda4af;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.32);border-radius:5px;padding:2px 6px;line-height:1.1;white-space:nowrap}",
+    ".c5d-calwhen{font-size:10px;font-weight:700;color:#e9ebf2;font-variant-numeric:tabular-nums;white-space:nowrap}",
+    ".c5d-calt{font-size:11.5px;font-weight:800;color:#eef1f7;letter-spacing:-.01em;min-width:0}",
+    ".c5d-calbtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;min-height:40px;padding:9px 10px;border-radius:10px;background:#1b1216;border:1px solid rgba(239,68,68,.42);color:#ffd0d0;font-size:12px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}",
+    ".c5d-calbtn:active{background:#2a1418}",
+    ".c5d-calhint{font-size:10px;color:#8b93a6;line-height:1.5}",
+    ".c5d-calhint b{color:#dfe4ee}"
   ].join("");
 
   function ensureStyle(doc) {
@@ -4470,6 +4547,23 @@
         '<span class="c5d-dtag">미조회</span>');
     }
 
+    /* 0) 오늘 23:59 마감(STEP 0) — 시점별 할 일에 마감이 남아 있는데 코멘트가 "따로 챙길 게 없어요"라고 하지 않게 */
+    if (ymd(today()) < "2026-12-17") {
+      var s0 = STEPS[0], left0 = [], i0;
+      for (i0 = 0; i0 < s0.items.length; i0++) {
+        var it0 = s0.items[i0], ok0 = false;
+        try { ok0 = B.questDone ? !!B.questDone(it0.id) : (lsGet(CK_PREFIX + it0.id) === "1"); } catch (e0) { ok0 = false; }
+        if (ok0) continue;
+        if (it0.id === "d_winter") left0.push("윈터 카운트다운 선물 수령");
+        else if (it0.id === "d_sauna") left0.push("VIP 사우나 다 태우기");
+        else left0.push(String(it0.t || "").replace(/<[^>]+>/g, ""));
+      }
+      if (left0.length) {
+        items.push({ k: "w", t: "오늘 23:59 마감 — <b>" + left0.join(" · ") + "</b>",
+          m: "STEP 0 · 12/16 23:59까지 <b>본섭(일반 월드)</b>에서 받기·사용 — 사우나는 충전한 시간까지 함께 사라져요" });
+      }
+    }
+
     /* 1) 주차 목표 레벨 — 개막 전에는 목표만 미리 */
     var tgt = diagWeekLv(showWk);
     if (lv < tgt) {
@@ -4610,6 +4704,47 @@
       etaBlock(B, c) + specStrip(B, c) + body, "c5d-diagsec", '<span class="c5d-dtag' + (warns ? " w" : " g") + '">' + (warns ? warns + "개" : "통과") + '</span>');
   }
 
+  /* ── 10b. 📅 시즌 일정 캘린더 진입 카드 (38차) ──────────────────────── */
+  function calMdLabel(s) {
+    var q = String(s || "").split("-");
+    return q.length >= 3 ? (Number(q[1]) + "/" + Number(q[2])) : String(s || "");
+  }
+  function calendarNextEvent(evs) {
+    var t = ymd(today());
+    for (var i = 0; i < evs.length; i++) if (String(evs[i].date || "") >= t) return evs[i];
+    return null;
+  }
+  function calendarCard() {
+    var evs = [];
+    try {
+      if (root.CH5 && typeof root.CH5.calendarEvents === "function") evs = root.CH5.calendarEvents() || [];
+    } catch (e) { evs = []; }
+    if (!evs.length) {
+      evs = [
+        { date: "2026-12-16", time: "23:59", title: "윈터 카운트다운 · VIP 사우나 마감" },
+        { date: "2026-12-17", time: "09:00", title: "챌린저스 시즌5 오픈" },
+        { date: "2026-12-30", time: "", title: "크림슨 메카베리 수령" },
+        { date: "2027-01-01", time: "", title: "제네시스 무기 최단 해방" },
+        { date: "2027-01-21", time: "", title: "제네시스 PLUS 세렌 · 주간 초기화" },
+        { date: "2027-03-17", time: "23:59", title: "시즌 종료" },
+        { date: "2027-03-31", time: "23:59", title: "리프 마감" }
+      ];
+    }
+    var next = calendarNextEvent(evs);
+    var todayS = ymd(today());
+    var cap = (next && String(next.date) === todayS) ? "오늘 일정" : "다음 일정";
+    var nextTxt = next
+      ? '<span class="c5d-calwhen">' + esc(calMdLabel(next.date) + (next.time ? " " + next.time : "")) + '</span>'
+        + '<b class="c5d-calt">' + esc(next.title || "") + '</b>'
+      : '<b class="c5d-calt">2026.12 ~ 2027.03 시즌 일정을 한눈에</b>';
+    var body = '<div class="c5d-calcard">'
+      + '<div class="c5d-calnext"><span class="c5d-calcap">' + cap + '</span>' + nextTxt + '</div>'
+      + '<button type="button" class="c5d-calbtn" data-cal-open="1" aria-label="시즌 캘린더 열기">📅 시즌 캘린더 열기</button>'
+      + '<div class="c5d-calhint">날짜를 누르면 상세 할 일이 나오고, <b>캘린더(.ics) 저장</b>으로 애플·구글 캘린더에 한 번에 추가할 수 있어요.</div>'
+      + '</div>';
+    return section("📅", "시즌 일정 캘린더", "2026.12 ~ 2027.03 · .ics 저장", body, "c5d-calsec");
+  }
+
   /* ── 11. 공개 API ────────────────────────────────────────────────────── */
   function render(ctx) {
     var B = bridge(ctx);
@@ -4617,6 +4752,7 @@
     var c = safe(function () { return compute(B); }, emptyCompute());
     var h = '<div class="c5d">';
     h += safe(function () { return charCard(B, c); });
+    h += safe(function () { return calendarCard(); });
     h += safe(function () { return diagBoard(B, c); });
     h += safe(function () { return progressSection(B, c); });
     h += safe(function () { return stepsSection(B, c); });

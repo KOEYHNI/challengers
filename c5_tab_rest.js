@@ -809,8 +809,10 @@
       + (rightHtml ? '<div class="c5r-right">' + rightHtml + "</div>" : "")
       + "</div>";
   }
-  function badge(on) {
-    return on ? '<span class="c5r-bd clr">CLEAR</span>' : '<span class="c5r-bd ing">진행 중</span>';
+  function badge(on, wait) {
+    if (on) return '<span class="c5r-bd clr">CLEAR</span>';
+    var w = wait || "진행 중";
+    return '<span class="c5r-bd ing' + (w === "예정" ? " soon" : "") + '" data-wait="' + w + '">' + w + '</span>';
   }
   function toggleDetails(sum, body, open) {
     return '<details class="c5r-acc"' + (open ? " open" : "") + "><summary>" + sum + "</summary>"
@@ -1098,11 +1100,25 @@
     }
   ];
 
+  /* 38차 — 코인·주화 가격에 재화 단위를 붙인다 (4,000 / 150 → 4,000 교역 주화 / 150 교역 주화) */
+  function shopPriceText(r, g) {
+    var pr = String((r && r.price) || "");
+    if (!pr) return "";
+    var u = (g && g.unit) || "";
+    if (!u) return pr;
+    if (pr.indexOf("/") >= 0) {
+      var parts = pr.split("/");
+      for (var k = 0; k < parts.length; k++) parts[k] = parts[k].trim() + " " + u;
+      return parts.join(" / ");
+    }
+    return u + " " + pr;
+  }
+
   /* 필수 구매 — 그룹마다 접이식(.c5r-acc) 한 칸. rows: { name, price, use, icon, id } */
   var SHOP = [
     {
       key: "trade", icon: "🧪", title: "교역 주화 상점", chip: "매주 목 리셋",
-      sub: "화이트 아르크스 · 성장/강화",
+      sub: "화이트 아르크스 · 오른쪽 = 교역 주화", unit: "교역 주화",
       rows: [
         { name: "성장샵 <b>선택 심볼 · 코어 젬스톤 · 경험의 코어 젬스톤</b>", price: "", use: "1순위 — 심볼·코어 재화부터 채웁니다 (매주 목요일 1만 마리 직후)", icon: "e:🔮", id: "c_tr_growth" },
         { name: "강화샵 <b>이벤링 레전잠재 · 골드큐브</b>", price: "4,000 / 150", use: "이벤트 링 2개(보스용 주스탯·사냥용 드메)", icon: "e:💍", id: "c_tr_ring" }
@@ -1111,7 +1127,7 @@
     },
     {
       key: "sheriff", icon: "🎖️", title: "보안관 뱃지 상점", chip: "월드별 적립",
-      sub: "브론즈 · 실버 · 골드",
+      sub: "브론즈 · 실버 · 골드 · 오른쪽 = 보안관 뱃지", unit: "보안관 뱃지",
       rows: [
         { name: "브론즈 <b>선택 심볼 · 4배 쿠폰 · 블랙 서큘레이터</b>", price: "100", use: "어빌 레전 3줄까지 노릴 때 서큘레이터", icon: "e:🔮", id: "c_sh_bronze" },
         { name: "실버 <b>카르마 프리미엄 악공 주문서 · 놀라운 긍지의 주문서 · 프리미엄 펫 공격력 주문서</b>", price: "", use: "여명 장신구 · 펫장비 작", icon: "e:📜", id: "c_sh_silver" },
@@ -1120,7 +1136,7 @@
     },
     {
       key: "normal", icon: "🛒", title: "일반 챌린저스 샵", chip: "코인",
-      sub: "오른쪽 = 개당 코인",
+      sub: "오른쪽 = 개당 일반 코인", unit: "일반 코인",
       rows: [
         { name: "160제 17성권", price: "3,000 ×3", use: "여명 4부위(트왈마·에스텔라·가엔링·데브펜) 17성", icon: "r:starforce_17", id: "c_17star" },
         { name: "프리미엄 악공 주문서", price: "1,000 ×10", use: "여명 장신구 주문서", icon: "e:📜", id: "c_pjak" },
@@ -1133,7 +1149,7 @@
     },
     {
       key: "advanced", icon: "💈", title: "상급 챌린저스 샵", chip: "시즌5 확대",
-      sub: "오른쪽 = 개당 코인",
+      sub: "오른쪽 = 개당 상급 코인", unit: "상급 코인",
       rows: [
         { name: "카르마 블랙 큐브", price: "1 ×20", use: "제네시스 무기 · 보조 · 여명 윗잠", icon: "r:karma_black_cube", id: "c_s_black" },
         { name: "카르마 화이트 에디셔널 큐브", price: "2 ×20", use: "같은 부위 아래잠", icon: "r:karma_white_adic_cube", id: "c_s_whitedi" },
@@ -1280,7 +1296,7 @@
         body += '<div class="c5r-brow' + (has ? "" : " off") + (clr ? " is-clr" : "") + '">'
           + '<span class="c5r-ico">' + ic("b:" + b.name, b.diff ? DIFF_KR(b.diff) : "") + "</span>"
           + '<div class="c5r-body"><div class="c5r-t">' + esc(b.name) + "</div>"
-          + '<div class="c5r-u">' + (has ? DIFF_KR(b.diff) + " · 코인 " + comma(b.coin) + (b.advancedCoin ? " · 상급 " + comma(b.advancedCoin) : "") : "이 루트에선 안 잡음") + (has ? " " + cutChip(b.name, b.diff, { miss: true }) : "") + "</div></div>"
+          + '<div class="c5r-u">' + (has ? DIFF_KR(b.diff) + " · 일반 코인 " + comma(b.coin) + (b.advancedCoin ? " · 상급 코인 " + comma(b.advancedCoin) : "") : "이 루트에선 안 잡음") + (has ? " " + cutChip(b.name, b.diff, { miss: true }) : "") + "</div></div>"
           + '<div class="c5r-right"><span class="num' + (has ? "" : " dim") + '">' + (has ? "+" + comma(b.point) : "—") + "</span>"
           + (clr ? '<span class="c5r-chip done">' + clr + "</span>" : "")
           + "</div></div>";
@@ -1290,7 +1306,7 @@
         + '<div><span>합계 · Lv.' + lvp + '</span><b>' + comma(res.totalPoint) + "점</b></div>"
         + '<div><span>필요 ' + comma(o.need) + "</span><b class=\"" + (over >= 0 ? "ok" : "no") + "\">"
         + (over >= 0 ? "+" : "") + comma(over) + "점</b></div>"
-        + '<div><span>코인</span><b>' + comma(res.totalCoin) + "</b></div>"
+        + '<div><span>일반 코인</span><b>' + comma(res.totalCoin) + "</b></div>"
         + '<div><span>상급 코인</span><b>' + comma(res.totalAdvancedCoin) + "</b></div>"
         + "</div>";
       /* 기준 레벨이 285 미만인 루트(마스터·그랜드마스터 = Lv.282)는 285 로 올렸을 때의 합계도 알려 준다 */
@@ -1730,7 +1746,7 @@
     h += '<div class="c5r-split">'
       + '<div class="s"><span>레벨 미션</span><b>' + comma(res.level ? res.level.point : 0) + "</b></div>"
       + '<div class="s"><span>보스 미션</span><b>' + comma(res.boss ? res.boss.point : 0) + "</b></div>"
-      + '<div class="s"><span>챌린저스 코인</span><b>' + comma(res.totalCoin) + "</b></div>"
+      + '<div class="s"><span>일반 코인</span><b>' + comma(res.totalCoin) + "</b></div>"
       + '<div class="s"><span>상급 코인</span><b>' + comma(res.totalAdvancedCoin) + "</b></div>"
       + "</div>";
 
@@ -1822,6 +1838,14 @@
       + "<b>티어 현황 → 사다리 → 계산기</b>"
       + "<span>맨 위가 내 티어, 계산기는 맨 아래 접이식 · 해방 일정 계산기는 <b>⚔️ 보스·해방</b> 탭</span>"
       + "</div>";
+    /* 0) 트랙 A — 실시간 시세 연동 스펙업 효율 (#calc-price) */
+    h += '<section class="c5r-sec" data-c5r-price="1">'
+      + secHead("💹", "스펙업 효율 · 실시간 시세", "현재 시세 불러오기 버튼을 누를 때만 조회")
+      + '<div class="c5r-card pad">'
+      + '<div class="c5r-mount" id="calc-price" data-price-mount="1">'
+      + '<b>💹 스펙업 효율 · 실시간 시세</b>'
+      + '<span class="hint">시세 모듈을 불러오면 여기에 붙습니다 — 새로고침하면 이어서 뜹니다.</span>'
+      + '</div></div></section>';
     /* 1) 현황판 (맨 위) */
     h += '<section class="c5r-sec" data-c5r-board="1">'
       + secHead("🏆", "티어 현황판", "내 티어 · 포인트 · 남은 점수 · 힐데")
@@ -1866,6 +1890,7 @@
     '[data-c5r-tab="item"] .c5r-chk:checked{background:linear-gradient(180deg,#ef4444,#b91c1c);border-color:#ef4444}',
     '[data-c5r-tab="item"] .c5r-chk:checked::after{border-right-color:#fff;border-bottom-color:#fff}',
     '[data-c5r-tab="item"] .c5r-bd.clr{color:#fff;background:linear-gradient(180deg,#ef4444,#b91c1c)}',
+    '.c5r-bd.ing.soon{color:#c8cfdd;background:#171a21;border:1px solid #343948}',
     '[data-c5r-tab="item"] .c5r-hd .qc b{color:#ffc2c2}',
     '[data-c5r-tab="item"] .c5r-row.is-done .c5r-t label{text-decoration-color:' + RB + ".45)}",
     /* 단계 안 진행 카운터 */
@@ -2164,17 +2189,21 @@
     if (!k || !lbl) return "";
     return '<span class="c5r-chip k-' + k + '">' + esc(lbl) + "</span>";
   }
-  function itemCkRow(r, st, past) {
+  function itemCkRow(r, st, phase) {
     var id = r.id, on = isCk(id), aut = !on && autoDone(r.auto, st);
     var G = goalCtx();
     var tag = goalTag(id);
     var over = (tag === "out") || overGoal(r, G), nobuy = passMissing(r, G);
     var must = (tag === "must"), opt = (tag === "opt");
     var tx = rowText(r, G);
+    /* 38차 — 일정 시점별 라벨: 미래 일정 「예정」 · 진행 중 「진행 중」 · 지난 일정 「마감」 */
+    var past = (phase === true || phase === "past");
+    var soon = (phase === "soon");
     var dim = on || aut || past || over;
+    var waitLbl = past ? "마감" : (soon ? "예정" : "진행 중");
     var bd = on ? '<span class="c5r-bd clr">CLEAR</span>'
       : (aut ? '<span class="c5r-bd clr">자동</span>'
-        : (past ? '<span class="c5r-bd ing">지남</span>' : '<span class="c5r-bd ing">진행 중</span>'));
+        : '<span class="c5r-bd ing' + (soon ? ' soon' : '') + '" data-wait="' + waitLbl + '">' + waitLbl + '</span>');
     return '<div class="c5r-row' + (dim ? " is-done" : "") + (past && !on ? " is-past" : "")
       + (over ? " is-over" : "") + '" data-c5r-row="' + id + '">'
       + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + ">"
@@ -2326,12 +2355,13 @@
   /* ── 12/16(수) 23:59 마감 — 시즌 전 마지막 한 줄 ────────────────── */
   function d0Block(st) {
     var id = "a_g6_1", past = todayStr() > "2026-12-16", on = isCk(id);
+    var d0phase = past ? "past" : (todayStr() === "2026-12-16" ? "now" : "soon");
     var title = past ? "시즌 전 · 12/16(수) 23:59 마감" : "시즌 전 · 오늘 23:59 마감";
     var row = itemCkRow({
       id: id, lab: "오늘 23:59", item: "윈터 카운트다운 <b>즉시 선물</b>",
       use: "상급 EXP 4,000개 · VIP 사우나 · 성향 성장의 비약 · 200레벨 달성의 비약 10개",
       icon: "r:level_200_potion", src: "ev", srcName: "오늘 마감"
-    }, st, past);
+    }, st, d0phase);
     return '<details class="tlstep' + (past ? " done" : " now") + '"' + (past ? "" : " open") + ">"
       + '<summary><div class="tl-hd">'
       + '<span class="tl-ic">⏰</span>'
@@ -2358,10 +2388,10 @@
       r = dat.rows[i];
       if (!r.id) { rows += itemTrow(r, past); continue; }
       /* 목표 밖(out) 줄은 본문에서 빼고 아래 접이식으로 내린다 — 상위 부위와 충돌하는 하위 직작 */
-      if (goalTag(r.id) === "out") { outRows += itemCkRow(r, st, past); outN++; continue; }
+      if (goalTag(r.id) === "out") { outRows += itemCkRow(r, st, ss.k); outN++; continue; }
       tot++;
       if (isCk(r.id) || autoDone(r.auto, st) || past) don++;
-      rows += itemCkRow(r, st, past);
+      rows += itemCkRow(r, st, ss.k);
     }
     if (outN) {
       rows += '<details class="c5i-skip"><summary>🚫 이 목표에서는 사지 않는 줄 <span class="c5r-chip dim">' + outN
@@ -2372,13 +2402,13 @@
       rows += '<div style="margin:11px 0 3px;padding-top:10px;border-top:1px solid rgba(239,68,68,.18);font-size:11px;font-weight:800;color:#ffd7d7">🔁 매주 목요일 초기화 루틴</div>' + routineHtml();
       rows += '<div style="margin-top:9px">'
         + toggleDetails('<span class="c5r-acc-h"><b>🪙 이번 주 코인샵 · 메소 사용처</b>'
-          + '<span class="c5r-chip dim">매주 목요일 반복 · 눌러서 펼치기</span></span>', shopHtml(), false)
+          + '<span class="c5r-chip dim">매주 목요일 반복 · 눌러서 펼치기</span></span>', shopHtml(ss.k), false)
         + "</div>";
     }
     var tag = "";
     if (ss.k === "now") tag = '<span class="nowtag">지금</span>';
     else if (ss.k === "soon" && idx === nowIdx) tag = '<span class="c5r-chip wait">' + esc(ddayLabel("soon", ss.n)) + "</span>";
-    else if (past) tag = '<span class="c5r-chip dim">지남</span>';
+    else if (past) tag = '<span class="c5r-chip dim">마감</span>';
     if (opt.reach) tag += '<span class="c5r-chip must">🎯 목표 도달 시점</span>';
     return '<details class="tlstep' + (ss.k === "now" ? " now" : "") + ((past || manual) ? " done" : "") + '"' + (open ? " open" : "") + ">"
       + '<summary><div class="tl-hd">'
@@ -2394,7 +2424,9 @@
       + '<span class="tl-r">'
       + '<span class="tl-ck" onclick="event.stopPropagation()">'
       + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (manual ? " checked" : "")
+      + ' aria-label="이 구간 완료"'
       + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">"
+      + '<label class="tl-cklab" for="ck_' + esc(id) + '">이 구간 완료</label>'
       + "</span>"
       + '<span class="tl-arr" aria-hidden="true">▾</span>'
       + "</span></div></summary>"
@@ -2430,17 +2462,18 @@
 
 
   /* ── 필수 구매 — 그룹마다 접이식(기본 닫힘, 공통 꺽쇠) ──────────── */
-  function shopHtml() {
+  function shopHtml(phase) {
     var h = "", i, j, g, r, on, rows, cnt, don;
+    var waitLbl = phase === "past" ? "마감" : (phase === "soon" ? "예정" : "진행 중");
     for (i = 0; i < SHOP.length; i++) {
       g = SHOP[i]; rows = ""; cnt = 0; don = 0;
       for (j = 0; j < g.rows.length; j++) {
         r = g.rows[j]; on = isCk(r.id); cnt++; if (on) don++;
         rows += checkRow(r.id,
           '<div class="c5r-t"><label for="c5rck_' + r.id + '">' + r.name + "</label>"
-          + (r.price ? '<span class="c5r-price mono">' + r.price + "</span>" : "") + "</div>"
+          + (r.price ? '<span class="c5r-price mono">' + shopPriceText(r, g) + "</span>" : "") + "</div>"
           + (r.use ? '<div class="c5r-u"><b>→</b> ' + r.use + "</div>" : ""),
-          badge(on), { icon: ic(r.icon) });
+          badge(on, waitLbl), { icon: ic(r.icon) });
       }
       h += toggleDetails(
         '<span class="c5r-acc-h"><b>' + g.icon + " " + g.title + "</b>"
@@ -2522,8 +2555,20 @@
   function mountCalcs(ctx) {
     ctx = ctx || LAST_CTX;
     var C = CALC();
-    if (!C || typeof C.mount !== "function" || !DOC) return 0;
-    try { return C.mount(calcApi(ctx)); } catch (e) { return 0; }
+    if (!C || !DOC) return 0;
+    var n = 0;
+    if (typeof C.mount === "function") { try { n = C.mount(calcApi(ctx)) || 0; } catch (e) { n = 0; } }
+    /* 38차 — 트랙 A 실시간 시세·스펙업 효율 위젯(#calc-price)이 있으면 호출 */
+    try {
+      if (typeof C.mountPrice === "function") {
+        var pel = DOC.getElementById ? DOC.getElementById("calc-price") : null;
+        /* C.mount 가 이미 [data-calc="price"]/#calc-price 를 칠했으면 또 부르지 않는다 */
+        var already = false;
+        try { already = !!(pel && pel.querySelector && pel.querySelector(".c5p, .c5c")); } catch (e3) {}
+        if (pel && !already) C.mountPrice(pel, calcApi(ctx));
+      }
+    } catch (e2) {}
+    return n;
   }
   function repaintBoard(ctx) {
     if (!DOC) return;
@@ -2559,7 +2604,14 @@
     var on = !!input.checked;
     if (row.className) row.className = row.className.replace(/\s*is-done/g, "") + (on ? " is-done" : "");
     var bd = row.querySelector ? row.querySelector(".c5r-bd") : null;
-    if (bd) { bd.className = "c5r-bd " + (on ? "clr" : "ing"); bd.innerHTML = on ? "CLEAR" : "진행 중"; }
+    if (bd) {
+      if (on) { bd.className = "c5r-bd clr"; bd.innerHTML = "CLEAR"; }
+      else {
+        var wl = (bd.getAttribute && bd.getAttribute("data-wait")) || "진행 중";
+        bd.className = "c5r-bd ing" + (wl === "예정" ? " soon" : "");
+        bd.innerHTML = wl;
+      }
+    }
   }
   function syncCounters() {
     if (!DOC) return;

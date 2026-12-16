@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1117">
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
@@ -36,9 +36,7 @@ img{image-rendering:-webkit-optimize-contrast}
 /* 상단 고정 */
 .topbar{position:sticky;top:0;z-index:30;background:#0b0c10;
   border-bottom:1px solid rgba(255,255,255,.08);min-width:0}
-.topbar.slim .hero{display:none}
-.topbar.slim .pwrap{padding:5px 12px 2px}
-.pwrap{width:100%;max-width:980px;margin:0 auto;padding:7px 12px 0;min-width:0}
+.pwrap{width:100%;max-width:980px;margin:0 auto;padding:4px 12px 0;min-width:0}
 .prow{display:flex;align-items:center;gap:9px;min-width:0}
 .track{position:relative;flex:1 1 auto;height:6px;border-radius:99px;background:#1c1f28;overflow:hidden;min-width:0}
 .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;
@@ -82,55 +80,55 @@ img{image-rendering:-webkit-optimize-contrast}
 .rf.busy{opacity:.75;border-color:rgba(239,68,68,.28)}
 .rf.busy span{animation:rfpulse 1s ease-in-out infinite}
 @keyframes rfpulse{0%,100%{opacity:.45}50%{opacity:1}}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px 12px 9px;min-width:0;width:100%;max-width:980px;margin:0 auto}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px 12px 5px;min-width:0;width:100%;max-width:980px;margin:0 auto}
 .tabs::-webkit-scrollbar{display:none}
-.tab{display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:#0d0e13;color:var(--dim);
-  font-family:inherit;font-size:12px;font-weight:700;line-height:1;text-align:center;
-  padding:9px 4px;border-radius:3px;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.tab{display:flex;align-items:center;justify-content:center;gap:3px;border:1px solid var(--line);background:#0d0e13;color:var(--dim);
+  font-family:inherit;font-size:11.5px;font-weight:700;line-height:1;text-align:center;
+  padding:4px 2px;min-height:24px;border-radius:3px;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
 .tab.on{background:#da2727;border-color:#da2727;color:#fff;
-  box-shadow:0 2px 12px rgba(218,39,39,.32)}
+  box-shadow:0 2px 10px rgba(218,39,39,.3)}
 @media(min-width:640px){
-  .tabs{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px 12px 12px;overflow-x:visible}
-  .tab{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;padding:12px 8px;border-radius:3px;text-align:center;min-height:44px}
+  .tabs{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:5px 12px 6px;overflow-x:visible}
+  .tab{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700;padding:5px 4px;border-radius:3px;text-align:center;min-height:28px}
   .tab:hover{border-color:#525866;color:#fff;background:#161820}
   .tab.on:hover{background:#c52020;border-color:#c52020;color:#fff}
 }
 @media(min-width:960px){
-  .tabs{max-width:980px;gap:10px;padding:12px 12px 14px}
-  .tab{font-size:15.5px;font-weight:800;padding:14px 14px;border-radius:2px;letter-spacing:-.01em;border-width:1px}
-  .tab.on{box-shadow:0 3px 16px rgba(218,39,39,.35)}
+  .tabs{max-width:980px;gap:6px;padding:5px 12px 6px}
+  .tab{font-size:13.5px;font-weight:800;padding:6px 8px;min-height:30px;border-radius:2px;letter-spacing:-.01em;border-width:1px}
+  .tab.on{box-shadow:0 3px 14px rgba(218,39,39,.32)}
 }
 
 /* 레이아웃 */
 .wrap{width:100%;max-width:980px;margin:0 auto;padding:0 12px;min-width:0}
-.hero{width:100%;max-width:980px;margin:0 auto;padding:6px 12px 2px}
-.hhead{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.eb{font-size:9.5px;letter-spacing:.14em;color:#ef4444;opacity:.95;line-height:1;margin-bottom:3px}
-h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:800;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.hlogo{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;flex:none}
-.hmeta{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0}
-.hnote{margin-top:3px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;color:#9aa3b8;letter-spacing:-.01em;flex-wrap:wrap}
+.hero{width:100%;max-width:980px;margin:0 auto;padding:4px 12px 2px}
+.hhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.eb{font-size:8.5px;letter-spacing:.12em;color:#ef4444;opacity:.95;line-height:1;margin-bottom:2px}
+h1{margin:0;font-size:15px;line-height:1.15;letter-spacing:-.02em;font-weight:800;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.hlogo{width:18px;height:18px;object-fit:contain;image-rendering:pixelated;flex:none}
+.hmeta{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0}
+.hnote{margin-top:2px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#9aa3b8;letter-spacing:-.01em;flex-wrap:wrap}
 .hsync{font-size:9.5px;color:#7f889c;white-space:nowrap;margin-left:auto}
-.season{font-size:10px;color:var(--dim2);white-space:nowrap}
-.dday{font-family:"Courier New",Courier,monospace;font-size:10px;font-weight:700;padding:3px 6px;border-radius:2px;
+.season{font-size:9.5px;color:var(--dim2);white-space:nowrap}
+.dday{font-family:"Courier New",Courier,monospace;font-size:9.5px;font-weight:700;padding:2px 5px;border-radius:2px;
   background:rgba(218,39,39,.18);color:#ffb4b4;border:1px solid rgba(218,39,39,.48);white-space:nowrap}
 .dday.off{background:#171a21;color:var(--dim2);border-color:var(--line)}
 
 /* 닉네임 등록 */
-.search{display:flex;gap:6px;margin-top:6px;min-width:0}
+.search{display:flex;gap:4px;margin-top:4px;min-width:0}
 .nick{flex:1 1 auto;min-width:0;background:#0c0d11;border:1px solid var(--line2);border-radius:4px;
-  color:var(--txt);font-family:inherit;font-size:16px;padding:6px 10px;min-height:36px;-webkit-appearance:none}
-.nick::placeholder{color:#5a6172}
+  color:var(--txt);font-family:inherit;font-size:13px;padding:3px 8px;min-height:28px;height:28px;-webkit-appearance:none}
+.nick::placeholder{color:#5a6172;font-size:12px}
 .nick:focus{outline:none;border-color:#da2727;background:#121319;box-shadow:0 0 0 2px rgba(218,39,39,.18)}
 .go{flex:0 0 auto;border:1px solid #da2727;border-radius:3px;color:#fff;
-  background:#da2727;font-family:inherit;font-size:12.5px;font-weight:800;
-  padding:0 14px;min-height:36px;cursor:pointer;box-shadow:0 2px 8px rgba(218,39,39,.25)}
+  background:#da2727;font-family:inherit;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;
+  padding:0 9px;min-height:28px;height:28px;cursor:pointer;box-shadow:0 2px 8px rgba(218,39,39,.25)}
 .go:active{filter:brightness(.92)}
-.shint{margin-top:4px;font-size:10px;color:var(--dim2);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shint{margin-top:2px;font-size:9.5px;color:var(--dim2);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 상단 수동입력 — 레벨 직접 입력 버튼 · 아코디언 */
 .mbtn{flex:0 0 auto;border:1px solid #343948;border-radius:3px;color:#cfd6e6;background:#101116;
-  font-family:inherit;font-size:11px;font-weight:800;letter-spacing:-.02em;
-  padding:0 9px;min-height:36px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  font-family:inherit;font-size:10.5px;font-weight:800;letter-spacing:-.02em;display:inline-flex;align-items:center;justify-content:center;
+  padding:0 7px;min-height:28px;height:28px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .mbtn:active{background:#1b1e27}
 .mbtn.on{color:#fff;border-color:#da2727;background:#1f0d10;
   box-shadow:inset 0 0 0 1px rgba(218,39,39,.18)}
@@ -547,25 +545,25 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
 .memo,.c5d-manin{font-size:16px}
 .mlv{font-size:16px}
 #c5-key,#c5on-key{font-size:16px}
-.tab{min-height:44px}
+.tab{min-height:24px}
 .c5m-x{min-width:44px;min-height:44px;margin:-8px -8px -8px auto;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
 .c5m-cancel,.c5m-ok,.c5m-mini{min-height:44px}
 .c5m-link{min-height:44px;display:inline-flex;align-items:center;padding:8px 0}
-.goref{min-width:36px;min-height:32px;padding:0 8px}
-.mbtn,.go,.apibtn{min-height:40px}
-.keyhelp{padding:0 11px;min-height:40px}
+.goref{min-width:26px;min-height:22px;padding:0 6px}
+.mbtn,.go,.apibtn{min-height:28px;height:28px}
+.keyhelp{padding:0 11px;min-height:38px}
 .chk{width:24px;height:24px}
 .chk:checked::after{left:7.5px;top:3px}
 .badge{font-size:10px}
 .badge.auto{font-size:10px}
 .badge.ing{font-size:10.5px}
 .keynote{font-size:10.5px;color:#8b93a6}
-.shint{font-size:11px;color:#8b93a6;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
-.hnote{font-size:11px;color:#aeb5c4}
-.hsync{font-size:10px;color:#98a0b3}
-.eb{font-size:10.5px;letter-spacing:.12em}
-.season{font-size:10.5px;color:#8b93a6}
-.plabel{font-size:11px;color:#aeb5c4}
+.shint{font-size:10px;color:#8b93a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.hnote{font-size:10px;color:#aeb5c4}
+.hsync{font-size:9.5px;color:#98a0b3}
+.eb{font-size:9px;letter-spacing:.12em}
+.season{font-size:10px;color:#8b93a6}
+.plabel{font-size:10.5px;color:#aeb5c4}
 .mchip{font-size:10px}
 .mchip b{font-size:10px}
 .ct .badge{font-size:10px}
@@ -582,13 +580,64 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
 .macc{margin-top:8px;margin-bottom:4px}
 .wrap>.macc{margin:8px 0 2px}
 @media (pointer:coarse){
-  input,select,textarea{font-size:16px !important}
+  .nick{font-size:13px !important}
   .chk{width:28px;height:28px}
   .chk:checked::after{left:9px;top:4px;width:6px;height:11px}
   .crow{grid-template-columns:28px minmax(0,1fr) auto}
-  .tab{min-height:46px}
-  .c5m-chip,.c5m-link,.keyhelp,.mapply,.mclear,.mbtn{min-height:44px}
+  .tab{min-height:25px}
+  .c5m-chip,.c5m-link,.keyhelp,.mapply,.mclear{min-height:40px}
 }
+/* 수동입력 아코디언 — 패스 · 목표 설정 (38차 추가 지시) */
+.macc-prefs{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}
+.macc-prow{display:flex;align-items:flex-start;gap:7px;margin-top:6px}
+.macc-prow:first-child{margin-top:0}
+.macc-pl{flex:0 0 58px;font-size:10px;font-weight:700;color:#98a0b3;line-height:1.35;padding-top:5px}
+.macc-pchips{display:flex;flex-wrap:wrap;gap:5px;min-width:0;flex:1 1 auto}
+.mchip2{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:4px 8px;border-radius:8px;border:1px solid #2c3140;background:#181a22;color:#cfd6e6;font-size:10.5px;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.mchip2.on{background:rgba(239,68,68,.16);border-color:#ef4444;color:#fff}
+.mchip2:active{background:#2a1418}
+.macc-phint{margin-top:6px;font-size:9.5px;color:#7e8699;line-height:1.45}
+@media (pointer:coarse){.mchip2{min-height:38px}}
+/* 📅 시즌 일정 캘린더 (38차) */
+.calbtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:3px 7px;border-radius:7px;border:1px solid rgba(239,68,68,.42);background:#1b1216;color:#ffd0d0;font-size:10px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.calbtn:active{background:#2a1418}
+.tl-ck{gap:4px}
+.tl-cklab{font-size:10px;font-weight:700;color:#98a0b3;white-space:nowrap;cursor:pointer;line-height:1}
+.c5cal-box{max-width:420px}
+.c5cal-sub{font-size:10.5px;color:#8b93a6;margin:5px 0 8px;line-height:1.45}
+.c5cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0 8px}
+.c5cal-nav b{font-size:13px;font-weight:800;color:#f3f5fa;letter-spacing:-.02em}
+.c5cal-navb{width:36px;height:32px;border-radius:8px;border:1px solid #2c3140;background:#181a22;color:#e9ebf2;font-size:12px;font-weight:800;cursor:pointer}
+.c5cal-navb:disabled{opacity:.3;cursor:default}
+.c5cal-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-bottom:3px}
+.c5cal-wk span{text-align:center;font-size:9.5px;font-weight:700;color:#7e8699;padding:2px 0}
+.c5cal-wk span:first-child{color:#f87171}
+.c5cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.c5cal-day{position:relative;min-height:46px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:4px 1px 3px;border-radius:8px;border:1px solid transparent;background:#14161d;color:#cfd6e6;cursor:pointer;-webkit-tap-highlight-color:transparent;font:inherit}
+.c5cal-day .d{font-size:10.5px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.c5cal-day.blank{background:transparent;pointer-events:none}
+.c5cal-day.has{background:rgba(239,68,68,.10);border-color:rgba(239,68,68,.34);color:#fff}
+.c5cal-day.has .d{color:#fecdd3}
+.c5cal-day.today .d{color:#0b0c10;background:#ef4444;border-radius:99px;padding:1px 5px}
+.c5cal-day.sel{border-color:#ef4444;background:rgba(239,68,68,.22);box-shadow:inset 0 0 0 1px rgba(239,68,68,.45)}
+.c5cal-dot{display:inline-block;max-width:100%;font-style:normal;font-size:8px;font-weight:700;line-height:1.15;padding:1px 3px;border-radius:4px;background:rgba(239,68,68,.22);color:#fecdd3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c5cal-dot.reset{background:#1b1e27;color:#8e96a8}
+.c5cal-dot.liberation{background:rgba(244,63,94,.22);color:#fda4af}
+.c5cal-dot.boss{background:#2a1418;color:#fecdd3;border:1px solid rgba(239,68,68,.3)}
+.c5cal-dot.open,.c5cal-dot.deadline{background:rgba(239,68,68,.32);color:#fff}
+.c5cal-more{font-size:8px;color:#8e96a8;line-height:1}
+.c5cal-detail{margin-top:10px;padding-top:9px;border-top:1px solid #232632;min-height:86px}
+.c5cal-dth{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:2px}
+.c5cal-dth b{font-size:11.5px;font-weight:800;color:#f3f5fa}
+.c5cal-dth small{font-size:9.5px;color:#8b93a6}
+.c5cal-ev{background:#181a22;border:1px solid #262a36;border-radius:9px;padding:8px 9px;margin-top:6px}
+.c5cal-ev.deadline,.c5cal-ev.open{border-color:rgba(239,68,68,.42)}
+.c5cal-ev b{display:block;font-size:11.5px;font-weight:800;color:#eef1f7;line-height:1.35}
+.c5cal-ev span.t{display:inline-block;font-size:9.5px;font-weight:700;color:#fda4af;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:5px;padding:1px 5px;margin-top:3px}
+.c5cal-ev p{margin:4px 0 0;font-size:10.5px;color:#98a0b3;line-height:1.5}
+.c5cal-empty{font-size:11px;color:#8b93a6;padding:10px 2px}
+.c5cal-ft{margin-top:12px;padding-top:10px;border-top:1px solid #232632;display:flex}
+.c5cal-ics{width:100%;flex:1 1 auto}
 </style>
 </head>
 <body>
@@ -608,14 +657,16 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
       <div class="hmeta">
         <span class="dday" id="dday">D-1</span>
         <span class="season mono">2026.12.17~2027.03.17</span>
+        <button class="calbtn" id="calbtn" type="button" aria-label="시즌 캘린더 열기">📅 시즌 캘린더</button>
         <button class="goref" id="rf" type="button" aria-label="API 새로고침" title="API 새로고침"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 6.5A7 7 0 0 1 18.8 11.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="21.5,10 18.6,14.5 15.7,10.4" fill="currentColor"/><path d="M17 17.5A7 7 0 0 1 5.2 12.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="2.5,14 5.4,9.5 8.3,13.6" fill="currentColor"/></svg></button>
       </div>
     </div>
     <div class="hnote"><span>모든 내용은 매일 오전 10시 1분 업데이트됩니다</span><span class="hsync mono" id="last-sync"></span></div>
     <div class="search">
       <input class="nick" id="nick" type="text" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24">
-      <button class="go" id="go" type="button">등록</button>
-      <button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="macc">수동입력</button>
+      <button class="go" id="go" type="button" aria-label="캐릭터 조회 및 등록" title="등록"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+      <button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="macc" aria-label="수동입력" title="수동입력"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      <button class="mbtn" id="prefbtn" type="button" aria-label="목표 및 패스 설정" title="목표 및 패스 설정">🎯 목표·패스</button>
       <button class="apibtn" id="apibtn" type="button" aria-label="넥슨 Open API 키 설정" hidden>🔑 API</button>
     </div>
     <div class="shint" id="shint">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></div>
@@ -641,6 +692,11 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
       <button class="mclear" id="mclear" type="button" disabled>해제</button>
     </div>
     <div class="mnote" id="mnote">레벨을 넣고 적용하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. API 점검 중에도 쓸 수 있어요.</div>
+    <div class="macc-prefs" aria-label="패스 · 목표 설정">
+      <div class="macc-prow"><span class="macc-pl">구매한 패스</span><div class="macc-pchips" id="mprefs-pass"></div></div>
+      <div class="macc-prow"><span class="macc-pl">목표 티어</span><div class="macc-pchips" id="mprefs-goal"></div></div>
+      <div class="macc-phint">💡 구매한 패스만 켜세요 · 바꾸면 바로 저장되고 화면이 다시 그려져요</div>
+    </div>
   </div>
 
   <main id="app"></main>
@@ -659,26 +715,26 @@ h1{margin:0;font-size:16.5px;line-height:1.2;letter-spacing:-.02em;font-weight:8
   </div>
 </div>
 
-<script src="c5_icons.js?v=4" defer></script>
-<script src="c5_skill_icons.js?v=4" defer></script>
-<script src="c5_calc.js?v=4" defer></script>
-<script src="c5_hero.js?v=4" defer></script>
+<script src="c5_icons.js?v=5" defer></script>
+<script src="c5_skill_icons.js?v=5" defer></script>
+<script src="c5_calc.js?v=5" defer></script>
+<script src="c5_hero.js?v=5" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=4" defer></script>
-<script src="c5_jobs_p2.js?v=4" defer></script>
-<script src="c5_jobs_p3.js?v=4" defer></script>
-<script src="c5_jobs_hexa.js?v=4" defer></script>
+<script src="c5_jobs_data.js?v=5" defer></script>
+<script src="c5_jobs_p2.js?v=5" defer></script>
+<script src="c5_jobs_p3.js?v=5" defer></script>
+<script src="c5_jobs_hexa.js?v=5" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=4" defer></script>
-<script src="class_coef_extra.js?v=4" defer></script>
-<script src="core.js?v=4" defer></script>
-<script src="c5_spec.js?v=4" defer></script>
+<script src="job_cuts_extra.js?v=5" defer></script>
+<script src="class_coef_extra.js?v=5" defer></script>
+<script src="core.js?v=5" defer></script>
+<script src="c5_spec.js?v=5" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=4" defer></script>
-<script src="c5_tab_dash.js?v=4" defer></script>
-<script src="c5_gh_nexon.js?v=4" defer></script>
-<script src="c5_tab_road.js?v=4" defer></script>
-<script src="c5_tab_rest.js?v=4" defer></script>
+<script src="c5_goal.js?v=5" defer></script>
+<script src="c5_tab_dash.js?v=5" defer></script>
+<script src="c5_gh_nexon.js?v=5" defer></script>
+<script src="c5_tab_road.js?v=5" defer></script>
+<script src="c5_tab_rest.js?v=5" defer></script>
 <script>
 (function(){
 "use strict";
@@ -2656,10 +2712,12 @@ function query(name, silent){
     syncManualUI();
     paint();
     if (d && d.ok) loadSpec(name, !silent);   /* 환산·보스컷도 같이 받아 온다 */
+    /* 38차 — 등록 흐름 개선: 조회 성공 여부를 호출자가 알 수 있게 결과를 돌려준다 */
+    return (d && d.ok) ? d : null;
   }).catch(function(err){
     state.loading = false;
     setLoadingUI(false);
-    if (err && err.notFound) { nfFail(err.errCode, err.message); return; }
+    if (err && err.notFound) { nfFail(err.errCode, err.message); return null; }
     var st = Number((err && err.httpStatus) || 0);
     if (err && err.staticNoKey) {
       try { var ab0 = document.getElementById("apibtn"); if (ab0) ab0.hidden = false; } catch (e) {}
@@ -2684,7 +2742,7 @@ function query(name, silent){
       var eMsg = String((err && ((err.payload && err.payload.error) || err.message)) || "");
       if (eCode === "OPENAPI00003" || eCode === "OPENAPI00004" || (err && err.payload && err.payload.not_found === true)) {
         nfFail(eCode, eMsg);
-        return;
+        return null;
       }
       var ft0 = queryFailText("error", st, eCode, eMsg);
       state.err = ft0.err;
@@ -2701,7 +2759,7 @@ function query(name, silent){
                            : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
         syncManualUI();
         paint();
-        return;
+        return null;
       }
       var ft1 = queryFailText("error", 0);
       state.err = ft1.err;
@@ -2718,6 +2776,7 @@ function query(name, silent){
         paint();
       });
     }
+    return null;
   });
 }
 /* ══════════════════════════════════════════════════════════════
@@ -2846,7 +2905,8 @@ function syncManualUI(){
   var btn = document.getElementById('mbtn');
   if (btn){
     btn.className = 'mbtn' + (m ? ' on' : '');
-    btn.innerHTML = m ? ('수동 <b>' + m + '</b>') : '수동입력';
+    var penSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    btn.innerHTML = m ? (penSvg + ' <b>' + m + '</b>') : penSvg;
     btn.setAttribute('aria-expanded', state.manualOpen ? 'true' : 'false');
   }
   var chip = document.getElementById('mchip');
@@ -2881,6 +2941,7 @@ function toggleManual(){
     }
   }
   syncManualUI();
+  try { syncMaccPrefs(); } catch (e) {}
 }
 function applyManual(){
   var inp = document.getElementById('mlv');
@@ -2914,6 +2975,60 @@ function clearManual(){
   return 0;
 }
 
+/* 38차 — 등록 흐름: 먼저 조회해서 성공하면 설정 모달을 연다.
+   없는/오타 캐릭터면 조회 실패 안내만 띄우고 설정 모달을 열지 않는다. */
+function registerNick(name){
+  name = (name || "").trim();
+  if (!name) return;
+  var pr = query(name, false);
+  if (pr && typeof pr.then === "function") {
+    pr.then(function(d){ if (d && d.ok) openSetupModal(name, { registered: true }); }, function(){});
+  } else if (state.data && state.name === name) {
+    openSetupModal(name, { registered: true });
+  }
+}
+/* 수동입력 아코디언 — 패스 4종 · 목표 티어를 prefs 와 즉시 연동 (38차 추가 지시) */
+function maccPassChips(p){
+  var h = "", i, pd;
+  for (i = 0; i < CH5_PASS_DEFS.length; i++){
+    pd = CH5_PASS_DEFS[i];
+    h += '<button type="button" class="mchip2' + (p[pd.k] ? ' on' : '') + '" data-mpass="' + pd.k + '" aria-pressed="' + (p[pd.k] ? 'true' : 'false') + '" title="' + esc(pd.s) + '">' + esc(pd.t) + '</button>';
+  }
+  return h;
+}
+function maccGoalChips(p){
+  var h = "", i, g;
+  for (i = 0; i < CH5_GOAL_KEYS.length; i++){
+    g = CH5_GOALS[CH5_GOAL_KEYS[i]];
+    h += '<button type="button" class="mchip2' + (p.goal === g.key ? ' on' : '') + '" data-mgoal="' + g.key + '" aria-pressed="' + (p.goal === g.key ? 'true' : 'false') + '" title="' + esc(g.name) + ' · ' + comma(g.pt) + '점">' + esc(g.label) + '</button>';
+  }
+  return h;
+}
+function syncMaccPrefs(){
+  /* 스크립트 초반(boot 직후)에는 CH5_PASS_DEFS·CH5_GOALS 가 아직 없을 수 있다 — 그때는 조용히 넘긴다 */
+  if (typeof CH5_PASS_DEFS === "undefined" || typeof CH5_GOAL_KEYS === "undefined" || typeof CH5_GOALS !== "object") return;
+  var p = readPrefs();
+  var a = document.getElementById('mprefs-pass'), b = document.getElementById('mprefs-goal');
+  if (a) a.innerHTML = maccPassChips(p);
+  if (b) b.innerHTML = maccGoalChips(p);
+}
+function onMaccPrefClick(e){
+  var t = e && e.target;
+  if (!t || !t.closest) return;
+  var pb = t.closest('[data-mpass]'), gb = t.closest('[data-mgoal]');
+  if (!pb && !gb) return;
+  var p = readPrefs();
+  if (pb){
+    var k = pb.getAttribute('data-mpass');
+    if (k === 'expPass' || k === 'premPass' || k === 'genPass' || k === 'genPlus') p[k] = !p[k];
+  } else if (gb){
+    var gk = gb.getAttribute('data-mgoal');
+    if (gk && CH5_GOALS[gk]) p.goal = gk;
+  }
+  savePrefs(p);
+  syncMaccPrefs();
+  paint();
+}
 function bind(){
   var app = document.getElementById('app');
   if (app && app.addEventListener){
@@ -2929,6 +3044,10 @@ function bind(){
   if (rf2 && rf2.addEventListener) rf2.addEventListener('click', refreshApi);
   var ab = document.getElementById('apibtn');               /* API 키 설정 팝업 (35차) */
   if (ab && ab.addEventListener) ab.addEventListener('click', openKeyHelp);
+  var calb = document.getElementById('calbtn');             /* 📅 시즌 일정 캘린더 (38차) */
+  if (calb && calb.addEventListener) calb.addEventListener('click', function(){ openCalendar(); });
+  var prefb = document.getElementById('prefbtn');           /* 🎯 목표·패스 설정 버튼 */
+  if (prefb && prefb.addEventListener) prefb.addEventListener('click', function(){ openSetupModal(""); });
   syncKeyBtn();
 
   var go = document.getElementById('go');
@@ -2937,7 +3056,7 @@ function bind(){
     go.addEventListener('click', function(){
       var v = (nick ? nick.value : "").trim();
       if (!v) { setHint('닉네임을 입력한 뒤 <b>등록</b>을 눌러 주세요'); if (nick) nick.focus(); return; }
-      openSetupModal(v);
+      registerNick(v);
     });
   }
   if (nick && nick.addEventListener){
@@ -2946,7 +3065,7 @@ function bind(){
         e.preventDefault();
         var v = (nick.value || "").trim();
         if (!v) { setHint('닉네임을 입력한 뒤 <b>등록</b>을 눌러 주세요'); nick.focus(); return; }
-        openSetupModal(v);
+        registerNick(v);
       }
     });
   }
@@ -2963,6 +3082,10 @@ function bind(){
       if (e && e.key === "Enter"){ e.preventDefault(); applyManual(); }
     });
   }
+  /* 수동입력 아코디언 안 패스 · 목표 설정 (38차 추가 지시) */
+  var mp = document.getElementById('mprefs');
+  if (mp && mp.addEventListener) mp.addEventListener('click', onMaccPrefClick);
+  syncMaccPrefs();
 }
 /* ── 상단 새로고침 버튼 (#80885) — 모든 탭에서 최신 API로 다시 불러온다 ── */
 function refreshApi(){
@@ -3101,7 +3224,7 @@ function openOnboard(){
     + ' autocomplete="new-password" spellcheck="false" value="' + esc(apiKey()) + '">'
     + '<button type="button" class="keyhelp" data-onb="keyhelp">발급·등록 방법 ?</button></div>'
     + '<div class="keynote" hidden>키를 넣으면 내 키로 조회합니다 · <b>이 기기에만</b> 저장 · openapi.nexon.com에서 무료 발급</div>'
-    + '<div class="c5m-lbl" style="margin-top:12px">구매한 패스 <span>복수 선택 가능 · 나중에 변경</span></div>'
+    + '<div class="c5m-lbl" style="margin-top:12px">구매한 패스 <span>구매한 패스만 켜세요 · 복수 선택 가능 · 나중에 변경</span></div>'
     + '<div class="c5m-chips">';
   for (var i = 0; i < CH5_PASS_DEFS.length; i++) {
     var pd = CH5_PASS_DEFS[i];
@@ -3109,6 +3232,7 @@ function openOnboard(){
       + '<b>' + esc(pd.t) + '</b><small>' + esc(pd.s) + '</small></button>';
   }
   h += '</div>'
+    + '<div class="c5m-note2" style="margin-top:5px">💡 <b>구매한 패스만 켜세요</b> — 구매하지 않은 패스는 꺼 두면 계산·안내에서 빼고 보여 드려요.</div>'
     + '<div class="c5m-lbl" style="margin-top:12px">목표 티어 · 레벨 <span>로드맵·계산기 연동</span></div>'
     + '<div class="c5m-chips g3">';
   for (var j = 0; j < CH5_GOAL_KEYS.length; j++) {
@@ -3276,6 +3400,302 @@ function afterRestore(){
   armOnboard(null);
 }
 
+/* ══════════════════════════════════════════════════════════════
+   📅 시즌 일정 캘린더 (2026.12 ~ 2027.03) + .ics 내보내기 (38차)
+   · 상단 「📅 시즌 캘린더」 버튼 / 1탭 카드 / 어디서든 [data-cal-open] 으로 연다
+   · 월간 그리드 ◀ ▶ · 날짜 클릭 → 상세 할 일 · 「캘린더(.ics) 저장」
+     (Blob 다운로드 → 애플·구글 캘린더에 추가)
+   ══════════════════════════════════════════════════════════════ */
+var CAL_RANGE = [{ y: 2026, m: 12 }, { y: 2027, m: 1 }, { y: 2027, m: 2 }, { y: 2027, m: 3 }];
+var CAL_VIEW = { y: 2026, m: 12, sel: "2026-12-16" };
+var CAL_EVENTS_CACHE = null;
+function calPad(n){ return n < 10 ? "0" + n : String(n); }
+function calYmd(y, m, d){ return y + "-" + calPad(m) + "-" + calPad(d); }
+function calParse(s){ var q = String(s || "").split("-"); return { y: Number(q[0]) || 0, m: Number(q[1]) || 0, d: Number(q[2]) || 0 }; }
+function calDaysInMonth(y, m){ return new Date(y, m, 0).getDate(); }
+function calDow(y, m, d){ return new Date(y, m - 1, d).getDay(); }
+function calTodayStr(){ var d = new Date(); return calYmd(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
+function calMonthIndex(y, m){ for (var i = 0; i < CAL_RANGE.length; i++) if (CAL_RANGE[i].y === y && CAL_RANGE[i].m === m) return i; return -1; }
+function calEvents(){
+  if (CAL_EVENTS_CACHE) return CAL_EVENTS_CACHE;
+  var ev = [
+    { id: "deadline_countdown", date: "2026-12-16", time: "23:59", cat: "deadline", short: "마감",
+      title: "윈터 카운트다운 · VIP 사우나 마감",
+      desc: "본섭(일반 월드)에서 윈터 카운트다운 즉시 선물(상급 EXP 4,000 · 성장의 비약 · VIP 부스터 · 사우나 이용권)을 받고, VIP 사우나는 충전한 시간까지 23:59 안에 다 사용하세요. 상급 EXP는 12/17 02:00 사용 마감." },
+    { id: "open_s5", date: "2026-12-17", time: "09:00", cat: "open", short: "오픈",
+      title: "챌린저스 시즌5 오픈 (09:00)",
+      desc: "12/17(목) 03:00~09:00 정기점검 후 오픈. 시즌5 기간은 2026.12.17~2027.03.17. 챌린저스 1~3 서버에서 캐릭터를 만들고 본섭 엘리시움과 연동하세요." },
+    { id: "crimson", date: "2026-12-30", time: "", cat: "reward", short: "크림슨",
+      title: "크림슨 메카베리 수령",
+      desc: "280~284 전용. 12/30까지 280레벨을 찍었으면 챌린저스 캐릭터로 수령하고, 아니면 본섭 캐릭터로 받으세요. 12/31(목) 02:00 만료." },
+    { id: "crimson_end", date: "2026-12-31", time: "02:00", cat: "deadline", short: "",
+      title: "크림슨 메카베리 수령 마감 (02:00)",
+      desc: "12/31(목) 02:00까지 수령." },
+    { id: "lib_0101", date: "2027-01-01", time: "", cat: "liberation", short: "해방",
+      title: "제네시스 무기 최단 해방 (1/1)",
+      desc: "제네시스 패스(흔적 3배)를 켜고 1주차부터 주간 보스 7종 + 검은 마법사를 돌렸을 때의 최단 해방 창(1/1 목). 해방 전까지는 무기·보조에 최소 투자만." },
+    { id: "lib_0107", date: "2027-01-07", time: "", cat: "liberation", short: "해방 마무리",
+      title: "해방 마무리 (1/7)",
+      desc: "검은 마법사를 제외하고 주간 보스만 돌렸을 때의 해방 마무리 시점(1/7 목). 늦어져도 이 주에 끝내고 해방 후 무기·보조 직작을 시작하세요." },
+    { id: "plus_seren", date: "2027-01-21", time: "", cat: "boss", short: "세렌",
+      title: "제네시스 PLUS 세렌 · 주간 초기화(스우~둔켈)",
+      desc: "제네시스 PLUS 세렌 개방(1/21)과 매주 목요일 0시 주간 보스 초기화 — 스우 · 데미안 · 루시드 · 윌 · 더스크 · 진 힐라 · 듄켈." },
+    { id: "plus_kalos", date: "2027-01-28", time: "", cat: "boss", short: "칼로스",
+      title: "제네시스 PLUS 칼로스",
+      desc: "칼로스 이지 1인 격파(연습 모드 인정)." },
+    { id: "plus_adversary", date: "2027-02-04", time: "", cat: "boss", short: "대적자",
+      title: "제네시스 PLUS 대적자 · 대적자 코인",
+      desc: "대적자 격파 후 대적자 코인 총 10,500개로 제네시스 무기를 마무리합니다." },
+    { id: "plus_kaling", date: "2027-02-11", time: "", cat: "boss", short: "카링",
+      title: "제네시스 PLUS 카링",
+      desc: "카링 이지 1인 격파." },
+    { id: "lib_0218", date: "2027-02-18", time: "", cat: "liberation", short: "해방·벨로나",
+      title: "패스 없음 해방 · 제네시스 PLUS 벨로나",
+      desc: "제네시스 패스를 사지 않았다면 해방 예상 시점(흔적 1배 · 2/18경). PLUS 보유 시 이날 벨로나까지 격파하면 에디셔널 잠재 작업을 시작합니다." },
+    { id: "hilde_gate", date: "2027-02-19", time: "", cat: "boss", short: "힐데",
+      title: "힐데 게이트 (2/19~3/17)",
+      desc: "마스터 노멀 · 그랜드마스터 하드 1인 · 챌린저 익스트림 1인 격파가 티어 조건입니다. 힐데는 1인 전용." },
+    { id: "season_end", date: "2027-03-17", time: "23:59", cat: "deadline", short: "종료",
+      title: "챌린저스 시즌5 종료 (23:59)",
+      desc: "시즌 종료 전까지 카르마 레전드리 잠재 · 큐브 · 강화권 · 심연의 환생의 불꽃을 모두 사용하세요. 남기면 사라집니다." },
+    { id: "supply", date: "2027-03-18", time: "", cat: "reward", short: "서플라이",
+      title: "챌린저스 서플라이 보상 수령 (3/18~3/24)",
+      desc: "일반 월드에서 수령 — 경험치 93,600 · 조각 520 · 기운 3,120. 리프 기간(3/18~3/31 23:59) 안에 보상 수령과 정리를 끝내세요." },
+    { id: "rift_end", date: "2027-03-31", time: "23:59", cat: "deadline", short: "리프 마감",
+      title: "월드 리프 마감 (23:59)",
+      desc: "리프 3/18~3/31 23:59 마감. 특수반지는 3/18 02:00, 도전자 장비는 5/19 23:59까지 사용 가능합니다." }
+  ];
+  /* 매주 목요일 0시 주간 초기화 — 12/17 ~ 3/11 (3/18은 시즌 종료 뒤라 제외) */
+  var d = new Date(2026, 11, 17), endT = new Date(2027, 2, 17).getTime();
+  while (d.getTime() <= endT) {
+    if (d.getDay() === 4) {
+      var ds = calYmd(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      ev.push({
+        id: "weekly_" + ds.replace(/-/g, ""), date: ds, time: "00:00", cat: "reset", short: "주간",
+        title: "주간 초기화 · 레벨 범위 몬스터 10,000마리",
+        desc: "매주 목요일 0시 주간 보스 · 코인 · 이벤트 주간 상한 초기화. 레벨 범위 몬스터 10,000마리를 잡고 그날 코인샵 구매·강화 투입."
+      });
+    }
+    d.setDate(d.getDate() + 1);
+  }
+  ev.sort(function (a, b) {
+    var ka = String(a.date), kb = String(b.date);
+    if (ka !== kb) return ka < kb ? -1 : 1;
+    /* 같은 날은 주요 일정을 앞에, 주간 초기화는 뒤에 — 칸에 보이는 태그가 대표 일정이 되게 */
+    var ra = (a.cat === "reset") ? 1 : 0, rb = (b.cat === "reset") ? 1 : 0;
+    if (ra !== rb) return ra - rb;
+    var ta = a.time || "99:99", tb = b.time || "99:99";
+    return ta < tb ? -1 : (ta > tb ? 1 : 0);
+  });
+  CAL_EVENTS_CACHE = ev;
+  return ev;
+}
+function calEventsByDate(){
+  var evs = calEvents(), map = {};
+  for (var i = 0; i < evs.length; i++) {
+    var k = evs[i].date;
+    if (!map[k]) map[k] = [];
+    map[k].push(evs[i]);
+  }
+  return map;
+}
+function calMonthHtml(y, m, sel){
+  var map = calEventsByDate();
+  var idx = calMonthIndex(y, m);
+  var prevDis = idx <= 0 ? " disabled" : "";
+  var nextDis = (idx < 0 || idx >= CAL_RANGE.length - 1) ? " disabled" : "";
+  var h = '<div class="c5cal-nav">'
+    + '<button type="button" class="c5cal-navb" data-cal-nav="-1" aria-label="이전 달"' + prevDis + '>◀</button>'
+    + '<b>' + y + '년 ' + m + '월</b>'
+    + '<button type="button" class="c5cal-navb" data-cal-nav="1" aria-label="다음 달"' + nextDis + '>▶</button>'
+    + '</div>';
+  h += '<div class="c5cal-wk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="c5cal-grid">';
+  var firstDow = calDow(y, m, 1), days = calDaysInMonth(y, m), i, t = calTodayStr();
+  for (i = 0; i < firstDow; i++) h += '<span class="c5cal-day blank" aria-hidden="true"></span>';
+  for (i = 1; i <= days; i++) {
+    var ds = calYmd(y, m, i), evs = map[ds] || [];
+    var cls = "c5cal-day" + (evs.length ? " has" : "") + (ds === sel ? " sel" : "") + (ds === t ? " today" : "");
+    var chips = "";
+    if (evs.length) {
+      var main = evs[0];
+      if (evs.length === 1 && main.cat === "reset") chips = '<em class="c5cal-dot reset">주간</em>';
+      else {
+        chips = '<em class="c5cal-dot ' + (main.cat || "") + '">' + esc(main.short || "일정") + '</em>';
+        if (evs.length > 1) chips += '<span class="c5cal-more">+' + (evs.length - 1) + '</span>';
+      }
+    }
+    h += '<button type="button" class="' + cls + '" data-cal-date="' + ds + '" aria-label="' + y + '년 ' + m + '월 ' + i + '일' + (evs.length ? " 일정 " + evs.length + "개" : "") + '">'
+      + '<span class="d">' + i + '</span>' + chips + '</button>';
+  }
+  h += '</div>';
+  return h;
+}
+function calDayHtml(ds){
+  var map = calEventsByDate(), evs = map[ds] || [];
+  var q = calParse(ds);
+  var dows = ["일", "월", "화", "수", "목", "금", "토"];
+  var dow = (q.y && q.m && q.d) ? dows[calDow(q.y, q.m, q.d)] : "";
+  var h = '<div class="c5cal-dth"><b>' + (q.m + "월 " + q.d + "일") + (dow ? " (" + dow + ")" : "") + '</b><small>'
+    + (evs.length ? "일정 " + evs.length + "개" : "일정 없음") + '</small></div>';
+  if (!evs.length) return h + '<div class="c5cal-empty">이 날은 따로 챙길 일정이 없어요.</div>';
+  for (var i = 0; i < evs.length; i++) {
+    var e = evs[i];
+    h += '<div class="c5cal-ev ' + (e.cat || "") + '">'
+      + '<b>' + esc(e.title) + '</b>'
+      + '<span class="t">' + (e.time ? esc(e.time) + ' KST' : '종일') + '</span>'
+      + '<p>' + esc(e.desc || "") + '</p></div>';
+  }
+  return h;
+}
+function calPaint(){
+  var el = document.getElementById("c5-cal");
+  if (!el) return;
+  var y = CAL_VIEW.y, m = CAL_VIEW.m, sel = CAL_VIEW.sel;
+  el.innerHTML = '<div class="c5m-box c5cal-box">'
+    + '<div class="c5m-hd"><span class="c5m-t">📅 시즌 일정 캘린더</span>'
+    + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
+    + '<div class="c5cal-sub">챌린저스 시즌5 · 2026.12.16 ~ 2027.03.31 주요 일정 — 날짜를 누르면 상세 할 일이 보여요</div>'
+    + calMonthHtml(y, m, sel)
+    + '<div class="c5cal-detail">' + calDayHtml(sel) + '</div>'
+    + '<div class="c5cal-ft"><button type="button" class="c5m-ok c5cal-ics" data-cal-ics="1">📅 캘린더(.ics) 저장</button></div>'
+    + '</div>';
+}
+function calMove(dir){
+  var idx = calMonthIndex(CAL_VIEW.y, CAL_VIEW.m);
+  if (idx < 0) idx = 0;
+  var ni = Math.max(0, Math.min(CAL_RANGE.length - 1, idx + dir));
+  var ny = CAL_RANGE[ni].y, nm = CAL_RANGE[ni].m;
+  CAL_VIEW.y = ny; CAL_VIEW.m = nm;
+  var q = calParse(CAL_VIEW.sel);
+  if (!(q.y === ny && q.m === nm)) {
+    var evs = calEvents(), pick = "";
+    for (var i = 0; i < evs.length; i++) {
+      var p = calParse(evs[i].date);
+      if (p.y === ny && p.m === nm && evs[i].cat !== "reset") { pick = evs[i].date; break; }
+    }
+    CAL_VIEW.sel = pick || calYmd(ny, nm, 1);
+  }
+  calPaint();
+}
+function ensureCalendarModal(){
+  var el = document.getElementById("c5-cal");
+  if (el) return el;
+  el = document.createElement("div");
+  el.id = "c5-cal";
+  el.className = "c5m-bd";
+  el.hidden = true;
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-label", "시즌 일정 캘린더");
+  document.body.appendChild(el);
+  el.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (ev.target === el) { el.hidden = true; try { syncModalScrollLock(); } catch (e) {} return; }
+    if (!t || !t.closest) return;
+    if (t.closest(".c5m-x,[data-cal-close]")) { el.hidden = true; try { syncModalScrollLock(); } catch (e) {} return; }
+    var nav = t.closest("[data-cal-nav]");
+    if (nav) { calMove(parseInt(nav.getAttribute("data-cal-nav"), 10) || 0); return; }
+    var day = t.closest("[data-cal-date]");
+    if (day) { CAL_VIEW.sel = day.getAttribute("data-cal-date"); calPaint(); return; }
+    if (t.closest("[data-cal-ics]")) { saveCalendarIcs(); return; }
+  });
+  return el;
+}
+function openCalendar(dateStr){
+  var el = ensureCalendarModal();
+  var t = calTodayStr(), sel = dateStr || t;
+  var inRange = sel >= "2026-12-01" && sel <= "2027-03-31";
+  if (!inRange) sel = (t >= "2026-12-01" && t <= "2027-03-31") ? t : "2026-12-16";
+  CAL_VIEW.sel = sel;
+  var q = calParse(sel);
+  CAL_VIEW.y = q.y; CAL_VIEW.m = q.m;
+  if (calMonthIndex(CAL_VIEW.y, CAL_VIEW.m) < 0) { CAL_VIEW.y = 2026; CAL_VIEW.m = 12; }
+  calPaint();
+  el.hidden = false;
+  try { syncModalScrollLock(); } catch (e) {}
+  return el;
+}
+/* .ics 생성 — 시간은 한국 시간(KST)을 UTC Z 표기로 바꿔 넣는다 (VTIMEZONE 없이 동작) */
+function calIcsEsc(s){
+  return String(s == null ? "" : s)
+    .replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,")
+    .replace(/\r\n|\r|\n/g, "\\n");
+}
+function calFold(line){
+  var out = [], cur = "", bytes = 0, i, ch, code, b;
+  for (i = 0; i < line.length; i++) {
+    ch = line.charAt(i); code = line.charCodeAt(i); b = code < 0x80 ? 1 : (code < 0x800 ? 2 : 3);
+    if (code >= 0xD800 && code <= 0xDBFF && i + 1 < line.length) { ch = line.charAt(i) + line.charAt(i + 1); b = 4; i++; }
+    if (bytes + b > 73) { out.push(cur); cur = " " + ch; bytes = 1 + b; }
+    else { cur += ch; bytes += b; }
+  }
+  out.push(cur);
+  return out.join("\r\n");
+}
+function calUtc(dateStr, time, addMin){
+  var q = calParse(dateStr), hm = String(time || "00:00").split(":");
+  var ms = Date.UTC(q.y, q.m - 1, q.d, Number(hm[0]) || 0, Number(hm[1]) || 0, 0) - 9 * 3600000 + (addMin || 0) * 60000;
+  var d = new Date(ms);
+  return d.getUTCFullYear() + calPad(d.getUTCMonth() + 1) + calPad(d.getUTCDate())
+    + "T" + calPad(d.getUTCHours()) + calPad(d.getUTCMinutes()) + "00Z";
+}
+function buildCalendarIcs(){
+  var evs = calEvents(), now = new Date();
+  var stamp = now.getUTCFullYear() + calPad(now.getUTCMonth() + 1) + calPad(now.getUTCDate())
+    + "T" + calPad(now.getUTCHours()) + calPad(now.getUTCMinutes()) + calPad(now.getUTCSeconds()) + "Z";
+  var L = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Challengers S5 Guide//KO",
+    "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:" + calIcsEsc("챌린저스 시즌5 일정"),
+    "X-WR-TIMEZONE:Asia/Seoul"
+  ];
+  for (var i = 0; i < evs.length; i++) {
+    var e = evs[i], q = calParse(e.date);
+    L.push("BEGIN:VEVENT");
+    L.push("UID:" + e.id + "@challengers-s5-guide");
+    L.push("DTSTAMP:" + stamp);
+    if (e.time) {
+      L.push("DTSTART:" + calUtc(e.date, e.time, 0));
+      L.push("DTEND:" + calUtc(e.date, e.time, e.cat === "reset" ? 30 : 60));
+    } else {
+      L.push("DTSTART;VALUE=DATE:" + q.y + calPad(q.m) + calPad(q.d));
+      var nd = new Date(Date.UTC(q.y, q.m - 1, q.d + 1));
+      L.push("DTEND;VALUE=DATE:" + nd.getUTCFullYear() + calPad(nd.getUTCMonth() + 1) + calPad(nd.getUTCDate()));
+    }
+    L.push("SUMMARY:" + calIcsEsc(e.title));
+    if (e.desc) L.push("DESCRIPTION:" + calIcsEsc(e.desc));
+    L.push("CATEGORIES:" + calIcsEsc(e.cat || "schedule"));
+    L.push("END:VEVENT");
+  }
+  L.push("END:VCALENDAR");
+  var out = [];
+  for (var j = 0; j < L.length; j++) out.push(calFold(L[j]));
+  return out.join("\r\n") + "\r\n";
+}
+function saveCalendarIcs(){
+  try {
+    var text = buildCalendarIcs();
+    var blob = new Blob([text], { type: "text/calendar;charset=utf-8" });
+    var U = window.URL || window.webkitURL;
+    var url = U && U.createObjectURL ? U.createObjectURL(blob) : "";
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "challengers-s5-calendar.ics";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    if (a.click) a.click();
+    setTimeout(function () {
+      try { if (a.parentNode) a.parentNode.removeChild(a); } catch (e) {}
+      try { if (U && U.revokeObjectURL && url) U.revokeObjectURL(url); } catch (e2) {}
+    }, 800);
+    setHint("📅 챌린저스 시즌5 일정 <b>.ics</b> 파일을 저장했어요 — 애플·구글 캘린더에 추가해 보세요");
+    return true;
+  } catch (e) {
+    setHint("캘린더 파일을 저장하지 못했어요 — " + esc(e && e.message ? e.message : "오류"));
+    return false;
+  }
+}
+
 window.CH5 = {
   render: renderAll,
   tab: function(n){ return tabHtml(Number(n), c5ctx()); },
@@ -3315,6 +3735,15 @@ window.CH5 = {
   assetBase: A
 };
 
+if (window.CH5) {
+  window.CH5.openCalendar = openCalendar;
+  window.CH5.calendarEvents = calEvents;
+  window.CH5.calendarIcs = buildCalendarIcs;
+  window.CH5.registerNick = registerNick;
+  window.CH5.syncMaccPrefs = syncMaccPrefs;
+  window.CH5.maccPrefClick = onMaccPrefClick;
+}
+
 if (document.readyState === "loading"){
   document.addEventListener("DOMContentLoaded", boot);
 } else {
@@ -3334,6 +3763,33 @@ document.addEventListener("keydown", function (ev) {
       paint();
     }
   } catch(e){}
+});
+
+/* 38차 — 열린 모달(.c5m-bd)이 있으면 Esc 키로 닫는다 */
+document.addEventListener("keydown", function (ev) {
+  if (!ev) return;
+  var key = ev.key;
+  if (key !== "Escape" && key !== "Esc" && ev.keyCode !== 27) return;
+  var els = document.querySelectorAll ? document.querySelectorAll(".c5m-bd") : [];
+  var closed = false;
+  for (var i = els.length - 1; i >= 0; i--) {
+    var el = els[i];
+    if (el && el.hidden === false) { el.hidden = true; closed = true; break; }
+  }
+  if (closed) {
+    try { if (ev.preventDefault) ev.preventDefault(); } catch (e) {}
+    try { syncModalScrollLock(); } catch (e2) {}
+  }
+});
+
+/* 📅 캘린더 열기 — [data-cal-open] 버튼 어디서든 (1탭 카드 등) */
+document.addEventListener("click", function (ev) {
+  var t = ev.target;
+  if (!t || !t.closest) return;
+  var b = t.closest("[data-cal-open]");
+  if (!b) return;
+  try { if (ev.preventDefault) ev.preventDefault(); } catch (e) {}
+  openCalendar(b.getAttribute("data-cal-date") || "");
 });
 
 document.addEventListener("click", function (ev) {
@@ -3438,7 +3894,7 @@ var CH5_GOALS = {
   challenger: { key: "challenger", name: "챌린저",       label: "챌린저 · Lv.285",   lv: 285, pt: 150000 }
 };
 var PREFS_KEY = "ch5_prefs_v1";
-var DEFAULT_PREFS = { expPass: true, premPass: true, genPass: true, genPlus: true, goal: "gm285" };  /* 36차 — 제네시스 PLUS 도 기본 체크 */
+var DEFAULT_PREFS = { expPass: false, premPass: false, genPass: false, genPlus: false, goal: "gm285" };  /* 38차 — 구매한 패스만 켜세요(유료 패스 4종 기본 OFF) */
 function readPrefs() {
   try {
     var raw = DEV.get(PREFS_KEY);
@@ -3451,8 +3907,10 @@ function readPrefs() {
 }
 function savePrefs(p) {
   try { DEV.set(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+  try { if (typeof syncMaccPrefs === "function") syncMaccPrefs(); } catch (e2) {}
 }
 var setupPendingName = "";
+var setupAlreadyQueried = false;   /* 38차 — 조회를 먼저 마친 뒤 설정 모달을 열었는지 */
 function ensureSetupModal() {
   var el = document.getElementById("c5-setup-modal");
   if (el) return el;
@@ -3491,11 +3949,13 @@ function ensureSetupModal() {
       try { var ki2 = el.querySelector("#c5-skey"); if (ki2) setApiKey(ki2.value); } catch (e) {}
       savePrefs(np);
       el.hidden = true;
-      if (setupPendingName) {
+      if (setupPendingName && !setupAlreadyQueried) {
         var nm = setupPendingName; setupPendingName = "";
         query(nm);
       } else {
+        var doneName = setupPendingName; setupPendingName = ""; setupAlreadyQueried = false;
         paint();                 /* 35차 버그픽스: renderAll() 은 문자열만 만들고 화면을 안 바꿨다 */
+        if (doneName) setHint(esc(doneName) + " 등록 완료 — 구매 패스·목표 설정을 반영했어요");
       }
     }
   });
@@ -3508,24 +3968,25 @@ var CH5_PASS_DEFS = [
   { k: "genPlus",  t: "제네시스 PLUS",     s: "벨로나 해방 · 에디잠재" }
 ];
 var CH5_GOAL_KEYS = ["emerald", "diamond", "master", "gm281", "gm285", "challenger"];
-function openSetupModal(pendingName) {
+function openSetupModal(pendingName, opts) {
   setupPendingName = (pendingName || "").trim();
+  setupAlreadyQueried = !!(opts && opts.registered);
   var p = readPrefs();
   var el = ensureSetupModal();
   var title = setupPendingName ? ("🍁 " + setupPendingName + " 등록 설정") : "🎯 목표 · 구매 패스 설정";
-  var btnTxt = setupPendingName ? "설정 적용하고 등록" : "저장하고 반영";
+  var btnTxt = setupPendingName ? (setupAlreadyQueried ? "설정 적용하고 시작" : "설정 적용하고 등록") : "저장하고 반영";
   var passDefs = CH5_PASS_DEFS;
   var goalKeys = CH5_GOAL_KEYS;
   var h = '<div class="c5m-box">'
     + '<div class="c5m-hd"><span class="c5m-t">' + esc(title) + '</span>'
     + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
-    + '<div class="c5m-sec"><div class="c5m-lbl">구매한 패스 <span>복수 선택 가능</span></div><div class="c5m-chips">';
+    + '<div class="c5m-sec"><div class="c5m-lbl">구매한 패스 <span>구매한 패스만 켜세요 · 복수 선택 가능</span></div><div class="c5m-chips">';
   for (var i = 0; i < passDefs.length; i++) {
     var pd = passDefs[i];
     h += '<button type="button" data-pass="' + pd.k + '" class="c5m-chip' + (p[pd.k] ? ' on' : '') + '">'
       + '<b>' + esc(pd.t) + '</b><small>' + esc(pd.s) + '</small></button>';
   }
-  h += '</div></div>'
+  h += '</div><div class="c5m-note2" style="margin-top:5px">💡 <b>구매한 패스만 켜세요</b> — 구매하지 않은 패스는 기본으로 꺼져 있어요.</div></div>'
     + '<div class="c5m-sec"><div class="c5m-lbl">목표 티어 · 레벨 <span>로드맵·예상일 연동</span></div><div class="c5m-chips g3">';
   for (var j = 0; j < goalKeys.length; j++) {
     var g = CH5_GOALS[goalKeys[j]];
@@ -3560,6 +4021,8 @@ if (window.CH5) {
   window.CH5.devGet = function (k) { return DEV.get(k); };
   window.CH5.devSet = function (k, v) { DEV.set(k, v); };
   window.CH5.devDel = function (k) { DEV.del(k); };
+  /* 선언이 끝난 뒤 수동입력 아코디언의 패스·목표 칩을 채운다 */
+  try { syncMaccPrefs(); } catch (e) {}
 }
 
   /* ── 공통 UX: 가로 마우스 드래그/휠 스크롤 + 뒤로가기/TOP 플로팅 버튼 ── */
