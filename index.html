@@ -4941,6 +4941,54 @@ if (window.CH5) {
       window.addEventListener("touchcancel", endPtr, { passive: true });
     } catch (e) {}
   }
+  if (!window.__c5ScrollHints) {
+    window.__c5ScrollHints = true;
+    try {
+      var shSt = document.createElement("style");
+      shSt.id = "c5-sh-style";
+      shSt.textContent = ".c5d-diag-list,.c5d-chipw-scroll,.c5m-box{scrollbar-width:thin;scrollbar-color:#64748b #141720}.c5d-diag-list::-webkit-scrollbar,.c5d-chipw-scroll::-webkit-scrollbar,.c5m-box::-webkit-scrollbar{width:5px;display:block}.c5d-diag-list::-webkit-scrollbar-track,.c5d-chipw-scroll::-webkit-scrollbar-track,.c5m-box::-webkit-scrollbar-track{background:#141720;border-radius:99px}.c5d-diag-list::-webkit-scrollbar-thumb,.c5d-chipw-scroll::-webkit-scrollbar-thumb,.c5m-box::-webkit-scrollbar-thumb{background:#64748b;border-radius:99px}.c5-sh-fade{position:sticky;bottom:-1px;left:0;right:0;height:26px;margin-top:-26px;background:linear-gradient(180deg,rgba(15,17,24,0),rgba(15,17,24,.94) 76%);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;font-size:10px;font-weight:700;color:#94a3b8;z-index:2;transition:opacity .15s ease}.c5-sh-fade.hide{opacity:0;display:none}.c5-sh-fade.at-end{opacity:0}";
+      document.head.appendChild(shSt);
+      var syncShEl = function(el){
+        if (!el) return;
+        var fade = null;
+        for (var c = el.lastElementChild; c; c = c.previousElementSibling) {
+          if (c.classList && c.classList.contains("c5-sh-fade")) { fade = c; break; }
+        }
+        var overflow = (el.scrollHeight - el.clientHeight) > 8;
+        if (!overflow) {
+          if (fade) fade.classList.add("hide");
+          return;
+        }
+        if (!fade) {
+          fade = document.createElement("div");
+          fade.className = "c5-sh-fade";
+          fade.textContent = "▾ 아래로 스크롤해서 더 보기";
+          el.appendChild(fade);
+          el.addEventListener("scroll", function(){ syncShEl(el); }, { passive: true });
+        }
+        fade.classList.remove("hide");
+        var atEnd = (el.scrollTop + el.clientHeight) >= (el.scrollHeight - 8);
+        fade.classList.toggle("at-end", atEnd);
+      };
+      var scanSh = function(){
+        try {
+          var els = document.querySelectorAll(".c5d-diag-list, .c5d-chipw-scroll, .c5m-box");
+          for (var i = 0; i < els.length; i++) syncShEl(els[i]);
+        } catch (e) {}
+      };
+      var shTimer = 0;
+      var kickSh = function(){
+        if (shTimer) clearTimeout(shTimer);
+        shTimer = setTimeout(scanSh, 80);
+      };
+      window.addEventListener("resize", kickSh, { passive: true });
+      document.addEventListener("click", kickSh, true);
+      if (typeof MutationObserver === "function") {
+        new MutationObserver(kickSh).observe(document.body, { childList: true, subtree: true });
+      }
+      setTimeout(scanSh, 150);
+    } catch (e) {}
+  }
 })();
 </script>
 </body>
