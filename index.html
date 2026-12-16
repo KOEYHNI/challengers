@@ -4881,6 +4881,66 @@ if (window.CH5) {
       window.addEventListener("scroll", onSlimScroll, { passive: true });
     } catch (e) {}
   }
+  if (!window.__c5PullToRefresh) {
+    window.__c5PullToRefresh = true;
+    try {
+      var ptrSt = document.createElement("style");
+      ptrSt.id = "c5-ptr-style";
+      ptrSt.textContent = ".c5-ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-16px);z-index:999;display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:99px;background:rgba(15,17,24,.94);border:1px solid rgba(255,255,255,.16);color:#cbd5e1;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .15s ease,border-color .15s ease,color .15s ease}.c5-ptr.on{opacity:1}.c5-ptr.ready{border-color:rgba(251,191,36,.65);color:#fde68a}";
+      document.head.appendChild(ptrSt);
+      var ptrEl = document.createElement("div");
+      ptrEl.className = "c5-ptr";
+      ptrEl.textContent = "↻ 당겨서 새로고침";
+      document.body.appendChild(ptrEl);
+      var pSy = 0, pSx = 0, pAct = false, pReady = false;
+      var getY = function(){ return Number(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0) || 0; };
+      window.addEventListener("touchstart", function(ev){
+        try {
+          if (!ev.touches || ev.touches.length !== 1) { pAct = false; return; }
+          if (getY() > 2) { pAct = false; return; }
+          if (document.querySelector(".mbg.on")) { pAct = false; return; }
+          pSy = ev.touches[0].clientY;
+          pSx = ev.touches[0].clientX;
+          pAct = true; pReady = false;
+        } catch (e) { pAct = false; }
+      }, { passive: true });
+      window.addEventListener("touchmove", function(ev){
+        try {
+          if (!pAct || !ev.touches || ev.touches.length !== 1) return;
+          if (getY() > 2) { pAct = false; pReady = false; ptrEl.classList.remove("on","ready"); return; }
+          var dy = ev.touches[0].clientY - pSy;
+          var dx = Math.abs(ev.touches[0].clientX - pSx);
+          if (dy <= 14 || dx > dy * 0.8) { pReady = false; ptrEl.classList.remove("on","ready"); return; }
+          var shift = Math.min(34, Math.round(dy * 0.35));
+          ptrEl.style.transform = "translate(-50%," + shift + "px)";
+          ptrEl.classList.add("on");
+          if (dy >= 72) {
+            pReady = true;
+            ptrEl.classList.add("ready");
+            ptrEl.textContent = "↻ 놓으면 새로고침";
+          } else {
+            pReady = false;
+            ptrEl.classList.remove("ready");
+            ptrEl.textContent = "↻ 당겨서 새로고침";
+          }
+        } catch (e) {}
+      }, { passive: true });
+      var endPtr = function(){
+        try {
+          if (pAct && pReady) {
+            ptrEl.textContent = "↻ 새로고침 중...";
+            setTimeout(function(){ try { location.reload(); } catch (e) {} }, 120);
+          } else {
+            ptrEl.classList.remove("on","ready");
+            ptrEl.style.transform = "translate(-50%,-16px)";
+          }
+        } catch (e) {}
+        pAct = false; pReady = false;
+      };
+      window.addEventListener("touchend", endPtr, { passive: true });
+      window.addEventListener("touchcancel", endPtr, { passive: true });
+    } catch (e) {}
+  }
 })();
 </script>
 </body>
