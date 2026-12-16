@@ -4887,11 +4887,13 @@ if (window.CH5) {
     try {
       var ptrSt = document.createElement("style");
       ptrSt.id = "c5-ptr-style";
-      ptrSt.textContent = ".c5-ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-16px);z-index:999;display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:99px;background:rgba(15,17,24,.94);border:1px solid rgba(255,255,255,.16);color:#cbd5e1;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .15s ease,border-color .15s ease,color .15s ease}.c5-ptr.on{opacity:1}.c5-ptr.ready{border-color:rgba(251,191,36,.65);color:#fde68a}";
+      ptrSt.textContent = "@keyframes c5PtrSpin{to{transform:rotate(360deg)}}.c5-ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-16px);z-index:999;display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:99px;background:linear-gradient(180deg,rgba(32,12,15,.96),rgba(16,10,12,.96));border:1px solid rgba(239,68,68,.45);color:#fecaca;font-size:12px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}.c5-ptr.on{opacity:1}.c5-ptr.ready{border-color:#ef4444;color:#ffffff;box-shadow:0 6px 24px rgba(239,68,68,.38)}.c5-ptr-ico{display:inline-block;width:13px;height:13px;border:2px solid rgba(254,202,202,.28);border-top-color:#ef4444;border-radius:50%;transition:transform .1s linear}.c5-ptr.spin .c5-ptr-ico{animation:c5PtrSpin .65s linear infinite}";
       document.head.appendChild(ptrSt);
       var ptrEl = document.createElement("div");
       ptrEl.className = "c5-ptr";
-      ptrEl.textContent = "↻ 당겨서 새로고침";
+      ptrEl.innerHTML = '<span class="c5-ptr-ico"></span><span class="c5-ptr-txt">당겨서 새로고침</span>';
+      var ptrIco = ptrEl.querySelector(".c5-ptr-ico");
+      var ptrTxt = ptrEl.querySelector(".c5-ptr-txt");
       document.body.appendChild(ptrEl);
       var pSy = 0, pSx = 0, pAct = false, pReady = false;
       var getY = function(){ return Number(window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0) || 0; };
@@ -4915,22 +4917,24 @@ if (window.CH5) {
           var shift = Math.min(34, Math.round(dy * 0.35));
           ptrEl.style.transform = "translate(-50%," + shift + "px)";
           ptrEl.classList.add("on");
+          if (ptrIco) ptrIco.style.transform = "rotate(" + Math.min(360, Math.round(dy * 4)) + "deg)";
           if (dy >= 72) {
             pReady = true;
             ptrEl.classList.add("ready");
-            ptrEl.textContent = "↻ 놓으면 새로고침";
+            if (ptrTxt) ptrTxt.textContent = "놓으면 새로고침";
           } else {
             pReady = false;
             ptrEl.classList.remove("ready");
-            ptrEl.textContent = "↻ 당겨서 새로고침";
+            if (ptrTxt) ptrTxt.textContent = "당겨서 새로고침";
           }
         } catch (e) {}
       }, { passive: true });
       var endPtr = function(){
         try {
           if (pAct && pReady) {
-            ptrEl.textContent = "↻ 새로고침 중...";
-            setTimeout(function(){ try { location.reload(); } catch (e) {} }, 120);
+            ptrEl.classList.add("spin");
+            if (ptrTxt) ptrTxt.textContent = "새로고침 중…";
+            setTimeout(function(){ try { location.reload(); } catch (e) {} }, 220);
           } else {
             ptrEl.classList.remove("on","ready");
             ptrEl.style.transform = "translate(-50%,-16px)";

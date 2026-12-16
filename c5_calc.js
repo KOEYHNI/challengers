@@ -1006,6 +1006,13 @@
     ".c5p summary{cursor:pointer;font-size:11.5px;color:#98a0b3;padding:3px 0}",
     /* 추천 목록 · 더보기 · 전체 시세표 접기 (39차) */
     ".c5p-btn-reco{background:linear-gradient(180deg,#3a1418,#221013)!important;border-color:#ef4444!important;color:#ffe1e1!important;font-weight:800!important}",
+    ".c5p-loadbox{padding:14px 12px;border:1px solid rgba(239,68,68,.38);border-radius:10px;background:linear-gradient(180deg,#1a1013,#130d10);margin:6px 0}",
+    ".c5p-loadrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}",
+    ".c5p-loadttl{font-size:12px;font-weight:800;color:#ffe4e6}",
+    ".c5p-ppct{font-size:13px;font-weight:900;color:#f87171;font-variant-numeric:tabular-nums}",
+    ".c5p-pbar{height:8px;border-radius:99px;background:#241318;overflow:hidden;border:1px solid rgba(239,68,68,.25)}",
+    ".c5p-pfill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#dc2626,#f87171,#fca5a5);transition:width .12s ease-out}",
+    ".c5p-pstage{margin-top:7px;font-size:10.5px;color:#cbd5e1;text-align:left}",
     ".c5p-top .c5p-budget{font-size:11px}",
     ".c5p-list{margin-top:4px}",
     ".c5p-scroll-wrap{position:relative}",
@@ -1687,7 +1694,7 @@
   };
 
   /* 이 탭이 살아 있는 동안만 유지하는 시세 상태 — 페이지가 다시 그려져도 이미 불러온 값은 보여준다 */
-  var PRICE = { budget: null, data: null, loading: false, error: "", loadedAt: 0, reveal: 10 };   /* reveal = 지금 보이는 추천 개수(10 → 20 → 30) */
+  var PRICE = { budget: null, data: null, loading: false, progress: 0, stage: "", error: "", loadedAt: 0, reveal: 10 };   /* reveal = 지금 보이는 추천 개수(10 → 20 → 30) */
 
   function priceGoalProfile() {
     try {
@@ -2618,6 +2625,16 @@
     return h.join("");
   }
 
+  function renderPriceLoadingBox(st) {
+    var pct = Math.max(0, Math.min(100, Math.round(Number((st && st.progress) || 0))));
+    var stage = (st && st.stage) || "시세 서버 연결 중…";
+    return '<div class="c5p-loadbox">'
+      + '<div class="c5p-loadrow"><span class="c5p-loadttl">💹 아이템프라이스 시세 · 스펙업 계산</span><span class="c5p-ppct">' + pct + '%</span></div>'
+      + '<div class="c5p-pbar"><div class="c5p-pfill" style="width:' + pct + '%"></div></div>'
+      + '<div class="c5p-pstage">' + esc(stage) + '</div>'
+      + '</div>';
+  }
+
   function renderPriceHtml(st, goal) {
     st = st || { budget: 0, data: null, loading: false };
     var h = ['<div class="c5c c5p">'];
@@ -2626,7 +2643,7 @@
       h.push('<button type="button" class="c5p-btn c5p-btn-reco" style="padding:10px 22px;font-size:13px" data-pk="reco"' + (st.loading ? " disabled" : "") + ">" +
         (st.loading ? "⏳ 불러오는 중…" : "✨ 추천받기") + "</button>");
       h.push("</div>");
-      if (st.loading) h.push('<div class="c5p-msg" style="text-align:center;padding:16px 10px;border:1px solid rgba(239,68,68,.28);border-radius:10px;background:#161015"><b>⏳ 아이템프라이스(itemprice.kr) 시세 · 내 장비 비교 계산 중…</b><br><span style="font-size:10px;color:#98a0b3">잠시만 기다려 주세요</span></div>');
+      if (st.loading) h.push(renderPriceLoadingBox(st));
       if (st.error) h.push('<div class="c5c-warn">' + esc(st.error) + "</div>");
       h.push("</div>");
       return h.join("");
@@ -2635,10 +2652,11 @@
     h.push('<button type="button" class="c5p-btn c5p-btn-reco" data-pk="reco"' + (st.loading ? " disabled" : "") + ">" +
       (st.loading ? "⏳ 불러오는 중…" : "✨ 추천받기") + "</button>");
     h.push('<button type="button" class="c5p-btn" data-pk="load"' + (st.loading ? " disabled" : "") + ">" +
-      (st.loading ? "⏳ 불러오는 중…" : "🔄 현재 시세 새로고침") + "</button>");
+      (st.loading ? "⏳ 새로고침 중…" : "🔄 현재 시세 새로고침") + "</button>");
     var goalLabel = goal ? (goal.label || goal.tier || goal.key) : "";
     h.push('<span class="c5c-tag"' + (goal && goal.hint ? ' title="' + esc(goal.hint) + '"' : "") + '>목표: ' + esc(goalLabel || "미설정") + "</span>");
     h.push("</div>");
+    if (st.loading) h.push(renderPriceLoadingBox(st));
     var curEv = activePriceEventMode();
     h.push('<div class="c5p-evbar"><span class="c5p-evlbl">기준</span>'
       + '<button type="button" class="c5p-evb' + (curEv === "normal" ? " on" : "") + '" data-pk-ev="normal">평시</button>'
@@ -2738,12 +2756,14 @@
         loadPrice();
       };
       /* ✨ 추천받기 — 시세가 없으면 먼저 불러오고, 있으면 바로 예산 없는 추천을 보여 준다 */
+      var loadBtn = box.querySelector('[data-pk="load"]');
+      if (loadBtn) loadBtn.onclick = function (e) { if (e && e.preventDefault) e.preventDefault(); PRICE._fiveH = 0; loadPrice(true); };
       var reco = box.querySelector('[data-pk="reco"]');
       if (reco) reco.onclick = function (e) {
         if (e && e.preventDefault) e.preventDefault();
         PRICE.reveal = 5;
-        if (!PRICE.data && !PRICE.loading && typeof fetch !== "undefined") { loadPrice(); return; }
-        if (!PRICE.data && fetchFn) { loadPrice(); return; }
+        if (!PRICE.data && !PRICE.loading && typeof fetch !== "undefined") { loadPrice(false); return; }
+        if (!PRICE.data && fetchFn) { loadPrice(false); return; }
         reload();
         try {
           var adv = box.querySelector('[data-pk="advice"]');
@@ -2779,17 +2799,43 @@
       var adv = box.querySelector('[data-pk="advice"]');
       if (adv) { adv.innerHTML = renderPriceAdviceHtml(PRICE, priceGoalProfile()); bindAdvice(); }
     }
-    function loadPrice() {
+    var _pTimer = null;
+    function setProgressUI(pct, stage) {
+      PRICE.progress = pct;
+      if (stage) PRICE.stage = stage;
+      var fill = box.querySelector(".c5p-pfill");
+      var pctEl = box.querySelector(".c5p-ppct");
+      var stEl = box.querySelector(".c5p-pstage");
+      if (fill) fill.style.width = Math.round(pct) + "%";
+      if (pctEl) pctEl.textContent = Math.round(pct) + "%";
+      if (stEl && stage) stEl.textContent = stage;
+    }
+    function stopProgressTimer() {
+      if (_pTimer) { clearInterval(_pTimer); _pTimer = null; }
+    }
+    function loadPrice(force) {
       if (PRICE.loading) return;
       PRICE.loading = true;
+      PRICE.progress = 8;
+      PRICE.stage = force ? "실시간 경매장 시세 재조회 중…" : "시세 캐시 확인 및 서버 연결 중…";
       PRICE.error = "";
       rerender();
+      stopProgressTimer();
+      _pTimer = setInterval(function () {
+        if (!PRICE.loading) { stopProgressTimer(); return; }
+        var cur = PRICE.progress || 8;
+        var next = cur < 35 ? cur + 9 : (cur < 70 ? cur + 4.5 : (cur < 92 ? cur + 1.5 : 92));
+        var msg = next < 30 ? "시세 서버 연결 중…" : (next < 65 ? "완작 실거래 · 가위 30% 초과 필터링 중…" : "착용 장비 비교 · 스펙업 효율 계산 중…");
+        setProgressUI(next, msg);
+      }, 90);
+      var url = force ? "api/price?force=1" : "api/price";
       var pr;
       try {
-        if (fetchFn) pr = fetchFn("api/price", { method: "GET", cache: "no-store", headers: { "accept": "application/json" } });
-        else if (typeof root.fetch === "function") pr = root.fetch("api/price", { method: "GET", cache: "no-store", headers: { "accept": "application/json" } });
+        if (fetchFn) pr = fetchFn(url, { method: "GET", cache: "no-store", headers: { "accept": "application/json" } });
+        else if (typeof root.fetch === "function") pr = root.fetch(url, { method: "GET", cache: "no-store", headers: { "accept": "application/json" } });
         else throw new Error("no fetch");
       } catch (e) {
+        stopProgressTimer();
         PRICE.loading = false;
         PRICE.error = "시세 서버에 연결하지 못했어요 — 잠시 뒤 다시 시도해 주세요.";
         rerender();
@@ -2800,20 +2846,26 @@
         if (r && typeof r.json === "function") return r.json().then(function (j) { return { r: r, t: JSON.stringify(j) }; });
         return { r: r, t: "" };
       }).then(function (x) {
+        stopProgressTimer();
         var j = null;
         try { j = x && x.t ? JSON.parse(x.t) : null; } catch (e) { j = null; }
-        PRICE.loading = false;
         if (!j || typeof j !== "object") {
+          PRICE.loading = false;
           PRICE.data = null;
           PRICE.error = "시세 응답을 해석하지 못했어요" + (x && x.r && x.r.status ? " (HTTP " + x.r.status + ")" : "") + " — 잠시 뒤 다시 시도해 주세요.";
           rerender();
           return;
         }
-        PRICE.data = j;
-        PRICE.error = j.ok === false ? String(j.error || "시세를 불러오지 못했어요.") : "";
-        PRICE.loadedAt = (new Date()).getTime();
-        rerender();
+        setProgressUI(100, "계산 완료!");
+        setTimeout(function () {
+          PRICE.loading = false;
+          PRICE.data = j;
+          PRICE.error = j.ok === false ? String(j.error || "시세를 불러오지 못했어요.") : "";
+          PRICE.loadedAt = (new Date()).getTime();
+          rerender();
+        }, 90);
       }).catch(function () {
+        stopProgressTimer();
         PRICE.loading = false;
         PRICE.data = null;
         PRICE.error = "시세 서버에 연결하지 못했어요 — 잠시 뒤 다시 시도해 주세요.";
