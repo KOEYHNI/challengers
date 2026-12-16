@@ -1125,9 +1125,13 @@
     ".c5cw-tipx{margin-left:auto;background:none;border:0;color:#8e96a8;font-size:15px;padding:2px 5px;cursor:pointer}",
     ".c5lib-sec{position:relative;margin-top:10px;padding:12px 11px;border-radius:10px;background:#101218;border:1px solid #222632}",
     ".c5lib-bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 8px}",
-    ".c5lib-badge{position:absolute;left:4px;top:4px;padding:1.5px 5px;border-radius:4px;font-size:9.5px;font-weight:800;line-height:1.2;background:rgba(15,17,24,.88);color:#fecaca;border:1px solid rgba(239,68,68,.55);pointer-events:none}",
-    ".c5lib-pbadge{position:absolute;right:4px;bottom:4px;padding:1.5px 5px;border-radius:4px;font-size:9.5px;font-weight:800;line-height:1.2;background:rgba(15,17,24,.88);color:#cbd5e1;border:1px solid #334155;pointer-events:none}",
-    ".c5lib-clrd{position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:99px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.6)}",
+    ".c5lib-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 4px 6px;border-radius:9px;background:#11141c;border:1.5px solid #262b38;color:#cfd6e6;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}",
+    ".c5lib-card.done{border-color:#ef4444}",
+    ".c5lib-card.is-open{border-color:#fca5a5;box-shadow:0 0 0 1.5px rgba(239,68,68,.55)}",
+    ".c5lib-diff{position:absolute;right:3px;bottom:3px;padding:1px 4px;border-radius:4px;font-size:8px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;color:#fff;background:rgba(12,14,20,.9);border:1px solid rgba(255,255,255,.22);pointer-events:none}",
+    ".c5lib-clrd{position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:99px;background:#16a34a;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:none;border:1px solid rgba(255,255,255,.35)}",
+    ".c5lib-info{font-size:9.5px;font-weight:700;color:#fca5a5;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:4px;padding:1px 5px;white-space:nowrap;max-width:100%;font-variant-numeric:tabular-nums}",
+    ".c5lib-info.off{color:#8e95a8;background:#171a24;border-color:#2a2f3d}",
     ".c5lib-prow{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;padding-top:7px;border-top:1px solid #232736;align-items:center}",
     ".c5lib-plab{font-size:10px;color:#8e96a8;margin-right:2px;font-weight:700}",
     ".c5lib-pbtn{padding:4px 7px;border-radius:7px;background:#101218;border:1px solid #2a2f3d;color:#cfd6e6;font-size:10.5px;font-weight:700;cursor:pointer}",
@@ -1459,18 +1463,18 @@
       var b = LIB_BOSSES[k], cfg = st.bosses[b.id] || {};
       var hasDiff = !!(cfg.difficulty && b.diffs[cfg.difficulty] != null);
       var gain = hasDiff ? libPerBoss(b, cfg.difficulty, cfg.party || 1, st.pass ? 3 : 1) : 0;
-      var cls = "c5cw-btile" + (hasDiff ? " done" : "") + (openBossId === b.id ? " is-open" : "");
+      var cls = "c5lib-card" + (hasDiff ? " done" : "") + (openBossId === b.id ? " is-open" : "");
       h.push('<button type="button" class="' + cls + '" data-a="libtile" data-boss="' + b.id + '">');
       h.push('<div class="c5cw-bimg">' + icon(api, b.id));
-      if (hasDiff) {
-        h.push('<span class="c5lib-badge">' + esc(diffLabel(cfg.difficulty)) + '</span>');
-        h.push('<span class="c5lib-pbadge">' + (cfg.party || 1) + '인 · +' + comma(gain) + '</span>');
-      } else {
-        h.push('<span class="c5lib-pbadge">미격파</span>');
-      }
       if (cfg.cleared) h.push('<span class="c5lib-clrd" title="이번 주/달 이미 격파">✓</span>');
+      if (hasDiff) h.push('<span class="c5lib-diff">' + esc(String(cfg.difficulty || "").toUpperCase()) + '</span>');
       h.push('</div>');
-      h.push('<span class="c5cw-bnm">' + esc(b.name) + (b.cycle === "monthly" ? ' (월)' : '') + '</span>');
+      h.push('<span class="c5cw-bnm">' + esc(b.name) + '</span>');
+      if (hasDiff) {
+        h.push('<span class="c5lib-info">' + (cfg.party || 1) + '인 · +' + comma(gain) + '</span>');
+      } else {
+        h.push('<span class="c5lib-info off">미격파</span>');
+      }
       h.push('</button>');
     }
     h.push('</div>');
@@ -1544,7 +1548,7 @@
     if (ob) {
       try {
         var secEl = box.querySelector(".c5lib-sec");
-        var tileEl = box.querySelector('.c5cw-btile[data-boss="' + ob.id + '"]');
+        var tileEl = box.querySelector('.c5lib-card[data-boss="' + ob.id + '"]');
         var tipEl = box.querySelector(".c5cw-tip");
         if (secEl && tileEl && tipEl && secEl.getBoundingClientRect && tileEl.getBoundingClientRect && tipEl.getBoundingClientRect) {
           var sr = secEl.getBoundingClientRect();
