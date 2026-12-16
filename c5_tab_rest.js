@@ -1574,23 +1574,31 @@
 
     /* 상단: 현재 티어 */
     var simOnly = (gw && !M);
-    var bigIcon = base ? ic("t:" + base.key, "xl") : '<i class="c5r-e xl">🏆</i>';
+    var bigIcon = simOnly ? '<i class="c5r-e xl">🌐</i>' : (base ? ic("t:" + base.key, "xl") : '<i class="c5r-e xl">🏆</i>');
     if (simOnly) {
-      h += '<div class="c5r-simwarn" style="margin-bottom:8px;padding:7px 10px;border-radius:8px;background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.22);font-size:11px;color:#cbd5e1;line-height:1.45">'
-        + '<b>일반 월드 캐릭터 (' + esc(d.world || "") + ')</b> · 챌린저스 미참여라 실제 티어는 없고, 아래 점수는 챌섭 가정 가상 시뮬레이션이에요.'
+      h += '<div class="c5r-board">'
+        + '<div class="bl">' + bigIcon + '</div>'
+        + '<div class="br">'
+        + '<div class="lab">일반 월드 · ' + esc(d.world || "") + '</div>'
+        + '<div class="tn"><span class="dim">일반 월드 캐릭터입니다</span></div>'
+        + '<div class="pt"><span class="c5r-chip dim">챌린저스 미참여 · 0점</span></div>'
+        + '</div></div>';
+      h += '<div class="c5r-next" style="border-color:rgba(148,163,184,.25);background:rgba(148,163,184,.05)">'
+        + '<div class="nh"><span><b>' + esc(d.name || "") + '</b> (' + esc(d.world || "") + ') · 챌린저스 티어 대상이 아니에요</span></div>'
+        + '<div class="nm" style="margin-top:4px;color:#94a3b8">아래 계산기에서 레벨·보스를 직접 선택해 챌섭 점수를 시뮬레이션해 볼 수 있어요.</div>'
         + '</div>';
+      return h;
     }
     h += '<div class="c5r-board">'
       + '<div class="bl">' + bigIcon + "</div>"
       + '<div class="br">'
-      + '<div class="lab">' + (simOnly ? "가상 시뮬레이션 (챌섭 미참여)" : ("내 현재 티어" + (M ? " · 수동" : ""))) + '</div>'
+      + '<div class="lab">내 현재 티어' + (M ? " · 수동" : "") + '</div>'
       + '<div class="tn">' + (cur ? cur.name
         : (base ? base.name + ' <span class="dim">힐데 대기</span>'
           : "<span class=\"dim\">아직 없음</span>")) + "</div>"
       + '<div class="pt"><b class="mono">' + comma(total) + "</b> 점"
-      + (simOnly ? '<span class="c5r-chip dim">가상 계산</span>'
-        : (cur ? '<span class="c5r-chip ok">달성</span>'
-          : (base ? '<span class="c5r-chip warn">힐데 게이트</span>' : (d ? "" : '<span class="c5r-chip dim">조회 전</span>')))) + "</div>"
+      + (cur ? '<span class="c5r-chip ok">달성</span>'
+        : (base ? '<span class="c5r-chip warn">힐데 게이트</span>' : (d ? "" : '<span class="c5r-chip dim">조회 전</span>'))) + "</div>"
       + "</div></div>";
 
     /* 다음 티어까지 */
