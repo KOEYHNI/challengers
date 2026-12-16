@@ -1008,11 +1008,14 @@
     ".c5p-btn-reco{background:linear-gradient(180deg,#3a1418,#221013)!important;border-color:#ef4444!important;color:#ffe1e1!important;font-weight:800!important}",
     ".c5p-top .c5p-budget{font-size:11px}",
     ".c5p-list{margin-top:4px}",
+    ".c5p-scroll-wrap{position:relative}",
     ".c5p-list.scroll{max-height:335px;overflow-y:scroll;padding-right:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#64748b #141720}",
     ".c5p-list.scroll::-webkit-scrollbar{width:6px;display:block}",
     ".c5p-list.scroll::-webkit-scrollbar-track{background:#141720;border-radius:99px}",
-    ".c5p-list.scroll::-webkit-scrollbar-thumb{background:#525b70;border-radius:99px;border:1px solid #141720}",
+    ".c5p-list.scroll::-webkit-scrollbar-thumb{background:#64748b;border-radius:99px;border:1px solid #141720}",
     ".c5p-list.scroll::-webkit-scrollbar-thumb:active{background:#94a3b8}",
+    ".c5p-scroll-fade{position:sticky;bottom:0;left:0;right:0;height:28px;margin-top:-28px;background:linear-gradient(180deg,rgba(15,17,24,0),rgba(15,17,24,.92) 75%);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;font-size:10.5px;font-weight:700;color:#94a3b8;transition:opacity .15s ease}",
+    ".c5p-scroll-fade.at-end{opacity:0}",
     ".c5p-more{display:block;width:100%;margin-top:6px;padding:7px 8px;border-radius:9px;border:1px dashed #3a3f4d;background:#14161d;color:#cfd6e0;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5p-more:active{background:#1b1e27}",
     ".c5p-row.c5p-up-item{align-items:flex-start;border-top:1px solid #1c1f28;padding:6px 0}",
@@ -2270,8 +2273,12 @@
     }
 
     var top = itemUnits.slice(0, reveal);
-    h.push('<div class="c5p-list' + (reveal > 5 ? " scroll" : "") + '">');
+    var isScroll = reveal > 5;
+    h.push('<div class="c5p-scroll-wrap">');
+    h.push('<div class="c5p-list' + (isScroll ? " scroll" : "") + '">');
     for (i = 0; i < top.length; i++) h.push(renderPriceUnitRow(top[i], 0));
+    h.push("</div>");
+    if (isScroll) h.push('<div class="c5p-scroll-fade" data-pk="fade">▾ 아래로 스크롤해서 더 보기</div>');
     h.push("</div>");
     if (itemUnits.length > reveal) {
       h.push('<button type="button" class="c5p-more" data-pk="more">더보기 (+' +
@@ -2358,6 +2365,15 @@
         }
         if (listEl.classList.contains("scroll") && PRICE._fiveH) {
           listEl.style.maxHeight = PRICE._fiveH + "px";
+        }
+        var fadeEl = box.querySelector('[data-pk="fade"]');
+        if (fadeEl && listEl.classList.contains("scroll")) {
+          var syncFade = function () {
+            var atEnd = (listEl.scrollTop + listEl.clientHeight) >= (listEl.scrollHeight - 10);
+            fadeEl.classList.toggle("at-end", atEnd);
+          };
+          listEl.onscroll = syncFade;
+          syncFade();
         }
       }
       var more = box.querySelector('[data-pk="more"]');
