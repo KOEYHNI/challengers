@@ -2786,8 +2786,8 @@
       rerender();
       var pr;
       try {
-        if (fetchFn) pr = fetchFn("/api/price", { method: "GET", cache: "no-store", headers: { "accept": "application/json" } });
-        else if (typeof root.fetch === "function") pr = root.fetch("/api/price", { method: "GET", cache: "no-store", headers: { "accept": "application/json" } });
+        if (fetchFn) pr = fetchFn("api/price", { method: "GET", cache: "no-store", headers: { "accept": "application/json" } });
+        else if (typeof root.fetch === "function") pr = root.fetch("api/price", { method: "GET", cache: "no-store", headers: { "accept": "application/json" } });
         else throw new Error("no fetch");
       } catch (e) {
         PRICE.loading = false;
