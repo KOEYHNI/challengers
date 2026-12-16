@@ -85,6 +85,8 @@ function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return n
 function isCk(id) { return lsGet(LS_PREFIX + "ck_" + id) === "1"; }
 
 function iconData(ctx, group, key) {
+  if (key === "tera_blink") return "assets/tera-blink.png";
+  if (key === "챌섭1.5배") return "assets/challengers-logo.png";
   var g = null;
   try { g = (ctx && ctx.C5_ICONS) || root.C5_ICONS || null; } catch (e) { g = null; }
   var it = g && g[group] && g[group][key];
@@ -794,7 +796,7 @@ function toolsBlock(ctx) {
     body += '<div style="padding:13px 2px 12px">'
       + '<div class="mono" style="font-size:9.5px;letter-spacing:.16em;color:#fda4af">NOW · Lv.' + lv + " · 200 전 육성</div>"
       + '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0">'
-      + '<span style="width:42px;height:42px;border-radius:12px;background:#0f1116;border:1px solid #262934;display:inline-flex;align-items:center;justify-content:center;font-size:20px;flex:none">🚀</span>'
+      + icxBox(ctx, "events", "tera_blink", "🚀", 42, 12)
       + '<div style="min-width:0">'
       + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">테라 블링크로 200까지</div>'
       + '<div style="font-size:11px;color:' + DIM + ';margin-top:4px">Lv.' + lv + ' 기준 · 아직 아케인리버(200~) 구간이 아닙니다</div>'
@@ -1579,24 +1581,24 @@ function node285(ctx) {
 /* ── 노드 목록 ──────────────────────────────────────────────────────── */
 function buildNodes(ctx) {
   var nodes = [], i, s, arkBody = "";
-  nodes.push({ n: 1, lo: 0, hi: 199, icon: "🚀", title: "Lv.1 ~ 199 · 캐릭터 생성과 시작 준비",
+  nodes.push({ n: 1, lo: 0, hi: 199, icon: imgTag(iconData(ctx, "events", "tera_blink"), 24, "🚀"), title: "Lv.1 ~ 199 · 캐릭터 생성과 시작 준비",
     sub: "12/17(목) 오픈 · 서버 · 하이퍼 버닝 MAX · 테라 블링크 · 이벤트 수락 · 생성 보상", body: nodeStart(ctx) });
   for (i = 0; i < ARK.length; i++) {
     s = ARK[i];
     arkBody += '<div class="c5r-arkgrp"><div class="c5r-arkhd" style="margin:10px 0 4px;padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.04);font-size:11px;font-weight:800;color:#e9ebf2">'
       + esc(bandText(s) + " · " + s.region) + '</div>' + arkNode(ctx, i) + '</div>';
   }
-  nodes.push({ n: 2, lo: 200, hi: 259, icon: "🗺️", title: "Lv.200 ~ 259 · 아케인 리버 (5차 전직 · 하버 MAX 1+4)",
+  nodes.push({ n: 2, lo: 200, hi: 259, icon: imgTag(iconData(ctx, "symbols", "소멸의여로"), 24, "🗺️"), title: "Lv.200 ~ 259 · 아케인 리버 (5차 전직 · 하버 MAX 1+4)",
     sub: "소멸의 여로 ~ 리멘 · 사냥터·심볼·아케인 셰이드·사우나/비약 아끼기", body: arkBody });
-  nodes.push({ n: 3, lo: 260, hi: 269, icon: "⚡", title: "Lv.260 ~ 269 · 세르니움 · 아르크스 (6차 전직)",
+  nodes.push({ n: 3, lo: 260, hi: 269, icon: imgTag(iconData(ctx, "symbols", "세르니움"), 24, "⚡"), title: "Lv.260 ~ 269 · 세르니움 · 아르크스 (6차 전직)",
     sub: "6차 전직(아케인스톤 100억) · 제네시스 패스·해방 퀘스트 · 260·265 심볼 · 1주차 주간 보스", body: node260(ctx) });
-  nodes.push({ n: 4, lo: 270, hi: 274, icon: "🫐", title: "Lv.270 ~ 274 · 오디움",
+  nodes.push({ n: 4, lo: 270, hi: 274, icon: imgTag(iconData(ctx, "rewards", "blueberry_farm") || iconData(ctx, "symbols", "오디움"), 24, "🫐"), title: "Lv.270 ~ 274 · 오디움",
     sub: "270 오디움 심볼 · 블루베리 농장·상급 EXP 몰아쓰기 · 2주차 주간 보스", body: node270(ctx) });
-  nodes.push({ n: 5, lo: 275, hi: 279, icon: "🌅", title: "Lv.275 ~ 279 · 도원경",
+  nodes.push({ n: 5, lo: 275, hi: 279, icon: imgTag(iconData(ctx, "symbols", "도원경"), 24, "🌅"), title: "Lv.275 ~ 279 · 도원경",
     sub: "275 도원경 심볼 · 279→280 · 성장의 비약 (200~279)", body: node275(ctx) });
-  nodes.push({ n: 6, lo: 280, hi: 284, icon: "🍒", title: "Lv.280 ~ 284 · 아르테리아",
+  nodes.push({ n: 6, lo: 280, hi: 284, icon: imgTag(iconData(ctx, "rewards", "mecha_berry_farm") || iconData(ctx, "symbols", "아르테리아"), 24, "🍒"), title: "Lv.280 ~ 284 · 아르테리아",
     sub: "280·284 심볼 · 크림슨 메카베리 · VIP 사우나 전량 · 제네시스 해방", body: node280(ctx) });
-  nodes.push({ n: 7, lo: 285, hi: 999, icon: "🪸", title: "Lv.285+ · 카르시온 (목표)",
+  nodes.push({ n: 7, lo: 285, hi: 999, icon: imgTag(iconData(ctx, "symbols", "카르시온"), 24, "🪸"), title: "Lv.285+ · 카르시온 (목표)",
     sub: "285 완료 · 힐데 게이트 · 서플라이", body: node285(ctx) });
   return nodes;
 }

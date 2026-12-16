@@ -1358,7 +1358,7 @@
       ]
     },
     {
-      id: "s1", n: "STEP 1", icon: "🚀", title: "시즌 첫날 (12/17 · Lv.200~260)",
+      id: "s1", n: "STEP 1", icon: '<img src="assets/tera-blink.png" alt="" style="width:16px;height:16px;vertical-align:-3px;border-radius:50%">', title: "시즌 첫날 (12/17 · Lv.200~260)",
       cond: function () { return ymd(today()) >= "2026-12-17" && (!this.lv || this.lv < 260); },
       condTxt: function () { return ymd(today()) < "2026-12-17" ? "12/17 시작" : "지금"; },
       items: [
@@ -1769,19 +1769,21 @@
     h += '</div>';
     return h;
   }
+  var _lastJobCtx = null, _jpickDocBound = false;
   function bindJobPicker(ctx) {
     var B = bridge(ctx);
-    var el = B.mount;
-    if (!el || el._jpickBound) return;
-    el._jpickBound = true;
-    el.addEventListener("click", function (ev) {
+    _lastJobCtx = ctx;
+    var doc = B.doc || (typeof document !== "undefined" ? document : null);
+    if (!doc || _jpickDocBound) return;
+    _jpickDocBound = true;
+    doc.addEventListener("click", function (ev) {
       var t = ev.target && ev.target.closest ? ev.target.closest("[data-jreset]") : null;
-      if (!t) return;
-      _jobPick = ""; _jobGrp = ""; renderJob(ctx);
+      if (!t || !_lastJobCtx) return;
+      _jobPick = ""; _jobGrp = ""; renderJob(_lastJobCtx);
     });
-    el.addEventListener("change", function (ev) {
+    doc.addEventListener("change", function (ev) {
       var t = ev.target;
-      if (!t || !t.getAttribute) return;
+      if (!t || !t.getAttribute || !_lastJobCtx) return;
       if (t.getAttribute("data-jgrpsel")) {
         _jobGrp = t.value || "전사";
         var gl = [];
@@ -1789,17 +1791,18 @@
           if (JOB_GROUPS[i].k === _jobGrp) { gl = JOB_GROUPS[i].list; break; }
         }
         if (gl.length) _jobPick = gl[0];
-        renderJob(ctx);
+        renderJob(_lastJobCtx);
       } else if (t.getAttribute("data-jpicksel")) {
         _jobPick = t.value || "";
         if (_jobPick) _jobGrp = groupOfJob(_jobPick);
-        renderJob(ctx);
+        renderJob(_lastJobCtx);
       }
     });
   }
   function renderJob(ctx) {
     var B = bridge(ctx);
     ensureStyle(B.doc);
+    bindJobPicker(ctx);
     var myRaw = String((B.data && B.data.job) || "").trim();
     var myFin = myRaw ? finalJobOf(myRaw).name : "히어로";
     var targetJob = _jobPick || myRaw || "히어로";
@@ -1812,11 +1815,10 @@
     } else {
       body = renderJobGeneric(B, targetJob, fin.name);
     }
-    if (B.mount) {
-      B.mount.innerHTML = picker + body;
-      bindJobPicker(ctx);
-    }
-    return picker + body;
+    var html = picker + body;
+    var p6 = B.mount || (B.doc && B.doc.getElementById ? B.doc.getElementById("p6") : null);
+    if (p6) p6.innerHTML = html;
+    return html;
   }
 
   /* ── 내 6차 코어 진행 상태 — API hexa.list · 히어로·타직업 공용 ────── */
