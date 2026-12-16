@@ -4939,10 +4939,6 @@
       items.push({ k: "w", t: "열렸는데 아직 없는 심볼 <b>" + missSym.length + "개</b>",
         m: missSym.join(" · ") + " — 일일 퀘스트·몬스터 파크로 바로 받아요" });
     }
-    var hx = (d.hexa && d.hexa.cores) || 0;
-    if (lv >= 260 && !hx && !manualOnly) {
-      items.push({ k: "w", t: "6차 코어가 <b>0개</b>", m: "260 이후 6차 전직(아케인 스톤 100억)을 마쳤는지 확인해 주세요. 전직을 마치면 6차 코어가 보여요" });
-    }
     if (lv >= 284) {
       items.push({ k: "i", t: "284 <b>Burning Beyond Max 칭호</b>", m: "칭호는 284레벨에서 한 번만 받아요. 게임 기록으로는 확인되지 않으니 장착했는지는 직접 봐 주세요" });
     }
@@ -4973,41 +4969,7 @@
       }
     }
 
-    /* 4b) 환산앱 연동 — 보스컷 다음 한 칸 · 다음 스펙업 1줄 (35차) */
-    if (!manualOnly) {
-      var spD = SP();
-      var nb = spa("nextBoss");
-      if (spD && nb && nb.best) {
-        var bestTxt = nb.best.name + " " + diffKr(nb.best.diff);
-        if (nb.next) {
-          items.push({ k: "i", t: "지금 잡을 수 있는 최고 보스 — <b>" + bestTxt + "</b>",
-            m: "다음 <b>" + nb.next.name + " " + diffKr(nb.next.diff) + "</b>까지 헥사환산이 "
-              + comma(nb.need) + " 모자라요 (현재 " + comma(spD.hexa) + " · 필요 " + comma(nb.next.req) + ")" });
-        } else {
-          items.push({ k: "g", t: "표에 있는 보스는 모두 잡을 수 있어요",
-            m: "현재 헥사환산 " + comma(spD.hexa) + " · 그 위는 파티·도핑으로 도전해 보세요" });
-        }
-      }
-      var hp = spa("hexaPlan", []);
-      if (hp && hp.length && hp[0].kind === "spec") {
-        var h0 = hp[0];
-        items.push({ k: "i", t: "다음에 올릴 6차 코어 — <b>" + String(h0.name || "") + "</b> Lv." + h0.lv + "→" + h0.to,
-          m: "조각 <b>" + comma(h0.piece) + "</b>"
-            + (h0.sole ? " · 기운 " + comma(h0.sole) : "")
-            + " · 헥사환산 <b>+" + comma(h0.gain) + "</b> (조각당 " + (Math.round(h0.perPiece * 100) / 100) + ")"
-            + " — 순서 전체는 ⚔️ 직업정보 탭" });
-      }
-      var gp = spa("gearPlan", []);
-      if (gp && gp.length && gp[0].gain > 0) {
-        var g0 = gp[0];
-        items.push({ k: "i", t: "다음 스타포스 1성 — <b>" + g0.name + "</b> " + g0.star + "→" + g0.to + "성",
-          m: "기대 <b>" + (g0.cost >= 1e8 ? (Math.round(g0.cost / 1e8 * 10) / 10) + "억" : comma(Math.round(g0.cost / 1e4)) + "만")
-            + "</b> · 환산 <b>+" + Math.round(g0.gain) + "</b> (억당 " + (Math.round(g0.perEok * 10) / 10) + ")"
-            + " — 보스용 장비 기준" });
-      }
-    }
-
-    /* 정렬 — 경고 먼저 */
+    /* 정렬 — 경고 먼저 (육성·이벤트·목표 내용만 유지) */
     var order = { w: 0, i: 1, g: 2 };
     items.sort(function (a, b) { return (order[a.k] || 0) - (order[b.k] || 0); });
     var warns = 0;
@@ -5027,7 +4989,7 @@
     }
     body += '<div class="c5d-diag-list">' + listHtml + '</div>';
     return section("🩺", "오늘의 코멘트", todayLbl + " · " + dayTag + (open ? " · 12/17 시작" : ""),
-      etaBlock(B, c) + specStrip(B, c) + body, "c5d-diagsec", '<span class="c5d-dtag' + (warns ? " w" : " g") + '">' + (warns ? warns + "개" : "통과") + '</span>');
+      etaBlock(B, c) + body, "c5d-diagsec", '<span class="c5d-dtag' + (warns ? " w" : " g") + '">' + (warns ? warns + "개" : "통과") + '</span>');
   }
 
   /* ── 10b. 📅 시즌 일정 캘린더 진입 카드 (38차) ──────────────────────── */

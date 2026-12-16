@@ -49,6 +49,7 @@ img{image-rendering:-webkit-optimize-contrast}
 /* 상단 고정 */
 .topbar{position:sticky;top:0;z-index:30;background:#0b0c10;padding-top:env(safe-area-inset-top,0px);
   border-bottom:1px solid rgba(255,255,255,.08);min-width:0}
+@media (display-mode:standalone){.topbar{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}
 .pwrap{width:100%;max-width:980px;margin:0 auto;padding:4px 12px 0;min-width:0}
 .prow{display:flex;align-items:center;gap:9px;min-width:0}
 .track{position:relative;flex:1 1 auto;height:6px;border-radius:99px;background:#1c1f28;overflow:hidden;min-width:0}
@@ -796,7 +797,7 @@ abbr,abbr[title]{text-decoration:none;-webkit-text-decoration:none;border-bottom
 <script src="c5_spec.js?v=8" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
 <script src="c5_goal.js?v=8" defer></script>
-<script src="c5_tab_dash.js?v=25" defer></script>
+<script src="c5_tab_dash.js?v=27" defer></script>
 <script src="c5_gh_nexon.js?v=8" defer></script>
 <script src="c5_tab_road.js?v=26" defer></script>
 <script src="c5_tab_rest.js?v=8" defer></script>
