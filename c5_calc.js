@@ -1023,7 +1023,8 @@
     ".c5p-tag.ev{background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.42);color:#fde68a}",
     ".c5p-more{display:block;width:100%;margin-top:6px;padding:7px 8px;border-radius:9px;border:1px dashed #3a3f4d;background:#14161d;color:#cfd6e0;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5p-more:active{background:#1b1e27}",
-    ".c5p-row.c5p-up-item{align-items:flex-start;border-top:1px solid #1c1f28;padding:6px 0}",
+    ".c5p-row.c5p-up-item{align-items:flex-start;border-top:1px solid #1c1f28;padding:7px 0;gap:8px}",
+    ".c5p-ico{width:28px;height:28px;flex:none;object-fit:contain;border-radius:6px;background:#141720;border:1px solid #262a36;padding:2px;margin-top:1px}",
     ".c5p-row.c5p-up-item .nm{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}",
     ".c5p-metrics{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;font-variant-numeric:tabular-nums}",
     ".c5p-metrics .m{font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;border:1px solid #2a2e3a;white-space:nowrap}",
@@ -2129,6 +2130,37 @@
     if (/케이프/.test(nm)) return "망토";
     return "";
   }
+  function curJobStatInfo() {
+    var d = curCharData();
+    var j = String((d && d.job) || "");
+    if (/데몬\s*어벤져|데몬어벤져/.test(j)) return { stat: "HP", atk: "공격력", p2: "HP 15%", p3: "HP 21%", p4: "HP 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
+    if (/제논/.test(j)) return { stat: "올스탯", atk: "공격력", p2: "올스탯 12%", p3: "올스탯 18%", p4: "올스탯 24%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
+    if (/아크메이지|비숍|플레임|배틀메이지|에반|루미너스|일리움|라라|키네시스|레테/.test(j)) {
+      return { stat: "INT", atk: "마력", p2: "INT 15%", p3: "INT 21%", p4: "INT 27%", w2: "마·보공 2줄", w3: "마·보공 3줄" };
+    }
+    if (/보우마스터|신궁|패스파인더|윈드브레이커|와일드헌터|메르세데스|카인|캡틴|메카닉|엔젤릭버스터/.test(j)) {
+      return { stat: "DEX", atk: "공격력", p2: "DEX 15%", p3: "DEX 21%", p4: "DEX 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
+    }
+    if (/나이트로드|섀도어|듀얼블레이드|나이트워커|팬텀|카데나|호영|칼리/.test(j)) {
+      return { stat: "LUK", atk: "공격력", p2: "LUK 15%", p3: "LUK 21%", p4: "LUK 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
+    }
+    return { stat: "STR", atk: "공격력", p2: "STR 15%", p3: "STR 21%", p4: "STR 27%", w2: "공·보공 2줄", w3: "공·보공 3줄" };
+  }
+  function itemIconUrlOf(nm, eqList) {
+    nm = String(nm || "");
+    var map = root.C5_ITEM_ICONS;
+    if (map && map[nm]) return map[nm];
+    if (map) {
+      var clean = nm.replace(/^(여명의|칠흑의)\s+/, "");
+      if (map[clean]) return map[clean];
+    }
+    if (Array.isArray(eqList)) {
+      for (var i = 0; i < eqList.length; i++) {
+        if (eqList[i] && eqList[i].name === nm && eqList[i].icon) return eqList[i].icon;
+      }
+    }
+    return "";
+  }
   function curEquippedList() {
     var list = [];
     var S = root.C5_SPEC;
@@ -2146,7 +2178,8 @@
         slot: String(eq[j].item_equipment_slot || eq[j].slot || ""),
         star: num(eq[j].starforce || eq[j].star, 0),
         lv: num(eq[j].lv || eq[j].item_base_option && eq[j].item_base_option.base_equipment_level, 160),
-        pot: String(eq[j].pot || eq[j].potential_option_grade || "")
+        pot: String(eq[j].pot || eq[j].potential_option_grade || ""),
+        icon: String(eq[j].icon || eq[j].item_icon || "")
       });
     }
     return list;
@@ -2185,6 +2218,7 @@
     if (evMode !== "shata" && evMode !== "miracle") return out;
     var endgame = /master|gm|grand|chal|챌린|그마|마스터/i.test(String(goalKey || ""));
     if (!eqList || !eqList.length) return out;
+    var js = curJobStatInfo();
     var seen = {};
     for (i = 0; i < eqList.length; i++) {
       var eq = eqList[i], nm = String(eq.name || ""), sl = String(eq.slot || "");
@@ -2195,56 +2229,110 @@
       if (seen[nm + "@" + sl]) continue;
       seen[nm + "@" + sl] = 1;
       var lv = num(eq.lv, 160);
+      var ico = itemIconUrlOf(nm, eqList);
       if (evMode === "shata") {
         if (/제네시스|데스티니|리스트레인트|컨티뉴어스|웨폰퍼프|리스크테이커/.test(nm)) continue;
         var st = num(eq.star, 0);
+        var isCoreGear = /에테르넬|마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원|커맨더 포스|가디언 엔젤|아케인/.test(nm);
         if (st >= 12 && st < 18) {
           var cost18 = (lv >= 250) ? 9.5 : (lv >= 200 ? 6.2 : 3.4);
           var gain18 = (lv >= 250) ? 1450 : (lv >= 200 ? 1180 : 920);
           out.push({
             kind: "item", group: "ev", evTag: "⭐ 샤타",
             title: nm + " " + st + "→18성 직작",
-            name: nm, item: { name: nm }, label: "샤타 30%·15성 100%",
+            name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
             eok: cost18, est: true, gain: gain18, gainSrc: "est",
             eff: gain18 / cost18, pri: 1, aff: null,
-            subNote: "내 착용 " + st + "성 → 샤타포스 18성 직작 기대비용"
+            subNote: "내 착용 " + st + "성 → 샤타 18성 직작 기대비용"
           });
-        } else if (endgame && st >= 18 && st < 22 && /에테르넬|마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원|커맨더 포스|가디언 엔젤|아케인/.test(nm)) {
+          if (endgame && isCoreGear) {
+            var cost21a = (lv >= 250) ? 28.0 : (lv >= 200 ? 19.0 : 11.5);
+            var gain21a = (lv >= 250) ? 2350 : (lv >= 200 ? 1850 : 1480);
+            out.push({
+              kind: "item", group: "ev", evTag: "⭐ 샤타",
+              title: nm + " " + st + "→21성 직작",
+              name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
+              eok: cost21a, est: true, gain: gain21a, gainSrc: "est",
+              eff: gain21a / cost21a, pri: 2, aff: null,
+              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용"
+            });
+          }
+        } else if (endgame && st >= 18 && st < 22 && isCoreGear) {
+          if (st < 21) {
+            var cost21 = (lv >= 250) ? 21.0 : (lv >= 200 ? 14.5 : 8.8);
+            var gain21 = (lv >= 250) ? 1450 : (lv >= 200 ? 1150 : 920);
+            out.push({
+              kind: "item", group: "ev", evTag: "⭐ 샤타",
+              title: nm + " " + st + "→21성 직작",
+              name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
+              eok: cost21, est: true, gain: gain21, gainSrc: "est",
+              eff: gain21 / cost21, pri: 2, aff: null,
+              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용"
+            });
+          }
           var cost22 = (lv >= 250) ? 46.0 : (lv >= 200 ? 31.0 : 18.5);
           var gain22 = (lv >= 250) ? 2600 : (lv >= 200 ? 2050 : 1650);
           out.push({
             kind: "item", group: "ev", evTag: "⭐ 샤타",
             title: nm + " " + st + "→22성 직작",
-            name: nm, item: { name: nm }, label: "샤타 30%·15성 100%",
+            name: nm, item: { name: nm }, icon: ico, label: "샤타 30%·15성 100%",
             eok: cost22, est: true, gain: gain22, gainSrc: "est",
             eff: gain22 / cost22, pri: 2, aff: null,
-            subNote: "내 착용 " + st + "성 → 샤타포스 22성 직작 기대비용"
+            subNote: "내 착용 " + st + "성 → 샤타 22성 직작 기대비용"
           });
         }
       } else if (evMode === "miracle") {
         var pr = potRankOf(eq.pot);
+        var isWep = /보조무기|엠블렘/.test(sl);
+        var isGlv = /장갑/.test(sl);
         if (pr > 0 && pr < 3 && /보조무기|엠블렘|장갑|반지|펜던트|얼굴장식|눈장식|귀고리|벨트|망토|상의|하의|모자|신발|어깨장식/.test(sl)) {
-          var costU = /보조무기|엠블렘|장갑/.test(sl) ? 3.2 : 2.6;
-          var gainU = /보조무기|엠블렘/.test(sl) ? 950 : (/장갑/.test(sl) ? 820 : 480);
+          var optU = isWep ? (js.atk + "·보공 2줄") : (isGlv ? ("크뎀 1줄+" + js.stat) : js.p2);
+          var costU = isWep ? 3.2 : (isGlv ? 3.0 : 2.6);
+          var gainU = isWep ? 950 : (isGlv ? 820 : 480);
           out.push({
             kind: "item", group: "ev", evTag: "🎲 미라클",
-            title: nm + " → 유니크 2줄 (등업+옵션)",
-            name: nm, item: { name: nm }, label: "미라클 등업+옵션 기대",
+            title: nm + " → 유니크 2줄 (" + optU + ")",
+            name: nm, item: { name: nm }, icon: ico, label: "미라클 등업+옵션 기대",
             eok: costU, est: true, gain: gainU, gainSrc: "est",
             eff: gainU / costU, pri: 1, aff: null,
-            subNote: "등업 직후 잡옵 가능 → 유효 2줄 재설정까지 포함한 기대비용"
+            subNote: "등업 직후 잡옵 가능 → " + optU + " 재설정까지 포함"
           });
-        } else if (pr === 3 && /보조무기|엠블렘|장갑|눈장식|얼굴장식|반지|벨트|귀고리|펜던트/.test(sl)) {
-          var costL = /보조무기|엠블렘/.test(sl) ? 18.0 : (/장갑/.test(sl) ? 14.5 : 11.5);
-          var gainL = /보조무기|엠블렘/.test(sl) ? 1650 : (/장갑/.test(sl) ? 1280 : 450);
+          var optL2 = isWep ? js.w2 : (isGlv ? "크뎀 1줄+" + js.stat + "%" : js.p3);
+          var costL2 = isWep ? 21.0 : (isGlv ? 17.5 : 14.0);
+          var gainL2 = isWep ? 2150 : (isGlv ? 1680 : 880);
           out.push({
             kind: "item", group: "ev", evTag: "🎲 미라클",
-            title: nm + " → 레전드리 2줄 (등업+옵션)",
-            name: nm, item: { name: nm }, label: "미라클 등업+옵션 기대",
+            title: nm + " → 레전드리 2줄 (" + optL2 + ")",
+            name: nm, item: { name: nm }, icon: ico, label: "미라클 등업+옵션 기대",
+            eok: costL2, est: true, gain: gainL2, gainSrc: "est",
+            eff: gainL2 / costL2, pri: 2, aff: null,
+            subNote: "에픽 이하 → 레전 2줄(" + optL2 + ") 등업+재설정 기대"
+          });
+        } else if (pr === 3 && /보조무기|엠블렘|장갑|눈장식|얼굴장식|반지|벨트|귀고리|펜던트/.test(sl)) {
+          var optL = isWep ? js.w2 : (isGlv ? "크뎀 1줄+" + js.stat + "%" : js.p3);
+          var costL = isWep ? 18.0 : (isGlv ? 14.5 : 11.5);
+          var gainL = isWep ? 1650 : (isGlv ? 1280 : 450);
+          out.push({
+            kind: "item", group: "ev", evTag: "🎲 미라클",
+            title: nm + " → 레전드리 2줄 (" + optL + ")",
+            name: nm, item: { name: nm }, icon: ico, label: "미라클 등업+옵션 기대",
             eok: costL, est: true, gain: gainL, gainSrc: "est",
             eff: gainL / costL, pri: 2, aff: null,
-            subNote: "등업 직후 잡옵 시 환산 하락 가능 · 유효옵 완성까지 포함"
+            subNote: "등업 직후 잡옵 시 환산 하락 가능 · " + optL + " 완성 포함"
           });
+          if (endgame && (isWep || isGlv || /마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원/.test(nm))) {
+            var optL3 = isWep ? js.w3 : (isGlv ? "크뎀 2줄" : js.p4);
+            var costL3 = isWep ? 54.0 : (isGlv ? 48.0 : 32.0);
+            var gainL3 = isWep ? 2950 : (isGlv ? 2350 : 960);
+            out.push({
+              kind: "item", group: "ev", evTag: "🎲 미라클",
+              title: nm + " → 레전드리 3줄 (" + optL3 + ")",
+              name: nm, item: { name: nm }, icon: ico, label: "미라클 등업+3줄 기대",
+              eok: costL3, est: true, gain: gainL3, gainSrc: "est",
+              eff: gainL3 / costL3, pri: 3, aff: null,
+              subNote: "유니크 → 레전 3줄(" + optL3 + ") 등업+유효옵 기대비용"
+            });
+          }
         }
       }
     }
@@ -2286,6 +2374,7 @@
     var units = [], i, j;
     var evUnits = buildEventUpgradeUnits(evMode, eqList, goalKey);
     for (i = 0; i < evUnits.length; i++) units.push(evUnits[i]);
+    var jsStat = curJobStatInfo();
     for (i = 0; i < adv.cands.length; i++) {
       var c = adv.cands[i];
       var opts = priceSpecOptions(c.item, goalKey);
@@ -2295,9 +2384,14 @@
         var gain = num(o.gain, 0) * num(o.mult, 1);
         /* 범위(22성 21~27%)는 가운데 값으로 효율을 낸다 */
         var effBase = o.range ? (o.range[0] + o.range[1]) / 2 : o.eok;
+        var candTitle = String(o.title || "")
+          .replace("(15%)", "(" + jsStat.p2 + ")")
+          .replace("(21%)", "(" + jsStat.p3 + ")")
+          .replace("(21~27%)", "(" + jsStat.p3 + "~" + jsStat.p4.replace(/^[A-Z가-힣]+\s*/, "") + ")");
         units.push({
           kind: "item", group: (c.role === "buy" ? "buy" : (c.role === "opt" ? "opt" : "temp")),
-          title: o.title, name: String(c.item.name || ""), item: c.item, label: c.label,
+          title: candTitle, name: String(c.item.name || ""), item: c.item,
+          icon: itemIconUrlOf(String(c.item.name || ""), eqList), label: c.label,
           eok: o.eok, range: o.range || null, est: !!o.est, gain: gain, gainSrc: "est",
           eff: (effBase > 0 && gain > 0) ? gain / effBase : null, pri: c.pri,
           aff: budget > 0 ? (o.eok <= budget + 1e-9) : null
@@ -2350,7 +2444,9 @@
     } else {
       sub = u.sub || "";
     }
-    return '<div class="c5p-row c5p-up-item"><span class="nm" title="' + esc(u.title + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값 추정" : "")) + '">' +
+    var icoSrc = u.icon || itemIconUrlOf(u.name || "", null);
+    var icoHtml = icoSrc ? '<img class="c5p-ico" src="' + esc(icoSrc) + '" alt="">' : "";
+    return '<div class="c5p-row c5p-up-item">' + icoHtml + '<span class="nm" title="' + esc(u.title + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값 추정" : "")) + '">' +
       esc(u.title) +
       (u.evTag ? ' <span class="c5p-tag ev">' + esc(u.evTag) + "</span>" : "") +
       (u.est && !u.evTag ? ' <span class="c5p-tag est">추정</span>' : "") +
