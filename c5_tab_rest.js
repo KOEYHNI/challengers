@@ -1658,21 +1658,6 @@
   function libBody(ctx) {
     var lb = libState(ctx), h = "";
     var libDone = !!(lb && lb.done);
-    if (lb && lb.weapon) {
-      var stTxt = lb.done ? "해방 완료" : (lb.sealed ? "봉인(미해방)" : "확인 필요");
-      var wKey = String(lb.weapon || "").replace(/^봉인된\s+/, "");
-      var wUri = (root.C5_ITEM_ICONS && (root.C5_ITEM_ICONS[lb.weapon] || root.C5_ITEM_ICONS[wKey])) || "";
-      var wIco = wUri
-        ? '<img src="' + wUri + '" alt="' + esc(lb.weapon) + '" style="width:28px;height:28px;object-fit:contain;display:block">'
-        : ic("e:🔓");
-      h += '<div class="c5r-status">'
-        + '<span class="c5r-ico">' + wIco + "</span>"
-        + '<div class="c5r-body"><div class="c5r-t">' + esc(lb.weapon) + "</div>"
-        + '<div class="c5r-u">제네시스 패스 <b>' + (lb.pass ? "ON · 3배" : "OFF") + "</b>"
-        + (lb.auto_traces ? " · 이번 주 자동 흔적 <b>" + comma(lb.auto_traces) + "</b>" : "") + "</div></div>"
-        + '<div class="c5r-right"><span class="c5r-chip ' + (lb.done ? "ok" : "warn") + '">' + stTxt + "</span></div>"
-        + "</div>";
-    }
     var inner = "";
     inner += kv([
       ["주간 보스 7종 (매주)", "1,410"],
