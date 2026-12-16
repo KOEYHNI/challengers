@@ -4318,7 +4318,7 @@
     ".c5hx-selb{display:inline-block;font-size:8px;font-weight:800;color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border-radius:99px;padding:1px 5px;margin-left:5px;vertical-align:1px}",
     ".c5hx-acc{white-space:normal;overflow-wrap:anywhere}",
     /* 약어 툴팁 밑줄 + 용어 풀이 카드 */
-    ".c5d-abbr{border-bottom:none;cursor:help}",
+    ".c5d-abbr{border-bottom:none!important;text-decoration:none!important;-webkit-text-decoration:none!important;cursor:help}",
     ".c5d-gloss{margin-top:2px;display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:4px 8px}",
     ".c5d-gloss div{font-size:9.5px;line-height:1.4;color:#9aa2b4;min-width:0;overflow-wrap:anywhere}",
     ".c5d-gloss b{color:#dfe4ee;font-weight:800;margin-right:4px}",
