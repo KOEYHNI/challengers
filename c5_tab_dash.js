@@ -4395,6 +4395,15 @@
     ".c5d-calgo{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:7px 11px;border-radius:9px;background:#1b1216;border:1px solid rgba(239,68,68,.45);color:#ffd0d0;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}",
     ".c5d-calgo:active{background:#2a1418}",
     ".c5d-pass .c5d-passbm{width:14px;height:14px;border-radius:4px;object-fit:contain;display:block;margin:0;flex:none}",
+    ".c5d-sun{margin:0 0 8px;padding:9px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(251,191,36,.12),rgba(239,68,68,.06));border:1px solid rgba(251,191,36,.4)}",
+    ".c5d-sun-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}",
+    ".c5d-sun-t{font-size:11.5px;font-weight:800;color:#fde68a;letter-spacing:-.01em}",
+    ".c5d-sun-d{font-size:9.5px;font-weight:700;color:#fbbf24;white-space:nowrap}",
+    ".c5d-sun-img{display:block;width:100%;max-height:160px;object-fit:contain;border-radius:8px;background:#0d0f15;border:1px solid rgba(255,255,255,.08);margin:0 0 6px}",
+    ".c5d-sun-ul{margin:0;padding-left:14px;font-size:10.5px;line-height:1.45;color:#eef1f6}",
+    ".c5d-sun-ul li{margin:1px 0}",
+    ".c5d-sun-tip{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(15,17,24,.72);border:1px solid rgba(251,191,36,.25);font-size:10.5px;line-height:1.45;color:#fef3c7}",
+    ".c5d-sun-tip b{color:#fbbf24;margin-right:4px}",
     "@media (pointer:coarse){",
     ".c5d-calgo{min-height:44px}",
     ".c5d-pass .c5d-passbm{width:16px;height:16px;border-radius:5px}",
@@ -4830,6 +4839,47 @@
     return esc(s).replace(/&lt;b&gt;/g, "<b>").replace(/&lt;\/b&gt;/g, "</b>");
   }
 
+  /* 매주 금·토·일 오전 10시 자동 업데이트되는 이번 주 썬데이 메이플 데이터 */
+  var SUNDAY_MAPLE = {
+    sundayDate: "",
+    title: "",
+    perks: [],
+    tips: [],
+    image: "",
+    url: ""
+  };
+  function sundayMapleHtml() {
+    try {
+      var now = todayD();
+      var dow = now.getDay(); /* 5=금, 6=토, 0=일 */
+      if (dow !== 5 && dow !== 6 && dow !== 0) return "";
+      var addDays = (dow === 5) ? 2 : (dow === 6 ? 1 : 0);
+      var sun = new Date(now.getFullYear(), now.getMonth(), now.getDate() + addDays);
+      var sunYmd = ymd(sun);
+      if (!SUNDAY_MAPLE || !SUNDAY_MAPLE.sundayDate || SUNDAY_MAPLE.sundayDate !== sunYmd) return "";
+      if ((!Array.isArray(SUNDAY_MAPLE.perks) || !SUNDAY_MAPLE.perks.length) && !SUNDAY_MAPLE.image) return "";
+      var md = (sun.getMonth() + 1) + "/" + sun.getDate() + "(일)";
+      var h = '<div class="c5d-sun"><div class="c5d-sun-h">'
+        + '<span class="c5d-sun-t">☀️ ' + esc(SUNDAY_MAPLE.title || "이번 주 썬데이 메이플") + '</span>'
+        + '<span class="c5d-sun-d">' + esc(md) + '</span></div>';
+      if (SUNDAY_MAPLE.image) {
+        h += '<img class="c5d-sun-img" src="' + esc(assetUrl(SUNDAY_MAPLE.image)) + '" alt="썬데이 메이플">';
+      }
+      if (Array.isArray(SUNDAY_MAPLE.perks) && SUNDAY_MAPLE.perks.length) {
+        h += '<ul class="c5d-sun-ul">';
+        for (var i = 0; i < SUNDAY_MAPLE.perks.length; i++) {
+          h += '<li>' + esc(SUNDAY_MAPLE.perks[i]) + '</li>';
+        }
+        h += '</ul>';
+      }
+      if (Array.isArray(SUNDAY_MAPLE.tips) && SUNDAY_MAPLE.tips.length) {
+        h += '<div class="c5d-sun-tip"><b>💡 챌섭 추천</b>' + esc(SUNDAY_MAPLE.tips.join(" · ")) + '</div>';
+      }
+      h += '</div>';
+      return h;
+    } catch (e) { return ""; }
+  }
+
   /* 35차 — 오늘의 코멘트 머리에 내 환산·보스컷 한 줄 (환산앱 연동) */
   function specStrip(B, c) {
     if (!B.data || B.data.manualOnly === true) return "";
@@ -4860,13 +4910,14 @@
     var todayLbl = (todayD().getMonth() + 1) + "/" + todayD().getDate();
     var items = [], i, lv = d ? num(d.level) : 0;
 
+    var sunHtml = sundayMapleHtml();
     if (!d) {
       var body0 = '<div class="c5d-diag-empty">'
         + '<b>닉네임을 등록하면 오늘 챙길 일을 알려 드려요</b>'
         + '<span>오늘(' + todayLbl + ' · ' + dayTag + ') 기준으로 목표 레벨, 아직 안 잡은 주간 보스, 심볼, 6차 코어, 보약 진도, 마감되는 이벤트만 골라 짧게 알려 드려요.</span>'
         + '<em>시즌 시작 전에는 보약·보스 이야기를 하지 않아요</em>'
         + '</div>';
-      return section("🩺", "오늘의 코멘트", todayLbl + " · " + dayTag, etaBlock(B, c) + '<div class="c5d-diag-list">' + body0 + '</div>', "c5d-diagsec",
+      return section("🩺", "오늘의 코멘트", todayLbl + " · " + dayTag, etaBlock(B, c) + sunHtml + '<div class="c5d-diag-list">' + body0 + '</div>', "c5d-diagsec",
         '<span class="c5d-dtag">미조회</span>');
     }
 
@@ -4988,7 +5039,7 @@
     }
     body += '<div class="c5d-diag-list">' + listHtml + '</div>';
     return section("🩺", "오늘의 코멘트", todayLbl + " · " + dayTag + (open ? " · 12/17 시작" : ""),
-      etaBlock(B, c) + body, "c5d-diagsec", '<span class="c5d-dtag' + (warns ? " w" : " g") + '">' + (warns ? warns + "개" : "통과") + '</span>');
+      etaBlock(B, c) + sunHtml + body, "c5d-diagsec", '<span class="c5d-dtag' + (warns ? " w" : " g") + '">' + (warns ? warns + "개" : "통과") + '</span>');
   }
 
   /* ── 10b. 📅 시즌 일정 캘린더 진입 카드 (38차) ──────────────────────── */
