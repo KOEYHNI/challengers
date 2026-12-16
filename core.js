@@ -1,0 +1,3179 @@
+/*!
+ * core.js — 다꺼 스펙 & 환산 · 계산 엔진 (환산주스탯 maplescouter 로직 이식)
+ * ---------------------------------------------------------------
+ * · 넥슨 Open API 원본 데이터만으로 환산·헥사환산·보스컷·효율·최적화를 계산한다.
+ * · 외부 네트워크 호출 없음. 모든 표는 파일 안에 내장.
+ * · 노출: window.DK
+ */
+(function (global) {
+  'use strict';
+
+  /* =========================================================
+   * 0. 유틸
+   * =======================================================*/
+  const U = {
+    num(v) { const n = Number(v); return isFinite(n) ? n : 0; },
+    int(v) { return Math.trunc(U.num(v)); },
+    comma(n) {
+      const v = Math.round(U.num(n));
+      const s = String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return (v < 0 ? '-' : '') + s;
+    },
+    pct(v, d = 2) { return (Math.round(U.num(v) * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d) + '%'; },
+    // 12,345,678 -> "1234만" / 1.2억
+    big(n) {
+      n = Math.round(U.num(n));
+      const abs = Math.abs(n);
+      if (abs >= 1e12) return (n / 1e12).toFixed(2) + '조';
+      if (abs >= 1e8) return (n / 1e8).toFixed(abs >= 1e10 ? 0 : 2) + '억';
+      if (abs >= 1e4) return U.comma(Math.round(n / 1e4)) + '만';
+      return U.comma(n);
+    },
+    meso(n) {
+      n = Math.round(U.num(n));
+      if (!n) return '0';
+      const neg = n < 0; const v = Math.abs(n);
+      const jo = Math.floor(v / 1e12), eok = Math.floor((v % 1e12) / 1e8), man = Math.floor((v % 1e8) / 1e4);
+      const p = [];
+      if (jo) p.push(jo + '조');
+      if (eok) p.push(eok + '억');
+      if (man) p.push(U.comma(man) + '만');
+      return (neg ? '-' : '') + (p.length ? p.join(' ') : U.comma(v));
+    },
+    esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    },
+    clamp(v, a, b) { return Math.max(a, Math.min(b, v)); },
+    dateStr(d) {
+      const x = d || new Date();
+      return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    },
+    addDays(d, n) { const x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+  };
+
+  /* =========================================================
+   * 1. 데이터 표
+   * =======================================================*/
+
+  // 보스컷: 보스380 일반환산 요구치(환산주스탯 공개 컷). guard = 방어율(%)
+  const BOSSES = [
+    { name: '익스트림 발드릭스', req: 1050348, lv: 290, force: 830, guard: 380, party: 3, kind: 'aut' },
+    { name: '익스트림 림보', req: 668546, lv: 285, force: 810, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 유피테르', req: 500314, lv: 295, force: 810, guard: 380, party: 3, kind: 'aut' },
+    { name: '익스트림 카링', req: 642548, lv: 285, force: 480, guard: 380, party: 6, kind: 'aut' },
+    { name: '익스트림 대적자', req: 488638, lv: 290, force: 460, guard: 380, party: 3, kind: 'aut' },
+    { name: '익스트림 칼로스', req: 376657, lv: 285, force: 440, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 발드릭스', req: 318382, lv: 290, force: 700, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 벨로나', req: 266114, lv: 280, force: 550, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 림보', req: 216133, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 흉성', req: 205762, lv: 280, force: 550, guard: 380, party: 3, kind: 'aut' },
+    { name: '노말 유피테르', req: 327146, lv: 295, force: 810, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 대적자', req: 148875, lv: 285, force: 340, guard: 380, party: 3, kind: 'aut' },
+    { name: '노말 발드릭스', req: 141841, lv: 290, force: 700, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 카링', req: 138899, lv: 285, force: 350, guard: 380, party: 6, kind: 'aut' },
+    { name: '익스트림 세렌', req: 135762, lv: 280, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '익스트림 검은 마법사', req: 107500, lv: 285, force: 1320, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 림보', req: 108694, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
+    { name: '카오스 칼로스', req: 91603, lv: 285, force: 330, guard: 380, party: 6, kind: 'aut' },
+    { name: '노말 벨로나', req: 78554, lv: 280, force: 450, guard: 380, party: 3, kind: 'aut' },
+    { name: '노말 카링', req: 47334, lv: 285, force: 330, guard: 380, party: 6, kind: 'aut' },
+    { name: '노말 흉성', req: 45488, lv: 280, force: 400, guard: 380, party: 3, kind: 'aut' },
+    { name: '익스트림 스우', req: 38502, lv: 285, force: 0, guard: 380, party: 2, kind: 'aut' },
+    { name: '노말 대적자', req: 23483, lv: 280, force: 320, guard: 380, party: 3, kind: 'aut' },
+    { name: '노말 칼로스', req: 19177, lv: 280, force: 300, guard: 380, party: 6, kind: 'aut' },
+    { name: '이지 벨로나', req: 14846, lv: 280, force: 400, guard: 380, party: 3, kind: 'aut' },
+    { name: '이지 카링', req: 12206, lv: 275, force: 230, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 세렌', req: 10726, lv: 275, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '이지 대적자', req: 8153, lv: 270, force: 220, guard: 380, party: 3, kind: 'aut' },
+    { name: '이지 칼로스', req: 6579, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 검은 마법사', req: 5177, lv: 275, force: 1320, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 세렌', req: 4645, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 진 힐라', req: 2778, lv: 250, force: 900, guard: 300, party: 6, kind: 'arc' },
+    { name: '하드 듄켈', req: 2430, lv: 265, force: 850, guard: 300, party: 6, kind: 'arc' },
+    { name: '카오스 더스크', req: 2306, lv: 255, force: 730, guard: 300, party: 6, kind: 'arc' },
+    { name: '카오스 가엔슬', req: 2790, lv: 285, force: 0, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 윌', req: 1941, lv: 250, force: 760, guard: 300, party: 6, kind: 'arc' },
+    { name: '하드 루시드', req: 4236, lv: 230, force: 360, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 진 힐라', req: 1389, lv: 250, force: 820, guard: 300, party: 6, kind: 'arc' },
+    { name: '하드 데미안', req: 1010, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
+    { name: '하드 스우', req: 756, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 듄켈', req: 386, lv: 265, force: 850, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 더스크', req: 461, lv: 255, force: 730, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 루시드', req: 370, lv: 230, force: 360, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 윌', req: 388, lv: 250, force: 760, guard: 300, party: 6, kind: 'arc' },
+    { name: '이지 윌', req: 259, lv: 235, force: 560, guard: 300, party: 6, kind: 'arc' },
+    { name: '이지 루시드', req: 215, lv: 230, force: 360, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 가엔슬', req: 155, lv: 285, force: 0, guard: 380, party: 6, kind: 'aut' },
+    { name: '노말 스우', req: 35, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 데미안', req: 34, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
+    { name: '카오스 파풀라투스', req: 97, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '카오스 벨룸', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '카오스 블러디 퀸', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '카오스 피에르', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '카오스 반반', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '하드 매그너스', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '카오스 자쿰', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' }
+  ].map(b => Object.assign({}, b, {
+    diff: (b.name.split(' ')[0] === '익스트림' ? '익스트림'
+      : b.name.split(' ')[0] === '카오스' ? '카오스'
+        : b.name.split(' ')[0] === '하드' ? '하드'
+          : b.name.split(' ')[0] === '노말' ? '노말'
+            : b.name.split(' ')[0] === '이지' ? '이지' : '노말'),
+    boss: b.name.replace(/^(익스트림|카오스|하드|노말|이지)\s+/, '')
+  }));
+
+  // 파티 인원에 따른 보스 HP·요구 컷 배율(환산주스탯 파티 보스컷 방식: 인원 배율)
+  const PARTY_SCALE = { 1: 1, 2: 1.55, 3: 1.95, 4: 2.28, 5: 2.55, 6: 2.78 };
+  // 파티 시너지 계수(직업 구성에 따른 딜 상승): 기본 1.0
+  const PARTY_SYNERGY = { 1: 1, 2: 1.06, 3: 1.11, 4: 1.15, 5: 1.18, 6: 1.20 };
+
+  /* 사이트 /ko/multi-result 의 파티 모형 (2026-12-15 실측 · 25차)
+   *  ─ 파티배율 = Σ 솔플배율 (인원 배율·별도 시너지 항 없음: 3인 80.96+27.39+22.10=130.45%,
+   *    6인 539.47+459.86+344.01+349.99+313.64+80.96=2087.91% 로 반올림 오차 안에서 일치)
+   *  ─ 솔플배율 = 보스환산 ÷ (익스트림 검은마법사 기준 요구 환산 × 직업 계수)
+   *    요구 환산은 서버가 내려 주므로 클라이언트 식은 없지만, 실측 8직업에서 아래 계수가 나온다.
+   *    렌 107,500(1.000) / 아란 201,398(1.873) / 아델 227,529(2.116) /
+   *    칼리 27,303(0.254) / 나이트워커 30,629(0.285) / 아크 38,764(0.361) /
+   *    레테 37,944(0.353) / 엔젤릭버스터 41,763(0.388) */
+  const SITE_JOB = {
+    boss: '익스트림 검은 마법사', base: 107500, at: '2026-12-15',
+    coef: {
+      '렌': 1.000, '아란': 1.873, '아델': 2.116, '칼리': 0.254, '나이트워커': 0.285,
+      '아크': 0.361, '레테': 0.353, '엔젤릭버스터': 0.388
+    },
+    // 직업을 모를 때는 렌(기준)을 쓴다 — 요구 환산을 낮게 잡아 '클리어'로 과대평가하지 않기 위함
+    def: 1.000
+  };
+  /* 사이트 파티 모형에서 보스컷 요구와 별도로 걸리는 보스 계수.
+   *  25차엔 검은마법사 1.00 / 림보 1.72 두 개만 있었고, 26차-2 실측 8종으로 늘렸다(아래 병합).
+   *  표에 없는 보스는 1.00 으로 계산한다. */
+  let PARTY_BOSS_SCALE = { '익스트림 검은 마법사': 1.0, '익스트림 림보': 1.78 };
+  /* 26차-2 병렬 트랙 산출물(job_cuts_extra.js) 병합 — 보스별 요구 환산 배율.
+   *  같은 캐릭터의 검마 대비 (보스환산÷솔플배율) 비율로 실측했다:
+   *   검마 1.00 / 대적자 1.00 / 카링 1.01 / 칼로스 0.96 / 세렌 0.99 /
+   *   림보 1.85 / 발드릭스 1.51 / 하드 유피테르 2.08  (2026-12-15 /ko/multi-result)
+   *  표에 없는 보스는 1.00 으로 계산한다. */
+  const JOB_EXTRA = (typeof window !== 'undefined' && window.SITE_JOB_EXTRA) || null;
+  if (typeof window !== 'undefined' && window.PARTY_BOSS_SCALE_EXTRA) {
+    Object.keys(window.PARTY_BOSS_SCALE_EXTRA).forEach(k => { PARTY_BOSS_SCALE[k] = window.PARTY_BOSS_SCALE_EXTRA[k]; });
+  }
+  /* 포스 미달분은 요구 환산을 한 번 더 올린다(보스환산도 같이 깎이므로 이중으로 불리해진다).
+   *  림보 실측: 칼리 810/810 → ×1.03, 레테 770/810 → ×1.77, 렌 760/810 → ×1.75. */
+  function forceMul(force, reqForce) {
+    const req = U.num(reqForce), f = U.num(force);
+    if (!req || f >= req) return 1;
+    const d = Math.min(1, (req - f) / 50);
+    return 1 + 0.75 * Math.sqrt(d);
+  }
+  function jobCoef(cls) {
+    const k = String(cls || '').trim();
+    if (SITE_JOB.coef[k] != null) return SITE_JOB.coef[k];
+    // 같은 계열 표기 흔들림 보정
+    for (const key in SITE_JOB.coef) if (k && (k.indexOf(key) >= 0 || key.indexOf(k) >= 0)) return SITE_JOB.coef[key];
+    return SITE_JOB.def;
+  }
+  /* 요구 환산은 「직업」이 아니라 「그 캐릭터의 헥사환산」의 함수다 — 26차-2 실측 결론.
+   *  사이트 /ko/multi-result 에서 요구환산 = 보스환산 ÷ 솔플배율 로 역산한 값은
+   *   같은 직업 안에서도 16~46%(아델은 6.3배) 벌어지고, 직업이 달라도 헥사환산이 같으면 ±5% 안에 모인다.
+   *   (134,006 엔버 41,765 / 134,577 칼리 39,926 / 135,473 메르 39,628 / 135,718 레테 37,944 / 136,344 아크 38,765)
+   *  → 실측 26점(헥사환산 52,407~151,501 · 직업 20종)의 log-log 보간 곡선을 쓴다.
+   *   실측점 오차 0.000%, 점 사이 약 2%, 구간 밖은 log-log 3차 다항(RMS 2.13%). */
+  function partyReqOf(hexa) {
+    const h = U.num(hexa);
+    if (JOB_EXTRA && JOB_EXTRA.reqOf && h > 0) return JOB_EXTRA.reqOf(h);
+    return SITE_JOB.base;   // 곡선이 없을 때: 렌 기준 요구 환산
+  }
+  /* 곡선 계수(렌 기준 107,500 = 1.000) — 화면 표기용 */
+  function partyKOf(hexa) {
+    return partyReqOf(hexa) / SITE_JOB.base;
+  }
+
+  // 환산 산출식: 스탯공격력 → 환산 (렌 기준 실측 2점 + 21개 캐릭터 회귀)
+  //   conv = CONV_A * (스탯공격력/100만)^0.4763 * 직업계수(DPM 보정)
+  //   검증(2026-12-15 사이트 직접 대조, 다꺼 · 엘리시움):
+  //     기본(자체 최적화=장비 2번 보스 프리셋) 환산 96,809 / 헥사 90,289 → 우리 96,809 / 90,213
+  //     장비 1번(수동) 73,689 / 68,572 → 우리 73,421 / 68,43x, 장비 3번(수동) 73,696 → 우리 73,423
+  //   프리셋 차이는 presetFactor(장비 차이 + 리스트레인트 링 시드링 효과)가 담당한다.
+  /* ══ 36차 대교정 (2026-12-16, work36/r36a/report.md) ══
+   *  스탯 경로 지수를 직접 실측했다 (maplescouter /ko/manual/input, 한 칸만 바꿔 읽음).
+   *    제로(쀼챠) 172~299M 0.285 / 299~841M 0.252  (36차-1)
+   *    렌(다꺼)   90~135M 0.411 / 135~413M 0.270 · 아란(개마하) 56~75M 0.415 / 75~274M 0.380  (36차-2)
+   *  → 지수는 상수가 아니라 **스공이 커질수록 완만해지는 곡선**이다. 6구간 최소제곱:
+   *      b(x) = 0.3119 − 0.097·(x − 5.4),   x = ln(스공/100만)
+   *      ln conv = ln A + ∫b dx = 0.3119·Δx + CONV_CURVE_G·Δx²   (2차식)
+   *  |Δx| > 1.6 (스공 24M 미만 · 2.0B 초과)에서는 지수를 양 끝값으로 고정한다(단조성 보장).
+   *  종전 0.4763 은 1.8배 과대였다 — 스공 +10% 아이템을 4.64% 로 봤는데 실제는 2.5~3.5%다.
+   *
+   *  채널을 둘로 나눈다:
+   *   · 스탯·공격력(진짜 스탯공격력) → 위 곡선 (convExpAt)
+   *   · 프리셋·보공·크뎀·최종뎀(의사 스공) → CONV_B_MULT = 0.4763 (33차-2 프리셋 8점 피팅값 유지)
+   *     이 채널까지 0.26~0.31 로 낮추면 프리셋 전환이 통째로 틀어진다: 다꺼 사냥 프리셋 환산비
+   *     73,689/96,809 = 0.7612 를 그 지수로 설명하려면 앱 스공비가 0.355 여야 하는데 실제는 0.88 이다.
+   *  CONV_A 는 렌 앵커(다꺼 사이트 환산 96,809)로 재적합했고 직업계수는 36차에서 전면 재산출했다. */
+  const CONV_A = 87110.86184, CONV_B = 0.2634, CONV_B_MULT = 0.4763;
+  const CONV_CURVE_X0 = 5.4, CONV_CURVE_B = 0.33, CONV_CURVE_G = -0.04, CONV_CURVE_HALF = 1.6;
+  /** 스공(스탯공격력) 크기에 따른 국소 지수 b(x) */
+  function convExpAt(sa) {
+    const dx = Math.log(Math.max(1e-9, U.num(sa) / 1e6)) - CONV_CURVE_X0;
+    return CONV_CURVE_B + 2 * CONV_CURVE_G * Math.min(CONV_CURVE_HALF, Math.max(-CONV_CURVE_HALF, dx));
+  }
+  /** exp(∫ b dx) — 기준점 대비 스공 배율. CONV_A 가 상수를 흡수한다. */
+  function convScaleAt(sa) {
+    const dx = Math.log(Math.max(1e-9, U.num(sa) / 1e6)) - CONV_CURVE_X0;
+    const ad = Math.abs(dx), H = CONV_CURVE_HALF;
+    const I = CONV_CURVE_B * dx + CONV_CURVE_G * (ad <= H ? dx * dx : (2 * H * ad - H * H));
+    return Math.exp(I);
+  }
+  /** 스공 → 환산 (곡선 + 직업계수). 수동 계산기 화면이 같은 식을 쓰도록 내보낸다. */
+  function convOf(sa, coef) {
+    return CONV_A * convScaleAt(sa) * (coef == null ? 1 : U.num(coef));
+  }
+  //  렌 보정(2026-12-15 12차 실측): 다꺼 보스 프리셋(스탯창 최대 스탯공격력 120,970,132)에서
+  //  사이트 /ko/info = 환산 96,809 · 헥사환산 90,289 인데 이 앱은 83,271 · 77,597 로 16% 낮았다.
+  //  └ 스탯공격력 곡선·도핑·프리셋 모형은 아란/아델/보우마스터 3캐릭에서 사이트와 1% 이내로 맞으므로
+  //    렌 계수만 사이트 실측값에 맞춰 1.0 → 1.16257 로 잡는다(렌은 그동안 대조 기준이 없던 값).
+  let CLASS_COEF = {
+    '렌': 1.16258, '보우마스터': 1.13, '아란': 1.10, '아델': 1.06, '칼리': 0.92, '히어로': 1.1622, '데몬슬레이어': 0.841, '윈드브레이커': 0.838,
+    '섀도어': 0.823, '팔라딘': 0.821, '메르세데스': 0.765, '캐논마스터': 0.721, '제논': 0.716,
+    '호영': 0.623, '팬텀': 0.588, '비숍': 0.579, '나이트워커': 0.568,
+    '아크메이지(불,독)': 0.483
+  };
+  const CLASS_COEF_DEFAULT = 0.72;
+  /* 40차(2026-12-16): 최종데미지 정규화 — 직업별 「기준 최종뎀」.
+   *  사이트 환산 축은 결과 화면 '세부 스펙 환산' 이 보여 주듯 스탯·공마·보댐·크댐·방무 5종이고
+   *  최종데미지는 축에 없다. 그런데 우리 입력인 `최대 스탯공격력` 에는 (1+최종뎀) 이 곱해져 있어
+   *  (스공 = (4·주스탯+부스탯)/100 × 공격력 × (1+데미지%) × (1+최종뎀%) × 1.44 — 히어로 2캐릭 검산),
+   *  최종뎀이 큰 캐릭일수록 환산이 부풀었다. 그래서 곡선에 넣는 스공만 기준 최종뎀(51.25%)으로 되돌린다.
+   *  · 표에 없는 직업은 종전과 똑같이 원래 스공을 쓴다(다른 직업 계수는 이 보정 없이 적합돼 있다).
+   *  · 히어로 실측 근거: 최종뎀 51%대 8캐릭과 232~269% 5캐릭의 사이트 값이 스공 2배 차이에도 같다
+   *    (레몬 스공 4억9,314만 → 환산 133,716 / 오선 스공 2억3,158만 → 139,349). 보정 없이는
+   *    같은 직업 안에서 −24%~+23% 가 갈렸고, 보정 후 잔차 rms 8.7%·중앙 +0.3% (work_hero/verify.py). */
+  const CLASS_FD_REF = { '히어로': 0.5125 };
+  /* 26차-6 병렬 산출물(class_coef_extra.js) 병합 — 사이트 /ko/info 실측 26직업의 권장 계수.
+   *  측정식: coef = 기존 coef × (사이트 아이템환산 ÷ 이 앱 최적 프리셋 환산).
+   *  기존 값이 표본 범위 안이면 그 값(렌·아란·보우마스터·칼리), 벗어나면 표본 중앙값으로 교체(비숍 0.579→0.8092 등).
+   *  ⚠ 표본 1명·프리셋 모형 오차가 남는다(미사용 표본 `날개` 보마에서 +28.8% 빗나감) — 점 추정값이다. */
+  if (typeof window !== 'undefined' && window.CLASS_COEF_EXTRA) {
+    Object.keys(window.CLASS_COEF_EXTRA).forEach(k => { CLASS_COEF[k] = window.CLASS_COEF_EXTRA[k]; });
+  }
+
+  /**
+   * 직업별 주스탯·부스탯 — 환산은 주스탯 기준으로 계산한다.
+   *  검증(2026-12-15 maplescouter 주간 보정산 실측): 다꺼(렌) 91,272 · 개마하(아란) 57,352 ·
+   *  아델써(아델) 52,592 · 걔보우(보마) 48,891 헥사환산과 대조해 아란 0.99 · 아델 0.96 · 보우마스터 1.00 으로 맞췄다.
+   */
+  const CLASS_STAT = {
+    '히어로': ['STR', 'DEX'], '팔라딘': ['STR', 'DEX'], '다크나이트': ['STR', 'DEX'], '아란': ['STR', 'DEX'],
+    '데몬슬레이어': ['STR', 'DEX'], '데몬어벤져': ['HP', 'STR'], '블래스터': ['STR', 'DEX'], '미하일': ['STR', 'DEX'],
+    '소울마스터': ['STR', 'DEX'], '제로': ['STR', 'DEX'], '카이저': ['STR', 'DEX'], '아델': ['STR', 'DEX'],
+    '보우마스터': ['DEX', 'STR'], '신궁': ['DEX', 'STR'], '윈드브레이커': ['DEX', 'STR'], '메르세데스': ['DEX', 'STR'],
+    '패스파인더': ['DEX', 'STR'], '와일드헌터': ['DEX', 'STR'], '카인': ['DEX', 'STR'],
+    '아크메이지(불,독)': ['INT', 'LUK'], '아크메이지(썬,콜)': ['INT', 'LUK'], '비숍': ['INT', 'LUK'],
+    '플레임위자드': ['INT', 'LUK'], '에반': ['INT', 'LUK'], '루미너스': ['INT', 'LUK'], '일리움': ['INT', 'LUK'],
+    '배틀메이지': ['INT', 'LUK'], '키네시스': ['INT', 'LUK'], '라라': ['INT', 'LUK'], '레테': ['INT', 'LUK'],
+    '나이트로드': ['LUK', 'DEX'], '섀도어': ['LUK', 'DEX'], '나이트워커': ['LUK', 'DEX'],
+    '듀얼블레이더': ['LUK', 'DEX'], '엔젤릭버스터': ['DEX', 'STR'],
+    '팬텀': ['LUK', 'DEX'], '카데나': ['LUK', 'DEX'], '호영': ['LUK', 'DEX'], '칼리': ['LUK', 'DEX'],
+    '제논': ['STR', 'DEX'], '캐논마스터': ['STR', 'DEX'], '캐논슈터': ['STR', 'DEX'], '스트라이커': ['STR', 'DEX'],
+    '렌': ['STR', 'DEX'], '메커닉': ['STR', 'DEX']
+  };
+
+  /** 캐릭터의 주스탯 값 (직업 표에 없으면 가장 높은 스탯) */
+  function mainStatPair(cls) {
+    const key = String(cls || '').trim();
+    let m = CLASS_STAT[key];
+    if (!m) {
+      const cand = [['STR', statVal('STR')], ['DEX', statVal('DEX')], ['INT', statVal('INT')], ['LUK', statVal('LUK')]];
+      cand.sort((a, b) => b[1] - a[1]);
+      m = [cand[0][0], cand[1][0]];
+    }
+    const get = k => (k === 'HP' ? statVal('HP') : statVal(k));
+    return { mainName: m[0], subName: m[1], main: get(m[0]) || 1, sub: get(m[1]) || 1 };
+  }
+
+  // 사냥컷: 지역별 원킬 요구 헥사환산 (아케인리버·그란디스)
+  const HUNT_ZONES = [
+    { region: '아케인리버', name: '소멸의 여로', lv: 200, force: 40, cut: 320 },
+    { region: '아케인리버', name: '츄츄 아일랜드', lv: 210, force: 100, cut: 620 },
+    { region: '아케인리버', name: '레헬른', lv: 220, force: 160, cut: 900 },
+    { region: '아케인리버', name: '아르카나', lv: 225, force: 220, cut: 1250 },
+    { region: '아케인리버', name: '모라스', lv: 230, force: 280, cut: 1700 },
+    { region: '아케인리버', name: '에스페라', lv: 235, force: 340, cut: 2300 },
+    { region: '아케인리버', name: '셀라스·문브릿지', lv: 240, force: 430, cut: 3200 },
+    { region: '아케인리버', name: '미궁', lv: 245, force: 520, cut: 4300 },
+    { region: '아케인리버', name: '리멘', lv: 250, force: 650, cut: 6000 },
+    { region: '그란디스', name: '세르니움', lv: 260, force: 100, cut: 15000 },
+    { region: '그란디스', name: '호텔 아르크스', lv: 265, force: 200, cut: 22000 },
+    { region: '그란디스', name: '오디움', lv: 270, force: 300, cut: 30000 },
+    { region: '그란디스', name: '도원경', lv: 275, force: 400, cut: 40000 },
+    { region: '그란디스', name: '아르테리아', lv: 280, force: 480, cut: 52000 },
+    { region: '그란디스', name: '카르시온', lv: 285, force: 580, cut: 64000 },
+    { region: '그란디스', name: '탈라하트', lv: 290, force: 680, cut: 78000 },
+    { region: '그란디스', name: '기어드락', lv: 295, force: 780, cut: 88000 },
+    { region: '그란디스', name: '울티마 폴리스', lv: 304, force: 920, cut: 560000 }
+  ];
+
+  /* 사냥컷 몬스터 목록 — 사이트 /ko/huntresult 의 몬스터 표 48종을 그대로 옮겼다(2026-12-15 실측).
+   *  사이트는 지역 탭 9종마다 이 몬스터들을 카드로 세우고 파운틴·새벽·황혼 처치 횟수를 보여준다.
+   *  level·force 는 사이트 카드 툴팁(몬스터 이름 · Lv · 어센틱 포스)과 사이트 스크립트 표에서 확인.
+   *  주의: 같은 지역이라도 몬스터 수가 5~7개로 다르다(울티마 폴리스 5 · 탈라하트 6 · 세르니움 7). */
+  const HUNT_MOBS = [
+    { region: '울티마 폴리스', name: '환영의 파수꾼/수호자', lv: 304, force: 920 },
+    { region: '울티마 폴리스', name: '저주의 원념/특무대 지휘관', lv: 303, force: 900 },
+    { region: '울티마 폴리스', name: '완성형 스펙터', lv: 302, force: 880 },
+    { region: '울티마 폴리스', name: '사막의 추격자', lv: 301, force: 880 },
+    { region: '울티마 폴리스', name: '하이레프 정예 기사/마법사', lv: 300, force: 850 },
+    { region: '기어드락', name: '크로노스의 잔재/원념', lv: 299, force: 810 },
+    { region: '기어드락', name: '강화형 병기 로봇', lv: 298, force: 770 },
+    { region: '기어드락', name: '일반형 병기 로봇', lv: 297, force: 770 },
+    { region: '기어드락', name: '공격형 경비 로봇', lv: 296, force: 740 },
+    { region: '기어드락', name: '순찰형 경비 로봇', lv: 295, force: 740 },
+    { region: '탈라하트', name: '밤의 인도자/환영의 인도자', lv: 294, force: 700 },
+    { region: '탈라하트', name: '영원의 집행자', lv: 293, force: 660 },
+    { region: '탈라하트', name: '폭풍의 심판자', lv: 292, force: 660 },
+    { region: '탈라하트', name: '영혼 도살자', lv: 291, force: 660 },
+    { region: '탈라하트', name: '침묵을 삼키는 사념', lv: 291, force: 630 },
+    { region: '탈라하트', name: '재를 먹는 사념', lv: 290, force: 630 },
+    { region: '카르시온', name: '근원에 다다른 기사/근원에 다가간 사제', lv: 289, force: 500 },
+    { region: '카르시온', name: '심연의 사냥꾼/어둠이 스며든 흑표', lv: 288, force: 460 },
+    { region: '카르시온', name: '절망의 사냥꾼', lv: 287, force: 460 },
+    { region: '카르시온', name: '심연의 파수꾼/어둠이 파고든 괴조', lv: 286, force: 430 },
+    { region: '카르시온', name: '절망의 파수꾼', lv: 285, force: 430 },
+    { region: '아르테리아', name: '얼어붙은 레프 보병/법사', lv: 284, force: 400 },
+    { region: '아르테리아', name: '하이레프 장검병', lv: 283, force: 360 },
+    { region: '아르테리아', name: '하이레프 기갑병', lv: 282, force: 360 },
+    { region: '아르테리아', name: '하이레프 법사', lv: 281, force: 330 },
+    { region: '아르테리아', name: '하이레프 보병', lv: 280, force: 330 },
+    { region: '도원경', name: '묵날개 올빼미', lv: 279, force: 300 },
+    { region: '도원경', name: '참혹한 겨울의 연구자', lv: 278, force: 300 },
+    { region: '도원경', name: '먹자국 담비/색 잃은 가을의 연구자', lv: 277, force: 280 },
+    { region: '도원경', name: '묵그림자 두루미/빛 없는 여름의 연구자', lv: 276, force: 260 },
+    { region: '도원경', name: '먹그늘 나비/시든 봄의 연구자', lv: 275, force: 230 },
+    { region: '오디움', name: '실패한 피험체', lv: 274, force: 200 },
+    { region: '오디움', name: '무너지는 실험체', lv: 273, force: 200 },
+    { region: '오디움', name: '경비병 마노/강옥', lv: 272, force: 180 },
+    { region: '오디움', name: '앵글러 로봇 A형/B형/C형', lv: 271, force: 160 },
+    { region: '오디움', name: '강화형 파수꾼 산호/감람/금강', lv: 270, force: 130 },
+    { region: '아르크스', name: '주인잃은 왓치독', lv: 269, force: 100 },
+    { region: '아르크스', name: '엄격한 역무원', lv: 268, force: 100 },
+    { region: '아르크스', name: '고물수집가 폭실리언', lv: 267, force: 70 },
+    { region: '아르크스', name: '탐색하는 폭실리언', lv: 266, force: 70 },
+    { region: '아르크스', name: '모래칼날 약탈꾼/무쇠탄환 학살꾼', lv: 265, force: 70 },
+    { region: '세르니움', name: '흑태양 폭탄병/법사', lv: 264, force: 50 },
+    { region: '세르니움', name: '레프 암살자/기갑병', lv: 263, force: 50 },
+    { region: '세르니움', name: '레프 보병/법사', lv: 262, force: 50 },
+    { region: '세르니움', name: '떠도는/호기심 많은 학자 유령', lv: 261, force: 30 },
+    { region: '세르니움', name: '화염 정령', lv: 261, force: 30 },
+    { region: '세르니움', name: '괴물 갈매기', lv: 260, force: 30 },
+    { region: '세르니움', name: '흑태양 보병/궁병', lv: 260, force: 30 }
+  ];
+  const HUNT_REGIONS = ['울티마 폴리스', '기어드락', '탈라하트', '카르시온', '아르테리아', '도원경', '오디움', '아르크스', '세르니움'];
+  /** 사이트가 쓰는 몬스터 HP 공식 — 레벨 구간 계수까지 사이트 스크립트와 같다 */
+  function hpOfMob(lv) {
+    const L = U.num(lv);
+    const k = L <= 264 ? 65 : L <= 269 ? 84.5 : L <= 270 ? 92.1 : L <= 272 ? 99.71
+      : L <= 274 ? 109.85 : L <= 279 ? 142.8 : L <= 284 ? 185.64 : L <= 289 ? 241.33
+        : L <= 294 ? 313.72 : L <= 299 ? 407.83 : 938;
+    return 0.02 * Math.round(L * L / 50) * (20000 * L - 3070000) * k;
+  }
+  /* 한계수련 0~7단계 — 사이트 슬라이더의 두 축(최종 데미지%, 사냥 경험치%) */
+  const HUNT_LIMITS = [
+    { step: 0, fd: 100, exp: 0 }, { step: 1, fd: 55, exp: 50 }, { step: 2, fd: 40, exp: 70 }, { step: 3, fd: 30, exp: 90 },
+    { step: 4, fd: 25, exp: 105 }, { step: 5, fd: 20, exp: 120 }, { step: 6, fd: 15, exp: 135 }, { step: 7, fd: 10, exp: 150 }
+  ];
+
+  // 하이퍼스탯: 레벨당 증가량과 최대 레벨, 포인트 소모
+  const HYPER_STATS = [
+    { key: 'str', label: 'STR', per: 15, max: 15, kind: 'stat' },
+    { key: 'dex', label: 'DEX', per: 15, max: 15, kind: 'stat' },
+    { key: 'criRate', label: '크확', per: 1, max: 15, kind: 'criRate' },
+    { key: 'criDmg', label: '크뎀', per: 1, max: 15, kind: 'criDmg' },
+    { key: 'ignore', label: '방무', per: 3, max: 15, kind: 'ignore' },
+    { key: 'dmg', label: '데미지', per: 3, max: 15, kind: 'dmg' },
+    { key: 'boss', label: '보공', per: 3, max: 15, kind: 'boss' },
+    { key: 'atk', label: '공마', per: 3, max: 15, kind: 'atk' }
+  ];
+  const HYPER_POINT_PER_LV = 10;      // 하이퍼스탯 1레벨 = 10포인트
+  const HYPER_MAX_LEVEL = 15;
+
+  // 유니온 공격대 점령 효과: 1칸당 증가량 / 점령 상한(칸)
+  //  상한은 게임 내 점령 한도에 맞춘다 — 주스탯 15칸 · 크확 20 · 크뎀 40 · 방무 40 · 보공 40 · 공마 20 · 벞지 20
+  const UNION_STATS = [
+    { key: 'str', label: 'STR', per: 5, cap: 15 },
+    { key: 'dex', label: 'DEX', per: 5, cap: 15 },
+    { key: 'criRate', label: '크확', per: 1, cap: 20 },
+    { key: 'criDmg', label: '크뎀', per: 0.5, cap: 40 },
+    { key: 'ignore', label: '방무', per: 1, cap: 40 },
+    { key: 'boss', label: '보공', per: 1, cap: 40 },
+    { key: 'atk', label: '공마', per: 1, cap: 20 },
+    { key: 'buff', label: '벞지', per: 1, cap: 20 }
+  ];
+
+  // 링크 스킬: 레벨별 효과(주요 보스 링크)
+  const LINK_SKILLS = [
+    { name: '데몬스 퓨리', eff: '데미지 15% 증가', kind: 'dmg', val: 15, max: 3, score: 92 },
+    { name: '와일드 레이지', eff: '데미지 10% 증가 / 상태이상 시 15%', kind: 'dmg', val: 10, max: 3, score: 88 },
+    { name: '시프 커닝', eff: '크리티컬 확률 18% 증가', kind: 'criRate', val: 18, max: 3, score: 80 },
+    { name: '소울 컨트랙트', eff: '소환수 데미지 100% (렌·소환직업 필수)', kind: 'etc', val: 0, max: 3, score: 70 },
+    { name: '인텐션', eff: '보스 공격 시 데미지 20%', kind: 'boss', val: 20, max: 3, score: 95 },
+    { name: '이네이트 기프트', eff: '최종 데미지 10% 증가', kind: 'fd', val: 10, max: 3, score: 99 },
+    { name: '엘프의 축복', eff: '보스 공격 시 데미지 12%', kind: 'boss', val: 12, max: 3, score: 78 },
+    { name: '카이저 링크', eff: '최대 HP 15% 증가', kind: 'etc', val: 0, max: 3, score: 20 },
+    { name: '비홀더스 임팩트', eff: '방어율 무시 15% 증가', kind: 'ignore', val: 15, max: 3, score: 66 },
+    { name: '테리토리얼 슬래시', eff: '방어율 무시 15% 증가', kind: 'ignore', val: 15, max: 3, score: 66 },
+    { name: '스위프트 스탭', eff: '이동속도 15 / 점프력 8', kind: 'etc', val: 0, max: 3, score: 10 },
+    { name: '프리미엄 주문서', eff: '공격력 3 증가', kind: 'atk', val: 3, max: 3, score: 40 },
+    { name: '릴랙스', eff: '상태이상 내성 10 증가', kind: 'etc', val: 0, max: 3, score: 12 }
+  ];
+
+  // 스타포스: 등업 확률·파괴 확률 (0→1성 = index 0)
+  //  2026-03-19 강화 개편 본섭 확률표 (스타캐치 삭제 → 성공 확률 +5% 상시 적용, 파괴 확률 하향)
+  //  출처: 메이플스토리 업데이트 1.2.401(2025-03-20)·1.2.413(2026-03-19), 나무위키 「메이플스토리/스타포스 강화」 2026-12-01 판,
+  //       itemrice.com/tools/starforce 확률·비용표와 1:1 대조(2026-12-15)
+  const SF_RATE = [
+    // 성공, 파괴
+    [0.9975, 0], [0.945, 0], [0.8925, 0], [0.8925, 0], [0.84, 0],
+    [0.7875, 0], [0.735, 0], [0.6825, 0], [0.63, 0], [0.5775, 0],
+    [0.525, 0], [0.4725, 0], [0.42, 0], [0.3675, 0], [0.315, 0],
+    [0.315, 0.02055], [0.315, 0.02055], [0.1575, 0.0674], [0.1575, 0.0674], [0.1575, 0.08425],
+    [0.315, 0.10275], [0.1575, 0.126375], [0.1575, 0.1685], [0.105, 0.179], [0.105, 0.179],
+    [0.105, 0.179], [0.0735, 0.1853], [0.0525, 0.1895], [0.0315, 0.1937], [0.0105, 0.1979]
+  ];
+  // 강화 비용 제수(성별). 10~14성은 2025 개편값, 15성 이상은 그대로. 22성 이상은 200 고정.
+  const SF_DIVISORS = { 10: 571, 11: 314, 12: 214, 13: 157, 14: 107, 15: 200, 16: 200, 17: 150, 18: 70, 19: 45, 20: 200, 21: 125 };
+
+  /**
+   * 스타포스 강화 1회 비용(메소) — 본섭 공식
+   *   0~9성 : 1000 + L³ × (별+1) / 36
+   *   10성~ : 1000 + L³ × (별+1)^2.7 / 제수
+   *   계산 후 십의 자리에서 반올림(10메소 단위).
+   *   대조(2026-12-15, itemrice 250제 표): 0→1 44만 · 12→13 7,431만 · 17→18 25,525만 · 21→22 52,657만 · 23→24 41,626만
+   */
+  function sfBaseCost(level, star) {
+    const L = U.clamp(level, 100, 300);
+    const L3 = Math.pow(L, 3);
+    const v = star < 10
+      ? 1000 + L3 * (star + 1) / 36
+      : 1000 + L3 * Math.pow(star + 1, 2.7) / (SF_DIVISORS[star] || 200);
+    return Math.round(v / 10) * 10;
+  }
+  // 스타포스 1성당 스탯·공격력 상승
+  function sfGain(level, star) {
+    let stat = 0, atk = 0;
+    if (star < 5) stat = 2; else if (star < 15) stat = 3;
+    else if (star < 22) stat = level >= 250 ? 15 : level >= 200 ? 13 : level >= 160 ? 11 : 9;
+    if (star >= 15 && star <= 21) {
+      const idx = star - 15, t = level >= 250 ? [13, 14, 15, 16, 17, 18, 20]
+        : level >= 200 ? [11, 12, 13, 14, 15, 16, 18]
+          : level >= 160 ? [9, 10, 11, 12, 13, 14, 16] : [8, 9, 10, 11, 12, 13, 15];
+      atk = t[idx];
+    } else if (star >= 22) {
+      const idx = star - 22, t = level >= 250 ? [21, 22, 23, 24, 25, 26, 27, 28]
+        : level >= 200 ? [19, 20, 21, 22, 23, 24, 25, 26]
+          : level >= 160 ? [17, 18, 19, 20, 21, 22, 23, 24] : [16, 17, 18, 19, 20, 21, 22, 23];
+      atk = t[idx] || t[t.length - 1];
+    }
+    return { stat, atk };
+  }
+
+  // 잠재능력 옵션 풀(레전드리·유니크) — 부위별 1줄 기대값 계산용
+  const CUBE_POOL = {
+    legendary: [
+      { name: '보스 몬스터 데미지 +40%', key: 'boss', val: 40, w: 3 },
+      { name: '보스 몬스터 데미지 +35%', key: 'boss', val: 35, w: 3 },
+      { name: '보스 몬스터 데미지 +30%', key: 'boss', val: 30, w: 6 },
+      { name: '공격력 +12%', key: 'atkPct', val: 12, w: 4 },
+      { name: '공격력 +9%', key: 'atkPct', val: 9, w: 8 },
+      { name: '데미지 +12%', key: 'dmg', val: 12, w: 4 },
+      { name: '데미지 +9%', key: 'dmg', val: 9, w: 8 },
+      { name: '방어율 무시 +40%', key: 'ignore', val: 40, w: 3 },
+      { name: '방어율 무시 +35%', key: 'ignore', val: 35, w: 4 },
+      { name: '올스탯 +9%', key: 'allPct', val: 9, w: 10 },
+      { name: '올스탯 +7%', key: 'allPct', val: 7, w: 12 },
+      { name: 'STR +12%', key: 'mainPct', val: 12, w: 4 },
+      { name: 'STR +9%', key: 'mainPct', val: 9, w: 8 },
+      { name: '크리티컬 데미지 +3%', key: 'criDmg', val: 3, w: 2 },
+      { name: '재사용 대기시간 -2초', key: 'cd', val: 2, w: 3 },
+      { name: '최대 HP +12%', key: 'hp', val: 12, w: 6 },
+      { name: '메소 획득량 +20%', key: 'meso', val: 20, w: 5 },
+      { name: '아이템 드롭률 +20%', key: 'drop', val: 20, w: 5 }
+    ]
+  };
+  const CUBE_COST = { 레드: 12000000, 블랙: 38000000, 에디셔널: 57000000 };
+  const CUBE_RATE_UP = { 레어: 0.06, 에픽: 0.018, 유니크: 0.008 }; // 큐브 1회당 등업 확률(레전드리 미만)
+
+  // 어빌리티: 등급별 옵션 풀
+  const ABILITY_POOL = {
+    레전드리: [
+      { name: '보스 몬스터 공격 시 데미지 20%', key: 'boss', val: 20, w: 6 },
+      { name: '보스 몬스터 공격 시 데미지 15%', key: 'boss', val: 15, w: 9 },
+      { name: '패시브 스킬 레벨 1 증가', key: 'passive', val: 1, w: 8 },
+      { name: '크리티컬 확률 20%', key: 'criRate', val: 20, w: 6 },
+      { name: '크리티컬 확률 15%', key: 'criRate', val: 15, w: 8 },
+      { name: '상태 이상에 걸린 대상 공격 시 데미지 10%', key: 'dmgSt', val: 10, w: 12 },
+      { name: '공격력 30 증가', key: 'atk', val: 30, w: 8 },
+      { name: '공격력 21 증가', key: 'atk', val: 21, w: 10 },
+      { name: '최대 HP 15% 증가', key: 'hp', val: 15, w: 10 },
+      { name: '메소 획득량 20% 증가', key: 'meso', val: 20, w: 8 },
+      { name: '아이템 드롭률 20% 증가', key: 'drop', val: 20, w: 8 },
+      { name: '재사용 대기시간 감소 10%', key: 'cdr', val: 10, w: 6 }
+    ],
+    유니크: [
+      { name: '보스 몬스터 공격 시 데미지 15%', key: 'boss', val: 15, w: 6 },
+      { name: '보스 몬스터 공격 시 데미지 10%', key: 'boss', val: 10, w: 9 },
+      { name: '패시브 스킬 레벨 1 증가', key: 'passive', val: 1, w: 6 },
+      { name: '크리티컬 확률 15%', key: 'criRate', val: 15, w: 7 },
+      { name: '크리티컬 확률 10%', key: 'criRate', val: 10, w: 9 },
+      { name: '상태 이상에 걸린 대상 공격 시 데미지 8%', key: 'dmgSt', val: 8, w: 10 },
+      { name: '공격력 21 증가', key: 'atk', val: 21, w: 8 },
+      { name: '공격력 15 증가', key: 'atk', val: 15, w: 10 },
+      { name: '최대 HP 12% 증가', key: 'hp', val: 12, w: 10 }
+    ],
+    에픽: [
+      { name: '보스 몬스터 공격 시 데미지 10%', key: 'boss', val: 10, w: 6 },
+      { name: '크리티컬 확률 10%', key: 'criRate', val: 10, w: 7 },
+      { name: '공격력 15 증가', key: 'atk', val: 15, w: 8 },
+      { name: '상태 이상에 걸린 대상 공격 시 데미지 6%', key: 'dmgSt', val: 6, w: 10 }
+    ]
+  };
+  const ABILITY_GRADE_UP = { 레어: 0.15, 에픽: 0.10, 유니크: 0.05 };
+  const ABILITY_COST = { fame: 20000, meso: 2000000 }; // 명성치 재설정 1회
+
+  // 유니온 챔피언 휘장 (챔피언 레벨 1~5)
+  const CHAMPION_BADGE = {
+    1: { allStat: 20, atk: 10, hp: 1000, boss: 5, criDmg: 3, ignore: 3 },
+    2: { allStat: 40, atk: 20, hp: 2000, boss: 10, criDmg: 6, ignore: 5 },
+    3: { allStat: 60, atk: 30, hp: 3000, boss: 15, criDmg: 9, ignore: 7 },
+    4: { allStat: 80, atk: 40, hp: 4000, boss: 20, criDmg: 12, ignore: 10 },
+    5: { allStat: 100, atk: 50, hp: 5000, boss: 25, criDmg: 15, ignore: 13 }
+  };
+
+  // 무릉도장: 층별 요구 헥사환산(참고 컷)
+  const DOJO = Array.from({ length: 30 }, (_, i) => {
+    const floor = 60 + i + 1; // 61~90층
+    return { floor, cut: Math.round(3000 * Math.pow(1.135, i)) };
+  });
+
+  // 일일·주간 컨텐츠 경험치 기본값 (% of 레벨업 요구 경험치)
+  const CONTENT_EXP = {
+    daily: [
+      { key: 'hunt', name: '사냥', auto: true, pct: 0, note: '시간당' },
+      { key: 'dailyQuest', name: '일일퀘스트', pct: 0.6, count: 1, note: '그란디스 6개' },
+      { key: 'monsterPark', name: '몬스터파크', pct: 1.2, count: 2 },
+      { key: 'extremePark', name: '익스트림 몬스터파크', pct: 2.2, count: 1 },
+      { key: 'epicDungeon', name: '에픽 던전', pct: 3.0, count: 1 },
+      { key: 'sauna', name: '사우나/리조트', pct: 0.5, count: 1, note: '12시간' },
+      { key: 'consume', name: '소비아이템', pct: 0, count: 0 }
+    ],
+    weekly: [
+      { key: 'weeklyQuest', name: '주간퀘스트', pct: 0.5, count: 1, note: '3종 합' },
+      { key: 'mpe', name: '몬스터파크 익스트림(주간)', pct: 2.2, count: 7 },
+      { key: 'epicWeekly', name: '에픽 던전(주간)', pct: 3.0, count: 2 }
+    ]
+  };
+  const EXP_ITEM = [
+    { name: '경험치 3배 쿠폰', pct: 3, min: 30 },
+    { name: '경험치 2배 쿠폰', pct: 2, min: 15 },
+    { name: '경험치 2배 쿠폰(짧)', pct: 2, min: 10 },
+    { name: '초강력 경험치 쿠폰', pct: 10, min: 5 }
+  ];
+  const IMPULSE = [
+    { name: '몬스터라이프', pct: 0.5, hours: 24 },
+    { name: '이벤트 잠수맵', pct: 1.0, hours: 12 },
+    { name: '익스트림 성장의 비약', pct: 2.0, hours: 1 }
+  ];
+
+  /* =========================================================
+   * 2. 레벨 경험치 표 (환산주스탯 레벨 시뮬레이터 값으로 보정)
+   *    근거: Lv.280 1.43% · Lv.285 0.60% · Lv.290 0.24% 실측 + 넥슨 API character_exp
+   *    → 290 미만 1.242배/레벨, 290 이상 1.10배/레벨
+   * =======================================================*/
+  const EXP_290 = 2.945e14;
+  const EXP_TABLE = {};
+  (function buildExp() {
+    for (let lv = 200; lv <= 300; lv++) {
+      if (lv === 290) EXP_TABLE[lv] = EXP_290;
+      else if (lv < 290) EXP_TABLE[lv] = Math.round(EXP_290 / Math.pow(1.242, 290 - lv));
+      else EXP_TABLE[lv] = Math.round(EXP_290 * Math.pow(1.10, lv - 290));
+    }
+  })();
+
+  function expNeed(level) {
+    const lv = U.clamp(Math.round(level), 200, 349);
+    const sc = global.SCOUTER_CONTENT && global.SCOUTER_CONTENT.levelExp;
+    if (sc && sc[lv]) return sc[lv];
+    return EXP_TABLE[Math.min(lv, 300)] || 0;
+  }
+
+  /* =========================================================
+   * 3. 상태
+   * =======================================================*/
+  const state = {
+    data: null,
+    bosses: BOSSES,
+    dope: { guild: true, vip: false, sayram: false, drug: true },
+    sim: { stat: 0, statPct: 0, atk: 0, atkPct: 0, boss: 0, cd: 0, fd: 0 },
+    preset: { eq: null, ab: null, ur: null, lk: null },
+    presetAuto: false,        // 자동(보스 세팅) 선택이 적용됨
+    presetUser: false,        // 사용자가 프리셋 모달에서 직접 고름(이때만 사냥 세팅 허용)
+    presetFarmExcluded: true, // 자동 선택 조합에 사냥 줄이 섞이지 않았는지
+    bossTime: 20,
+    party: { members: [], boss: '하드 유피테르', size: 3 },
+    optLevel: { hyper: 15, union: 0, linkExtra: 0, bookExtra: 0 },
+    huntOpt: { zone: '카르시온' },
+    exp: { level: 293, rate: 80.74, hours: 2, quest: 6, park: 2, epic: 1, weekly: 3, expire: 0, sauna: 0, coupon: 0, burning: 0 },
+    lib: {},
+    income: {},
+    selectedItem: null,
+    date: '',                 // 과거 조회 날짜(YYYY-MM-DD). 비어 있으면 오늘
+    compare: null             // VS 비교 대상 {name, date, spec, basic}
+  };
+
+  /* ---------- 아이콘 ---------- */
+  // icons_map.js 가 있으면 window.ICONS 의 실제 이미지를 쓰고,
+  // 상대경로(assets/…)는 페이지 폴더에서 그대로, 외부 URL 은 api/img 프록시로 불러온다.
+  // 없거나 실패하면 이모지/이니셜로 대체한다(깨진 이미지 아이콘이 뜨지 않게).
+  function imgSrc(src) {
+    const s0 = String(src || '');
+    if (!s0) return '';
+    const s = (window.LOCAL_IMAGES && window.LOCAL_IMAGES[s0]) || s0;
+    if (s.slice(0, 3) === '@p:') return packSrc(s);   // 35차: 아이콘 팩 마커
+    if (/^(assets\/|\.\/|data:)/.test(s)) return s;   // mini-app 폴더에 번들된 로컬 이미지
+    return 'api/img?u=' + encodeURIComponent(s);
+  }
+  /* ---------- 35차: 아이콘 팩(지연 로드) ----------
+   * 3.5MB 아이콘을 한 번에 받지 않도록, 첫 화면분만 번들에 인라인하고 나머지는 pack_*.js 로 뺐다.
+   * 마커는 '@p:<팩이름>|<이미지해시12>'. 처음 그 아이콘을 요구할 때 그 팩 script 를 한 번 받고,
+   * 도착하면 __dkIconsReady 가 현재 화면을 한 번 다시 그려 실제 아이콘으로 바뀐다(28차와 같은 방식).
+   * 팩이 오기 전에는 빈 값을 돌려주므로 이모지/이니셜 폴백이 뜬다(깨진 이미지 없음). */
+  const _pkSeen = {};
+  function packSrc(marker) {
+    const bar = marker.indexOf('|');
+    if (bar < 0) return '';
+    const name = marker.slice(3, bar), h = marker.slice(bar + 1);
+    const T = global.DK_IMG;
+    if (T && T[h]) return T[h];
+    if (!_pkSeen[name]) {
+      _pkSeen[name] = 1;
+      try {
+        const el = document.createElement('script');
+        el.src = 'pack_' + name + '.js';
+        el.async = true;
+        el.onload = function () { try { if (window.__dkIconsReady) window.__dkIconsReady(); } catch (e) {} };
+        el.onerror = function () { _pkSeen[name] = 0; };
+        document.head.appendChild(el);
+      } catch (e) { _pkSeen[name] = 0; }
+    }
+    return '';
+  }
+  function iconSrc(key) {
+    /* 1순위: extra_icons_all.js (전 직업 헥사·링크·사이트 아이콘 66종 + 직업 48개) */
+    const EA = global.EXTRA_ICONS_ALL;
+    if (EA) {
+      const k0 = String(key == null ? '' : key);
+      const cands0 = [k0, k0.toLowerCase(), k0.replace(/^nesil:/, 'nesil_'), k0.replace(/^boss:/, 'boss_')];
+      for (let i = 0; i < cands0.length; i++) {
+        if (typeof EA[cands0[i]] === 'string' && EA[cands0[i]]) return EA[cands0[i]];
+      }
+    }
+    const M = global.ICONS;
+    if (!M) return '';
+    const cands = [key, key.toLowerCase(), key.replace(/^nesil:/, 'nesil_'), key.replace(/^boss:/, 'boss_')];
+    for (let i = 0; i < cands.length; i++) {
+      if (typeof M[cands[i]] === 'string') return M[cands[i]];
+      const parts = cands[i].split(':');
+      let node = M;
+      let ok = true;
+      parts.forEach(p => { if (node && typeof node === 'object' && node[p] != null) node = node[p]; else ok = false; });
+      if (ok && typeof node === 'string') return node;
+    }
+    return '';
+  }
+  function icon(key, emoji, cls) {
+    const src = iconSrc(key);
+    const u = src ? imgSrc(src) : '';
+    if (!u) return emoji ? `<span class="emo ${cls || ''}">${emoji}</span>` : '';
+    const ph = String(emoji || '').replace(/"/g, '&quot;');
+    return `<img class="ic ${cls || ''}" src="${u}" alt="" loading="lazy" data-ph="${ph}">`;
+  }
+  /* ---------- 인라인 SVG 아이콘 ----------
+   * 이미지 아이콘(EXTRA_ICONS_ALL/ICONS)이 없는 UI 요소(자물쇠·가위·상자·체크박스 등)를
+   * 이모지 대신 담백한 선 아이콘으로 그린다. 색은 currentColor 라 다크/라이트 모두 따라간다. */
+  const SVG_ICONS = {
+    lock: '<rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2"/><path d="M8 10.5V7.2a4 4 0 0 1 8 0v3.3"/>',
+    unlock: '<rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2"/><path d="M8 10.5V7.2a4 4 0 0 1 7.4-2"/>',
+    scissors: '<circle cx="6.5" cy="18" r="2.5"/><circle cx="6.5" cy="6" r="2.5"/><path d="M8.6 7.6 19 17M8.6 16.4 19 7"/>',
+    box: '<path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5 3.5 16.5z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5V20.5"/>',
+    check: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m7.5 12.2 3.2 3.3 5.8-6.4"/>',
+    square: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/>',
+    paw: '<ellipse cx="7" cy="8" rx="2" ry="2.6"/><ellipse cx="17" cy="8" rx="2" ry="2.6"/><ellipse cx="11" cy="5.6" rx="1.8" ry="2.2"/><ellipse cx="14.2" cy="15.4" rx="5" ry="3.6"/>',
+    book: '<path d="M4.5 5.5h6a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H4.5z"/><path d="M19.5 5.5h-6A2.5 2.5 0 0 0 11 8v11a2 2 0 0 1 2-2h6.5z"/>',
+    shirt: '<path d="M8.5 4 12 6l3.5-2 4.5 3-2 4-2-1v10H8V10l-2 1-2-4z"/>',
+    grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+    link: '<path d="M9.5 14.5 14.5 9.5"/><path d="M8 12 6.2 13.8a3.6 3.6 0 0 0 5.1 5.1L13 17.2"/><path d="M16 12l1.8-1.8a3.6 3.6 0 0 0-5.1-5.1L11 6.8"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.3" fill="currentColor" stroke="none"/>',
+    crown: '<path d="M4 8.5 7 15h10l3-6.5-4.2 2.2L12 5l-3.8 5.7z"/><path d="M6.5 18h11"/>',
+    jar: '<path d="M8 3.5h8M7 7.5h10M6.5 9.5c0-1.2 1-2 2.5-2h6c1.5 0 2.5.8 2.5 2v9c0 1.2-1 2-2.5 2h-6C7.5 20.5 6.5 19.7 6.5 18.5z"/>',
+    chart: '<path d="M4 20V4M4 20h16"/><rect x="7" y="12" width="3" height="5" rx=".8"/><rect x="12" y="8" width="3" height="9" rx=".8"/><rect x="17" y="5" width="3" height="12" rx=".8"/>',
+    sword: '<path d="M14.5 3.5 20 3l-.5 5.5-8 8-4-4z"/><path d="m7.5 12.5-3 3 1.5 1.5 1.5 1.5 3-3"/>',
+    calendar: '<rect x="3.5" y="5.5" width="17" height="15" rx="2.5"/><path d="M3.5 10.5h17M8 3v5M16 3v5"/>'
+  };
+  function svgIcon(name, cls) {
+    const d = SVG_ICONS[name];
+    if (!d) return '';
+    return `<svg class="svgi ${cls || ''}" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2.5px">${d}</svg>`;
+  }
+
+  /* 헥사 스킬 아이콘 — 코어 이름으로 전 직업 아이콘을 찾는다(extra_icons_all.js),
+   *  렌 전용 5차 강화 코어 아이콘(icons_map.js hexaskill_*)은 이름으로 이어 준다.
+   *  실패하면 불투명 이모지/이니셜로 대체해 깨진 이미지가 뜨지 않게 한다. */
+  const HEXA_ALIAS = {
+    '매화검 절기 : 만리향': 'hexaskill_3', '망혼각성': 'hexaskill_4',
+    '매화검 절기 : 섬무': 'hexaskill_5', '망혼검 절기 : 심검': 'hexaskill_6',
+    '솔 야누스': 'hexaskill_janus', '솔 헤카테': 'hexaskill_hecate'
+  };
+  function hexaIcon(name, emoji, cls) {
+    let src = '';
+    try { if (global.EXTRA_HEXA_ICON) src = global.EXTRA_HEXA_ICON(name); } catch (e) { src = ''; }
+    if (!src) src = iconSrc('hexa:' + name);
+    if (!src && HEXA_ALIAS[String(name || '').trim()]) src = iconSrc(HEXA_ALIAS[String(name || '').trim()]);
+    const u = src ? imgSrc(src) : '';
+    if (!u) return emoji ? `<span class="emo ${cls || ''}">${emoji}</span>` : '';
+    const ph = String(emoji || '').replace(/"/g, '&quot;');
+    return `<img class="ic ${cls || ''}" src="${u}" alt="${String(name || '').replace(/"/g, '&quot;')}" loading="lazy" data-ph="${ph}">`;
+  }
+  /* 링크 스킬 아이콘 — extra_icons.js 의 로컬 data URL(link_이름)을 먼저 쓰고,
+   * 없으면 넥슨 API 가 준 skill_icon(payload row[3])을 api/img 프록시로 부른다. */
+  function linkIconSrc(row) {
+    const arr = Array.isArray(row);
+    const nm = arr ? row[0] : String((row && row.skill_name) || '');
+    const remote = arr ? row[3] : (row && row.skill_icon);
+    const local = iconSrc('link_' + nm) || iconSrc('link:' + nm);
+    if (local) return imgSrc(local);
+    return remote ? imgSrc(remote) : '';
+  }
+  function linkIcon(row, cls) {
+    const src = linkIconSrc(row);
+    const nm = Array.isArray(row) ? row[0] : String((row && row.skill_name) || '');
+    if (!src) return `<span class="li-no ${cls || ''}" title="${String(nm).replace(/"/g, '&quot;')}">🔗</span>`;
+    return `<img class="li-img ${cls || ''}" src="${src}" alt="" title="${String(nm).replace(/"/g, '&quot;')}" loading="lazy">`;
+  }
+  // 아이콘 이미지가 없는 보스(구보스 7종)는 이름 이니셜로 표시
+  function bossInitial(name) {
+    const s = String(name || '').replace(/^(익스트림|카오스|하드|노말|이지)\s+/, '');
+    return s.replace(/\s/g, '').slice(0, 2);
+  }
+
+  /* =========================================================
+   * 4. 캐릭터 데이터 접근
+   * =======================================================*/
+  function statVal(name) {
+    const arr = (state.data && state.data.stat && state.data.stat.final_stat) || [];
+    const f = arr.find(s => s.stat_name === name);
+    return f ? U.num(f.stat_value) : 0;
+  }
+  function items(preset) {
+    const eq = (state.data && state.data.equip) || {};
+    const no = (preset == null ? (state.preset && state.preset.eq) : preset);
+    if (no && eq.presets && eq.presets[no]) return eq.presets[no];
+    if (no && eq._presetItems && eq._presetItems[no]) return eq._presetItems[no];
+    return eq.item_equipment || [];
+  }
+  /* 32차(사용자 지시) — "현재 장착(사냥) 세팅은 아예 배제"
+   *   프리셋 종류별로 화면이 쓸 번호를 하나로 모은다. state.preset 이 비어 있으면
+   *   백엔드가 내용으로 채점해 내려준 보스 프리셋 번호(__boss / *.boss_*_no)를 쓴다. */
+  function presetIdx(kind) {
+    const P = state.preset || {};
+    const d = state.data || {};
+    if (kind === 'eq') return U.num(P.eq) || U.num((d.equip || {}).boss_preset_no) || U.num((d.equip || {}).preset_no) || 1;
+    if (kind === 'ab') return U.num(P.ab) || U.num((d.ability || {}).boss_no) || U.num((d.ability || {}).no) || 1;
+    if (kind === 'ur') return U.num(P.ur) || U.num((d.union_raider || {}).boss_preset_no) || U.num((d.union_raider || {}).use_preset_no) || 1;
+    if (kind === 'lk') return U.num(P.lk) || U.num((d.links || {}).boss_preset_no) || 1;
+    if (kind === 'hp') return U.num(P.hp) || U.num((d.hyper || {}).boss_preset_no) || U.num((d.hyper || {}).preset_no) || 1;
+    if (kind === 'tt') return U.num(P.tt) || U.num((d.equip || {}).title_preset_no) || 0;
+    return 1;
+  }
+  function titleOf(preset) {
+    const eq = (state.data && state.data.equip) || {};
+    const i = (preset == null ? presetIdx('tt') : U.num(preset));
+    const map = eq.title_presets || {};
+    // 기능 칭호만 — 외형(title_shape_*)은 어떤 경로로도 쓰지 않는다
+    return (i && (map[i] || map[String(i)])) || eq.title || null;
+  }
+  function hyperRows(preset) {
+    const hp = (state.data && state.data.hyper) || {};
+    const i = (preset == null ? presetIdx('hp') : (U.num(preset) || 1));
+    const map = hp.presets || {};
+    return map[i] || map[String(i)] || hp.rows || [];
+  }
+  /* 환산 기준점 — 게임에 실제 장착된 세팅(스탯창이 그 세팅 기준이다).
+   *  32차부터 기본 필드는 보스 세팅이므로, 기준점은 equipped_no(또는 프리셋 목록)로 찾는다. */
+  function baseOf(d) {
+    d = d || state.data || {};
+    const eq = d.equip || {};
+    const eqs = eq.presets || {};
+    const no = U.num(eq.equipped_no) || U.num(eq.preset_no) || 1;
+    const ab = d.ability || {};
+    const abNo = U.num(ab.equipped_no);
+    const ur = d.union_raider || {};
+    const urNo = U.num(ur.equipped_no);
+    const lk = d.links || {};
+    const lkNo = U.num(lk.equipped_no);
+    return {
+      eqNo: no,
+      items: eqs[no] || eq.item_equipment || [],
+      abList: (abNo && ((ab['ability_preset_' + abNo] || {}).ability_info)) || ab.ability_info || [],
+      urList: (urNo && ((ur.union_state_stat_preset || [])[urNo - 1])) || ur.union_state_stat || [],
+      lkList: (lkNo && lk['preset_' + lkNo]) || lk.active || []
+    };
+  }
+  function abilityList() {
+    const d = state.data || {};
+    const ab = d.ability || {};
+    const i = presetIdx('ab');
+    return ((ab['ability_preset_' + i] || {}).ability_info) || ab.ability_info || [];
+  }
+  function unionList() {
+    const d = state.data || {};
+    const ur = d.union_raider || {};
+    const i = presetIdx('ur');
+    const lst = (ur.union_state_stat_preset || [])[U.clamp(i - 1, 0, Math.max(0, (ur.union_state_stat_preset || []).length - 1))];
+    return lst || ur.union_state_stat || [];
+  }
+  function linkList() {
+    const d = state.data || {};
+    const lk = d.links || {};
+    const i = presetIdx('lk');
+    return lk['preset_' + i] || lk.active || [];
+  }
+  function itemOpt(it, which) { return (it && it[which]) || {}; }
+
+  function sumOptions(list) {
+    const out = { str: 0, dex: 0, int: 0, luk: 0, atk: 0, mag: 0, hp: 0, dmg: 0, boss: 0, ignore: 0, allPct: 0, mainPct: 0, atkPct: 0, criDmg: 0 };
+    (list || []).forEach(o => {
+      out.str += U.num(o.str); out.dex += U.num(o.dex); out.int += U.num(o.int); out.luk += U.num(o.luk);
+      out.atk += U.num(o.attack_power); out.mag += U.num(o.magic_power);
+      out.hp += U.num(o.max_hp);
+      out.dmg += U.num(o.damage); out.boss += U.num(o.boss_damage);
+      out.ignore += U.num(o.ignore_monster_armor); out.allPct += U.num(o.all_stat);
+    });
+    return out;
+  }
+
+  // 잠재 줄을 옵션 값으로 해석
+  function parseLine(s) {
+    if (!s) return null;
+    let m;
+    if ((m = s.match(/보스 몬스터\s*(?:공격 시\s*)?데미지\s*\+?([\d.]+)%/))) return { key: 'boss', val: U.num(m[1]) };
+    if ((m = s.match(/^공격력\s*\+([\d.]+)%/))) return { key: 'atkPct', val: U.num(m[1]) };
+    if ((m = s.match(/^공격력\s*\+([\d.]+)$/))) return { key: 'atk', val: U.num(m[1]) };
+    if ((m = s.match(/^마력\s*\+([\d.]+)%/))) return { key: 'atkPct', val: U.num(m[1]) };
+    if ((m = s.match(/^마력\s*\+([\d.]+)$/))) return { key: 'atk', val: U.num(m[1]) };
+    if ((m = s.match(/일반 몬스터\s*(?:공격 시\s*)?데미지\s*\+([\d.]+)%/))) return { key: 'normal', val: U.num(m[1]) };
+    if ((m = s.match(/^데미지\s*\+([\d.]+)%/))) return { key: 'dmg', val: U.num(m[1]) };
+    if ((m = s.match(/크리티컬 데미지\s*\+([\d.]+)%/))) return { key: 'criDmg', val: U.num(m[1]) };
+    if ((m = s.match(/방어율 무시\s*\+([\d.]+)%/))) return { key: 'ignore', val: U.num(m[1]) };
+    if ((m = s.match(/올스탯\s*\+([\d.]+)%/))) return { key: 'allPct', val: U.num(m[1]) };
+    if ((m = s.match(/^(STR|DEX|INT|LUK)\s*\+([\d.]+)%/))) return { key: 'mainPct', val: U.num(m[2]) };
+    if ((m = s.match(/^(STR|DEX|INT|LUK)\s*\+([\d.]+)$/))) return { key: 'mainFlat', val: U.num(m[2]) };
+    if ((m = s.match(/최대 HP\s*\+([\d.]+)%/))) return { key: 'hp', val: U.num(m[1]) };
+    if ((m = s.match(/재사용 대기시간\s*-([\d.]+)초/))) return { key: 'cd', val: U.num(m[1]) };
+    if ((m = s.match(/메소 획득량\s*\+([\d.]+)%/))) return { key: 'meso', val: U.num(m[1]) };
+    if ((m = s.match(/아이템 드롭률\s*\+([\d.]+)%/))) return { key: 'drop', val: U.num(m[1]) };
+    if ((m = s.match(/모든 스킬의 재사용 대기시간\s*-([\d.]+)%/))) return { key: 'cdr', val: U.num(m[1]) };
+    return { key: 'etc', val: 0, text: s };
+  }
+
+  function itemPotentialSum(it) {
+    const o = { boss: 0, dmg: 0, atkPct: 0, atk: 0, ignore: 0, criDmg: 0, allPct: 0, mainPct: 0, mainFlat: 0, cd: 0, cdr: 0, hp: 0, normal: 0 };
+    ['1', '2', '3'].forEach(k => {
+      const p = parseLine(it['p' + k]); if (p && o[p.key] != null) o[p.key] += p.val;
+      const q = parseLine(it['q' + k]); if (q && o[q.key] != null) o[q.key] += q.val;
+    });
+    return o;
+  }
+
+  /* =========================================================
+   * 4-1. 아이템 점수 · 점수모드 (환산주스탯 정보 페이지 이식)
+   * ---------------------------------------------------------
+   * · 기본 모드 : 슬롯별 만점(SLOT_WMAX) 대비 아이템 점수(0~100 스케일)
+   *   - 무기만 추옵 기준(1추/2추) 대비 값 → 1추 미만이면 음수
+   * · 비교 모드 : 같은 환산 구간(6만~13만) 슬롯 평균 대비 %
+   * · 보스/사냥 탭은 옵션 가중치를 바꿔 점수를 다시 계산한다
+   * =======================================================*/
+  const SCORE_W = {
+    boss: { str: 1, dex: 0.35, all: 1, atk: 2.85, mainPct: 12, allPct: 12, atkPct: 60, boss: 3.3, dmg: 2.2, normal: 2.2, criDmg: 47, ignore: 3.0 },
+    hunt: { str: 1, dex: 0.35, all: 1, atk: 2.85, mainPct: 8, allPct: 8, atkPct: 80, boss: 0.8, dmg: 1.2, normal: 6.0, criDmg: 20, ignore: 0.8 }
+  };
+
+  // 슬롯 만점(주스탯 환산 등가) — 다꺼 실측치 역산 기준값
+  const SLOT_WMAX = {
+    '모자': 2070, '상의': 1990, '하의': 1970, '신발': 2200, '장갑': 3560, '망토': 2550,
+    '벨트': 1620, '어깨장식': 1630, '얼굴장식': 1362, '눈장식': 1272, '귀고리': 1477,
+    '반지1': 600, '반지2': 1597, '반지3': 1304, '반지4': 1159, '펜던트': 1461, '펜던트2': 1644,
+    '훈장': 58, '포켓 아이템': 162, '기계 심장': 1724, '뱃지': 400,
+    '보조무기': 3350, '엠블렘': 3800
+  };
+  // 10만 구간 슬롯 평균 점수 (비교 모드 기준, 다꺼 실측 %로 역산)
+  const SLOT_AVG10 = {
+    '모자': 53.3, '상의': 54.2, '하의': 55.1, '신발': 48.4, '장갑': 46.8, '망토': 48.9,
+    '벨트': 63.0, '어깨장식': 57.6, '얼굴장식': 79.6, '눈장식': 77.3, '귀고리': 73.8,
+    '반지1': 60, '반지2': 73.1, '반지3': 56.1, '반지4': 60, '펜던트': 60, '펜던트2': 66.2,
+    '훈장': 51.7, '포켓 아이템': 98.6, '기계 심장': 56.8, '뱃지': 45,
+    '보조무기': 67.5, '엠블렘': 80.0, '무기': -43.0
+  };
+  // 무기 1추 기준 공격력(레벨별) · 2추 = 1추 × 0.857
+  const WPN_REF1 = { 150: 140, 160: 180, 200: 245.2, 250: 300, 260: 310 };
+  const SCORE_BRACKETS = [60000, 70000, 80000, 90000, 100000, 110000, 120000, 130000];
+
+  function scoreCfg() {
+    if (!state.score) state.score = { cmp: false, bracket: 100000, tab: 'boss', addRef: '1' };
+    return state.score;
+  }
+
+  function weaponRef(level, ref) {
+    const base = WPN_REF1[U.int(level)] || 245.2;
+    return ref === '2' ? base * 0.857 : base;
+  }
+
+  // 아이템 주스탯 환산 등가 (점수모드 탭의 가중치 적용)
+  function itemW(it, tab) {
+    const o = SCORE_W[tab] || SCORE_W.boss;
+    const t = (it && it.total) || {};
+    const p = itemPotentialSum(it);
+    const atk = Math.max(U.num(t.attack_power), U.num(t.magic_power));
+    return U.num(t.str) * o.str + U.num(t.dex) * o.dex + U.num(t.all_stat) * o.all
+      + atk * o.atk + p.mainPct * o.mainPct + p.allPct * o.allPct + p.atkPct * o.atkPct
+      + p.boss * o.boss + p.dmg * o.dmg + p.normal * o.normal + p.criDmg * o.criDmg
+      + p.ignore * o.ignore + U.num(p.atk) * 2.85;
+  }
+
+  // 무기 추옵 = 추가옵션 공격력 − 기준값
+  function weaponAddScore(it, ref) {
+    const add = (it && it.add) || {};
+    const ap = U.num(add.attack_power) || U.num(add.magic_power);
+    return ap - weaponRef(it && it.lv, ref || '1');
+  }
+
+  // 아이템 점수(기본 모드)
+  function itemScore(it, opts) {
+    const c = scoreCfg();
+    const o = Object.assign({ tab: c.tab, addRef: c.addRef }, opts || {});
+    if (!it) return 0;
+    if (it.slot === '무기') return Math.round(weaponAddScore(it, o.addRef) * 10) / 10;
+    const max = SLOT_WMAX[it.slot] || 500;
+    return Math.round(itemW(it, o.tab) / max * 1000) / 10;
+  }
+
+  // 같은 환산 구간 슬롯 평균
+  function slotAvg(slot, bracket) {
+    const b = U.num(bracket) || 100000;
+    const base = SLOT_AVG10[slot] != null ? SLOT_AVG10[slot] : 55;
+    return base * Math.pow(b / 100000, 0.45);
+  }
+
+  // 점수모드에 따른 표시값
+  function scoreOf(it, opts) {
+    const c = scoreCfg();
+    const score = itemScore(it, opts);
+    const avg = slotAvg(it && it.slot, c.bracket);
+    const pct = avg ? (score / avg - 1) * 100 : 0;
+    return { score, avg, pct, cmp: !!c.cmp, bracket: c.bracket };
+  }
+
+  // 스타포스·잠재 강화 가능 여부 (시드링·불가 부위 제외)
+  const NO_SF_SLOT = ['뱃지', '엠블렘', '훈장', '포켓 아이템', '포켓', '기계 심장'];
+  const SPECIAL_RING = /리스트레인트|컨티뉴어스|웨폰퍼프|리스크테이커|링 오브 스펙터|시드링|오라클 링/;
+
+  function isSpecialRing(it) {
+    if (!it) return false;
+    if (U.num(it.srl) > 0) return true;
+    return SPECIAL_RING.test(String(it.name || ''));
+  }
+
+  // 스타포스 강화 후보 (불가 부위·시드링·0성 특수템 제외)
+  function canStarforce(it) {
+    if (!it || !it.slot) return false;
+    if (NO_SF_SLOT.indexOf(it.slot) >= 0) return false;
+    if (isSpecialRing(it)) return false;
+    if (U.num(it.sf) <= 0) return false;
+    return true;
+  }
+
+  // 잠재·에디셔널 후보 (뱃지·훈장·포켓 등 잠재 불가 부위 제외)
+  const NO_POT_SLOT = ['뱃지', '훈장', '포켓 아이템', '포켓', '기계 심장'];
+  function canPotential(it) {
+    if (!it || !it.slot) return false;
+    if (NO_POT_SLOT.indexOf(it.slot) >= 0) return false;
+    return true;
+  }
+
+  /* =========================================================
+   * 5. 스펙 계산 (환산·헥사환산·전투력)
+   * =======================================================*/
+  /* 헥사코어 강화 재화 단가표 — maplescouter.com 번들(모듈 60937)에서 그대로 옮긴 값.
+   * 배열 인덱스 = 레벨, 값 = 0레벨부터 그 레벨까지 누적 소모량(솔 에르다 조각 / 솔 에르다 기운).
+   * 사이트는 코어 슬롯별로 다른 표를 쓴다:
+   *   마스터리(masteryCore1~4) · 강화(reinCore1~4) · 스킬1·2(skillCore1·2) · 스킬3(skillCore3)
+   *   · 공용2(솔 헤카테) · 공용3(직업 5차 공용) · 공용1(솔 야누스, 스펙 영향 없음 — 공용2와 같은 표) */
+  const HEXA_TABLES = {
+    master: { piece: [0, 50, 65, 83, 103, 126, 151, 179, 209, 242, 342, 382, 427, 477, 532, 592, 657, 727, 802, 882, 1057, 1142, 1232, 1327, 1427, 1532, 1642, 1757, 1877, 2002, 2252], sole: [0, 3, 4, 5, 6, 7, 8, 9, 11, 13, 18, 20, 22, 24, 26, 28, 30, 32, 34, 37, 45, 48, 51, 54, 57, 60, 63, 66, 69, 73, 83] },
+    reinforce: { piece: [0, 75, 98, 125, 155, 189, 227, 269, 314, 363, 513, 573, 641, 716, 799, 889, 987, 1092, 1205, 1325, 1588, 1716, 1851, 1994, 2144, 2302, 2467, 2640, 2820, 3008, 3383], sole: [0, 4, 5, 6, 7, 9, 11, 13, 16, 19, 27, 30, 33, 36, 39, 42, 45, 48, 51, 55, 67, 71, 75, 79, 83, 87, 92, 97, 102, 108, 123] },
+    skill12: { piece: [0, 100, 130, 165, 205, 250, 300, 355, 415, 480, 680, 760, 850, 950, 1060, 1180, 1310, 1450, 1600, 1760, 2110, 2280, 2460, 2650, 2850, 3060, 3280, 3510, 3750, 4000, 4500], sole: [0, 5, 6, 7, 8, 10, 12, 14, 17, 20, 30, 33, 36, 40, 44, 48, 52, 56, 60, 65, 80, 85, 90, 95, 100, 105, 111, 117, 123, 130, 150], freeBase: 1 },
+    skill3: { piece: [0, 140, 161, 187, 217, 251, 289, 332, 379, 430, 572, 634, 703, 780, 863, 954, 1052, 1157, 1269, 1389, 1641, 1769, 1905, 2050, 2202, 2363, 2531, 2708, 2892, 3085, 3442], sole: [0, 7, 8, 9, 10, 11, 13, 15, 17, 19, 27, 29, 31, 34, 37, 40, 43, 46, 49, 52, 64, 68, 72, 76, 80, 84, 88, 93, 98, 103, 117] },
+    common2: { piece: [0, 125, 163, 207, 257, 314, 377, 446, 521, 603, 903, 1013, 1137, 1275, 1427, 1592, 1771, 1964, 2171, 2391, 2916, 3150, 3398, 3660, 3935, 4224, 4527, 4844, 5174, 5518, 6268], sole: [0, 7, 9, 11, 13, 16, 19, 22, 27, 32, 46, 51, 56, 62, 68, 74, 80, 86, 92, 99, 116, 123, 130, 137, 144, 151, 160, 169, 178, 188, 208] },
+    common3: { piece: [0, 90, 115, 145, 180, 220, 265, 315, 370, 430, 610, 683, 764, 854, 952, 1059, 1174, 1298, 1430, 1571, 1886, 2037, 2197, 2367, 2546, 2735, 2933, 3141, 3358, 3585, 4035], sole: [0, 4, 5, 6, 7, 9, 11, 13, 16, 19, 28, 31, 34, 37, 40, 44, 48, 52, 56, 60, 74, 78, 83, 88, 93, 98, 103, 108, 113, 119, 137] }
+  };
+  /** 코어 1개에 쓸 단가표를 고른다. names 는 호출측이 같은 타입 코어 목록에서 몇 번째인지 넘긴다. */
+  function hexaTableFor(core, idxInType) {
+    const t = String((core && core.type) || '');
+    const nm = String((core && core.name) || '');
+    if (t.indexOf('마스터리') >= 0) return HEXA_TABLES.master;
+    if (t.indexOf('강화') >= 0) return HEXA_TABLES.reinforce;
+    if (t.indexOf('공용') >= 0) {
+      if (nm.indexOf('야누스') >= 0 || nm.indexOf('헤카테') >= 0) return HEXA_TABLES.common2;
+      return HEXA_TABLES.common3;
+    }
+    // 스킬 코어: 같은 타입에서 3번째 코어는 skill3 표를 쓴다
+    return (idxInType >= 2) ? HEXA_TABLES.skill3 : HEXA_TABLES.skill12;
+  }
+  /** 코어 목록에 단가표를 붙여 돌려준다. (해방·헥사 화면 공용) */
+  function hexaCoreRows() {
+    const cores = (state.data && state.data.hexa && state.data.hexa.character_hexa_core_equipment) || [];
+    const seen = {};
+    return cores.map(function (c) {
+      const t = String(c.type || '');
+      const idx = seen[t] = (seen[t] == null ? 0 : seen[t]);
+      seen[t] = idx + 1;
+      const tab = hexaTableFor(c, idx);
+      // 추가 스펙 시뮬레이터의 헥사코어 레벨 입력(state.hsCore)이 있으면 그 값을 쓴다
+      const ov = (state.hsCore || {})[String(c.name || '')];
+      const lv = U.clamp(U.int(ov == null ? c.lv : ov), 0, 30);
+      const base = (idx === 0 ? (tab.freeBase || 0) : 0);
+      return {
+        name: c.name, type: t, lv: lv, icon: c.icon || '',
+        pieceLeft: Math.max(0, tab.piece[30] - tab.piece[lv]),
+        soleLeft: Math.max(0, tab.sole[30] - tab.sole[lv]),
+        pieceUsed: tab.piece[lv] || 0,
+        soleUsed: Math.max(0, (tab.sole[lv] || 0) - (tab.sole[base] || 0)),
+        pieceTotal: tab.piece[30] - tab.piece[base],
+        soleTotal: tab.sole[30] - tab.sole[base],
+        pieceCap: tab.piece[30],
+        soleCap: tab.sole[30] - tab.sole[base]
+      };
+    });
+  }
+
+  function hexaRatio() {
+    const rows = hexaCoreRows();
+    if (!rows.length) return { used: 0, totalMax: 45185, ratio: 0, usedSole: 0, totalSole: 1611, soleRatio: 0, rows: rows };
+    // 사이트는 '솔 야누스 등 스펙에 영향없는 코어'를 진행률에서 뺀다.
+    const spec = rows.filter(r => String(r.name || '').indexOf('야누스') < 0);
+    // 사이트 표기 그대로: 분모 = 코어별 (30레벨 누적 − 시작레벨 누적) 합, 기운은 +30 보정,
+    //                     분자 = 분모 − 코어별 잔여(30레벨까지) 합
+    let pieceTotal = 0, pieceLeft = 0, soleTotal = 0, soleLeft = 0;
+    spec.forEach(r => {
+      pieceTotal += r.pieceTotal;
+      pieceLeft += r.pieceLeft;
+      soleTotal += r.soleTotal;
+      soleLeft += r.soleLeft;
+    });
+    const totalMax = pieceTotal;
+    const totalSole = soleTotal + 30;
+    const used = Math.max(0, totalMax - pieceLeft);
+    const usedSole = Math.max(0, totalSole - soleLeft);
+    return {
+      used, totalMax, ratio: totalMax ? U.clamp(used / totalMax, 0, 1) : 0,
+      usedSole, totalSole, soleRatio: totalSole ? U.clamp(usedSole / totalSole, 0, 1) : 0,
+      pieceLeft, soleLeft,
+      rows: rows
+    };
+  }
+
+  /* ── 37차: 헥사 배율(hexaMult) 재적합 ────────────────────────────────────────
+   *  36차까지는  `loss = Σ_코어 w_type·(30−lv)/30`  (레벨에 선형) 이었고, 코어가 적은 캐릭에서
+   *  사이트보다 후하게 나왔다(걔보우 +6.78% · 아델써 +3.01% · 개마하 +1.96%).
+   *  실측(2026-12-16, maplescouter 헥사환산 랭킹 30캐릭 + 유챔 4챔프, 캐릭별 코어 레벨은
+   *  넥슨 character/hexamatrix)으로 두 가지를 고쳤다.
+   *
+   *  ① **솔 야누스 코어도 손실에 넣는다** — 사이트 헥사환산은 야누스를 빼지 않는다.
+   *     (야누스 30인 다꺼 ~0%, 야누스 10인 아델써 +2.5%p, 야누스 1인 개마하·걔보우 +1.7~5.4%p
+   *      만큼 앱이 덜 깎고 있었다.)
+   *  ② 레벨 손실을 **타입별 거듭제곱 곡선**으로:  코어 하나의 손실 = w_type·(1 − (lv/30)^q_type).
+   *     q<1 이면 저레벨 구간에서 손실이 커진다(실측: 마스터리 0.31 · 스킬 0.62 · 강화 2.65 · 공용 3.42).
+   *  ③ 같은 코어 구성에서도 직업별로 사이트 손실 폭이 다르다(아델 1.03 · 보우마스터 1.05 ·
+   *     레테 0.87 · 호영 0.88 …) → 직업 배율 HEXA_CLS_K. 표본이 없는 직업은 1.0.
+   *
+   *  검증(37차): 실측 34캐릭 rms 0.35%·최대 1.15%, 유챔 4챔프 다꺼 −0.28 · 개마하 −0.49 ·
+   *        아델써 +0.17 · 걔보우 +0.18% (work37/r37a/report.md).
+   *  검증(38차): 표본 124캐릭으로 늘려 rms 0.662%·최대 4.67%(제로 1표본) — 위 K 주석 참고.
+   *  상수는 work37/r37a/fit_hexa7.py(교대 최적화: 전역 p ↔ 직업 k) 산출값이다. */
+  const HEXA_LOSS_W = { master: 0.06673, skill: 0.02229, enhance: 0.00793, common: 0.00243 };
+  const HEXA_LOSS_Q = { master: 0.314, skill: 0.615, enhance: 2.65, common: 3.423 };
+  const HEXA_LOSS_FALLBACK_W = 0.02229, HEXA_LOSS_FALLBACK_Q = 0.615;
+  /* 38차(2026-12-16): 표본 34 → **124캐릭(36직업)** 으로 늘려 다시 추정했다.
+   *  새 표본은 사이트 헥사환산 랭킹 page 2400·3400·7000(코어 합 46~420 구간)에서 뽑아
+   *  넥슨 character/hexamatrix 와 짝지은 것 — 저코어(코어 합 90 미만) 11캐릭이 포함된다.
+   *  갱신식은 K = (n·median(실측 (1−배율)/손실) + n0·K_37차) / (n+n0), n0 = 2 (직업별 축소).
+   *  효과: 124캐릭 잔차 rms 0.886% → **0.662%**, 37차 34캐릭 rms 0.352% → **0.323%**,
+   *        저코어 11캐릭 rms 0.992% → **0.796%**, 유챔 4챔프 −0.23 / −0.33 / −0.05 / −0.30%.
+   *
+   * 39차(2026-12-16): 남은 12직업을 사이트 직업별 랭킹(깊은 페이지 = 배율 0.83~0.97 구간)에서
+   *  실측해 **48직업 전부** 채웠다. 표본은 12직업 349캐릭(직업별 23~30캐릭), 갱신식은 38차와 같다
+   *  (n0 = 2 축소 — n이 23~30이라 중앙값이 거의 그대로 간다. 신규 12직업의 축소 전/후 차이는 ≤0.01).
+   *  · 캐논마스터 0.982(n=30) · 스트라이커 1.163(30) · 미하일 1.037(23) · 카데나 0.877(30)
+   *    칼리 0.933(30) · 캡틴 1.007(29) · 메카닉 0.866(30) · 카인 0.945(29) · 키네시스 1.055(28)
+   *    플레임위자드 1.017(29) · 아크메이지(불,독) 0.916(28) · 데몬슬레이어 0.886(29)
+   *  · 전체 529캐릭(38차 124 + 39차 405) 잔차 rms **0.798%**, 38차 124캐릭만 보면 0.662% → **0.524%**.
+   *    4챔프(다꺼·개마하·아델써·걔보우)는 −0.23 / −0.32 / −0.05 / −0.30% 그대로.
+   *  · 직업별 잔차는 프리셋·도핑 모형 몫이라 남는다(메카닉 1.51%·미하일 1.41%·캐논 1.41%가 큰 편,
+   *    마스터리 코어 4종의 딜비중이 캐릭마다 다른데 우리 모형은 타입별 균등 가중이기 때문 — 제로만 아래에서 보정). */
+  const HEXA_CLS_K = {
+    '나이트로드': 1.017, '나이트워커': 1.027, '다크나이트': 0.982, '데몬어벤져': 0.931,
+    '듀얼블레이드': 1.104, '라라': 0.985, '레테': 0.870, '렌': 0.959,
+    '루미너스': 1.008, '메르세데스': 1.024, '바이퍼': 1.065, '배틀메이지': 0.975,
+    '보우마스터': 1.067, '블래스터': 1.003, '비숍': 1.002, '섀도어': 0.930,
+    '소울마스터': 0.958, '신궁': 0.995, '아델': 1.039, '아란': 0.968,
+    '아크': 0.949, '아크메이지(썬,콜)': 1.018, '에반': 0.998, '엔젤릭버스터': 0.979,
+    '와일드헌터': 1.004, '윈드브레이커': 0.997, '은월': 0.990, '일리움': 0.996,
+    '제논': 1.045, '제로': 0.880, '카이저': 0.951, '팔라딘': 1.029,
+    '패스파인더': 0.984, '팬텀': 0.974, '호영': 0.880,
+    /* 40차(2026-12-16): 히어로 1.067 → 1.011 — 표본 20캐릭 중 코어 손실이 있는 16캐릭으로 역산
+     *  (템환→헥환 배율). 중앙 1.011 · 평균 0.984 · 범위 0.70~1.10, 우리 모형 잔차 rms 0.52%
+     *  (K=1.067 이면 0.98%). work_hero/fit_final.py · work_hero/site.json. */
+    '히어로': 1.011,
+    // 39차 실측 12직업
+    '캐논마스터': 0.982, '스트라이커': 1.163, '미하일': 1.037, '카데나': 0.877,
+    '칼리': 0.933, '캡틴': 1.007, '메카닉': 0.866, '카인': 0.945,
+    '키네시스': 1.055, '플레임위자드': 1.017, '아크메이지(불,독)': 0.916, '데몬슬레이어': 0.886
+  };
+  /* 39차 제로 전용 코어 가중 — 제로만 마스터리 코어 4종의 딜비중이 크게 벌어진다.
+   *  · 플래시 어썰터 VI/프론트 슬래시 VI: 실측 61캐릭 중 60캐릭이 1레벨 방치 → 사이트 손실 기여 ≈ 0.
+   *    (이 코어를 타 직업처럼 만점 가중하면 제로 저코어에서 −4.7% 과대추정 — 38차 최대 오차의 원인)
+   *  · 문 스트라이크 VI/어퍼 슬래시 VI/쉐도우 레인 VI/인피니트 레조넌스: 주력 → 손실 2.2배 가중.
+   *  적용 후 제로 표본 61캐릭(39차 수집 60 + 38차 접톰) 잔차 rms 0.62%, 60/61이 ±1.5% 이내,
+   *  최대 +2.54%(예외 1건 = 나이만들어, 코어를 전부 9레벨로 올린 특이 빌드).
+   *  보정 전 모형의 제로 잔차는 rms 1.67% · 최대 −6.6%였다. */
+  const HEXA_CORE_W = {
+    '제로': { '플래시 어썰터': 0, '문 스트라이크': 2.2 }
+  };
+  /** 코어 타입 문자열 → 손실 계수 키 */
+  function hexaLossKey(t) {
+    const s = String(t || '');
+    if (s.indexOf('마스터리') >= 0) return 'master';
+    if (s.indexOf('강화') >= 0) return 'enhance';
+    if (s.indexOf('공용') >= 0) return 'common';
+    return 'skill';   // 스킬 코어(어센트·오리진·5차 스킬 강화 등)
+  }
+  /** 헥사 배율 — 코어 목록 → 0.5~1.0 */
+  function hexaMultOf(cores, cls) {
+    const list = cores || [];
+    if (!list.length) return null;
+    const clsKey = String(cls || '').trim();
+    const cw = HEXA_CORE_W[clsKey] || null;
+    let loss = 0;
+    list.forEach(c => {
+      const nm = String(c.name || '');
+      const k = hexaLossKey(c.type);
+      const w = HEXA_LOSS_W[k] != null ? HEXA_LOSS_W[k] : HEXA_LOSS_FALLBACK_W;
+      const q = HEXA_LOSS_Q[k] != null ? HEXA_LOSS_Q[k] : HEXA_LOSS_FALLBACK_Q;
+      const ov = (state.hsCore || {})[nm];
+      const lv = U.clamp(U.int(ov == null ? c.lv : ov), 0, 30);
+      /* 39차: 직업별 코어 이름 가중(제로 — 주력/방치 코어 구분) */
+      let cf = 1;
+      if (cw) {
+        for (const key in cw) {
+          if (nm.indexOf(key) >= 0) { cf = cw[key]; break; }
+        }
+      }
+      loss += w * cf * (1 - Math.pow(lv / 30, q));
+    });
+    const ck = HEXA_CLS_K[clsKey];
+    loss *= (ck == null ? 1 : ck);
+    return Math.max(0.5, Math.min(1, 1 - loss));
+  }
+
+  const FRAG_CUM_SKILL = HEXA_TABLES.skill12.piece;
+  const FRAG_CUM_MASTER = HEXA_TABLES.master.piece;
+  const FRAG_CUM_ENHANCE = HEXA_TABLES.reinforce.piece;
+  const FRAG_CUM_COMMON = HEXA_TABLES.common2.piece;
+
+  function dopeBonus() {
+    const d = state.dope;
+    // 기본 ON: 노블레스 길드스킬(보공 30·크뎀 30) + 시즌 보약(보공 20·공마 20)
+    //   → 환산주스탯 사이트가 캐릭터를 표준 도핑 상태로 측정한 값과 같은 기준
+    return {
+      boss: (d.guild ? 30 : 0) + (d.vip ? 20 : 0) + (d.drug ? 20 : 0),
+      cd: (d.guild ? 30 : 0) + (d.drug ? 0 : 0),
+      atk: (d.vip ? 50 : 0) + (d.sayram ? 40 : 0) + (d.drug ? 20 : 0),
+      stat: (d.sayram ? 100 : 0)
+    };
+  }
+
+  /* ---------- 프리셋(장비·어빌·유니온·링크) 비교 모델 ---------- */
+  /* 33차-5 P1(옵션 미제공 슬롯 양쪽 제외)은 34차 통합에서 **넣지 않았다** — 근거는 core.js 상단 주석 참고.
+   *  (다꺼 환산이 사이트 대비 −0.04% → −1.43% 로 밀리고, 계수를 그대로 둔 상태에서 제로 산포 개선은
+   *   32.3% → 30.1% 뿐이었다. 전투력 앵커 모형은 pf 를 쓰지 않아 영향 없다.) */
+  function eqMetrics(list) {
+    const m = { stat: 0, pct: 0, atk: 0, atkPct: 0, boss: 0, dmg: 0, cd: 0, ignore: 0 };
+    (list || []).filter(it => it && it.slot && !/^예비/.test(it.slot)).forEach(it => {
+      const t = it.total || {};
+      const p = itemPotentialSum(it);
+      m.stat += U.num(t.str) + U.num(t.dex) * 0.35 + U.num(t.int) * 0.1 + U.num(t.luk) * 0.1 + U.num(p.mainFlat);
+      m.atk += U.num(t.attack_power);
+      m.boss += U.num(t.boss_damage) + p.boss;
+      m.dmg += U.num(t.damage) + p.dmg;
+      m.cd += p.criDmg;
+      m.ignore += U.num(t.ignore_monster_armor) + p.ignore;
+      m.pct += p.mainPct + p.allPct + U.num(t.all_stat);
+      m.atkPct += p.atkPct;
+    });
+    return m;
+  }
+
+  function abMetrics(list) {
+    const m = { boss: 0, dmg: 0, atk: 0, cd: 0, criRate: 0, passive: 0 };
+    (list || (list && list.ability_info) || []).forEach(a => {
+      const v = (a && a.ability_value) || '';
+      let x;
+      if ((x = v.match(/보스 몬스터 공격 시 데미지 (\d+)%/))) m.boss += U.num(x[1]);
+      else if ((x = v.match(/상태 이상에 걸린 대상 공격 시 데미지 (\d+)%/))) m.dmg += U.num(x[1]);
+      else if ((x = v.match(/공격력 (\d+) 증가/))) m.atk += U.num(x[1]);
+      else if ((x = v.match(/크리티컬 확률 (\d+)%/))) m.criRate += U.num(x[1]);
+      else if (/패시브 스킬 레벨이 1 증가/.test(v)) m.passive += 2.2;
+    });
+    return m;
+  }
+
+  function unionMetrics(list) {
+    const m = { boss: 0, cd: 0, atk: 0, main: 0, criRate: 0, ignore: 0 };
+    (Array.isArray(list) ? list : []).forEach(row => {
+      const s = typeof row === 'string' ? row : '';
+      let x;
+      // 2026-12-16 교정: 실제 API 문자열은 "보스 몬스터 공격 시 데미지 40% 증가" 다.
+      //  종전 /보스 데미지 (\d+)%/ 는 이 줄과 매칭되지 않아 유니온 보공이 모델에서 통째로 빠져 있었다.
+      //  백엔드(app.py _ur_metrics)와 같은 규칙 — 두 표기를 모두 받는다.
+      if ((x = s.match(/보스 몬스터\s*(?:공격 시\s*)?데미지\s*([\d.]+)%/)) || (x = s.match(/보스 데미지\s*([\d.]+)%/))) m.boss += U.num(x[1]);
+      else if ((x = s.match(/크리티컬 데미지 ([\d.]+)%/))) m.cd += U.num(x[1]);
+      else if ((x = s.match(/공격력 (\d+)/))) m.atk += U.num(x[1]);
+      else if ((x = s.match(/STR (\d+)/))) m.main += U.num(x[1]);
+      else if ((x = s.match(/크리티컬 확률 (\d+)%/))) m.criRate += U.num(x[1]);
+      else if ((x = s.match(/방어율 무시 (\d+)%/))) m.ignore += U.num(x[1]);
+    });
+    return m;
+  }
+
+  function linkMetrics(list) {
+    const m = { boss: 0, dmg: 0, atk: 0, cd: 0, fd: 0 };
+    (Array.isArray(list) ? list : []).forEach(row => {
+      const nm = Array.isArray(row) ? row[0] : (row.skill_name || '');
+      const ef = Array.isArray(row) ? row[2] : (row.skill_effect || '');
+      const lv = Array.isArray(row) ? U.num(row[1]) : U.num(row.skill_level);
+      if (/엘프의 축복|룬 퍼시스턴스|콤보킬|카이저|스위프트|릴랙스|프리미엄/.test(nm)) return;
+      let x;
+      if ((x = ef.match(/최종 데미지 (\d+)%/))) { m.fd += U.num(x[1]) * (lv / 3); return; }
+      if ((x = ef.match(/보스 몬스터 공격 시 데미지 (\d+)%/))) { m.boss += U.num(x[1]) * (lv / 3); return; }
+      if ((x = ef.match(/크리티컬 데미지 ([\d.]+)%/))) { m.cd += U.num(x[1]) * (lv / 3); return; }
+      if ((x = ef.match(/크리티컬 확률 (\d+)%/))) { m.criRate = (m.criRate || 0) + U.num(x[1]) * (lv / 3); return; }
+      if ((x = ef.match(/데미지 (\d+)% 증가/))) m.dmg += U.num(x[1]) * (lv / 3);
+    });
+    // 쿨타임·조건부 발동 링크의 실효 가동률 반영
+    m.boss *= 0.6; m.dmg *= 0.6; m.cd *= 0.85; m.fd *= 0.8;
+    return m;
+  }
+
+  function eqScore(m) { return m.stat + m.atk * 4 + m.pct * 40 + m.atkPct * 40 + m.boss * 6 + m.dmg * 5 + m.cd * 22 + m.ignore * 4; }
+  function abScore(m) { return m.boss * 8 + m.dmg * 6 + m.atk * 2 + m.passive * 60 + m.criRate * 2; }
+
+  /* ══ 시드링 환산 축 (34차 R1 · 35차-2 P2 실측) ══
+   *  사이트는 시드링을 「기본 스공」에도 스공 배율(pf)에도 넣지 않고 **환산(특수효율) 축에만** 더한다.
+   *   · 리스트레인트 링  0.432%/Lv  (Lv5 = +2.16%)   ← 34차 실측(쀼챠 제로, 리레 5→0: −2.11%)
+   *   · 컨티뉴어스 링    1 + 0.184%(Lv≥1) + 0.368%·Lv  (Lv5 = +2.025%)  ← 35차-2 실측(Lv0~5 6점, 오차 ≤0.005%p)
+   *  슬롯 위치는 보지 않는다 — `예비 특수 반지` 에 둔 링도 보스에서 스왑 착용하므로 인정한다(34차 R1).
+   *  종전에는 리레를 pf 에 ×(1+0.2822·Lv/4) 로 넣어 지수 0.4763 을 거쳐 1.432%/Lv(3.3배)가 됐고,
+   *  예비 슬롯은 아예 0% 로 계산됐다(payload 321건 중 34건). 제로는 ringRatio=1 로 리레를 통째로 지웠다. */
+  const RING_RETAIN_PER_LV = 0.00432;
+  const RING_CONTI_BASE = 0.00184, RING_CONTI_PER_LV = 0.00368;
+  function ringLevelOf(list, re) {
+    let lv = 0;
+    (list || []).forEach(it => {
+      if (!it) return;
+      if (re.test(String(it.name || ''))) lv = Math.max(lv, U.clamp(U.num(it.srl || 0), 0, 6));
+    });
+    return lv;
+  }
+  /** 리레·컨티뉴어스 환산 배율 — 선택한 장비 프리셋 + 예비 특수 반지까지 본다 */
+  function ringConvMult(presetEq) {
+    const eqd = (state.data && state.data.equip) || {};
+    const list = items(presetEq).concat((eqd.item_equipment || [])
+      .filter(it => it && /^예비/.test(String(it.slot || ''))));
+    const rl = ringLevelOf(list, /리스트레인트/);
+    const cl = ringLevelOf(list, /컨티뉴어스/);
+    return (1 + RING_RETAIN_PER_LV * rl) * (cl ? 1 + RING_CONTI_BASE + RING_CONTI_PER_LV * cl : 1);
+  }
+
+  // 시드링(리스트레인트) 버프 배율
+  //  리스트레인트 링은 환산주스탯 사이트 실측으로 Lv.4 = 최종뎀 +28.22% 기여 (효율·보스컷 특수효율 값).
+  //  레벨에 비례해 환산하고, 예비 특수 반지는 미착용으로 본다.
+  const RING_RETAIN_LV4 = 0.2822;   // 36차: 스공 배율로는 쓰지 않는다(ringConvMult 로 이동)
+  function ringFactor(list) {
+    let f = 1;
+    (list || []).forEach(it => {
+      if (!it || !it.slot || /^예비/.test(String(it.slot))) return;
+      const lv = U.clamp(U.num(it.srl || 0), 0, 4);
+      if (!lv) return;
+      if (/리스트레인트/.test(String(it.name || ''))) f *= 1 + RING_RETAIN_LV4 * (lv / 4);
+    });
+    return f;
+  }
+
+  /* 기준식(오늘 code 그대로) — 「자체최적화(보스)」 조합의 화면값을 그대로 보존한다. */
+  function presetRatioLegacy(P0) {
+    const _keepP = state.preset;
+    if (P0) state.preset = P0;
+    try { return presetFactor_(); } finally { state.preset = _keepP; }
+  }
+  function presetFactor_() {
+    const d = state.data || {};
+    const eqs = (d.equip && d.equip.presets) || {};
+    const _b = baseOf(d);
+    const baseEqNo = _b.eqNo;
+    const baseItems = _b.items;
+    const baseEq = eqMetrics(baseItems);
+    const selEqNo = presetIdx('eq');
+    const selItems = eqs[selEqNo] || (d.equip && d.equip.item_equipment) || [];
+    const selEq = eqMetrics(selItems);
+
+    const ab = d.ability || {};
+    const baseAb = abMetrics(_b.abList);
+    const selAb = abMetrics(abilityList());
+
+    const ur = d.union_raider || {};
+    const baseUr = unionMetrics(_b.urList);
+    const selUr = unionMetrics(unionList());
+
+    const lk = d.links || {};
+    const baseLk = linkMetrics(_b.lkList);
+    const selLk = linkMetrics(linkList());
+
+    const mpP = mainStatPair(((state.data && state.data.basic && state.data.basic.character_class) || ''));
+    const main = mpP.main, sub = mpP.sub, atk = statVal('공격력') || 1;
+    const boss = statVal('보스 몬스터 데미지'), dmg = statVal('데미지'), cd = statVal('크리티컬 데미지'), fd = statVal('최종 데미지');
+
+    // ── 장비(프리셋) 부분과 어밀·유니온·링크 부분을 나누어 계산한다.
+    //   장비 프리셋은 아이템 합계로 바꿔 보는 근사라 실제 스탯창 차이보다 크게 나온다(다꺼 사냥↔보스 실측 1.845 vs 실제 1.40).
+    //   그래서 장비 부분에만 감쇠 EQ_DAMP 를 걸어 사이트 프리셋 전환값(73,689 ↔ 96,809)에 맞춘다.
+    const dStatEq = selEq.stat - baseEq.stat, dStatU = selUr.main - baseUr.main;
+    const dAtkEq = selEq.atk - baseEq.atk, dAtkAb = selAb.atk - baseAb.atk, dAtkU = selUr.atk - baseUr.atk;
+    const dPct = selEq.pct - baseEq.pct;
+    const dAtkPct = selEq.atkPct - baseEq.atkPct;
+    const dBossEq = (selEq.boss - baseEq.boss) + (selEq.dmg - baseEq.dmg);
+    /* 기준식(레벨 앵커) — 유니온 보공 델타는 여기서 세지 않는다.
+     *  지금 화면 숫자(다꺼 97,582 · 4캐릭 보스값)가 이 앵커에 맞춰 CLASS_COEF 로 보정돼 있어서,
+     *  여기에 유니온 보공을 더하면 전 캐릭터가 +0~4.6% 밀린다(2026-12-16 실측 23캐릭 헥사환산 중앙오차 0.00→+1.51%).
+     *  차이 계산(selectRatio)은 교정 파서로 유니온 보공을 정상 반영한다. 계수 재적합 라운드에서 앵커와 함께 정리할 것. */
+    const dbUrAnchor = 0;   // 36차: 유니온 보공 델타를 기준식에 반영(33차-2 메모)
+    const dBossOth = (selAb.boss - baseAb.boss) + dbUrAnchor * (selUr.boss - baseUr.boss) + (selLk.boss - baseLk.boss)
+      + (selAb.dmg - baseAb.dmg) + (selLk.dmg - baseLk.dmg) + (selAb.passive - baseAb.passive);
+    const dCdEq = selEq.cd - baseEq.cd, dCdOth = (selUr.cd - baseUr.cd) + (selLk.cd - baseLk.cd);
+    const dFdOth = selLk.fd - baseLk.fd;
+
+    const dStat = dStatEq + dStatU, dAtk = dAtkEq + dAtkAb + dAtkU;
+    const dBoss = dBossEq + dBossOth, dCd = dCdEq + dCdOth, dFd = dFdOth;
+
+    // 스탯%·공마%는 이미 최종 스탯에 반영돼 있으므로, 현재 총 %(근사) 대비 증분으로 환산한다
+    // P0: 캐릭터 총 스탯% 근사치. 다꺼 보스 프리셋 실측(환산 96,809)에 맞춰 보정한 값.
+    const P0 = 590, A0 = 240;
+    const mainEq = main * (1 + dPct / (100 + P0)) + dStatEq;
+    const atkEq = atk * (1 + dAtkPct / (100 + A0)) + dAtkEq;
+    /* 33차-5 P2: 리스트레인트(시드링)는 스공 배율이 아니라 직업별 기준 사이클 항목이다 —
+     *  사이트 기본 스공에도, 환산의 스공 축에도 들어가지 않는다. 프리셋 배율에서 뺀다. */
+    const _clsP2 = ((state.data && state.data.basic && state.data.basic.character_class) || '').trim();
+    const ringRatio = 1;   // 36차: 시드링은 pf 가 아니라 환산 축(ringConvMult)에서 곱한다
+    const eqRaw = ((4 * mainEq + sub) / (4 * main + sub)) * (atkEq / atk) * ringRatio;
+    const EQ_DAMP = 0.383;
+    const eqRatio = 1 + EQ_DAMP * (eqRaw - 1);
+
+    const mainOth = main + dStatU;
+    const atkOth = atk + dAtkAb + dAtkU;
+    const otherRatio = ((4 * mainOth + sub) / (4 * main + sub)) * (atkOth / atk)
+      * ((100 + boss + dmg + dBossOth + EQ_DAMP * dBossEq) / Math.max(1, 100 + boss + dmg))
+      * ((100 + cd + dCd) / Math.max(1, 100 + cd))
+      * ((1 + (fd + dFd) / 100) / (1 + fd / 100));
+
+    const ratio = eqRatio * otherRatio;
+    return { ratio, eqRatio, eqRaw, otherRatio, dStat, dAtk, dBoss, dCd, dFd, selEq, baseEq, ring: ringRatio };
+  }
+
+  /* ══ 프리셋 4부품 감쇠계수 (2026-12-16 다꺼 maplescouter 실측 8점 피팅) ══
+   *  기존 단일 EQ_DAMP(0.383)는 「장비 감쇠 하나로 어빌·유니온·링크 손실까지 대신 맞춘」 값이라
+   *  프리셋을 하나만 바꾸면 오차가 남았다(장비 1번 선택 시 +16.3%, 사냥 세팅 +13.9%).
+   *  부품별 계수로 분리하고, 기준점(자체최적화 조합)은 기존식 값을 그대로 쓴다.
+   */
+  /* 36차 재적합 (fit_preset_k_36.py · 다꺼 사이트 프리셋 8점):
+   *  종전 eq 0.99814 는 리레가 pf 안에 ×1.2822 로 들어간 것을 전제로 맞춘 값이다.
+   *  리레를 환산 축(선형 +0.432%/Lv)으로 옮기자 사냥 프리셋이 +10.3% 로 밀려서 다시 맞췄다.
+   *  eq 1.83 은 '아이템 합계로 근사한 프리셋 스공비가 실제보다 완만하다'는 뜻이다(감쇠가 아니라 증폭).
+   *  잔차: 00000 0.00% · 10000 -0.26% · 30000 -0.27% · 00200 -0.18% · 00020 -0.17% ·
+   *        00002 -0.17% · 00222 -0.38% · 10222 +0.54%  (최대 0.54%, 종전 최대 11.2%) */
+  const PRESET_K = { eq: 1.82932, ab: 0.73626, ur: 0.87252, lk: 0.64662 };
+
+  /* 유니온 줄 파서는 하나만 둔다 — 위 unionMetrics 가 교정판이다(2026-12-16).
+     종전엔 이 자리에 별도 파서(unionStatOf)를 두어 두 파서가 서로 다른 값을 낼 수 있었다. */
+  const unionStatOf = unionMetrics;
+
+  // 조합 P={eq,ab,ur,lk} 의 스탯공격력 배율(장착 프리셋 대비) — k 로 부품별 감쇠
+  function presetRatio(k, P) {
+    P = P || {};
+    const d = state.data || {};
+    const eqs = (d.equip && d.equip.presets) || {};
+    const _b = baseOf(d);
+    const baseEqNo = _b.eqNo;
+    const baseItems = _b.items;
+    const baseEq = eqMetrics(baseItems);
+    const selItems = eqs[U.num(P.eq) || baseEqNo] || (d.equip && d.equip.item_equipment) || [];
+    const selEq = eqMetrics(selItems);
+
+    const ab = d.ability || {};
+    const baseAb = abMetrics(_b.abList);
+    const abNo = U.num(P.ab) || presetIdx('ab');
+    const selAb = abMetrics(((ab['ability_preset_' + abNo] || {}).ability_info) || ab.ability_info || []);
+
+    const ur = d.union_raider || {};
+    const baseUr = unionStatOf(_b.urList);
+    const urIdx = U.clamp((U.num(P.ur) || presetIdx('ur')) - 1, 0, Math.max(0, (ur.union_state_stat_preset || []).length - 1));
+    const selUr = unionStatOf((ur.union_state_stat_preset || [])[urIdx] || ur.union_state_stat || []);
+
+    const lk = d.links || {};
+    const baseLk = linkMetrics(_b.lkList);
+    const selLk = linkMetrics(lk['preset_' + (U.num(P.lk) || presetIdx('lk'))] || lk.active || []);
+
+    const mpP = mainStatPair(((d.basic && d.basic.character_class) || ''));
+    const main = mpP.main, sub = mpP.sub, atk = statVal('공격력') || 1;
+    const boss = statVal('보스 몬스터 데미지'), dmg = statVal('데미지'), cd = statVal('크리티컬 데미지'), fd = statVal('최종 데미지');
+
+    const kEq = k.eq, kAb = k.ab, kUr = k.ur, kLk = k.lk;
+    const dStatEq = selEq.stat - baseEq.stat, dStatU = kUr * (selUr.main - baseUr.main);
+    const dAtkEq = selEq.atk - baseEq.atk, dAtkAb = kAb * (selAb.atk - baseAb.atk), dAtkU = kUr * (selUr.atk - baseUr.atk);
+    const dPct = selEq.pct - baseEq.pct, dAtkPct = selEq.atkPct - baseEq.atkPct;
+    const dBossEq = (selEq.boss - baseEq.boss) + (selEq.dmg - baseEq.dmg);
+    const dBossOth = kAb * ((selAb.boss - baseAb.boss) + (selAb.dmg - baseAb.dmg) + (selAb.passive - baseAb.passive))
+      + kUr * (selUr.boss - baseUr.boss)
+      + kLk * ((selLk.boss - baseLk.boss) + (selLk.dmg - baseLk.dmg));
+    const dCdOth = kUr * (selUr.cd - baseUr.cd) + kLk * (selLk.cd - baseLk.cd);
+    const dFd = kLk * (selLk.fd - baseLk.fd);
+    const dCd = (selEq.cd - baseEq.cd) + dCdOth;
+
+    const P0 = 590, A0 = 240;
+    const mainEq = main * (1 + dPct / (100 + P0)) + dStatEq;
+    const atkEq = atk * (1 + dAtkPct / (100 + A0)) + dAtkEq;
+    const _clsP2b = ((state.data && state.data.basic && state.data.basic.character_class) || '').trim();
+    const ringRatio = 1;   // 36차: 시드링은 pf 가 아니라 환산 축(ringConvMult)에서 곱한다
+    const eqRaw = ((4 * mainEq + sub) / (4 * main + sub)) * (atkEq / atk) * ringRatio;
+    const eqRatio = 1 + kEq * (eqRaw - 1);
+
+    const mainOth = main + dStatU, atkOth = atk + dAtkAb + dAtkU;
+    const otherRatio = ((4 * mainOth + sub) / (4 * main + sub)) * (atkOth / atk)
+      * ((100 + boss + dmg + dBossOth + kEq * dBossEq) / Math.max(1, 100 + boss + dmg))
+      * ((100 + cd + dCd) / Math.max(1, 100 + cd))
+      * ((1 + (fd + dFd) / 100) / (1 + fd / 100));
+
+    return { ratio: eqRatio * otherRatio, eqRatio, eqRaw, otherRatio };
+  }
+
+  /* 현재(API 적용) 대비 선택 프리셋의 스탯공격력 배율
+   *  · 기준점 = 자체최적화(보스) 조합 → 그 조합에서는 기존식 값 그대로(화면 숫자 불변)
+   *  · 다른 조합은 (새 계수 비율 ÷ 자체최적화 비율) 만큼만 움직인다 — 사이트 실측과 일치
+   *  · 프리셋 페이로드가 없으면(첫 로드) 기존식 그대로 */
+  let _pfD = null, _pfSig = '', _pfAuto = null, _pfMemo = {};
+  function presetAutoInfo(d) {
+    d = d || {};
+    const eqs = (d.equip && d.equip.presets) || {};
+    const sig = [Object.keys(eqs).length, (d.equip && (d.equip.equipped_no || d.equip.preset_no)) || 1,
+      ((d.union_raider && d.union_raider.union_state_stat_preset) || []).length,
+      Object.keys(d.links || {}).length, (d.ability && (d.ability.equipped_no || d.ability.no)) || 0,
+      (d.union_raider && d.union_raider.equipped_no) || 0,
+      (d.links && d.links.equipped_no) || 0, (d.hyper && d.hyper.boss_preset_no) || 0].join('#');
+    if (_pfD !== d || _pfSig !== sig) { _pfD = d; _pfSig = sig; _pfAuto = null; _pfMemo = {}; }
+    if (!_pfAuto) {
+      try {
+        const auto = pickPresets(d);
+        if (!auto || auto.needPresets) { _pfAuto = { none: true }; }
+        else {
+          const autoP = { eq: auto.eq, ab: auto.ab, ur: auto.ur, lk: auto.lk };
+          _pfAuto = { none: false, P: autoP, legacy: presetRatioLegacy(autoP).ratio, r: presetRatio(PRESET_K, autoP).ratio };
+        }
+      } catch (e) { _pfAuto = { none: true }; }
+    }
+    return _pfAuto;
+  }
+  function presetFactor() {
+    const info = presetAutoInfo(state.data || {});
+    if (info.none || !(info.r > 0) || !(info.legacy > 0)) {
+      try { return presetRatioLegacy(state.preset); } catch (e) { return { ratio: 1, eqRatio: 1, otherRatio: 1 }; }
+    }
+    const P = state.preset || {};
+    const key = [P.eq, P.ab, P.ur, P.lk].join('|');
+    let rSel = _pfMemo[key];
+    if (rSel == null) {
+      try { rSel = presetRatio(PRESET_K, P).ratio; } catch (e) { rSel = info.r; }
+      _pfMemo[key] = rSel;
+    }
+    /* 사이트 전투력은 링크 프리셋에 반응하지 않는다(2026-12-16 실측: 다꺼 00002 링크=사냥,
+     *  전투력 3억 9671만 1387 = 00000 보스 링크와 같은 값). 그래서 전투력용 비율은
+     *  링크만 자체최적화(보스) 값으로 고정한 조합으로 따로 계산한다. */
+    const keyCp = key + '#cp';
+    let rCp = _pfMemo[keyCp];
+    if (rCp == null) {
+      try {
+        const Pcp = { eq: P.eq, ab: P.ab, ur: P.ur, lk: (info.P && info.P.lk != null) ? info.P.lk : P.lk };
+        rCp = presetRatio(PRESET_K, Pcp).ratio;
+      } catch (e) { rCp = rSel; }
+      _pfMemo[keyCp] = rCp;
+    }
+    return { ratio: info.legacy * (rSel / info.r), ratioCp: info.legacy * (rCp / info.r),
+      rCp: rCp, ratioAuto: info.legacy, rSel: rSel, rAuto: info.r,
+      eqRatio: 1, otherRatio: rSel / info.r };
+  }
+
+  function spec(opts) {
+    const o = opts || {};
+    const sim = Object.assign({}, state.sim, o.sim || {});
+    const dp = dopeBonus();
+    const cls = ((state.data && state.data.basic && state.data.basic.character_class) || '').trim();
+    const coef = CLASS_COEF[cls] != null ? CLASS_COEF[cls] : CLASS_COEF_DEFAULT;
+
+    const mp0 = mainStatPair(((state.data && state.data.basic && state.data.basic.character_class) || ''));
+    const saRaw = statVal('최대 스탯공격력');
+    const main = mp0.main, sub = mp0.sub, atk = statVal('공격력') || 1;
+    const dmg = statVal('데미지');
+    const boss = statVal('보스 몬스터 데미지');
+    const cd = statVal('크리티컬 데미지');
+    const ignore = statVal('방어율 무시');
+    const fd = statVal('최종 데미지');
+    const criRate = statVal('크리티컬 확률');
+
+    const dMain = U.num(sim.stat) + dp.stat;
+    const dAtk = U.num(sim.atk) + dp.atk;
+    const dBoss = U.num(sim.boss) + dp.boss;
+    const dCd = U.num(sim.cd) + dp.cd;
+    const dFd = U.num(sim.fd);
+    const dDmg = U.num(sim.dmg || 0);
+
+    const newMain = main + dMain + (U.num(sim.statPct) / 100) * main;
+    const newAtk = atk + dAtk + (U.num(sim.atkPct) / 100) * atk;
+    const statFactor = (4 * newMain + sub) / 100;
+    const statAtkCalc = Math.round(statFactor * newAtk * 1.3 * (1 + (dmg + dDmg) / 100) * (1 + (fd + dFd) / 100));
+    const sa0 = saRaw || statAtkCalc;
+    // 프리셋(장비·어빌·유니온·링크) 선택 반영
+    let pf = 1, pfCp = 1;
+    try { const pfo = presetFactor(); pf = pfo.ratio || 1; pfCp = pfo.ratioCp || pf; } catch (e) { pf = 1; pfCp = 1; }
+
+    // 시뮬레이터·도핑 반영: 스탯공격력 배율
+    /* 36차: 배율을 두 채널로 나눈다 — 스탯·공격력(statRatio)은 스공 곡선(convExpAt),
+     *  보공·크뎀·최종뎀(multRatio)과 프리셋(pf)은 CONV_B_MULT(0.4763) 로 지수화한다. */
+    const statRatio = ((4 * newMain + sub) / (4 * main + sub)) * (newAtk / atk);
+    const multRatio = ((100 + dmg + boss + dBoss + dDmg) / Math.max(1, 100 + dmg + boss))
+      * ((100 + cd + dCd) / Math.max(1, 100 + cd))
+      * ((1 + (fd + dFd) / 100) / (1 + fd / 100));
+    const saRatio = statRatio * multRatio;
+    /* 40차: 곡선 입력 스공에서 최종데미지를 뺀다(직업별 기준 최종뎀 — CLASS_FD_REF 주석 참고).
+     *  표시용 스공(s.sa)과 시뮬레이터 증분 채널(multRatio)은 종전 그대로다. */
+    const fdRef = CLASS_FD_REF[cls];
+    const saCurve = (fdRef != null && fd > 0) ? sa0 * (1 + fdRef) / (1 + fd / 100) : sa0;
+    const sa = sa0 * saRatio * pf;            // 표시·증분 채널 = 실제 스탯공격력(최종뎀 포함)
+    const saEst = saCurve * saRatio * pf;     // 곡선 입력 = 최종뎀을 뺀 스공
+
+    /* 36차: 시드링(리레·컨티뉴어스)은 사이트에서 환산 축에만 붙는다 → 여기서 곱한다. */
+    const ringMult = ringConvMult(presetIdx('eq'));
+    const estConvert = Math.round(CONV_A * convScaleAt(saCurve) * Math.pow(statRatio, convExpAt(saEst))
+      * Math.pow(multRatio * pf, CONV_B_MULT) * coef * ringMult);
+    const hp = hexaRatio();
+    const cores = (state.data && state.data.hexa && state.data.hexa.character_hexa_core_equipment) || [];
+    /* 37차: 헥사 배율은 hexaMultOf() — 타입별 거듭제곱 손실 + 직업 배율(솔 야누스 포함).
+     *  헥사 코어 데이터가 아예 없을 때만 옛 진행률 곡선으로 폴백한다. */
+    let hexaMult = hexaMultOf(cores, cls);
+    if (hexaMult == null) hexaMult = 0.875 + 0.125 * Math.pow(hp.ratio, 0.679451);
+    const estHexa = Math.round(estConvert * hexaMult);
+
+    // 환산주스탯 표기 전투력·DPS (사이트 실측 2점: 다꺼 장비 1번·2번 프리셋으로 맞춘 역산식)
+    //   전투력 = 0.265617 × 환산^1.840027 / DPS = 2.007 × 환산^2.4248
+    //   → 다꺼 프리셋 1번 2억 4010만 8455 · 1초 2736억 4302만 / 2번 3억 9671만 1387 · 2초 4684억 1654만과 일치
+    /* 전투력은 「링크 프리셋을 바꿔도 불변」이 사이트 실측이다(00002 = 00000).
+     *  conv ∝ pf^CONV_B_MULT 이므로, 링크를 자체최적화 값으로 고정한 비율(pfCp)로 되돌린 환산을 쓴다. */
+    const convCp = estConvert * Math.pow(Math.max(1e-9, pfCp / pf), CONV_B_MULT);
+    /* 34차: 표시 전투력 = 넥스 API 전투력 앵커 × Φ(프리셋) 비율 (33차-4 CP33 + 33차-6 CP36).
+     *  · 장착 조합이면 API `전투력` 그대로(오차 0), 프리셋·세트효과·시뮬 입력만 비율로 움직인다.
+     *  · 아래 역산식은 엔진이 없을 때(옛 캐시 등)만 쓰는 폴백이다. */
+    const legacyCp = () => Math.round(0.265617 * Math.pow(Math.max(1, convCp), 1.840027));
+    let siteCp = legacyCp();
+    let cpAnchored = false, cpSetDelta = null;
+    try {
+      if (global.CP36 && global.CP33 && state.data) {
+        const combo = [presetIdx('eq'), presetIdx('hp'), presetIdx('ab'), presetIdx('ur'), presetIdx('lk')];
+        const eqps = (state.data.equip && state.data.equip.presets) || {};
+        const r = global.CP36.cp(state.data, combo, { presets: eqps }, state.data.sets, global.CP33.CFG);
+        if (r && r.anchored && r.cp > 0) {
+          cpAnchored = true;
+          cpSetDelta = r.setDelta || null;
+          /* 시뮬레이터 입력(스펙업 미리보기)만 Φ 네 항의 비율로 얹는다.
+           *  도핑(dopeBonus)은 넣지 않는다 — API 전투력은 도핑을 반영하지 않고,
+           *  넣으면 다꺼 보스 조합이 3억 9,871만 → 5억 545만(+27%)으로 벌어진다(실측). */
+          const vStat = U.num(sim.stat), vBoss = U.num(sim.boss), vCd = U.num(sim.cd);
+          const vAtk = U.num(sim.atk), vDmg = U.num(sim.dmg || 0), vFd = U.num(sim.fd);
+          const vStatPct = U.num(sim.statPct) / 100, vAtkPct = U.num(sim.atkPct) / 100;
+          const M2 = main + vStat + main * vStatPct;
+          const A2 = atk + vAtk + atk * vAtkPct;
+          const cpF = ((4 * M2 + sub) / Math.max(1, 4 * main + sub))
+            * (A2 / Math.max(1, atk))
+            * ((100 + dmg + boss + vBoss + vDmg) / Math.max(1, 100 + dmg + boss))
+            * ((100 + cd + vCd) / Math.max(1, 100 + cd))
+            * ((1 + (fd + vFd) / 100) / (1 + fd / 100));
+          siteCp = Math.round(r.cp * cpF);
+        }
+      }
+    } catch (e) { siteCp = legacyCp(); cpAnchored = false; }
+    const dps = Math.round(2.007 * Math.pow(Math.max(1, estConvert), 2.4248));
+
+    return {
+      cp: siteCp, cpAnchored: cpAnchored, cpSetDelta: cpSetDelta,
+      cpConv: Math.round(convCp), rawCp: statVal('전투력'), sa: Math.round(sa), statAtk: statAtkCalc,
+      pf: pf, saRatio: saRatio,
+      estConvert, estHexa, coreSum: cores.reduce((a, c) => a + U.num(c.lv), 0),
+      boss300: Math.round(estConvert * 0.993399), hexa300: Math.round(estHexa * 0.992325),
+      boss380: estConvert, hexa380: estHexa, conv: estConvert, hexa: estHexa,
+      dps, cls, coef,
+      main: Math.round(newMain), sub, atk: Math.round(newAtk),
+      dmg, boss, cd, ignore, fd, criRate,
+      totalBossDmg: Math.round(100 + dmg + boss + dBoss),
+      totalCd: cd + dCd, hexaRatio: hp,
+      eq: sumOptions(items(state.preset.eq).map(it => it.total || {})),
+      pot: items(state.preset.eq).reduce((a, it) => {
+        const p = itemPotentialSum(it);
+        Object.keys(p).forEach(k => a[k] = (a[k] || 0) + p[k]);
+        return a;
+      }, {})
+    };
+  }
+
+  // 스펙 그래프 6각: 동환산 평균 대비 상대 위치
+  //  사이트 SVG 실측(2026-12-15, 다꺼): 스탯 0.4825 · 공마 0.4932 · 공마% 0.3078 · 보뎀 0.5712 · 크뎀 0.6034 · 방무 0.6168,
+  //  동환산 평균 육각형은 6축 모두 0.4607 고정. 장비 프리셋을 1번으로 바꿔도 그래프는 그대로(자체 최적화=최고 스펙 기준).
+  const RADAR_AVG = 0.4607;
+  //  RADAR_K 는 사이트 SVG 축값과 1:1이 되도록 잡은 계수 (raw ÷ (K · 환산)).
+  //  2026-12-15 12차: 환산이 96,809로 복구된 뒤 다꺼 축값을 사이트(스탯 0.4825 · 공마 0.4932 · 공마% 0.3078 · 보뎀 0.5712 · 크뎀 0.6034 · 방무 0.6168)에 다시 맞췄다.
+  const RADAR_K = { stat: 1.3916, atk: 0.15689, atkPct: 0.0071869, boss: 0.012309, cd: 0.0052388, ignore: 0.0016097 };
+  function radar() {
+    // 그래프는 프리셋 선택과 무관하게 "자체 최적화"(최고 스펙) 프리셋 기준 — 사이트 동작과 동일
+    const saved = Object.assign({}, state.preset);
+    let s;
+    try {
+      let best = null;
+      try { best = autoSelectPresets(); } catch (e) { best = null; }
+      if (best) state.preset = { eq: best.eq, ab: best.ab, ur: best.ur, lk: best.lk };
+      s = spec();
+    } finally {
+      state.preset = saved;
+    }
+    const conv = Math.max(1000, s.estConvert);
+    const K = RADAR_K;
+    const atkPct = 100 + ((s.pot && s.pot.atkPct) || 0) + ((s.eq && s.eq.atkPct) || 0);
+    const axes = [
+      { key: 'stat', label: '스탯', v: U.clamp(s.main / (K.stat * conv), 0.12, 1.12) },
+      { key: 'atk', label: '공마', v: U.clamp(s.atk / (K.atk * conv), 0.12, 1.12) },
+      { key: 'atkPct', label: '공마%', v: U.clamp(atkPct / (K.atkPct * conv), 0.12, 1.12) },
+      { key: 'boss', label: '보뎀', v: U.clamp(s.totalBossDmg / (K.boss * conv), 0.12, 1.12) },
+      { key: 'cd', label: '크뎀', v: U.clamp((135 + s.totalCd) / (K.cd * conv), 0.12, 1.12) },
+      { key: 'ignore', label: '방무', v: U.clamp(s.ignore / (K.ignore * conv), 0.12, 1.12) }
+    ];
+    return { axes, avg: axes.map(() => RADAR_AVG), conv };
+  }
+
+  // 특정 스펙 증가가 환산을 얼마나 올리는지 (스탯공격력 비율 → 환산 지수)
+  function sa0Of(s) { return statVal('최대 스탯공격력') || (s && s.sa) || 1; }
+  function convGain(d) {
+    d = d || {};
+    const s = spec();
+    const mainN = s.main + U.num(d.stat);
+    const atkN = s.atk + U.num(d.atk);
+    /* 36차: 스탯·공격력은 그 캐릭 스공에서의 국소 지수(convExpAt), 보공·크뎀·최종뎀은 CONV_B_MULT. */
+    const statR = ((4 * mainN + s.sub) / (4 * s.main + s.sub)) * (atkN / s.atk);
+    const multR = ((100 + s.boss + s.dmg + U.num(d.boss)) / Math.max(1, 100 + s.boss + s.dmg))
+      * ((100 + s.cd + U.num(d.cd)) / Math.max(1, 100 + s.cd))
+      * ((1 + (s.fd + U.num(d.fd)) / 100) / (1 + s.fd / 100));
+    const ratio = Math.pow(statR, convExpAt(s.sa)) * Math.pow(multR, CONV_B_MULT);
+    return s.estConvert * (ratio - 1);
+  }
+
+  /* =========================================================
+   * 6. 보스컷
+   * =======================================================*/
+  function bossCutRows(hexaValue) {
+    const hv = hexaValue || spec().hexa380;
+    return state.bosses.map(b => {
+      const ratio = hv / b.req;
+      let verdict, cls;
+      if (ratio >= 1.6) { verdict = '솔플 여유컷'; cls = 'ok'; }
+      else if (ratio >= 1.0) { verdict = '솔플 가능'; cls = 'ok'; }
+      else if (ratio >= 0.95) { verdict = '솔플 최소컷'; cls = 'mid'; }
+      else if (ratio >= 1 / PARTY_SCALE[b.party]) { verdict = '파티격 가능'; cls = 'mid'; }
+      else { verdict = '불가능'; cls = 'no'; }
+      return { boss: b.name, req: b.req, ratio, verdict, cls, party: b.party, lv: b.lv, force: b.force, guard: b.guard, kind: b.kind };
+    });
+  }
+
+  /* =========================================================
+   * 7. 파티 보스컷
+   * =======================================================*/
+  function partyCalc(members, bossName) {
+    const boss = state.bosses.find(b => b.name === bossName) || state.bosses[7];
+    const n = U.clamp(members.length || 1, 1, 6);
+    const rows = members.map(m => {
+      const hv = U.num(m.hexa);
+      /* 보스환산 — 사이트 /ko/multi-result 값(헥사환산 × 보스별 계수). runParty 가 넣어 준 값이 있으면 그대로,
+       *  없으면 검은마법사 실측 계수 0.9608 로 만든다. */
+      const bv = U.num(m.boss) || Math.round(hv * 0.9608);
+      /* 26차-2 교체: 직업 계수 → 헥사환산 곡선. 요구환산 = 곡선(그 캐릭터의 헥사환산)
+       *  × (그 보스의 표 요구치 ÷ 검마 107,500) × 보스 배율 × 포스 미달 보정. */
+      const reqBase = partyReqOf(hv);
+      const k = reqBase / SITE_JOB.base;
+      const scale = PARTY_BOSS_SCALE[boss.name] || 1;
+      const fm = forceMul(m.force, m.reqForce);
+      const reqJob = Math.round(reqBase * (boss.req / SITE_JOB.base) * scale * fm);
+      // 사이트 모형: 솔플배율 = 보스환산 ÷ (요구 환산 × 보스 계수 × 포스 미달 보정), 파티배율 = 그 합
+      const solo = reqJob ? bv / reqJob : 0;
+      return { name: m.name, cls: m.cls || '', lv: U.num(m.lv), fail: !!m.fail,
+        hexa: hv, boss: bv, reqBase: Math.round(reqBase), coef: k, scale: scale, fm: fm, reqJob, solo, party: solo, share: 0 };
+    });
+    const sum = rows.reduce((a, r) => a + r.party, 0);
+    rows.forEach(r => { r.share = sum ? r.party / sum : 0; });
+    return {
+      boss, n, rows, sum,
+      clear: sum >= 1, remain: Math.max(0, 1 - sum),
+      totalHexa: rows.reduce((a, r) => a + r.hexa, 0),
+      // 참고: 인원 배율·시너지 자체 모형(사이트에는 없는 값) — 화면에서 참고용으로만 쓴다
+      scale: PARTY_SCALE[n] || 1, syn: PARTY_SYNERGY[n] || 1,
+      reqParty: Math.round(boss.req * (PARTY_SCALE[n] || 1) / (PARTY_SYNERGY[n] || 1))
+    };
+  }
+
+  /* =========================================================
+   * 8. 보스세팅 최적화 (하이퍼·유니온·링크·보약)
+   * =======================================================*/
+  // 스펙 효율 환산 계수 (효율 페이지 실측: 보공 40% ≈ 공마% 11.1, 크뎀 3% ≈ 주스탯% 11.9 …)
+  const EFF = {
+    boss40ToAtkPct: 11.1,
+    boss45ToAtkPct: 13,
+    ignore40ToAtkPct: 3.5,
+    wearIgnore40ToAtkPct: 5.9,
+    cd3ToMainPct: 11.9,
+    atk1ToMain: 2.85,
+    allStat1ToMain: 12,
+    nineLvTo2MainPct: 6.06
+  };
+
+  function damageIndex(s) {
+    // 보스 기준 종합 딜 지수 (방어율 반영)
+    const guard = 380;
+    const ignoreEff = 1 - (1 - U.clamp(s.ignore, 0, 100) / 100) * (1 - 0);
+    const guardFactor = 1 - guard / 100 * (1 - U.clamp((s.ignore) / 100, 0, 0.999));
+    const bossTerm = (100 + (s.boss || 0) + (s.dmg || 0)) / 100;
+    const statTerm = ((4 * (s.main || 1) + (s.sub || 1)) / 100) * (s.atk || 1);
+    // 크리티컬 데미지는 크확(최대 100%)과 곱해 한 번만 반영한다 (예전에는 cdTerm·criTerm 이중 계산)
+    const criTerm = 1 + U.clamp((s.criRate || 0), 0, 100) / 100 * ((s.cd || 0) / 100);
+    return statTerm * bossTerm * Math.max(0.02, guardFactor) * criTerm * (1 + (s.fd || 0) / 100) * ignoreEff;
+  }
+
+  // 하이퍼스탯 최적화: 남은 포인트를 한 칸씩 가장 이득인 곳에 배분
+  //  startAlloc = 기존(이미 찍은) 하이퍼 배분. 주어지면 그 위에 '남은 포인트'만 더 배분한다.
+  //  (maplescouter /ko/optimizer 실측: 하이퍼 700p·유니온 179칸을 꽉 쓴 다꺼는
+  //   최적 = 기존, 최종뎀 상승량 0% — 즉 총량을 다시 나누는 게 아니라 남은 몫만 배분하는 의미)
+  function optimizeHyper(s0, totalPoints, startAlloc) {
+    const alloc = {};
+    HYPER_STATS.forEach(h => alloc[h.key] = 0);
+    let left = U.num(totalPoints);
+    const s = Object.assign({}, s0);
+    if (startAlloc) {
+      HYPER_STATS.forEach(h => {
+        const lv = Math.max(0, U.num(startAlloc[h.key]));
+        if (!lv) return;
+        alloc[h.key] = lv;              // s0에 이미 반영된 기존 배분 — 다시 더하지 않는다
+        left -= lv * HYPER_POINT_PER_LV;
+      });
+      left = Math.max(0, left);
+    }
+    const cur = damageIndex(s);
+    let guard = 0;
+    while (left >= HYPER_POINT_PER_LV && guard++ < 200) {
+      let best = null;
+      HYPER_STATS.forEach(h => {
+        if (alloc[h.key] >= h.max) return;
+        const t = Object.assign({}, s);
+        applyHyper(t, h, 1);
+        const gain = damageIndex(t) / cur;
+        if (!best || gain > best.gain) best = { key: h.key, gain, h };
+      });
+      if (!best || best.gain <= 1.0000001) break;
+      alloc[best.key] += 1;
+      applyHyper(s, best.h, 1);
+      left -= HYPER_POINT_PER_LV;
+    }
+    return { alloc, left, before: cur, after: damageIndex(s), gainPct: (damageIndex(s) / cur - 1) * 100 };
+  }
+
+  function applyHyper(s, h, lv) {
+    const add = h.per * lv;
+    if (h.key === 'str') s.main = (s.main || 0) + add;
+    else if (h.key === 'dex') s.sub = (s.sub || 0) + add;
+    else if (h.key === 'atk') s.atk = (s.atk || 0) + add;
+    else if (h.key === 'criRate') s.criRate = (s.criRate || 0) + add;
+    else if (h.key === 'criDmg') s.cd = (s.cd || 0) + add;
+    else if (h.key === 'ignore') s.ignore = s.ignore + add * (1 - s.ignore / 100);
+    else if (h.key === 'dmg') s.dmg = (s.dmg || 0) + add;
+    else if (h.key === 'boss') s.boss = (s.boss || 0) + add;
+  }
+
+  function optimizeUnion(s0, blocks, startAlloc) {
+    const alloc = {};
+    UNION_STATS.forEach(u => alloc[u.key] = 0);
+    let left = U.num(blocks);
+    const s = Object.assign({}, s0);
+    if (startAlloc) {
+      UNION_STATS.forEach(u => {
+        const n = Math.max(0, U.num(startAlloc[u.key]));
+        if (!n) return;
+        alloc[u.key] = n;               // s0에 이미 반영된 기존 배분 — 다시 더하지 않는다
+        left -= n;
+      });
+      left = Math.max(0, left);
+    }
+    const cur = damageIndex(s);
+    let guard = 0;
+    while (left >= 1 && guard++ < 2000) {
+      let best = null;
+      UNION_STATS.forEach(u => {
+        if (alloc[u.key] >= (u.cap || 999)) return;
+        const t = Object.assign({}, s);
+        applyUnion(t, u, 1);
+        const gain = damageIndex(t) / cur;
+        if (!best || gain > best.gain) best = { u, gain };
+      });
+      if (!best || best.gain <= 1.0000001) break;
+      alloc[best.u.key] += 1;
+      applyUnion(s, best.u, 1);
+      left -= 1;
+    }
+    return { alloc, left, gainPct: (damageIndex(s) / cur - 1) * 100 };
+  }
+
+  function applyUnion(s, u, blocks) {
+    const add = u.per * blocks;
+    if (u.key === 'str') s.main += add;
+    else if (u.key === 'dex') s.sub += add;
+    else if (u.key === 'atk') s.atk += add;
+    else if (u.key === 'criRate') s.criRate += add;
+    else if (u.key === 'criDmg') s.cd += add;
+    else if (u.key === 'ignore') s.ignore = s.ignore + add * (1 - s.ignore / 100);
+    else if (u.key === 'boss') s.boss += add;
+  }
+
+  /* =========================================================
+   * 9. 스타포스 효율
+   * =======================================================*/
+  /* 스타포스 이벤트·할인 계수 */
+  const SF_EVENT = {
+    none: { cost: 1, destroy: 1 },          // 노이벤
+    cost30: { cost: 0.7, destroy: 1 },      // 강화 비용 30% 할인
+    destroy30: { cost: 1, destroy: 0.7 },   // 21성 이하 파괴 확률 30% 감소
+    shining: { cost: 0.7, destroy: 0.7 }    // 샤이닝 스타포스
+  };
+  const SF_MVP_RATE = { '없음': 0, '브론즈': 0, '실버': 0.03, '골드': 0.05, '다이아': 0.1, '레드': 0.1 };
+
+  /** 성(star) → [성공, 파괴, 유지] (이벤트·파괴방지 반영) */
+  function sfRates(star, opt) {
+    const o = opt || {};
+    const ev = SF_EVENT[o.event] || SF_EVENT.none;
+    const row = SF_RATE[star] || [0.01, 0.2];
+    const p = Math.min(1, row[0]);
+    const guarded = !!(o.protect && star >= 15 && star <= 17);   // 파괴방지는 15~17성만
+    const b = guarded ? 0 : row[1] * ev.destroy;
+    return { p, b, q: Math.max(0, 1 - p - b), protected: guarded };
+  }
+
+  /** 강화 1회 소모 메소 (이벤트·MVP·PC방·파괴방지 반영) */
+  function sfTryCost(level, star, opt) {
+    const o = opt || {};
+    const base = sfBaseCost(level, star);
+    if (o.protect && star >= 15 && star <= 17) return base * 3;   // 파괴방지 = 기본 비용 +200%(할인 미적용)
+    const ev = SF_EVENT[o.event] || SF_EVENT.none;
+    let mv = 0;
+    if (star < 17) mv = (SF_MVP_RATE[o.mvp] || 0) + (o.pc ? 0.05 : 0);
+    return base * ev.cost * Math.max(0, 1 - mv);
+  }
+
+  /**
+   * 스타포스 1성 기대값(파괴·복구 없이 그 1회만) — 단계별 표시용
+   *  · 성공할 때까지 시도하는 비용 = 1회 비용 ÷ 성공률
+   *  · 파괴 기대 횟수 = 파괴율 ÷ 성공률
+   */
+  function sfStepCost(level, star, opt) {
+    const r = sfRates(star, opt);
+    const base = sfTryCost(level, star, opt);
+    const tries = r.p > 0 ? 1 / r.p : Infinity;
+    return {
+      base, tries, p: r.p, boom: r.b, protected: r.protected,
+      cost: base * tries, boomCost: base * tries * r.b
+    };
+  }
+
+  /**
+   * 스타포스 기대값(정밀) — 본섭 2026-03-19 개편 규칙의 정확해(DP)
+   *
+   *  · 실패: 강화 단계 유지 (2025-03-20 개편으로 15성 이상 하락 폐지, 15성 미만도 하락 없음)
+   *  · 파괴: 15성 이상에서만. 파괴되면 장비의 흔적이 남고, 같은 장비 1개를 지불해
+   *          12성으로 복구한 뒤 다시 올린다(12성 복구는 메소가 들지 않는다). 23성 이상은 22성 흔적.
+   *  · 찬스타임 없음: 연속 실패 시 성공률 2배는 '강화 단계 하락'에 붙는 규칙이라
+   *          하락이 사라진 일반 아이템에는 적용되지 않는다(슈페리얼 전용).
+   *  · 스타캐치: 2026-03-19 폐지 → 성공 확률 상승분이 SF_RATE 에 이미 포함돼 있다.
+   *
+   *  파괴가 '복구 별(drop)' 상태를 참조하므로 Q(s) = A(s) + B(s)·Q(drop) 로 풀고 마지막에 확정한다.
+   *
+   *  검증(2026-12-15, 250제 17→22 · 노이벤 · 12성 복구):
+   *    이 함수 607억 / 노작 7.35개 ↔ maplescanner 594억 · pinkbean 566억(0→22 591억) · starforce.gg 426억(30%할인 해제 상태)
+   */
+  function sfExpect(level, from, to, opt) {
+    const o = opt || {};
+    const target = U.clamp(Math.round(U.num(to)), 1, 30);
+    const start = U.clamp(Math.round(U.num(from)), 0, 30);
+    let statSum = 0, atkSum = 0;
+    for (let s = Math.min(start, target); s < target; s++) { const g = sfGain(level, s); statSum += g.stat; atkSum += g.atk; }
+    const gain = convGain({ stat: statSum, atk: atkSum });
+    const empty = { cost: 0, booms: 0, gain: 0, stat: 0, atk: 0, perMeso: 0, start, target, tries: 0, perStar: [], itemPrice: 0, dropTo: 12 };
+    if (start >= target) return empty;
+
+    const drop = U.clamp(o.dropTo != null ? Math.round(U.num(o.dropTo)) : 12, 0, 22);
+    const itemPrice = U.num(o.itemPrice) || 0;      // 노작 1개 값(파괴 1회당 소모)
+    const protectAll = o.protect === true;
+    const protectAt = s => protectAll || !!(o.protect && o.protect[s]);
+
+    // 두 양(메소·파괴 횟수)을 같은 구조로 푼다.  costMode=false 면 파괴 횟수를 센다
+    function solve(costMode) {
+      const A = {}, B = {};
+      A[target] = 0; B[target] = 0;
+      for (let s = target - 1; s >= drop; s--) {
+        const r = sfRates(s, { event: o.event, protect: protectAt(s) });
+        const c = costMode ? sfTryCost(level, s, { event: o.event, mvp: o.mvp, pc: o.pc, protect: protectAt(s) }) : r.b;
+        const add = costMode ? r.b * itemPrice : 0;      // 파괴 시 노작 1개 값
+        if (s === drop) {
+          // 파괴돼도 같은 별로 돌아온다 → Q = (c + p·Q(s+1) + b·노작값) / p
+          A[s] = (c + r.p * (A[s + 1] || 0) + add) / r.p;
+          B[s] = B[s + 1] || 0;
+        } else if (r.b > 0) {
+          A[s] = (c + r.p * (A[s + 1] || 0) + add) / (r.p + r.b);
+          B[s] = (r.p * (B[s + 1] || 0) + r.b) / (r.p + r.b);
+        } else {
+          A[s] = c / r.p + (A[s + 1] || 0);
+          B[s] = B[s + 1] || 0;
+        }
+      }
+      // 복구 별보다 낮은 구간(파괴 없음): 실패해도 그대로 → 시도 비용/성공률의 합
+      for (let s = Math.min(drop - 1, target - 1); s >= start; s--) {
+        const r = sfRates(s, { event: o.event, protect: protectAt(s) });
+        const c = costMode ? sfTryCost(level, s, { event: o.event, mvp: o.mvp, pc: o.pc, protect: protectAt(s) }) : r.b;
+        A[s] = c / r.p + (A[s + 1] || 0);
+        B[s] = B[s + 1] || 0;
+      }
+      return { A, B };
+    }
+
+    const solC = solve(true);
+    const x = solC.A[drop] / (1 - solC.B[drop]);          // Q(drop) 확정값
+    const Q = s => (s >= target ? 0 : solC.A[s] + solC.B[s] * x);
+    const cost = Q(start);
+
+    const solB = solve(false);
+    const xb = solB.A[drop] / (1 - solB.B[drop]);
+    const QB = s => (s >= target ? 0 : solB.A[s] + solB.B[s] * xb);
+    const booms = QB(start);
+
+    // 단계별: 그 별을 하나 올리는 데 드는 기대 메소·시도·파괴
+    const perStar = [];
+    let tries = 0;
+    for (let s = Math.max(start, drop); s < target; s++) {
+      const r = sfRates(s, { event: o.event, protect: protectAt(s) });
+      const t = r.p > 0 ? 1 / r.p : Infinity;
+      tries += t;
+      perStar.push({
+        from: s, to: s + 1,
+        perTry: sfTryCost(level, s, { event: o.event, mvp: o.mvp, pc: o.pc, protect: protectAt(s) }),
+        p: r.p, b: r.b, q: r.q,
+        cost: Q(s) - Q(s + 1),
+        booms: QB(s) - QB(s + 1),
+        tries: t, protected: r.protected
+      });
+    }
+
+    return {
+      cost: Math.round(cost), booms, gain, stat: statSum, atk: atkSum,
+      start, target, tries, itemPrice, dropTo: drop, perStar,
+      perMeso: cost > 0 ? gain / (cost / 1e9) : 0
+    };
+  }
+
+  /** 구간 기대값(호환용) — sfExpect 와 같은 정확값 */
+  function sfRange(level, from, to, opt) {
+    const r = sfExpect(level, from, to, opt);
+    return { cost: r.cost, booms: r.booms, gain: r.gain, stat: r.stat, atk: r.atk, perMeso: r.perMeso, perStar: r.perStar };
+  }
+
+  /* =========================================================
+   * 10. 잠재·추가옵션 효율 (기대 큐브 수)
+   * =======================================================*/
+  function cubeExpect(targetKey, grade, allowedLines, slot, level) {
+    const pool = grade === 'legendary' ? CUBE_POOL.legendary : CUBE_POOL.legendary;
+    const totalW = pool.reduce((a, o) => a + o.w, 0);
+    const hit = pool.filter(o => o.key === targetKey).reduce((a, o) => a + o.w, 0) / totalW;
+    // 3줄 중 최소 1줄이 목표 옵션일 확률
+    const p1 = 1 - Math.pow(1 - hit, 3);
+    // 줄 수 조건(허용 줄수)까지 고려
+    const pAllowed = p1;
+    const tries = pAllowed > 0 ? 1 / pAllowed : Infinity;
+    const cost = Math.round(CUBE_COST.블랙 * tries);
+    return { hitRate: hit, chance: pAllowed, tries, cost };
+  }
+
+  /* =========================================================
+   * 11. 어빌리티 효율
+   * =======================================================*/
+  function abilityExpect(grade, targets) {
+    const pool = ABILITY_POOL[grade] || ABILITY_POOL.레전드리;
+    const totalW = pool.reduce((a, o) => a + o.w, 0);
+    const pHit = (targets || []).reduce((acc, t) => {
+      const w = pool.filter(o => o.key === t).reduce((a, o) => a + o.w, 0);
+      return acc * (w / totalW) || (w / totalW);
+    }, 1);
+    const p3 = pHit; // 3줄 중 한 줄이 목표 → 근사
+    const chance = 1 - Math.pow(1 - p3, 3);
+    const tries = chance > 0 ? 1 / chance : Infinity;
+    return { chance, tries, fame: Math.round(tries * ABILITY_COST.fame), meso: Math.round(tries * ABILITY_COST.meso) };
+  }
+
+  /* =========================================================
+   * 12. 경험치 / 레벨 시뮬레이터
+   * =======================================================*/
+  function expOf(level, rate) { return expNeed(level) * U.clamp(rate, 0, 100) / 100; }
+
+  function huntExpPerHour() {
+    // 사냥 시간당 경험치: 레벨 대비 % (지역 난이도·원킬컷 반영)
+    const s = spec();
+    // 기본 구역은 사냥터 목록이 늘어나도 값이 바뀌지 않도록 기어드락(최상위 사냥 구역)을 고정한다
+    const row = HUNT_ZONES.find(z => z.name === '기어드락') || HUNT_ZONES[HUNT_ZONES.length - 1];
+    const zone = HUNT_ZONES.find(z => z.name === state.huntOpt.zone) || row;
+    const killRate = U.clamp(1200 * (s.hexa380 / Math.max(1, zone.cut)), 200, 2600); // 시간당 마리
+    const perKill = expNeed(293) * 0.00000042; // 몬스터 1마리 경험치(근사)
+    return { zone, killRate, exp: killRate * perKill, pctPerHour: (killRate * perKill) / expNeed(state.exp.level) * 100 };
+  }
+
+  function levelSim(cfg) {
+    const c = cfg || state.exp;
+    const need = expNeed(c.level);
+    const cur = need * U.clamp(c.rate, 0, 100) / 100;
+    const hh = huntExpPerHour();
+    const huntPctPerHour = hh.pctPerHour * (1 + (c.burning ? 0.5 : 0));
+    const daySources = [
+      { name: '사냥', pct: huntPctPerHour * U.num(c.hours) },
+      { name: '일일퀘스트', pct: U.num(c.quest) * 0.6 },
+      { name: '몬스터파크', pct: U.num(c.park) * 1.2 },
+      { name: '에픽 던전', pct: U.num(c.epic) * 3.0 },
+      { name: '사우나/리조트', pct: U.num(c.sauna) * 0.5 },
+      { name: '소비아이템', pct: U.num(c.coupon) },
+      { name: '주간(일할)', pct: U.num(c.weekly) * 0.5 / 7 }
+    ];
+    const dayPct = daySources.reduce((a, d) => a + d.pct, 0);
+    const dayExp = need * dayPct / 100;
+    const remain = Math.max(0, need - cur);
+    const days = dayExp > 0 ? remain / dayExp : Infinity;
+    return { need, cur, remain, daySources, dayPct, dayExp, days, targetPct: (remain / need) * 100 };
+  }
+
+  /* =========================================================
+   * 13. 유니온 챔피언
+   * =======================================================*/
+  function championInfo(level) {
+    const lv = U.clamp(U.int(level) || 4, 1, 6);
+    const sc = global.SCOUTER_CONTENT && global.SCOUTER_CONTENT.unionChampion;
+    if (sc && sc.badgeTotalByGrades) {
+      // 다꺼 기본 4명(SS/S/S/S 등 평균 S 4명 기준: 올80·공40·마력40·보공20·크뎀12)
+      return { level: lv, badge: { all: 20 * lv, atk: 10 * lv, matk: 10 * lv, boss: 5 * lv, cd: 3 * lv, ied: lv >= 4 ? 10 : 0 } };
+    }
+    const b5 = CHAMPION_BADGE[Math.min(lv, 5)];
+    return { level: lv, badge: Object.assign({}, b5, { matk: b5.atk }) };
+  }
+
+  /* =========================================================
+   * 프리셋 캐시(localStorage) — 28차
+   *  부트/재검색 첫 렌더가 api/presets 응답을 기다리지 못해 장착(사냥) 프리셋으로 계산되던 문제를 막는다.
+   *  마지막으로 받은 프리셋 3종을 캐시해 두고, 첫 렌더는 캐시로 **보스 세팅**을 고른 뒤
+   *  새 응답이 오면 다시 계산해 덧그린다. (키: dk_eqpr_<캐릭터명>)
+   * =======================================================*/
+  function presetCacheKey(nm) { return 'dk_eqpr_' + nm; }
+  function readPresetCache(nm) {
+    try {
+      const o = JSON.parse(global.localStorage.getItem(presetCacheKey(nm)) || 'null');
+      return (o && o.presets && Object.keys(o.presets).length) ? o : null;
+    } catch (e) { return null; }
+  }
+  function writePresetCache(nm, presets, icons) {
+    try {
+      if (presets && Object.keys(presets).length) {
+        global.localStorage.setItem(presetCacheKey(nm), JSON.stringify({ at: Date.now(), presets: presets, icons: icons || {} }));
+      }
+    } catch (e) {}
+  }
+  function applyPresets(d, presets, icons) {
+    const eq = (d && d.equip) || null;
+    if (!eq || !presets) return d;
+    eq.presets = eq.presets || {};
+    Object.keys(presets).forEach(k => { eq.presets[k] = presets[k]; });
+    if (icons && Object.keys(icons).length) eq.item_icons = Object.assign({}, eq.item_icons || {}, icons);
+    return d;
+  }
+
+  /* =========================================================
+   * 사냥 세팅(메획·아획·경험치) 배제 — 2026-12-15 28차 사용자 지시
+   *   "사냥세팅은 내가 직접 프리셋을 바꿀 때 말고는 적용하지 마"
+   *  · 프리셋 모달에서 사용자가 직접 고른 값(state.presetAuto === false)만 사냥 세팅을 쓸 수 있다.
+   *  · 그 밖의 모든 경로(첫 화면·재검색·유챔 팝업·VS·파티 보스컷·주간 정산·시뮬레이터)는
+   *    autoSelectPresets()/pickPresets() 가 고른 **보스 세팅**만 쓴다.
+   *  판정 근거는 이름이 아니라 실제 옵션 줄이다(장비 잠재·에디, 어빌리티, 유니온 점령, 링크 효과).
+   *   · 장비: 메소 획득량 / 아이템 드롭률 / 경험치 / 일반 몬스터 데미지 줄 수
+   *   · 어빌리티: 아이템 드롭률 / 메소 획득량 / 일반 몬스터 / 경험치
+   *   · 유니온: 획득 경험치 / 메소 획득량 / 아이템 획득량 / 일반 몬스터
+   *   · 링크: 엘프의 축복 · 룬 퍼시스턴스 · 콤보킬 어드밴티지(경험치·룬) 계열
+   * =======================================================*/
+  const FARM_EQ_TXT = /메소\s*획득량|아이템\s*드롭률|경험치|일반\s*몬스터/;
+  const FARM_AB_TXT = /아이템\s*드롭률|메소\s*획득량|경험치|일반\s*몬스터/;
+  const FARM_UR_TXT = /경험치|메소\s*획득량|아이템\s*(?:획득량|드롭률)|일반\s*몬스터/;
+  const FARM_LINK_NM = /엘프의\s*축복|룬\s*퍼시스턴스|콤보킬|경험치|에반|아란|메르세데스/;
+  function farmLinesOfItems(items) {
+    let n = 0;
+    (items || []).forEach(it => {
+      if (!it) return;
+      [it.p1, it.p2, it.p3, it.q1, it.q2, it.q3].forEach(t => { if (t && FARM_EQ_TXT.test(String(t))) n++; });
+    });
+    return n;
+  }
+  function farmLinesOfAbility(list) {
+    let n = 0;
+    (list || []).forEach(a => { if (a && FARM_AB_TXT.test(String(a.ability_value || ''))) n++; });
+    return n;
+  }
+  function farmLinesOfUnion(list) {
+    let n = 0;
+    (Array.isArray(list) ? list : []).forEach(row => { if (row && FARM_UR_TXT.test(String(row))) n++; });
+    return n;
+  }
+  function farmLinesOfLinks(arr) {
+    let n = 0;
+    (Array.isArray(arr) ? arr : []).forEach(row => {
+      const nm = Array.isArray(row) ? row[0] : (row && row.skill_name);
+      if (nm && FARM_LINK_NM.test(String(nm))) n++;
+    });
+    return n;
+  }
+  /* 사냥 줄이 가장 적은 후보만 남기고, 그 안에서 점수가 가장 높은 것을 고른다.
+   *  · 보스 프리셋이 하나라도 있으면(사냥 줄 0) 사냥 프리셋은 절대 선택되지 않는다.
+   *  · 전부 사냥 세팅뿐이면 가장 덜 사냥스러운 것을 고르고 needPresets=true 로 알린다. */
+  function pickMinFarm(cands) {
+    let min = Infinity;
+    cands.forEach(c => { if (c.farm < min) min = c.farm; });
+    const pool = cands.filter(c => c.farm === min);
+    let best = pool[0] || cands[0];
+    pool.forEach(c => { if (c.score > best.score) best = c; });
+    return best;
+  }
+  /* 페이로드 하나로 「보스 세팅」 프리셋 조합을 고른다(순수 함수 — state 를 건드리지 않는다) */
+  function pickPresets(d) {
+    d = d || state.data || {};
+    /* 32차: 백엔드가 내용으로 채점해 고른 보스 세팅 번호(__boss)가 있으면 그대로 쓴다.
+       (현재 장착 세팅은 후보에 없다 — 번호가 바뀌어도 백엔드가 다시 채점해 준다) */
+    const bb = d.__boss;
+    if (bb && U.num(bb.eq)) {
+      const eqKeys0 = Object.keys((d.equip && d.equip.presets) || {});
+      return { eq: U.num(bb.eq) || 1, ab: U.num(bb.ab) || 1, ur: U.num(bb.ur) || 1,
+        lk: U.num(bb.lk) || 1, hp: U.num(bb.hp) || 1, tt: U.num(bb.tt) || 0,
+        needPresets: eqKeys0.length < 2, eqFarm: 0, bossOnly: true };
+    }
+    const eq = d.equip || {};
+    const presets = eq.presets || {};
+    const eqNo = U.num(eq.preset_no) || 1;
+    const eqKeys = Object.keys(presets);
+    const eqCands = (eqKeys.length ? eqKeys : [String(eqNo)]).map(n => {
+      const no = U.num(n) || eqNo;
+      const items = presets[n] || (no === eqNo ? (eq.item_equipment || []) : []);
+      return { n: no, farm: farmLinesOfItems(items), score: eqScore(eqMetrics(items)) };
+    });
+    const bestEq = pickMinFarm(eqCands);
+    /* 프리셋 목록이 없거나(1개뿐) 고른 장비가 사냥 세팅이면, 호출한 쪽이 api/presets 를 받아 와야 한다 */
+    const needPresets = eqKeys.length < 2 || (bestEq && bestEq.farm > 0);
+
+    const ab = d.ability || {};
+    const abCands = [1, 2, 3].map(i => {
+      const list = (ab['ability_preset_' + i] || {}).ability_info;
+      if (!list || !list.length) return null;
+      return { n: i, farm: farmLinesOfAbility(list), score: abScore(abMetrics(list)) };
+    }).filter(Boolean);
+    const bestAb = abCands.length ? pickMinFarm(abCands) : { n: U.num(ab.no) || 1 };
+
+    const ur = d.union_raider || {};
+    const urCands = (ur.union_state_stat_preset || []).map((lst, idx) => {
+      const m = unionMetrics(lst);
+      return { n: idx + 1, farm: farmLinesOfUnion(lst),
+        score: eqScore({ stat: m.main, pct: 0, atk: m.atk, atkPct: 0, boss: m.boss, dmg: 0, cd: m.cd, ignore: 0 }) };
+    }).filter(c => c.n);
+    const bestUr = urCands.length ? pickMinFarm(urCands) : { n: U.num(ur.use_preset_no) || 1 };
+
+    const lk = d.links || {};
+    const lkCands = ['preset_1', 'preset_2', 'preset_3'].map((key, i) => {
+      const arr = lk[key];
+      if (!arr || !arr.length) return null;
+      const m = linkMetrics(arr);
+      return { n: i + 1, key,
+        farm: farmLinesOfLinks(arr), score: m.boss * 8 + m.dmg * 6 + m.cd * 20 + m.fd * 30 };
+    }).filter(Boolean);
+    const bestLk = lkCands.length ? pickMinFarm(lkCands) : { n: 1 };
+
+    return {
+      eq: bestEq ? bestEq.n : eqNo,
+      ab: bestAb ? bestAb.n : 1,
+      ur: bestUr ? bestUr.n : 1,
+      lk: bestLk ? bestLk.n : 1,
+      needPresets: !!needPresets,
+      eqFarm: bestEq ? bestEq.farm : 0,
+      /* 화면 안내용 — 지금 고른 조합이 사냥 세팅을 하나도 안 쓴다는 표시 */
+      bossOnly: !needPresets
+    };
+  }
+  // 보스 세팅 프리셋 자동 선택 (사냥 세팅 제외 — 위 규칙)
+  function autoSelectPresets() {
+    return pickPresets(state.data || {});
+  }
+  /* 다른 캐릭터(비교·파티·유챔)의 스펙을 **그 캐릭터의 보스 세팅**으로 계산한다.
+   *  payload 를 주면 state.data 를 잠시 바꿔 계산하고 되돌린다(장착(사냥) 프리셋은 절대 쓰지 않는다). */
+  function specBoss(payload) {
+    const keepD = state.data, keepP = state.preset;
+    try {
+      if (payload) state.data = payload;
+      const best = pickPresets(state.data || {});
+      state.preset = { eq: best.eq, ab: best.ab, ur: best.ur, lk: best.lk };
+      return spec();
+    } finally {
+      if (payload) state.data = keepD;
+      state.preset = keepP;
+    }
+  }
+
+  // 장착(현재) 프리셋 기준 환산 — 환산주스탯 표기와 비교용
+  function equippedSpec() {
+    const keep = Object.assign({}, state.preset);
+    const d = state.data || {};
+    state.preset = { eq: U.num((d.equip || {}).equipped_no) || U.num((d.equip || {}).preset_no) || 1,
+      ab: U.num((d.ability || {}).equipped_no) || 1,
+      ur: U.num((d.union_raider || {}).equipped_no) || 1,
+      lk: U.num((d.links || {}).equipped_no) || 1 };
+    const out = spec();
+    state.preset = keep;
+    return out;
+  }
+
+
+  /* =========================================================
+   * 8-3. 헥사스탯 최적화 / 챔피언의 가호 / 무기·보조무기
+   *   사이트 /ko/optimizer 2~4탭(2026-12-15 실측)을 같은 규칙으로 계산한다.
+   * =======================================================*/
+  // 헥사스탯 능력치 종류
+  const HEXA_TYPES = [['stat', '주스탯'], ['atk', '공/마'], ['cd', '크뎀'], ['boss', '보공'], ['ignore', '방무'], ['dmg', '데미지']];
+  const HEXA_TYPE_NAME = { stat: '주스탯', atk: '공/마', cd: '크뎀', boss: '보공', ignore: '방무', dmg: '데미지' };
+  // 레벨별 누적 상승치 (0~10). 출처: HEXA 스탯 공개 수치표
+  const HEXA_MAIN = {
+    stat: [0, 100, 200, 300, 400, 600, 800, 1000, 1300, 1600, 2000],
+    atk: [0, 5, 10, 15, 20, 30, 40, 50, 65, 80, 100],
+    cd: [0, 0.35, 0.7, 1.05, 1.4, 2.1, 2.8, 3.5, 4.55, 5.6, 7],
+    boss: [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 20],
+    ignore: [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 20],
+    dmg: [0, 0.75, 1.5, 2.25, 3, 4.5, 6, 7.5, 9.75, 12, 15]
+  };
+  const HEXA_ADD = {
+    stat: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
+    atk: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
+    cd: [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1, 2.45, 2.8, 3.15, 3.5],
+    boss: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    ignore: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    dmg: [0, 0.75, 1.5, 2.25, 3, 3.75, 4.5, 5.25, 6, 6.75, 7.5]
+  };
+  // 넥슨 API 능력치 이름 → 종류 키
+  function hexaKeyOf(name) {
+    const n = String(name || '');
+    if (/크리티컬 데미지/.test(n)) return 'cd';
+    if (/보스/.test(n)) return 'boss';
+    if (/방어율 무시/.test(n)) return 'ignore';
+    if (/공격력|마력/.test(n)) return 'atk';
+    if (/주력 스탯|주스탯/.test(n)) return 'stat';
+    if (/데미지/.test(n)) return 'dmg';
+    return '';
+  }
+  // payload.hexa_stat.core1~3 → [{k,lv},{k,lv},{k,lv}] (0=메인, 1·2=에디셔널)
+  function hexaNorm(rows) {
+    return (Array.isArray(rows) ? rows : []).map(r => ({
+      k: hexaKeyOf(Array.isArray(r) ? r[0] : (r && r.name)),
+      lv: U.clamp(U.num(Array.isArray(r) ? r[1] : (r && r.lv)), 0, 10)
+    }));
+  }
+  function zeroDelta() { return { stat: 0, atk: 0, cd: 0, boss: 0, ignore: 0, dmg: 0 }; }
+  function addDelta(a, b) {
+    const o = Object.assign(zeroDelta(), a || {});
+    Object.keys(o).forEach(k => { o[k] += U.num((b || {})[k]); });
+    return o;
+  }
+  // 코어 하나(3줄)의 상승치 합
+  function hexaCoreDelta(core) {
+    const d = zeroDelta();
+    (core || []).forEach((row, i) => {
+      if (!row || !row.k) return;
+      const tbl = i === 0 ? HEXA_MAIN : HEXA_ADD;
+      const arr = tbl[row.k] || tbl.stat;
+      d[row.k] += arr[U.clamp(U.num(row.lv), 0, 10)] || 0;
+    });
+    return d;
+  }
+  // 상승치를 스펙(딜지수 계산용)에 반영
+  //  주스탯·공격력은 '평면 수치'라 캐릭터의 주스탯%·공마%가 다시 곱해진다
+  //  (헥사 주스탯 +1000 이 스탯창에서 +1000×(1+주스탯%) 로 보이는 것과 같다)
+  function applyDelta(s0, d) {
+    const s = Object.assign({}, s0);
+    d = d || zeroDelta();
+    const mP = (U.num(s0.mainPct) || 0) / 100, aP = (U.num(s0.atkPct) || 0) / 100;
+    s.main += U.num(d.stat) * (1 + mP);
+    s.atk += U.num(d.atk) * (1 + aP);
+    s.cd = U.num(s.cd) + U.num(d.cd);
+    s.boss = U.num(s.boss) + U.num(d.boss);
+    s.dmg = U.num(s.dmg) + U.num(d.dmg);
+    s.ignore = U.num(s.ignore) + U.num(d.ignore) * (1 - U.clamp(s.ignore, 0, 100) / 100);
+    return s;
+  }
+  // 현재 스펙(딜지수 기준) 요약 — 최적화의 기준값
+  function scoreBase() {
+    const s = spec();
+    let mainPct = 0;
+    try {
+      (s.pot ? [] : []).forEach(function () {});
+      DK_EACH_ITEM(function (it) {
+        const p = itemPotentialSum(it);
+        mainPct += U.num(p.mainPct) + U.num(p.allPct);
+      });
+    } catch (e) { mainPct = 0; }
+    // 보스전 기준(노블·보약·하이퍼·유니온 반영) 총수치를 쓴다 — 사이트 표(보총뎀·크뎀)와 같은 축
+    return {
+      main: s.main, sub: s.sub, atk: s.atk,
+      cd: U.num(s.totalCd) || s.cd, boss: Math.max(0, U.num(s.totalBossDmg) - 100), dmg: 0,
+      ignore: s.ignore, criRate: Math.min(100, U.num(s.criRate) || 100), fd: s.fd,
+      mainPct: mainPct,
+      atkPct: ((s.pot && s.pot.atkPct) || 0) + ((s.eq && s.eq.atkPct) || 0)
+    };
+  }
+  function DK_EACH_ITEM(fn) {
+    (items(state.preset.eq) || []).forEach(it => { try { fn(it); } catch (e) {} });
+  }
+
+  /* 헥사스탯 최적 배치
+   * 규칙(게임): 코어 하나엔 서로 다른 능력치 3종.
+   *   같은 종류의 메인은 전체 코어에서 1회, 같은 종류의 부가는 2회까지.
+   * 각 코어의 레벨(메인 lv·부가1 lv·부가2 lv)은 그 자리에 남고 능력치 종류만 바꾼다. */
+  function hexaOptimal(coreDefs, opts) {
+    const o = opts || {};
+    const nCore = U.clamp(U.num(o.cores || (coreDefs || []).length) || (coreDefs || []).length, 1, 6);
+    const cores = (coreDefs || []).filter(c => c && c.length).slice(0, nCore);
+    if (!cores.length) return null;
+    const base = scoreBase();
+    const curDelta = cores.reduce((a, c) => addDelta(a, hexaCoreDelta(c)), zeroDelta());
+    const curIdx = damageIndex(applyDelta(base, curDelta));
+    const perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+    let best = null;
+    const picked = [];
+    const mainUsed = {}, addUsed = {};
+    function walk(i) {
+      if (i === cores.length) {
+        const tot = picked.reduce((a, c) => addDelta(a, hexaCoreDelta(c)), zeroDelta());
+        const idx = damageIndex(applyDelta(base, tot));
+        if (!best || idx > best.idx) best = { idx, cores: picked.map(c => c.map(x => ({ k: x.k, lv: x.lv }))) };
+        return;
+      }
+      const c = cores[i];
+      perms.forEach(p => {
+        const cand = p.map((src, slot) => ({ k: c[src] ? c[src].k : '', lv: c[slot] ? c[slot].lv : 0 }));
+        if (!cand[0].k) return;
+        if (mainUsed[cand[0].k]) return;                       // 메인 중복 불가
+        for (let j = 1; j < cand.length; j++) {
+          if (!cand[j].k) return;
+          if ((addUsed[cand[j].k] || 0) >= 2) return;          // 부가 2회까지
+        }
+        mainUsed[cand[0].k] = 1;
+        cand.slice(1).forEach(x => { addUsed[x.k] = (addUsed[x.k] || 0) + 1; });
+        picked.push(cand);
+        walk(i + 1);
+        picked.pop();
+        delete mainUsed[cand[0].k];
+        cand.slice(1).forEach(x => { addUsed[x.k] -= 1; if (!addUsed[x.k]) delete addUsed[x.k]; });
+      });
+    }
+    walk(0);
+    if (!best) return null;
+    const before = cores.map(c => c.map(x => ({ k: x.k, lv: x.lv })));
+    const changed = best.cores.map((c, i) => (c.some((x, j) => x.k !== (before[i][j] || {}).k) ? i : -1)).filter(i => i >= 0);
+    return {
+      before, best: best.cores, changed,
+      curDelta,
+      bestDelta: best.cores.reduce((a, c) => addDelta(a, hexaCoreDelta(c)), zeroDelta()),
+      gain: curIdx ? (best.idx / curIdx - 1) * 100 : 0,
+      idx: curIdx
+    };
+  }
+
+  /* 챔피언의 가호 — 투자 코인을 5종 보약에 배분 */
+  const CHAMP_BOOK = [
+    ['all', '올스탯/HP', { main: 20, sub: 20 }],
+    ['atk', '공마', { atk: 2 }],
+    ['boss', '보공', { boss: 1 }],
+    ['cd', '크뎀', { cd: 0.5 }],
+    ['ignore', '방무', { ignore: 1 }]
+  ];
+  const CHAMP_CAP = 10;   // 보약 한 종류 최대 포인트
+  function champApply(s, per) {
+    per = per || {};
+    const mP = (U.num(s.mainPct) || 0) / 100, aP = (U.num(s.atkPct) || 0) / 100;
+    if (per.main) { s.main += per.main * (1 + mP); s.sub = U.num(s.sub) + per.main * (1 + mP); }
+    if (per.atk) s.atk += per.atk * (1 + aP);
+    if (per.boss) s.boss += per.boss;
+    if (per.cd) s.cd += per.cd;
+    if (per.ignore) s.ignore = s.ignore + per.ignore * (1 - s.ignore / 100);
+    return s;
+  }
+  function champOptimal(s0, coins, opts) {
+    const o = opts || {};
+    const budget = U.clamp(U.num(coins), 0, 300);
+    const s = Object.assign({}, s0);
+    const alloc = {}; CHAMP_BOOK.forEach(([k]) => alloc[k] = 0);
+    const before = damageIndex(s);
+    let left = budget, guard = 0;
+    while (left > 0 && guard++ < 400) {
+      let pick = null;
+      const cur = damageIndex(s);
+      CHAMP_BOOK.forEach(([k, , per]) => {
+        if (alloc[k] >= (o.cap || CHAMP_CAP)) return;
+        const t = champApply(Object.assign({}, s), per);
+        const g = damageIndex(t) / cur;
+        if (!pick || g > pick.g) pick = { k, per, g };
+      });
+      if (!pick || pick.g <= 1.0000001) break;
+      alloc[pick.k] += 1;
+      champApply(s, pick.per);
+      left -= 1;
+    }
+    const after = damageIndex(s);
+    return { alloc, left, gain: before ? (after / before - 1) * 100 : 0, budget };
+  }
+
+  /* 무기·보조무기 최적 잠재 — 공격력% · 보공 라인 조합 탐색 */
+  const WB_POOL = [
+    { k: 'atkPct', v: 12, label: '공격력 12%' },
+    { k: 'atkPct', v: 9, label: '공격력 9%' },
+    { k: 'atkPct', v: 6, label: '공격력 6%' },
+    { k: 'boss', v: 40, label: '보공 40%' },
+    { k: 'boss', v: 35, label: '보공 35%' },
+    { k: 'boss', v: 30, label: '보공 30%' }
+  ];
+  // 잠재 3줄 조합 전부
+  /* 레전드리 잠재는 줄 위치마다 최대값이 다르다 —
+   *   1줄 공격력 12% / 보공 40%, 2줄 공격력 9% / 보공 35%, 3줄 공격력 9% / 보공 30%
+   *  (예전에는 12%·40%를 3줄 모두에 허용해, 실제로는 불가능한 '공12·공12·공12' 같은
+   *   조합이 최적으로 뽑혔다 — 사이트 /ko/optimizer 무보 탭 추천과 어긋나던 원인 중 하나) */
+  const WB_POS = [
+    [{ k: 'atkPct', v: 12, label: '공격력 12%' }, { k: 'boss', v: 40, label: '보공 40%' }],
+    [{ k: 'atkPct', v: 9, label: '공격력 9%' }, { k: 'boss', v: 35, label: '보공 35%' }],
+    [{ k: 'atkPct', v: 9, label: '공격력 9%' }, { k: 'boss', v: 30, label: '보공 30%' }]
+  ];
+  function wbCombos() {
+    const out = [];
+    WB_POS[0].forEach(a => WB_POS[1].forEach(b => WB_POS[2].forEach(c => out.push([a, b, c]))));
+    return out;
+  }
+  function wbSum(lines) {
+    const d = { atkPct: 0, boss: 0 };
+    (lines || []).forEach(l => { if (l.k === 'atkPct') d.atkPct += l.v; else if (l.k === 'boss') d.boss += l.v; });
+    return d;
+  }
+  // 공격력%는 atk% 총합(A)에 더하고, 보공은 (100+보공+데미지)에 더한다
+  function wbIndex(s0, A, d) {
+    const baseAtk = s0.atk / (1 + A / 100);
+    const t = Object.assign({}, s0);
+    t.atk = baseAtk * (1 + (A + d.atkPct) / 100);
+    t.boss = s0.boss + d.boss;
+    return damageIndex(t);
+  }
+  function weaponOptimal(s0, curLines, opts) {
+    const o = opts || {};
+    const A = U.num(o.atkPct != null ? o.atkPct : s0.atkPct);
+    const cur = curLines && curLines.length ? curLines : [[], []];
+    const curD = wbSum(cur[0].concat(cur[1]));
+    const base = wbIndex(s0, A, curD);
+    const combos = wbCombos();
+    const maxExit = [U.num(o.exitW), U.num(o.exitS)];
+    const fix = String(o.fix || '고정X');
+    function allowed(combo, i) {
+      if (fix !== '고정X') {
+        const need = fix.indexOf('공') === 0 ? 'atkPct' : 'boss';
+        if (!combo.some(l => l.k === need)) return false;
+      }
+      const n = maxExit[i] || 0;
+      if (!n) return true;                                  // 0 = 이탈 제한 없음
+      const c = cur[i] || [];
+      let diff = 0;
+      for (let j = 0; j < 3; j++) {
+        const a = combo[j] || {}, b = c[j] || {};
+        if (a.k !== b.k || a.v !== b.v) diff++;
+      }
+      return diff <= n;
+    }
+    let best = null;
+    const okW = combos.filter(c => allowed(c, 0));
+    const okS = combos.filter(c => allowed(c, 1));
+    okW.forEach(w => {
+      const wd = wbSum(w);
+      okS.forEach(s => {
+        const sd = wbSum(s);
+        const idx = wbIndex(s0, A, { atkPct: wd.atkPct + sd.atkPct, boss: wd.boss + sd.boss });
+        if (!best || idx > best.idx) best = { idx, w, s };
+      });
+    });
+    if (!best) return null;
+    return {
+      weapon: best.w, sub: best.s, gain: base ? (best.idx / base - 1) * 100 : 0,
+      curSum: curD, curIdx: base
+    };
+  }
+  // 잠재 줄 문자열 → {k,v}
+  function wbLineOf(text) {
+    const t = String(text || '');
+    let m;
+    if ((m = t.match(/공격력\s*\+?([\d.]+)%/))) return { k: 'atkPct', v: U.num(m[1]), label: '공격력 ' + U.num(m[1]) + '%' };
+    if ((m = t.match(/보스 몬스터.*?([\d.]+)%/)) || (m = t.match(/보스.*?데미지.*?([\d.]+)%/))) return { k: 'boss', v: U.num(m[1]), label: '보공 ' + U.num(m[1]) + '%' };
+    if ((m = t.match(/방어율 무시\s*\+?([\d.]+)%/))) return { k: 'ignore', v: U.num(m[1]), label: '방무 ' + U.num(m[1]) + '%' };
+    if ((m = t.match(/데미지\s*\+?([\d.]+)%/))) return { k: 'dmg', v: U.num(m[1]), label: '데미지 ' + U.num(m[1]) + '%' };
+    return null;
+  }
+
+  /* =========================================================
+   * 14. 레거시 뷰(기존 extra_modules.js 호환)
+   * =======================================================*/
+  function legacyView(d) {
+    if (!d) return null;
+    const eqItems = (d.equip && d.equip.item_equipment) || [];
+    const legacyItems = eqItems.map(it => ({
+      item_equipment_slot: it.slot,
+      item_name: it.name,
+      item_level: it.lv,
+      starforce: it.sf,
+      potential_option_grade: it.pg,
+      additional_potential_option_grade: it.ag,
+      item_total_option: it.total || {},
+      item_add_option: it.add || {},
+      item_base_option: it.base || {},
+      item_etc_option: it.etc || {},
+      item_starforce_option: it.sfopt || {},
+      potential_option_1: it.p1, potential_option_2: it.p2, potential_option_3: it.p3,
+      additional_potential_option_1: it.q1, additional_potential_option_2: it.q2, additional_potential_option_3: it.q3
+    }));
+    return {
+      basic: d.basic,
+      equip: { preset_no: d.equip && d.equip.preset_no, item_equipment: legacyItems },
+      symbol: { symbol: ((d.symbol && d.symbol.symbol) || []).map(s => ({
+        symbol_name: s.name, symbol_level: s.lv, symbol_force: s.force,
+        symbol_str: s.str, symbol_dex: s.dex, symbol_int: s.int, symbol_luk: s.luk,
+        symbol_growth_count: s.growth, symbol_require_growth_count: s.need
+      })) },
+      ability: d.ability,
+      hexa: { character_hexa_core_equipment: ((d.hexa && d.hexa.character_hexa_core_equipment) || []).map(c => ({
+        hexa_core_name: c.name, hexa_core_level: c.lv, hexa_core_type: c.type
+      })) },
+      union: d.union,
+      union_artifact: { union_artifact_level: d.union && d.union.union_artifact_level },
+      union_raider: { union_raider_stat: ((d.union_raider && d.union_raider.union_state_stat) || []) },
+      links: (d.links && d.links.active || []).map(r => ({ skill_name: r[0], skill_level: r[1], skill_effect: r[2] }))
+    };
+  }
+
+  /* =========================================================
+   * 노출
+   * =======================================================*/
+  /* 유니온 챔피언 헥사 전투력 — 사이트(maplescouter /ko/union-champion)는 캐릭터별
+   *  `boss380 환산 전투력`(api 응답의 exchange_hexaPower)을 더해 표시한다.
+   *  그 값은 헥사환산 하나로 정해지지 않고(직업·헥사코어 레벨이 반영된 사이트 자체 계산이라)
+   *  우리 전투력식(0.265617 × 헥사환산^1.840027)에 **직업별 상수**를 곱해 맞춘다.
+   *  상수 = 사이트 bossPower380 ÷ 우리 식(우리 헥사환산) — 2026-12-15 실측 4캐릭
+   *   렌 484,616,303 / 아란 160,291,335 / 아델 128,214,782 / 보우마스터 108,011,395
+   *   (우리 헥사환산은 보스 프리셋 기준 90,516 / 57,685 / 53,062 / 49,296) */
+  const HEXA_CP_K = { '렌': 1.382399826, '아란': 1.047538273, '아델': 0.977131039, '보우마스터': 0.942569776 };
+  /* 미보정 직업 폴백 — 실측 4캐릭 상수의 평균 1.0874 를 쓴다.
+   *  상수 1.0 을 쓰면 미보정 직업 유챔 헥투력이 사이트보다 9% 낮게 나와 합계가 어긋났다.
+   *  실측 폭은 0.943 ~ 1.382 라 직업에 따라 오차가 남는다(직업별 값이 확인되면 HEXA_CP_K 에 추가). */
+  const HEXA_CP_K_AVG = 1.0874;
+  /* 26차-6 교체 — 헥사코어가 찬 챔피언의 과소평가(최대 −68%) 수정.
+   *  실측 결론(코어합계 ≥ 250/510 · 12직업 15표본): 유챔 헥투력 = 3.345986e-12 × 헥사환산^4.05, **직업 무관**
+   *  (상수 편차 −5.3~+0.6%). 코어 합계 < 250 구간은 보정표 h(코어24→3.29 … ≥252→1.00)를 곱한다.
+   *  기존 식(0.265617×헥사환산^1.840027×직업 상수)은 지수가 낮아 고딩 25.97억을 8.99억으로 냈다.
+   *  cores 를 모르면 코어를 다 찬 것으로(h=1) 본다. */
+  function hexaCP(cls, hexa, cores) {
+    const M = (typeof window !== 'undefined' && window.HEXA_POWER_MODEL) || null;
+    if (M && M.hexaPower) {
+      const cs = (cores == null || !isFinite(U.num(cores))) ? M.minCores : U.num(cores);
+      return M.hexaPower(U.num(hexa), cs);
+    }
+    const c = String(cls || '').trim();
+    const k = HEXA_CP_K[c] != null ? HEXA_CP_K[c] : HEXA_CP_K_AVG;
+    return Math.round(0.265617 * Math.pow(Math.max(1, U.num(hexa)), 1.840027) * k);
+  }
+  /** 헥사코어 합계(17칸 × 30 = 510 만점) — 헥투력 보정표 h()의 입력 */
+  function coreSum(d) {
+    const cores = (((d || state.data) || {}).hexa || {}).character_hexa_core_equipment || [];
+    return cores.reduce((a, c) => a + U.num(c.lv), 0);
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+   * 34차 통합 — 전투력 앵커 엔진 (33차-4 CP33 + 33차-6 CP36)
+   *   CP(조합) = 넥스 API character/stat `전투력`(장착 조합) × Φ(조합)/Φ(장착 조합)
+   *   Φ = (4·주스탯 + 부스탯) × 총공격력 × (100 + 데미지 + 보공) × (135 + 크리뎀)
+   *   · 장착 조합은 API 값 그대로(오차 0). 프리셋 전환분만 Φ 비율로 움직인다.
+   *   · 프리셋별 세트효과 차분(CP36.setDelta)과 하이퍼 델타를 더한다 → 5캐릭 보스 조합
+   *     오차 RMS 0.88% · 최대 1.33% (기존 역산식은 크로스캐릭 +44%까지 벌어졌다).
+   *   · 링크 스킬은 인게임 전투력에 반영되지 않는다(실측 00002 = 00000) → K.lk = 0.
+   *   원본 산출물: work/cp_api_audit_33.js · work/cp_passive_set_33_6.js (알고리즘 동일)
+   * ══════════════════════════════════════════════════════════════════════ */
+(function (global) {
+  'use strict';
+
+  var CFG = {
+    P0: 350,          /* 총 스탯% 근사(장착 기준). 590 → 350 에서 4점 오차 RMS 7.4%→2.6% */
+    A0: 240,          /* 총 공격력% 근사 */
+    K: { eq: 1.05, ab: 1.0, ur: 1.0, lk: 0 },  /* 부품별 델타 배율. lk=0 은 물리적 사실(링크 제외) */
+    CD_BASE: 135      /* 게임 전투력의 크리티컬 항은 135 + 크뎀% */
+  };
+
+  /* 사이트 실측 픽스처 (2026-12-16, ?preset= 조회) — tests/test_cp_33.py 가 회귀 검증에 쓴다 */
+  var FIXTURES = {
+    '다꺼':   { cls: '렌',   eqCombo: [1, 2, 2, 2, 2], bossCombo: [2, 1, 1, 5, 1], siteEq: 191007765, siteBoss: 396711387, nexon: 191007765 },
+    '개마하': { cls: '아란', eqCombo: [2, 2, 3, 2, 1], bossCombo: [2, 2, 3, 5, 1], siteEq: 150169214, siteBoss: 161832843, nexon: 150169214 },
+    '아델써': { cls: '아델', eqCombo: [3, 1, 2, 2, 1], bossCombo: [2, 1, 3, 5, 1], siteEq: 93643030,  siteBoss: 123141539, nexon: 93978182 },
+    '걔보우': { cls: '보마', eqCombo: [2, 2, 3, 2, 1], bossCombo: [1, 2, 3, 5, 1], siteEq: 111752162, siteBoss: 120898308, nexon: 111752162 },
+    '순실':   { cls: '보마', eqCombo: [1, 1, 3, 3, 2], bossCombo: [1, 2, 1, 7, 1], siteEq: 597785924, siteBoss: 686689344, nexon: 597785924 }
+  };
+  /* 조합 튜플 순서: [장비, 하이퍼, 어빌, 유니온, 링크]  ← 사이트 URL ?preset=22321 과 같은 순서 */
+
+  function statMap(d) {
+    var o = {};
+    var arr = ((d || {}).stat || {}).final_stat || [];
+    for (var i = 0; i < arr.length; i++) o[arr[i].stat_name] = Number(arr[i].stat_value) || 0;
+    return o;
+  }
+
+  /* 하이퍼스탯 프리셋의 절대 기여(스탯·공마·보공·데미지·크뎀). 스탯창에는 「장착 하이퍼」가 이미 반영돼 있다. */
+  function hyperOf(d, no) {
+    var o = { stat: 0, atk: 0, boss: 0, dmg: 0, cd: 0 };
+    var rows = (((d || {}).hyper || {}).presets || {})[String(no || 1)] || [];
+    for (var i = 0; i < rows.length; i++) {
+      var t = String(rows[i][0] || ''), inc = String(rows[i][2] || '');
+      var n = Number((inc.match(/([\d.]+)/) || [0, 0])[1]) || 0;
+      if (t === 'STR' || t === 'DEX' || t === 'INT' || t === 'LUK') o.stat += n;
+      else if (t === '공격력/마력') o.atk += n;
+      else if (t === '데미지') o.dmg += n;
+      else if (t.indexOf('보스') === 0) o.boss += n;
+      else if (t === '크리티컬 데미지') o.cd += n;
+    }
+    return o;
+  }
+
+  function equippedCombo(d) {
+    return [
+      Number(((d || {}).equip || {}).equipped_no) || 1,
+      Number(((d || {}).hyper || {}).equipped_no) || 1,
+      Number(((d || {}).ability || {}).equipped_no) || 1,
+      Number(((d || {}).union_raider || {}).equipped_no) || 1,
+      Number(((d || {}).links || {}).equipped_no) || 1
+    ];
+  }
+
+  /* 한 조합의 부품 지표 */
+  function metricsOf(d, presets, c) {
+    var DK = global.DK, eq = d.equip || {}, eqs = (presets && presets.presets) || (eq.presets || {});
+    var ab = d.ability || {}, ur = d.union_raider || {}, lk = d.links || {};
+    var items = eqs[c[0]] || eq.item_equipment || [];
+    var abList = (ab['ability_preset_' + c[2]] || {}).ability_info || ab.ability_info || [];
+    var urAll = ur.union_state_stat_preset || [];
+    var urList = urAll[Math.max(0, Math.min((c[3] | 0) - 1, urAll.length - 1))] || ur.union_state_stat || [];
+    var lkList = lk['preset_' + c[4]] || lk.active || [];
+    return { eq: DK.eqMetrics(items), ab: DK.abMetrics(abList), ur: DK.unionMetrics(urList), lk: DK.linkMetrics(lkList), items: items };
+  }
+
+  /* Φ의 네 항(합성 전). base 는 「장착 조합」 지표 */
+  function terms(d, presets, c, base, cfg) {
+    cfg = cfg || CFG;
+    var DK = global.DK, win = statMap(d);
+    var mp = DK.mainStatPair(((d.basic || {}).character_class) || '');
+    var M = win[mp.mainName] || 0, S = win[mp.subName] || 0;   /* 이름으로 스탯창에서 읽는다(state 비의존) */
+    var atk = win['공격력'] || win['마력'] || 1;
+    var bossWin = (win['데미지'] || 0) + (win['보스 몬스터 데미지'] || 0);
+    var cdWin = win['크리티컬 데미지'] || 0;
+    var m = metricsOf(d, presets, c), K = cfg.K, P0 = cfg.P0, A0 = cfg.A0;
+
+    var dStatEq = K.eq * (m.eq.stat - base.eq.stat);
+    var dPct = K.eq * (m.eq.pct - base.eq.pct);
+    var dAtkEq = K.eq * (m.eq.atk - base.eq.atk);
+    var dAtkPct = K.eq * (m.eq.atkPct - base.eq.atkPct);
+    var dStatU = K.ur * (m.ur.main - base.ur.main);
+    var dAtkU = K.ur * (m.ur.atk - base.ur.atk);
+    var dAtkAb = K.ab * (m.ab.atk - base.ab.atk);
+    var dBossEq = K.eq * ((m.eq.boss - base.eq.boss) + (m.eq.dmg - base.eq.dmg));
+    var dBossOth = K.ab * ((m.ab.boss - base.ab.boss) + (m.ab.dmg - base.ab.dmg) + (m.ab.passive - base.ab.passive))
+      + K.ur * (m.ur.boss - base.ur.boss)
+      + K.lk * ((m.lk.boss - base.lk.boss) + (m.lk.dmg - base.lk.dmg));   /* kLk=0 → 0 */
+    var dCd = K.eq * (m.eq.cd - base.eq.cd) + K.ur * (m.ur.cd - base.ur.cd) + K.lk * (m.lk.cd - base.lk.cd);
+
+    /* 하이퍼는 「장착 하이퍼」 대비 델타만 */
+    var he = hyperOf(d, equippedCombo(d)[1]), hs = hyperOf(d, c[1]);
+    var hStat = hs.stat - he.stat, hAtk = hs.atk - he.atk, hBoss = (hs.boss - he.boss) + (hs.dmg - he.dmg), hCd = hs.cd - he.cd;
+
+    return {
+      stat: (4 * M + S) + 4 * (M * dPct / (100 + P0) + dStatEq + dStatU + hStat),
+      atk: atk + atk * dAtkPct / (100 + A0) + dAtkEq + dAtkU + dAtkAb + hAtk,
+      boss: 100 + bossWin + dBossEq + dBossOth + hBoss,
+      cd: cfg.CD_BASE + cdWin + dCd + hCd
+    };
+  }
+
+  /* 조합 to 의 Φ / 조합 from 의 Φ */
+  function ratio(d, presets, from, to, cfg) {
+    var bm = metricsOf(d, presets, from);
+    var A = terms(d, presets, from, bm, cfg), B = terms(d, presets, to, bm, cfg);
+    return (B.stat * B.atk * B.boss * B.cd) / (A.stat * A.atk * A.boss * A.cd);
+  }
+
+  /* 표시 전투력. 장착 조합이면 API 전투력을 그대로 돌려준다(오차 0). */
+  function cp(d, combo, presets, cfg) {
+    var base = statMap(d)['전투력'] || 0;
+    var eqc = equippedCombo(d);
+    combo = combo || eqc;
+    if (!base) return { cp: 0, base: 0, ratio: 1, anchored: false };
+    if (combo.join('') === eqc.join('')) return { cp: base, base: base, ratio: 1, anchored: true };
+    var r = ratio(d, presets, eqc, combo, cfg);
+    return { cp: Math.round(base * r), base: base, ratio: r, anchored: true };
+  }
+
+  /* 앱이 지금 쓰는 역산식(비교용) — 33차-2 적용분 */
+  function legacyCp(conv) { return Math.round(0.265617 * Math.pow(Math.max(1, conv), 1.840027)); }
+
+  /* ══ 실전 기능 5개 명세 ══════════════════════════════════════════════════
+   *  각 항목: endpoint(실호출 확인) → app.py 가 내려줄 슬림 형태 → 화면/용도 → 비고
+   * ══════════════════════════════════════════════════════════════════════ */
+  var FEATURES = [
+    {
+      id: 'scheduler',
+      title: '주간 숙제·보스 정산을 실제 완료 상태로',
+      endpoint: 'scheduler/character-state?ocid=…',
+      verified: '200 / 다꺼: daily_contents(몬스터파크 now 0/14 등), weekly_contents, boss_contents, weekly_boss_clear_count·limit',
+      slim: '{date, daily:[{name,type,now,max,quest_state}], weekly:[…], boss:[{name,diff,clear}], weeklyBoss:{done,max}}',
+      use: '앱 「주간 보스 정산」·아침 브리핑 카드에 「이번 주 남은 보스 결정석」을 실데이터로 표시. 지금은 사용자가 손으로 체크한다.',
+      note: '주 1회 갱신(수요일 00시 리셋). 캐시 TTL 30분. 넥슨 응답이 date 고정이라 캐시 키에 주차를 넣는다.'
+    },
+    {
+      id: 'dojang',
+      title: '무릉도장 실제 기록 ↔ 예상 컷 대조',
+      endpoint: 'character/dojang?ocid=…',
+      verified: '200 / 다꺼 dojang_best_floor 0(미도전), 아델써 사이트 표기 54층. 필드: dojang_best_floor, dojang_best_time, date_dojang_record',
+      slim: '{floor, time, date}',
+      use: '앱의 DOJO 표(직업별 층컷)에서 「내 기록」과 「현재 환산 기준 예상 층」을 나란히. 캐릭터 카드에 「무릉 54층 · 3분 12초」 배지.',
+      note: '기록이 0이면 미도전으로 표기(다꺼처럼). 부캐 비교에 유용.'
+    },
+    {
+      id: 'vmatrix',
+      title: '5차 코어(코강) 현황 — 헥사 순서와 연결',
+      endpoint: 'character/vmatrix?ocid=…',
+      verified: '200 / character_v_core_equipment[{slot_id, v_core_name, v_core_type, v_core_level, v_core_skill_1·2, slot_level}]',
+      slim: '{cores:[{name,type,lv,inUse,skills}], slots}',
+      use: '「헥사코어 순서」 화면에서 5차 코어 강화도(코강)를 함께 보여 주고, 6차 마스터리 전환 후 남은 5차 코어를 표시. 지금 앱은 6차(hexamatrix)만 본다.',
+      note: '슬롯 20칸 고정. v_core_level 0 + slot_level 0 코어는 미사용으로 분류.'
+    },
+    {
+      id: 'skills',
+      title: '스킬 패시브 능력치 → 전투력·환산 「실효 분모」 보정',
+      endpoint: 'character/skill?ocid=…&character_skill_grade=0..6',
+      verified: '200 / 등급별 5~36개. skill_effect 에 「보스 몬스터 공격 시 데미지 X%」·「올스탯 X 증가」·「공격력 X% 증가」·「최종 데미지 X%」 등이 들어 있다(예: 로프 커넥트 패시브 올스탯 30)',
+      slim: '{passive:{boss,dmg,cd,atkPct,stat}, skills:[{name,grade,lv,effect}]}',
+      use: '인게임 전투력은 스킬 패시브를 빼고 계산한다. 스탯창 값에서 패시브 몫을 빼면 이 파일의 Φ 분모가 정확해져 크로스캐릭 오차 3%대 → 1% 이내로 좁힐 수 있다. 동시에 「내 패시브가 보공 몇 %인지」 화면도 만들 수 있다.',
+      note: '패시브만 골라내려면 skill_effect 의 「[패시브 효과 …]」 블록과 액티브 스킬의 % 데미지 문장을 구분해야 한다(단순 정규식은 과대집계: 데미지 +2000%대). 등급·스킬명 화이트리스트 권장.'
+    },
+    {
+      id: 'propensity',
+      title: '성향(카리스마·통찰력 등) 6종 레벨 카드',
+      endpoint: 'character/propensity?ocid=…',
+      verified: '200 / charisma_level·sensibility·insight·willingness·handicraft·charm (다꺼 전부 100)',
+      slim: '{charisma,sensibility,insight,willingness,handicraft,charm}',
+      use: '통찰력=방무/속성내성, 카리스마=보공(몬스터 방어율 감소) 등 실전 스탯 기여를 앱 내실 카드에 표시. 100 만렙 여부 체크리스트(미달이면 「통찰력 100 먼저」 안내).',
+      note: '성향은 전투력 공식에는 안 들어간다 → 「전투력에 안 잡히는 실전 스펙」 표시로 쓰면 오해가 없다.'
+    },
+    {
+      id: 'android',
+      title: '안드로이드·하트(심장) 장비 표시',
+      endpoint: 'character/android-equipment?ocid=…',
+      verified: '200 / android_name(싱크로이드), android_nickname(다꺼), android_icon, android_description + (장비 시) android_item_name·heart 스탯',
+      slim: '{android:{name,nick,icon}, heart:{name,icon,opts}}',
+      use: '외형/코디 카드에 안드로이드·하트를 표시하고, 하트(공격력 +10 등)를 장비 합산 표에 포함. 「코디 분석」 화면의 빈칸을 채운다.',
+      note: '하트는 캐시장비가 아니라 장비 취급이라 스탯창에는 이미 반영. 표시용.'
+    },
+    {
+      id: 'seteffect',
+      title: '세트효과 전 임계값 표 — 프리셋 전투력 3% 잔차 제거',
+      endpoint: 'character/set-effect?ocid=… (set_option_full)',
+      verified: '200 / set_option_full 이 2·3·4셋 등 **전 임계값 옵션**을 준다. 예: 여명의 보스 세트 → 2셋/3셋/4셋 각각 옵션 문자열',
+      slim: '{sets:[{name,count,full:[{count,option}]}]}',
+      use: '프리셋마다 아이템→세트 소속으로 셋 수를 세고 그 임계값 옵션을 더하면, 장비 프리셋 교체 시 세트효과 변동분을 계산할 수 있다. 이번 라운드 잔차(다꺼 −3.6% / 아델 +3.5%)의 주된 원인으로 보인다.',
+      note: '앱에 「아이템명 → 세트명」 소속표(약 200줄)를 두고, 세트 옵션 문자열은 넥스 응답에서 파싱해 캐시하면 유지비가 낮다.'
+    },
+    {
+      id: 'ranking',
+      title: '넥스 공식 랭킹(종합·유니온·무릉) 배지',
+      endpoint: 'ranking/overall?date=YYYY-MM-DD&world_name=…&class=…&page=1',
+      verified: '파라미터 필요(400). date 는 전일까지만. 사이트도 같은 값을 「종합랭킹/서버랭킹/직업랭킹」으로 표시 중(다꺼 281,634위 등)',
+      slim: '{overall:{rank,worldRank,classRank}}',
+      use: '캐릭터 헤더의 랭킹 배지를 자체 계산 대신 공식 랭킹으로. 「직업 내 상위 %」 표기.',
+      note: '캐릭터 1명당 전체 랭킹 페이지를 훑어야 해 호출량이 크다 → 일 1회 배치로 캐시.'
+    }
+  ];
+
+  global.CP33 = {
+    CFG: CFG, FIXTURES: FIXTURES, FEATURES: FEATURES,
+    statMap: statMap, hyperOf: hyperOf, equippedCombo: equippedCombo,
+    metricsOf: metricsOf, terms: terms, ratio: ratio, cp: cp, legacyCp: legacyCp
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+(function (global) {
+  'use strict';
+
+  /* ── 1. 세트 소속표 ────────────────────────────────────────────────────
+   *  kind:'prefix'  → 아이템 이름 접두어로 센다(방어구 세트: 에테르넬·아케인셰이드 등)
+   *  kind:'items'   → 아래 목록에 있는 이름만 센다(장신구 세트)
+   *  weapon:true    → 무기 슬롯이 있는 세트 → 럭키 아이템(제네시스/데스티니 무기) +1
+   */
+  var SET_DEF = [
+    {
+      key: '칠흑의 보스 세트', kind: 'items', weapon: false,
+      items: ['루즈 컨트롤 머신 마크', '마력이 깃든 안대', '컴플리트 언더컨트롤', '블랙 하트', '몽환의 벨트',
+        '고통의 근원', '창세의 뱃지', '커맨더 포스 이어링', '거대한 공포',
+        '저주받은 적의 마도서', '저주받은 청의 마도서', '저주받은 녹의 마도서', '저주받은 황의 마도서',
+        '미트라의 분노 : 전사', '미트라의 분노 : 궁수', '미트라의 분노 : 마법사', '미트라의 분노 : 도적', '미트라의 분노 : 해적']
+    },
+    {
+      key: '여명의 보스 세트', kind: 'items', weapon: false,
+      items: ['트와일라이트 마크', '에스텔라 이어링', '데이브레이크 펜던트', '여명의 가디언 엔젤 링']
+    },
+    {
+      key: '보스 장신구 세트', kind: 'items', weapon: false,
+      items: ['응축된 힘의 결정석', '아쿠아틱 레터 눈장식', '블랙빈 마크', '파풀라투스 마크', '지옥의 불꽃',
+        '데아 시두스 이어링', '실버블라썸 링', '고귀한 이피아의 반지', '가디언 엔젤 링',
+        '혼테일의 목걸이', '카오스 혼테일의 목걸이', '매커네이터 펜던트', '도미네이터 펜던트',
+        '골든 클로버 벨트', '분노한 자쿰의 벨트', '로얄 블랙메탈 숄더', '핑크빛 성배', '영생의 돌', '크리스탈 웬투스 뱃지']
+    },
+    { key: '에테르넬 세트', kind: 'prefix', prefix: '에테르넬 ', weapon: true },
+    { key: '아케인셰이드 세트', kind: 'prefix', prefix: '아케인셰이드 ', weapon: true },
+    { key: '루타비스 세트', kind: 'prefix', prefix: '루타비스 ', weapon: true },
+    { key: '마이스터 세트', kind: 'items', weapon: false, items: ['마이스터링', '마이스터 심볼', '마이스터 이어링'] },
+    { key: '칠요 세트', kind: 'items', weapon: false, items: ['칠요의 몬스터파커', '칠요의 뱃지'] }
+  ];
+
+  /* 럭키 아이템 — 무기 슬롯이 있는 세트에 1개로 가산된다(해방무기) */
+  function isLuckyWeapon(name) {
+    return /^(제네시스|데스티니) /.test(String(name || ''));
+  }
+
+  function defFor(setName) {
+    var n = String(setName || '');
+    for (var i = 0; i < SET_DEF.length; i++) {
+      var d = SET_DEF[i];
+      if (d.kind === 'prefix' ? n.indexOf(d.key) === 0 : n === d.key) return d;
+    }
+    return null;
+  }
+
+  /* 한 장비 프리셋의 세트 개수. setNames 는 API 응답의 set_name 목록(접두 세트 이름 확정용) */
+  function setCounts(items, setNames) {
+    var names = [], i, j;
+    for (i = 0; i < (items || []).length; i++) {
+      var it = items[i];
+      if (!it || !it.slot || /^예비/.test(it.slot)) continue;   /* 예비 슬롯은 장착이 아니다 */
+      names.push(String(it.name || ''));
+    }
+    var lucky = 0;
+    for (i = 0; i < names.length; i++) if (isLuckyWeapon(names[i])) lucky++;
+    var out = {};
+    var list = setNames && setNames.length ? setNames : SET_DEF.map(function (d) { return d.key; });
+    for (i = 0; i < list.length; i++) {
+      var sn = list[i], d = defFor(sn);
+      if (!d) continue;
+      var c = 0;
+      for (j = 0; j < names.length; j++) {
+        if (d.kind === 'prefix') { if (names[j].indexOf(d.prefix) === 0) c++; }
+        else if (d.items.indexOf(names[j]) >= 0) c++;
+      }
+      /* 무기 슬롯이 있는 세트는 럭키 아이템(해방무기)이 1개로 가산된다.
+         단, 그 세트를 3개 이상 입고 있을 때만(공식 럭키 아이템 규칙). */
+      if (d.weapon && lucky && c >= 3) c += Math.min(lucky, 1);
+      out[sn] = c;
+    }
+    return out;
+  }
+
+  /* ── 2. 세트 옵션 문자열 파서 ──────────────────────────────────────────── */
+  function parseSetOptions(str) {
+    var o = { stat: 0, hp: 0, atk: 0, matk: 0, boss: 0, dmg: 0, cd: 0, ignore: 0, def: 0, normal: 0, other: [] };
+    var s = String(str || '');
+    if (!s) return o;
+    var parts = s.split(',');
+    for (var i = 0; i < parts.length; i++) {
+      var t = parts[i].replace(/\[[^\]]*\]/g, '').trim();
+      if (!t) continue;
+      var m = t.match(/([+-]?[\d.]+)\s*(%|p)?\s*$/);
+      if (!m) { if (t) o.other.push(t); continue; }
+      var v = parseFloat(m[1]);
+      if (isNaN(v)) continue;
+      var num = t.slice(0, t.length - m[0].length).trim();
+      if (/올스탯/.test(num)) o.stat += v;
+      else if (/최대\s*MP|최대\s*마나/.test(num) && !/최대\s*HP/.test(num)) { if (m[2] === '%') o.mpPct = (o.mpPct || 0) + v; else o.mp = (o.mp || 0) + v; }
+      else if (/최대\s*HP/.test(num)) { if (m[2] === '%') o.hpPct = (o.hpPct || 0) + v; else o.hp += v; }
+      else if (/^공격력$|^공격력\s*\/\s*마력$/.test(num)) o.atk += v;
+      else if (/^마력$/.test(num)) o.matk += v;
+      else if (/보스 몬스터.*데미지|보스 몬스터.*공격 시/.test(num)) o.boss += v;
+      else if (/^데미지$|일반 몬스터.*데미지/.test(num)) { if (/일반/.test(num)) o.normal += v; else o.dmg += v; }
+      else if (/크리티컬 데미지/.test(num)) o.cd += v;
+      else if (/방어율 무시/.test(num)) o.ignore += v;
+      else if (/^방어력$/.test(num)) o.def += v;
+      else o.other.push(t);
+    }
+    return o;
+  }
+
+  /* 세트별 전 임계값 옵션표 → 개수 n 까지의 누적(합) 옵션 */
+  function cumulative(full, n) {
+    var o = { stat: 0, hp: 0, atk: 0, matk: 0, boss: 0, dmg: 0, cd: 0, ignore: 0, def: 0, normal: 0 };
+    for (var i = 0; i < (full || []).length; i++) {
+      var row = full[i];
+      var cnt = Number(row && (row.set_count != null ? row.set_count : row[0]));
+      var txt = row && (row.set_option != null ? row.set_option : row[1]);
+      if (!(cnt > 0) || cnt > n) continue;
+      var p = parseSetOptions(Array.isArray(txt) ? txt.join(', ') : txt);
+      for (var k in o) if (p[k]) o[k] += p[k];
+    }
+    return o;
+  }
+
+  function addOpt(a, b, s) {                       /* a += b*s */
+    for (var k in a) if (typeof a[k] === 'number') a[k] += (b[k] || 0) * s;
+    return a;
+  }
+
+  /* 세트효과 표준화: 넥스 응답(set_effect 배열) 또는 app.py 슬림(sets) 둘 다 받는다 */
+  function setTable(src) {
+    var out = [];
+    if (!src) return out;
+    if (Array.isArray(src) && src.length && Array.isArray(src[0])) {
+      /* app.py 슬림: [ [name, count, [[cnt,[opt..]],...]], ... ] — 전 임계값이 아니다 */
+      for (var i = 0; i < src.length; i++) {
+        var r = src[i];
+        if (!r || !r[0]) continue;
+        out.push({ name: r[0], count: Number(r[1]) || 0, full: (r[2] || []).map(function (x) {
+          return { set_count: x[0], set_option: Array.isArray(x[1]) ? x[1].join(', ') : x[1] };
+        }) });
+      }
+      return out;
+    }
+    for (var j = 0; j < src.length; j++) {
+      var s = src[j];
+      if (!s) continue;
+      if (s.name && s.full) { out.push(s); continue; }        /* 이미 표준화된 표 */
+      if (!s.set_name) continue;
+      var full = s.set_option_full || s.set_effect_info || [];
+      out.push({ name: s.set_name, count: Number(s.total_set_count) || 0, full: full });
+    }
+    return out;
+  }
+
+  /* 프리셋 from → to 의 세트효과 옵션 차분(Δstat·Δatk·Δboss·Δcd …) */
+  function setDelta(table, itemsFrom, itemsTo) {
+    table = setTable(table);
+    var names = table.map(function (s) { return s.name; });
+    var cA = setCounts(itemsFrom, names), cB = setCounts(itemsTo, names);
+    var d = { stat: 0, hp: 0, atk: 0, matk: 0, boss: 0, dmg: 0, cd: 0, ignore: 0, def: 0, normal: 0, sets: [], missing: [] };
+    for (var i = 0; i < table.length; i++) {
+      var s = table[i], nm = s.name;
+      /* 장비 목록 밖(캐시·펫 세트)이면 API 개수와의 차이를 상수 오프셋으로 본다 → 프리셋 간 불변 */
+      var off = s.count - (cA[nm] || 0);
+      var a = (cA[nm] || 0) + off, b = (cB[nm] || 0) + off;
+      if (!s.full || !s.full.length) continue;
+      /* 임계값 표가 잘려 있으면(전 임계값이 아닌 slim) 그 세트의 차분은 과소 계산된다 → 경고 */
+      var maxCnt = 0;
+      for (var q = 0; q < s.full.length; q++) {
+        var c0 = Number(s.full[q] && (s.full[q].set_count != null ? s.full[q].set_count : s.full[q][0])) || 0;
+        if (c0 > maxCnt) maxCnt = c0;
+      }
+      if (Math.max(a, b) > maxCnt && b !== a) d.missing.push(nm);
+      var oa = cumulative(s.full, a), ob = cumulative(s.full, b);
+      if (b === a) continue;
+      var dd = {};
+      for (var k in oa) dd[k] = (ob[k] || 0) - (oa[k] || 0);
+      addOpt(d, dd, 1);
+      d.sets.push({ name: nm, from: a, to: b, delta: dd });
+    }
+    return d;
+  }
+
+  /* ── 3. 스킬 패시브 합산기 ──────────────────────────────────────────────
+   *  넥스 skill_effect 문자열에서 「스탯만 말하는 문장」만 고른다.
+   *  액티브 스킬의 공격 문장(「…%의 데미지로 N번 공격」·「N명의 적」·「공격 시 …%p」)은 버린다.
+   *  (33차-4 의 단순 정규식은 액티브 딜량을 패시브로 오집계해 데미지 2435% 같은 값을 냈다.)
+   */
+  var ATK_SENT = /명의 적|번 공격|데미지로|%p 증가|적중 시|소환|지속 피해|공격한다|발동|획득|경험치|스탠스|이동속도|점프력|상태 이상 내성|피격|회복|방어력|마력|최대 HP|최대 MP/;
+  /* 액티브·버프 스킬 판별 — 이 표현이 하나라도 있으면 액티브로 보고 「[패시브 효과 : …]」 줄만 인정한다
+   *  (로프 커넥트·쓸만한 샤프 아이즈처럼 액티브에 딸린 패시브가 그 줄에 있다). */
+  var ACTIVE_SKILL = /소비|동안|데미지로|번 공격|명의 적|재사용 대기시간|발동|소환|지속/;
+  /* 한 문장 안의 여러 스탯을 모두 세기 위해, 앞에서 읽은 구간을 지우며 순서대로 본다. */
+  var PASS_SENT = [
+    [/크리티컬 데미지\s*([\d.]+)%\s*(?:증가|\+|$)/, 'cd'],
+    [/보스 몬스터[^,]*데미지\s*([\d.]+)%\s*(?:증가|\+|$)/, 'boss'],
+    [/최종 데미지\s*([\d.]+)%/, 'fd'],
+    [/(?:^|[, ])데미지\s*([\d.]+)%\s*(?:증가|\+|$)/, 'dmg'],
+    [/(?:모든|AP를 직접 투자한 모든)\s*능력치\s*([\d.]+)%/, 'statPct'],
+    [/공격력\s*([\d.]+)%/, 'atkPct'],
+    [/공격력(?:,?\s*마력)?\s*([\d.]+)\s*증가/, 'atk'],
+    [/올스탯\s*([\d.]+)/, 'stat'],
+    [/크리티컬 확률\s*([\d.]+)%/, 'criRate'],
+    [/몬스터 방어율 무시\s*([\d.]+)%/, 'ignore']
+  ];
+  /* 스탯 문장이 아닌 것: 특정 스킬의 딜량 보정(%p), 피해 감소, 조건부 확률 */
+  var NOT_STAT = /%p|감소|확률로|의 데미지|일반 몬스터/;
+
+  function sentences(eff) {
+    return String(eff || '').split(/\r?\n|\|/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  /* 스킬 패시브 합산: 등급 0~6 의 skill_effect 를 문장 단위로 읽어
+   *  - 액티브/버프 스킬은 「[패시브 효과 : …]」 줄만
+   *  - 그 밖(패시브 스킬)은 스탯 문장 전부
+   * 를 합산한다. 공격 문장(「…%의 데미지로 N번 공격」)은 언제나 버린다. */
+  function skillPassives(skillResponses) {
+    var o = { boss: 0, dmg: 0, cd: 0, atk: 0, atkPct: 0, stat: 0, statPct: 0, fd: 0, criRate: 0, ignore: 0, hits: [] };
+    var arr = Array.isArray(skillResponses) ? skillResponses : [skillResponses];
+    for (var a = 0; a < arr.length; a++) {
+      var res = arr[a];
+      var list = (res && (res.character_skill || (res.data && res.data.character_skill))) || [];
+      for (var i = 0; i < list.length; i++) {
+        var sk = list[i] || {};
+        var grade = Number(sk.skill_grade != null ? sk.skill_grade : (res && res.character_skill_grade) || 0);
+        /* 5·6차 스킬 강화(「…의 최종 데미지 X% 증가」)는 특정 스킬 한정이라 Φ 에 넣지 않는다 */
+        if (grade >= 5 && /강화$/.test(String(sk.skill_name || ''))) continue;
+        var eff = String(sk.skill_effect || '');
+        var active = ACTIVE_SKILL.test(eff);
+        var ss = sentences(eff);
+        for (var j = 0; j < ss.length; j++) {
+          var s = ss[j];
+          var isPassiveBlock = /^\[\s*패시브 효과/.test(s);
+          if (active && !isPassiveBlock) continue;
+          if (!isPassiveBlock && ATK_SENT.test(s)) continue;
+          if (NOT_STAT.test(s)) continue;
+          var rest = s.replace(/^\[\s*패시브 효과\s*:?\s*\]?/, '');
+          for (var p = 0; p < PASS_SENT.length; p++) {
+            var m = rest.match(PASS_SENT[p][0]);
+            if (!m) continue;
+            var v = parseFloat(m[1]);
+            if (!isNaN(v) && v > 0) {
+              o[PASS_SENT[p][1]] += v;
+              o.hits.push([sk.skill_name, PASS_SENT[p][1], v]);
+            }
+            rest = rest.replace(m[0], ' ');   /* 같은 숫자를 두 번 세지 않는다 */
+          }
+        }
+      }
+    }
+    return o;
+  }
+
+
+  /* ── 4. 전투력 계산 (33차-4 앵커 모델 + 세트효과 델타) ───────────────────
+   *   CP(조합) = 넥스 API 전투력(장착 조합) × Φ(조합) / Φ(장착 조합)
+   *   Φ 는 CP33.terms (33차-4) 그대로 쓰고, 목표 조합의 항에만 세트효과 차분을 더한다.
+   *     stat 항 += 5 × Δ올스탯        (올스탯은 주스탯·부스탯에 함께 붙어 4M+S 가 5배로 는다)
+   *     atk  항 += Δ공격력
+   *     boss 항 += Δ보공 + Δ데미지
+   *     cd   항 += Δ크뎀
+   *   스킬 패시브는 **넣지 않는다** — 실측(2026-12-16)에서 빼면 오차가 커졌다(아래 REPORT 참고).
+   */
+  function cpWithSets(d, combo, presets, setSrc, cfg) {
+    if (!global.CP33) return { cp: 0, ratio: 1, anchored: false, error: 'CP33 미로드' };
+    var CP33 = global.CP33;
+    var eqCombo = CP33.equippedCombo(d);
+    var eqs = (presets && presets.presets) || (d.equip && d.equip.presets) || {};
+    combo = combo || eqCombo;
+    var itemsFrom = eqs[eqCombo[0]] || (d.equip && d.equip.item_equipment) || [];
+    var itemsTo = eqs[combo[0]] || itemsFrom;
+    var delta = setSrc ? setDelta(setSrc, itemsFrom, itemsTo) : null;
+    var base = CP33.statMap(d)['전투력'] || 0;
+    if (!base) return { cp: 0, ratio: 1, anchored: false };
+    if (String(combo.join('')) === String(eqCombo.join(''))) return { cp: base, ratio: 1, anchored: true, setDelta: delta };
+    var bm = CP33.metricsOf(d, presets, eqCombo);
+    var A = CP33.terms(d, presets, eqCombo, bm, cfg || CP33.CFG);
+    var B = CP33.terms(d, presets, combo, bm, cfg || CP33.CFG);
+    if (delta) {
+      B.stat += 5 * (delta.stat || 0);
+      B.atk += (delta.atk || 0);
+      B.boss += (delta.boss || 0) + (delta.dmg || 0);
+      B.cd += (delta.cd || 0);
+    }
+    var ratio = (B.stat * B.atk * B.boss * B.cd) / (A.stat * A.atk * A.boss * A.cd);
+    return { cp: Math.round(base * ratio), ratio: ratio, anchored: true, setDelta: delta, termsA: A, termsB: B };
+  }
+
+  global.CP36 = {
+    SET_DEF: SET_DEF, isLuckyWeapon: isLuckyWeapon, setCounts: setCounts,
+    parseSetOptions: parseSetOptions, cumulative: cumulative, setTable: setTable, setDelta: setDelta,
+    skillPassives: skillPassives, cp: cpWithSets
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+  global.DK = {
+    U, state,
+    BOSSES, HUNT_ZONES, HUNT_MOBS, HUNT_REGIONS, HUNT_LIMITS, hpOfMob, HYPER_STATS, UNION_STATS, LINK_SKILLS, SF_RATE, CUBE_POOL, ABILITY_POOL,
+    CHAMPION_BADGE, DOJO, CONTENT_EXP, EXP_ITEM, IMPULSE, EFF, PARTY_SCALE, PARTY_SYNERGY, SITE_JOB, jobCoef, PARTY_BOSS_SCALE, forceMul,
+    JOB_EXTRA, partyReqOf, partyKOf, coreSum,
+    CUBE_COST, CUBE_RATE_UP, ABILITY_COST, ABILITY_GRADE_UP, HYPER_POINT_PER_LV, CLASS_COEF, CLASS_STAT, mainStatPair, CONV_A, CONV_B, CONV_B_MULT,
+    convOf, convExpAt, convScaleAt, ringConvMult,
+    EXP_TABLE, expNeed, hexaRatio, hexaCoreRows, HEXA_TABLES, spec, radar, bossCutRows, partyCalc, sfExpect,
+    optimizeHyper, optimizeUnion, damageIndex, applyHyper, applyUnion,
+    sfBaseCost, sfGain, sfStepCost, sfRange, sfRates, sfTryCost, SF_EVENT, cubeExpect, abilityExpect,
+    expOf, levelSim, huntExpPerHour, championInfo, legacyView, hexaCP, HEXA_CP_K, HEXA_CP_K_AVG, HEXA_POWER_MODEL: (typeof window !== 'undefined' && window.HEXA_POWER_MODEL) || null,
+    CP33: (typeof window !== 'undefined' && window.CP33) || null, CP36: (typeof window !== 'undefined' && window.CP36) || null,
+    icon, iconSrc, imgSrc, svgIcon, linkIcon, linkIconSrc, hexaIcon, bossInitial, items, abilityList, unionList, linkList, titleOf, hyperRows, presetIdx, baseOf, eqMetrics, abMetrics, unionMetrics, unionStatOf, linkMetrics, eqScore, abScore, presetFactor, autoSelectPresets, pickPresets, specBoss, equippedSpec, readPresetCache, writePresetCache, applyPresets, farmLinesOfItems, farmLinesOfAbility, farmLinesOfUnion, farmLinesOfLinks,
+    SCORE_W, SLOT_WMAX, SLOT_AVG10, SCORE_BRACKETS, WPN_REF1, scoreCfg, weaponRef, weaponAddScore, itemW, itemScore, slotAvg, scoreOf,
+    NO_SF_SLOT, NO_POT_SLOT, isSpecialRing, canStarforce, canPotential,
+    statVal, items, parseLine, itemPotentialSum, sumOptions, dopeBonus, convGain, FRAG_CUM_SKILL, FRAG_CUM_MASTER,
+    FRAG_CUM_ENHANCE, FRAG_CUM_COMMON,
+    HEXA_TYPES, HEXA_TYPE_NAME, HEXA_MAIN, HEXA_ADD, hexaKeyOf, hexaNorm, hexaCoreDelta, addDelta, zeroDelta,
+    applyDelta, scoreBase, hexaOptimal, champOptimal, weaponOptimal, wbLineOf, WB_POOL, CHAMP_BOOK, wbSum
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

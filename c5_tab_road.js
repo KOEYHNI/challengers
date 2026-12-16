@@ -1,0 +1,1643 @@
+/*!
+ * c5_tab_road.js — 「챌섭 시즌5 로드맵 & 보상」 2번 탭(🗺️ 육성 로드맵) 렌더 모듈
+ * mini-apps/challengers-s5-guide/  ·  2026-12-16 (Asia/Seoul)
+ *
+ *   window.C5_TAB_ROAD = { render: function(ctx){ ... } }   → HTML 문자열 반환
+ *
+ *   ctx (index.html 이 넘겨주는 전역 헬퍼) — 전부 optional, 없으면 이 파일이 자체 폴백으로 그린다
+ *     ctx.D()            캐릭터 데이터 (없으면 window.CH5.data())
+ *     ctx.lv             레벨 숫자 (없으면 D().level, 그것도 없으면 기본 200)
+ *     ctx.esc            HTML escape
+ *     ctx.qrow(id,t,m,o) 체크박스 한 줄 (진행도 집계용 IDS 등록)
+ *     ctx.sec(icon,t,sub,body,cls) 섹션 카드
+ *     ctx.questDone(id)  체크 상태
+ *     ctx.C5_ICONS       아이콘 번들(c5_icons.js)
+ *
+ *   구성 — 위에서 아래로 '실제로 밟는 순서' 그대로
+ *     1. 🧭 사냥 도구 & 도핑 체크 — 현재 레벨 추천 사냥터 + D.Va 가동/자폭 + VIP 부스터 + 골드리치의 저금통·스노우 러시 부스터 + 가성비 도핑 한 줄
+ *        (5열 타일 오른쪽 위 ⓘ 를 누르면 설명이 열리는 배지 · 도핑 칩은 실제 아이콘)
+ *     2. 🗺️ 육성 로드맵 — Lv.1 ~ 목표 레벨까지 하나의 순차 타임라인 (칸 = 레벨 구간)
+ *        · 칸마다: 사냥터 + 그 레벨 수령 보상 + 농장·사우나·상급 EXP 타이밍 + 이벤트 보상 비약(어디서·몇 주차·언제 쓸지) + 꼭 챙길 것
+ *        · 맨 위 「📌 기준」 배너 + 목표·패스 요약 · 목표 레벨을 넘는 칸은 「목표 이후 구간」으로 접어 둔다
+ *        · 이미 지난 레벨 구간은 숨긴다(등록 캐릭터 기준, 지금·앞으로 구간만 보임)
+ *     3. 예전의 별도 「농장+사우나·EXP」「레벨별 수령 & 장착」 카드는 타임라인 안으로 합쳤다.
+ *     4. 💊 겨울 보약은 현황판(1번 탭)으로 이동.
+ *
+ *   데이터 출처
+ *     · D.Va의 긴급 구조 신호 (테섭 1.2.209, 2026-12-12): 메카 가동 500마리당 1회·캐릭별 매일 10회 충전·최대 50회 /
+ *       자폭 ID별 매일 1회·최대 5회·280+ 추가 경험치·경험치 증가 효과 미적용·경험치로 최대 1레벨업·게이지 ID 공유
+ *       https://maplestory.nexon.com/testworld/news/update/211
+ *     · 스페셜 드링크(겨울 '사막에 눈이 내리면'): 레벨당 소모 1·3·7·14·20·25 → 6레벨 70P / 200P 기본(재료 40회×5)
+ *       선인장: 공마 5→40 · 보공 5→40% · 방무 5→40% · 올스탯 10→80 · 획득경험치 2.5→15%
+ *       대추야자: 몬스터파크 5→50% · 그란디스 어센틱심볼 +2→+9 · 그란디스 일일 퀘스트 5→50% · 보스 솔에르다 10→100%
+ *       챌섭은 몬스터 컬렉션·유니온 코인 강화 불가
+ *     · 사냥터 레벨·포스: 메효율/메이플스카우터 표 + 260~285 그란디스 어센틱포스 표(260→30, 266→70, 270→130,
+ *       271→160, 273→200, 275→230, 276→260, 278→300, 280→330, 281→360, 283→400, 285→430, 288→460, 289→500)
+ *     · 이벤트 공지는 모바일 목록(https://m.maplestory.nexon.com/News/Event)으로 연결 — 시즌5 이벤트 페이지는
+ *       12/17 점검 후 열리므로 그때 이 목록에서 바로 열린다.
+ *     · 테섭 1.2.209 전수 확인(2026-12-16, https://maplestory.nexon.com/testworld/news/update/211)
+ *       골드리치의 비밀금고: 12/17~1/20 · 260+ · 명의당 메이플ID 1개 · 헤네시스 NPC 골드리치/이벤트 리스트 /
+ *         레벨 범위 몬스터 드롭 '금고 티켓 교환권'(1회 거래 가능) → 금고 티켓 1개 또는 저금통 1개 선택 /
+ *         일일 첫 응모마다 저금통 1개 지급(누적·원할 때 수령) / 금고 티켓 1개 = 응모 1회 /
+ *         저금통: 레벨 범위 몬스터 필드에서 100초 · ID당 일일 3회(0시 초기화) · 1단계 99%(플라잉 머니)/2단계 1%(플라잉 골드 머니) ·
+ *         추가 경험치 효과 미적용(필드 몹 레벨 기준) · 2027-01-21 02시까지 사용
+ *       아르크스 스노우 러시: 주간 지도에 증기 코어 1·무역상단의 금고 1·상자 10 / 금고=열쇠 20(혹한의 폭실리언 100초·추가 경험치 효과 미적용),
+ *         상자=열쇠 1(얼어붙은 폭실리언 100초·경험치 증가 효과 적용) / 하루 사용 횟수 제한 없음 / 열쇠는 주간 의뢰 2만·3만 마리(10·20개)
+ *       HEXA 버닝: 260+ 6차 완료 · 명의당 1캐릭 · 마을에서만 지정 / 솔 에르다의 흔적 = 레벨 범위 몬스터 50마리당 1(주간 5만 마리)·보스별 /
+ *         250개마다 광산 입장권 1장(주 최대 4장) / 솔 에르다 광산은 드롭률 증가 효과 미적용 / 지정 전 보스 흔적은 소급, 레벨 범위 몬스터 흔적은 소급 없음
+ *       아이템 버닝 PLUS 3단계(260·메이린(노멀) 1인·도전의 문장 250): 무기·모자 잠재 레전드리 / 메이린 추가 보상 = 짙은 솔 에르다의 기운 1·솔 에르다 조각 15
+ *       메이린 재오픈: 노멀 Lv.270 → 235 · HP 약 92.4% 감소 · 데스 카운트 5 → 10 / 주간 보스 제한 밖·1인 전용
+ *       챌린저스 아티팩트: 주간 미션 1개당 공훈 2(주 최대 20) · 메소샵 '도전자의 공훈 교환권' 주 10개·개당 1,000만 메소(목 0시 리셋) /
+ *         티어별 최대 레벨 도달 시 초과 명예 소멸·다음 티어로 소급 없음
+ *       루나 쁘띠 링크: 12/17~2027-03-17 · 루나 파워업 보유 월드에서 링크 → 같은 그룹 챌섭 1~3(에오스·핼리오스는 챌4)에서 펫·펫장비·루나 스킬 사용
+ *       챌린저스 닉네임 익스프레스: ~1/20 · 메포 0원 · 메이플ID당 5회 / 챌린저스 뷰티 익스프레스: ~1/20 · 메포 0원 ·
+ *         같은 직업·같은 성별의 12/17 점검 후 신규 생성 캐릭에만 적용
+ *       VIP 사우나: 경험치 약 2.2배 상향(309레벨 이상은 309 기준) · 슈퍼챌린저 랭킹 마감 전까지 2배속 모드 제한(챌1~3 999등·챌4 50등)
+ *     · 하이퍼 버닝 MAX(1+4) / 버닝 BEYOND MAX(1+1) 레벨별 수령·장착 (테섭 1.2.209, 2026-12-16)
+ *       생성 — 달팽이 펫(30일) · 이터널 플레임 링(유니크) · 블랙 보조(100+) · 기간제 15성 루타비스 3종/파프니르 무기(150+)
+ *       200~255 — 10Lv 아케인심볼 7종(여로·츄츄·레헬른·아르카나·모라스·에스페라) + 버닝 보스 장신구 6종 · 도전자 8세트 ·
+ *         경험의 코어 젬스톤 40씩 · 성향 비약 · 이벤트 링 3종 선택권·골드 큐브 40 · 카르마 검환불 100 · 15성 유니크 도미네이터 펜던트 ·
+ *         레전드리 서큘레이터 · 어비스 헌터스 링 · 의상 · 선택 아케인 400(235·240·245·250·255)
+ *       260~284 — 5Lv 어센틱심볼(세르니움·아르크스·오디움·도원경·아르테리아·카르시온) + 선택 어센틱 100 · HYPER BURNING MAX 훈장 ·
+ *         솔 에르다 2(280) · 하이퍼 성장의 비약 (284→285) · Burning Beyond Max 칭호(284) /
+ *         261~283 홀수·지정 레벨 솔 에르다 총 19개 · 솔 에르다 조각 총 460개 · 281~283 선택 어센틱심볼 총 400개
+ */
+(function (root) {
+"use strict";
+
+/* ── 상수 ───────────────────────────────────────────────────────────── */
+var EVENT_LIST = "https://m.maplestory.nexon.com/News/Event";
+var WINTER_EVENT = "https://m.maplestory.nexon.com/promotion/event/2026/20261119/event01";
+var LS_PREFIX = "ch5_";
+var LINE = "border-top:1px solid rgba(255,255,255,.05)";
+var DIM = "#98a0b3";
+var DIM2 = "#6b7385";
+var RED = "#ffc2c2";
+var RAIL = "1px solid rgba(239,68,68,.20)";
+
+/* ── 유틸 ───────────────────────────────────────────────────────────── */
+function esc(s) {
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function isCk(id) { return lsGet(LS_PREFIX + "ck_" + id) === "1"; }
+
+function iconData(ctx, group, key) {
+  var g = null;
+  try { g = (ctx && ctx.C5_ICONS) || root.C5_ICONS || null; } catch (e) { g = null; }
+  var it = g && g[group] && g[group][key];
+  return (it && it.icon) || "";
+}
+function imgTag(src, size, emoji) {
+  if (src) {
+    return '<img src="' + src + '" alt="" width="' + size + '" height="' + size +
+      '" loading="lazy" style="width:' + size + 'px;height:' + size +
+      'px;object-fit:contain;object-position:center;display:block;margin:0 auto;image-rendering:-webkit-optimize-contrast">';
+  }
+  return '<span style="font-size:' + Math.max(10, Math.round(size * 0.68)) + 'px;line-height:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%">' +
+    (emoji || "") + "</span>";
+}
+function icxBox(ctx, group, key, emoji, size, radius) {
+  size = size || 30; radius = radius || 8;
+  return '<span style="width:' + size + 'px;height:' + size + 'px;border-radius:' + radius +
+    'px;background:#0f1116;border:1px solid #262934;display:inline-flex;align-items:center;' +
+    'justify-content:center;overflow:hidden;flex:none">' +
+    imgTag(iconData(ctx, group, key), Math.round(size * 0.84), emoji) + "</span>";
+}
+function subNote(html) {
+  return '<div class="ir-s" style="margin:-1px 0 8px;padding-left:8px;border-left:2px solid rgba(239,68,68,.28);'
+    + 'color:#aeb6c8;line-height:1.5">' + html + "</div>";
+}
+/* 이벤트 도구 행 밑 한 줄 — subNote 와 같은 모양, 위 여백만 1px 다르게 */
+function eventNote(html) {
+  return '<div class="ir-s" style="margin:-2px 0 8px;padding-left:8px;border-left:2px solid rgba(239,68,68,.28);'
+    + 'color:#aeb6c8;line-height:1.5">' + html + "</div>";
+}
+/* 긴 부가 설명 아코디언 (#81480) — 기본 접힘, 머리에 제목+꺾쇠만 남긴다 */
+function tipAcc(title, body) {
+  return '<details class="tlstep tip">'
+    + '<summary><div class="tl-hd" style="padding:0;min-width:0;width:100%">'
+    + '<span style="font-size:10px;font-weight:800;letter-spacing:-.01em;color:#ffd7d7;min-width:0">' + title + "</span>"
+    + '<span class="tl-arr" aria-hidden="true" style="margin-left:auto"></span>'
+    + "</div></summary>"
+    + '<div class="tlbody" style="padding:0 0 2px;border-top:1px solid rgba(255,255,255,.06)">'
+    + '<div style="padding-top:7px">' + body + "</div></div></details>";
+}
+function linkTag(href, label, sub) {
+  return '<a href="' + href + '" target="_blank" rel="noopener" style="display:inline-flex;' +
+    'align-items:center;gap:4px;padding:3px 7px;border-radius:6px;' +
+    'border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.10);color:' + RED +
+    ';font-size:10px;font-weight:700;text-decoration:none;white-space:nowrap">' +
+    esc(label) + " ↗" + (sub ? '<span style="color:' + DIM2 + ';font-weight:600">' + esc(sub) + "</span>" : "") + "</a>";
+}
+
+/* ctx 헬퍼 해석 — 없으면 자체 폴백 */
+function helper(ctx, name) {
+  return (ctx && typeof ctx[name] === "function") ? ctx[name] : null;
+}
+function dataOf(ctx) {
+  try {
+    var f = helper(ctx, "D");
+    if (f) return f();
+    if (ctx && ctx.data) return (typeof ctx.data === "function") ? ctx.data() : ctx.data;
+    var C = (ctx && ctx.CH5) || root.CH5 || null;
+    if (C && typeof C.data === "function") return C.data();
+  } catch (e) {}
+  return null;
+}
+function levelOf(ctx) {
+  try {
+    if (ctx && ctx.lv) return Number(ctx.lv) || 200;
+    var d = dataOf(ctx);
+    if (d && d.level) return Number(d.level) || 200;
+  } catch (e) {}
+  return 200;
+}
+function doneFn(ctx) {
+  var f = helper(ctx, "questDone");
+  return function (id) {
+    if (f) { try { return !!f(id); } catch (e) {} }
+    return isCk(id);
+  };
+}
+
+/* 체크박스 한 줄 — ctx.qrow 가 있으면 그걸 쓴다(진행도 IDS 등록 유지) */
+function row(ctx, id, title, memo, opt) {
+  opt = opt || {};
+  var q = helper(ctx, "qrow");
+  if (q) {
+    try { return q(id, title, memo, opt); } catch (e) {}
+  }
+  var done = doneFn(ctx)(id);
+  return '<div class="crow' + (done ? " done" : "") + (opt.cls ? " " + opt.cls : "") + '">' +
+    '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' +
+    (done ? " checked" : "") + ">" +
+    '<div class="cb"><div class="ctrow"><label class="ct" for="ck_' + esc(id) + '">' + title + "</label>" +
+    '<span class="bd" data-bd="' + esc(id) + '">' + (done ? '<span class="badge clr">CLEAR</span>' : '<span class="badge ing">진행 중</span>') + "</span>" +
+    "</div>" + (memo ? '<div class="cm">' + memo + "</div>" : "") + "</div></div>";
+}
+
+/* STEP 본문 한 줄 — STEP 체크는 헤더 하나로 묶었으므로(#80759) 줄마다 체크박스를 두지 않는다 */
+function trow(title, memo, opt) {
+  opt = opt || {};
+  var cls = "tlrow" + (opt.cls ? " " + opt.cls : "") + (opt.done ? " done" : "");
+  return '<div class="' + cls + '">'
+    + '<div class="tlr-t">' + title + '</div>'
+    + (memo ? '<div class="tlr-m">' + memo + '</div>' : '')
+    + '</div>';
+}
+
+/* API 데이터 기반 로드맵 항목 자동 완료 판정 (#81032) */
+function roadDoneState(ctx) {
+  var ch = hasChar(ctx), d = dataOf(ctx) || {}, lv = ch ? levelOf(ctx) : 0;
+  var syms = d.symbols || [], ark = 0, auth = 0, i;
+  for (i = 0; i < syms.length; i++) {
+    var sn = String(syms[i].name || "");
+    if (sn.indexOf("아케인") >= 0) ark++;
+    else if (sn.indexOf("어센틱") >= 0) auth++;
+  }
+  var hexa = (d.hexa_cores || []).length;
+  var lib = d.liberation || {};
+  var bosses = (d.scheduler && d.scheduler.bosses) || [];
+  var bstr = bosses.join(",");
+  var geom7 = ["스우","데미안","루시드","윌","더스크","진 힐라","듄켈"];
+  var gcnt = 0;
+  for (i = 0; i < geom7.length; i++) if (bstr.indexOf(geom7[i]) >= 0) gcnt++;
+  return {
+    ch: ch, lv: lv, ark: ark, auth: auth, hexa: hexa,
+    libPass: !!lib.pass, libTraces: Number(lib.traces || lib.auto_traces || 0),
+    geomAll: ch && gcnt >= 7,
+    hasBM: ch && bstr.indexOf("검은 마법사") >= 0
+  };
+}
+
+/* 섹션 — ctx.sec 이 있으면 그걸 쓴다 */
+function section(ctx, icon, title, sub, body, cls) {
+  var f = helper(ctx, "sec");
+  if (f) {
+    try { return f(icon, title, sub, body, cls); } catch (e) {}
+  }
+  var found = body.match(/data-ck="([^"]+)"/g) || [];
+  var done = 0, i, df = doneFn(ctx);
+  for (i = 0; i < found.length; i++) if (df(found[i].slice(9, -1))) done++;
+  var qc = found.length ? '<span class="qc"><b>' + done + "</b>/" + found.length + "</span>" : "";
+  return '<section class="sec"><div class="sec-h"><span class="si">' + icon + "</span>" +
+    "<h2>" + title + "</h2>" + (sub ? '<span class="ss">' + sub + "</span>" : "") + qc + "</div>" +
+    '<div class="card' + (cls ? " " + cls : "") + '">' + body + "</div></section>";
+}
+
+/* ── 데이터: 200~260 사냥터 10칸 ────────────────────────────────────── */
+var ARK = [
+  { lo: 200, hi: 209, rew: ["200"], region: "소멸의 여로", min: "2~3분", main: "숨겨진 호숫가", mob: "몹 Lv.209",
+    sym: "소멸의여로", emo: "🌫️",
+    alts: ["암석의 영토", "동굴 아래쪽", "풍화된 분노의 땅"],
+    memo: "아케인포스 30~60 · 한 방에 잡히는 사냥터부터" },
+  { lo: 210, hi: 214, rew: ["210"], region: "츄츄 아일랜드", min: "2~3분", main: "알록달록 숲지대 3",
+    sym: "츄츄아일랜드", emo: "🌴",
+    alts: ["길쭉동글숲 2", "츄릅 포레스트 깊은 곳", "고래산 중턱 1"],
+    memo: "포스 100~130 · 몬스터가 많고 지형이 무난" },
+  { lo: 215, hi: 219, rew: ["215"], region: "얌얌 아일랜드", min: "2~3분", main: "펑고스 숲 5", mob: "몹 Lv.219",
+    sym: "", emo: "🍄",
+    alts: ["숨겨진 일리야드 들판", "일리야드 들판 4", "머쉬버드 숲 6"],
+    memo: "포스 160~190 · 츄츄보다 몬스터가 크고 동선이 짧음" },
+  { lo: 220, hi: 224, rew: ["220"], region: "레헬른", min: "3~5분", main: "닭이 뛰노는 곳 3",
+    sym: "레헬른", emo: "🎩",
+    alts: ["춤추는 구두 점령지 2", "무법자들의 거리 1", "본색을 드러내는 곳 1"],
+    memo: "포스 190~210 · 닭이 뛰노는 곳 3이 몬스터가 가장 많음" },
+  { lo: 225, hi: 229, rew: ["225"], region: "아르카나", min: "4~5분", main: "흙의 숲",
+    sym: "아르카나", emo: "🌿",
+    alts: ["물과 햇살의 숲", "동굴 아래길"],
+    memo: "포스 280~360 · 동굴 아래길은 제자리 사냥" },
+  { lo: 230, hi: 234, rew: ["230"], region: "모라스", min: "4~6분", main: "그림자가 춤추는 곳 3",
+    sym: "모라스", emo: "🌃",
+    alts: ["형님들 구역 3", "폐쇄구역 2"],
+    memo: "포스 480 · 지형이 복잡해 지나가는 구간" },
+  { lo: 235, hi: 239, rew: ["235"], region: "에스페라", min: "5~6분", main: "거울빛에 물든 바다 2",
+    sym: "에스페라", emo: "🌊",
+    alts: ["거울빛에 물든 바다 3", "생명이 시작되는 곳 5"],
+    memo: "포스 560~600 · 맵이 좁아 다 잡기 쉬움" },
+  { lo: 240, hi: 244, rew: ["240"], region: "셀라스", min: "3~4분", main: "빛이 마지막으로 닿는 곳 6",
+    sym: "", emo: "✨",
+    alts: ["끝없이 추락하는 심해 3", "별이 삼켜진 심해 1"],
+    memo: "포스 600~670 · 빛이 마지막으로 닿는 곳 6 추천" },
+  { lo: 245, hi: 249, rew: ["245"], region: "문브릿지", min: "4~5분", main: "사상의 경계 2",
+    sym: "", emo: "🌉",
+    alts: ["공허의 파도 1", "미지의 안개 5"],
+    memo: "포스 670~730 · 셀라스보다 경험치가 좋음" },
+  { lo: 250, hi: 259, rew: ["250", "255"], region: "고통의 미궁 → 리멘", min: "5~8분", main: "고통의 미궁 중심부 6",
+    sym: "", emo: "🕳️",
+    alts: ["고통의 미궁 내부 1", "세계가 끝나는 곳 2-5", "세계의 눈물 하단 1"],
+    memo: "포스 760~880 · 255레벨부터 세계의 눈물(리멘)" }
+];
+
+/* ── 데이터: 그란디스 6구간 (260~285+) ──────────────────────────────── */
+var GRAN = [
+  { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "15~30분", days: "1+1이라 당일", region: "세르니움", main: "세르니움 서쪽 성벽 3", mob: "몹 Lv.260", force: "어센틱 30",
+    sym: "세르니움", emo: "🏰",
+    alts: ["해변 암석 지대 3·4 (30)", "왕립 도서관 제3구역 (30)", "격전의 동쪽 성벽 3 (50)"],
+    memo: "262부터 불타는 세르니움" },
+  { lo: 266, hi: 269, rew: ["265"], grants: "266·268 솔 에르다 2개 · 267·269 솔 에르다 조각 30개", min: "1~2시간", days: "1~2일차", region: "호텔 아르크스", main: "낭만이 저무는 자동차 극장 3", mob: "몹 Lv.266", force: "어센틱 70",
+    sym: "아르크스", emo: "🎬",
+    alts: ["무법자들이 지배하는 황야 3·4 (70)", "종착지 없는 횡단열차 6 (100)"],
+    memo: "268부터 종착지 없는 횡단열차" },
+  { lo: 270, hi: 274, rew: ["270"], grants: "271·273 솔 에르다 2개 · 272·274 솔 에르다 조각 40개", min: "3~5시간", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차", region: "오디움", main: "점령당한 골목 4", mob: "몹 Lv.271", force: "어센틱 160",
+    sym: "오디움", emo: "🧪",
+    alts: ["성문으로 가는 길 4 (130)", "볕 드는 실험실 3 (180)", "잠긴 문 뒤 실험실 4 (200)"],
+    memo: "271부터 여기서 274까지" },
+  { lo: 275, hi: 279, rew: ["275"], grants: "276·278 솔 에르다 2개 · 277·279 솔 에르다 조각 60개", min: "6~10시간", days: "블루베리 농장·상급 EXP를 함께 쓰면 1~2주 안에", region: "도원경", main: "빛이 약한 여름 3", mob: "몹 Lv.276", force: "어센틱 260",
+    sym: "도원경", emo: "🌅",
+    alts: ["생기가 돌아오는 봄 4 (230)", "색깔이 옅은 가을 3 (280)", "참혹한 흔적의 겨울 5 (300)"],
+    memo: "블루베리 농장과 상급 EXP를 몰아 쓰는 구간" },
+  { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "8~15시간", days: "크림슨 메카베리를 함께 쓰면 2~4주차", region: "아르테리아", main: "동쪽 외곽 지역", mob: "몹 Lv.281", force: "어센틱 330",
+    sym: "아르테리아", emo: "🏗️",
+    alts: ["외곽 전투지역 2 (330)", "최하층 통로 3 (360)", "최상층 통로 4 (400)"],
+    memo: "크림슨 메카베리는 280~284 구간" },
+  { lo: 285, hi: 999, rew: [], grants: "", min: "15~25시간+", days: "일일 퀘스트를 함께 하면 3~5주차", region: "카르시온", main: "거대 산호 군락 3", mob: "몹 Lv.286", force: "어센틱 430",
+    sym: "카르시온", emo: "🪸",
+    alts: ["잔잔한 해안가 2 (430)", "어둠이 내리는 나무줄기 3 (460)", "숨이 멎어드는 동굴 3 (500)"],
+    memo: "285레벨 미션·그랜드마스터 구간" }
+];
+
+/* ── 데이터: 농장 2종 (황금 딸기는 제외 — 2026-12-16 지시 #80629) ────── */
+var FARMS = [
+  { id: "t2_farm2", name: "블루베리 농장", tag: "270~284 · 경험치 1.5배", cls: "blue", emo: "🫐", icon: "blueberry_farm", lo: 270, hi: 284,
+    desc: "<b>경험치 1.5배</b> 구간입니다. <b>270~278에서 몰아쓰기 효율이 가장 좋고</b>, 280~284에서도 같은 레벨 몬스터 기준 <b>71.2만 마리</b>(280 7.279% → 284 5.230%)로 적용됩니다." },
+  { id: "t2_farm3", name: "크림슨 메카베리 농장", tag: "280~284 전용", cls: "red", emo: "🍒", icon: "mecha_berry_farm", lo: 280, hi: 284,
+    desc: "<b>12/31 02시 만료</b>. 280레벨 이상에서만 쓸 수 있으니, 12/30까지 280을 못 찍으면 <b>본캐(본섭 캐릭터)로 받아</b> 쓰세요." }
+];
+
+/* ── 데이터: 패스 풀매수 기준 VIP 사우나 · 상급 EXP 교환권 ────────────
+   근거
+    · 챌린저스 패스 보상표(시즌5 = 1.2.209 · 12/17 적용) — 무료/EXP/프리미엄 각 30Lv
+      무료: Lv.10·20 사우나 1장씩 / Lv.22·27 상급 EXP 100씩 · Lv.30 2,000
+      EXP : Lv.2·7·12·17·22·27 사우나 2장씩 / Lv.4·9·14·19·24·29 상급 EXP 1,000씩
+      프리미엄: 두 품목 없음(경쿠 4배·심볼·큐브만)
+      시즌5 챌린저스 가이드
+    · 윈터 카운트다운 선물(11/19 업데이트 공지) — 2·7·12회 사우나 2장(합 6) /
+      3·8회 상급 EXP 1,000 + 13회 2,000(합 4,000). 사우나는 12/16 23:59, EXP 는 12/17 02:00 사용 마감
+      https://maplestory.nexon.com/News/Update/816
+    · 상급 챌린저스 코인샵 — VIP 사우나 이용권 5코인 · 30장(150코인)
+    · 챌린저스 서플라이 — 상급 EXP 교환권 1만점당 6개 · 주 7,200 · 13주 93,600
+      (3/18~3/24 일반 월드에서만 수령 → 챌섭 육성 중 사용 불가)
+*/
+var PASS_SRC = [
+  { name: "무료(기본) 패스 30Lv", tag: "챌섭 O", tone: "in",
+    sauna: 2, saunaAt: "Lv.10 · 20 각 1장",
+    exp: 2200, expAt: "Lv.22 · 27 각 100 + Lv.30 2,000",
+    when: "패스 30Lv 달성 후 · 주 5Lv 한도라 6주(1/28경)에 완성" },
+  { name: "EXP 패스 30Lv", tag: "19,800 캐시 · 챌섭 O", tone: "in",
+    sauna: 12, saunaAt: "Lv.2·7·12·17·22·27 각 2장",
+    exp: 6000, expAt: "Lv.4·9·14·19·24·29 각 1,000",
+    when: "무료 패스와 같은 레벨에서 같이 들어옴" },
+  { name: "프리미엄 패스 30Lv", tag: "19,800 캐시 · 해당 없음", tone: "zero",
+    sauna: 0, saunaAt: "없음",
+    exp: 0, expAt: "없음 (경쿠 4배·심볼·큐브만)",
+    when: "두 품목은 프리미엄에 들어오지 않음" },
+  { name: "상급 챌린저스 코인샵", tag: "챌섭 O", tone: "in",
+    sauna: 30, saunaAt: "5코인 × 30장 = 150코인",
+    exp: 0, expAt: "판매 없음",
+    when: "시즌 중 사용 · 코인은 필수템 뒤에" },
+  { name: "윈터 카운트다운 선물", tag: "본섭만", tone: "out",
+    sauna: 6, saunaAt: "2·7·12회 각 2장",
+    exp: 4000, expAt: "3·8회 각 1,000 + 13회 2,000",
+    when: "챌섭 개설 전 수령 · 사우나 12/16 23:59 · EXP 12/17 02:00 마감" },
+  { name: "챌린저스 서플라이", tag: "본섭만", tone: "out",
+    sauna: 0, saunaAt: "없음",
+    exp: 93600, expAt: "1만점당 6개 · 주 7,200 · 13주",
+    when: "3/18~3/24 일반 월드 수령 · 챌섭 육성 중 사용 불가" }
+];
+
+/* ── 데이터: 가성비 사냥 도핑 (한 줄 뱃지) ─────────────────────────── */
+var DOPE = [
+  { label: "챌섭 1.5배", group: "buffs", key: "챌섭1.5배", emo: "🍁", grp: "always" },
+  { label: "아티팩트", group: "buffs", key: "아티팩트", grp: "always" },
+  { label: "하이퍼스탯", group: "buffs", key: "하이퍼스탯", grp: "always" },
+  { label: "D.Va 가동", group: "buffs", key: "D.Va가동", emo: "🤖", grp: "always" },
+  { label: "경쿠 3배", group: "buffs", key: "경쿠3배", emo: "🎟️", grp: "use" },
+  { label: "익스골드", group: "buffs", key: "익스골드", grp: "use" },
+  { label: "경축비", group: "buffs", key: "경축비", grp: "use" },
+  { label: "반빨별", group: "buffs", key: "반빨별", grp: "use" },
+  { label: "경뿌 / MVP", group: "buffs", key: "mvp", grp: "use" },
+  { label: "룬", group: "buffs", key: "룬", emo: "🔮", grp: "use" },
+  { label: "쓸심", group: "buffs", key: "쓸심", emo: "✨", grp: "use" },
+  { label: "정펜 / 준정펜", group: "buffs", key: "정펜", emo: "💠", grp: "use" }
+];
+/* 챌섭은 유니온 공격대/점령 효과·타 직업 링크 스킬(메르·에반·아란 등)·제로 링크를 쓸 수 없다 → 위 목록에서 뺐다 */
+var DOPE_GROUPS = [
+  { key: "always", label: "상시" },
+  { key: "use", label: "쓸 때만" }
+];
+
+/* ── 레벨 필터 — 조회된 레벨보다 이미 지난 구간은 그리지 않는다 ─────────── */
+function lvKnown(ctx) {
+  if (ctx && typeof ctx.lv === "number" && ctx.lv) return true;
+  var d = dataOf(ctx);
+  return !!(d && Number(d.level));
+}
+/* hi = 그 구간의 끝 레벨. 내 레벨이 hi를 넘었으면 지난 구간이다 */
+function keepBand(ctx, hi) {
+  if (!lvKnown(ctx)) return true;
+  return levelOf(ctx) <= hi;
+}
+/* STEP 하나를 통째로 숨길지 — 그 STEP 의 끝 레벨을 넘겼으면 숨긴다 */
+function stepShown(ctx, hi) { return keepBand(ctx, hi); }
+/* 실제 캐릭터를 조회했는지 — 미조회 프리뷰(lv 기본 200)와 구분한다 (#80759) */
+function hasChar(ctx) {
+  var d = dataOf(ctx);
+  return !!(d && d.ok !== false && Number(d.level) > 0);
+}
+function isNow(ctx, lo, hi) {
+  if (!lvKnown(ctx)) return false;
+  var lv = levelOf(ctx);
+  return lv >= lo && lv <= hi;
+}
+
+/* ── 레벨 → 현재 구간 ───────────────────────────────────────────────── */
+function allStages() {
+  var out = [], i;
+  for (i = 0; i < ARK.length; i++) out.push(ARK[i]);
+  for (i = 0; i < GRAN.length; i++) out.push(GRAN[i]);
+  return out;
+}
+function stageOf(lv) {
+  var s = allStages(), i;
+  for (i = 0; i < s.length; i++) if (lv >= s[i].lo && lv <= s[i].hi) return s[i];
+  if (lv < 200) return ARK[0];
+  return s[s.length - 1];
+}
+function bandText(s) { return (s.hi >= 999) ? ("Lv." + s.lo + "+") : ("Lv." + s.lo + "~" + s.hi); }
+
+/* ══════════════════════════════════════════════════════════════════
+   0. 타임라인 부품 — STEP 헤더 · 레일 · 소제목
+   ══════════════════════════════════════════════════════════════════ */
+function subHead(title, right) {
+  return '<div style="display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin:12px 0 3px;'
+    + 'padding-top:10px;border-top:1px solid rgba(239,68,68,.18)">'
+    + '<span style="font-size:11px;font-weight:800;letter-spacing:-.01em;color:#ffd7d7">' + title + "</span>"
+    + (right ? '<span style="font-size:9.5px;color:' + DIM2 + ';margin-left:auto;white-space:nowrap">' + right + "</span>" : "")
+    + "</div>";
+}
+
+/* 200~260 사냥터 한 칸 */
+function stageRow(ctx, s, idx, now) {
+  var past = hasChar(ctx) && levelOf(ctx) > s.hi;
+  var h = '<div style="display:grid;grid-template-columns:19px 28px minmax(0,1fr);gap:8px;'
+    + "padding:10px 0;" + (past ? "opacity:.45;text-decoration:line-through;" : "") + (idx ? LINE : "") + '">'
+    + '<span class="rn" style="width:19px;height:19px;margin-top:1px">' + (idx + 1) + "</span>"
+    + icxBox(ctx, "symbols", s.sym, s.emo, 28, 7)
+    + '<div style="min-width:0">'
+    + '<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">'
+    + '<span style="font-size:13px;font-weight:700;letter-spacing:-.01em">' + esc(s.region) + "</span>"
+    + '<span class="rlv" style="text-align:left">' + esc(bandText(s)) + "</span>"
+    + (s.min ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#14171f;border:1px solid #2b2f3c;color:#fda4af;white-space:nowrap">⏱ ' + esc(s.min) + "</span>" : "")
+    + (now ? '<span class="nowtag">지금</span>' : "") + "</div>"
+    + '<div style="font-size:12.5px;font-weight:700;color:#eef1f7;margin-top:3px">' + esc(s.main)
+    + (s.mob ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.mob) + "</span>" : "")
+    + (s.force ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.force) + "</span>" : "")
+    + "</div>";
+  if (s.alts && s.alts.length) {
+    h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px">'
+      + '<span style="font-size:9.5px;color:' + DIM2 + '">대체</span>';
+    for (var i = 0; i < s.alts.length; i++) {
+      h += '<span class="map" style="font-size:11px;padding:2px 6px;font-weight:500;color:#cfd6e6">'
+        + esc(s.alts[i]) + "</span>";
+    }
+    h += "</div>";
+  }
+  if (s.memo) h += '<div class="ir-s" style="margin-top:4px">' + esc(s.memo) + "</div>";
+  h += "</div></div>";
+  return h;
+}
+
+/* STEP 한 덩어리 — 아코디언(#80759). 체크는 헤더 한 개로 묶고, 조회했을 때 지금 구간만 펼친다. */
+function stepWrap(ctx, icon, n, title, sub, now, body) {
+  var id = "step" + n;
+  var done = doneFn(ctx)(id);
+  var open = !!now && hasChar(ctx);         /* 미조회면 전부 접힘 */
+  var h = '<details class="tlstep' + (now ? " now" : "") + (done ? " done" : "") + '"' + (open ? " open" : "") + '>'
+    + '<summary><div class="tl-hd">'
+    + '<span class="tl-ic">' + icon + "</span>"
+    + '<span class="tl-l">'
+    + '<span class="tl-l1">'
+    + '<b class="tl-t">' + title + "</b>"
+    + '<span class="pill lv" style="flex:none">STEP ' + n + "</span>"
+    + (now ? '<span class="nowtag" style="flex:none">지금</span>' : "")
+    + "</span>"
+    + (sub ? '<span class="tl-h2">' + sub + "</span>" : "")
+    + "</span>"
+    + '<span class="tl-r">'
+    + '<span class="tl-ck" onclick="event.stopPropagation()">'
+    + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (done ? " checked" : "") + "\n"
+    + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">"
+    + "</span>"
+    + '<span class="tl-arr" aria-hidden="true">▾</span>'
+    + "</span>"
+    + "</div></summary>" + '<div class="tlbody">'
+    + '<div class="tl-rail">' + body + "</div>"
+    + "</div></details>";
+  return h;
+}
+
+/* 육성로드맵 아코디언 CSS — 기존 카드 비주얼은 그대로, 머리만 접이식 (#80759 · #80874) */
+var ROAD_STYLE_ID = "c5r-style";
+var ROAD_CSS = [
+  /* #80929 — STEP 하나가 골로 드러나는 다크 카드, 열림/접힘 동일 머리 모양 */
+  ".tlstep{margin:0 0 8px;border:1px solid rgba(255,255,255,.09);border-radius:12px;",
+  "background:rgba(255,255,255,.025);overflow:hidden}",
+  ".tlstep>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;",
+  "gap:10px;padding:12px 14px;cursor:pointer;min-width:0}",
+  ".tlstep>summary::-webkit-details-marker{display:none}",
+  ".tlstep.now{border-color:rgba(34,197,94,.42);background:rgba(34,197,94,.05)}",
+  ".tlstep:first-of-type{margin-top:2px}",
+  ".tl-ic{width:30px;height:30px;border-radius:9px;background:#0f1116;border:1px solid #262934;",
+  "display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;flex:none}",
+  ".tl-l{flex:1 1 auto;min-width:0;display:block}",
+  ".tl-l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}",
+  ".tl-t{min-width:0;font-size:13px;font-weight:800;letter-spacing:-.02em;line-height:1.3;color:#eef1f7}",
+  ".tl-h2{display:block;font-size:11px;color:#8b93a6;line-height:1.4;margin-top:4px}",
+  ".tl-r{flex:0 0 auto;display:flex;align-items:center;gap:8px}",
+  ".tl-ck{display:inline-flex;align-items:center;flex:none;padding:2px}",
+  ".tlbody{padding:0 14px 12px;border-top:1px solid rgba(255,255,255,.06)}",
+  ".tl-rail{border-left:" + RAIL + ";margin-left:2px;padding-left:11px;min-width:0;padding-top:9px}",
+  ".tlrow{padding:9px 0;border-top:1px solid rgba(255,255,255,.05);min-width:0}",
+  ".tlrow:first-child{border-top:0;padding-top:2px}",
+  ".tlrow.hot{border-radius:10px;background:rgba(239,68,68,.09);padding:9px 10px;margin:3px 0;border-top:0}",
+  ".tlr-t{font-size:13px;font-weight:600;color:#eef1f7;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}",
+  ".tlr-m{font-size:11px;color:#98a0b3;margin-top:3px;line-height:1.45;overflow-wrap:anywhere}",
+  ".tlstep.done .tl-t{color:#8b93a6}",
+  /* #81480 — 사냥 도구 긴 설명 접이식 ("📖 사용 팁") : 회색 아니운스 카드 하나처럼 가볍게 */
+  ".tlstep.tip{margin:2px 0 9px;border-radius:9px;border-color:rgba(255,255,255,.06);background:#0f1116}",
+  ".tlstep.tip>summary{padding:7px 9px;gap:6px}",
+  ".tlstep.tip .tl-hd{padding:0;align-items:center}",
+  ".tlstep.tip .tlbody{padding:0 9px 4px}",
+  ".tlstep.tip[open]{background:#101218;border-color:rgba(255,255,255,.09)}",
+  /* 36차 — 사냥 도구 타일 ⓘ 배지 강화 + 로드맵 기준 배너 */
+  ".c5t-btn .c5t-info{top:3px!important;right:3px!important;width:16px!important;height:16px!important;font-size:11px!important;font-weight:800;line-height:1;display:inline-flex!important;align-items:center;justify-content:center;color:#fff!important;background:#ef4444!important;border:1.5px solid #fff;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.6);opacity:1!important}",
+  ".c5t-btn.is-sel .c5t-info{background:#fff!important;color:#ef4444!important}",
+  ".c5t-cap{display:flex;align-items:center;gap:5px;margin:7px 2px 0;font-size:10px;color:#98a0b3;line-height:1.45}",
+  ".c5t-cap-i{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:999px;background:#ef4444;color:#fff;font-size:9px;font-weight:800;flex:none}",
+  ".c5road-basis{margin:2px 0 8px;padding:9px 11px;border-radius:10px;background:#11131a;border:1px solid #262a36;font-size:10.5px;color:#cfd6e6;line-height:1.55}",
+  ".c5road-basis b{color:#ffd7d7}",
+  ".c5road-basis-sub{display:block;margin-top:3px;font-size:10px;color:#98a0b3}",
+  ".c5r-potbox{margin-top:8px;padding:8px 10px;border-radius:9px;background:#0f1118;border:1px solid rgba(239,68,68,.2)}",
+  ".c5r-potrow{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;border-top:1px solid rgba(255,255,255,.05)}",
+  ".c5r-potn{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;font-weight:800;color:#ffd7d7}",
+  ".c5r-potd{font-size:10px;color:#aeb6c8;line-height:1.5;margin-top:2px}",
+  ".c5r-src{font-size:8.5px;padding:1px 5px;border-radius:999px;color:#c3cad8;border:1px solid #363b4a;background:#14171f;font-weight:700}",
+  ".c5r-farmbox{margin-top:8px;padding:8px 10px;border-radius:9px;background:#101218;border:1px solid #232734}",
+  ".c5r-farmrow{display:grid;grid-template-columns:24px minmax(0,1fr);gap:7px;align-items:start;padding:5px 0;border-top:1px solid rgba(255,255,255,.05)}",
+  ".c5r-goalcut{margin-top:8px;padding:7px 9px;border-radius:9px;background:#11131a;border:1px solid rgba(239,68,68,.28);font-size:10px;color:#cfd6e6;line-height:1.5}",
+].join("");
+function ensureRoadStyle() {
+  try {
+    var doc = root.document;
+    if (!doc || !doc.createElement) return;
+    if (doc.getElementById && doc.getElementById(ROAD_STYLE_ID)) return;
+    var st = doc.createElement("style");
+    st.id = ROAD_STYLE_ID;
+    st.textContent = ROAD_CSS;
+    (doc.head || doc.documentElement).appendChild(st);
+  } catch (e) {}
+}
+
+/* 타임라인 요약 스트립 — 지금 어디인지 */
+var TL_CHIPS = [
+  { n: "1", t: "생성~199", lo: 0, hi: 199 },
+  { n: "2", t: "200~259", lo: 200, hi: 259 },
+  { n: "3", t: "260~269", lo: 260, hi: 269 },
+  { n: "4", t: "270~279", lo: 270, hi: 279 },
+  { n: "5", t: "280~284", lo: 280, hi: 284 },
+  { n: "6", t: "285+", lo: 285, hi: 999 }
+];
+/* 오늘(12/16) 23:59 마감 배너 — 본섭 수령/사용 항목을 로드맵 맨 위에 고정 */
+function todayCloseBanner() {
+  var now = new Date();
+  if (now >= new Date(2026, 11, 17)) return "";          /* 12/17 0시 이후에는 사라진다 */
+  return '<div style="margin:10px 0 0;padding:9px 11px;border-radius:11px;border:1px solid rgba(239,68,68,.55);'
+    + 'background:rgba(239,68,68,.10);line-height:1.55">'
+    + '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:#ffc2c2">'
+    + '⏰ 오늘(12/16) <b>23:59 마감</b>'
+    + '<span style="font-size:9px;font-weight:800;color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border-radius:99px;padding:2px 6px;white-space:nowrap">오늘</span></div>'
+    + '<div style="font-size:10.5px;color:#d8dce7;margin-top:4px">'
+    + '① <b>윈터 카운트다운 즉시 선물</b> — 상급 EXP 4,000 · 성장의 비약 · VIP 부스터 · 사우나 최대 6장 → <b>본섭 캐릭터</b>에서 [받기] '
+    + '<span style="color:#98a0b3">(수령 23:59 · 사용 12/17 02:00)</span><br>'
+    + '② <b>VIP 사우나 이용권</b> — <b>사용도 23:59까지</b>입니다. 충전해 둔 시간도 같은 시각에 소멸하고 챌섭으로 넘기지 못하니 <b>오늘 본섭 캐릭터에서 다 소진</b>'
+    + '</div></div>';
+}
+
+function stripBlock(ctx) {
+  var h = '<div style="display:flex;align-items:center;gap:4px;overflow-x:auto;padding:9px 0 3px;min-width:0;scrollbar-width:none">';
+  for (var i = 0; i < TL_CHIPS.length; i++) {
+    var c = TL_CHIPS[i], cur = isNow(ctx, c.lo, c.hi);
+    if (i) h += '<span style="color:' + DIM2 + ';font-size:9px;flex:none">›</span>';
+    h += '<span style="flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;'
+      + 'font-size:9.5px;line-height:1;white-space:nowrap;'
+      + (cur
+        ? "color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border:1px solid #22c55e;font-weight:800;"
+        : "color:" + DIM2 + ";background:#12141a;border:1px solid #242835;font-weight:600;")
+      + '">' + c.n + " <span>" + esc(c.t) + "</span></span>";
+  }
+  return h + "</div>";
+}
+
+/* 사우나 · 상급 EXP 구간 카드 (데이터 EXP_BANDS 재사용) */
+var EXP_BANDS = [
+  { key: "hold", lo: 200, hi: 259, label: "Lv.200~259", emo: "🚫", tone: "hold",
+    title: "사우나·상급 EXP 모두 아끼기 — 지금은 쓰지 않기",
+    sauna: "아끼기", exp: "사용 불가",
+    desc: "상급 EXP 교환권은 <b>260레벨부터</b> 쓸 수 있고, VIP 사우나는 레벨이 낮을 때 쓰면 같은 30분에 오르는 경험치가 적습니다. 이 구간은 <b>하이퍼 블링크(추가 경험치 +5,000%)</b>가 대신 빠르게 올려 줍니다." },
+  { key: "semi", lo: 260, hi: 269, label: "Lv.260~269", emo: "♨️", tone: "semi",
+    title: "사우나·상급 EXP 모두 보류",
+    sauna: "아끼기", exp: "보류",
+    desc: "6차 전직과 세르니움 입문 구간입니다. VIP 사우나는 <b>280레벨 이후까지 아껴 두고</b>(1장 = 30분), 상급 EXP 교환권도 270레벨 이후에 쓰는 편이 좋습니다." },
+  { key: "blue", lo: 270, hi: 278, label: "Lv.270~278", emo: "🫐", tone: "main",
+    title: "블루베리 농장 + 상급 EXP 몰아쓰기",
+    sauna: "아끼기", exp: "몰아쓰기",
+    desc: "경험치 1.5배인 블루베리 농장에 상급 EXP 교환권을 같이 쓰는 구간입니다. <b>270~278에서 몰아쓰기 효율이 가장 높고</b>, 280~284에서도 같은 레벨 몬스터 기준 71.2만 마리로 적용됩니다. VIP 사우나는 계속 아껴 둡니다." },
+  { key: "push", lo: 279, hi: 279, label: "Lv.279", emo: "🔥", tone: "push",
+    title: "279 → 280 직전",
+    sauna: "급할 때만", exp: "전량",
+    desc: "블루베리 농장이 280~284에서도 적용되니 서둘러 280을 찍지 않아도 됩니다. 다만 <b>12/30까지 280을 못 찍으면 크림슨 메카베리(12/31 02시 만료)</b>를 못 쓰니, 그렇게 급할 때만 사우나 일부를 앞당겨 씁니다." },
+  { key: "crim", lo: 280, hi: 284, label: "Lv.280~284", emo: "🍒", tone: "main",
+    title: "크림슨 메카베리 + VIP 사우나 전량 몰아쓰기 (282 이후)",
+    sauna: "전량", exp: "남은 만큼",
+    desc: "<b>버닝 BEYOND MAX 1+1은 284까지 적용</b>되고, 282~284는 다음 레벨까지 필요한 경험치가 커져서 VIP 사우나를 남김없이 쓰는 것이 가장 좋습니다. 크림슨은 280을 넘긴 뒤 바로 받고(12/31 02시 마감), 사우나는 282 이후에 몰아 쓰세요." }
+];
+var BAND_TONE = {
+  hold: { line: "#2b2f3c", bg: "#0f1116", chip: "#6b7385" },
+  semi: { line: "#2b2f3c", bg: "#101218", chip: "#98a0b3" },
+  main: { line: "rgba(239,68,68,.38)", bg: "rgba(239,68,68,.06)", chip: "#ffc2c2" },
+  push: { line: "rgba(239,68,68,.55)", bg: "rgba(239,68,68,.11)", chip: "#ffd0d0" }
+};
+
+function bandCard(ctx, key) {
+  var b = null, i;
+  for (i = 0; i < EXP_BANDS.length; i++) if (EXP_BANDS[i].key === key) b = EXP_BANDS[i];
+  if (!b) return "";
+  var isCur = isNow(ctx, b.lo, b.hi);
+  var T = BAND_TONE[b.tone] || BAND_TONE.semi;
+  return '<div style="margin-top:9px;padding:10px 11px;border-radius:11px;border:1px solid ' + (isCur ? "rgba(239,68,68,.6)" : T.line)
+    + ';background:' + T.bg + '">'
+    + '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">'
+    + '<span class="mono" style="font-size:11px;font-weight:800;color:' + T.chip + ';letter-spacing:.01em">' + esc(b.label) + "</span>"
+    + (isCur ? '<span class="nowtag">지금</span>' : "")
+    + '<span style="margin-left:auto;font-size:8.5px;font-weight:700;color:' + DIM2 + ';border:1px solid #2b2f3c;border-radius:99px;padding:2px 6px;white-space:nowrap">'
+    + esc(b.sauna === "아끼기" ? "둘 다 보류" : (b.key === "push" ? "280 뚫기" : "사용 구간")) + "</span></div>"
+    + '<div style="display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;margin-top:7px;align-items:start">'
+    + icxBox(ctx, "rewards", "", b.emo, 26, 8)
+    + '<div style="min-width:0">'
+    + '<div style="font-size:12.5px;font-weight:800;letter-spacing:-.01em;line-height:1.3">' + b.title + "</div>"
+    + '<div style="font-size:10.5px;color:' + DIM + ';margin-top:3px;line-height:1.5">' + b.desc + "</div>"
+    + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">'
+    + '<span style="display:inline-flex;align-items:center;gap:4px;font-size:9.5px;padding:3px 6px;border-radius:6px;background:#14171f;border:1px solid ' + T.line + ';color:#cfd6e6;white-space:nowrap">♨️ 사우나 <b style="color:' + T.chip + '">' + esc(b.sauna) + "</b></span>"
+    + '<span style="display:inline-flex;align-items:center;gap:4px;font-size:9.5px;padding:3px 6px;border-radius:6px;background:#14171f;border:1px solid ' + T.line + ';color:#cfd6e6;white-space:nowrap">🧪 상급 EXP <b style="color:' + T.chip + '">' + esc(b.exp) + "</b></span>"
+    + "</div></div></div></div>";
+}
+
+/* ── 데이터: 하이퍼 버닝 MAX(1+4) · 버닝 BEYOND MAX(1+1) — 레벨별 수령 & 장착 ─────
+   근거: 테섭 1.2.209 확인값 (2026-12-16)
+     생성     달팽이 펫(30일) · 이터널 플레임 링(유니크) · 블랙 보조(100+) · 기간제 15성 루타비스 3종/파프니르 무기(150+)
+     200~255  10Lv 아케인심볼 + 버닝 보스 장신구 · 도전자 8세트 · 경험의 코어 젬스톤 · 큐브 · 성향 비약
+     260~284  5Lv 어센틱심볼 + 선택 어센틱 · 솔 에르다 · 조각 + 칭호 (261~283 홀수·지정 레벨)
+   eq: 1 → 받자마자 장착(즉시 장착) · 문자열이면 그 문구를 그대로 쓴다
+*/
+var LV_REW = [
+  { grp: "s1", lv: "생성", lb: "1+4 시작", items: [
+    { n: "달팽이 펫", note: "30일", eq: 1 },
+    { n: "이터널 플레임 링", note: "유니크", eq: 1 },
+    { n: "블랙 보조무기", note: "100레벨 이상" },
+    { n: "루타비스 3종 · 파프니르 무기", note: "150레벨 이상 · 기간제 15성" }
+  ] },
+  { grp: "s2", lv: "200", lb: "여로", items: [
+    { n: "10레벨 소멸의 여로 아케인심볼", eq: 1 },
+    { n: "버닝 보스 장신구 6종", eq: 1 },
+    { n: "도전자 8세트", note: "루타·파프 교체", eq: "교체 장착" },
+    { n: "경험의 코어 젬스톤 40개" },
+    { n: "성향 성장의 비약" }
+  ] },
+  { grp: "s2", lv: "210", lb: "츄츄", items: [
+    { n: "10레벨 츄츄 아일랜드 아케인심볼", eq: 1 },
+    { n: "이벤트 링 3종 선택권" },
+    { n: "이벤트 링 전용 골드 큐브 40개" },
+    { n: "경험의 코어 젬스톤 40개" }
+  ] },
+  { grp: "s2", lv: "215", lb: "", items: [
+    { n: "경험의 코어 젬스톤 40개" },
+    { n: "카르마 검은 환생의 불꽃 100개" }
+  ] },
+  { grp: "s2", lv: "220", lb: "레헬른", items: [
+    { n: "10레벨 레헬른 아케인심볼", eq: 1 },
+    { n: "15성 유니크 도미네이터 펜던트", eq: 1 }
+  ] },
+  { grp: "s2", lv: "225", lb: "아르카나", items: [
+    { n: "10레벨 아르카나 아케인심볼", eq: 1 },
+    { n: "경험의 코어 젬스톤 40개" },
+    { n: "레전드리 서큘레이터" }
+  ] },
+  { grp: "s2", lv: "230", lb: "모라스", items: [
+    { n: "10레벨 모라스 아케인심볼", eq: 1 },
+    { n: "어비스 헌터스 링", eq: 1 },
+    { n: "경험의 코어 젬스톤 40개" },
+    { n: "의상" }
+  ] },
+  { grp: "s2", lv: "235", lb: "에스페라", items: [
+    { n: "10레벨 에스페라 아케인심볼", eq: 1 },
+    { n: "선택 아케인심볼 400개" },
+    { n: "경험의 코어 젬스톤 40개" }
+  ] },
+  { grp: "s2", lv: "240", lb: "", items: [{ n: "경험의 코어 젬스톤 40개" }, { n: "선택 아케인심볼 400개" }] },
+  { grp: "s2", lv: "245", lb: "", items: [{ n: "경험의 코어 젬스톤 40개" }, { n: "선택 아케인심볼 400개" }] },
+  { grp: "s2", lv: "250", lb: "", items: [{ n: "경험의 코어 젬스톤 40개" }, { n: "선택 아케인심볼 400개" }] },
+  { grp: "s2", lv: "255", lb: "", items: [{ n: "경험의 코어 젬스톤 40개" }, { n: "선택 아케인심볼 400개" }] },
+  { grp: "s3", lv: "260", lb: "세르니움", items: [
+    { n: "5레벨 세르니움 어센틱심볼", note: "어센틱포스 선행퀘 후", eq: 1 },
+    { n: "선택 어센틱심볼 100개" },
+    { n: "HYPER BURNING MAX 훈장" }
+  ] },
+  { grp: "s4", lv: "265", lb: "아르크스", items: [
+    { n: "5레벨 아르크스 어센틱심볼", note: "스토리 완료 후", eq: 1 }
+  ] },
+  { grp: "s4", lv: "261~283", lb: "구간", items: [
+    { n: "솔 에르다", note: "홀수·지정 레벨 · 총 19개" },
+    { n: "솔 에르다 조각", note: "총 460개" },
+    { n: "선택 어센틱심볼", note: "281~283 · 총 400개" }
+  ] },
+  { grp: "s5", lv: "270", lb: "오디움", items: [
+    { n: "5레벨 오디움 어센틱심볼", note: "스토리 완료 후", eq: 1 },
+    { n: "버닝 플레임 윙즈", note: "외형", eq: "수령" }
+  ] },
+  { grp: "s5", lv: "275", lb: "도원경", items: [
+    { n: "5레벨 도원경 어센틱심볼", note: "스토리 완료 후", eq: 1 },
+    { n: "버닝 플레임 선글라스", note: "외형", eq: "수령" }
+  ] },
+  { grp: "s6", lv: "280", lb: "아르테리아", items: [
+    { n: "5레벨 아르테리아 어센틱심볼", note: "스토리 완료 후", eq: 1 },
+    { n: "솔 에르다 2개" }
+  ] },
+  { grp: "s6", lv: "284", lb: "카르시온", items: [
+    { n: "5레벨 카르시온 어센틱심볼", note: "스토리 완료 후", eq: 1 },
+    { n: "하이퍼 성장의 비약 (284)", note: "284→285 즉시 레벨업", eq: "사용" },
+    { n: "Burning Beyond Max 칭호", eq: "수령" }
+  ] }
+];
+
+/* 보상 한 개 = 이름 + 부가 설명 + 장착/사용 배지 */
+function lvChip(it) {
+  var eqTxt = it.eq ? ((typeof it.eq === "string") ? it.eq : "즉시 장착") : "";
+  return '<span class="map" style="font-size:11px;padding:3px 6px;font-weight:600;color:#eef1f7;'
+    + 'display:inline-flex;align-items:center;gap:4px;white-space:normal;line-height:1.35">'
+    + esc(it.n)
+    + (it.note ? '<span style="font-size:9px;color:#8b93a6;font-weight:600">' + esc(it.note) + "</span>" : "")
+    + (eqTxt ? '<span class="pill" style="font-size:8px;padding:1px 4px">' + esc(eqTxt) + "</span>" : "")
+    + "</span>";
+}
+
+/* 한 레벨 = 왼쪽 레벨 · 오른쪽 보상 칩 */
+function lvRewRow(ctx, r, curLv, nextLv, idx) {
+  var isLv = (r.lv !== "생성") && (r.lv.indexOf("~") < 0);
+  var num = isLv ? Number(r.lv) : 0;
+  var ch = hasChar(ctx);
+  var now = isLv && ch && curLv >= num && (nextLv ? curLv < nextLv : true);
+  var past = isLv && ch && curLv > num && !now;
+  var i, h = '<div style="display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;padding:'
+    + (idx ? "8px 0" : "8px 0 7px") + ';'
+    + (past ? "opacity:.45;" : "") + (idx ? LINE : "") + '">'
+    + '<div style="text-align:right;min-width:0">'
+    + '<span class="mono" style="font-size:' + (isLv ? "12px" : "10.5px") + ';font-weight:800;'
+    + 'color:' + (now ? "#4ade80" : RED) + ';letter-spacing:-.02em;white-space:nowrap">' + esc(r.lv) + "</span>"
+    + (r.lb ? '<span style="display:block;font-size:8.5px;color:' + DIM2 + ';margin-top:2px;line-height:1.2">'
+      + esc(r.lb) + "</span>" : "")
+    + "</div>"
+    + '<div style="display:flex;flex-wrap:wrap;gap:4px;min-width:0">';
+  for (i = 0; i < r.items.length; i++) h += lvChip(r.items[i]);
+  if (now) h += '<span class="nowtag" style="align-self:center">지금</span>';
+  return h + "</div></div>";
+}
+
+/* 그룹(s1~s6) 한 덩어리 — 바로 위 레벨과 다음 레벨 사이를 “지금” 구간으로 친다 */
+function lvRewBlock(ctx, grp) {
+  var cur = levelOf(ctx), out = "", i, j, shown = 0;
+  for (i = 0; i < LV_REW.length; i++) {
+    var r = LV_REW[i];
+    if (r.grp !== grp) continue;
+    var nx = 0;
+    for (j = 0; j < LV_REW.length; j++) {
+      var o = LV_REW[j];
+      if (o.lv === "생성" || o.lv.indexOf("~") >= 0) continue;
+      var on = Number(o.lv), rn = (r.lv === "생성" || r.lv.indexOf("~") >= 0) ? -1 : Number(r.lv);
+      if (rn >= 0 && on > rn && (!nx || on < nx)) nx = on;
+    }
+    out += lvRewRow(ctx, r, cur, nx, shown++);
+  }
+  return out ? '<div style="margin:2px 0 1px">' + out + "</div>" : "";
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   1. 🧭 사냥 도구 & 도핑 체크 — 탭 최상단
+   ══════════════════════════════════════════════════════════════════ */
+function toolsBlock(ctx) {
+  var lv = levelOf(ctx);
+  var known = !!(ctx && ctx.lv) || !!(dataOf(ctx) && dataOf(ctx).level);
+  var s = stageOf(lv);
+  var body = "";
+
+  /* ── 지금 갈 사냥터 (크게) ── */
+  body += '<div style="padding:13px 2px 12px">'
+    + '<div class="mono" style="font-size:9.5px;letter-spacing:.16em;color:#fda4af">NOW · ' + esc(bandText(s)) + " · " + esc(s.region) + "</div>"
+    + '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0">'
+    + icxBox(ctx, "symbols", s.sym, s.emo, 42, 12)
+    + '<div style="min-width:0">'
+    + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">' + esc(s.main) + "</div>"
+    + '<div style="font-size:11px;color:' + DIM + ';margin-top:4px">' + esc(s.region)
+    + (s.mob ? " · " + esc(s.mob) : "") + (s.force ? " · " + esc(s.force) : "")
+    + (s.min ? ' · ⏱ ' + esc(s.min) : "")
+    + (known ? " · Lv." + lv + " 기준" : " · 기본 200 기준") + "</div>"
+    + "</div></div>"
+    + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:11px">'
+    + '<span style="font-size:9.5px;color:' + DIM2 + ';margin-right:1px">대체</span>';
+  var i;
+  for (i = 0; i < s.alts.length; i++) {
+    body += '<span class="map" style="font-size:11.5px;padding:3px 7px">' + esc(s.alts[i]) + "</span>";
+  }
+  body += "</div>"
+    + (s.memo ? '<div class="ir-s" style="margin-top:7px">' + esc(s.memo) + "</div>" : "")
+    + (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 구간으로 자동으로 바뀝니다.</div>')
+    + "</div>";
+
+  /* ── D.Va 메카 가동 / 자폭 ── */
+  var autoOff = lv < 260;
+  var midBand = lv >= 260 && lv < 280;
+  var dokCls = autoOff ? "off" : "on";
+  var dokText = autoOff ? "OFF 필수" : (midBand ? "ON · 280+ 몰아쓰기" : "ON");
+  var dokNote;
+  if (autoOff) {
+    dokNote = "<b>지금(Lv." + lv + ")은 OFF 필수.</b> 경쿠·경축비 미적용 · 자폭 경험치로 최대 1업 제한 → 280+에 몰아 쓰기";
+  } else if (midBand) {
+    dokNote = "<b>켜도 되지만 280까지는 아끼기.</b> 본캐(본섭 캐릭터)에서 게이지·횟수를 채워 280+에 터뜨리면 보너스 경험치";
+  } else {
+    dokNote = "<b>280+ 보너스 구간이라 지금은 ON.</b> 5회가 꽉 차기 전에 한 번씩 소진해 충전 자리를 비우기";
+  }
+  dokNote += " · 게이지 100%에서 NPC/채집 키로 발동(메카 가동 중에는 못 씀 · 게이지는 계정 공유라 본섭 캐릭터로 채워 챌섭에서 터뜨릴 수 있음)";
+  var vipNote = "<b>260 전엔 아끼기.</b> ① <b>260 아케인스톤(100억)</b> 채울 때 4배쿠폰·룬에 묶어 1~2개 "
+    + "② <b>270~284 사냥터</b> 풀도핑(쿠폰+룬+메카 가동+스노우 러시)일 때 몰아 쓰기";
+  var piggyNote = "<b>추가 경험치 효과가 붙지 않는 부스터</b>(필드 몹 레벨 기준)라 도핑을 아껴 미룰 이유가 없습니다 — "
+    + "<b>그날 뚫은 가장 높은 레벨 사냥터</b>에서 바로 3회. "
+    + "<b>하루 1장은 금고 티켓</b>으로 바꿔 <b>1일 1회 응모</b>(응모만 해도 저금통 1개 무료) → "
+    + "나머지 교환권은 <b>저금통으로 받아 3회</b>를 채우거나 <b>1회 거래</b>로 판매 · 0시 초기화 · 저금통은 1/21 02시까지";
+  var snowNote = "<b>일일 사용 제한 없음</b> — 상자(열쇠 1개)의 <b>얼어붙은 폭실리언</b>은 경험치 증가 효과를 받으니 "
+    + "<b>경쿠·보약 도핑 시간</b>에, 금고(열쇠 20개)의 <b>혹한의 폭실리언</b>은 추가 경험치 효과가 없어 <b>그날 최고 레벨 사냥터</b>에서. "
+    + "열쇠는 주간 의뢰(2만 마리 10개·3만 마리 20개) · 발굴 못 한 그 주 금고·상자는 소실 · 다른 부스터 사용 중엔 사용 불가";
+
+  var mechaSvg = '<svg viewBox="0 0 24 24" fill="none"><path d="M5 13a7 7 0 0 1 14 0v4.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V13Z" fill="#ef4444" fill-opacity=".22" stroke="#f87171" stroke-width="1.6"/><circle cx="9.5" cy="13.5" r="1.4" fill="#fca5a5"/><circle cx="14.5" cy="13.5" r="1.4" fill="#fca5a5"/><path d="M12 4v2.5M4 13H2.5M21.5 13H20" stroke="#f87171" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  var boomSvg = '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="14" r="6.5" fill="#ef4444" fill-opacity=".22" stroke="#f87171" stroke-width="1.6"/><path d="m15.5 9.5 2-2m1.5-2.5.8 1.6 1.7.3-1.2 1.2.2 1.7-1.5-.8-1.5.7.3-1.7-1.2-1.2 1.7-.3.7-1.5Z" stroke="#fca5a5" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+
+  var toolItems = [
+    {
+      id: "mecha",
+      title: "D.Va 메카 가동",
+      ico: mechaSvg,
+      isOff: false,
+      st: "ON",
+      stCls: "on",
+      sum: "레벨 범위 몬스터 500마리마다 1회 · 캐릭터당 매일 10회 충전(최대 50회) · 200~260에서도 ON",
+      note: "사냥 중 상시 켜 두면 경험치·사냥 속도를 보태 줍니다. (게이지는 캐릭별 충전)",
+      link: EVENT_LIST,
+      linkLbl: "D.Va 이벤트 공지"
+    },
+    {
+      id: "self",
+      title: "D.Va 자폭",
+      ico: boomSvg,
+      isOff: autoOff || midBand,
+      st: autoOff || midBand ? "OFF" : "ON",
+      stCls: autoOff || midBand ? "off" : "on",
+      sum: "메이플ID당 하루 1회 충전 · 최대 5회 · 280+ 추가 경험치 · 도핑 미적용 · 최대 1업",
+      note: dokNote,
+      link: EVENT_LIST,
+      linkLbl: "D.Va 이벤트 공지"
+    },
+    {
+      id: "vip",
+      title: "VIP 부스터",
+      ico: imgTag(iconData(ctx, "rewards", "vip_booster"), 24, "⚡"),
+      isOff: lv < 260,
+      st: lv < 260 ? "OFF" : "ON",
+      stCls: lv < 260 ? "off" : "on",
+      sum: "워밍업 챌린지 등으로 총 20개 획득 · 100초간 고경험치 불꽃 몬스터 소환",
+      note: vipNote,
+      link: WINTER_EVENT,
+      linkLbl: "겨울 이벤트 공지"
+    },
+    {
+      id: "piggy",
+      title: "골드리치의 저금통",
+      ico: imgTag(iconData(ctx, "rewards", "goldrich_piggy"), 24, "🪙"),
+      isOff: lv < 260,
+      st: lv < 260 ? "OFF" : "ON",
+      stCls: lv < 260 ? "off" : "on",
+      sum: "12/17~1/20 · 260+ · 하루 3회 · 100초간 플라잉 머니 소환",
+      note: piggyNote,
+      link: WINTER_EVENT,
+      linkLbl: "겨울 이벤트 공지"
+    },
+    {
+      id: "snow",
+      title: "스노우 러시 부스터",
+      ico: imgTag(iconData(ctx, "rewards", "snow_rush_booster"), 24, "❄️"),
+      isOff: false,
+      st: "ON",
+      stCls: "warn",
+      sum: "아르크스 스노우 러시 주간 협동 보상 · 무역상단 금고 주 1개 · 상자 주 10개 · 100초",
+      note: snowNote,
+      link: WINTER_EVENT,
+      linkLbl: "겨울 이벤트 공지"
+    }
+  ];
+
+  body += '<div class="c5t-wrap"><div class="c5t-grid">';
+  for (i = 0; i < toolItems.length; i++) {
+    var ti = toolItems[i];
+    body += '<button type="button" data-c5t="' + esc(ti.id) + '" class="c5t-btn' + (ti.isOff ? ' is-off' : '') + '"'
+      + ' data-title="' + esc(ti.title) + '"'
+      + ' data-st="' + esc(ti.st) + '"'
+      + ' data-stcls="' + esc(ti.stCls) + '"'
+      + ' data-sum="' + esc(ti.sum) + '"'
+      + ' data-note="' + esc(ti.note) + '"'
+      + ' data-link="' + esc(ti.link) + '"'
+      + ' data-linklbl="' + esc(ti.linkLbl) + '"'
+      + ' aria-label="' + esc(ti.title) + '">'
+      + '<span class="c5t-ico">' + ti.ico + '</span>'
+      + '<span class="c5t-st ' + esc(ti.stCls) + '">' + esc(ti.st) + '</span>'
+      + '<i class="c5t-info" aria-hidden="true">ⓘ</i>'
+      + '</button>';
+  }
+  body += '</div><div class="c5t-tip" role="region" aria-live="polite"></div></div>'
+    + '<div class="c5t-cap"><span class="c5t-cap-i">ⓘ</span> 타일 오른쪽 위 <b>ⓘ</b> 를 누르면 사용법과 쓰는 타이밍이 열립니다.</div>';
+
+  /* ── 가성비 사냥 도핑 — 챌섭 적용분만 (유니온·타 직업 링크 제외) ── */
+  body += '<div style="margin-top:10px;padding:10px 11px;border-radius:10px;background:#111319;border:1px solid #222632">'
+    + '<div style="display:flex;align-items:baseline;gap:6px;margin-bottom:7px;flex-wrap:wrap">'
+    + '<span style="font-size:10.5px;font-weight:800;color:#dfe4ee">사냥 도핑 추천</span>'
+    + '<span style="font-size:9.5px;color:' + DIM2 + '">챌섭 적용분만 · 유니온·링크 제외</span></div>';
+  for (var gi = 0; gi < DOPE_GROUPS.length; gi++) {
+    var G = DOPE_GROUPS[gi];
+    body += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:' + (gi ? '8px 0 0' : '0') + '">'
+      + '<span style="font-size:9.5px;color:' + DIM2 + ';min-width:34px">' + esc(G.label) + '</span>';
+    for (i = 0; i < DOPE.length; i++) {
+      var d = DOPE[i];
+      if (d.grp !== G.key) continue;
+      var src = d.group ? iconData(ctx, d.group, d.key) : "";
+      body += '<span style="display:inline-flex;align-items:center;gap:5px;background:#12141a;'
+        + 'border:1px solid #262934;border-radius:999px;padding:3px 8px 3px 4px;font-size:10px;'
+        + 'color:#cfd6e6;line-height:1;white-space:nowrap">'
+        + '<span style="width:18px;height:18px;border-radius:6px;background:#0f1116;border:1px solid #232732;'
+        + 'display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex:none">'
+        + imgTag(src, 14, d.emo) + "</span>" + esc(d.label) + "</span>";
+    }
+    body += "</div>";
+  }
+  body += '<div class="ir-s" style="margin-top:7px"><b>경쿠·경축비·익스골드·반빨별·경뿌·룬·쓸심</b>만 챙겨도 충분 — '
+    + "버닝 단계는 경쿠와 같은 주머니라 도핑이 두꺼울수록 값어치가 줄어듭니다.</div>";
+  body += tipAcc("📖 도핑 팁 · 유니온·링크 제외",
+      '<div class="ir-s" style="margin:0">유니온 공격대·점령 효과와 타 직업 링크 스킬(메르·에반·아란), 제로 링크는 '
+      + "<b>챌섭 적용 불가</b>라 목록에서 뺐습니다.</div>")
+    + "</div>";
+
+  return section(ctx, "🧭", "사냥 도구 & 도핑 체크", "레벨 자동 매칭 · D.Va · 도핑", body);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   2. 🗺️ 육성 로드맵 — Lv.1 → 목표까지 하나의 순차 타임라인
+   · 노드 하나 = 그 레벨에 할 일(사냥터 + 수령 보상 + 농장/사우나/EXP + 비약 + 체크)
+   · 목표 레벨을 넘는 노드는 「목표 밖」으로 접어 둔다
+   ══════════════════════════════════════════════════════════════════ */
+function n3(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+function goalProf() {
+  try { if (root.C5_GOAL && root.C5_GOAL.profile) return root.C5_GOAL.profile(); } catch (e) {}
+  var pr = root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null;
+  var goals = root.CH5 && root.CH5.goals ? root.CH5.goals : {};
+  var g = (pr && goals[pr.goal]) || { label: "285+그마", lv: 285, pt: 110000 };
+  return { label: g.label, lv: g.lv, title: "", eq: [], hint: "", note: "", lib: "", pass: "" };
+}
+
+function dateKoLabel(ymd) {
+  var p = String(ymd || "").split("-");
+  if (p.length < 3) return String(ymd || "");
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  var w = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
+  return Number(p[1]) + "/" + Number(p[2]) + "(" + w + ")";
+}
+
+/* 해방 예상일 — 제네시스 패스(3배) 여부에 따라 C5_CALC 로 계산 */
+function libInfo() {
+  var G = goalProf();
+  var pass = G.genPass !== false;
+  var end = pass ? "2027-01-01" : "2027-02-18";
+  try {
+    var C = root.C5_CALC;
+    if (C && C.liberation && C.liberation.calc) {
+      var bosses = {
+        lotus: { difficulty: "hard", party: 1 }, damien: { difficulty: "hard", party: 1 },
+        lucid: { difficulty: "hard", party: 1 }, will: { difficulty: "hard", party: 1 },
+        gloom: { difficulty: "chaos", party: 1 }, hilla: { difficulty: "hard", party: 1 },
+        darknell: { difficulty: "hard", party: 1 }, blackmage: { difficulty: "hard", party: 1 }
+      };
+      var r = C.liberation.calc({ startDate: "2026-12-17", stage: "van-leon", genesisPass: pass, bosses: bosses });
+      if (r && r.endDate) end = r.endDate;
+    }
+  } catch (e) {}
+  return { pass: pass, end: end, label: dateKoLabel(end) };
+}
+
+/* 기준 배너 — 로드맵 맨 위 1~2줄 */
+function basisBanner(ctx) {
+  var G = goalProf();
+  var passTxt = G.pass || "";
+  return '<div class="c5road-basis">'
+    + '📌 <b>기준</b>: 이벤트 풀참 · 일일 퀘스트 / 주간 보스 / 에픽 던전 개근 · 목요일 오픈 사냥 10,000마리 · 현재 설정한 패스·목표 반영'
+    + '<span class="c5road-basis-sub">🎯 목표 <b>' + esc(G.label || "") + '</b>' + (passTxt ? ' · 패스 ' + esc(passTxt) : ' · 패스 없음(무과금)') + '</span>'
+    + '</div>';
+}
+
+/* ── 레벨 보상 박스 ─────────────────────────────────────────────────── */
+function lvRewGet(lv) {
+  for (var i = 0; i < LV_REW.length; i++) if (LV_REW[i].lv === lv) return LV_REW[i];
+  return null;
+}
+function nextRewLv(r) {
+  if (!r || r.lv === "생성" || r.lv.indexOf("~") >= 0) return 0;
+  var n = Number(r.lv), best = 0, i;
+  for (i = 0; i < LV_REW.length; i++) {
+    var o = LV_REW[i];
+    if (o.lv === "생성" || o.lv.indexOf("~") >= 0) continue;
+    var v = Number(o.lv);
+    if (v > n && (!best || v < best)) best = v;
+  }
+  return best;
+}
+function rewBox(ctx, lv, opt) {
+  var r = (typeof lv === "string") ? lvRewGet(lv) : lv;
+  if (!r) return "";
+  opt = opt || {};
+  var isLv = r.lv !== "생성" && r.lv.indexOf("~") < 0;
+  var num = isLv ? Number(r.lv) : 0, nx = nextRewLv(r);
+  var cur = levelOf(ctx), ch = hasChar(ctx);
+  var now = isLv && ch && cur >= num && (!nx || cur < nx);
+  var past = isLv && ch && cur > num && !now;
+  var items = "", i;
+  for (i = 0; i < r.items.length; i++) items += lvChip(r.items[i]);
+  var tag = r.lv === "생성" ? "캐릭터 생성 보상" : ("Lv." + esc(r.lv) + " 달성 보상");
+  return '<div style="padding:8px 9px;border-radius:9px;background:#101218;border:1px solid '
+    + (now ? "rgba(34,197,94,.38)" : "rgba(239,68,68,.22)") + ";" + (past ? "opacity:.55;" : "") + '">'
+    + '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
+    + '<span style="font-size:11px">🎁</span>'
+    + '<span class="mono" style="font-size:11px;font-weight:800;color:' + (now ? "#4ade80" : RED) + '">' + tag + "</span>"
+    + (r.lb ? '<span style="font-size:9px;color:' + DIM2 + '">' + esc(r.lb) + "</span>" : "")
+    + (now ? '<span class="nowtag">지금</span>' : "")
+    + "</div>"
+    + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">' + items + "</div>"
+    + (opt.note ? '<div class="ir-s" style="margin-top:5px">' + opt.note + "</div>" : "")
+    + "</div>";
+}
+
+/* ── 비약 · 농장 박스 ───────────────────────────────────────────────── */
+function potRow(ctx, key, emo, name, src, use) {
+  return '<div class="c5r-potrow">'
+    + icxBox(ctx, "rewards", key, emo || "🧪", 26, 7)
+    + '<div style="min-width:0"><div class="c5r-potn">' + esc(name)
+    + '<span class="c5r-src">' + src + "</span></div>"
+    + '<div class="c5r-potd">' + use + "</div></div></div>";
+}
+function potBox(title, rows, note) {
+  return '<div class="c5r-potbox"><div style="font-size:10.5px;font-weight:800;color:#ffd7d7;letter-spacing:-.01em">' + title + "</div>"
+    + '<div style="margin-top:3px">' + rows + "</div>"
+    + (note ? '<div class="ir-s" style="margin-top:5px">' + note + "</div>" : "") + "</div>";
+}
+
+function farmNums() {
+  var pr = root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null;
+  var hasExp = !pr || pr.expPass !== false;
+  var saunaIn = 0, expIn = 0, saunaAll = 0, expAll = 0, i, s;
+  for (i = 0; i < PASS_SRC.length; i++) {
+    s = PASS_SRC[i];
+    var skipExp = (s.name.indexOf("EXP 패스") === 0 && !hasExp);
+    saunaAll += skipExp ? 0 : s.sauna;
+    expAll += skipExp ? 0 : s.exp;
+    if (s.tone === "in" && !skipExp) { saunaIn += s.sauna; expIn += s.exp; }
+  }
+  return { pr: pr, hasExp: hasExp, saunaIn: saunaIn, expIn: expIn, saunaAll: saunaAll, expAll: expAll };
+}
+function farmRow(ctx, key, emo, name, badge, desc) {
+  return '<div class="c5r-farmrow">' + icxBox(ctx, "rewards", key, emo, 24, 7)
+    + '<div style="min-width:0"><div style="font-size:10.5px;font-weight:800;color:#ffd7d7">' + esc(name)
+    + ' <span class="c5r-src">' + badge + "</span></div>"
+    + '<div class="c5r-potd">' + desc + "</div></div></div>";
+}
+function farmBox(title, rows, note) {
+  return '<div class="c5r-farmbox"><div style="font-size:10.5px;font-weight:800;color:#ffd7d7;letter-spacing:-.01em">' + title + "</div>"
+    + '<div style="margin-top:3px">' + rows + "</div>"
+    + (note ? '<div class="ir-s" style="margin-top:5px">' + note + "</div>" : "") + "</div>";
+}
+function passSourceDetails(ctx) {
+  var f = farmNums(), i, s, rows = "";
+  for (i = 0; i < PASS_SRC.length; i++) {
+    s = PASS_SRC[i];
+    var unbought = (s.name.indexOf("EXP 패스") === 0 && !f.hasExp);
+    var zero = s.tone === "zero" || unbought;
+    rows += '<div style="padding:6px 0;border-top:1px solid rgba(255,255,255,.05);' + (zero ? "opacity:.5;" : "") + '">'
+      + '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">'
+      + '<b style="font-size:11px;letter-spacing:-.01em">' + esc(s.name) + "</b>"
+      + '<span class="c5r-src">' + esc(unbought ? "미구매" : s.tag) + "</span>"
+      + '<span class="mono" style="margin-left:auto;font-size:10px;color:' + RED + ';white-space:nowrap">♨️ ' + n3(s.sauna) + " · 🧪 " + n3(s.exp) + "</span></div>"
+      + '<div style="font-size:9px;color:' + DIM2 + ';margin-top:2px;line-height:1.45">' + esc(s.when) + "</div></div>";
+  }
+  return '<details class="tlstep" style="margin-top:8px;border:0;border-top:1px solid rgba(255,255,255,.06);border-radius:0;background:transparent;padding-top:9px">'
+    + '<summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
+    + '<span style="font-size:10px;letter-spacing:.12em;color:' + DIM2 + '">어디서 얼마나 들어오나 · ' + (f.hasExp ? "EXP 패스 포함" : "무료 패스 기준") + "</span>"
+    + '<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#ffc2c2;background:#12141a;border:1px solid rgba(239,68,68,.3);border-radius:99px;padding:2px 7px;white-space:nowrap">'
+    + "♨️ " + n3(f.saunaIn) + "장 · 🧪 " + n3(f.expIn) + "개</span>"
+    + '<span class="tl-arr" style="margin-left:auto" aria-hidden="true">▾</span></summary>'
+    + '<div style="padding-top:7px">' + rows
+    + '<div class="ir-s" style="margin-top:6px">챌섭에서 바로 쓰는 몫은 <b>♨️ ' + n3(f.saunaIn) + '장 · 🧪 ' + n3(f.expIn) + '개</b>, '
+    + "전체(본섭 포함)는 ♨️ " + n3(f.saunaAll) + "장 · 🧪 " + n3(f.expAll) + "개입니다. "
+    + "<b>상급 EXP 교환권은 260레벨부터</b> 쓸 수 있고, <b>VIP 사우나 1장 = 30분</b>입니다. "
+    + "코인샵 30장(150코인)은 블랙 큐브·화이트 에디셔널 큐브·심연의 환생의 불꽃을 먼저 산 뒤 남는 코인으로 사세요.</div>"
+    + "</div></details>";
+}
+
+/* ── 목표별 추천 장비(강화 컷) ──────────────────────────────────────── */
+var GOAL_CUT = {
+  emerald: {
+    start: "도전자 8세트 그대로 260까지 — 17성 이하 · 에픽 2줄이면 충분합니다. 아케인 장갑·칠흑·해방은 목표 밖.",
+    "200": "도전자 8세트 유지 · 여명 4부위는 여유 될 때만 17성. 아케인 장갑·칠흑·해방은 목표 밖.",
+    "260": "260 달성으로 목표 완료 — 해방·칠흑·아케인 장갑은 목표를 올릴 때 챙기세요."
+  },
+  diamond: {
+    start: "도전자 8세트로 200~260을 버티고, <b>18성 아케인 장갑 1부위</b>와 <b>여명 4부위 17성</b>까지가 목표입니다.",
+    "200": "17~18성 · 유니크 2줄 중심 · 보조·엠블렘만 레전드리 2줄. 칠흑·22성·에테르넬은 목표 밖.",
+    "260": "아케인 장갑 1부위(18성) + 여명 4부위 17성을 유지하고 275까지 올립니다. 해방은 선택입니다.",
+    "270": "270~274는 같은 장비로 레벨만 올립니다 — 칠흑·22성 추가 투자는 목표 밖.",
+    "275": "275 달성으로 목표 완료 — 해방은 원할 때만(패스 있으면 " + "1/1, 없으면 2/18" + ")."
+  },
+  master: {
+    start: "도전자 7세트로 버티다가 <b>3카5아(아케인 장갑·신발·망토 18성)</b> + <b>칠흑 1~2</b> + <b>제네시스 해방</b>이 목표입니다.",
+    "200": "18성 아케인 3부위 · 여명 17~18성 · 레전드리 2~3줄(무기 3줄).",
+    "260": "보조무기 레전드리 2줄 → 여명 4부위 17성 → 18성 아케인 장갑 → 아케인 3부위(3카5아) 순서로 맞춥니다.",
+    "270": "3카5아(아케인 장갑·신발·망토 18성) + 칠흑 1~2(가엔링·거대한 공포). 해방 퀘스트를 미리 받아 두세요.",
+    "275": "해방 준비 구간 — 무기·보조는 최소 투자만 하고 280에서 해방한 뒤 몰아서 투자합니다.",
+    "280": "280 + 제네시스 해방으로 목표 완료 — 해방 뒤 무기 레전드리 3줄·심연의 환생의 불꽃 순서."
+  },
+  gm281: {
+    start: "도전자 7세트에서 시작해 <b>3카5아 + 칠흑 2~3 + 방어구 22성(아이템 버닝 10단계)</b> + <b>하드 힐데 1인</b>이 목표입니다.",
+    "200": "18~19성 · 아이템 버닝 PLUS 10단계로 방어구 22성 · 무기·보조 레전드리 3줄.",
+    "260": "보조무기 레전드리 2줄 → 여명 4부위 17성 → 18성 아케인 장갑 → 아케인 3부위(3카5아) 순서로 맞춥니다.",
+    "270": "3카5아 + 칠흑 2~3(가엔링·거대한 공포·마지막 잠식의 눈) · 방어구 22성과 무기 22성 3줄을 준비합니다.",
+    "275": "해방 준비 — 280·281까지 레벨을 올리고 하드 힐데 1인 격파를 준비합니다.",
+    "280": "281까지 올린 뒤 하드 힐데 1인 격파로 그랜드마스터 게이트를 통과하세요."
+  },
+  gm285: {
+    start: "도전자 7세트에서 시작해 <b>3카5아 + 칠흑 2~3 + 285레벨 + 하드 힐데 1인</b>이 목표입니다.",
+    "200": "18~19성 · 22성 1~2부위 · 무기·보조·엠블렘 레전드리 3줄.",
+    "260": "보조무기 레전드리 2줄 → 여명 4부위 17성 → 18성 아케인 장갑 → 아케인 3부위(3카5아) 순서로 맞춥니다.",
+    "270": "3카5아 + 칠흑 2~3 · 아이템 버닝 PLUS 10단계(방어구 22성) · 해방 퀘스트 선행.",
+    "275": "해방 준비 — 무기·보조 최소 투자, 280을 찍고 해방한 뒤 무기 22성 3줄과 심연의 환생의 불꽃에 몰아줍니다.",
+    "280": "280 아르테리아 심볼과 284 하이퍼 성장의 비약으로 285를 찍고, 해방 뒤 카르시온으로 넘어갑니다.",
+    "285": "285 + 하드 힐데 1인으로 목표 완료 — 카르시온 사냥과 힐데 미션으로 이어집니다."
+  },
+  challenger: {
+    start: "도전자 7세트에서 시작해 <b>22성 다수 + 에테르넬 2~3 + 칠흑 다수</b>, 상위 보스·힐데 익스트림 1인이 목표입니다.",
+    "200": "22성 다수 · 에테르넬 2~3부위 · 레전드리 3줄 전부.",
+    "260": "보조무기 레전드리 → 여명 4부위 17성·유니크 → 아케인/에테르넬 장비로 넘어갑니다.",
+    "270": "22성 다수 + 에테르넬 2~3(3카5아 대체) · 칠흑 다수 · 해방 퀘스트 선행.",
+    "275": "해방 준비 — 익스트림/노멀 세렌·칼로스·카링 대비 세팅과 함께 280을 찍습니다.",
+    "280": "해방 후 무기 22성 3줄 · 칠흑 다수 마무리 · 285와 하드(익스트림) 힐데 1인 준비.",
+    "285": "285 + 150,000점 + 힐데 익스트림 1인으로 챌린저 목표 완료."
+  }
+};
+function goalCutBox(stage) {
+  return "";
+  var G = goalProf();
+  var k = G.key || "gm285";
+  var tb = GOAL_CUT[k] || GOAL_CUT.gm285;
+  var line = tb[stage] || "";
+  if (!line) return "";
+  return '<div class="c5r-goalcut"><b style="color:#ffb4b4">🎯 ' + esc(G.label || "") + ' 추천 장비</b> · ' + line + "</div>";
+}
+
+/* ── 200~260 사냥터 한 칸 (수령 보상 포함) ───────────────────────────── */
+function stageRow(ctx, s, idx, now) {
+  var h = '<div style="padding:10px 0;' + (idx ? LINE : "") + '">';
+  h += '<div style="display:grid;grid-template-columns:19px 28px minmax(0,1fr);gap:8px">'
+    + '<span class="rn" style="width:19px;height:19px;margin-top:1px">' + (idx + 1) + "</span>"
+    + icxBox(ctx, "symbols", s.sym, s.emo, 28, 7)
+    + '<div style="min-width:0">'
+    + '<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">'
+    + '<span style="font-size:13px;font-weight:700;letter-spacing:-.01em">' + esc(s.region) + "</span>"
+    + '<span class="rlv" style="text-align:left">' + esc(bandText(s)) + "</span>"
+    + (s.min ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#14171f;border:1px solid #2b2f3c;color:#fda4af;white-space:nowrap">⏱ ' + esc(s.min) + "</span>" : "")
+    + (now ? '<span class="nowtag">지금</span>' : "") + "</div>"
+    + '<div style="font-size:12.5px;font-weight:700;color:#eef1f7;margin-top:3px">' + esc(s.main)
+    + (s.mob ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.mob) + "</span>" : "")
+    + (s.force ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.force) + "</span>" : "")
+    + "</div>";
+  if (s.alts && s.alts.length) {
+    h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px">'
+      + '<span style="font-size:9.5px;color:' + DIM2 + '">대체</span>';
+    for (var i = 0; i < s.alts.length; i++) {
+      h += '<span class="map" style="font-size:11px;padding:2px 6px;font-weight:500;color:#cfd6e6">'
+        + esc(s.alts[i]) + "</span>";
+    }
+    h += "</div>";
+  }
+  if (s.memo) h += '<div class="ir-s" style="margin-top:4px">' + esc(s.memo) + "</div>";
+  h += "</div></div>";
+  var rews = s.rew || [];
+  for (var k = 0; k < rews.length; k++) {
+    var rb = rewBox(ctx, rews[k]);
+    if (rb) h += '<div style="margin:8px 0 0 55px">' + rb + "</div>";
+  }
+  h += "</div>";
+  return h;
+}
+
+/* ── 그란디스 사냥터 한 칸 (수령 보상 + 구간 지급 포함) ─────────────── */
+function granRow(ctx, g, idx, now) {
+  var h = '<div style="padding:11px 0;' + (idx ? LINE : "") + '">'
+    + '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">'
+    + icxBox(ctx, "symbols", g.sym, g.emo, 28, 7)
+    + '<b style="font-size:12.5px;letter-spacing:-.01em">' + esc(g.region) + "</b>"
+    + '<span class="rlv" style="text-align:left">' + esc(bandText(g)) + "</span>"
+    + '<span class="pill lv">' + esc(g.force) + "</span>"
+    + (g.min ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#14171f;border:1px solid #2b2f3c;color:#fda4af;white-space:nowrap">⏱ ' + esc(g.min) + "</span>" : "")
+    + (now ? '<span class="nowtag">지금</span>' : "")
+    + "</div>"
+    + '<div style="margin:7px 0 0 35px">'
+    + '<div style="font-size:13px;font-weight:700">' + esc(g.main)
+    + (g.mob ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(g.mob) + "</span>" : "")
+    + "</div>"
+    + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px">'
+    + '<span style="font-size:9.5px;color:' + DIM2 + '">대체</span>';
+  for (var j = 0; j < g.alts.length; j++) {
+    h += '<span class="map" style="font-size:11px;padding:2px 6px;font-weight:500;color:#cfd6e6">'
+      + esc(g.alts[j]) + "</span>";
+  }
+  h += "</div>"
+    + '<div class="ir-s" style="margin-top:4px">' + esc(g.memo)
+    + (g.days ? " · <b>하루 1시간 사냥 기준 " + esc(g.days) + "</b>" : "") + "</div>"
+    + "</div>";
+  if (g.grants) {
+    h += '<div style="margin:7px 0 0 35px;font-size:10px;color:#aeb6c8;line-height:1.5"><b style="color:#ffd7d7">이 구간 레벨 보상</b> · ' + esc(g.grants) + "</div>";
+  }
+  var rews = g.rew || [];
+  for (var k = 0; k < rews.length; k++) {
+    var rb = rewBox(ctx, rews[k]);
+    if (rb) h += '<div style="margin:8px 0 0 35px">' + rb + "</div>";
+  }
+  h += "</div>";
+  return h;
+}
+
+/* ── 6차 전직(아케인스톤 100억) 안내 ─────────────────────────────────── */
+var SIXTH_DOPE = [
+  { label: "경험치 4배 쿠폰", group: "buffs", key: "경쿠3배", emo: "🎟️", note: "워밍업 챌린지 보상분" },
+  { label: "VIP 부스터 1~2개", group: "rewards", key: "vip_booster", emo: "⚡", note: "총 20개 중" },
+  { label: "익스트림 골드", group: "buffs", key: "익스골드" },
+  { label: "경험치 뿌리기 / MVP", group: "buffs", key: "mvp" },
+  { label: "룬", group: "buffs", key: "룬", emo: "🔮" },
+  { label: "D.Va 메카 가동", svg: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M5 13a7 7 0 0 1 14 0v4.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V13Z" fill="#ef4444" fill-opacity=".22" stroke="#f87171" stroke-width="1.6"/><circle cx="9.5" cy="13.5" r="1.4" fill="#fca5a5"/><circle cx="14.5" cy="13.5" r="1.4" fill="#fca5a5"/><path d="M12 4v2.5M4 13H2.5M21.5 13H20" stroke="#f87171" stroke-width="1.6" stroke-linecap="round"/></svg>', emo: "🤖", note: "자폭 OFF" }
+];
+
+function sixthStepBody(ctx) {
+  var known = lvKnown(ctx), body = "", i;
+  body += '<div style="padding:10px 2px 2px;display:flex;align-items:flex-end;gap:11px;flex-wrap:wrap">'
+    + '<div class="mono" style="font-size:31px;font-weight:800;line-height:.95;color:' + RED + ';letter-spacing:-.03em">100억</div>'
+    + '<div style="min-width:0;padding-bottom:2px">'
+    + '<div style="font-size:13px;font-weight:800;letter-spacing:-.02em;line-height:1.3">아케인스톤 <b style="color:' + RED + ';">1개</b>만 채우면 6차 전직 완료</div>'
+    + '<div style="font-size:10px;color:' + DIM2 + ';margin-top:3px;line-height:1.45">2025년 말 완화로 <b>7개 → 1개</b> · 스토리 연출은 건너뛸 수 있습니다</div>'
+    + "</div></div>";
+  body += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:11px 0 2px">'
+    + '<div style="background:#12141a;border:1px solid rgba(239,68,68,.3);border-radius:9px;padding:8px 7px;text-align:center;min-width:0">'
+    + '<b class="mono" style="display:block;font-size:13px;color:' + RED + ';white-space:nowrap">1개</b>'
+    + '<span style="display:block;font-size:9px;color:' + DIM2 + ';margin-top:2px;line-height:1.3">아케인스톤<br>100억</span></div>'
+    + '<div style="background:#12141a;border:1px solid #262934;border-radius:9px;padding:8px 7px;text-align:center;min-width:0">'
+    + '<b style="display:block;font-size:12px;color:#eef1f7;white-space:nowrap">리멘</b>'
+    + '<span style="display:block;font-size:9px;color:' + DIM2 + ';margin-top:2px;line-height:1.3">세계가 끝나는 곳<br>1-9</span></div>'
+    + '<div style="background:#12141a;border:1px solid #262934;border-radius:9px;padding:8px 7px;text-align:center;min-width:0">'
+    + '<b class="mono" style="display:block;font-size:13px;color:' + RED + ';white-space:nowrap">5분</b>'
+    + '<span style="display:block;font-size:9px;color:' + DIM2 + ';margin-top:2px;line-height:1.3">풀도핑 기준<br>(부스터 없이 10분)</span></div>'
+    + "</div>";
+  var steps = [
+    { n: "1", t: "받을 것 먼저 챙기기 — <b>워밍업 챌린지</b>",
+      d: "캐릭터 생성 · 5차 전직 · 250 달성 보상으로 <b>경험치 4배 쿠폰</b>과 <b>VIP 부스터(총 20개)</b>가 들어옵니다. 260 전에는 쓰지 말고 여기까지 가져옵니다." },
+    { n: "2", t: "<b>Borderless</b> 선행퀘(건너뛰기) → <b>[6차] 통합된 차원</b> 수락",
+      d: "그다음 소비 창에서 <b>아케인스톤을 더블클릭해 활성화</b>하세요. <b>활성화하지 않으면 사냥 경험치가 스톤에 쌓이지 않습니다.</b>" },
+    { n: "3", t: "리멘 <b>세계가 끝나는 곳 1-9</b>에서 100억 채우기",
+      d: "세르니움은 시작 <b>어센틱포스 0</b>이라 딜이 반으로 줄어듭니다 → 포스가 맞는 리멘에서 채우고 넘어갑니다. 대체 사냥터: <b>1-4 · 1-5</b>." },
+    { n: "4", t: "완료 → <b>세르니움 입장 + 일일 퀘스트</b> + <b>솔 야누스 30레벨</b> 개방",
+      d: "세 여신 연출 뒤 <b>심볼 6종을 회수</b>하고, 세르니움 첫 지역 어센틱포스부터 올리며 일일 퀘스트를 시작합니다." }
+  ];
+  for (i = 0; i < steps.length; i++) {
+    var st = steps[i];
+    body += '<div style="display:grid;grid-template-columns:19px minmax(0,1fr);gap:8px;padding:9px 0;' + LINE + '">'
+      + '<span class="rn" style="width:19px;height:19px">' + st.n + "</span>"
+      + '<div style="min-width:0">'
+      + '<div style="font-size:12.5px;font-weight:700;line-height:1.35;letter-spacing:-.01em">' + st.t + "</div>"
+      + '<div class="ir-s" style="margin-top:3px">' + st.d + "</div></div></div>";
+  }
+  body += '<div style="' + LINE + ';padding:10px 0 2px">'
+    + '<div style="display:flex;align-items:baseline;gap:6px;margin-bottom:6px;flex-wrap:wrap">'
+    + '<span style="font-size:10.5px;font-weight:800;color:#dfe4ee">리멘에서 켜는 것</span>'
+    + '<span style="font-size:9.5px;color:' + DIM2 + '">이 조합이면 100억을 5분 안쪽에 채웁니다</span></div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:5px">';
+  for (i = 0; i < SIXTH_DOPE.length; i++) {
+    var d = SIXTH_DOPE[i];
+    var src = d.group ? iconData(ctx, d.group, d.key) : "";
+    body += '<span style="display:inline-flex;align-items:center;gap:5px;background:#12141a;'
+      + 'border:1px solid #262934;border-radius:999px;padding:3px 8px 3px 4px;font-size:10px;'
+      + 'color:#cfd6e6;line-height:1;white-space:nowrap">'
+      + '<span style="width:18px;height:18px;border-radius:6px;background:#0f1116;border:1px solid #232732;'
+      + 'display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex:none">'
+      + (d.svg ? d.svg : imgTag(src, 14, d.emo)) + "</span>" + esc(d.label)
+      + (d.note ? '<span style="color:' + DIM2 + ';font-size:9px"> · ' + esc(d.note) + "</span>" : "")
+      + "</span>";
+  }
+  body += "</div></div>";
+  body += '<div class="warnline" style="margin:10px 0 6px">⚠️ <b>일일 퀘스트 · 몬스터파크 · VIP 사우나 · 상급 EXP 교환권은 아케인스톤에 쌓이지 않습니다.</b> '
+    + "260을 찍자마자 일일 퀘스트·몬스터파크로 달리지 말고, <b>먼저 사냥으로 100억을 채우세요.</b> "
+    + "사우나와 상급 EXP는 전직이 끝난 뒤 세르니움 구간에서 쓰면 됩니다.</div>";
+  body += '<div class="ir-s" style="margin-top:6px">이번 테스트 서버(1.2.209)에서 6차 전직 퀘스트 <b>조우 몬스터의 체력이 내려가고</b>, '
+    + "길라잡이에 <b>최소화 UI 안내</b>가 추가됐습니다."
+    + (known ? (isNow(ctx, 260, 269) ? ' <span class="nowtag">지금 구간</span>' : "") : "") + "</div>";
+  body += trow("6차 전직 완료 <b>(아케인스톤 100억)</b>",
+    "활성화 필수 · 리멘 1-9 · 4배 쿠폰 + 부스터 + 익스트림 골드 + 경험치 뿌리기 + 룬 + 메카 가동 = 5분", { cls: "hot" });
+  return body;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   노드 1 · Lv.1 ~ 199 (생성 · 시작 준비)
+   ══════════════════════════════════════════════════════════════════ */
+function nodeStart(ctx) {
+  var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", G = goalProf();
+  body += trow("챌린저스 <b>1~3 서버</b> 선택",
+    "본섭으로 돌아갈 목적지(<b>리프 월드</b>)를 먼저 확인하세요 · <b>캐릭터를 만든 뒤에는 서버를 바꿀 수 없습니다</b>(삭제해야 다시 고를 수 있어요).", { cls: "hot", done: ch });
+  body += trow("<b>하이퍼 버닝 MAX(1+4)</b> 지정",
+    "성장 이벤트에서 버닝 캐릭터로 지정해야 레벨업마다 +4레벨이 붙습니다 · 직업을 정한 뒤 지정하세요.", { done: ch && lv >= 200 });
+  body += trow("<b>테라 블링크</b>로 200레벨까지 한 번에",
+    "200 전까지는 테라 블링크, 200~259는 하이퍼 블링크(추가 경험치 <b>+5,000%</b>)로 빠르게 올립니다.", { done: ch && lv >= 200 });
+  body += trow("이벤트 <b>4종 모두 수락</b>",
+    "워밍업 챌린지 · 사막에 눈이 내리면(화이트 아르크스 · 스페셜 드링크) · 아르크스 스노우 러시 · D.Va — "
+    + "<b>수락하지 않으면 몬스터 처치 수가 쌓이지 않습니다</b>.", { cls: "hot", done: ch && lv >= 200 });
+  body += trow("🐾 <b>루나 쁘띠 링크</b> — 본섭 펫을 챌섭에서 빌려 쓰기",
+    "본섭에 <b>루나 쁘띠 펫(&lt;루나 파워업&gt;)·펫장비·루나 스킬</b>이 있으면 본섭 이벤트 목록에서 <b>[루나 쁘띠 링크] → [링크하기]</b> → "
+    + "챌섭 1~3에서 <b>공짜로 빌려</b> 씁니다. 챌섭에서는 펫장비 교체·강화가 안 되니 <b>펫장비 주문서는 일반 펫에</b> 쓰세요.", { done: ch && lv >= 200 });
+  body += trow("🏷️ <b>챌린저스 닉네임·뷰티 익스프레스</b> — ~1/20 <b>메이플포인트 0원</b>",
+    "본섭에 있던 <b>닉네임</b>(계정당 5회)과 <b>같은 직업·같은 성별 마네킹</b>을 챌섭 새 캐릭터에 그대로 옮깁니다 · "
+    + "뷰티는 <b>12/17 점검 후 새로 만든 캐릭터</b>에만 적용되고, 한 번 옮기면 <b>취소할 수 없습니다</b>.");
+  body += trow("<b>아이템 버닝 PLUS</b> 수락 → 도전자 장비 받기",
+    "수락한 뒤 <b>도전자 장비를 받아 바로 장착</b>하세요 · 미션 10단계까지 보상이 이어집니다.", { done: ch && lv >= 200 });
+  body += trow("구매한 <b>패스</b> 확인",
+    "지금 설정: <b>" + esc(G.pass || "없음(무과금)") + "</b> · 패스는 260 전에 사도 보상은 레벨에 맞춰 들어옵니다.", { done: ch && (st.libPass || lv >= 260) });
+
+  body += '<div style="margin-top:9px">' + rewBox(ctx, "생성") + "</div>";
+  body += '<div class="snote">이터널 플레임 링은 <b>유니크</b>라 바로 끼고, <b>블랙 보조무기</b>는 <b>100레벨</b>, <b>루타비스 3종과 파프니르 무기</b>는 <b>150레벨</b>부터 열립니다(기간제 15성). 200레벨을 찍고 한 번에 받아 장착해도 됩니다.</div>';
+  body += '<div class="warnline">⚠️ <b>서버와 버닝 지정은 되돌릴 수 없습니다.</b> '
+    + "이벤트 4종은 <b>수락한 순간부터</b> 몬스터 처치 수가 쌓이니, 테라 블링크로 200을 찍기 전에 먼저 눌러 두세요.</div>";
+  body += goalCutBox("start");
+  return body;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   노드 2~11 · Lv.200 ~ 259 아케인리버 10구간
+   ══════════════════════════════════════════════════════════════════ */
+function arkNode(ctx, i) {
+  var s = ARK[i], lv = levelOf(ctx), ch = hasChar(ctx), now = isNow(ctx, s.lo, s.hi), body = "";
+  body += stageRow(ctx, s, i, now);
+
+  if (i === 0) {   /* Lv.200~209 */
+    body += trow("⚔️ <b>아이템 버닝 PLUS 시작</b> (200+ · 명의당 1캐릭)",
+      "도전자 장비 8부위 수령 · 주간 사냥 2,000마리당 도전의 문장 100개(주 500개) · 연습 모드/상위 난이도 인정", { cls: "hot", done: ch && lv >= 201 });
+    body += trow("5차 전직 후 <b>[5차] 또 하나의 힘, 아케인포스</b> 완료",
+      "지역별 <b>아케인심볼 장착</b>까지 확인하세요 — 대화만 끝내면 심볼이 자동으로 장착됩니다.", { done: ch && roadDoneState(ctx).ark > 0 });
+    body += trow("255 전까지 <b>일일 퀘스트 · 몬스터파크 7판 아껴 두기</b>",
+      "255 이후 리멘에서 몰아 써서 260을 마무리합니다 · 낮은 레벨에 미리 쓰면 같은 판에 얻는 양이 적습니다.", { cls: "hot", done: ch && lv >= 255 });
+    body += trow("<b>4배 쿠폰 · VIP 부스터</b>는 260 전까지 보관",
+      "워밍업 챌린지로 받은 <b>4배 경험치 쿠폰·VIP 부스터 20개</b>는 200~259에 쓰지 말고, <b>260 아케인스톤 100억 구간</b>에 몰아 쓰세요.", { done: ch && lv >= 260 });
+    body += trow("🔮 <b>챌린저스 아티팩트</b> — 주간 공훈 20개 + 메소샵 교환권 10개",
+      "주간 미션 1개당 <b>공훈 2개</b> → 주 최대 <b>20개</b> · 아티팩트 화면의 메소샵에서 <b>도전자의 공훈 교환권 주 10개 · 개당 1,000만 메소</b>(목요일 0시 초기화). 공훈은 아티팩트 강화 재화라 <b>매주 빠짐없이</b> 챙기세요.", { cls: "hot" });
+    body += trow("⚠️ <b>티어 최대 레벨에 닿으면 명예가 사라져요</b> — 티어를 올린 뒤 강화",
+      "티어별 <b>성장 가능한 최대 레벨</b>에 닿으면 초과로 얻은 <b>명예는 사라지고</b>, 다음 티어로 올라가도 <b>되돌려 주지 않습니다</b> → "
+      + "최대 레벨이 가까우면 <b>공훈을 남겨 두고 티어를 올린 뒤</b> 강화하세요.");
+    body += '<div class="snote" style="margin-top:8px"><b>사냥터는 몬스터 레벨이 내 레벨 ±1일 때 경험치 20%, 2~4 차이면 10%가 더 붙습니다.</b> '
+      + "그래서 버닝이 높은 맵보다 <b>레벨이 맞고 한 방에 잡히는 맵</b>이 먼저입니다. 아케인포스가 모자라면 한 칸 아래에서 계속 도세요.<br>"
+      + "⏱ 칸별 소요 시간은 테라 블링크 200 → 하이퍼 버닝(1+4) · 챌섭 1.5배 · 3배 쿠폰·룬·도핑 기준으로 <b>200~260 전체 40~50분</b>을 나눈 값입니다.</div>";
+    body += '<div class="snote" style="margin-top:6px">🌾 <b>농장 · VIP 사우나 · 상급 EXP</b>는 200~259 구간에서 쓰지 말고 아껴 두세요 (블루베리·상급 EXP는 270+, 사우나·크림슨은 280+).</div>';
+    body += potBox("🧪 이벤트 보상 비약 — 200~209 구간",
+      potRow(ctx, "potion_tendency", "🧪", "성향 성장의 비약", "하이퍼 버닝 MAX 200 보상", "200레벨을 찍으면 바로 지급됩니다. 카리스마·감성·통찰력·의지·손재주·매력 중 <b>1개를 골라 크게</b> 올리세요."));
+    body += goalCutBox("200");
+  }
+
+  if (i === 4) {   /* Lv.225~229 */
+    body += trow("⚔️ <b>아이템 버닝 1단계</b> — <b>스우(노멀)</b> 1인 격파 (Lv.225+)",
+      "도전자 장비 <b>18성 · 잠재 유니크</b> 승급 (연습 모드 1인도 인정)", { cls: "hot", done: ch && lv >= 250 });
+  }
+
+  if (i === 7) {   /* Lv.240~244 */
+    body += '<div class="snote" style="margin-top:7px">240부터는 새 아케인심볼이 없습니다 — 받은 <b>선택 아케인심볼 400개</b>로 기존 심볼을 올리고, <b>경험의 코어 젬스톤</b>은 코어 강화 재화라 모아 두었다가 나중에 쓰세요.</div>';
+  }
+
+  if (i === 9) {   /* Lv.250~259 */
+    body += trow("⚔️ <b>아이템 버닝 2단계</b> — <b>루시드(이지)</b> 1인 격파 (Lv.250+)",
+      "주문서·추옵 상승 + <b>무기 에디 유니크 · 방어구 에디 에픽</b>", { cls: "hot", done: ch && lv >= 260 });
+    body += '<div class="warnline" style="margin:6px 0">⚠️ <b>몬스터파크 입장 전, 보약 스킬(몬파 경험치) 찍었는지 꼭 확인하세요!</b></div>';
+    body += trow("Lv.255부터 <b>리멘 몬스터파크 + 일일 퀘스트</b>로 260 마무리",
+      "보약(몬파 경험치) + 경쿠 적용 · <b>6차 아케인스톤 100억은 일퀘·몬파 미적용</b> (260 후 사냥으로 채우기)", { cls: "hot", done: ch && lv >= 260 });
+  }
+  return body;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   노드 12 · Lv.260 ~ 269 (세르니움 · 아르크스 · 6차 전직)
+   ══════════════════════════════════════════════════════════════════ */
+function node260(ctx) {
+  var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", li = libInfo();
+  body += '<div style="margin-top:9px" class="warnline">⚠️ 260을 찍으면 <b>먼저 이 두 가지</b> — '
+    + "<b>버닝 BEYOND MAX 활성 확인</b>과 <b>제네시스 해방 퀘스트 미리 받기</b>. "
+    + "해방 퀘스트를 주간 보스를 잡기 <b>전에</b> 받지 않으면 그 주 <b>어둠의 흔적</b>이 쌓이지 않습니다.</div>";
+  body += trow("<b>버닝 BEYOND MAX(260~284, 1+1)</b> 활성 확인",
+    "260을 찍은 뒤 이벤트 창에서 적용 상태를 확인하고 <b>260레벨 지원 보상</b>을 받으세요 · 284까지 레벨업마다 +1레벨.", { cls: "hot", done: ch && lv >= 261 });
+  body += trow("<b>제네시스 패스</b> 구매 + <b>해방 퀘스트 먼저 받기</b>",
+    (li.pass
+      ? "패스가 있으면 어둠의 흔적이 <b>3배</b>(주간 보스 7종 기준 주 <b>1,410</b>)라 <b>최단 " + li.label + " 해방</b>이 가능합니다. 주간 보스를 잡기 전에 해방 퀘스트를 꼭 받으세요."
+      : "지금은 패스가 없어 어둠의 흔적이 <b>1배</b>(주 <b>470</b>)입니다 → <b>해방은 " + li.label + "경</b>. 주간 보스를 잡기 전에 해방 퀘스트를 꼭 받으세요."),
+    { cls: "hot", done: ch && (st.libPass || st.libTraces > 0) });
+  body += trow("겨울 · 쇼케이스 · <b>워밍업 챌린지</b> 보상 수령",
+    "솔 에르다 10 · 조각 300 + 4배 경쿠·VIP 부스터·심볼 수령 → 6차 전직에 바로 사용", { done: ch && st.hexa > 0 });
+  body += trow("🪙 <b>골드리치의 비밀금고</b> (12/17~1/20 · 260+ · 계정당 1캐릭)",
+    "매일 1장 티켓 응모(<b>저금통 1개 무료</b>) · 남은 교환권은 저금통 교환(일 3회) → 최고렙 사냥터 즉시 사용", { cls: "hot" });
+
+  body += subHead("⚡ 6차 전직 · 아케인스톤 1개 · 리멘 5분", "가장 자주 놓치는 단계");
+  body += sixthStepBody(ctx);
+
+  body += subHead("세르니움 · 아르크스", "260 → 270");
+  body += granRow(ctx, GRAN[0], 0, isNow(ctx, GRAN[0].lo, GRAN[0].hi));
+  body += granRow(ctx, GRAN[1], 1, isNow(ctx, GRAN[1].lo, GRAN[1].hi));
+  body += '<div class="snote" style="margin-top:7px"><b>어센틱포스</b> 세르니움 <b>30</b> / 아르크스 <b>100</b>(265 심볼 후 70) · 부족 시 딜 반감 → <b>버닝 BEYOND MAX(+100)</b>·보약으로 보충 · 스토리 5레벨 심볼 즉시 장착.</div>';
+
+  body += trow("🔥 <b>HEXA 버닝 지정</b> — 6차 직후 · 사냥 전 필수",
+    "마을 <b>릴리</b> 대화 지정(계정당 1캐릭 · 변경 불가) · <b>사냥 흔적 소급 X</b>(보스만 소급) · 250개당 광산권 1장(주 4장)", { cls: "hot" });
+  body += trow("<b>솔 야누스 30레벨</b> 지원 수령",
+    icxBox(ctx, "buffs", "솔야누스", "🕳️", 18, 6)
+    + " 6차 직후 바로 받아 장착 (미수령 시 사냥 내내 손해)", { cls: "hot", done: ch && st.hexa > 0 });
+  body += trow("세르니움 길 뚫기 + <b>그란디스 일퀘 · 몬파</b>",
+    "심볼 6종 회수 후 일퀘 · <b>몬파 전 보약(몬파 경험치) 찍었는지 확인!</b> · 주간 <b>익스트림 몬파</b> 챙기기", { cls: "hot", done: ch && st.auth > 0 });
+  body += trow("⚔️ <b>메이린(노멀) 1인 격파</b> → 아이템 버닝 3단계",
+    "235+ 입장 · HP -92.4% · 데카 10 · 3단계(260 · 문장 250) <b>무기·모자 레전드리</b> + 짙은 솔 에르다 1 · 조각 15", { cls: "hot" });
+  body += trow("⚔️ <b>아이템 버닝 4·5단계</b> (Lv.265+)",
+    "4단계: <b>윌(노멀)</b> 1인(문장 1,000) → 신·망·장 <b>19성</b> · 5단계: <b>듄켈(노멀)</b> 1인(문장 1,750) → 모·상·하·어 <b>19성</b>", { cls: "hot", done: ch && lv >= 270 });
+  body += trow("<b>길드 가입</b> (아케인포스 +30 · 노블레스)",
+    "길드 아케인 +30(검마 1,720 포스용) + 보스 노블 45P 필수", { done: ch && lv >= 270 });
+  body += trow("에픽 던전 — <b>주 최고 레벨 달성 후 EXP 4배 입장</b> (목요일 초기화)",
+    "수요일까지 최고렙 후 입장 · 270↑ 앵글러 컴퍼니 / 270↓ 하이마운틴", { cls: "hot", done: ch && lv >= 270 });
+
+  var f = farmNums();
+  body += '<div class="snote" style="margin-top:6px">♨️ <b>VIP 사우나(' + n3(f.saunaIn) + '장) · 상급 EXP(' + n3(f.expIn) + '개)는 260~269 구간에서 쓰지 말고 아껴 두세요</b> (상급 EXP 270+, 사우나 282+).</div>';
+
+  body += subHead("12/17~12/23 · 1주차 보스", "해방 흔적 주 1,410(패스 기준)");
+  body += trow("1주차 <b>주간 보스 7종</b> 격파 (스·데·루·윌·더·진·듄)",
+    "하드 스·데·루·윌·진·듄 + 카더스크 → 흔적 <b>1,410</b>(패스 3배) · <b>해방 퀘스트 먼저 수락 필수</b>", { cls: "hot", done: st.geomAll });
+
+  body += potBox("🧪 이벤트 보상 비약 — 260~269 구간",
+    potRow(ctx, "potion_200_269", "🧪", "성장의 비약 (200~269)", "화이트 아르크스 20회", "4주차(20회) 보상 · <b>269→270 즉시 사용</b> · 수령 2/17 · 사용 2/18 02시")
+    + potRow(ctx, "level_200_potion", "🧪", "200레벨 달성의 비약 20개", "에메랄드 30,000점", "<b>챌섭 사용 불가</b> → 일반 월드 199↓ 유니온 SS 육성용"));
+  body += goalCutBox("260");
+  return body;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   노드 13 · Lv.270 ~ 274 (오디움)
+   ══════════════════════════════════════════════════════════════════ */
+function node270(ctx) {
+  var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", f = farmNums();
+  body += granRow(ctx, GRAN[2], 0, isNow(ctx, GRAN[2].lo, GRAN[2].hi));
+  body += '<div class="snote" style="margin-top:7px"><b>오디움 어센틱포스 160 · 도원경 260(275부터)</b> — 받은 5레벨 오디움 어센틱심볼을 바로 끼고, '
+    + "<b>버닝 BEYOND MAX 스킬(+100)</b>과 <b>스페셜 드링크 어센틱 보약</b>으로 부족한 포스를 채우세요.</div>";
+  body += farmBox("🫐 지금부터 블루베리 농장 · 상급 EXP 몰아쓰기 (270~278)",
+    farmRow(ctx, "blueberry_farm", "🫐", "블루베리 농장", "270~284 · 경험치 1.5배", FARMS[0].desc)
+    + farmRow(ctx, "superior_exp", "🧪", "상급 EXP 교환권", "지금부터 · " + n3(f.expIn) + "개", "260레벨부터 쓸 수 있습니다 — <b>270~278에 몰아 쓰세요</b>. 블루베리 농장과 같이 쓰면 효과가 가장 좋습니다."),
+    "♨️ <b>VIP 사우나 이용권(" + n3(f.saunaIn) + "장)은 아직 쓰지 말고 282+까지 아껴 두세요.</b>");
+
+  body += trow("⚔️ <b>아이템 버닝 6·7단계</b> (Lv.270+)",
+    "6단계: <b>데미안(하드)</b> 1인(문장 2,500) → 신·망·장 <b>20성</b> · 7단계: <b>진 힐라(노멀)</b> 1인(문장 3,250) → 모·상·하·어 <b>20성</b>", { cls: "hot", done: ch && lv >= 275 });
+  body += subHead("12/24~12/30 · 2주차 보스 · 에픽 · 마감", "주 3,210(패스 기준)");
+  body += trow("에픽 던전 <b>앵글러 컴퍼니 · EXP 4배</b> (270+ · 주 1회)",
+    "270을 달성한 주의 목~수 사이(그 주에 280을 찍으면 280 이후 악몽선경)에 입장하고 <b>EXP 4배 보너스</b>를 받으세요.", { done: ch && lv >= 280 });
+  body += trow("<b>워밍업 챌린지</b> 최종 수령 (<b>12/31 23:59 종료</b>)",
+    "2주간 진행하는 이벤트라 연말 전에 미션 보상(4배 경험치 쿠폰·부스터·솔 에르다)을 모두 받아야 합니다.", { cls: "hot", done: ch && lv >= 280 });
+  body += trow("2주차 <b>주간 보스 7종 + 하드 검은 마법사</b>",
+    "1,410 + 1,800 = 주 3,210(패스 3배 기준) · <b>12/30 전에 280</b>을 찍으면 크림슨 메카베리를 챌섭에서 받을 수 있습니다.", { done: st.geomAll && st.hasBM });
+  body += goalCutBox("270");
+  return body;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   노드 14 · Lv.275 ~ 279 (도원경)
+   ══════════════════════════════════════════════════════════════════ */
+function node275(ctx) {
+  var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", f = farmNums();
+  body += granRow(ctx, GRAN[3], 0, isNow(ctx, GRAN[3].lo, GRAN[3].hi));
+  body += '<div class="snote" style="margin-top:7px"><b>도원경 어센틱포스 300</b> — 받은 5레벨 도원경 어센틱심볼을 바로 끼고, <b>버닝 BEYOND MAX 스킬(+100)</b>과 <b>어센틱 보약</b>으로 포스를 맞춥니다.</div>';
+  body += '<div class="snote" style="margin-top:6px">♨️ <b>VIP 사우나(' + n3(f.saunaIn) + '장)는 282+까지 아껴 두세요.</b> (단, 12/30까지 280을 못 찍을 것 같을 때만 크림슨 메카베리용으로 일부 앞당겨 사용)</div>';
+  body += trow("⚔️ <b>아이템 버닝 8·9단계</b> (Lv.275+)",
+    "8단계: <b>가엔슬(카오스)</b> 1인(문장 4,000) → 신·망·장 <b>21성</b> · 9단계: <b>더스크(카오스)</b> 1인(문장 5,000) → 모·상·하·어 <b>21성</b>", { cls: "hot", done: ch && lv >= 280 });
+  body += potBox("🧪 이벤트 보상 비약 — 275~279 구간",
+    potRow(ctx, "potion_200_279", "🧪", "성장의 비약 (200~279)", "화이트 아르크스 40회", "화이트 아르크스 출석 40회 보상(주 5회 × 8주차 ≈ 2/11). 이벤트 목록 → [출석] 화이트 아르크스에서 받고 <b>279에서 쓰면 바로 280</b>. 수령 <b>2/17 23:59</b> · 사용 <b>2/18 02시</b>까지."));
+  body += goalCutBox("275");
+  return body;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   노드 15 · Lv.280 ~ 284 (아르테리아 · 해방)
+   ══════════════════════════════════════════════════════════════════ */
+function node280(ctx) {
+  var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", f = farmNums(), li = libInfo(), G = goalProf();
+  body += granRow(ctx, GRAN[4], 0, isNow(ctx, GRAN[4].lo, GRAN[4].hi));
+  body += '<div class="snote" style="margin-top:7px"><b>아르테리아 어센틱포스 400 → 카르시온 430</b> — 받은 5레벨 아르테리아 어센틱심볼을 바로 끼고, '
+    + "<b>버닝 BEYOND MAX 스킬(+100)</b>과 <b>어센틱 보약</b>으로 포스를 맞춥니다.</div>";
+  body += farmBox("🍒 크림슨 메카베리 + ♨️ VIP 사우나 전량 몰아쓰기 (280~284)",
+    farmRow(ctx, "mecha_berry_farm", "🍒", "크림슨 메카베리 농장", "12/31 02시 만료", FARMS[1].desc)
+    + farmRow(ctx, "vip_sauna", "♨️", "VIP 사우나 이용권", "282 이후 전량", "챌섭 <b>" + n3(f.saunaIn) + "장 = " + Math.round(f.saunaIn / 2) + "시간</b> · 1장 = 30분 · <b>경험치 약 2.2배 상향</b>. 같은 30분에 오르는 경험치는 레벨이 높을수록 커서 <b>282~284에 몰아 쓰는 게 가장 좋습니다</b>.")
+    + farmRow(ctx, "superior_exp", "🧪", "상급 EXP 교환권", "남은 만큼", "챌섭 <b>" + n3(f.expIn) + "개</b> · 280 이상에서 남은 만큼 쓰세요."),
+    "크림슨은 280을 넘긴 뒤 바로 받고(12/31 02시 마감), 사우나는 282 이후에 몰아 쓰세요. "
+    + "<b>슈퍼챌린저 랭킹 마감 전에는 사우나 2배속 모드가 제한</b>됩니다(챌1~3은 999등 · 챌4는 50등 마감 후 다시 열림). "
+    + "<b>윈터 카운트다운 사우나 6장·상급 EXP 4,000개는 본섭 전용</b>이라 챌섭으로 못 넘깁니다 — 오늘(12/16) 안에 본섭에서 다 쓰세요.");
+  body += passSourceDetails(ctx);
+  body += trow("🍒 <b>크림슨</b> 수령 캐릭터 결정",
+    "12/30까지 280을 못 찍으면 <b>본캐(본섭 캐릭터)</b>로 받으세요 · 280레벨 이상 전용이라 챌섭에 두면 쓰지 못합니다.", { cls: "hot", done: ch && lv >= 285 });
+
+  body += trow("⚔️ <b>아이템 버닝 10단계 (완성)</b> — <b>힐데(노멀)</b> 1인 격파 (Lv.280+)",
+    "도전의 문장 6,500 보유 → <b>도전자 방어구 전체 22성</b> 완성 (연습 모드 인정)", { cls: "hot", done: ch && lv >= 285 });
+  body += subHead("12/31~01/14 · 3~4주차 보스 · 에픽 · 해방", "해방 목표 " + li.label);
+  body += trow("에픽 던전 <b>악몽선경 · EXP 4배</b> (280+ · 주 1회)",
+    "280을 찍은 뒤 매주 <b>목~수 사이 가장 레벨이 높을 때</b> 입장하고 <b>EXP 4배 보너스</b>를 받으세요 — 285까지 가장 효율이 좋습니다.", { done: ch && lv >= 285 });
+  body += trow("주간 보스 7종 + 검은 마법사 → <b>제네시스 해방</b>",
+    (li.pass
+      ? "제네시스 패스(흔적 3배) 기준 <b>최단 " + li.label + " 해방</b> · 늦어지면 1/14. 해방 뒤에는 무기·보조 직작이 1순위입니다."
+      : "패스가 없어 흔적 1배 기준 <b>" + li.label + "경 해방</b>입니다. 해방 전까지는 무기·보조에 최소 투자만 하세요."),
+    { cls: "hot", done: ch && st.libTraces >= 6500 });
+  body += '<div class="snote">285 이후는 카르시온 사냥 + 힐데 미션 점수(아이템 버닝 10단계 · 하드 힐데 1인)로 이어집니다. '
+    + (G.genPlus ? "제네시스 PLUS 보유 → 2/18 이후 벨로나 해방·대적자 에디셔널 잠재까지 이어집니다." : "제네시스 PLUS 미보유 → 2/18 벨로나·대적자 에디셔널 잠재는 해당 없음.") + "</div>";
+
+  body += potBox("🧪 이벤트 보상 비약 — 280~284 구간",
+    potRow(ctx, "potion_hyper_284", "🧪", "하이퍼 성장의 비약 (284)", "버닝 BEYOND MAX 284 보상", "이벤트 목록 → 버닝 BEYOND MAX → <b>284 달성 보상</b>. 284레벨 이상만 쓸 수 있고, <b>284→285에 필요한 경험치를 그대로 줘서 즉시 285</b>가 됩니다. 사용 <b>2027-03-18 02시</b>까지.")
+    + potRow(ctx, "level_250_potion", "🧪", "250레벨 달성의 비약 1개", "마스터 티어 70,000점", "이벤트 목록 → 챌린저스 월드 → 티어 보상(70,000점 + 힐데 노멀 1인 격파). <b>챌린저스 월드에서는 쓸 수 없습니다</b> → 일반 월드에서 250 미만 캐릭터를 250으로 올려 유니온 SSS를 만드세요."));
+  body += goalCutBox("280");
+  return body;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   노드 16 · Lv.285+ (카르시온)
+   ══════════════════════════════════════════════════════════════════ */
+function node285(ctx) {
+  var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "";
+  body += granRow(ctx, GRAN[5], 0, isNow(ctx, GRAN[5].lo, GRAN[5].hi));
+  body += '<div class="snote" style="margin-top:7px"><b>카르시온 어센틱포스 430~500</b> — 285레벨 미션과 그랜드마스터 구간입니다. 사냥터를 하나 정하고 일일 퀘스트로 포스를 따라 붙이세요.</div>';
+  body += trow("힐데 게이트 — <b>하드 힐데 1인 격파</b>", "그랜드마스터(110,000점)·챌린저(150,000점) 조건입니다.", { done: ch && lv >= 285 });
+  body += trow("챌린저스 서플라이 — <b>3/18~3/24</b> 일반 월드에서 수령", "시즌 종료 후 일반 월드로 옮긴 캐릭터로 보상을 받으세요.", { done: ch && lv >= 285 });
+  body += goalCutBox("285");
+  return body;
+}
+
+/* ── 노드 목록 ──────────────────────────────────────────────────────── */
+function buildNodes(ctx) {
+  var nodes = [], i, s, arkBody = "";
+  nodes.push({ n: 1, lo: 0, hi: 199, icon: "🚀", title: "Lv.1 ~ 199 · 캐릭터 생성과 시작 준비",
+    sub: "12/17(목) 오픈 · 서버 · 하이퍼 버닝 MAX · 테라 블링크 · 이벤트 수락 · 생성 보상", body: nodeStart(ctx) });
+  for (i = 0; i < ARK.length; i++) {
+    s = ARK[i];
+    arkBody += '<div class="c5r-arkgrp"><div class="c5r-arkhd" style="margin:10px 0 4px;padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.04);font-size:11px;font-weight:800;color:#e9ebf2">'
+      + esc(bandText(s) + " · " + s.region) + '</div>' + arkNode(ctx, i) + '</div>';
+  }
+  nodes.push({ n: 2, lo: 200, hi: 259, icon: "🗺️", title: "Lv.200 ~ 259 · 아케인 리버 (5차 전직 · 하버 MAX 1+4)",
+    sub: "소멸의 여로 ~ 리멘 · 사냥터·심볼·아케인 셰이드·사우나/비약 아끼기", body: arkBody });
+  nodes.push({ n: 3, lo: 260, hi: 269, icon: "⚡", title: "Lv.260 ~ 269 · 세르니움 · 아르크스 (6차 전직)",
+    sub: "6차 전직(아케인스톤 100억) · 제네시스 패스·해방 퀘스트 · 260·265 심볼 · 1주차 주간 보스", body: node260(ctx) });
+  nodes.push({ n: 4, lo: 270, hi: 274, icon: "🫐", title: "Lv.270 ~ 274 · 오디움",
+    sub: "270 오디움 심볼 · 블루베리 농장·상급 EXP 몰아쓰기 · 2주차 주간 보스", body: node270(ctx) });
+  nodes.push({ n: 5, lo: 275, hi: 279, icon: "🌅", title: "Lv.275 ~ 279 · 도원경",
+    sub: "275 도원경 심볼 · 279→280 · 성장의 비약 (200~279)", body: node275(ctx) });
+  nodes.push({ n: 6, lo: 280, hi: 284, icon: "🍒", title: "Lv.280 ~ 284 · 아르테리아",
+    sub: "280·284 심볼 · 크림슨 메카베리 · VIP 사우나 전량 · 제네시스 해방", body: node280(ctx) });
+  nodes.push({ n: 7, lo: 285, hi: 999, icon: "🪸", title: "Lv.285+ · 카르시온 (목표)",
+    sub: "285 완료 · 힐데 게이트 · 서플라이", body: node285(ctx) });
+  return nodes;
+}
+
+function roadmapBlock(ctx) {
+  ensureRoadStyle();
+  var G = goalProf();
+  var goalLv = Number(G.lv) || 285;
+  var nodes = buildNodes(ctx), main = [], over = [], i;
+  var curLv = hasChar(ctx) ? levelOf(ctx) : (lvKnown(ctx) ? levelOf(ctx) : 0);
+  for (i = 0; i < nodes.length; i++) {
+    var nd = nodes[i];
+    /* 이미 지난 레벨 구간은 접지 않고 숨긴다(등록 캐릭터 기준) — 지금·앞으로 구간만 순서대로 */
+    if (curLv > 200 || hasChar(ctx)) {
+      if (nd.n === 1 ? curLv > 200 : curLv > nd.hi) continue;
+    }
+    var html = stepWrap(ctx, nd.icon, nd.n, nd.title, nd.sub, isNow(ctx, nd.lo, nd.hi), nd.body);
+    if (nd.lo <= goalLv) main.push(html); else over.push(html);
+  }
+  var body = "";
+  body += '<div class="ir-s" style="margin:9px 0 0;line-height:1.55">12/17(목) 오픈부터 <b>Lv.' + goalLv
+    + (goalLv >= 285 ? "+" : "") + '</b> 목표까지 실제로 밟는 순서 그대로입니다. '
+    + "칸 하나에 <b>그 레벨에 갈 사냥터 · 받을 보상 · 농장·사우나·EXP · 이벤트 보상 비약 · 꼭 챙길 것</b>을 한 번에 담았습니다. "
+    + "캐릭터를 등록하면 지금 레벨 구간이 자동으로 펼쳐집니다.</div>";
+  body += todayCloseBanner();
+  body += basisBanner(ctx);
+  body += stripBlock(ctx);
+  body += main.join("");
+  if (over.length) {
+    body += '<details class="tlstep" style="opacity:.78">'
+      + '<summary><div class="tl-hd"><span class="tl-ic">🚫</span><span class="tl-l"><span class="tl-l1">'
+      + '<b class="tl-t">목표 이후 구간 — Lv.' + (goalLv + 1) + '+ (지금 목표: ' + esc(G.label || "") + ')</b>'
+      + '<span class="pill lv">접힘</span></span>'
+      + '<span class="tl-h2">목표를 높이면 이 구간까지 안내합니다 · 눌러서 펼치기</span></span>'
+      + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span></div></summary>'
+      + '<div class="tlbody"><div class="tl-rail">' + over.join("") + '</div></div></details>';
+  }
+  body += '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;padding:11px 0 4px;'
+    + 'border-top:1px solid rgba(255,255,255,.06);margin-top:12px">'
+    + linkTag(WINTER_EVENT, "겨울 이벤트 공지", " 모바일")
+    + linkTag(EVENT_LIST, "이벤트 목록", " 모바일")
+    + "</div>"
+    + '<div class="snote">' + esc(G.pass || "패스 없음(무과금)")
+    + (G.lib ? " · " + G.lib : "") + "</div>";
+  return section(ctx, "🗺️", "육성 로드맵 (Lv.1 → Lv." + goalLv + (goalLv >= 285 ? "+" : "") + ")",
+    "🎯 " + esc(G.label || "") + " 기준 · 위에서 아래로 따라가면 됩니다", body);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   render
+   ══════════════════════════════════════════════════════════════════ */
+function render(ctx) {
+  ctx = ctx || {};
+  var h = "";
+  h += toolsBlock(ctx);      /* 1. 사냥 도구 & 도핑 체크 */
+  h += roadmapBlock(ctx);    /* 2. Lv.1 → 목표 하나의 순차 타임라인 */
+  return h;
+}
+
+root.C5_TAB_ROAD = {
+  version: "2.3.0",
+  render: render,
+  html: render,
+  /* 디버그·재사용용 */
+  stages: function () { return allStages(); },
+  stageOf: stageOf,
+  levelOf: levelOf
+};
+
+})(typeof window !== "undefined" ? window : this);

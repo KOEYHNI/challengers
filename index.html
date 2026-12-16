@@ -1,0 +1,3423 @@
+<!doctype html>
+<!-- 2026-12-16 · 284 칭호 정리 · 에픽 어드벤쳐 아이콘 · 12/16 23:59 마감 배너 · 상단 수동입력(레벨 아코디언) (c5_skill_icons v1.1 / c5_tab_road v2.0.1) -->
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1117">
+<meta name="color-scheme" content="dark">
+<title>챌섭 시즌5 로드맵 &amp; 보상</title>
+<style>
+:root{
+  --bg:#0b0c10;--card:#14161d;--card2:#101218;--line:#262934;--line2:#2f3341;
+  --txt:#e9ebf2;--dim:#98a0b3;--dim2:#6b7385;
+  --red:#ef4444;--red2:#dc2626;--rose:#fda4af;--slate:#94a3b8;
+  --ok:#22c55e;--warn:#fb7185;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--txt);background-color:var(--bg);
+  background-image:
+    radial-gradient(900px 320px at 50% -150px,rgba(239,68,68,.16),transparent 62%),
+    radial-gradient(700px 260px at 96% -90px,rgba(220,38,38,.10),transparent 60%);
+  background-repeat:no-repeat;
+  font-family:Pretendard,"Apple SD Gothic Neo",system-ui,-apple-system,sans-serif;
+  font-size:14px;line-height:1.45;
+  padding-bottom:calc(34px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased;
+}
+img{image-rendering:-webkit-optimize-contrast}
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+/* 상단 고정 */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(11,12,16,.92);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(255,255,255,.06);min-width:0}
+.pwrap{width:100%;max-width:760px;margin:0 auto;padding:7px 12px 0;min-width:0}
+.prow{display:flex;align-items:center;gap:9px;min-width:0}
+.track{position:relative;flex:1 1 auto;height:6px;border-radius:99px;background:#1c1f28;overflow:hidden;min-width:0}
+.fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#7f1d1d 0%,#ef4444 55%,#dc2626 100%);
+  box-shadow:0 0 10px rgba(239,68,68,.45);transition:width .25s ease}
+.plabel{flex:0 0 auto;font-size:10.5px;color:var(--dim);white-space:nowrap}
+.plabel b{color:#ffb4b4;font-weight:800}
+/* 상단 고정 — API 새로고침 버튼 (#80885) */
+.rf{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11px;font-weight:800;
+  letter-spacing:-.01em;color:#fff;background:linear-gradient(180deg,#2a1216,#1a1114);
+  border:1px solid rgba(239,68,68,.62);box-shadow:0 0 0 1px rgba(239,68,68,.12) inset;
+  border-radius:99px;padding:5px 8px;line-height:1;cursor:pointer;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent}
+.rf span{font-size:10.5px}
+.goref{flex:0 0 auto;margin-left:auto;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(239,68,68,.42);
+  border-radius:99px;background:#1a1114;color:#ffd0d0;font-family:inherit;font-size:11px;font-weight:800;
+  height:22px;padding:0 7px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.goref:active{background:#2a1418}
+.goref.busy{opacity:.85}
+@keyframes c5-spin{to{transform:rotate(360deg)}}
+.rf.busy svg,.goref.busy svg{animation:c5-spin .75s linear infinite}
+/* API 키 입력 + 발급 안내 */
+.keyrow{display:flex;gap:6px;align-items:stretch;margin-top:7px;min-width:0}
+.keyrow input{flex:1 1 auto;min-width:0;background:#0f1117;border:1px solid #2c3140;border-radius:10px;
+  color:#eef1f7;padding:9px 10px;font-size:11.5px;font-family:"JetBrains Mono",ui-monospace,monospace}
+.keyrow input::placeholder{color:#5f6779;font-family:Pretendard,system-ui,sans-serif}
+.keyhelp{flex:0 0 auto;background:#181a22;border:1px solid #2c3140;color:#c3cad8;border-radius:10px;
+  padding:0 9px;font-size:10.5px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap}
+.apibtn{flex:0 0 auto;border:1px solid #343948;border-radius:11px;background:#14161d;color:#cfd6e6;
+  font-family:inherit;font-size:11px;font-weight:800;letter-spacing:-.02em;padding:0 8px;cursor:pointer;
+  white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.apibtn.on{color:#ffc2c2;border-color:rgba(239,68,68,.55);background:#1a1114}
+.keynote{font-size:9.5px;color:#6b7385;line-height:1.5;margin-top:4px}
+.keynote b{color:#98a0b3}
+.kg-step{display:flex;gap:8px;margin-top:8px;font-size:11px;line-height:1.5;color:#cfd6e6}
+.kg-n{flex:none;width:18px;height:18px;border-radius:6px;background:#2a1216;border:1px solid rgba(239,68,68,.42);
+  color:#ffd0d0;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.rf span{font-weight:700;color:#e9c9c9}
+.rf:active{background:#2a1418}
+.rf.busy{opacity:.75;border-color:rgba(239,68,68,.28)}
+.rf.busy span{animation:rfpulse 1s ease-in-out infinite}
+@keyframes rfpulse{0%,100%{opacity:.45}50%{opacity:1}}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:7px 12px 8px;min-width:0;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:#121419;color:var(--dim);
+  font-family:inherit;font-size:12px;font-weight:600;line-height:1;
+  padding:9px 11px;border-radius:99px;white-space:nowrap;cursor:pointer}
+.tab.on{background:linear-gradient(180deg,#2a1113,#1d0d0f);border-color:#7f1d1d;color:#ffc2c2;
+  box-shadow:inset 0 0 0 1px rgba(239,68,68,.16),0 0 12px rgba(220,38,38,.18)}
+
+/* 레이아웃 */
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:0 12px;min-width:0}
+.hero{padding:16px 2px 4px}
+.eb{font-size:10px;letter-spacing:.16em;color:#ef4444;opacity:.95}
+h1{margin:7px 0 9px;font-size:21px;line-height:1.25;letter-spacing:-.02em;font-weight:800}
+.hmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hnote{margin-top:5px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#9aa3b8;letter-spacing:-.01em;flex-wrap:wrap}
+.hsync{font-size:10px;color:#7f889c;white-space:nowrap;margin-left:auto}
+.season{font-size:11px;color:var(--dim2)}
+.dday{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;padding:5px 8px;border-radius:8px;
+  background:rgba(239,68,68,.16);color:#ffb4b4;border:1px solid rgba(239,68,68,.38);white-space:nowrap}
+.dday.off{background:#171a21;color:var(--dim2);border-color:var(--line)}
+
+/* 닉네임 등록 */
+.search{display:flex;gap:7px;margin-top:13px;min-width:0}
+.nick{flex:1 1 auto;min-width:0;background:#0f1116;border:1px solid var(--line2);border-radius:11px;
+  color:var(--txt);font-family:inherit;font-size:13px;padding:11px 12px;-webkit-appearance:none}
+.nick::placeholder{color:#5a6172}
+.nick:focus{outline:none;border-color:#7f1d1d;background:#14161d;box-shadow:0 0 0 3px rgba(239,68,68,.1)}
+.go{flex:0 0 auto;border:1px solid #b91c1c;border-radius:11px;color:#fff;
+  background:linear-gradient(180deg,#ef4444,#b91c1c);font-family:inherit;font-size:13px;font-weight:800;
+  padding:0 17px;min-height:43px;cursor:pointer;box-shadow:0 4px 14px rgba(220,38,38,.22)}
+.go:active{filter:brightness(.94)}
+.shint{margin-top:7px;font-size:10.5px;color:var(--dim2);line-height:1.45}
+/* 상단 수동입력 — 레벨 직접 입력 버튼 · 아코디언 */
+.mbtn{flex:0 0 auto;border:1px solid #343948;border-radius:11px;color:#cfd6e6;background:#14161d;
+  font-family:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.02em;
+  padding:0 10px;min-height:43px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.mbtn:active{background:#1b1e27}
+.mbtn.on{color:#ffc2c2;border-color:rgba(239,68,68,.55);background:#1a1114;
+  box-shadow:inset 0 0 0 1px rgba(239,68,68,.12)}
+.mbtn b{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:11.5px;color:#ffd7d7;margin-left:1px}
+.macc{margin-top:8px;border:1px solid rgba(239,68,68,.32);border-radius:12px;padding:9px 10px 10px;
+  background:linear-gradient(180deg,rgba(239,68,68,.08),rgba(16,18,24,1) 64%)}
+.macc[hidden]{display:none}
+.macc-hd{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+.macc-t{font-size:12px;font-weight:800;letter-spacing:-.02em;color:#ffd7d7}
+.macc-s{font-size:10px;color:var(--dim2)}
+.macc-row{display:flex;gap:6px;align-items:stretch;min-width:0}
+.mlv{flex:1 1 auto;min-width:0;background:#0f1116;border:1px solid var(--line2);border-radius:10px;
+  color:var(--txt);font-family:"JetBrains Mono",monospace;font-size:15px;font-weight:700;
+  padding:9px 10px;text-align:center;-webkit-appearance:none}
+.mlv::placeholder{color:#5a6172;font-family:inherit;font-size:12px;font-weight:400}
+.mlv:focus{outline:none;border-color:#7f1d1d;background:#14161d;box-shadow:0 0 0 3px rgba(239,68,68,.1)}
+.mlv::-webkit-outer-spin-button,.mlv::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.mapply{flex:0 0 auto;border:1px solid #b91c1c;border-radius:10px;color:#fff;
+  background:linear-gradient(180deg,#ef4444,#b91c1c);font-family:inherit;font-size:12.5px;font-weight:800;
+  padding:0 14px;min-height:39px;cursor:pointer}
+.mapply:active{filter:brightness(.94)}
+.mclear{flex:0 0 auto;border:1px solid #2f3341;border-radius:10px;color:#c8cfdd;background:#14161d;
+  font-family:inherit;font-size:12px;font-weight:700;padding:0 11px;min-height:39px;cursor:pointer}
+.mclear[disabled]{opacity:.42;cursor:default}
+.mnote{margin-top:7px;font-size:10px;line-height:1.45;color:var(--dim)}
+.mnote b{color:#ffd7d7;font-weight:700}
+.mnote.warn{color:#ffb4b4}
+.mchip{flex:0 0 auto;display:none;align-items:center;gap:3px;font-size:9px;font-weight:800;letter-spacing:-.01em;
+  color:#ffc2c2;background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.42);
+  border-radius:99px;padding:3px 7px;line-height:1;white-space:nowrap}
+.mchip.on{display:inline-flex}
+.mchip b{font-family:"JetBrains Mono",monospace;font-size:9px;font-weight:700;color:#ffd7d7}
+
+.panel{display:none}
+.panel.on{display:block}
+
+/* 섹션 */
+.sec{margin-top:20px;min-width:0}
+.sec-h{display:flex;align-items:baseline;gap:7px;margin:0 2px 8px;flex-wrap:wrap}
+.si{font-size:14px;line-height:1}
+.sec-h h2{margin:0;font-size:13.5px;font-weight:800;letter-spacing:-.02em}
+.ss{font-size:10.5px;color:var(--dim2)}
+.qc{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--dim2);margin-left:auto;padding-left:8px;white-space:nowrap}
+.qc b{color:#4ade80}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 12px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.02)}
+.card.warn{border-color:rgba(239,68,68,.36);background:linear-gradient(180deg,rgba(239,68,68,.09),rgba(20,22,29,1) 48%)}
+.card.tip{border-color:#2b2f3c;background:linear-gradient(180deg,rgba(239,68,68,.05),rgba(20,22,29,1) 40%)}
+
+/* 퀘스트 행 */
+.crow{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:9px;align-items:start;
+  padding:10px 0;border-top:1px solid rgba(255,255,255,.05)}
+.crow:first-child{border-top:0}
+.chk{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;flex:none;
+  border-radius:7px;border:1.5px solid #3a3f4d;background:#0d0f14;position:relative;cursor:pointer}
+.chk:checked{background:linear-gradient(180deg,#4ade80,#16a34a);border-color:#22c55e}
+.chk:checked::after{content:"";position:absolute;left:6.5px;top:2.5px;width:5px;height:10px;
+  border-right:2px solid #04281b;border-bottom:2px solid #04281b;transform:rotate(40deg)}
+.chk:disabled{opacity:.92;cursor:default}
+.ctrow{display:flex;align-items:center;gap:6px;justify-content:flex-start}
+.ct{display:block;font-size:13px;font-weight:600;color:var(--txt);letter-spacing:-.01em;cursor:pointer;flex:1 1 auto;min-width:0}
+.ct b{color:#ffc2c2;font-weight:700}
+.cm{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.45}
+.cm b{color:#dfe4ee;font-weight:700}
+.crow.done .ct{color:var(--dim2);text-decoration:line-through;text-decoration-color:rgba(34,197,94,.5)}
+.crow.done .chk{opacity:.85}
+.crow.hot{border-radius:10px;background:rgba(239,68,68,.09);padding-left:8px;padding-right:8px;margin:2px 0}
+.badge{font-family:"JetBrains Mono",monospace;font-size:8.5px;font-weight:700;letter-spacing:.06em;
+  padding:3px 5px;border-radius:5px;white-space:nowrap;line-height:1;flex:none}
+.badge.clr{color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 0 8px rgba(34,197,94,.3)}
+.badge.ing{color:#8b93a6;background:#191c24;border:1px solid #2b2f3c;font-family:inherit;font-size:9px;font-weight:600;letter-spacing:0}
+.badge.auto{color:#c2c9d8;background:#191c24;border:1px solid #2f3341;font-size:8px;margin-left:4px;font-family:inherit;letter-spacing:0}
+
+/* 단계 블록 */
+.step{margin-top:12px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card2)}
+.step.now{border-color:rgba(34,197,94,.42);box-shadow:0 0 0 1px rgba(34,197,94,.1) inset}
+.step.soon{opacity:.92}
+.step.done{opacity:.62}
+.sh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#12141a;cursor:pointer;min-width:0}
+.step.now .sh{background:linear-gradient(90deg,rgba(34,197,94,.16),rgba(18,20,26,1) 70%)}
+.sh .sn{font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:700;color:#0b0c10;
+  background:#8b93a6;border-radius:5px;padding:3px 5px;line-height:1;flex:none}
+.step.now .sh .sn{background:linear-gradient(180deg,#4ade80,#16a34a)}
+.sh .stt{font-size:12.5px;font-weight:800;letter-spacing:-.02em;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh .scond{font-size:10px;color:var(--dim2);margin-left:auto;white-space:nowrap;flex:none}
+.sh .scond.now{color:#86efac;font-weight:700}
+.stepbody{padding:2px 12px 6px}
+.stepbody[hidden]{display:none}
+.snote{font-size:10.5px;color:var(--dim2);padding:6px 0 2px;line-height:1.45}
+
+/* 현황판 */
+.who{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0 4px}
+.whoA{width:132px;height:132px;border-radius:12px;border:1px solid var(--line2);position:relative;overflow:hidden;
+  background:#0a0a0c;display:flex;align-items:center;justify-content:center}
+.ava{width:100%;height:100%;object-fit:contain;object-position:center 52%;
+  image-rendering:pixelated;transform:scale(1.9);transform-origin:center 52%;display:block}
+.phx{font-size:34px;opacity:.7}
+.whoB{min-width:0}
+.wname{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.wmeta{font-size:11px;color:var(--dim);margin-top:2px}
+.wrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.wlv{color:#ffc2c2;font-weight:700;font-size:11.5px;padding:3px 7px;border-radius:6px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3)}
+.wexp{color:#cdd4e2;font-size:11px;padding:3px 7px;border-radius:6px;background:#191c24;border:1px solid var(--line2)}
+.wcp{color:#c3ccdd;font-size:11px;padding:3px 7px;border-radius:6px;background:#12141a;border:1px solid var(--line)}
+.wcp i{font-style:normal;color:var(--dim2);font-size:9.5px;margin-left:3px}
+.dash-empty{padding:14px 0}
+.de-t{font-size:13px;font-weight:800}
+.de-b{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.5}
+.de-s{font-size:10.5px;color:var(--dim2);margin-top:8px}
+
+/* 티어 뱃지 줄 */
+.tstrip{display:flex;gap:4px;justify-content:space-between;padding:10px 2px 2px;margin-top:2px;min-width:0}
+.tb{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;
+  opacity:.34;filter:grayscale(1)}
+.tb img{width:38px;max-width:100%;height:38px;object-fit:contain;object-position:center;display:block;margin:0 auto}
+.tb.on{opacity:.42}
+.tb.cur{opacity:1;filter:none}
+.tb span{font-size:7.5px;color:var(--dim2);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tb.cur span{color:#ffc2c2;font-weight:700}
+
+/* 심볼 */
+.sym{padding:10px 0;border-top:1px solid rgba(255,255,255,.05)}
+.sym:first-child{border-top:0}
+.symhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700}
+.symhead span{font-family:"JetBrains Mono",monospace;font-size:11px;color:#ffc2c2;font-weight:700}
+.symbar{height:7px;border-radius:99px;background:#1c1f28;margin:7px 0 8px;overflow:hidden}
+.symbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444);transition:width .3s ease}
+.symt{display:flex;gap:5px;flex-wrap:wrap}
+.sq{display:inline-flex;align-items:center;gap:4px;font-family:"JetBrains Mono",monospace;font-size:9.5px;
+  padding:3px 6px;border-radius:5px;color:var(--dim2);background:#12141a;border:1px solid var(--line)}
+.sq.on{color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border-color:transparent;font-weight:700}
+.sq img{width:15px;height:15px;object-fit:contain;display:block}
+.symgap{font-size:10.5px;color:var(--dim2);margin-top:6px}
+.symgap b{color:#ffc2c2;font-weight:700}
+.qchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px 0 5px}
+.qchip{display:flex;flex-direction:column;gap:5px;align-items:flex-start;background:#12141a;
+  border:1px solid var(--line);border-radius:9px;padding:8px;color:var(--txt);font-family:inherit;cursor:pointer;min-width:0}
+.qchip.done{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.07)}
+.qchip .qt{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;color:#dfe4ee}
+
+/* 사냥 */
+.skill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;
+  padding:9px 0;border-top:1px solid rgba(255,255,255,.05)}
+.skill:first-child{border-top:0}
+.skname{font-size:12.5px;font-weight:600;letter-spacing:-.01em}
+.skdesc{font-size:10.5px;color:var(--dim);margin-top:2px}
+.sw{font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:700;padding:4px 7px;border-radius:6px;border:1px solid;white-space:nowrap}
+.sw.on{color:#052b1a;background:#22c55e;border-color:#22c55e}
+.sw.off{color:#fff;background:#dc2626;border-color:#dc2626;box-shadow:0 0 10px rgba(220,38,38,.3)}
+.sw.warn{color:#ffe4e6;background:#7f1d1d;border-color:#b91c1c}
+.sw.na{color:var(--dim2);background:#191c24;border-color:var(--line)}
+.nowtag{font-family:inherit;font-size:9px;font-weight:800;padding:3px 6px;border-radius:6px;color:#052b1a;background:#22c55e}
+
+/* 아이콘 있는 행 (버프·사냥터·보스) */
+.irow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:9px;align-items:center;
+  padding:8px 0;border-top:1px solid rgba(255,255,255,.05)}
+.irow:first-child{border-top:0}
+.icx{width:30px;height:30px;border-radius:8px;background:#0f1116;border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:15px;flex:none}
+.icx img{width:26px;height:26px;object-fit:contain;display:block}
+.icx.sm{width:26px;height:26px;border-radius:7px;font-size:13px}
+.icx.sm img{width:22px;height:22px}
+.ir-t{font-size:12.5px;font-weight:600;letter-spacing:-.01em}
+.ir-s{font-size:10.5px;color:var(--dim);margin-top:2px;line-height:1.4}
+.ir-r{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--dim2);white-space:nowrap;text-align:right}
+.pill{font-family:inherit;font-size:9px;font-weight:800;padding:2px 5px;border-radius:5px;
+  color:#ffd7d7;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.36);white-space:nowrap}
+.pill.lv{font-family:"JetBrains Mono",monospace;color:#ffc2c2;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)}
+.pill.rec{color:#2b0509;background:linear-gradient(180deg,#fecdd3,#fb7185);border-color:#fb7185;margin-left:4px}
+
+/* 사냥터 경로 */
+.route{list-style:none;margin:8px 0 6px;padding:0}
+.route li{display:grid;grid-template-columns:20px 30px minmax(0,1fr) auto;gap:8px;align-items:center;
+  padding:7px 0;position:relative;border-top:1px solid rgba(255,255,255,.05)}
+.route li:first-child{border-top:0}
+.rn{width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:"JetBrains Mono",monospace;font-size:9.5px;color:#ffb4b4;background:#1b1113;border:1px solid rgba(239,68,68,.5)}
+.rmaps{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:0}
+.map{font-size:12.5px;font-weight:600;color:#eef1f7;padding:3px 7px;border-radius:7px;
+  background:#15171f;border:1px solid #2b2f3c;letter-spacing:-.01em}
+.or{font-size:10px;color:var(--dim2)}
+.rlv{font-family:"JetBrains Mono",monospace;font-size:9.5px;color:#ffc2c2;text-align:right;white-space:nowrap}
+.rrg{font-size:10px;color:var(--dim2);text-align:right;white-space:nowrap}
+.gsec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px 0 5px}
+.gcard{background:#12141a;border:1px solid var(--line);border-radius:9px;padding:8px;min-width:0}
+.gcard b{display:block;font-size:11.5px;letter-spacing:-.01em}
+.gcard span{display:block;font-family:"JetBrains Mono",monospace;font-size:9.5px;color:#ffc2c2;margin-top:3px}
+.gcard i{display:block;font-style:normal;font-size:9.5px;color:var(--dim2);margin-top:2px}
+.gcard.now{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.07)}
+
+/* 농장 */
+.farm{display:block;padding:10px 0;border-top:1px solid rgba(255,255,255,.05)}
+.farm:first-child{border-top:0}
+.farm.now{background:linear-gradient(90deg,rgba(239,68,68,.14),transparent 72%);border-radius:10px;padding-left:8px;padding-right:8px}
+.fh{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.fh b{font-size:12.5px;letter-spacing:-.01em}
+.fl{font-family:"JetBrains Mono",monospace;font-size:10px;padding:2px 6px;border-radius:6px;
+  color:#ffc2c2;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.28)}
+.fl.blue{color:#c8cfdd;background:#171a21;border-color:#2f3341}
+.fl.red{color:#ffb4b4;background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.4)}
+.fd{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.45}
+.fd b{color:#dfe4ee}
+
+/* 장비 도식 */
+.gear{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:9px 0 7px}
+.slot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:9px;
+  font-size:10.5px;color:var(--dim);background:var(--card2);border:1px solid var(--line)}
+.slot.swap{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.12);color:#ffc2c2}
+.slot i{font-style:normal;font-size:8.5px;color:#fda4af}
+
+/* 표 */
+.kv{margin:4px 0}
+.kvr{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;
+  border-top:1px solid rgba(255,255,255,.05);font-size:12px}
+.kvr:first-child{border-top:0}
+.kvr span{color:var(--dim)}
+.kvr b{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:#ffc2c2;font-weight:700;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 4px}
+.tag{font-size:11px;padding:5px 8px;border-radius:8px;color:#c8cfdd;background:var(--card2);border:1px solid var(--line)}
+.tag b{font-family:"JetBrains Mono",monospace;color:#ffc2c2;font-size:11.5px;margin-left:3px}
+
+/* 코인샵 */
+.item{padding:11px 0;border-top:1px solid rgba(255,255,255,.05)}
+.item:first-of-type{border-top:0}
+.cprice{text-align:right;padding-top:1px;min-width:44px}
+.cprice b{display:block;font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:700;color:#ffc2c2}
+.cprice i{display:block;font-style:normal;font-size:9px;color:var(--dim2);margin-top:1px}
+.mwrap{margin:3px 0 0 31px}
+.memo{width:100%;background:#0f1116;border:1px solid var(--line);border-radius:9px;
+  color:var(--txt);font-family:inherit;font-size:11.5px;padding:7px 9px;min-height:31px;-webkit-appearance:none}
+.memo::placeholder{color:#5a6172}
+.memo:focus{outline:none;border-color:#7f1d1d;background:#14161d}
+.q{font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:500;color:var(--dim)}
+.warnline{margin:10px 0 7px;padding:9px 10px;border-radius:10px;font-size:11px;line-height:1.5;
+  color:#ffb4b4;background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.3)}
+.warnline b{color:#ffd5d5}
+.note{margin:10px 0 4px;padding:8px 9px;border-radius:9px;font-size:11px;line-height:1.5;
+  color:#c3ccdd;background:#12141a;border:1px solid var(--line)}
+.note b{color:#eef1f7}
+
+/* 배분 */
+.arow{display:grid;grid-template-columns:22px 58px minmax(0,1fr);gap:8px;align-items:center;
+  padding:9px 0;border-top:1px solid rgba(255,255,255,.05)}
+.arow:first-of-type{border-top:0}
+.alab{font-size:10px;line-height:1.25;color:var(--dim2);letter-spacing:-.01em;word-break:keep-all}
+.abody{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0}
+.src{font-size:9.5px;font-weight:700;padding:3px 6px;border-radius:6px;border:1px solid;white-space:nowrap;letter-spacing:.01em}
+.src.tier{color:#ffc2c2;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.14)}
+.src.jeok{color:#ff9c9c;border-color:rgba(185,28,28,.55);background:rgba(153,27,27,.24)}
+.src.sup{color:#fda4af;border-color:rgba(244,63,94,.38);background:rgba(159,18,57,.16)}
+.src.shop{color:#c8cfdd;border-color:#363b4a;background:#171a21}
+.src.winter{color:#aeb6c6;border-color:#2f3341;background:#14161d}
+.src.pass{color:#d6d3d1;border-color:#3b3f4d;background:#171a21}
+.src.buy{color:#98a0b3;border-color:#2b2f3c;background:#121419}
+.src.ev{color:#fecdd3;border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.08)}
+.ait{font-size:12px;font-weight:600;color:#f2f4f9;letter-spacing:-.01em}
+.ait::before{content:"→";color:#4b5162;margin-right:5px;font-weight:400}
+.aact{font-size:10.5px;color:var(--dim)}
+.arow.done .ait{color:var(--dim2);text-decoration:line-through;text-decoration-color:rgba(34,197,94,.5)}
+
+/* 티어 */
+.trow{display:grid;grid-template-columns:22px 34px minmax(0,1fr);gap:9px;align-items:start;
+  padding:10px 0;border-top:1px solid rgba(255,255,255,.05)}
+.trow:first-of-type{border-top:0}
+.trow img{width:34px;height:34px;object-fit:contain;display:block}
+.tname{font-size:12.5px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tscore{font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:500;color:var(--dim)}
+.trewards{font-size:11.5px;color:#cfd6e6;margin-top:3px;line-height:1.45}
+.rw{display:inline-block;margin:1px 4px 1px 0;padding:3px 6px;border-radius:6px;font-size:10.5px;
+  background:#12141a;border:1px solid var(--line);color:#dfe4ee;white-space:nowrap}
+.trow.done{opacity:.55}
+.trow.done .tname{color:#86efac}
+
+/* 계산기 마운트 자리 */
+.mount{border:1px dashed #333846;border-radius:12px;padding:12px;margin:6px 0 4px;
+  background:#101218;color:var(--dim2);font-size:11px;line-height:1.5}
+.mount b{color:#dfe4ee}
+
+/* 보약 토글 */
+.seg{display:inline-flex;gap:4px;padding:3px;background:#0f1116;border:1px solid var(--line2);border-radius:10px;margin:8px 0 2px}
+.seg button{border:0;background:none;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--dim);
+  padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:linear-gradient(180deg,#2a1113,#1d0d0f);color:#ffc2c2;box-shadow:inset 0 0 0 1px rgba(239,68,68,.3)}
+
+.foot{margin:26px 2px 6px;font-size:10px;line-height:1.6;color:#5c6478}
+/* 제작자 표기 — 환산주스탯(maplescouter.com) 하단 톤에 맞춰 담백하게 (35차) */
+.credit{margin:18px 2px 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom));
+  border-top:1px solid rgba(255,255,255,.07);text-align:center;color:#697086;
+  font-size:10px;line-height:1.75;letter-spacing:-.01em}
+.credit .cr-row{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+.credit .cr-name{color:#ffb4b4;font-weight:800;letter-spacing:-.02em}
+.credit .cr-sep{color:#3d4354}
+.credit .cr-sub{margin-top:4px;color:#565d70;font-size:9.5px}
+.credit .cr-line{margin-top:6px;height:1px;background:linear-gradient(90deg,transparent,rgba(239,68,68,.28),transparent)}
+
+@media (min-width:720px){
+  .wrap,.pwrap{max-width:980px}
+  .gear{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .qchips{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .gsec{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .who{grid-template-columns:180px minmax(0,1fr)}
+  .whoA{width:180px;height:180px}
+  h1{font-size:24px}
+}
+/* 육성로드맵 STEP 아코디언 카드 (#80759 · #80929 · #80941 · #80952) */
+.tlstep{margin:0 0 8px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);overflow:hidden}
+.tlstep>summary{list-style:none;display:block;cursor:pointer;margin:0;padding:0}
+.tlstep>summary::-webkit-details-marker{display:none}
+.tlstep>summary::marker{display:none;content:""}
+.tl-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;min-width:0}
+.tlstep.now{border-color:rgba(239,68,68,.48);background:rgba(239,68,68,.07)}
+.tlstep:first-of-type{margin-top:2px}
+.tl-ic{width:30px;height:30px;border-radius:9px;background:#0f1116;border:1px solid #262934;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;flex:none}
+.tl-l{flex:1 1 auto;min-width:0;display:block}
+.tl-l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.tl-t{min-width:0;font-size:13px;font-weight:800;letter-spacing:-.02em;line-height:1.3;color:#eef1f7}
+.tl-h2{display:block;font-size:11px;color:#8b93a6;line-height:1.4;margin-top:4px}
+.tl-r{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+.tl-arr{font-size:0;color:transparent;line-height:1;transition:transform .18s ease;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:none;background:center/16px 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E")}
+.tlstep[open] .tl-arr{transform:rotate(180deg)}
+.c5d-det>summary i{display:none!important}
+.c5d-det>summary::after,.c5d-step>summary::after,.c5r-acc>summary::after{content:"";margin-left:auto;width:20px;height:20px;transition:transform .18s ease;flex:none;background:center/16px 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E")}
+.c5d-det[open]>summary::after,.c5d-step[open]>summary::after,.c5r-acc[open]>summary::after{transform:rotate(180deg)}
+.c5r-acc>summary{display:flex!important;align-items:center;justify-content:space-between;gap:8px}
+.tl-ck{display:none;align-items:center;flex:none;padding:2px}
+.tlstep[open] .tl-ck{display:inline-flex}
+.tlbody{padding:0 14px 12px;border-top:1px solid rgba(255,255,255,.06)}
+.tl-rail{border-left:2px solid rgba(239,68,68,.24);margin-left:2px;padding-left:11px;min-width:0;padding-top:9px}
+.tlrow{padding:9px 0;border-top:1px solid rgba(255,255,255,.05);min-width:0}
+.tlrow:first-child{border-top:0;padding-top:2px}
+.tlrow.hot{border-radius:10px;background:rgba(239,68,68,.09);padding:9px 10px;margin:3px 0;border-top:0}
+.tlr-t{font-size:13px;font-weight:600;color:#eef1f7;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}
+.tlr-m{font-size:11px;color:#98a0b3;margin-top:3px;line-height:1.45;overflow-wrap:anywhere}
+.tlrow.done{opacity:.48}
+.tlrow.done .tlr-t{text-decoration:line-through;color:#7c8398}
+.tlrow.done .tlr-m{color:#6b7385}
+.tlrow.done.hot{background:rgba(255,255,255,.02)}
+.tlstep.done .tl-t{color:#8b93a6}
+.c5t-wrap{margin-top:8px}
+.c5t-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.c5t-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 4px 7px;border-radius:10px;background:#12141b;border:1px solid #242834;color:#e8ecf5;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
+.c5t-btn.is-sel{border-color:#ef4444;background:#1b1216}
+.c5t-ico{width:34px;height:34px;border-radius:8px;background:#0c0e13;border:1px solid #222632;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex:none;transition:opacity .15s,filter .15s}
+.c5t-ico img,.c5t-ico svg{width:24px;height:24px;display:block;object-fit:contain}
+.c5t-btn.is-off .c5t-ico{opacity:.35;filter:grayscale(.75)}
+.c5t-btn{position:relative}
+.c5t-info{position:absolute;top:2px;right:2px;font-style:normal;font-size:9px;line-height:1;
+  color:#8b93a6;background:rgba(11,12,16,.9);border:1px solid #2c3140;border-radius:99px;
+  width:13px;height:13px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.c5t-btn.is-sel .c5t-info{color:#fff;background:#ef4444;border-color:#ef4444}
+.c5t-st{font-size:10px;font-weight:800;letter-spacing:-.02em;padding:2px 7px;border-radius:999px;line-height:1.15;white-space:nowrap}
+.c5t-st.on{background:rgba(34,197,94,.16);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
+.c5t-st.off{background:rgba(239,68,68,.14);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+.c5t-st.warn{background:rgba(239,68,68,.12);color:#fca5a5;border:1px solid rgba(239,68,68,.28)}
+.c5t-tip{display:none;margin-top:8px;padding:11px 12px;border-radius:10px;background:#14161e;border:1px solid rgba(239,68,68,.42)}
+.c5t-tip.open{display:block}
+.c5t-tip-hd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.c5t-tip-t{font-size:12.5px;font-weight:700;color:#f3f5fa}
+.c5t-tip-x{margin-left:auto;background:none;border:0;color:#8e96a8;font-size:15px;line-height:1;padding:2px 4px;cursor:pointer}
+.c5t-tip-s{font-size:10.5px;color:#aeb5c4;margin-top:5px;line-height:1.45}
+.c5t-tip-d{font-size:11px;color:#d5dbe8;margin-top:6px;line-height:1.52;padding-top:6px;border-top:1px solid rgba(255,255,255,.06)}
+.c5t-tip-ft{display:flex;justify-content:flex-end;margin-top:7px}
+.c5m-bd{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.c5m-bd[hidden]{display:none}
+.c5m-box{width:100%;max-width:390px;max-height:86vh;overflow-y:auto;background:#121319;border:1px solid rgba(239,68,68,.42);border-radius:14px;padding:14px 14px 12px;box-shadow:0 16px 40px rgba(0,0,0,.65);color:#eef1f7}
+.c5m-hd{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #232632}
+.c5m-t{font-size:14px;font-weight:800;letter-spacing:-.02em}
+.c5m-x{margin-left:auto;background:none;border:0;color:#8e96a8;font-size:16px;padding:2px 5px;cursor:pointer}
+.c5m-sec{margin-top:12px}
+.c5m-lbl{font-size:11px;font-weight:700;color:#b8c0d2;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+.c5m-lbl span{font-size:10px;font-weight:500;color:#7e8699}
+.c5m-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.c5m-chips.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.c5m-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 9px;border-radius:10px;background:#181a22;border:1px solid #282c3a;color:#cfd6e6;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
+.c5m-chip b{font-size:11.5px;font-weight:700;color:#eef1f7}
+.c5m-chip small{font-size:9.5px;color:#8e96a8;line-height:1.25}
+.c5m-chip.on{background:rgba(239,68,68,.14);border-color:#ef4444;color:#fff}
+.c5m-chip.on b{color:#fca5a5}
+.c5m-chip.on small{color:#f3b5b5}
+.c5m-ft{display:flex;gap:7px;margin-top:14px;padding-top:10px;border-top:1px solid #232632;
+  position:sticky;bottom:-12px;background:linear-gradient(180deg,rgba(18,19,25,.86),#121319 38%);
+  padding-bottom:2px;z-index:2}
+.c5m-cancel{flex:1;padding:10px;border-radius:10px;background:#1a1c24;border:1px solid #2c3140;color:#aeb6c8;font-size:12.5px;font-weight:600;cursor:pointer}
+.c5m-ok{flex:2;padding:10px;border-radius:10px;background:#ef4444;border:0;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer}
+/* 온보딩 · API 점검 안내 (35차) — c5m-* 팝업 위에 내용만 갈아 끼운다 */
+.c5m-sub{font-size:10.5px;color:#8e96a8;margin-top:3px;line-height:1.5}
+.c5m-pts{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.c5m-pt{display:flex;gap:8px;align-items:flex-start;background:#181a22;border:1px solid #262a36;border-radius:10px;padding:8px 9px}
+.c5m-pt .ico{font-size:13px;line-height:1.35;flex:none}
+.c5m-pt b{display:block;font-size:11.5px;font-weight:800;color:#eef1f7;letter-spacing:-.01em}
+.c5m-pt small{display:block;font-size:10px;color:#8e96a8;line-height:1.45;margin-top:2px}
+.c5m-inp{display:flex;gap:6px;margin-top:7px;min-width:0}
+.c5m-inp input{flex:1 1 auto;min-width:0;background:#0f1117;border:1px solid #2c3140;border-radius:10px;
+  color:#eef1f7;padding:9px 10px;font-size:12.5px;font-family:inherit;-webkit-appearance:none}
+.c5m-inp input::placeholder{color:#5f6779}
+.c5m-mini{flex:0 0 auto;background:#1b1216;border:1px solid rgba(239,68,68,.42);color:#ffd0d0;
+  border-radius:10px;padding:0 11px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit}
+.c5m-link{margin-top:9px;background:none;border:0;color:#fca5a5;font-size:11px;font-weight:700;
+  text-decoration:underline;text-underline-offset:2px;padding:2px 0;cursor:pointer;font-family:inherit}
+.c5m-note2{margin-top:10px;font-size:10px;line-height:1.5;color:#7e8699}
+.c5m-warnbox{margin-top:10px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.32);
+  border-radius:10px;padding:9px 10px;font-size:10.5px;line-height:1.55;color:#ffd7d7}
+.c5m-warnbox b{color:#fff}
+.c5m-mrows{margin-top:8px;border-top:1px solid #232632}
+.c5m-mrow{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:10.5px;color:#aeb5c4}
+.c5m-mrow b{color:#eef1f7;font-weight:700;text-align:right}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="pwrap">
+    <div class="prow">
+      <span class="plabel">진행도 <b id="ptext">0 / 0</b></span>
+      <span class="track"><span class="fill" id="pfill"></span></span>
+      <span class="mchip" id="mchip">수동 <b id="mchipv">0</b></span>
+      <button class="rf" id="rf" type="button" aria-label="API 새로고침" title="API 새로고침"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 6.5A7 7 0 0 1 18.8 11.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="21.5,10 18.6,14.5 15.7,10.4" fill="currentColor"/><path d="M17 17.5A7 7 0 0 1 5.2 12.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="2.5,14 5.4,9.5 8.3,13.6" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" id="tb1" data-tab="1" type="button">📊 현황판</button>
+    <button class="tab" id="tb2" data-tab="2" type="button">🗺️ 육성 로드맵</button>
+    <button class="tab" id="tb3" data-tab="3" type="button">⚔️ 보스·해방</button>
+    <button class="tab" id="tb4" data-tab="4" type="button">🏆 티어·계산기</button>
+    <button class="tab" id="tb5" data-tab="5" type="button">🎯 아이템 로드맵</button>
+    <button class="tab" id="tb6" data-tab="6" type="button">⚔️ 직업정보</button>
+  </nav>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eb mono">CHALLENGERS WORLD · SEASON 5</div>
+    <h1>🍁 챌섭 시즌5 로드맵 &amp; 보상</h1>
+    <div class="hmeta">
+      <span class="dday" id="dday">D-1</span>
+      <span class="season mono">2026.12.17(목) ~ 2027.03.17</span>
+      <button class="goref" id="rf2" type="button" aria-label="API 새로고침" title="API 새로고침"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 6.5A7 7 0 0 1 18.8 11.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="21.5,10 18.6,14.5 15.7,10.4" fill="currentColor"/><path d="M17 17.5A7 7 0 0 1 5.2 12.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="2.5,14 5.4,9.5 8.3,13.6" fill="currentColor"/></svg></button>
+    </div>
+    <div class="hnote"><span>모든 내용은 매일 오전 11시 업데이트됩니다</span><span class="hsync mono" id="last-sync"></span></div>
+    <div class="search">
+      <input class="nick" id="nick" type="text" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24">
+      <button class="go" id="go" type="button">등록</button>
+      <button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="macc">수동입력</button>
+      <button class="apibtn" id="apibtn" type="button" aria-label="넥슨 Open API 키 설정">🔑 API</button>
+    </div>
+    <div class="macc" id="macc" hidden>
+      <div class="macc-hd"><span class="macc-t">레벨 수동 입력</span><span class="macc-s">API 없이도 이 레벨로 계산</span></div>
+      <div class="macc-row">
+        <input class="mlv" id="mlv" type="number" inputmode="numeric" min="1" max="300" step="1" placeholder="1~300" aria-label="레벨 직접 입력">
+        <button class="mapply" id="mapply" type="button">적용</button>
+        <button class="mclear" id="mclear" type="button" disabled>해제</button>
+      </div>
+      <div class="mnote" id="mnote">레벨을 넣고 적용하면 <b>로드맵 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. API 점검 중에도 쓸 수 있어요.</div>
+    </div>
+    <div class="shint" id="shint">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></div>
+  </header>
+
+  <main id="app"></main>
+
+  <footer class="foot">
+    2026-12-16 기준 정리 · 최종 수치는 게임 내 공지·이벤트 페이지에서 확인<br>
+    체크·메모는 항목별로 자동 저장돼요. 탭 위치도 기억합니다.
+  </footer>
+  <div class="credit" id="c5credit">
+    <div class="cr-line"></div>
+    <div class="cr-row"><span>제작</span><span class="cr-sep">·</span><span class="cr-name">엘리시움 다꺼</span></div>
+    <div class="cr-sub">챌린저스 시즌5 SELECTION · 2026.12.17 ~ 2027.03.17</div>
+    <div class="cr-sub">데이터 기준 : 넥슨 오픈 API · 테스트월드 1.2.209 · 환산주스탯(maplescouter.com) 엔진</div>
+    <div class="cr-sub">환산·헥사환산·보스컷은 환산주스탯 사이트를 참고해 자체 구현한 수치로, 실제와 소폭 오차가 있을 수 있습니다</div>
+    <div class="cr-sub">이 앱은 넥슨과 무관한 개인 제작 도구입니다</div>
+  </div>
+</div>
+
+<script src="c5_icons.js" defer></script>
+<script src="c5_skill_icons.js" defer></script>
+<script src="c5_calc.js" defer></script>
+<script src="c5_hero.js" defer></script>
+<!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
+<script src="c5_jobs_data.js" defer></script>
+<script src="c5_jobs_p2.js" defer></script>
+<script src="c5_jobs_p3.js" defer></script>
+<!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
+<script src="job_cuts_extra.js" defer></script>
+<script src="class_coef_extra.js" defer></script>
+<script src="core.js" defer></script>
+<script src="c5_spec.js" defer></script>
+<!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
+<script src="c5_goal.js" defer></script>
+<script src="c5_tab_dash.js" defer></script>
+<script src="c5_tab_road.js" defer></script>
+<script src="c5_tab_rest.js" defer></script>
+<script>
+(function(){
+"use strict";
+
+var P = "ch5_";          /* localStorage prefix (체크·메모) */
+var S = "ch5_";          /* sessionStorage prefix */
+var CACHE_VER = "ch5-v5";  /* 이 화면 버전 — 캐릭터 캐시 키에 붙인다 (6탭 통합) */
+var IDS = [];
+var state = { data: null, loading: false, err: "", tab: "1", name: "", potion: "hunt",
+              manual: null, manualOpen: false };
+
+var LS = {
+  get: function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set: function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  del: function(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+var SS = {
+  get: function(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } },
+  set: function(k,v){ try{ sessionStorage.setItem(k,v); }catch(e){} }
+};
+
+/* ══════════════════════════════════════════════════════════════════════
+   DEV — 이 기기·이 브라우저에만 남는 저장소 (쿠키 + IndexedDB, 365일)
+   35차(사용자 지시): "캐릭터 정보는 캐시나 쿠키로 저장해서 등록한 휴대폰이랑
+                      브라우저에서만 그 캐릭으로 출력되게"
+   · 닉네임 · 넥슨 API 키 · 수동 레벨 · 수동 티어/점수 · 패스/목표 설정 · 온보딩 완료
+     같은 **사용자별 값**은 공유 localStorage 에 두지 않는다(다른 사람과 섞인다).
+   · 쿠키는 즉시 읽을 수 있는 1차 저장, IndexedDB 는 같은 기기의 백업(쿠키가 지워져도 복원).
+   · 체크·메모처럼 "같이 쓰는 진행 상황"은 지금처럼 localStorage 에 둔다.
+   ══════════════════════════════════════════════════════════════════════ */
+var DEV_COOKIE = 'ch5d_';
+var DEV_MAXAGE = 31536000;                  /* 365일 */
+var DEV = {
+  cache: {}, idb: null, idbChecked: false,
+  cname: function(k){ return DEV_COOKIE + k; },
+  readCookie: function(k){
+    try {
+      var name = this.cname(k) + '=', parts = String(document.cookie || '').split(';');
+      for (var i = 0; i < parts.length; i++){
+        var t = parts[i].replace(/^\s+/, '');
+        if (t.indexOf(name) === 0){
+          try { return decodeURIComponent(t.slice(name.length)); } catch(e){ return t.slice(name.length); }
+        }
+      }
+    } catch(e){}
+    return null;
+  },
+  writeCookie: function(k, v){
+    try {
+      document.cookie = this.cname(k) + '=' + encodeURIComponent(v) + '; Path=/; Max-Age=' + DEV_MAXAGE + '; SameSite=Lax';
+    } catch(e){}
+  },
+  delCookie: function(k){
+    try { document.cookie = this.cname(k) + '=; Path=/; Max-Age=0; SameSite=Lax'; } catch(e){}
+  },
+  get: function(k){
+    if (Object.prototype.hasOwnProperty.call(this.cache, k)) return this.cache[k];
+    var v = this.readCookie(k);
+    if (v !== null) this.cache[k] = v;
+    return v;
+  },
+  set: function(k, v){
+    v = String(v);
+    this.cache[k] = v;
+    this.writeCookie(k, v);
+    this.idbPut(k, v);
+  },
+  del: function(k){
+    delete this.cache[k];
+    this.delCookie(k);
+    this.idbDel(k);
+  },
+  /* ── IndexedDB (백업) ── */
+  idbOpen: function(){
+    var self = this;
+    if (self.idb || self.idbChecked) return Promise.resolve(self.idb);
+    return new Promise(function(res){
+      try {
+        if (typeof indexedDB === 'undefined'){ self.idbChecked = true; return res(null); }
+        var rq = indexedDB.open('ch5_device', 1);
+        rq.onupgradeneeded = function(){ try { rq.result.createObjectStore('kv'); } catch(e){} };
+        rq.onsuccess = function(){ self.idb = rq.result; self.idbChecked = true; res(self.idb); };
+        rq.onerror = function(){ self.idbChecked = true; res(null); };
+      } catch(e){ self.idbChecked = true; res(null); }
+    });
+  },
+  idbPut: function(k, v){
+    var self = this;
+    this.idbOpen().then(function(db){
+      if (!db) return;
+      try { db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch(e){}
+    });
+  },
+  idbDel: function(k){
+    var self = this;
+    this.idbOpen().then(function(db){
+      if (!db) return;
+      try { db.transaction('kv', 'readwrite').objectStore('kv').delete(k); } catch(e){}
+    });
+  },
+  /* 기기 저장소 복원 — boot·query·온보딩이 같은 Promise 를 기다린다 (36차) */
+  init: function(){
+    var self = this;
+    if (self._initP) return self._initP;
+    var p = null;
+    try { p = self.hydrate(); } catch (e) { p = null; }
+    if (!p || !p.then) {
+      try { p = (typeof Promise === "function") ? Promise.resolve({}) : null; } catch (e2) { p = null; }
+    }
+    self._initP = p;
+    return p;
+  },
+  /* 쿠키 비었을 때 IndexedDB 값으로 채운다 → 복원 결과를 Promise 로 */
+  hydrate: function(){
+    var self = this;
+    return this.idbOpen().then(function(db){
+      if (!db) return {};
+      return new Promise(function(res){
+        var filled = {};
+        try {
+          var rq = db.transaction('kv', 'readonly').objectStore('kv').openCursor();
+          rq.onsuccess = function(){
+            var cur = rq.result;
+            if (!cur){ res(filled); return; }
+            var k = String(cur.key), v = cur.value == null ? '' : String(cur.value);
+            if (self.get(k) === null && v !== ''){ self.cache[k] = v; self.writeCookie(k, v); filled[k] = v; }
+            cur.continue();
+          };
+          rq.onerror = function(){ res(filled); };
+        } catch(e){ res(filled); }
+      });
+    });
+  }
+};
+
+function ck(id){ return LS.get(P + "ck_" + id) === "1"; }
+function memoTxt(id){ var v = LS.get(P + "memo_" + id); return v === null ? "" : v; }
+function bid(id){ return "ck_" + id; }
+function esc(s){
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function fmt(n){
+  n = Number(n) || 0;
+  if (n >= 100000000){ var e = Math.floor(n/100000000), m = Math.floor((n%100000000)/10000);
+    return e + "억" + (m ? " " + m + "만" : ""); }
+  if (n >= 10000) return Math.floor(n/10000) + "만";
+  return String(n);
+}
+function comma(n){
+  return String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+function today(){ var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+
+/* ── 자산 경로 ── */
+var A = "assets/";
+function tierImg(i){ return A + "tier" + i + ".png"; }
+var TIERS = [
+  {n:1,  id:"bronze",   name:"브론즈",     point:5000},
+  {n:2,  id:"silver",   name:"실버",       point:10000},
+  {n:3,  id:"gold",     name:"골드",       point:15000},
+  {n:4,  id:"plat",     name:"플래티넘",   point:20000},
+  {n:5,  id:"emerald",  name:"에메랄드",   point:30000},
+  {n:6,  id:"sapphire", name:"사파이어",   point:40000},
+  {n:7,  id:"diamond",  name:"다이아",     point:50000},
+  {n:8,  id:"master",   name:"마스터",     point:70000,  hilde:"노멀", lv:282},
+  {n:9,  id:"grand",    name:"그랜드마스터", point:110000, hilde:"하드", lv:282},
+  {n:10, id:"chall",    name:"챌린저",     point:150000, hilde:"익스트림", lv:285},
+  {n:11, id:"super",    name:"슈퍼챌린저", point:0, rank:true}
+];
+
+/* ── 캐릭터 ── */
+/* 수동 레벨(state.manual)이 있으면 API 데이터보다 우선한다.
+   · API 데이터가 있으면 레벨만 갈아끼운 사본을 돌려주고(원본 state.data 는 그대로)
+   · API 데이터가 없어도 수동 레벨만으로 화면이 돌아가도록 최소 본문을 만든다 */
+function manualLv(){
+  var m = Number(state.manual);
+  return (m >= 1 && m <= 300) ? Math.round(m) : 0;
+}
+function mergeManual(a){
+  var m = manualLv();
+  if (!m) return a;
+  if (!a){
+    return {
+      ok:true, found:true, manual:true, manualOnly:true, apiLevel:0,
+      name: state.name || "수동 입력", world:"챌린저스", job:"",
+      level:m, image:"", guild:"", combat:0, stats:{},
+      items:[], symbols:{arcane:[], authentic:[]},
+      preset:null, liberation:null, scheduler:null, hexa:null, drink:null
+    };
+  }
+  var o = {}, k;
+  for (k in a) if (Object.prototype.hasOwnProperty.call(a, k)) o[k] = a[k];
+  o.apiLevel = Number(a.level) || 0;
+  o.manual = true;
+  o.manualOnly = false;
+  o.level = m;
+  return o;
+}
+function D(){ return mergeManual((state.data && state.data.ok) ? state.data : null); }
+function apiLevel(){ return (state.data && state.data.ok && Number(state.data.level)) ? Number(state.data.level) : 0; }
+function its(){ var d = D(); return (d && d.items) || []; }
+function slotItem(n){
+  var a = its();
+  for (var i = 0; i < a.length; i++) if (a[i].slot === n) return a[i];
+  return null;
+}
+function findRe(re){
+  var a = its();
+  for (var i = 0; i < a.length; i++) if (re.test(a[i].name || "")) return a[i];
+  return null;
+}
+function findSlotRe(slotRe, nameRe){
+  var a = its();
+  for (var i = 0; i < a.length; i++){
+    if (slotRe.test(a[i].slot || "") && nameRe.test(a[i].name || "")) return a[i];
+  }
+  return null;
+}
+function presetNo(){ var d = D(); return (d && d.preset && d.preset.no) ? d.preset.no : 0; }
+function presetTag(){
+  var d = D();
+  if (!d || !d.preset) return "";
+  if (d.preset.fallback) return "장착 세팅";
+  return "보스 세팅 P" + d.preset.no;
+}
+
+var EQ = [
+  {key:"weapon", label:"무기", need:"제네시스 무기", src:"사파이어 레잠 · 에디 유니크",
+    get:function(){ return slotItem("무기"); }, test:function(it){ return /제네시스/.test(it.name); }},
+  {key:"second", label:"보조무기", need:"보조 레전드리", src:"에메랄드 레잠 · 블큐",
+    get:function(){ return slotItem("보조무기"); }, test:function(it){ return it.pot === "레전드리"; }},
+  {key:"emblem", label:"엠블렘", need:"미트라 레전드리", src:"에메랄드 레잠 · 메멘토 큐브",
+    get:function(){ return slotItem("엠블렘"); }, test:function(it){ return /미트라/.test(it.name) && it.pot === "레전드리"; }},
+  {key:"twal", label:"트왈마", need:"17성", src:"17성권 · 유잠 · 놀긍",
+    get:function(){ return findRe(/트왈마/); }, test:function(it){ return it.star >= 17; }},
+  {key:"estel", label:"에스텔라", need:"17성", src:"17성권 · 유잠 · 놀긍",
+    get:function(){ return findRe(/에스텔라/); }, test:function(it){ return it.star >= 17; }},
+  {key:"gain", label:"가엔링", need:"17성", src:"17성권 · 유잠 · 놀긍",
+    get:function(){ return findRe(/가디언 엔젤/); }, test:function(it){ return it.star >= 17; }},
+  {key:"deb", label:"데브펜", need:"17성", src:"17성권 · 유잠 · 놀긍",
+    get:function(){ return findRe(/데이브레이크/); }, test:function(it){ return it.star >= 17; }},
+  {key:"heart", label:"하트", need:"페어리 / 플라즈마", src:"골드 · 다이아 티어",
+    get:function(){ return slotItem("기계 심장"); }, test:function(it){ return /페어리|플라즈마/.test(it.name); }},
+  {key:"ring", label:"특수반지", need:"리레4 / 컨티4", src:"실버 티어 선택권",
+    get:function(){ return findSlotRe(/^반지/, /리스트레인트|컨티뉴어스/); }, test:function(it){ return true; }},
+  {key:"glove", label:"장갑", need:"아케인 18성", src:"옥션 18성 아케인",
+    get:function(){ return slotItem("장갑"); }, test:function(it){ return /아케인/.test(it.name); }}
+];
+function byKey(k){
+  for (var i = 0; i < EQ.length; i++) if (EQ[i].key === k) return EQ[i];
+  return null;
+}
+function pass(k){
+  var c = byKey(k);
+  if (!c) return false;
+  var it = c.get();
+  return !!(it && c.test(it));
+}
+function eqText(k){
+  var c = byKey(k), it = c.get();
+  if (!it) return "미착용";
+  var s = it.name;
+  if (it.star) s += " · " + it.star + "성";
+  if (it.pot) s += " · " + it.pot;
+  return s;
+}
+function dawnText(){
+  var names = {twal:"트왈마", estel:"에스텔라", gain:"가엔링", deb:"데브펜"};
+  var out = [];
+  for (var k in names){
+    var it = byKey(k).get();
+    out.push(names[k] + " " + (it ? (it.star >= 17 ? "17성+" : it.star + "성") : "✕"));
+  }
+  return out.join(" · ");
+}
+function symSum(kind){
+  var d = D(), a = (d && d.symbols && d.symbols[kind]) || [], s = 0;
+  for (var i = 0; i < a.length; i++) s += (a[i].level || 0);
+  return s;
+}
+function band(lv){
+  if (!lv) return {key:"none", name:"조회 전"};
+  if (lv < 260) return {key:"lt260", name:"260 전"};
+  if (lv < 270) return {key:"260", name:"260~269"};
+  if (lv <= 278) return {key:"270", name:"270~278"};
+  if (lv === 279) return {key:"279", name:"279"};
+  if (lv <= 284) return {key:"280", name:"280~284"};
+  return {key:"285", name:"285+"};
+}
+
+/* ── 자동 판정 ── */
+var AUTO = {
+  q_lv260: function(d){ return d.level >= 260; },
+  q_lv270: function(d){ return d.level >= 270; },
+  q_lv275: function(d){ return d.level >= 275; },
+  q_lv280: function(d){ return d.level >= 280; },
+  q_lv285: function(d){ return d.level >= 285; },
+  q_eq_weapon: function(){ return pass("weapon"); },
+  q_eq_second: function(){ return pass("second"); },
+  q_eq_emblem: function(){ return pass("emblem"); },
+  q_eq_dawn: function(){ return pass("twal") && pass("estel") && pass("gain") && pass("deb"); },
+  q_eq_heart: function(){ return pass("heart"); },
+  q_eq_ring: function(){ return pass("ring"); },
+  q_eq_glove: function(){ return pass("glove"); },
+  q_sym_a60: function(){ return symSum("arcane") >= 60; },
+  q_sym_a80: function(){ return symSum("arcane") >= 80; },
+  q_sym_a100: function(){ return symSum("arcane") >= 100; },
+  q_sym_a120: function(){ return symSum("arcane") >= 120; },
+  q_sym_b20: function(){ return symSum("authentic") >= 20; },
+  q_sym_b25: function(){ return symSum("authentic") >= 25; },
+  q_sym_b30: function(){ return symSum("authentic") >= 30; },
+  q_sym_b35: function(){ return symSum("authentic") >= 35; },
+  q_sym_b40: function(){ return symSum("authentic") >= 40; }
+};
+function isAuto(id){ return !!AUTO[id]; }
+function questDone(id){
+  var a = AUTO[id];
+  if (a){
+    if (D()){ try { return !!a(D()); } catch(e){ return false; } }
+    return ck(id);
+  }
+  return ck(id);
+}
+function locked(id){ return isAuto(id) && !!D(); }
+
+/* ── 조각 ── */
+function badge(done, auto){
+  if (done) return '<span class="badge clr">CLEAR</span>';
+  return '<span class="badge ing">진행 중</span>' + (auto ? '<span class="badge auto">AUTO</span>' : '');
+}
+function badgeSpan(id, done, auto){
+  return '<span class="bd" data-bd="' + id + '">' + badge(done, auto) + '</span>';
+}
+function qrow(id,t,m,opt){
+  opt = opt || {};
+  IDS.push(id);
+  var auto = isAuto(id);
+  var done = questDone(id);
+  var dis = locked(id);
+  return '<div class="crow' + (done ? ' done' : '') + (opt.cls ? ' ' + opt.cls : '') + '">'
+    + '<input class="chk" type="checkbox" id="' + bid(id) + '" data-ck="' + id + '"'
+    + (done ? ' checked' : '') + (dis ? ' disabled' : '') + '>'
+    + '<div class="cb"><div class="ctrow"><label class="ct" for="' + bid(id) + '">' + t + '</label>'
+    + badgeSpan(id, done, auto) + '</div>'
+    + (m ? '<div class="cm">' + m + '</div>' : '') + '</div>'
+    + (opt.right ? '<div class="cright">' + opt.right + '</div>' : '')
+    + '</div>';
+}
+function coin(id,name,meta,price,unit){
+  IDS.push(id);
+  var done = questDone(id);
+  var mv = memoTxt(id);
+  return '<div class="item">'
+    + '<div class="crow' + (done ? ' done' : '') + '">'
+    + '<input class="chk" type="checkbox" id="' + bid(id) + '" data-ck="' + id + '"'
+    + (done ? ' checked' : '') + '>'
+    + '<div class="cb"><div class="ctrow"><label class="ct" for="' + bid(id) + '">' + name + '</label>'
+    + badgeSpan(id, done, false) + '</div><div class="cm">' + meta + '</div></div>'
+    + (price ? '<div class="cprice"><b>' + price + '</b><i>' + (unit || "코인") + '</i></div>' : '')
+    + '</div>'
+    + '<div class="mwrap"><input class="memo" type="text" data-memo="' + id + '" value="' + esc(mv) + '" placeholder="수량·메모"></div>'
+    + '</div>';
+}
+function arow(id,label,cls,src,item,act){
+  IDS.push(id);
+  var done = questDone(id);
+  return '<div class="arow' + (done ? ' done' : '') + '">'
+    + '<input class="chk" type="checkbox" id="' + bid(id) + '" data-ck="' + id + '"' + (done ? ' checked' : '') + '>'
+    + '<div class="alab">' + label + '</div>'
+    + '<div class="abody"><span class="src ' + cls + '">' + src + '</span>'
+    + '<span class="ait">' + item + '</span>'
+    + (act ? '<span class="aact">' + act + '</span>' : '')
+    + badgeSpan(id, done, false) + '</div>'
+    + '</div>';
+}
+function sec(icon,title,sub,body,cls){
+  var found = body.match(/data-ck="([^"]+)"/g) || [];
+  var done = 0, i;
+  for (i = 0; i < found.length; i++){
+    if (questDone(found[i].slice(9, -1))) done++;
+  }
+  var qc = found.length ? '<span class="qc"><b>' + done + '</b>/' + found.length + '</span>' : '';
+  return '<section class="sec">'
+    + '<div class="sec-h"><span class="si">' + icon + '</span><h2>' + title + '</h2>'
+    + (sub ? '<span class="ss">' + sub + '</span>' : '') + qc + '</div>'
+    + '<div class="card' + (cls ? ' ' + cls : '') + '">' + body + '</div>'
+    + '</section>';
+}
+function kv(rows){
+  var h = '<div class="kv">';
+  for (var i = 0; i < rows.length; i++){
+    h += '<div class="kvr"><span>' + rows[i][0] + '</span><b>' + rows[i][1] + '</b></div>';
+  }
+  return h + '</div>';
+}
+function icx(emoji, key, cls){
+  return '<span class="icx' + (cls ? ' ' + cls : '') + '" data-ico="' + key + '">' + emoji + '</span>';
+}
+
+/* 보스 아이콘(로컬 번들) — 시즌5 보스 미션 21종 */
+var BOSS_ICON = [
+  [/자쿰/, "zakum"], [/매그너스/, "magnus"], [/벨룸/, "vellum"], [/파푸라투스/, "papulatus"],
+  [/^스우/, "lotus"], [/데미안/, "damien"], [/가엔슬|가디언 엔젤/, "guardian-angel-slime"],
+  [/루시드/, "lucid"], [/^윌/, "will"], [/더스크/, "giant-monster-gloom"],
+  [/진 ?힐라/, "verus-hilla"], [/듄켈/, "guard-captain-darknell"], [/메이린/, "meilin"],
+  [/검은 마법사/, "black-mage"], [/세렌/, "chosen-seren"], [/칼로스|감시자 칼로스|감시자/, "kalos-the-guardian"],
+  [/대적자/, "the-first-adversary"], [/카링/, "kaling"], [/벨로나/, "bellona"],
+  [/흉성/, "radiant-ominous-star"], [/힐데/, "hilde"]
+];
+function bossId(name){
+  var a = String(name || "");
+  for (var i = 0; i < BOSS_ICON.length; i++) if (BOSS_ICON[i][0].test(a)) return BOSS_ICON[i][1];
+  return "";
+}
+function bossIconImg(name, cls){
+  var id = bossId(name);
+  if (!id) return icx("👹", "boss_" + id, cls);
+  return '<span class="icx' + (cls ? ' ' + cls : '') + '"><img src="' + A + 'boss-' + id + '.png" alt="" loading="lazy"></span>';
+}
+var DIFF_KR = {easy:"이지", normal:"노멀", hard:"하드", chaos:"카오스", extreme:"익스트림"};
+
+/* ══════════════════════════════════════════════════════════════
+   시점(STEP) 모델 — 현재 날짜·캐릭터 레벨로 지금 가능한 단계를 위로
+   ══════════════════════════════════════════════════════════════ */
+function lvl(){ var d = D(); return d ? d.level : 0; }
+function dayStr(d){
+  d = d || today();
+  var m = d.getMonth() + 1, dd = d.getDate();
+  return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (dd < 10 ? "0" + dd : dd);
+}
+function dateAt(y,m,d){ return new Date(y, m - 1, d); }
+
+var STEPS = [
+  {
+    id:"s0", n:"STEP 0", icon:"⏰", title:"오늘 밤 마감 (12/16 23:59)",
+    until: dateAt(2026,12,17),
+    cond:function(){ return dayStr() < "2026-12-17"; },
+    condTxt:function(){ return "12/16 23:59 마감"; },
+    items:[ {id:"d_winter", t:"<b>윈터 카운트다운</b> 즉시 선물 <b>수령</b>",
+             m:"상급 EXP 4,000 · 성장의 비약 · VIP 부스터 · 사우나 최대 6장 → <b>다꺼</b>에서 [받기] (본섭) · <b>수령 23:59</b> · 사용 12/17 02:00"},
+           {id:"d_sauna", t:"<b>VIP 사우나</b>는 오늘 23:59 안에 다 태우기",
+             m:"사우나 이용권은 <b>12/16 23:59 사용 종료</b> · 충전한 시간도 같은 시각 소멸 · 챌섭으로 못 넘기니 오늘 <b>다꺼</b>에서 소진", hot:true} ]
+  },
+  {
+    id:"s1", n:"STEP 1", icon:"🚀", title:"오픈런 1일차 (12/17 · Lv.200~260)",
+    from: dateAt(2026,12,17),
+    cond:function(){ return dayStr() >= "2026-12-17" && (!lvl() || lvl() < 260); },
+    condTxt:function(){ return dayStr() < "2026-12-17" ? "12/17 오픈" : (lvl() >= 260 ? "260 달성" : "지금"); },
+    items:[
+      {id:"t1_server", t:"챌섭 <b>1~3 서버</b> 선택", m:"본섭 <b>엘리시움</b> 연동"},
+      {id:"t1_200", t:"<b>테라 블링크</b> → 200", m:""},
+      {id:"t1_260", t:"260 즉시 찍기", m:"<b>버닝 BEYOND MAX(1+1)</b> + <b>솔 야누스 30레벨</b> 지원 수령"},
+      {id:"t1_pass", t:"패스 3종 활성화", m:"<b>EXP</b> · <b>프리미엄</b> · <b>제네시스 패스 PLUS</b>"},
+      {id:"t1_dvaoff", t:"<b>D.Va 자폭</b> 자동 발동 OFF", m:"<b>260 전 필수</b> · 메플ID당 일 1회 · 경쿠 미적용", hot:true},
+      {id:"t1_gift", t:"겨울 · 쇼케이스 선물 수령", m:"에르다 10 · 조각 300"},
+      {id:"t1_crimson", t:"크림슨 수령 캐릭 결정", m:"12/31 02시 만료 · 280+ 전용 → 12/30까지 280 미달이면 <b>다꺼</b>"}
+    ]
+  },
+  {
+    id:"s2", n:"STEP 2", icon:"🌱", title:"1~2주차 성장 (Lv.260~278)",
+    from: dateAt(2026,12,17),
+    cond:function(){ return lvl() >= 260 && lvl() <= 278; },
+    condTxt:function(){ return !lvl() ? "260 달성 시" : (lvl() < 260 ? "Lv.260 달성 시" : (lvl() > 278 ? "구간 지남" : "지금")); },
+    items:[
+      {id:"t2_farm2", t:"<b>블루베리 농장</b> 몰아쓰기", m:"270~278 구간 · 279 캡 주의"},
+      {id:"a_g4_1", t:"하트 확보 → <b>페어리 하트</b>", m:"골드 티어 보상 · 상점 구매 금지"},
+      {id:"a_g4_4", t:"<b>특수반지 Lv.4</b> 선택권", m:"실버 티어 · 리레4 / 컨티4"},
+      {id:"a_g3_1", t:"여명 4부위 <b>17성권</b>", m:"일반 챌섭샵 160제 17성권 ×3 (+출석 1장)"},
+      {id:"a_g3_3", t:"여명 <b>놀긍 100%</b> 주문서", m:"교역 주화 상점 · 첫 줄 공6"},
+      {id:"a_g3_4", t:"여명 <b>프악공</b> ×10", m:"일반 챌섭샵"},
+      {id:"a_g3_5", t:"여명 <b>카르마 유잠</b>", m:"출석·교역 상점"},
+      {id:"a_g3_7", t:"여명 <b>에디 에잠</b> → 브론즈 에디 큐브", m:"에픽 2줄 목표"},
+      {id:"a_g5_1", t:"<b>아케인 장갑 18성</b> (옥션)", m:"도전자 8부위 중 1부위만 교체 → 7세트 유지"},
+      {id:"a_g2_1", t:"보조·미트라 <b>에메랄드 레잠</b>", m:"200제 카르마 레잠 100%"},
+      {id:"a_g2_3", t:"보조·미트라 <b>블큐</b>", m:"패스 · 상급 챌섭샵"}
+    ]
+  },
+  {
+    id:"s3", n:"STEP 3", icon:"🔥", title:"3~4주차 해방 & 280+ (12/31~1/14)",
+    from: dateAt(2026,12,31),
+    cond:function(){ return lvl() >= 279 || dayStr() >= "2026-12-31"; },
+    condTxt:function(){ return !lvl() ? "12/31 · Lv.280" : (lvl() < 279 && dayStr() < "2026-12-31" ? "Lv.280(또는 12/31)" : "지금"); },
+    items:[
+      {id:"t2_farm3", t:"<b>크림슨 메카베리</b> 수령", m:"280~284 전용 · 12/31 02시 만료"},
+      {id:"t3_quest", t:"해방 퀘스트 <b>선행 수락</b>", m:"검밑솔 돌기 전에 먼저"},
+      {id:"t3_geommit", t:"검밑솔 + 검마 주간 확보", m:"1/1~1/7 해방 목표"},
+      {id:"t3_hill", t:"<b>하드 힐데</b> 1인 격파", m:"그랜드마스터 조건"},
+      {id:"a_g1_1", t:"제네시스 무기 <b>윗잠 등급</b>", m:"사파이어 200제 카르마 레잠 100%"},
+      {id:"a_g1_5", t:"제네시스 무기 <b>에디 유니크</b>", m:"사파이어 200제 에디 유니크 100%"},
+      {id:"a_g1_2", t:"무기 <b>윗잠 옵션</b>", m:"에메랄드 블큐 · 마스터 블큐 · 대적자 블큐"},
+      {id:"a_g1_6", t:"무기 <b>아래잠 옵션</b>", m:"다이아·마스터 화에디 · 상급샵 화에디"},
+      {id:"a_g1_10", t:"무기 <b>추옵</b>", m:"카르마 심환불 ×300 · 대적자 심환불"}
+    ]
+  },
+  {
+    id:"s4", n:"STEP 4", icon:"👑", title:"제네시스 PLUS ~ 리프 대비 (1/21~3/18)",
+    from: dateAt(2027,1,21),
+    cond:function(){ return dayStr() >= "2027-01-21"; },
+    condTxt:function(){ return dayStr() < "2027-01-21" ? "1/21 세렌부터" : "지금"; },
+    items:[
+      {id:"t1_p1", t:"제네시스 PLUS <b>세렌</b>", m:"01/21"},
+      {id:"t1_p2", t:"<b>칼로스</b>", m:"01/28"},
+      {id:"t1_p3", t:"<b>대적자</b>", m:"02/04 · 코인 총 10,500개"},
+      {id:"t1_p4", t:"<b>카링</b>", m:"02/11"},
+      {id:"t1_p5", t:"<b>벨로나</b>", m:"02/18"},
+      {id:"a_g1_4", t:"무기 <b>대적자 블큐</b> 마무리", m:"대적자 코인샵"},
+      {id:"a_g2_7", t:"보조·미트라 <b>화에디</b> 마무리", m:"보안관 상점·티어"},
+      {id:"a_g5_2", t:"<b>메멘토 18성권 ×3</b> (마스터)", m:"아케인 방어구 3부위"},
+      {id:"t6_supply", t:"<b>서플라이</b> 보상 수령", m:"3/18~3/24 · 일반 월드에서"}
+    ]
+  }
+];
+
+function stepStatus(st){
+  /* now: 지금 가능 / soon: 조건 미충족 / done: 완료·지나감 */
+  var avail = st.cond();
+  var items = 0, done = 0;
+  for (var i = 0; i < st.items.length; i++){
+    items++;
+    if (questDone(st.items[i].id)) done++;
+  }
+  if (st.until && dayStr() >= dayStr(st.until)) return {k:"done", c:done, n:items};
+  if (items && done >= items) return {k:"done", c:done, n:items};
+  return {k: avail ? "now" : "soon", c:done, n:items};
+}
+function orderedSteps(){
+  var out = [];
+  for (var i = 0; i < STEPS.length; i++){
+    out.push({st:STEPS[i], s:stepStatus(STEPS[i]), i:i});
+  }
+  var rank = {now:0, soon:1, done:2};
+  out.sort(function(a,b){
+    if (rank[a.s.k] !== rank[b.s.k]) return rank[a.s.k] - rank[b.s.k];
+    return a.i - b.i;
+  });
+  return out;
+}
+function stepHeader(st, s){
+  var cls = s.k, cond = st.condTxt();
+  var lab = s.k === "now" ? "지금 여기" : (s.k === "done" ? "완료" : cond);
+  return '<div class="sh" data-step="' + st.id + '">'
+    + '<span class="sn">' + st.n + '</span>'
+    + '<span class="stt">' + st.icon + ' ' + st.title + '</span>'
+    + '<span class="scond' + (s.k === "now" ? ' now' : '') + '">' + lab + '</span>'
+    + '</div>';
+}
+function stepBlock(st, s){
+  var rows = [];
+  for (var i = 0; i < st.items.length; i++){
+    var it = st.items[i];
+    rows.push({it:it, done:questDone(it.id)});
+  }
+  rows.sort(function(a,b){ return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
+  var body = "";
+  for (var k = 0; k < rows.length; k++){
+    var it2 = rows[k].it;
+    body += qrow(it2.id, it2.t, it2.m || "", {cls:it2.hot ? "hot" : ""});
+  }
+  var open = s.k === "now";
+  return '<div class="step ' + s.k + '">' + stepHeader(st, s)
+    + '<div class="stepbody"' + (open ? '' : ' hidden') + '>' + body + '</div></div>';
+}
+function stepBlocks(){
+  var ord = orderedSteps(), h = "";
+  for (var i = 0; i < ord.length; i++) h += stepBlock(ord[i].st, ord[i].s);
+  return h;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   1. 현황판
+   ══════════════════════════════════════════════════════════════ */
+function levelPoints(lv){
+  /* 1.2.209 시즌5 레벨 미션 누적 포인트 (메애기 계산기와 동일식) */
+  if (!lv || lv < 260) return 0;
+  function steps(l){
+    if (l >= 290 && l < 295) return [0,20,40,60,80];
+    if (l >= 285 && l < 290) return [0,50];
+    return [0];
+  }
+  function pt(l, t){
+    if (l === 260) return 3000;
+    if (l < 270) return 300;
+    if (l < 275) return 700;
+    if (l < 280) return 1000;
+    if (l < 285) return 1500;
+    if ((l === 285 || l === 290) && t === 0) return 2000;
+    if (l < 290) return 1000;
+    if (l < 293 || (l === 293 && t === 0)) return 600;
+    if (l < 295) return 800;
+    return 1000;
+  }
+  var total = 0, l;
+  for (l = 260; l <= 295; l++){
+    var arr = steps(l);
+    for (var i = 0; i < arr.length; i++){
+      var t = arr[i];
+      if (l < lv) total += pt(l, t);
+      else if (l === lv && t === 0) total += pt(l, t);
+    }
+  }
+  return total;
+}
+function cwTotal(){
+  if (window.C5_CALC && typeof window.C5_CALC.totalPoint === "function"){
+    try { var v = window.C5_CALC.totalPoint(); if (typeof v === "number") return v; } catch(e){}
+  }
+  return levelPoints(lvl());
+}
+function tierNow(){
+  var p = cwTotal(), best = 0;
+  for (var i = 0; i < TIERS.length; i++){
+    var t = TIERS[i];
+    if (!t.point) continue;
+    if (p >= t.point) {
+      /* 힐데 조건은 계산기 모듈이 있으면 그쪽 판정을 쓴다 */
+      if (window.C5_CALC && typeof window.C5_CALC.tierNo === "function"){
+        try { best = window.C5_CALC.tierNo() || best; continue; } catch(e){}
+      }
+      best = t.n;
+    }
+  }
+  return best;
+}
+function tierStrip(){
+  var cur = tierNow(), h = '<div class="tstrip">';
+  for (var i = 0; i < TIERS.length; i++){
+    var t = TIERS[i];
+    var cls = "tb" + (cur === t.n ? " cur" : (cur > t.n ? " on" : ""));
+    h += '<span class="' + cls + '" data-tier="' + t.n + '">'
+      + '<img src="' + tierImg(t.n) + '" alt="' + t.name + '" loading="lazy">'
+      + '<span>' + t.name + '</span></span>';
+  }
+  return h + '</div>';
+}
+function charCard(){
+  var d = D();
+  if (!d){
+    var msg = state.loading ? "캐릭터 정보를 불러오는 중…"
+      : (state.err ? esc(state.err)
+      : "12/17 캐릭 생성 후 닉네임을 등록하면 내 레벨·장비에 맞는 할 일이 자동으로 떠요.");
+    return '<section class="sec"><div class="card tip"><div class="dash-empty">'
+      + '<div class="de-t">📋 내 캐릭터 현황판</div>'
+      + '<div class="de-b">' + msg + '</div>'
+      + '<div class="de-s">위 입력창에 닉네임 → <b>등록</b> · 한 번 등록하면 앱을 다시 열어도 그 캐릭터로 시작하고, 최신 값은 상단 <b>🔄 새로고침</b>으로</div>'
+      + '</div>' + tierStrip() + '</div></section>';
+  }
+  var img = d.image ? 'api/img?url=' + encodeURIComponent(d.image) : '';
+  var p = d.preset || {};
+  return '<section class="sec"><div class="card">'
+    + '<div class="who">'
+    + '<div class="whoA">' + (img ? '<img class="ava" src="' + img + '" alt="' + esc(d.name) + '">'
+      : '<span class="phx">🍁</span>') + '</div>'
+    + '<div class="whoB">'
+    + '<div class="wname">' + esc(d.name) + '</div>'
+    + '<div class="wmeta">' + esc(d.world) + ' · ' + esc(d.job) + (d.guild ? ' · ' + esc(d.guild) : '') + '</div>'
+    + '<div class="wrow">'
+    + '<span class="wlv mono">Lv.' + d.level + '</span>'
+    + '<span class="wexp mono">EXP ' + d.exp + '%</span>'
+    + (d.combat ? '<span class="wcp mono">전투력 ' + fmt(d.combat) + '<i>접속 기준</i></span>' : '')
+    + (p.no || p.fallback ? '<span class="wcp mono">' + presetTag() + '</span>' : '')
+    + ((d.hexa && d.hexa.cores) ? '<span class="wcp mono">6차 ' + d.hexa.cores + '코어 · ' + d.hexa.level_sum + '</span>' : '')
+    + (d.scheduler ? '<span class="wcp mono">결정석 ' + d.scheduler.weekly_clears + '/' + d.scheduler.weekly_limit + '<i>이번 주</i></span>' : '')
+    + '</div></div></div>'
+    + tierStrip()
+    + '<div class="snote" style="padding:2px 0 8px">장비 판정·현황은 <b>보스 세팅 프리셋 ' + (p.no ? "P" + p.no : "(장착)") + '</b> 기준'
+    + (p.farm_lines ? ' · 사냥 줄 ' + p.farm_lines + '개 포함' : ' · 사냥 줄(메획·아획) 없음')
+    + ' · 전투력은 <b>접속 중 장착 세션</b> 값이라 보스 세팅과 다를 수 있어요</div>'
+    + '</div></section>';
+}
+function todoActions(){
+  var d = D(), out = [];
+  if (!d) return out;
+  var lv = d.level;
+  if (lv < 260){
+    out.push(["red","D.Va 자폭 자동 발동 OFF","260 전 필수 · 경쿠 미적용"]);
+    out.push(["ice","테라 블링크 → 260 즉시","버닝 BEYOND MAX(1+1) · 솔 야누스 30레벨"]);
+  } else if (lv < 270){
+    out.push(["gold","카루타 · 스데미 주간","1주차 260~270 구간"]);
+    out.push(["ice","260 사냥터에서 270까지","하이퍼 블링크 유지"]);
+  } else if (lv <= 278){
+    out.push(["gold","블루베리 농장 몰아쓰기 적기","270~278 · 279 캡 주의"]);
+    out.push(["em","루윌 · 진힐라 주간","2주차 270~275"]);
+  } else if (lv === 279){
+    out.push(["red","279 캡 주의","농장 경험치 낭비 금지 · 280 먼저"]);
+    out.push(["gold","280 찍고 크림슨으로","280~284 전용"]);
+  } else if (lv <= 284){
+    out.push(["gold","크림슨 메카베리 농장 적기","12/31 02시 만료"]);
+    out.push(["em","검밑솔 · 하드 힐데","그랜드마스터 조건"]);
+  } else {
+    out.push(["em","그랜드마스터 110,000점","하드 힐데 1인 격파"]);
+    out.push(["em","제네시스 PLUS 주간","세렌→칼로스→대적자→카링→벨로나"]);
+  }
+  var gaps = [];
+  for (var i = 0; i < EQ.length; i++){
+    if (!pass(EQ[i].key)) gaps.push(EQ[i].label);
+  }
+  if (gaps.length) out.push(["ice","비어 있는 부위: " + gaps.join(" · "), "🎯 배분 탭에서 보상 확인"]);
+  var na = symSum("arcane"), nb = symSum("authentic");
+  out.push(["gold","심볼 미션 아케인 " + na + "/120 · 어센틱 " + nb + "/40","다음 목표까지 계속 강화"]);
+  return out;
+}
+function todoSection(){
+  var d = D();
+  var acts = todoActions();
+  var h = '<section class="sec"><div class="sec-h"><span class="si">🎯</span><h2>지금 할 일</h2>'
+    + '<span class="ss">' + (d ? band(d.level).name + ' 기준 자동' : '닉네임 등록 후 자동') + '</span></div><div class="card">';
+  h += '<div class="todo">';
+  if (!acts.length){
+    h += '<div class="tact"><span class="tn">·</span><div><b>닉네임을 등록하면 지금 할 일이 여기에 떠요</b>'
+      + '<span>12/17 캐릭 생성 전이면 아래 시점별 단계부터</span></div></div>';
+  } else {
+    for (var i = 0; i < acts.length; i++){
+      h += '<div class="tact ' + acts[i][0] + '"><span class="tn">' + (i + 1) + '</span><div>'
+        + '<b>' + acts[i][1] + '</b>' + (acts[i][2] ? '<span>' + acts[i][2] + '</span>' : '') + '</div></div>';
+    }
+  }
+  h += '</div></div></section>';
+  return h;
+}
+function eqMeta(k){
+  var c = byKey(k), it = c.get();
+  var cur = it ? eqText(k) : '미착용';
+  if (it && c.test(it)) return cur;
+  return cur + ' · 필요 <b>' + c.need + '</b> ← ' + c.src;
+}
+function equipSection(){
+  var d = D();
+  var meta = '닉네임 등록하면 <b>보스 세팅</b> 착용 현황이 자동으로 붙어요';
+  var dawnNeed = '트왈마·에스텔라·가엔링·데브펜 17성 ← 17성권(일반 샵·출석) · 유잠 · 놀긍';
+  var body = '';
+  body += qrow('q_eq_weapon','제네시스 무기', d ? eqMeta('weapon') : meta);
+  body += qrow('q_eq_second','보조무기 레전드리', d ? eqMeta('second') : meta);
+  body += qrow('q_eq_emblem','미트라 엠블렘 레전드리', d ? eqMeta('emblem') : meta);
+  body += qrow('q_eq_dawn','여명 4부위 17성+', d ? (dawnText() + ' · 필요 <b>4부위 17성</b> ← ' + dawnNeed) : meta);
+  body += qrow('q_eq_heart','페어리 / 플라즈마 하트', d ? eqMeta('heart') : meta);
+  body += qrow('q_eq_ring','특수반지 Lv.4', d ? eqMeta('ring') : meta);
+  body += qrow('q_eq_glove','아케인 장갑 18성', d ? eqMeta('glove') : meta);
+  return sec('🛡️','장비 퀘스트', d ? (presetTag() + ' 기준') : '비어 있는 부위 · 바를 보상', body);
+}
+function symRow(s){
+  var ic = s.icon ? '<img src="api/img?url=' + encodeURIComponent(s.icon) + '" alt="">' : '';
+  return '<span class="sq' + (s.level >= 20 ? ' on' : '') + '">' + ic + esc(s.name) + ' ' + s.level + '</span>';
+}
+function symSection(){
+  var d = D();
+  var na = d ? symSum("arcane") : 0, nb = d ? symSum("authentic") : 0;
+  function bar(key, title, cur, max, targets){
+    var gap = 0, nx = 0;
+    for (var g = 0; g < targets.length; g++){
+      if (cur < targets[g]){ nx = targets[g]; gap = targets[g] - cur; break; }
+    }
+    var h = '<div class="sym"><div class="symhead"><b>' + title + '</b><span>' + cur + ' / ' + max + '</span></div>'
+      + '<div class="symbar"><i style="width:' + Math.min(100, Math.round(cur / max * 100)) + '%"></i></div>'
+      + '<div class="symt">';
+    var list = (d && d.symbols && d.symbols[key]) || [];
+    if (list.length){
+      for (var i = 0; i < list.length; i++) h += symRow(list[i]);
+    } else {
+      for (var j = 0; j < targets.length; j++){
+        h += '<span class="sq' + (cur >= targets[j] ? ' on' : '') + '">' + targets[j] + '</span>';
+      }
+    }
+    h += '</div><div class="symgap">'
+      + (gap
+          ? ('다음 <b>' + nx + '</b> · <b>' + gap + '레벨</b> 남음 · 하루 1레벨씩이면 <b>' + Math.ceil(gap / 6) + '일</b>')
+          : '모든 목표 달성')
+      + '</div></div>';
+    return h;
+  }
+  var body = bar('arcane','아케인 심볼 합', na, 120, [60,80,100,120])
+    + bar('authentic','어센틱 심볼 합', nb, 40, [20,25,30,35,40]);
+  body += '<div class="qchips">';
+  var A = [['q_sym_a60','아케인 60'],['q_sym_a80','아케인 80'],['q_sym_a100','아케인 100'],['q_sym_a120','아케인 120']];
+  var B = [['q_sym_b20','어센틱 20'],['q_sym_b25','어센틱 25'],['q_sym_b30','어센틱 30'],['q_sym_b35','어센틱 35'],['q_sym_b40','어센틱 40']];
+  var k;
+  for (k = 0; k < A.length; k++) body += qchip(A[k][0], A[k][1]);
+  for (k = 0; k < B.length; k++) body += qchip(B[k][0], B[k][1]);
+  body += '</div>';
+  return sec('🎖️','심볼 현황 · 시즌 미션','아케인 120 · 어센틱 40', body);
+}
+function qchip(id,t){
+  IDS.push(id);
+  var done = questDone(id);
+  return '<button type="button" class="qchip' + (done ? ' done' : '') + '" data-qchip="' + id + '">'
+    + '<span class="qt">' + t + '</span>'
+    + (done ? '<span class="badge clr">CLEAR</span>' : '<span class="badge ing">진행 중</span>')
+    + '</button>';
+}
+
+/* 보약 최적화 */
+var POTION = {
+  hunt: [
+    {k:"exp",  n:"추가 경험치 획득량", d:"사냥의 최우선 — 레벨이 곧 포인트·코인", rec:true},
+    {k:"normal", n:"일반 몬스터 데미지", d:"원킬 컷이 안 나올 때 보충"},
+    {k:"force", n:"아케인 / 어센틱 포스", d:"포스 1.5배 컷 미달일 때만"},
+    {k:"atk",  n:"공격력·마력 / 주스탯", d:"위 셋이 충분할 때"}
+  ],
+  boss: [
+    {k:"boss", n:"보스 몬스터 데미지", d:"보스 딜의 기본 — 대부분 1순위"},
+    {k:"ignore", n:"방어율 무시", d:"실방무 93~95% 기준, 부족하면 최우선"},
+    {k:"cd", n:"데미지 · 크리티컬 데미지 · 공/마", d:"방무가 충분할 때 3순위"},
+    {k:"cri", n:"크리티컬 확률 / 포스", d:"크확 100% 미만이거나 상위 보스 포스 미달 시"}
+  ]
+};
+function potionCard(){
+  var d = D(), st = (d && d.stats) || {};
+  var mode = state.potion === "boss" ? "boss" : "hunt";
+  var recs = {};
+  if (st["방어율 무시"] !== undefined && st["방어율 무시"] < 93) recs.ignore = 1;
+  if (st["크리티컬 확률"] !== undefined && st["크리티컬 확률"] < 100) recs.cri = 1;
+  if (mode === "boss" && !recs.ignore && !recs.cri) recs.boss = 1;
+  if (mode === "hunt") recs.exp = 1;
+  var list = POTION[mode], body = '';
+  body +='<div class="seg" data-seg="potion">'
+    + '<button type="button" data-potion="hunt" class="' + (mode === "hunt" ? "on" : "") + '">사냥용</button>'
+    + '<button type="button" data-potion="boss" class="' + (mode === "boss" ? "on" : "") + '">보스용</button>'
+    + '</div>';
+  for (var i = 0; i < list.length; i++){
+    var p = list[i];
+    var r = recs[p.k] ? '<span class="pill rec">추천!</span>' : '';
+    body += '<div class="irow">' + icx(mode === "hunt" ? "🧪" : "⚗️", "potion_" + mode + "_" + p.k)
+      + '<div><div class="ir-t">' + (i + 1) + '. ' + p.n + r + '</div>'
+      + '<div class="ir-s">' + p.d + '</div></div>'
+      + '<div class="ir-r">' + (r ? "1순위" : "") + '</div></div>';
+  }
+  var says = [];
+  if (st["방어율 무시"] !== undefined) says.push("방무 " + st["방어율 무시"] + "%");
+  if (st["보스 몬스터 데미지"] !== undefined) says.push("보공 " + st["보스 몬스터 데미지"] + "%");
+  if (st["크리티컬 확률"] !== undefined) says.push("크확 " + st["크리티컬 확률"] + "%");
+  if (says.length) body += '<div class="note">조회 스탯 기준: ' + says.join(" · ")
+    + (st["방어율 무시"] !== undefined && st["방어율 무시"] < 93 ? ' · <b>방무가 93% 미만이라 방무 보약 추천</b>' : '')
+    + (st["크리티컬 확률"] !== undefined && st["크리티컬 확률"] < 100 ? ' · <b>크확 100% 미만이라 크확 보약 추천</b>' : '')
+    + '</div>';
+  else body += '<div class="note">닉네임을 등록하면 <b>내 방무·보공·크확</b>을 보고 추천 배지가 자동으로 붙어요.</div>';
+  return sec('💊','이벤트 보약 최적화', '겨울 스페셜 드링크 · 원하는 스탯 1택', body, 'tip');
+}
+
+function p1(){
+  return charCard() + schedCard() + stepBlocks() + todoSection() + potionCard() + equipSection() + symSection();
+}
+
+/* 이번 주 스케줄러 · 해방 상태 */
+function schedCard(){
+  var d = D();
+  if (!d) return "";
+  var sc = d.scheduler, lb = d.liberation || {};
+  if (!sc && !lb.weapon && (lb.pass_src === "unknown" || lb.pass_src === "none" || !lb.pass_src)) return "";
+  var body = "";
+  if (sc){
+    var left = Math.max(0, (sc.weekly_limit || 0) - (sc.weekly_clears || 0));
+    body += '<div class="note" style="margin-top:8px">이번 주 결정석 <b>' + sc.weekly_clears + ' / ' + sc.weekly_limit + '</b>'
+      + (left ? ' · <b>' + left + '칸 남음</b>' : ' · <b>이번 주 한도 소진</b>')
+      + ' · 인게임 스케줄러 등록 기준' + (sc.date ? ' (' + sc.date + ')' : '') + '</div>';
+    var cl = sc.cleared || [];
+    if (cl.length){
+      body += '<div class="sub-h">잡은 보스 ' + cl.length + '종 · 자동 판정</div>';
+      for (var i = 0; i < cl.length; i++){
+        var parts = cl[i].split("|"), nm = parts[0], df = parts[1] || "";
+        body += '<div class="irow">' + bossIconImg(nm)
+          + '<div><div class="ir-t">' + esc(nm) + '</div>'
+          + '<div class="ir-s">' + (DIFF_KR[df] || df) + '</div></div>'
+          + '<div class="ir-r"><span class="pill">격파</span></div></div>';
+      }
+    } else {
+      body += '<div class="snote">이번 주 격파 기록이 아직 없어요 (스케줄러 등록 보스만 잡힘).</div>';
+    }
+  }
+  if (lb.weapon){
+    body += '<div class="note">제네시스 패스 <b>' + (lb.pass ? 'ON' : 'OFF') + '</b> (대적자의 힘 '
+      + (lb.pass ? '감지' : '없음') + ') · ' + esc(lb.weapon) + ' <b>'
+      + (lb.done ? '해방 완료' : (lb.sealed ? '봉인(미해방)' : '확인 필요')) + '</b>'
+      + (lb.auto_traces ? '<br>이번 주 자동 흔적 <b>' + lb.auto_traces + '</b> (' + lb.auto_basis + ')' : '')
+      + '</div>';
+  }
+  return sec('📅','이번 주 스케줄러','자동 · 넥슨 스케줄러', body);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   2. 오픈런
+   ══════════════════════════════════════════════════════════════ */
+function p2(){
+  var h = '';
+  h += sec('🚀','12/17(목) 오픈런','D-1 · 위에서부터',
+      qrow('t1_server','챌섭 <b>1~3 서버</b> 선택','본섭 <b>엘리시움</b> 연동')
+    + qrow('t1_200','<b>테라 블링크</b> → 200','')
+    + qrow('t1_260','260 즉시 찍기','<b>버닝 BEYOND MAX(1+1)</b> + <b>솔 야누스 30레벨</b> 지원 수령')
+    + qrow('t1_pass','패스 3종 활성화','<b>EXP</b> · <b>프리미엄</b> · <b>제네시스 패스 PLUS</b>')
+    + qrow('t1_gift','겨울 · 쇼케이스 선물 수령','에르다 10 · 조각 300')
+    + qrow('t1_crimson','크림슨 수령 캐릭 결정','12/31 02시 만료 · 280+ 전용 → 12/30까지 280 미달이면 <b>다꺼</b>'));
+
+  h += sec('💥','D.Va 사냥 이벤트','260 전 필수 확인',
+      qrow('t1_dvameca','<b>메카 가동</b>','캐릭당 일 10회 · 200~260에서 켜도 OK')
+    + qrow('t1_dvaoff','<b>자폭</b> 자동 발동 OFF','<b>260 전 필수</b> · 메플ID당 일 1회 · 최대 5회 · 280+ 보너스 · 경쿠 미적용',{cls:'hot'})
+    + qrow('t1_dvause','첫날 자폭은 상위렙에서','<b>다꺼(Lv.293)</b> 또는 챌섭 <b>260+/280+</b>'),'warn');
+
+  h += sec('🗓️','주차별 로드맵','12/17 → 02/18',
+      qrow('t1_w1','<span class="mono">12/17~12/23</span> · 1주차','260~270 · 카루타 · 스데미')
+    + qrow('t1_w2','<span class="mono">12/24~12/30</span> · 2주차','270~275 · 블루베리 농장 몰아쓰기 · 루윌 · 진힐라')
+    + qrow('t1_w34','<span class="mono">12/31~01/14</span> · 3~4주차','280+ · 검밑솔 · 제네시스 해방'));
+
+  h += sec('🔓','제네시스 PLUS 5주','01/21~02/18 · 이지 이상 파티 가능',
+      qrow('t1_p1','<span class="mono">01/21</span> · 세렌','')
+    + qrow('t1_p2','<span class="mono">01/28</span> · 칼로스','')
+    + qrow('t1_p3','<span class="mono">02/04</span> · 대적자','코인 총 10,500개')
+    + qrow('t1_p4','<span class="mono">02/11</span> · 카링','')
+    + qrow('t1_p5','<span class="mono">02/18</span> · 벨로나',''));
+
+  h += sec('⏱️','사냥 페이스','둘 중 하나만 잡으면 됨',
+      '<div class="gsec">'
+    + '<div class="gcard"><b>완주선</b><span>일 30분~1시간</span><i>약 10,000마리</i></div>'
+    + '<div class="gcard"><b>12월 말 280선</b><span>일 1~1.5시간</span><i>첫 2주 집중</i></div>'
+    + '</div>');
+  return h;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   3. 사냥 — 루트(레벨·지역) · 그란디스 · 버프 · 보약 · 농장
+   ══════════════════════════════════════════════════════════════ */
+var ROUTE = [
+  {maps:["숨겨진 호숫가"], lv:"200~210", rg:"소멸의 여로"},
+  {maps:["M타워"], lv:"210~215", rg:"리버스 시티"},
+  {maps:["알록달록 숲2"], lv:"215~220", rg:"츄츄 아일랜드"},
+  {maps:["펑고스5"], lv:"220~225", rg:"얌얌 아일랜드"},
+  {maps:["시계탑4","닭뛰3"], lv:"225~230", rg:"레헬른"},
+  {maps:["정령의 나무 밑"], lv:"230~235", rg:"아르카나"},
+  {maps:["도둑고양이1","형님들3"], lv:"235~240", rg:"모라스"},
+  {maps:["별삼심6"], lv:"240~245", rg:"에스페라"},
+  {maps:["미지의 안개3"], lv:"245~250", rg:"셀라스"},
+  {maps:["세계끝1-9"], lv:"250~260", rg:"문브릿지~리멘"}
+];
+var GRANDIS = [
+  {n:"세르니움", lv:"260~265", d:"불타는 세르니움 병행", from:260, to:265},
+  {n:"호텔 아르크스", lv:"265~270", d:"심볼 어센틱 시작", from:265, to:270},
+  {n:"오디움", lv:"270~275", d:"어센틱 포스 1.5배 컷 확인", from:270, to:275},
+  {n:"도원경", lv:"275~280", d:"그랜드 어센틱 해금", from:275, to:280},
+  {n:"아르테리아", lv:"280~285", d:"크림슨 농장 구간", from:280, to:285},
+  {n:"카르시온", lv:"285+", d:"그랜드마스터 도전 구간", from:285, to:999}
+];
+function routeList(){
+  var lv0 = lvl(), h = '<ol class="route">';
+  for (var i = 0; i < ROUTE.length; i++){
+    var r = ROUTE[i];
+    var maps = [];
+    for (var j = 0; j < r.maps.length; j++) maps.push('<span class="map">' + r.maps[j] + '</span>');
+    var cur = "";
+    if (lv0){
+      var lo = parseInt(r.lv.split("~")[0], 10);
+      var hi = parseInt((r.lv.split("~")[1] || r.lv).replace("+",""), 10);
+      if (lv0 >= lo && lv0 <= hi + 2) cur = ' <span class="nowtag">지금</span>';
+    }
+    h += '<li><span class="rn">' + (i + 1) + '</span>'
+      + icx("🗺️", "map_" + i, "sm")
+      + '<span class="rmaps">' + maps.join('<span class="or">/</span>') + '</span>'
+      + '<span class="rlv">Lv.' + r.lv + '</span></li>'
+      + '<li style="border-top:0;padding:0 0 6px 28px;grid-template-columns:1fr auto">'
+      + '<span class="rrg">' + r.rg + cur + '</span><span></span></li>';
+  }
+  return h + '</ol>';
+}
+function grandisGrid(){
+  var lv0 = lvl(), h = '<div class="gsec">';
+  for (var i = 0; i < GRANDIS.length; i++){
+    var g = GRANDIS[i];
+    var now = lv0 >= g.from && lv0 < g.to;
+    h += '<div class="gcard' + (now ? ' now' : '') + '"><b>' + g.n + (now ? ' · 지금' : '') + '</b>'
+      + '<span>Lv.' + g.lv + '</span><i>' + g.d + '</i></div>';
+  }
+  return h + '</div>';
+}
+function skillCard(){
+  var d = D(), lv = d ? d.level : 0;
+  function sw(s){
+    var map = {on:['on','ON'], off:['off','OFF 필수'], warn:['warn','OFF 권장'], na:['na','—']};
+    var v = map[s] || map.na;
+    return '<span class="sw ' + v[0] + '">' + v[1] + '</span>';
+  }
+  var jj = lv >= 260 ? 'on' : 'na';
+  var meca = lv >= 200 ? 'on' : 'na';
+  var dok = lv >= 280 ? 'on' : (lv >= 260 ? 'warn' : (lv ? 'off' : 'na'));
+  var note = !d ? '닉네임 등록하면 레벨에 맞춰 자동 표시'
+    : (lv >= 280 ? '지금 구간: 셋 다 ON'
+      : lv >= 260 ? '지금 구간: 자폭 OFF 권장 · 280+ 또는 다꺼에 소진'
+      : '지금 구간: 자폭 OFF 필수');
+  var body = '<div class="skill"><div><div class="skname">솔 야누스 30Lv</div>'
+      + '<div class="skdesc">260 지원 수령 후 사냥 내내 ON</div></div>' + sw(jj) + '</div>'
+    + '<div class="skill"><div><div class="skname">D.Va 메카 가동</div>'
+      + '<div class="skdesc">캐릭당 일 10회 · 200~260에서 켜도 OK</div></div>' + sw(meca) + '</div>'
+    + '<div class="skill"><div><div class="skname">D.Va 자폭</div>'
+      + '<div class="skdesc">ID당 일 1회 · 280+ 보너스 · 경쿠 미적용</div></div>' + sw(dok) + '</div>'
+    + '<div class="note">' + note + '</div>';
+  return sec('⚙️','사냥 EXP 스킬 ON/OFF','레벨 자동 판정', body);
+}
+var BUFFS = [
+  {id:"h_coupon",  n:"경험치 3배 / 4배 쿠폰", d:"상시 도핑", ico:"buff_coupon", e:"🎟️"},
+  {id:"h_gyeongchuk", n:"경축비 (경험 축적의 비약)", d:"사냥 필수 1순위", ico:"buff_gyeongchuk", e:"🧪"},
+  {id:"h_gold",    n:"익스트림 골드 물약", d:"몬파 입장 전", ico:"buff_gold", e:"🥇"},
+  {id:"h_mvp",     n:"MVP 플러스 EXP 쿠폰", d:"MVP 등급별", ico:"buff_mvp", e:"⭐"},
+  {id:"h_red",     n:"반짝이는 빨간 별 물약", d:"경험치 도핑", ico:"buff_red", e:"🌟"},
+  {id:"h_jaebek",  n:"재획비 (재물 획득의 비약)", d:"메소 수급", ico:"buff_jaebek", e:"💧"},
+  {id:"h_vip",     n:"VIP 버프 (경험치)", d:"PC방 · MVP", ico:"buff_vip", e:"🏅"},
+  {id:"h_holy",    n:"쓸만한 홀리 심볼", d:"경험치 % 증가", ico:"buff_holy", e:"✨"},
+  {id:"h_drink",   n:"스페셜 드링크 (겨울 이벤트)", d:"보약 1택 — 아래 최적화 참고", ico:"buff_drink", e:"🥤"},
+  {id:"h_artifact",n:"챌린저스 아티팩트 (경험치·드롭)", d:"", ico:"buff_artifact", e:"🔮"},
+  {id:"h_gyeongppu", n:"경뿌 / MVP 추가 경험치", d:"", ico:"buff_ppu", e:"💥"},
+  {id:"h_guild",   n:"길드 노블레스 + 패시브", d:"매화 길드 포인트 확인", ico:"buff_guild", e:"🛡️"},
+  {id:"h_hyper",   n:"하이퍼스탯 (경험치 / 일몹뎀)", d:"", ico:"buff_hyper", e:"📊"},
+  {id:"h_pet",     n:"자석펫 루나 쁘띠 링크 ON", d:"본섭 루나 쁘띠 보유 시", ico:"buff_pet", e:"🐾"},
+  {id:"h_pass",    n:"EXP 패스 적용 확인", d:"경험치 +20% · 일몹뎀 +200%", ico:"buff_pass", e:"🎫"}
+];
+function buffCard(){
+  var body = "";
+  for (var i = 0; i < BUFFS.length; i++){
+    var b = BUFFS[i];
+    IDS.push(b.id);
+    var done = questDone(b.id);
+    body += '<div class="irow">'
+      + '<label for="' + bid(b.id) + '">' + icx(b.e, b.ico) + '</label>'
+      + '<div><div class="ir-t">' + b.n + '</div>'
+      + (b.d ? '<div class="ir-s">' + b.d + '</div>' : '') + '</div>'
+      + '<div style="display:flex;align-items:center;gap:6px">' + badgeSpan(b.id, done, false)
+      + '<input class="chk" type="checkbox" id="' + bid(b.id) + '" data-ck="' + b.id + '"'
+      + (done ? ' checked' : '') + '></div></div>';
+  }
+  return sec('🏃','사냥 출발 전 버프 · 도핑','아이콘 = 실제 아이템', body);
+}
+function p3(){
+  var d = D(), lv = d ? d.level : 0;
+  var h = skillCard() + buffCard() + potionCard();
+
+  h += sec('🌠','200~260 하이퍼 블링크','+5,000% · 황금 딸기 스킵 · 옆 레벨 구간대로',
+      '<div class="note">황금 딸기 농장은 건너뛰고 <b>사냥터 직행</b> — 아래 순서대로'
+      + ((lv >= 200 && lv < 260) ? ' <span class="nowtag">지금 구간</span>' : '') + '</div>'
+    + routeList()
+    + qrow('t2_route','200~260 사냥터 루트','위 10칸 순서대로 이동'),'ice');
+
+  h += sec('🌌','260 이후 그란디스 사냥 구간','레벨대별 사냥터', grandisGrid());
+
+  h += sec('🏝️','255 리멘','몬파 · 일퀘',
+      qrow('t2_remen','리멘 <b>몬파 + 일퀘</b>','40~50분 컷 · Lv.255부터 병행'));
+
+  var blue = lv >= 270 && lv <= 278;
+  var crim = lv >= 280 && lv <= 284;
+  h += sec('🌾','농장 3종','레벨 구간 지켜서',
+      '<div class="farm' + (blue ? ' now' : '') + '"><div class="fh"><span>🍓</span><b>황금 딸기 농장</b><span class="fl">200 이전</span></div>'
+    + '<div class="fd">부캐 · 메가버닝용. <b>하이퍼버닝 캐릭은 스킵</b></div></div>'
+    + '<div class="farm' + (blue ? ' now' : '') + '"><div class="fh"><span>🫐</span><b>블루베리 농장</b><span class="fl blue">270~278</span>'
+    + (blue ? '<span class="nowtag">지금 적기</span>' : '') + '</div>'
+    + '<div class="fd">이 구간에 <b>몰아쓰기</b> · 279에서 캡 주의</div></div>'
+    + '<div class="farm' + (crim ? ' now' : '') + '"><div class="fh"><span>🍒</span><b>크림슨 메카베리 농장</b><span class="fl red">280~284</span>'
+    + (crim ? '<span class="nowtag">지금 적기</span>' : '') + '</div>'
+    + '<div class="fd"><b>12/31 02시 만료</b> · 280~284 전용</div></div>'
+    + qrow('t2_farm1','황금 딸기 수령','부캐 · 메가버닝용')
+    + qrow('t2_farm2','블루베리 농장 확보','270~278 구간 몰아쓰기')
+    + qrow('t2_farm3','크림슨 수령 캐릭 확정','12/30 전 280 여부로 결정'));
+  return h;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   4. 보스 (+ 해방·결정석 계산기 마운트)
+   ══════════════════════════════════════════════════════════════ */
+function p4(){
+  var GEAR = ['무기','모자','상의','하의','망토','신발','어깨','장갑'];
+  var gear = '<div class="gear">';
+  for (var i = 0; i < GEAR.length; i++){
+    var sw = GEAR[i] === '장갑';
+    gear += '<span class="slot' + (sw ? ' swap' : '') + '">' + GEAR[i] + (sw ? '<i>→ 아케인</i>' : '') + '</span>';
+  }
+  gear += '</div><div class="gear-note">도전자 <b>8부위 = 무기 + 방어구 7</b> · 세트 효과는 <b>7세트까지</b> → 장갑 1부위만 바꿔도 7세트 유지</div>';
+
+  var h = '';
+  h += schedCard();
+  h += sec('👑','그랜드마스터','110,000점 · 하드 힐데 1인 격파',
+      qrow('t3_gm','<b>110,000점</b> 달성','주차별 점수 계획')
+    + qrow('t3_hill','<b>하드 힐데</b> 1인 격파','그랜드마스터 조건')
+    + qrow('t3_burn','<b>아이템 버닝 PLUS</b> 10단계','방어구 <b>22성</b>까지'));
+
+  h += sec('🧤','도전자 세트 vs 18성 아케인','장갑 1부위 교체가 핵심',
+      gear
+    + '<div class="note"><b>18~21성 구간 압도적 우세</b> · 22성 이후에도 비등~우세<br>'
+    + '제네시스 무기도 <b>럭키템</b>이라 7세트 유지</div>');
+
+  h += '<section class="sec"><div class="sec-h"><span class="si">🔓</span><h2>제네시스 해방 계산기</h2>'
+    + '<span class="ss">주차별 흔적 · 해방 날짜</span></div>'
+    + '<div class="card"><div class="mount" id="calc-lib" data-calc="liberation">'
+    + '<b>해방 계산기</b> — 흔적·패스·주간 보스를 넣으면 해방 완료 날짜와 주차별 누적을 계산합니다.'
+    + '<br>계산 모듈(c5_calc.js)이 아직 로드되지 않았어요. 이번 배포본에서 함께 붙습니다.'
+    + '</div>'
+    + kv([['검밑솔 주간','1,410'],['검마','1,800'],['해방 · 검마 포함','1/1~1/7'],['해방 · 검마 제외','1/14']])
+    + qrow('t3_quest','해방 퀘스트 선행 수락','검밑솔 돌기 전에 먼저')
+    + qrow('t3_geommit','검밑솔 + 검마 주간 확보','1/1~1/7 해방 목표')
+    + '</div></section>';
+
+  h += '<section class="sec"><div class="sec-h"><span class="si">💎</span><h2>주간 결정석 수익</h2>'
+    + '<span class="ss">이번 주 격파 기준</span></div>'
+    + '<div class="card"><div class="mount" id="calc-meso" data-calc="meso">'
+    + '<b>결정석 계산기</b> — 아래 보스 미션에서 체크한 난이도·인원으로 주간 결정석 메소를 합산합니다.'
+    + '<br>계산 모듈(c5_calc.js)이 아직 로드되지 않았어요. 이번 배포본에서 함께 붙습니다.'
+    + '</div></div></section>';
+
+  h += sec('🪙','대적자 코인샵','교환 한도',
+      '<div class="tags">'
+    + '<span class="tag">심환불<b>25</b></span>'
+    + '<span class="tag">블큐<b>25</b></span>'
+    + '<span class="tag">화에디<b>50</b></span>'
+    + '</div>'
+    + '<div class="warnline">⚠️ <b>아스트라 보조무기</b>에는 대적자 코인샵 <b>사용 불가</b></div>','warn');
+  return h;
+}
+/* ══════════════════════════════════════════════════════════════
+   5. 코인샵
+   ══════════════════════════════════════════════════════════════ */
+function p5(){
+  var h = '';
+  h += sec('🏪','일반 챌린저스 샵','100% 챌섭 올인 · 오른쪽 = 개당 코인',
+      coin('c_17star','160제 17성권 <span class="q">×3</span>','<b>리프불가</b>','3,000')
+    + coin('c_pjak','프악공 <span class="q">×10</span>','여명 장신구 주문서','1,000')
+    + coin('c_pfet','프펫공 <span class="q">×10</span>','펫장비 주문서','1,000')
+    + coin('c_jogak','조각 <span class="q">×500</span>','6차 코어 재화','40')
+    + coin('c_bronze','브론즈 에디 큐브','<b>리프불가</b>','20')
+    + coin('c_mem_s','메멘토 실버','200제 미트라 · <b>리프불가</b>','50')
+    + coin('c_mem_g','메멘토 골드','200제 미트라 · <b>리프불가</b>','100')
+    + coin('c_ejam','에잠','윗잠 100%','150')
+    + coin('c_eejam','에에잠','아래잠 100%','150')
+    + '<div class="warnline">⚠️ <b>블랙 보조 상자</b>(100)는 12/17 이후에도 <b>가위 불가</b> 유지</div>');
+
+  h += sec('✨','상급 챌린저스 샵','시즌5 확대 · 오른쪽 = 개당 코인',
+      coin('c_s_black','카르마 블큐 <span class="q">×20</span>','윗잠 옵션','1')
+    + coin('c_s_whitedi','카르마 화에디 <span class="q">×20</span>','아래잠 옵션','2')
+    + coin('c_s_jogak','조각 <span class="q">10개 ×20</span>','합 200개','1')
+    + coin('c_s_sauna','VIP 사우나 <span class="q">×30</span>','경험치','5')
+    + coin('c_s_sim','심환불 <span class="q">×300</span>','추옵','1')
+    + coin('c_s_sole','솔 에르다 <span class="q">×30</span>','6차 재화','3'));
+
+  h += sec('❄️','겨울 이벤트 상점','화이트 아르크스 · 교역 주화 / 보안관 뱃지',
+      coin('c_ev_17','17성권','여명 4부위','')
+    + coin('c_ev_yujam','카르마 유잠','윗잠 등급','')
+    + coin('c_ev_uniq','유니크 에디잠','아래잠 등급','')
+    + coin('c_ev_black','카르마 블큐','윗잠 옵션','')
+    + coin('c_ev_whitedi','카르마 화에디','아래잠 옵션','')
+    + coin('c_ev_jogak','조각','6차 코어','')
+    + '<div class="warnline">⚠️ <b>페어리 하트 · 플라즈마 모듈은 상점에서 사지 말 것</b> — 티어 보상(골드·다이아)과 중복</div>','warn');
+  return h;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   6. 배분 — 시점별(STEP) 순서, 지금 가능한 것부터
+   ══════════════════════════════════════════════════════════════ */
+var ALLOC = {
+  s0:[
+    ["a_g6_1","본섭","ev","오늘 23:59","윈터 카운트다운 즉시 선물","EXP 4,000 · 사우나 · 성비"]
+  ],
+  s1:[
+    ["a_g6_3","해방 전","ev","쇼케이스 선물","크림슨 메카베리 농장","12/30 전 280 가능 시 챌섭"],
+    ["a_equip_plan","1일차","buy","기획","장비 구매 순서 확정","아래 STEP 2·3 순서대로"]
+  ],
+  s2:[
+    ["a_g4_4","특수반지","tier","실버","특수반지 Lv.4 선택권","리레4 / 컨티4"],
+    ["a_g4_1","하트","tier","골드","페어리 하트",""],
+    ["a_g4_3","주의","buy","상점","하트·모듈 구매 금지","티어 보상과 중복"],
+    ["a_g3_1","스타포스","shop","일반 챌섭샵","160제 17성권 ×3","리프불가"],
+    ["a_g3_2","스타포스","winter","화이트 아르크스 출석","17성권 ×1","4부위 전원 17성"],
+    ["a_g3_3","주문서","winter","교역 주화 상점","카르마 놀긍 100%","첫 줄 공6"],
+    ["a_g3_4","주문서","shop","일반 챌섭샵","프악공 ×10",""],
+    ["a_g3_5","윗잠","winter","출석·교역 상점","카르마 유잠 100%",""],
+    ["a_g3_6","윗잠 옵션","shop","일반 챌섭샵","카르마 명큐","또는 남은 블큐"],
+    ["a_g3_7","아래잠","shop","일반 챌섭샵","에디 에잠 100%",""],
+    ["a_g3_8","아래잠 옵션","shop","일반 챌섭샵","브론즈 에디 큐브 ×1,000","에픽 2줄"],
+    ["a_g5_1","장갑","buy","옥션 구매","18성 아케인 장갑","크+주스탯"],
+    ["a_g2_1","윗잠 등급","tier","에메랄드","200제 카르마 레잠 100%","보조 · 미트라"],
+    ["a_g2_2","윗잠 옵션","pass","챌섭 프리미엄 패스","카르마 블큐 ×20",""],
+    ["a_g2_3","윗잠 옵션","sup","상급 챌섭샵","카르마 블큐 ×20",""],
+    ["a_g2_4","윗잠 옵션","shop","일반 챌섭샵","메멘토 골드/실버","200제 미트라용"],
+    ["a_g2_5","아래잠 등급","winter","화이트 아르크스 출석","유니크 에디잠 100%",""],
+    ["a_g2_6","아래잠 등급","shop","일반 챌섭샵","에디 에잠","대체 수단"],
+    ["a_g2_8","아래잠 옵션","shop","일반 챌섭샵","브론즈 에디 큐브",""],
+    ["a_g6_2","270~278","pass","EXP·무료 패스","블루베리 농장","몰아쓰기"]
+  ],
+  s3:[
+    ["a_g1_1","윗잠 등급","tier","사파이어","200제 카르마 레잠 100%","그대로 사용"],
+    ["a_g1_5","아래잠 등급","tier","사파이어","200제 카르마 에디 유니크 100%","그대로 사용"],
+    ["a_g1_2","윗잠 옵션","tier","에메랄드","카르마 블큐",""],
+    ["a_g1_3","윗잠 옵션","tier","마스터","카르마 블큐",""],
+    ["a_g1_4","윗잠 옵션","jeok","대적자 샵","대적자 블큐",""],
+    ["a_g1_6","아래잠 옵션","tier","다이아","카르마 화에디",""],
+    ["a_g1_7","아래잠 옵션","tier","마스터","카르마 화에디",""],
+    ["a_g1_8","아래잠 옵션","sup","상급 챌섭샵","화에디 ×20",""],
+    ["a_g1_9","아래잠 옵션","jeok","대적자 샵","대적자 화에디",""],
+    ["a_g1_10","추옵","sup","상급 챌섭샵","카르마 심환불 ×300",""],
+    ["a_g1_11","추옵","jeok","대적자 샵","대적자 심환불",""],
+    ["a_g4_2","하트","tier","다이아","플라즈마 하트 모듈",""],
+    ["a_g6_3b","280","ev","쇼케이스 선물","크림슨 메카베리 농장","12/30 전 280 가능 시 챌섭"],
+    ["a_g6_4","6차","tier","그랜드마스터","솔 야누스 20레벨 강화권","챌섭 6차"]
+  ],
+  s4:[
+    ["a_g5_2","신발·망토·어깨","tier","마스터","메멘토 방어구 18성권 ×3","200제 이하 교불"],
+    ["a_g5_3","옵션","shop","일반 챌섭샵","메멘토 골드/실버",""],
+    ["a_g5_4","아래잠","shop","일반 챌섭샵","브론즈 에디 큐브",""],
+    ["a_g6_5","6차","shop","일반·상급 샵·출석","조각","챌섭 6차 코어"],
+    ["a_g4_5","펫장비","shop","일반 챌섭샵","프펫공 ×10",""]
+  ]
+};
+function allocBody(stepId){
+  var rows = ALLOC[stepId] || [];
+  var out = [];
+  for (var i = 0; i < rows.length; i++){
+    out.push({r:rows[i], done:questDone(rows[i][0])});
+  }
+  out.sort(function(a,b){ return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
+  var h = "";
+  for (var k = 0; k < out.length; k++){
+    var r = out[k].r;
+    h += arow(r[0], r[1], r[2], r[3], r[4], r[5]);
+  }
+  return h || '<div class="snote">이 단계의 배분 항목이 없습니다.</div>';
+}
+function p6(){
+  var h = '';
+  h += sec('ℹ️','읽는 법','출처 → 아이템 → 어디에',
+      '<div class="tags">'
+    + '<span class="src tier">티어</span><span class="src jeok">대적자 샵</span>'
+    + '<span class="src sup">상급 챌섭샵</span><span class="src shop">일반 챌섭샵</span>'
+    + '<span class="src winter">화이트 아르크스</span><span class="src pass">패스</span>'
+    + '<span class="src buy">옥션</span><span class="src ev">이벤트</span>'
+    + '</div>'
+    + '<div class="note">시점 순서로 묶었어요. <b>지금 가능한 단계가 맨 위</b>, 조건이 남은 단계는 아래, 끝낸 항목은 각 단계 맨 아래로 내려갑니다.</div>');
+
+  var ord = orderedSteps();
+  for (var i = 0; i < ord.length; i++){
+    var st = ord[i].st, s = ord[i].s;
+    var ord2 = {s0:0, s1:1, s2:2, s3:3, s4:4};
+    h += '<section class="sec"><div class="sec-h"><span class="si">' + st.icon + '</span>'
+      + '<h2>' + st.n + ' · ' + st.title + '</h2>'
+      + '<span class="ss">' + (s.k === "now" ? "🟢 지금 진행할 시점" : (s.k === "done" ? "✅ 완료" : "⏳ " + st.condTxt())) + '</span></div>'
+      + '<div class="card">' + allocBody(st.id) + '</div></section>';
+  }
+  return h;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   7. 티어 — 점수표 + 뱃지 + 계산기 마운트
+   ══════════════════════════════════════════════════════════════ */
+function tierRow(t, cur){
+  IDS.push("t6_" + t.n);
+  var done = cur >= t.n;
+  var score = t.rank ? "랭킹 999위(4월드 50위)" : comma(t.point) + "점";
+  var req = t.hilde ? ' · 힐데 ' + t.hilde : '';
+  var lvq = t.lv ? ' · Lv.' + t.lv + ' 권장' : '';
+  return '<div class="trow' + (done ? ' done' : '') + '">'
+    + '<input class="chk" type="checkbox" id="' + bid("t6_" + t.n) + '" data-ck="t6_' + t.n + '"' + (done ? ' checked disabled' : '') + '>'
+    + '<img src="' + tierImg(t.n) + '" alt="' + t.name + '" loading="lazy">'
+    + '<div><div class="tname">' + t.name + '<span class="tscore">' + score + req + lvq + '</span>'
+    + (done ? '<span class="badge clr">달성</span>' : '') + '</div>'
+    + '<div class="trewards" data-tier-rewards="' + t.n + '">' + tierRewards(t) + '</div></div>'
+    + '</div>';
+}
+function tierRewards(t){
+  var R = {
+    1:["챌린저스 3레벨 특수 스킬 반지 선택권","솔 에르다 3개","조각 100개"],
+    2:["특수반지 Lv.4 선택권","솔 에르다 3개","조각 100개"],
+    3:["페어리 하트","솔 에르다 3개","조각 100개"],
+    4:["솔 에르다 5개","조각 300개"],
+    5:["200제 카르마 레잠 100%","카르마 블큐 30개","200달성 비약 20개","직업 변경 세트"],
+    6:["200제 카르마 레잠 100%","200제 에디 유니크 100%"],
+    7:["플라즈마 하트 모듈","카르마 화에디 30개"],
+    8:["메멘토 방어구 18성권 ×3","카르마 블큐·화에디 30개","250달성 비약"],
+    9:["솔 야누스 20레벨 강화권"],
+    10:["HEXA 스탯 메인 8레벨 강화권","훈장·가구"],
+    11:["HEXA 스탯 강화권(랭킹)","훈장·가구·심볼 페인팅"]
+  };
+  var a = R[t.n] || [], h = "";
+  for (var i = 0; i < a.length; i++) h += '<span class="rw">' + a[i] + '</span>';
+  return h;
+}
+function p7(){
+  var cur = tierNow(), pts = cwTotal();
+  var h = '';
+  h += '<section class="sec"><div class="sec-h"><span class="si">🏆</span><h2>챌린저스 포인트 계산기</h2>'
+    + '<span class="ss">레벨 · 보스 미션 · 힐데</span></div>'
+    + '<div class="card"><div class="mount" id="calc-cw" data-calc="cw">'
+    + '<b>점수 계산기</b> — 목표 레벨·보스 미션을 고르면 포인트·예상 티어·코인 총량을 계산합니다.'
+    + '<br>지금은 넥슨 API 레벨 기준 <b>' + comma(pts) + '점</b>'
+    + (cur ? ' → <b>' + TIERS[cur - 1].name + '</b> 예상' : '')
+    + '<br>계산 모듈(c5_calc.js)이 아직 로드되지 않았어요. 이번 배포본에서 함께 붙습니다.'
+    + '</div>'
+    + tierStrip()
+    + kv([['현재 포인트(레벨 자동)', comma(pts) + '점'],
+          ['레벨 미션 최대', '51,900점'],
+          ['보스 미션 최대', '159,700점']])
+    + '</div></section>';
+
+  var rows = "";
+  for (var i = 0; i < TIERS.length; i++) rows += tierRow(TIERS[i], cur);
+  h += sec('🎖️','티어 사다리','브론즈 5,000 → 챌린저 150,000 + 슈퍼챌린저(랭킹)', rows);
+
+  h += sec('📦','수령 조건','놓치면 못 받음',
+      qrow('t6_supply','<b>서플라이</b> 보상 수령','<span class="mono">3/18~3/24</span> · 일반 월드에서')
+    + '<div class="note">점수 구간(1.2.209 시즌5): 브론즈 5,000 · 실버 10,000 · 골드 15,000 · 플래티넘 20,000 · '
+    + '에메랄드 30,000 · 사파이어 40,000 · 다이아 50,000 · 마스터 70,000(힐데 노멀) · '
+    + '그랜드마스터 110,000(힐데 하드) · 챌린저 150,000(힐데 익스트림). 슈퍼챌린저는 점수가 아니라 '
+    + '<b>챌린저스1~3월드 999위 / 4월드 50위</b> 랭킹 티어예요.</div>');
+  return h;
+}
+
+/* ── 5탭 통합 렌더 ── */
+function c5ctx(){
+  var d = D();
+  var lv = (d && d.level) ? Number(d.level) : 200;
+  return {
+    D: D, data: D, state: state, CH5: window.CH5 || null,
+    /* 35차 — 목표·구매 패스 설정을 탭 모듈이 ctx 로 바로 읽게 (무과금 오표시 방지) */
+    prefs: readPrefs, goals: CH5_GOALS,
+    esc: esc, fmt: fmt, comma: comma, questDone: questDone,
+    qrow: qrow, sec: sec, ids: IDS,
+    C5_ICONS: window.C5_ICONS || null,
+    C5_CALC: window.C5_CALC || null,
+    C5_HERO: window.C5_HERO || null,
+    C5_SKILL_ICON: window.C5_SKILL_ICON || null,
+    lv: lv, level: lv,
+    scheduler: function(){ var x = D(); return (x && x.scheduler) || null; },
+    liberation: function(){ var x = D(); return (x && x.liberation) || null; },
+    root: document, assetBase: A,
+    rerender: function(){ paint(); },
+    refresh: function(){ paintProgress(); }
+  };
+}
+function tabHtml(n, c){
+  try {
+    if (n === 1 && window.C5_TAB_DASH && window.C5_TAB_DASH.render) return window.C5_TAB_DASH.render(c);
+    if (n === 2 && window.C5_TAB_ROAD && window.C5_TAB_ROAD.render) return window.C5_TAB_ROAD.render(c);
+    if (window.C5_TAB_REST){
+      if (n === 3 && window.C5_TAB_REST.renderBoss) return window.C5_TAB_REST.renderBoss(c);
+      if (n === 4 && window.C5_TAB_REST.renderTier) return window.C5_TAB_REST.renderTier(c);
+      if (n === 5 && window.C5_TAB_REST.renderItem) return window.C5_TAB_REST.renderItem(c);
+    }
+    if (n === 6 && window.C5_TAB_DASH && window.C5_TAB_DASH.renderJob) return window.C5_TAB_DASH.renderJob(c);
+    if (n === 6 && window.C5_TAB_DASH && window.C5_TAB_DASH.renderHero) return window.C5_TAB_DASH.renderHero(c);
+    return '<div class="note">이 탭 모듈을 아직 불러오지 못했어요. 잠시 뒤 화면을 다시 열면 붙습니다.</div>';
+  } catch(e){
+    return '<div class="note">이 탭을 그리는 중 문제가 생겼어요. (' + esc(e && e.message ? e.message : "error") + ')</div>';
+  }
+}
+function renderAll(){
+  IDS = [];
+  var c = c5ctx(), parts = [], i;
+  for (i = 1; i <= 6; i++){
+    parts.push('<div class="panel" id="p' + i + '" data-p="' + i + '">' + tabHtml(i, c) + '</div>');
+  }
+  return parts.join("");
+}
+/* 진행도는 렌더된 5탭 전체의 data-ck 를 DOM 에서 모아 센다(모듈 체크 행도 포함) */
+function progress(){
+  var els, seen = {}, done = 0, total = 0, i, id;
+  try { els = document.querySelectorAll('#app [data-ck]'); } catch(e){ els = []; }
+  if (els && els.length){
+    for (i = 0; i < els.length; i++){
+      id = els[i].getAttribute('data-ck');
+      if (!id || seen[id]) continue;
+      seen[id] = 1; total++;
+      if (els[i].checked || questDone(id)) done++;
+    }
+  } else {
+    var list = [], j;
+    for (j = 0; j < IDS.length; j++){
+      id = IDS[j];
+      if (seen[id]) continue;
+      seen[id] = 1; list.push(id);
+      if (questDone(id)) done++;
+    }
+    total = list.length;
+  }
+  return { done: done, total: total };
+}
+function paintProgress(){
+  var p = progress();
+  var pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+  var t = document.getElementById('ptext');
+  var f = document.getElementById('pfill');
+  if (t) t.textContent = p.done + " / " + p.total;
+  if (f && f.style) f.style.width = pct + "%";
+}
+function paintCounters(){
+  try {
+    var secs = document.querySelectorAll(".sec");
+    for (var i = 0; i < secs.length; i++){
+      var s = secs[i];
+      var qc = s.querySelector(".qc");
+      if (!qc) continue;
+      var all = s.querySelectorAll("input.chk");
+      if (!all.length) continue;
+      var on = s.querySelectorAll("input.chk:checked");
+      qc.innerHTML = "<b>" + on.length + "</b>/" + all.length;
+    }
+  } catch(e){}
+}
+function paintDday(){
+  var el = document.getElementById('dday');
+  if (!el) return;
+  var t0 = today();
+  var start = dateAt(2026,12,17);
+  var end = dateAt(2027,3,17);
+  var day = 86400000;
+  if (t0 < start){
+    el.textContent = "D-" + Math.round((start - t0) / day) + " · 오픈까지";
+    el.className = "dday";
+  } else if (t0 <= end){
+    el.textContent = "시즌 " + (Math.floor((t0 - start) / day) + 1) + "일차";
+    el.className = "dday";
+  } else {
+    el.textContent = "시즌 종료";
+    el.className = "dday off";
+  }
+}
+function switchTab(n, save){
+  var want = String(Number(n));
+  if (want < "1" || want > "6") want = "1";
+  var i, p, b;
+  state.tab = want;
+  for (i = 1; i <= 6; i++){
+    p = document.getElementById('p' + i);
+    if (p) p.className = 'panel' + (String(i) === want ? ' on' : '');
+    b = document.getElementById('tb' + i);
+    if (b) b.className = 'tab' + (String(i) === want ? ' on' : '');
+  }
+  if (save !== false) SS.set(S + 'tab', want);
+  paintProgress();
+}
+function paint(){
+  var app = document.getElementById('app');
+  if (!app) return;
+  app.innerHTML = renderAll();
+  switchTab(state.tab, false);
+  applyIcons();
+  paintCounters();
+  mountCalcs();
+}
+
+/* 외부 모듈 훅 — c5_icons.js / c5_calc.js 가 로드되면 자동으로 붙는다 */
+function applyIcons(){
+  try {
+    var map = window.C5_ICONS || (window.C5_ICONS_DATA || null);
+    if (!map) return;
+    if (typeof map.install === "function"){
+      map.install({ root: document, assetBase: A });
+      return;
+    }
+    var els = document.querySelectorAll("[data-ico]");
+    for (var i = 0; i < els.length; i++){
+      var k = els[i].getAttribute("data-ico");
+      var src = map[k] || map["icons:" + k];
+      if (!src) continue;
+      els[i].innerHTML = '<img src="' + src + '" alt="" loading="lazy">';
+    }
+  } catch(e){}
+}
+function mountCalcs(){
+  try {
+    var c = c5ctx();
+    if (window.C5_TAB_REST && typeof window.C5_TAB_REST.mount === "function"){
+      window.C5_TAB_REST.mount(c);
+      return;
+    }
+    if (window.C5_CALC && typeof window.C5_CALC.mount === "function") window.C5_CALC.mount(c);
+  } catch(e){}
+}
+
+/* ── 이벤트 ── */
+function onChange(e){
+  var t = e.target;
+  if (!t || !t.dataset || !t.dataset.ck) return;
+  var id = t.dataset.ck;
+  if (t.checked) LS.set(P + 'ck_' + id, '1');
+  else LS.del(P + 'ck_' + id);
+  var rowEl = t.closest ? t.closest('.crow, .arow, .trow, .c5r-row') : null;
+  if (rowEl && rowEl.classList) rowEl.classList.toggle('done', !!t.checked);
+  syncTwins(id, !!t.checked);
+  refreshBadge(id);
+  paintProgress();
+  paintCounters();
+}
+/* 같은 체크 키를 쓰는 다른 탭의 체크박스도 함께 맞춘다 */
+function syncTwins(id, on){
+  try {
+    var els = document.querySelectorAll('[data-ck="' + id + '"]');
+    for (var i = 0; i < els.length; i++){
+      var el = els[i];
+      if (el.type === 'checkbox' && el.checked !== on) el.checked = on;
+      var row = el.closest ? el.closest('.crow, .arow, .trow, .c5r-row') : null;
+      if (row && row.classList){
+        if (on){ row.classList.add('done'); row.classList.add('is-done'); }
+        else { row.classList.remove('done'); row.classList.remove('is-done'); }
+      }
+    }
+  } catch(err){}
+}
+function refreshBadge(id){
+  try {
+    var els = document.querySelectorAll('[data-bd="' + id + '"]');
+    var done = questDone(id);
+    for (var i = 0; i < els.length; i++) els[i].innerHTML = badge(done, isAuto(id));
+  } catch(e){}
+}
+function onInput(e){
+  var t = e.target;
+  if (!t || !t.dataset || !t.dataset.memo) return;
+  var v = t.value == null ? '' : String(t.value);
+  if (v) LS.set(P + 'memo_' + t.dataset.memo, v);
+  else LS.del(P + 'memo_' + t.dataset.memo);
+}
+function onAppClick(e){
+  var t = e.target;
+  /* 보약 토글 */
+  var pot = t && t.closest ? t.closest('[data-potion]') : null;
+  if (pot){
+    state.potion = pot.getAttribute("data-potion");
+    paint();
+    return;
+  }
+  /* 단계 접기/펴기 */
+  var sh = t && t.closest ? t.closest('[data-step]') : null;
+  if (sh){
+    var block = sh.parentNode;
+    var body = block ? block.querySelector('.stepbody') : null;
+    if (body) body.hidden = !body.hidden;
+    return;
+  }
+  var chip = t && t.closest ? t.closest('[data-qchip]') : null;
+  if (!chip) return;
+  var id = chip.dataset.qchip;
+  if (locked(id)) return;
+  if (ck(id)) LS.del(P + 'ck_' + id); else LS.set(P + 'ck_' + id, '1');
+  paint();
+}
+function onTabClick(e){
+  var t = e.target;
+  var btn = t && t.closest ? t.closest('[data-tab]') : null;
+  if (!btn) return;
+  switchTab(btn.dataset.tab);
+  try {
+    if (btn.scrollIntoView) btn.scrollIntoView({inline:'center', block:'nearest'});
+    if (window.scrollTo) window.scrollTo(0, 0);
+  } catch(err){}
+}
+
+/* ── 조회 ── */
+function setHint(msg){
+  var el = document.getElementById('shint');
+  if (el) el.innerHTML = msg;
+}
+/* ══════════════════════════════════════════════════════════════
+   넥슨 Open API 점검 안내 (#35차 · 사용자 "api점검이면 점검이라고 안내 팝업도 띄우고")
+   · 백엔드가 maintenance / err_code / status 를 내려주면 그대로 믿는다
+   · 응답이 없을 때(브라우저 네트워크 실패)는 예정 점검 시간대(한국 시간)일 때만 점검으로 본다
+   · 점검 팝업에는 「수동입력 열기」가 있어 막히지 않는다
+   ══════════════════════════════════════════════════════════════ */
+var MAINT_CODES = ['OPENAPI00001', 'OPENAPI00005', 'OPENAPI00007', 'OPENAPI00009'];
+var MAINT_WINDOWS = [{ date: '2026-12-17', from: '06:00', to: '13:00',
+                       label: '챌린저스 시즌5 오픈 · 넥슨 오픈 API 점검' }];
+var MAINT_KEY = 'ch5_maint_ack';
+
+function pad2n(n){ return n < 10 ? '0' + n : String(n); }
+/* 브라우저 시간대와 무관하게 한국 시간 기준으로 판단 */
+function kstParts(){
+  try {
+    var f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit',
+      day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+    var o = {};
+    f.formatToParts(new Date()).forEach(function (p) { o[p.type] = p.value; });
+    return { ymd: o.year + '-' + o.month + '-' + o.day, hm: (o.hour === '24' ? '00' : o.hour) + ':' + o.minute };
+  } catch (e) {
+    var d = new Date();
+    return { ymd: d.getFullYear() + '-' + pad2n(d.getMonth() + 1) + '-' + pad2n(d.getDate()),
+             hm: pad2n(d.getHours()) + ':' + pad2n(d.getMinutes()) };
+  }
+}
+function inMaintWindow(){
+  var n = kstParts(), i, w;
+  for (i = 0; i < MAINT_WINDOWS.length; i++) {
+    w = MAINT_WINDOWS[i];
+    if (w.date === n.ymd && w.from <= n.hm && n.hm < w.to) return w;
+  }
+  return null;
+}
+function maintWindowText(){
+  var out = [], i, w, md;
+  for (i = 0; i < MAINT_WINDOWS.length; i++) {
+    w = MAINT_WINDOWS[i];
+    md = w.date.slice(5, 7).replace(/^0/, '') + '/' + w.date.slice(8).replace(/^0/, '');
+    out.push(md + ' ' + w.from + '~' + w.to);
+  }
+  return out.join(' · ');
+}
+function isMaintPayload(d){
+  if (!d) return false;
+  if (d.maintenance === true) return true;
+  if (MAINT_CODES.indexOf(String(d.err_code || '')) >= 0) return true;
+  if (Number(d.status) >= 500) return true;
+  if (d.windows && d.windows.length) MAINT_WINDOWS = d.windows;
+  return false;
+}
+function maintAcked(){
+  var v = LS.get(MAINT_KEY);
+  if (!v) return false;
+  var t = parseInt(v, 10);
+  return (Date.now() - t) < 5 * 60 * 1000;      /* 5분 안에 이미 알렸으면 자동 재조회에서는 안 띄운다 */
+}
+function ensureMaintModal(){
+  var el = document.getElementById('c5-maint-modal');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'c5-maint-modal';
+  el.className = 'c5m-bd';
+  el.hidden = true;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  document.body.appendChild(el);
+  el.addEventListener('click', function (ev) {
+    if (ev.target === el) { el.hidden = true; return; }
+    var t = ev.target;
+    if (t && t.closest) {
+      if (t.closest('.c5m-x, .c5m-cancel')) { el.hidden = true; return; }
+      if (t.closest('[data-maint="manual"]')) {         /* 수동입력으로 바로 */
+        el.hidden = true;
+        state.manualOpen = true;
+        syncManualUI();
+        try { window.scrollTo(0, 0); } catch (e) {}
+        setHint('API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 로드맵·현황판·계산기가 그대로 동작합니다');
+        return;
+      }
+      if (t.closest('[data-maint="close"]')) { el.hidden = true; return; }
+    }
+  });
+  return el;
+}
+function showMaintModal(info){
+  info = info || {};
+  var el = ensureMaintModal();
+  var win = info.window || inMaintWindow();
+  var code = String(info.err_code || '');
+  var st = Number(info.status || 0);
+  var rows = '';
+  rows += '<div class="c5m-mrow"><span>예정 점검</span><b>' + esc(maintWindowText()) + ' (한국 시간)</b></div>';
+  if (code || st) rows += '<div class="c5m-mrow"><span>API 응답</span><b>' + esc(code || 'HTTP ' + st) + (code && st ? ' · HTTP ' + st : '') + '</b></div>';
+  rows += '<div class="c5m-mrow"><span>지금 가능한 것</span><b>수동입력 · 로드맵 · 현황판 · 계산기</b></div>';
+  el.innerHTML = '<div class="c5m-box">'
+    + '<div class="c5m-hd"><span class="c5m-t">🛠️ 넥슨 Open API 점검 중</span>'
+    + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
+    + '<div class="c5m-sec" style="margin-top:9px">'
+    + '<div style="font-size:12px;font-weight:700;color:#f3f5fa;line-height:1.5">지금은 캐릭터 정보를 불러올 수 없어요</div>'
+    + '<div class="c5m-sub">점검이 끝나면 <b>🔄 새로고침</b> 한 번이면 자동으로 다시 채워집니다. '
+    + '그때까지는 <b>수동입력</b>으로 레벨만 넣어도 로드맵·현황판·계산기를 그대로 쓸 수 있어요.</div>'
+    + '<div class="c5m-warnbox">' + (win ? ('<b>' + esc(win.label || '점검') + '</b><br>')
+      : '') + '예정된 점검 시간은 <b>' + esc(maintWindowText()) + '</b> (한국 시간)입니다. '
+    + '점검이 연장되면 넥슨 공지사항을 확인해 주세요.</div>'
+    + '<div class="c5m-mrows">' + rows + '</div>'
+    + '</div>'
+    + '<div class="c5m-ft"><button type="button" class="c5m-cancel" data-maint="close">닫기 (기존 화면)</button>'
+    + '<button type="button" class="c5m-ok" data-maint="manual">수동입력 열기</button></div>'
+    + '</div>';
+  el.hidden = false;
+  return el;
+}
+/* 환산 · 보스컷 (c5_spec.js) — 닉네임이 있으면 불러오고, 도착하면 보스 탭을 다시 그린다.
+   force=true 면 서버 캐시를 지우고 새로 받는다(상단 새로고침 버튼). */
+function loadSpec(name, force){
+  var S = window.C5_SPEC;
+  if (!S) return null;
+  name = (name || "").trim();
+  if (!name){ try { S.clear(); } catch(e){} return null; }
+  try { return S.ensure(name, function(){ paint(); }, !!force); } catch(e){ return null; }
+}
+function fmtSyncTime(ts){
+  var t = ts ? new Date(Number(ts)) : new Date();
+  if (isNaN(t.getTime())) return '';
+  var p = function(n){ return (n < 10 ? '0' : '') + n; };
+  return '갱신 ' + p(t.getMonth()+1) + '/' + p(t.getDate()) + ' ' + p(t.getHours()) + ':' + p(t.getMinutes());
+}
+function renderSyncStamp(ts){
+  var el = document.getElementById('last-sync');
+  if (!el) return;
+  var txt = ts ? fmtSyncTime(ts) : '';
+  el.textContent = txt;
+}
+function setSyncStamp(){
+  var now = String(Date.now());
+  DEV.set('sync_at', now);
+  renderSyncStamp(now);
+}
+/* ══════════════════════════════════════════════════════════════
+   조회 실패의 종류를 가른다 (36차)
+   · 서버가 4xx·5xx 로 답했으면 → 「일시적인 조회 오류」
+   · 응답을 아예 못 받았으면 → 백엔드(/api/load)가 있는지 확인해서
+       백엔드 없음 + Pickle 웹뷰(보기 전용) → 보기 전용 안내
+       그 밖 → 일시적인 조회 오류 / 연결 확인
+   · 예전에는 무조건 「보기 전용 링크」라고 해서 앱 안의 서버 오류(500)까지
+     보기 전용으로 잘못 안내했다.
+   ══════════════════════════════════════════════════════════════ */
+var API_STATE = "";                     /* "" 미확인 · "ok" 백엔드 있음 · "none" 없음 */
+function isPickleView(){
+  try {
+    var p = String((location && location.protocol) || "");
+    if (p && !/^https?:$/.test(p)) return true;            /* file·data 등 정적 화면 */
+    var h = String((location && location.hostname) || "").toLowerCase();
+    return /(^|\.)pickle\.com$/.test(h);                  /* Pickle 웹뷰(보기 전용) */
+  } catch (e) { return false; }
+}
+function probeApi(cb){
+  if (API_STATE) { if (cb) cb(API_STATE); return; }
+  var fin = false;
+  function once(v, cache){
+    if (fin) return;
+    fin = true;
+    if (cache !== false) API_STATE = v;
+    if (cb) cb(v);
+  }
+  try {
+    if (typeof fetch !== "function") { once("none"); return; }
+  } catch (e) { once("none"); return; }
+  try { setTimeout(function () { once("", false); }, 3000); } catch (e) {}
+  try {
+    fetch("api/load").then(function (r) { return (r && r.ok) ? r.json() : null; })
+      .then(function (j) { once(j && j.app ? "ok" : "none"); })
+      .catch(function () { once("none"); });
+  } catch (e) { once("none"); }
+}
+function queryFailText(kind, st){
+  var withLv = manualLv();
+  if (kind === "view"){
+    return {
+      err: "보기 전용 화면이라 캐릭터 조회는 안 돼요 — 수동입력으로는 그대로 볼 수 있어요.",
+      hint: "보기 전용 화면 · <b>수동입력</b>에 레벨을 넣으면 로드맵·계산기가 그대로 움직여요"
+    };
+  }
+  if (kind === "net"){
+    return {
+      err: "서버에 연결하지 못했어요 — 연결을 확인하고 다시 시도해 주세요.",
+      hint: withLv ? ("연결 오류 · <b>수동 Lv." + withLv + "</b> 기준으로 계속 볼 수 있어요")
+                   : "연결을 확인한 뒤 <b>새로고침</b>을 눌러 주세요"
+    };
+  }
+  return {
+    err: "일시적인 조회 오류예요" + (st ? " (HTTP " + st + ")" : "") + " — 잠시 뒤 다시 시도해 주세요.",
+    hint: withLv ? ("조회 오류 · <b>수동 Lv." + withLv + "</b> 기준으로 계속 볼 수 있어요")
+                 : "조회가 잠시 실패했어요 · <b>새로고침</b>을 눌러 다시 시도해 주세요"
+  };
+}
+
+function query(name, silent){
+  name = (name || "").trim();
+  if (!name){
+    state.err = "닉네임을 입력해 주세요.";
+    loadSpec("");
+    paint();
+    return null;
+  }
+  state.name = name;
+  DEV.set('nick', name);                /* 이 기기에만 */
+  LS.del(P + 'nick');                   /* 옛 공유 키 정리 */
+  /* 35차 — 공유 localStorage 의 캐릭터 스냅샷은 쓰지 않는다(다른 사람 캐릭터가 보일 수 있음).
+     이 기기 쿠키에 저장된 닉네임으로만 조회하고, 화면은 메모리에만 들고 있는다. */
+  var hit = (state.data && state.name === name && state.data.ok) ? state.data : null;
+  state.data = hit;
+  state.loading = true;
+  state.err = "";
+  paint();
+  setHint("'" + name + "' 조회 중…");
+  var url = "api/char?name=" + encodeURIComponent(name) + (silent ? "" : "&force=1") + keyQuery();
+  if (typeof fetch !== "function"){
+    state.loading = false;
+    state.err = "미리보기 화면이라 조회할 수 없어요. 앱에서 열면 자동으로 불러와요.";
+    paint(); setHint("앱에서 열면 캐릭터 정보가 자동으로 붙어요");
+    return null;
+  }
+  return fetch(url).then(function(r){
+    if (!r || !r.ok){                        /* 4xx·5xx — 보기 전용이 아니라 서버 오류 */
+      var e = new Error("HTTP " + ((r && r.status) || 0));
+      e.httpStatus = (r && r.status) || 0;
+      throw e;
+    }
+    return r.json();
+  }).then(function(d){
+    state.loading = false;
+    if (d && d.ok){
+      state.data = d;
+      state.err = "";
+      setSyncStamp();
+      var pn = (d.preset && d.preset.no) ? ("보스 세팅 P" + d.preset.no) : "장착 세팅";
+      var mv = manualLv();
+      setHint(mv ? (esc(d.name) + " · API Lv." + d.level + " · <b>수동 Lv." + mv + " 적용 중</b> — 화면은 수동 값")
+                : (esc(d.name) + " · Lv." + d.level + " — " + pn + " 기준으로 자동 정리했어요"));
+    } else {
+      state.err = (d && d.error) || "캐릭터 정보를 불러오지 못했어요.";
+      var maint = isMaintPayload(d);
+      if (maint) {
+        /* 넥슨 오픈 API 점검 — 실패 대신 점검 안내 팝업 (35차) */
+        state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
+        setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
+                           : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
+        if (!silent || !maintAcked()) showMaintModal(d);
+        LS.set(MAINT_KEY, String(Date.now()));
+      } else {
+        setHint(manualLv() ? ("API 조회는 안 됐지만 <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
+                           : "닉네임을 확인해 주세요");
+      }
+    }
+    syncManualUI();
+    paint();
+    if (d && d.ok) loadSpec(name, !silent);   /* 환산·보스컷도 같이 받아 온다 */
+  }).catch(function(err){
+    state.loading = false;
+    var st = Number((err && err.httpStatus) || 0);
+    var win = inMaintWindow();
+    if (win) {
+      /* 브라우저에서 응답을 못 받았는데 예정 점검 시간대라면 점검으로 안내 */
+      state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
+      if (!silent || !maintAcked()) { showMaintModal({ window: win }); LS.set(MAINT_KEY, String(Date.now())); }
+      setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
+                         : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
+    } else if (st >= 400) {
+      /* 서버가 오류로 답했다 — 이 기기·앱 안에서 난 오류다 */
+      var ft0 = queryFailText("error", st);
+      state.err = ft0.err;
+      setHint(ft0.hint);
+      syncManualUI();
+      paint();
+    } else {
+      /* 응답 자체를 못 받았다 — 백엔드가 있는지 확인해서 보기 전용과 구분한다 */
+      var ft1 = queryFailText("error", 0);
+      state.err = ft1.err;
+      setHint(ft1.hint);
+      syncManualUI();
+      paint();
+      probeApi(function (s2) {
+        if (s2 === "none") {
+          var ft2 = isPickleView() ? queryFailText("view", 0) : queryFailText("net", 0);
+          state.err = ft2.err;
+          setHint(ft2.hint);
+        }
+        syncManualUI();
+        paint();
+      });
+    }
+  });
+}
+/* ══════════════════════════════════════════════════════════════
+   넥슨 Open API 키 (선택) — 35차 / 36차
+   · 사용자가 자기 키를 넣으면 그 키로 조회한다 (서버 기본 키 대신)
+   · 공유 localStorage 가 아니라 **이 기기(DEV: 쿠키 + IndexedDB 백업)** 에만 둔다
+     → 다른 사용자와 섞이지 않고, 업데이트·리로드 뒤에도 복원된다(DEV.init)
+   · 키가 없으면 서버 기본 키로 동작
+   ══════════════════════════════════════════════════════════════ */
+var KEY_STORE = 'ch5_api_key';
+function apiKey(){
+  try { var v = DEV.get(KEY_STORE); return v ? String(v).trim() : ''; } catch (e) { return ''; }
+}
+function setApiKey(v){
+  v = v == null ? '' : String(v).trim();
+  try { if (v) DEV.set(KEY_STORE, v); else DEV.del(KEY_STORE); } catch (e) {}
+}
+function syncKeyBtn(){
+  var b = document.getElementById('apibtn');
+  if (!b) return;
+  var on = !!apiKey();
+  b.className = 'apibtn' + (on ? ' on' : '');
+  b.innerHTML = on ? '🔑 API' : '🔑 API';
+  b.setAttribute('title', on ? '내 API 키 사용 중 — 눌러서 변경' : '넥슨 Open API 키 등록(선택)');
+}
+function keyQuery(){
+  var k = apiKey();
+  return k ? ('&key=' + encodeURIComponent(k)) : '';
+}
+function openKeyHelp(){
+  var el = document.getElementById('c5-keyhelp');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'c5-keyhelp';
+    el.className = 'c5m-bd';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    document.body.appendChild(el);
+    el.addEventListener('click', function (ev) {
+      if (ev.target === el) { el.hidden = true; return; }
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var act = t.closest('[data-key]');
+      if (act) {
+        var mode = act.getAttribute('data-key');
+        var inp = document.getElementById('c5-key');
+        if (mode === 'save' || mode === 'refresh') {
+          setApiKey(inp ? inp.value : '');
+          syncKeyBtn();
+          var stEl = document.getElementById('c5-key-state');
+          if (stEl) stEl.textContent = apiKey() ? '등록됨' : '미등록 · 기본 키 사용';
+          if (mode === 'refresh') { el.hidden = true; refreshApi(); }
+          return;
+        }
+        if (mode === 'clear') {
+          setApiKey('');
+          if (inp) inp.value = '';
+          syncKeyBtn();
+          var st2 = document.getElementById('c5-key-state');
+          if (st2) st2.textContent = '미등록 · 기본 키 사용';
+          return;
+        }
+      }
+      if (t.closest('.c5m-x,.c5m-cancel')) el.hidden = true;
+    });
+  }
+  el.innerHTML = '<div class="c5m-box">'
+    + '<div class="c5m-hd"><span class="c5m-t">🔑 넥슨 Open API 키 발급 · 등록</span>'
+    + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
+    + '<div class="c5m-sec" style="margin-top:9px">'
+    + '<div class="c5m-sub">키를 넣으면 <b>내 키로 직접 조회</b>합니다. 넣지 않아도 기본 조회는 그대로 동작해요. 무료입니다.</div>'
+    + '<div class="kg-step"><span class="kg-n">1</span><div><b>openapi.nexon.com</b> 접속 → 넥슨 계정으로 로그인</div></div>'
+    + '<div class="kg-step"><span class="kg-n">2</span><div><b>애플리케이션 등록</b> → 게임 <b>메이플스토리</b> 선택 → 서비스 단계에서 발급</div></div>'
+    + '<div class="kg-step"><span class="kg-n">3</span><div>발급된 <b>API Key</b> 를 복사해 닉네임 등록 창의 <b>키 입력칸</b>에 붙여넣기 (선택)</div></div>'
+    + '<div class="c5m-warnbox" style="background:rgba(239,68,68,.1)">키는 <b>이 기기에만</b> 저장되고 서버에 남기지 않습니다. 공유 링크·다른 사용자와 섞이지 않아요. '
+    + '지우려면 입력칸을 비우고 <b>키 삭제</b>를 누르면 됩니다.</div>'
+    + '<div class="c5m-lbl" style="margin-top:12px">내 API 키 <span id="c5-key-state">'
+    + (apiKey() ? '등록됨' : '미등록 · 기본 키 사용') + '</span></div>'
+    + '<div class="keyrow"><input id="c5-key" type="text" placeholder="발급받은 API Key 붙여넣기" autocomplete="off" spellcheck="false" value="'
+    + esc(apiKey()) + '"><button type="button" class="keyhelp" data-key="save">저장</button></div>'
+    + '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="c5m-cancel" data-key="clear" '
+    + 'style="flex:1;font-size:11px">키 삭제</button><button type="button" class="c5m-cancel" data-key="refresh" '
+    + 'style="flex:1;font-size:11px">저장 후 새로고침</button></div>'
+    + '</div>'
+    + '<div class="c5m-ft"><a class="c5m-ok" style="display:flex;align-items:center;justify-content:center;text-decoration:none" '
+    + 'href="https://openapi.nexon.com" target="_blank" rel="noopener">발급 페이지 열기 ↗</a>'
+    + '<button type="button" class="c5m-cancel">닫기</button></div></div>';
+  el.hidden = false;
+  return el;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   상단 수동입력 — 레벨을 직접 넣어 API 없이도 화면을 돌린다
+   · ch5_manual_lv 에 저장 · 등록/새로고침으로 API 값이 오면 둘을 같이 보여준다
+   ══════════════════════════════════════════════════════════════ */
+function setManualNote(msg, warn){
+  var el = document.getElementById('mnote');
+  if (!el) return;
+  el.innerHTML = msg;
+  el.className = 'mnote' + (warn ? ' warn' : '');
+}
+function syncManualUI(){
+  var m = manualLv(), api = apiLevel();
+  var btn = document.getElementById('mbtn');
+  if (btn){
+    btn.className = 'mbtn' + (m ? ' on' : '');
+    btn.innerHTML = m ? ('수동 <b>' + m + '</b>') : '수동입력';
+    btn.setAttribute('aria-expanded', state.manualOpen ? 'true' : 'false');
+  }
+  var chip = document.getElementById('mchip');
+  if (chip){
+    chip.className = 'mchip' + (m ? ' on' : '');
+    var cv = document.getElementById('mchipv');
+    if (cv) cv.textContent = String(m || 0);
+  }
+  var box = document.getElementById('macc');
+  if (box) box.hidden = !state.manualOpen;
+  var clr = document.getElementById('mclear');
+  if (clr) clr.disabled = !m;
+  var inp = document.getElementById('mlv');
+  if (inp && !inp.value) inp.value = m ? String(m) : (api ? String(api) : "");
+  if (m){
+    setManualNote('<b>수동 Lv.' + m + '</b> 적용 중 · '
+      + (api ? ('API Lv.' + api + ' — <b>해제</b>하면 API 값으로 돌아갑니다.')
+             : 'API 값이 없어 수동 값만 씁니다.'));
+  } else {
+    setManualNote('레벨을 넣고 적용하면 <b>로드맵 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. '
+      + 'API 점검 중에도 쓸 수 있어요.');
+  }
+}
+function toggleManual(){
+  state.manualOpen = !state.manualOpen;
+  if (state.manualOpen){
+    var inp = document.getElementById('mlv');
+    if (inp){
+      var m = manualLv(), api = apiLevel();
+      inp.value = m ? String(m) : (api ? String(api) : "");
+      try { inp.focus(); if (inp.select) inp.select(); } catch(e){}
+    }
+  }
+  syncManualUI();
+}
+function applyManual(){
+  var inp = document.getElementById('mlv');
+  var raw = String(inp ? inp.value : "").replace(/\s+/g, "");
+  var v = /^[0-9]{1,3}$/.test(raw) ? parseInt(raw, 10) : 0;
+  if (!(v >= 1 && v <= 300)){
+    setManualNote('레벨은 <b>1~300</b> 사이 숫자로 넣어 주세요.', true);
+    return 0;
+  }
+  state.manual = v;
+  state.manualOpen = false;
+  DEV.set('manual_lv', String(v));
+  syncManualUI();
+  paint();
+  paintDday();
+  var api = apiLevel();
+  setHint('수동 <b>Lv.' + v + '</b> 적용 — 로드맵 · 현황판 · 계산기가 이 레벨 기준입니다'
+    + (api ? ' (API Lv.' + api + ')' : '') + ' · 위 <b>수동</b>을 다시 눌러 값을 바꾸거나 해제할 수 있어요');
+  return v;
+}
+function clearManual(){
+  state.manual = null;
+  state.manualOpen = false;
+  DEV.del('manual_lv');
+  syncManualUI();
+  paint();
+  paintDday();
+  var api = apiLevel();
+  setHint(api ? ('수동 레벨 해제 — API <b>Lv.' + api + '</b> 기준으로 돌아왔어요')
+    : '수동 레벨을 지웠어요. 닉네임을 등록하면 API 레벨로 채워집니다.');
+  return 0;
+}
+
+function bind(){
+  var app = document.getElementById('app');
+  if (app && app.addEventListener){
+    app.addEventListener('change', onChange);
+    app.addEventListener('input', onInput);
+    app.addEventListener('click', onAppClick);
+  }
+  var tabs = document.getElementById('tabs');
+  if (tabs && tabs.addEventListener) tabs.addEventListener('click', onTabClick);
+  var rf = document.getElementById('rf');
+  if (rf && rf.addEventListener) rf.addEventListener('click', refreshApi);
+  var rf2 = document.getElementById('rf2');                 /* 검색 줄 새로고침 (35차) */
+  if (rf2 && rf2.addEventListener) rf2.addEventListener('click', refreshApi);
+  var ab = document.getElementById('apibtn');               /* API 키 설정 팝업 (35차) */
+  if (ab && ab.addEventListener) ab.addEventListener('click', openKeyHelp);
+  syncKeyBtn();
+
+  var go = document.getElementById('go');
+  var nick = document.getElementById('nick');
+  if (go && go.addEventListener){
+    go.addEventListener('click', function(){
+      var v = (nick ? nick.value : "").trim();
+      if (!v) { query(""); return; }
+      openSetupModal(v);
+    });
+  }
+  if (nick && nick.addEventListener){
+    nick.addEventListener('keydown', function(e){
+      if (e && e.key === "Enter"){
+        e.preventDefault();
+        var v = (nick.value || "").trim();
+        if (!v) { query(""); return; }
+        openSetupModal(v);
+      }
+    });
+  }
+  /* 수동입력 — 버튼 토글 · 적용 · 해제 */
+  var mb = document.getElementById('mbtn');
+  if (mb && mb.addEventListener) mb.addEventListener('click', toggleManual);
+  var ap = document.getElementById('mapply');
+  if (ap && ap.addEventListener) ap.addEventListener('click', applyManual);
+  var cl = document.getElementById('mclear');
+  if (cl && cl.addEventListener) cl.addEventListener('click', clearManual);
+  var mi = document.getElementById('mlv');
+  if (mi && mi.addEventListener){
+    mi.addEventListener('keydown', function(e){
+      if (e && e.key === "Enter"){ e.preventDefault(); applyManual(); }
+    });
+  }
+}
+/* ── 상단 새로고침 버튼 (#80885) — 모든 탭에서 최신 API로 다시 불러온다 ── */
+function refreshApi(){
+  var rf = document.getElementById('rf');
+  var rf2 = document.getElementById('rf2');
+  if (!state.name){                       /* 미조회 → 현황판으로 보내고 입력칸 포커스 */
+    switchTab('1');
+    var n = document.getElementById('nick');
+    if (n && n.focus) n.focus();
+    if (rf) rf.classList.remove('busy');
+    if (rf2) rf2.classList.remove('busy');
+    return;
+  }
+  if (state.loading) return;
+  if (rf) rf.classList.add('busy');
+  if (rf2) rf2.classList.add('busy');
+  setHint("'" + state.name + "' 최신 데이터로 다시 불러오는 중…");
+  var fin = function(){
+    var b = document.getElementById('rf');
+    var b2 = document.getElementById('rf2');
+    if (b) b.classList.remove('busy');
+    if (b2) b2.classList.remove('busy');
+  };
+  var pr = query(state.name, false);       /* force=1 — 서버 캐시를 지우고 새로 받는다 */
+  loadSpec(state.name, true);              /* 환산·보스컷도 같은 시점 값으로 다시 */
+  if (pr && pr.then) pr.then(fin, fin); else fin();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   첫 접속 온보딩 (35차 · 사용자 "처음 접속 시 온보딩 팝업도 만들어 두면 좋을 거 같음"
+                          "누구나 들어와서 써도 잘 쓸 수 있게끔")
+   · 처음 방문(ch5_onboard_v1 없음) + 아직 캐릭터가 없을 때만 뜬다
+   · 닉네임 · 패스 · 목표를 여기서 한 번에 받고 ch5_prefs_v1 에 저장한다(설정 팝업과 같은 키)
+   · 닉네임이 없거나 API 점검 중이면 「수동입력으로 시작」 — 막히지 않는다
+   ══════════════════════════════════════════════════════════════ */
+var ONB_KEY = 'ch5_onboard_v1';
+var onbName = '';
+function onboarded(){ return DEV.get(ONB_KEY) === '1'; }
+function markOnboarded(){ DEV.set(ONB_KEY, '1'); }
+function onbTempPrefs(){
+  var el = document.getElementById('c5-onboard');
+  var p = readPrefs();
+  if (!el) return p;
+  var on = el.querySelector('[data-ongoal].on');
+  p.expPass = !!el.querySelector('[data-onpass="expPass"].on');
+  p.premPass = !!el.querySelector('[data-onpass="premPass"].on');
+  p.genPass = !!el.querySelector('[data-onpass="genPass"].on');
+  p.genPlus = !!el.querySelector('[data-onpass="genPlus"].on');
+  if (on) p.goal = on.getAttribute('data-ongoal');
+  if (!CH5_GOALS[p.goal]) p.goal = 'gm285';
+  return p;
+}
+function ensureOnboard(){
+  var el = document.getElementById('c5-onboard');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'c5-onboard';
+  el.className = 'c5m-bd';
+  el.hidden = true;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  document.body.appendChild(el);
+  el.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (ev.target === el) { closeOnboard(true); return; }
+    if (!t || !t.closest) return;
+    if (t.closest('.c5m-x')) { closeOnboard(true); return; }
+    var chip = t.closest('[data-onpass],[data-ongoal]');
+    if (chip) {
+      if (chip.hasAttribute('data-onpass')) chip.classList.toggle('on');
+      else {
+        el.querySelectorAll('[data-ongoal]').forEach(function (b) { b.classList.remove('on'); });
+        chip.classList.add('on');
+      }
+      return;
+    }
+    if (t.closest('[data-onb="keyhelp"]')) { openKeyHelp(); return; }
+    if (t.closest('[data-onb="manual"]')) {       /* 수동입력으로 시작 */
+      try { var ki0 = document.getElementById('c5on-key'); if (ki0) setApiKey(ki0.value); } catch (e) {}
+      savePrefs(onbTempPrefs());
+      markOnboarded();
+      el.hidden = true;
+      state.manualOpen = true;
+      syncManualUI();
+      setHint('레벨을 넣고 <b>적용</b>을 누르면 로드맵·현황판·계산기가 바로 움직합니다 · 닉네임은 나중에 등록해도 돼요');
+      try { window.scrollTo(0, 0); } catch (e) {}
+      try { var mi = document.getElementById('mlv'); if (mi && mi.focus) mi.focus(); } catch (e) {}
+      return;
+    }
+    if (t.closest('[data-onb="skip"]')) { closeOnboard(true); return; }
+    if (t.closest('[data-onb="start"]')) {
+      var np = onbTempPrefs();
+      try { var ki1 = document.getElementById('c5on-key'); if (ki1) setApiKey(ki1.value); } catch (e) {}
+      savePrefs(np);
+      markOnboarded();
+      var inp = document.getElementById('c5on-nick');
+      var nm = String((inp && inp.value) || onbName || '').trim();
+      el.hidden = true;
+      if (nm) { query(nm); return; }                     /* 설정 팝업을 한 번 더 띄우지 않는다 */
+      state.manualOpen = true;                           /* 닉네임이 없으면 수동입력으로 */
+      syncManualUI();
+      paint();
+      setHint('닉네임 없이도 됩니다 — <b>수동입력</b>에 레벨을 넣으면 로드맵·계산기가 그대로 동작해요 · 12/17 생성 후 닉네임을 등록하면 자동으로 채워집니다');
+      try { var mi2 = document.getElementById('mlv'); if (mi2 && mi2.focus) mi2.focus(); } catch (e) {}
+      return;
+    }
+  });
+  return el;
+}
+function closeOnboard(mark){
+  var el = document.getElementById('c5-onboard');
+  if (el) el.hidden = true;
+  if (mark) markOnboarded();
+}
+function openOnboard(){
+  var el = ensureOnboard();
+  var p = readPrefs();
+  var h = '<div class="c5m-box">'
+    + '<div class="c5m-hd"><span class="c5m-t">🍁 챌섭 시즌5 로드맵 &amp; 보상</span>'
+    + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
+    + '<div class="c5m-sec" style="margin-top:8px">'
+    + '<div style="font-size:12px;font-weight:800;color:#f3f5fa;letter-spacing:-.02em">닉네임 하나면 내 캐릭터 기준으로 정리됩니다</div>'
+    + '<div class="c5m-sub">닉네임을 몰라도, API 점검 중이어도 괜찮아요 — 아래에서 고르고 바로 시작하세요.</div>'
+    + '<div class="c5m-pts">'
+    + '<div class="c5m-pt"><span class="ico">🗺️</span><div><b>오픈런 → 285+ 로드맵</b>'
+    + '<small>12/17 오픈부터 3/17까지 주차별 할 일 · 체크는 자동 저장</small></div></div>'
+    + '<div class="c5m-pt"><span class="ico">⚖️</span><div><b>환산 연동 보스컷</b>'
+    + '<small>내 환산·헥사환산으로 보스별 배율 · 지금 잡을 수 있는 난이도</small></div></div>'
+    + '<div class="c5m-pt"><span class="ico">🛡️</span><div><b>직업별 6차·코강 가이드</b>'
+    + '<small>히어로 세팅 + 내 6차 코어 레벨 기준 다음 강화 순서</small></div></div>'
+    + '</div>'
+    + '<div class="c5m-inp"><input id="c5on-nick" type="text" placeholder="캐릭터 닉네임 (나중에 등록해도 OK)"'
+    + ' autocomplete="off" spellcheck="false" maxlength="24" value="' + esc(onbName || '') + '">'
+    + '<button type="button" class="c5m-mini" data-onb="start">시작</button></div>'
+    + '<div class="keyrow"><input id="c5on-key" type="text" placeholder="넥슨 Open API 키 (선택 · 없으면 기본 조회)"'
+    + ' autocomplete="off" spellcheck="false" value="' + esc(apiKey()) + '">'
+    + '<button type="button" class="keyhelp" data-onb="keyhelp">발급·등록 방법 ?</button></div>'
+    + '<div class="keynote">키를 넣으면 내 키로 조회합니다 · <b>이 기기에만</b> 저장 · openapi.nexon.com에서 무료 발급</div>'
+    + '<div class="c5m-lbl" style="margin-top:12px">구매한 패스 <span>복수 선택 가능 · 나중에 변경</span></div>'
+    + '<div class="c5m-chips">';
+  for (var i = 0; i < CH5_PASS_DEFS.length; i++) {
+    var pd = CH5_PASS_DEFS[i];
+    h += '<button type="button" data-onpass="' + pd.k + '" class="c5m-chip' + (p[pd.k] ? ' on' : '') + '">'
+      + '<b>' + esc(pd.t) + '</b><small>' + esc(pd.s) + '</small></button>';
+  }
+  h += '</div>'
+    + '<div class="c5m-lbl" style="margin-top:12px">목표 티어 · 레벨 <span>로드맵·계산기 연동</span></div>'
+    + '<div class="c5m-chips g3">';
+  for (var j = 0; j < CH5_GOAL_KEYS.length; j++) {
+    var g = CH5_GOALS[CH5_GOAL_KEYS[j]];
+    h += '<button type="button" data-ongoal="' + g.key + '" class="c5m-chip' + (p.goal === g.key ? ' on' : '') + '">'
+      + '<b>' + esc(g.label) + '</b><small>' + comma(g.pt) + '점</small></button>';
+  }
+  h += '</div>'
+    + '<button type="button" class="c5m-link" data-onb="manual">닉네임 없이 수동입력으로 시작 →</button>'
+    + '<div class="c5m-note2">닉네임을 등록하면 레벨·장비·심볼·6차 코어·이번 주 보스까지 자동으로 채워집니다. '
+    + '넥슨 오픈 API 점검 중(12/17 06:00~13:00)에는 수동입력으로도 모든 탭을 그대로 쓸 수 있어요.</div>'
+    + '</div>'
+    + '<div class="c5m-ft"><button type="button" class="c5m-cancel" data-onb="skip">건너뛰기</button>'
+    + '<button type="button" class="c5m-ok" data-onb="start">시작하기</button></div></div>';
+  el.innerHTML = h;
+  el.hidden = false;
+  /* 입력 중 Enter → 시작 */
+  try {
+    var inp = document.getElementById('c5on-nick');
+    if (inp) inp.addEventListener('keydown', function (e) {
+      if (e && e.key === 'Enter') {
+        e.preventDefault();
+        var ok = el.querySelector('.c5m-ok');
+        if (ok) ok.click();
+      }
+    });
+  } catch (e) {}
+  return el;
+}
+/* 첫 화면에서 한 번만 — 이미 「썼다」는 흔적이 있으면 조용히 넘어간다
+   36차(사용자 지시 "한 번 써본 사람은 온보딩 안 나오게"):
+   온보딩 완료 표시가 없어도 아래 중 하나라도 이 기기에 남아 있으면 이미 쓴 사용자로 본다. */
+function usedBefore(){
+  if (state.data) return true;                 /* 지금 캐릭터가 화면에 있음 */
+  if (state.name) return true;                 /* 닉네임을 넣어 조회한 적 있음 */
+  if (manualLv()) return true;                 /* 수동 레벨을 넣은 적 있음 */
+  try {
+    if (DEV.get('nick')) return true;          /* 이 기기에 저장된 내 닉네임 */
+    if (DEV.get('manual_lv')) return true;     /* 저장된 수동 레벨 */
+    if (DEV.get(PREFS_KEY)) return true;       /* 패스·목표 설정(ch5_prefs_v1) */
+    if (DEV.get('sync_at')) return true;       /* 마지막 동기화 시각 */
+    if (DEV.get(ONB_KEY)) return true;         /* 온보딩을 이미 봤음 */
+  } catch (e) {}
+  return false;
+}
+function maybeOnboard(){
+  if (onboarded()) return false;
+  if (usedBefore()) { markOnboarded(); return false; }
+  openOnboard();
+  return true;
+}
+
+/* 온보딩 판단은 이 화면에서 한 번만 — IndexedDB 복원(DEV.hydrate)이 끝난 뒤에 한다 (36차)
+   · 쿠키가 비어 있고 백업(IndexedDB)에만 기록이 있으면 복원 전에 온보딩이 먼저 떠서
+     "한 번 써본 사람에게 또 뜨는" 문제가 생긴다 → 복원 Promise 를 기다렸다가 판단한다.
+   · 복원이 끝나지 않아도 1.2초 뒤에 그대로 판단한다(화면이 막히지 않게). */
+var ONB_DONE = false;
+function armOnboard(hyd){
+  var tries = 0;
+  function fire(){
+    if (ONB_DONE) return;
+    /* 스크립트가 아직 다 돌지 않아 설정 상수(CH5_GOALS·CH5_PASS_DEFS)가 없으면 다음 틱에 다시 본다 */
+    if (typeof CH5_GOALS !== "object" || typeof CH5_PASS_DEFS === "undefined") {
+      if (++tries <= 60) { try { setTimeout(fire, 16); return; } catch (e) {} }
+      return;                        /* 다음 boot() 호출에서 다시 시도한다 */
+    }
+    ONB_DONE = true;
+    try { maybeOnboard(); } catch (e) {}
+  }
+  try {
+    if (hyd && hyd.then) {
+      hyd.then(function () { setTimeout(fire, 0); }, function () { setTimeout(fire, 0); });
+      setTimeout(fire, 1200);
+      return;
+    }
+  } catch (e) {}
+  try { setTimeout(fire, 0); } catch (e) { fire(); }
+}
+
+/* 옛 버전이 공유 localStorage 에 남긴 사용자별 키를 지운다 (35차) */
+function purgeSharedDeviceKeys(){
+  try {
+    var kill = ["ch5_nick", "ch5_prefs_v1", "ch5_onboard_v1", "ch5_manual_lv"];
+    try {
+      var n = localStorage.length || 0, del = [], i, k;
+      for (i = 0; i < n; i++) {
+        k = localStorage.key ? localStorage.key(i) : null;
+        if (!k) continue;
+        if (k === "ch5_nick" || k.indexOf("ch5_char_") === 0 || k === "ch5_prefs_v1" ||
+            k === "ch5_onboard_v1" || k === "ch5_manual_lv") del.push(k);
+      }
+      for (i = 0; i < del.length; i++) localStorage.removeItem(del[i]);
+    } catch (e) {}
+    for (var j = 0; j < kill.length; j++) { try { localStorage.removeItem(kill[j]); } catch (e) {} }
+  } catch (e) {}
+}
+
+function boot(){
+  var app = document.getElementById('app');
+  if (!app) return;
+  var saved = SS.get(S + 'tab');
+  state.tab = (saved && saved >= "1" && saved <= "6") ? saved : '1';
+  state.potion = LS.get(P + 'potion') || 'hunt';
+  state.manualOpen = false;
+  /* 35차 — 캐릭터는 **이 기기(쿠키·IndexedDB)** 에 있는 값만 쓴다.
+     공유 localStorage 의 옛 스냅샷은 다른 사람 캐릭터일 수 있어 읽지 않고 지운다. */
+  state.data = null;
+  state.name = "";
+  purgeSharedDeviceKeys();         /* 옛 공유 키 정리(다른 사람 닉네임이 남아 있으면 지운다) */
+
+  /* 36차 — 첫 페인트는 기기 쿠키에 남은 값만으로 즉시. (화면이 비어 보이지 않게) */
+  var mvlRaw0 = DEV.get('manual_lv');
+  var mvl0 = parseInt(String(mvlRaw0 === null || mvlRaw0 === undefined ? "" : mvlRaw0).replace(/[^0-9]/g, ""), 10);
+  state.manual = (mvl0 >= 1 && mvl0 <= 300) ? mvl0 : null;
+  syncManualUI();
+  paint();
+  paintDday();
+  bind();
+
+  /* 36차 — 그다음 **IndexedDB 복원(DEV.init)이 끝난 뒤** 닉네임·API키를 읽고
+     조회(query)와 온보딩(maybeOnboard)을 판단한다.
+     · 예전에는 복원 전에 동기로 읽어서, 업데이트/쿠키 삭제 후 리로드 때
+       복원되기 전 빈 화면·온보딩이 먼저 떠 "닉네임을 다시 입력하라"는 것처럼 보였다.
+     · 복원이 늦어도 화면이 막히지 않도록 1.2초 뒤에는 쿠키 값만으로 진행한다. */
+  var fired = false;
+  function go(){
+    if (fired) return;
+    fired = true;
+    afterRestore();
+  }
+  var ready = null;
+  try { ready = DEV.init(); } catch (e) { ready = null; }
+  try {
+    if (ready && ready.then) ready.then(go, go);
+    setTimeout(go, 1200);
+  } catch (e) { go(); }
+  /* 외부 모듈이 늦게 로드되면 다시 붙인다 */
+  try {
+    window.addEventListener('load', function(){ applyIcons(); paintCounters(); mountCalcs(); });
+  } catch(e){}
+}
+
+/* 기기 저장소 복원 뒤 한 번 — 저장된 닉네임·수동레벨·API키를 화면에 채우고 조회한다 */
+function afterRestore(){
+  var last = DEV.get('nick') || "";   /* 기기(쿠키·IDB)에 저장된 내 닉네임만 */
+  var mvlRaw = DEV.get('manual_lv');
+  var mvl = parseInt(String(mvlRaw === null || mvlRaw === undefined ? "" : mvlRaw).replace(/[^0-9]/g, ""), 10);
+  if (mvl >= 1 && mvl <= 300) state.manual = mvl;
+  var ni = document.getElementById('nick');
+  if (last && ni && !ni.value) ni.value = last;
+  syncManualUI();
+  syncKeyBtn();
+  renderSyncStamp(DEV.get('sync_at'));
+  paint();
+  /* 저장된 닉네임이 있으면 그 캐릭터로 조회한다(다른 기기에서는 빈 화면) */
+  if (last && !state.name && !state.loading && typeof fetch === "function"){
+    try { query(last, true); } catch (e) {}
+  }
+  loadSpec(state.name);            /* 저장된 캐릭터로 환산·보스컷도 채운다 */
+  /* 온보딩은 복원이 끝난 이 시점에만 판단한다 */
+  armOnboard(null);
+}
+
+window.CH5 = {
+  render: renderAll,
+  tab: function(n){ return tabHtml(Number(n), c5ctx()); },
+  ctx: c5ctx,
+  boot: boot,
+  paint: paint,
+  onChange: onChange,
+  onInput: onInput,
+  onAppClick: onAppClick,
+  switchTab: switchTab,
+  query: query,
+  progress: function(){ paintProgress(); return progress(); },
+  ids: function(){ return IDS.slice(); },
+  state: state,
+  auto: AUTO,
+  questDone: questDone,
+  data: D,
+  manualLevel: manualLv,
+  setManual: applyManual,
+  clearManual: clearManual,
+  toggleManual: toggleManual,
+  syncManualUI: syncManualUI,
+  presetNo: presetNo,
+  levelPoints: levelPoints,
+  cwTotal: cwTotal,
+  tierNow: tierNow,
+  tiers: TIERS,
+  bossId: bossId,
+  bossIcon: bossIconImg,
+  DIFF_KR: DIFF_KR,
+  presetTag: presetTag,
+  scheduler: function(){ var d = D(); return (d && d.scheduler) || null; },
+  liberation: function(){ var d = D(); return (d && d.liberation) || null; },
+  fmt: fmt,
+  comma: comma,
+  esc: esc,
+  assetBase: A
+};
+
+if (document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", boot);
+} else {
+  boot();
+}
+
+document.addEventListener("keydown", function (ev) {
+  if (!ev || ev.key !== "Enter") return;
+  var t = ev.target;
+  if (!t || t.id !== "c5ptin") return;
+  try { if (ev.preventDefault) ev.preventDefault(); } catch(e){}
+  var v = String(t.value || "");
+  try {
+    if (window.C5_TAB_DASH) {
+      if (v.replace(/[^0-9]/g, "") === "") window.C5_TAB_DASH.clearPointManual();
+      else window.C5_TAB_DASH.applyPointManual(v);
+      paint();
+    }
+  } catch(e){}
+});
+
+document.addEventListener("click", function (ev) {
+  var t = ev.target;
+  if (!t || !t.closest) return;
+  /* 장비 프리셋 전환 (자동 · P1 · P2 · P3 · 장착) — c5_spec.js 가 다시 계산하고 화면을 다시 그린다 */
+  var ps = t.closest("[data-c5spec-ps]");
+  if (ps) {
+    var v = ps.getAttribute("data-c5spec-ps") || "auto";
+    try { if (window.C5_SPEC) { window.C5_SPEC.setSel(v); paint(); } } catch(e){}
+    return;
+  }
+  /* 환산 다시 시도 */
+  var rt = t.closest("[data-c5spec-retry]");
+  if (rt) {
+    try { if (state.name) loadSpec(state.name, true); } catch(e){}
+    return;
+  }
+  /* 현황판 티어 수동 보정 — 같은 티어를 다시 탭하거나 '수동 ✕'를 누르면 자동 (#82512·#82522) */
+  var tb = t.closest("[data-c5dtier]");
+  if (tb) {
+    var tn = tb.getAttribute("data-c5dtier");
+    try {
+      if (window.C5_TAB_DASH && window.C5_TAB_DASH.setTierManual) {
+        window.C5_TAB_DASH.setTierManual(tn);
+        paint();
+      }
+    } catch(e){}
+    return;
+  }
+  /* 현황판 내 점수 직접 입력 — 적용 / 자동 (#82533·#82544·#82553) */
+  var pg = t.closest("[data-c5ptgo]");
+  if (pg) {
+    var pin = document.getElementById("c5ptin");
+    var pv = pin ? String(pin.value || "") : "";
+    try {
+      if (window.C5_TAB_DASH) {
+        if (pv.replace(/[^0-9]/g, "") === "") window.C5_TAB_DASH.clearPointManual();
+        else window.C5_TAB_DASH.applyPointManual(pv);
+        paint();
+      }
+    } catch(e){}
+    return;
+  }
+  var pa = t.closest("[data-c5ptauto]");
+  if (pa) {
+    try { if (window.C5_TAB_DASH) { window.C5_TAB_DASH.clearPointManual(); paint(); } } catch(e){}
+    return;
+  }
+  var closeBtn = ev.target && ev.target.closest ? ev.target.closest(".c5t-tip-x") : null;
+  if (closeBtn) {
+    var w0 = closeBtn.closest(".c5t-wrap");
+    if (w0) {
+      var tip0 = w0.querySelector(".c5t-tip");
+      if (tip0) tip0.classList.remove("open");
+      w0.querySelectorAll(".c5t-btn.is-sel").forEach(function (b) { b.classList.remove("is-sel"); });
+    }
+    return;
+  }
+  var btn = ev.target && ev.target.closest ? ev.target.closest("[data-c5t]") : null;
+  if (!btn) return;
+  var wrap = btn.closest(".c5t-wrap");
+  if (!wrap) return;
+  var tip = wrap.querySelector(".c5t-tip");
+  if (!tip) return;
+  var wasSel = btn.classList.contains("is-sel") && tip.classList.contains("open");
+  wrap.querySelectorAll(".c5t-btn.is-sel").forEach(function (b) { b.classList.remove("is-sel"); });
+  if (wasSel) {
+    tip.classList.remove("open");
+    return;
+  }
+  btn.classList.add("is-sel");
+  var stCls = btn.getAttribute("data-stcls") || "on";
+  var stTxt = btn.getAttribute("data-st") || "";
+  var title = btn.getAttribute("data-title") || "";
+  var sum = btn.getAttribute("data-sum") || "";
+  var note = btn.getAttribute("data-note") || "";
+  var lnk = btn.getAttribute("data-link") || "";
+  var lnkLbl = btn.getAttribute("data-linklbl") || "공지 보기";
+  var html = '<div class="c5t-tip-hd">'
+    + '<span class="c5t-tip-t">' + esc(title) + '</span>'
+    + '<span class="c5t-st ' + esc(stCls) + '">' + esc(stTxt) + '</span>'
+    + '<button type="button" class="c5t-tip-x" aria-label="닫기">✕</button>'
+    + '</div>'
+    + '<div class="c5t-tip-s">' + esc(sum) + '</div>'
+    + '<div class="c5t-tip-d">' + note + '</div>';
+  if (lnk) {
+    html += '<div class="c5t-tip-ft"><a class="lnkt" href="' + esc(lnk) + '" target="_blank" rel="noopener">'
+      + esc(lnkLbl) + ' ↗</a></div>';
+  }
+  tip.innerHTML = html;
+  tip.classList.add("open");
+});
+
+/* ── 등록/설정 팝업 (구매 패스 + 목표 티어/레벨) (#82350 · #82366) ── */
+var CH5_GOALS = {
+  emerald:    { key: "emerald",    name: "에메랄드",     label: "에메랄드 · Lv.260", lv: 260, pt: 20000 },
+  diamond:    { key: "diamond",    name: "다이아",       label: "다이아 · Lv.275",   lv: 275, pt: 40000 },
+  master:     { key: "master",     name: "마스터",       label: "마스터 · Lv.280",   lv: 280, pt: 70000 },
+  gm281:      { key: "gm281",      name: "그랜드마스터", label: "281+그마",          lv: 281, pt: 110000 },
+  gm285:      { key: "gm285",      name: "그랜드마스터", label: "285+그마",          lv: 285, pt: 110000 },
+  challenger: { key: "challenger", name: "챌린저",       label: "챌린저 · Lv.285",   lv: 285, pt: 150000 }
+};
+var PREFS_KEY = "ch5_prefs_v1";
+var DEFAULT_PREFS = { expPass: true, premPass: true, genPass: true, genPlus: true, goal: "gm285" };  /* 36차 — 제네시스 PLUS 도 기본 체크 */
+function readPrefs() {
+  try {
+    var raw = DEV.get(PREFS_KEY);
+    if (!raw) return Object.assign({}, DEFAULT_PREFS);
+    var p = JSON.parse(raw);
+    var out = Object.assign({}, DEFAULT_PREFS, p || {});
+    if (!CH5_GOALS[out.goal]) out.goal = "gm285";
+    return out;
+  } catch (e) { return Object.assign({}, DEFAULT_PREFS); }
+}
+function savePrefs(p) {
+  try { DEV.set(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+}
+var setupPendingName = "";
+function ensureSetupModal() {
+  var el = document.getElementById("c5-setup-modal");
+  if (el) return el;
+  el = document.createElement("div");
+  el.id = "c5-setup-modal";
+  el.className = "c5m-bd";
+  el.hidden = true;
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  document.body.appendChild(el);
+  el.addEventListener("click", function (ev) {
+    if (ev.target === el) { el.hidden = true; return; }
+    var x = ev.target.closest ? ev.target.closest(".c5m-x,.c5m-cancel") : null;
+    if (x) { el.hidden = true; return; }
+    var kh = ev.target.closest ? ev.target.closest("[data-keyhelp]") : null;
+    if (kh) { openKeyHelp(); return; }
+    var ch = ev.target.closest ? ev.target.closest("[data-pass],[data-goal]") : null;
+    if (ch) {
+      if (ch.hasAttribute("data-pass")) {
+        ch.classList.toggle("on");
+      } else if (ch.hasAttribute("data-goal")) {
+        el.querySelectorAll("[data-goal]").forEach(function (b) { b.classList.remove("on"); });
+        ch.classList.add("on");
+      }
+      return;
+    }
+    var ok = ev.target.closest ? ev.target.closest(".c5m-ok") : null;
+    if (ok) {
+      var np = {
+        expPass: !!el.querySelector('[data-pass="expPass"].on'),
+        premPass: !!el.querySelector('[data-pass="premPass"].on'),
+        genPass: !!el.querySelector('[data-pass="genPass"].on'),
+        genPlus: !!el.querySelector('[data-pass="genPlus"].on'),
+        goal: (el.querySelector("[data-goal].on") || {}).getAttribute ? el.querySelector("[data-goal].on").getAttribute("data-goal") : "gm285"
+      };
+      try { var ki2 = el.querySelector("#c5-skey"); if (ki2) setApiKey(ki2.value); } catch (e) {}
+      savePrefs(np);
+      el.hidden = true;
+      if (setupPendingName) {
+        var nm = setupPendingName; setupPendingName = "";
+        query(nm);
+      } else {
+        paint();                 /* 35차 버그픽스: renderAll() 은 문자열만 만들고 화면을 안 바꿨다 */
+      }
+    }
+  });
+  return el;
+}
+var CH5_PASS_DEFS = [
+  { k: "expPass",  t: "EXP 패스",          s: "사우나 12장 · EXP 6,000" },
+  { k: "premPass", t: "프리미엄 패스",     s: "경쿠 4배 · 심볼 · 큐브" },
+  { k: "genPass",  t: "제네시스 패스",     s: "해방 흔적 3배 · 파티" },
+  { k: "genPlus",  t: "제네시스 PLUS",     s: "벨로나 해방 · 에디잠재" }
+];
+var CH5_GOAL_KEYS = ["emerald", "diamond", "master", "gm281", "gm285", "challenger"];
+function openSetupModal(pendingName) {
+  setupPendingName = (pendingName || "").trim();
+  var p = readPrefs();
+  var el = ensureSetupModal();
+  var title = setupPendingName ? ("🍁 " + setupPendingName + " 등록 설정") : "🎯 목표 · 구매 패스 설정";
+  var btnTxt = setupPendingName ? "설정 적용하고 등록" : "저장하고 반영";
+  var passDefs = CH5_PASS_DEFS;
+  var goalKeys = CH5_GOAL_KEYS;
+  var h = '<div class="c5m-box">'
+    + '<div class="c5m-hd"><span class="c5m-t">' + esc(title) + '</span>'
+    + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
+    + '<div class="c5m-sec"><div class="c5m-lbl">구매한 패스 <span>복수 선택 가능</span></div><div class="c5m-chips">';
+  for (var i = 0; i < passDefs.length; i++) {
+    var pd = passDefs[i];
+    h += '<button type="button" data-pass="' + pd.k + '" class="c5m-chip' + (p[pd.k] ? ' on' : '') + '">'
+      + '<b>' + esc(pd.t) + '</b><small>' + esc(pd.s) + '</small></button>';
+  }
+  h += '</div></div>'
+    + '<div class="c5m-sec"><div class="c5m-lbl">목표 티어 · 레벨 <span>로드맵·예상일 연동</span></div><div class="c5m-chips g3">';
+  for (var j = 0; j < goalKeys.length; j++) {
+    var g = CH5_GOALS[goalKeys[j]];
+    h += '<button type="button" data-goal="' + g.key + '" class="c5m-chip' + (p.goal === g.key ? ' on' : '') + '">'
+      + '<b>' + esc(g.label) + '</b><small>' + comma(g.pt) + '점</small></button>';
+  }
+  h += '</div></div>'
+    + '<div class="c5m-sec"><div class="c5m-lbl">넥슨 Open API 키 <span>선택 · 미입력 시 기본 키</span></div>'
+    + '<div class="keyrow"><input id="c5-skey" type="text" placeholder="넥슨 Open API 키 (선택)" autocomplete="off" spellcheck="false" value="'
+    + esc(apiKey()) + '"><button type="button" class="keyhelp" data-keyhelp="1">발급·등록 방법 ?</button></div>'
+    + '<div class="keynote">키를 넣으면 <b>내 키로 직접 조회</b>합니다 · 이 기기에만 저장 · openapi.nexon.com 무료 발급</div></div>'
+    + '<div class="c5m-ft"><button type="button" class="c5m-cancel">취소</button>'
+    + '<button type="button" class="c5m-ok">' + esc(btnTxt) + '</button></div></div>';
+  el.innerHTML = h;
+  el.hidden = false;
+}
+if (window.CH5) {
+  window.CH5.prefs = readPrefs;
+  window.CH5.goals = CH5_GOALS;
+  window.CH5.openSetup = openSetupModal;
+  window.CH5.openOnboard = openOnboard;
+  window.CH5.onboarded = onboarded;
+  window.CH5.maintWindowText = maintWindowText;
+  window.CH5.inMaintWindow = inMaintWindow;
+  window.CH5.showMaint = showMaintModal;
+  window.CH5.isMaintPayload = isMaintPayload;
+  window.CH5.apiKey = apiKey;
+  window.CH5.setApiKey = setApiKey;
+  window.CH5.keyQuery = keyQuery;
+  window.CH5.openKeyHelp = openKeyHelp;
+  /* 기기 저장소 — 다른 탭 모듈(수동 티어/점수 · 헥사 설정 · 프리셋)도 여기를 쓴다 */
+  window.CH5.devGet = function (k) { return DEV.get(k); };
+  window.CH5.devSet = function (k, v) { DEV.set(k, v); };
+  window.CH5.devDel = function (k) { DEV.del(k); };
+}
+
+  /* ── 공통 UX: 가로 마우스 드래그/휠 스크롤 + 뒤로가기/TOP 플로팅 버튼 ── */
+  if (!window.__uxNavInstalled) {
+    window.__uxNavInstalled = true;
+    var uxCss = ".ux-fab-wrap{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:950;display:flex;gap:6px;pointer-events:none}"
+      + ".ux-fab{pointer-events:auto;width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(18,20,27,.86);color:#eef1f8;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.38);transition:opacity .15s,transform .12s,background .15s;padding:0;line-height:1}"
+      + ".ux-fab:hover{background:rgba(36,40,54,.95)}.ux-fab:active{transform:scale(.93)}.ux-fab.dim{opacity:.42}"
+      + ".tabs,.c5-hscroll,[data-hscroll]{cursor:grab}.tabs.ux-dragging,.ux-dragging{cursor:grabbing !important}";
+    if (document.head) {
+      var uxSt = document.createElement("style");
+      uxSt.id = "ux-nav-style";
+      uxSt.textContent = uxCss;
+      document.head.appendChild(uxSt);
+    }
+
+    function findHScroll(el){
+      if (typeof getComputedStyle !== "function") return null;
+      while (el && el !== document.body && el !== document.documentElement) {
+        if (el.nodeType === 1) {
+          var ox = getComputedStyle(el).overflowX;
+          if ((ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 1) return el;
+        }
+        el = el.parentElement;
+      }
+      return null;
+    }
+
+    var dragEl = null, startX = 0, startScroll = 0, moved = false, blockClick = false;
+    document.addEventListener("mousedown", function(e){
+      if (e.button !== 0) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT|OPTION)$/.test(e.target.tagName)) return;
+      var hs = findHScroll(e.target);
+      if (!hs) return;
+      dragEl = hs; startX = e.clientX; startScroll = hs.scrollLeft; moved = false;
+    });
+    window.addEventListener("mousemove", function(e){
+      if (!dragEl) return;
+      var dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 5) {
+        moved = true;
+        if (dragEl.classList) dragEl.classList.add("ux-dragging");
+        if (document.body && document.body.style) document.body.style.userSelect = "none";
+      }
+      if (moved) dragEl.scrollLeft = startScroll - dx;
+    });
+    window.addEventListener("mouseup", function(){
+      if (!dragEl) return;
+      if (dragEl.classList) dragEl.classList.remove("ux-dragging");
+      if (document.body && document.body.style) document.body.style.userSelect = "";
+      if (moved) { blockClick = true; setTimeout(function(){ blockClick = false; }, 60); }
+      dragEl = null; moved = false;
+    });
+    document.addEventListener("click", function(e){
+      if (blockClick) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    document.addEventListener("wheel", function(e){
+      var hs = findHScroll(e.target);
+      if (!hs) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.deltaY !== 0) {
+        var prev = hs.scrollLeft;
+        hs.scrollLeft += e.deltaY;
+        if (hs.scrollLeft !== prev) e.preventDefault();
+      }
+    }, { passive: false });
+
+    var navHist = [], isBackNav = false;
+    function getCurTab(){
+      var on = document.querySelector && document.querySelector(".tabs .tab.on, .tab.on, [data-tab].active, [data-tab].on");
+      return on ? (on.getAttribute("data-tab") || on.id || "") : "";
+    }
+    var lastTab = getCurTab();
+
+    if (typeof switchTab === "function") {
+      var origSwitch = switchTab;
+      switchTab = function(n, save){
+        var prev = getCurTab();
+        var res = origSwitch.apply(this, arguments);
+        var next = getCurTab();
+        if (!isBackNav && prev && next && prev !== next) {
+          navHist.push(prev);
+          if (navHist.length > 30) navHist.shift();
+          syncBtns();
+        }
+        lastTab = next;
+        return res;
+      };
+    }
+
+    document.addEventListener("click", function(e){
+      var btn = e.target && e.target.closest ? e.target.closest(".tabs .tab, [data-tab]") : null;
+      if (!btn || isBackNav) return;
+      var prev = lastTab || getCurTab();
+      setTimeout(function(){
+        var next = getCurTab();
+        if (prev && next && prev !== next && navHist[navHist.length - 1] !== prev) {
+          navHist.push(prev);
+          if (navHist.length > 30) navHist.shift();
+        }
+        lastTab = next;
+        syncBtns();
+      }, 0);
+    });
+
+    var wrap = document.createElement("div");
+    wrap.className = "ux-fab-wrap";
+    wrap.innerHTML =
+      '<button type="button" class="ux-fab dim" id="uxBackBtn" title="뒤로가기" aria-label="뒤로가기">←</button>'
+      + '<button type="button" class="ux-fab dim" id="uxTopBtn" title="맨 위로" aria-label="맨 위로">↑</button>';
+    if (document.body) document.body.appendChild(wrap);
+
+    var backBtn = document.getElementById && document.getElementById("uxBackBtn");
+    var topBtn = document.getElementById && document.getElementById("uxTopBtn");
+
+    function syncBtns(){
+      if (!backBtn || !topBtn) return;
+      var hasBack = navHist.length > 0 || (window.history && window.history.length > 1);
+      backBtn.classList.toggle("dim", !hasBack);
+      topBtn.classList.toggle("dim", (window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0) < 120);
+    }
+    if (window.addEventListener) window.addEventListener("scroll", syncBtns, { passive: true });
+    setTimeout(syncBtns, 200);
+
+    if (backBtn) backBtn.addEventListener("click", function(){
+      if (navHist.length > 0) {
+        var prev = navHist.pop();
+        isBackNav = true;
+        try {
+          if (typeof switchTab === "function" && /^\d+$/.test(prev)) {
+            switchTab(Number(prev));
+          } else {
+            var target = document.querySelector('[data-tab="' + prev + '"]') || document.getElementById(prev);
+            if (target) target.click();
+          }
+        } finally {
+          setTimeout(function(){ isBackNav = false; syncBtns(); }, 20);
+        }
+        return;
+      }
+      var appBack = document.querySelector && document.querySelector('[data-act="back"], [data-nav="back"], #btnBack, .back-btn');
+      if (appBack) { appBack.click(); return; }
+      if (window.history && window.history.length > 1) window.history.back();
+    });
+
+    if (topBtn) topBtn.addEventListener("click", function(){
+      if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
+      var scrollers = document.querySelectorAll ? document.querySelectorAll(".modal-body, .c5-modal-body, [data-vscroll]") : [];
+      for (var i = 0; i < scrollers.length; i++) {
+        if (scrollers[i].scrollTop > 0 && scrollers[i].scrollTo) scrollers[i].scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

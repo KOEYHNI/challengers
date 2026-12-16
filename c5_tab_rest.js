@@ -1,0 +1,2433 @@
+/*!
+ * c5_tab_rest.js — 「챌섭 시즌5 로드맵 & 보상」 미니앱 · 3~5번 탭 렌더 모듈
+ * mini-apps/challengers-s5-guide/  ·  2026-12-16 (Asia/Seoul)
+ *
+ *   window.C5_TAB_REST = { renderBoss, renderTier, renderItem, ... }
+ *
+ *   3번 탭  ⚔️ 보스·해방      → renderBoss(ctx)
+ *        · 그랜드마스터 보스 루트: 넥슨 스케줄러로 **이번 주 이미 격파한 보스+난이도**는
+ *          흐림(opacity .4)·이름 취소선·「완료」 칩으로 표시한다 (2026-12-16 사용자 지시).
+ *          API 조회 전이거나 수동 레벨만 넣은 상태면 기존처럼 선명하게 둔다.
+ *        · 루트 합계는 프리셋 기준 레벨(Lv.282 / Lv.285)을 헤더·요약에 같이 적는다.
+ *   4번 탭  🏆 티어·계산기    → renderTier(ctx)
+ *   5번 탭  🎯 아이템 로드맵  → renderItem(ctx)   ← 36차: Day 1 → 주차별 단일 타임라인 + 목표·패스 연동
+ *        · 12/16(D-0) · 12/17 Day 1 · 1주차 · 2주차 · 3~4주차 · 5~8주차 · 9~13주차 · 리프 주간 순서의 .tlstep 아코디언
+ *        · 칸마다 「🎯 이번 주 강화 목표」(목표 티어·구매 패스에 따라 달라짐) + 그날의 수령·교체·강화·코인샵 사용처
+ *        · 매주 목요일 초기화 루틴과 필수 구매(교역 주화·보안관 뱃지·일반/상급 샵·출석)는 Day 1 칸 안 접이식
+ *        · 지난 날짜·API 확인분은 흐림·취소선, 강조색은 검빨만 (#81287)
+ *        · 맨 위 「📌 기준」 배너 · 목표를 넘는 구간은 「목표 이후 구간」으로 접어 둔다
+ *
+ * ■ 이 파일이 지키는 것
+ *   · index.html · app.py · 다른 c5_*.js 는 건드리지 않는다. 이 파일 하나로 3~5번 탭이 완성된다.
+ *   · 아이콘은 C5_ICONS(data URI)를 CSS 배경으로 한 번만 주입한다 — innerHTML 은 가볍게,
+ *     다시 그려도 이미지 문자열을 매번 파싱하지 않는다.
+ *   · 계산기는 C5_CALC 를 그대로 쓴다(#calc-lib · #calc-meso · #calc-cw 에 스스로 붙는다).
+ *     · 제네시스 해방 계산기: 보유 흔적 자동(disabled) + [수정]/[자동 복귀] + 패스·보스·인원
+ *     · 챌섭 포인트 시뮬레이터: 빠른 설정(7만/11만/15만) + 레벨·보스 미션
+ *     · 주간 결정석 수익: 보스별 난이도·인원 → 내 몫
+ *   · 체크는 index.html 과 같은 localStorage 키(ch5_ck_…)를 쓴다 — 예전 체크가 그대로 살아난다.
+ *     (아이템 로드맵도 예전 a_* · c_* 체크 id 를 그대로 쓰고, STEP 헤더 체크만 i_stepN 으로 새로 둔다.)
+ *   · 테마: 검빨 다크. 주황 계열 색상은 한 곳도 쓰지 않는다(빨강·장미·회색만).
+ *
+ * ■ 스크립트 순서 (index.html)
+ *   c5_icons.js → c5_calc.js → c5_hero.js → c5_tab_dash.js → c5_tab_road.js → c5_tab_rest.js
+ *   (C5_ICONS/C5_CALC 가 늦게 붙어도 아이콘은 이모지로, 계산기는 안내 문구로 버티다가
+ *    load 시점에 스스로 한 번 다시 그린다.)
+ * ========================================================================= */
+(function (root) {
+  "use strict";
+  if (!root) return;
+
+  var VERSION = "1.1.0";
+  var DOC = root.document || null;
+  var A = "assets/";                    /* 로컬 보스 PNG 폴백 경로 */
+  var LS_PREFIX = "ch5_";               /* index.html 과 같은 접두사 */
+  var ICON_CSS_ID = "c5r-icon-css";
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 0. 유틸
+   * ═══════════════════════════════════════════════════════════════════ */
+  function num(v, d) { var n = Number(v); return isFinite(n) ? n : (d == null ? 0 : d); }
+  function int(v, d) { return Math.trunc(num(v, d)); }
+  function clamp(v, lo, hi) { v = num(v, lo); return v < lo ? lo : (v > hi ? hi : v); }
+  function pp(n) { return n < 10 ? "0" + n : String(n); }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function comma(n) {
+    var v = Math.round(num(n, 0));
+    return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  /* 결정석·코인 금액 표기: 5,387,000,000 → 53.9억 */
+  function money(n) {
+    n = num(n, 0);
+    if (n >= 100000000) return (Math.round(n / 10000000) / 10) + "억";
+    if (n >= 10000) return comma(Math.floor(n / 10000)) + "만";
+    return comma(n);
+  }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pp(d.getMonth() + 1) + "-" + pp(d.getDate());
+  }
+  function dayDiff(a, b) {                     /* b - a (일) */
+    var A1 = new Date(a + "T00:00:00"), B1 = new Date(b + "T00:00:00");
+    return Math.round((B1 - A1) / 86400000);
+  }
+  function inRange(day, from, to) {
+    return (!from || day >= from) && (!to || day <= to);
+  }
+
+  var LS = {
+    get: function (k) { try { return root.localStorage ? root.localStorage.getItem(k) : null; } catch (e) { return null; } },
+    set: function (k, v) { try { if (root.localStorage) root.localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { if (root.localStorage) root.localStorage.removeItem(k); } catch (e) {} }
+  };
+  function isCk(id) { return LS.get(LS_PREFIX + "ck_" + id) === "1"; }
+  function setCk(id, on) { if (on) LS.set(LS_PREFIX + "ck_" + id, "1"); else LS.del(LS_PREFIX + "ck_" + id); }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 1. 아이콘 — C5_ICONS 를 CSS 클래스로 한 번만 주입
+   *    · markup: <i class="c5r-i c5r-i-t-bronze"></i>
+   *    · C5_ICONS 가 없거나 키가 비면 이모지 대체 칩으로 내려간다
+   * ═══════════════════════════════════════════════════════════════════ */
+  var ICONS = null;
+  function icons() {
+    if (ICONS) return ICONS;
+    var I = root.C5_ICONS;
+    if (I && (I.tiers || I.bosses || I.rewards)) ICONS = I;
+    return ICONS;
+  }
+  var _reg = {}, _styleEl = null;
+  function styleEl() {
+    if (_styleEl && _styleEl.parentNode) return _styleEl;
+    if (!DOC) return null;
+    var st = DOC.getElementById(ICON_CSS_ID);
+    if (!st) {
+      st = DOC.createElement("style");
+      st.id = ICON_CSS_ID;
+      (DOC.head || DOC.documentElement).appendChild(st);
+    }
+    _styleEl = st;
+    return st;
+  }
+  function regIcon(cls, uri) {
+    if (!uri || _reg[cls]) return;
+    var st = styleEl();
+    if (!st) return;
+    _reg[cls] = 1;
+    try { st.appendChild(DOC.createTextNode("." + cls + "{background-image:url(\"" + uri + "\")}")); }
+    catch (e) { _reg[cls] = 0; }
+  }
+
+  /* ── 이 모듈 전용 스타일 (검빨 다크 · 주황 없음) ─────────────────── */
+  var CSS_BASE_ID = "c5r-style";
+  var CSS_BASE = [
+    ".c5r{color:#e9ebf2;font-size:14px;line-height:1.45;letter-spacing:0;-webkit-text-size-adjust:100%}",
+    ".c5r *{box-sizing:border-box}",
+    ".c5r .mono,.c5r.mono{font-family:\"JetBrains Mono\",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.01em}",
+
+    /* 아이콘 */
+    ".c5r-i{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex:0 0 auto;background-position:center center;background-repeat:no-repeat;background-size:contain;vertical-align:middle}",
+    ".c5r-i.sm{width:18px;height:18px}",
+    ".c5r-i.lg{width:34px;height:34px}",
+    ".c5r-i.xl{width:66px;height:66px}",
+    ".c5r-e{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex:0 0 auto;font-style:normal;font-size:15px;line-height:1;border-radius:7px;background:#12141a;border:1px solid #262934}",
+    ".c5r-e.sm{width:18px;height:18px;font-size:10px;border-radius:5px}",
+    ".c5r-e.xl{width:66px;height:66px;font-size:28px;border-radius:14px}",
+
+    /* 머리 · 섹션 */
+    ".c5r-intro{margin:2px 2px 6px;padding:11px 12px;border-radius:12px;background:linear-gradient(180deg,rgba(239,68,68,.10),rgba(20,22,29,.92) 72%);border:1px solid rgba(239,68,68,.24)}",
+    ".c5r-intro b{display:block;font-size:13px;letter-spacing:-.02em}",
+    ".c5r-intro span{display:block;font-size:11px;color:#98a0b3;margin-top:3px;line-height:1.45}",
+    ".c5r-intro em{display:inline-block;font-style:normal;font-size:10px;color:#fda4af;margin-top:6px;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3)}",
+    ".c5r-sec{margin:18px 0 0}",
+    ".c5r-hd{display:flex;align-items:baseline;gap:7px;margin:0 2px 8px;flex-wrap:wrap}",
+    ".c5r-hd .ic{font-size:13px;line-height:1}",
+    ".c5r-hd h2{margin:0;font-size:13.5px;font-weight:800;letter-spacing:-.02em;color:#e9ebf2}",
+    ".c5r-hd .sub{font-size:10.5px;color:#6b7385}",
+    ".c5r-hd .qc{margin-left:auto;font-size:10px;color:#6b7385;font-variant-numeric:tabular-nums}",
+    ".c5r-hd .qc b{color:#4ade80}",
+    ".c5r-card{background:#14161d;border:1px solid #262934;border-radius:14px;padding:4px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.02)}",
+    ".c5r-card.pad{padding:10px 12px}",
+    ".c5r-note{font-size:11px;color:#8b93a6;line-height:1.55;margin:9px 0 4px}",
+    ".c5r-note b{color:#dfe4ee}",
+    ".c5r-warn{margin:8px 0 4px;padding:8px 10px;border-radius:9px;font-size:11px;line-height:1.5;color:#fca5a5;background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.3)}",
+    ".c5r-warn b{color:#ffd5d5}",
+    ".c5r-warn a{color:#fda4af}",
+    ".c5r-sub-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:#dfe4ee;margin:12px 0 2px}",
+    ".c5r-sub-h b{color:#ffc2c2}",
+    ".c5r-sub-h span{font-weight:500;font-size:10px;color:#6b7385}",
+
+    /* 체크 행 */
+    ".c5r-row{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,.05)}",
+    ".c5r-row:first-of-type{border-top:0}",
+    ".c5r-row.no-ico{grid-template-columns:20px minmax(0,1fr) auto}",
+    ".c5r-row.off{opacity:.5}",
+    ".c5r-chk{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;flex:none;border-radius:6px;border:1.5px solid #3a3f4d;background:#0d0f14;position:relative;cursor:pointer}",
+    ".c5r-chk:checked{background:linear-gradient(180deg,#4ade80,#16a34a);border-color:#22c55e}",
+    ".c5r-chk:checked::after{content:\"\";position:absolute;left:6px;top:2px;width:5px;height:9px;border-right:2px solid #04281b;border-bottom:2px solid #04281b;transform:rotate(40deg)}",
+    ".c5r-ico{display:flex;align-items:center;justify-content:center;flex:0 0 auto;line-height:1;cursor:pointer}",
+    ".c5r-body{min-width:0}",
+    ".c5r-t{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12.5px;font-weight:700;letter-spacing:-.01em;color:#eef1f7;line-height:1.35}",
+    ".c5r-t label{cursor:pointer}",
+    ".c5r-u{font-size:10.5px;color:#98a0b3;margin-top:2px;line-height:1.45}",
+    ".c5r-u b{color:#fda4af;font-weight:700}",
+    ".c5r-right{text-align:right;white-space:nowrap}",
+    ".c5r-row.is-done .c5r-t{color:#6b7385}",
+    ".c5r-row.is-done .c5r-t label{text-decoration:line-through;text-decoration-color:rgba(34,197,94,.5)}",
+
+    /* 배지 · 칩 */
+    ".c5r-bd{font-size:9px;font-weight:800;padding:2px 5px;border-radius:5px;white-space:nowrap;letter-spacing:.02em}",
+    ".c5r-bd.clr{color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a)}",
+    ".c5r-bd.ing{color:#8b93a6;background:#191c24;border:1px solid #2b2f3c;font-weight:600}",
+    ".c5r-chip{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;color:#c8cfdd;background:#171a21;border:1px solid #2b2f3c;white-space:nowrap}",
+    ".c5r-chip b{color:#fda4af;font-weight:800;margin-left:1px}",
+    ".c5r-chip.ok{color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border-color:transparent}",
+    ".c5r-chip.ok b{color:#052b1a}",
+    ".c5r-chip.warn{color:#ffd7d7;background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.36)}",
+    ".c5r-chip.dim{color:#6b7385;background:#12141a;border-color:#22252f}",
+    ".c5r-chip.done{color:#a7f3c0;background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.3)}",
+    ".c5r-chip.wait{color:#c8cfdd;background:#14161d;border-color:#2f3341}",
+    ".c5r-chip.src{font-weight:700}",
+    ".c5r-chip.tier{color:#ffc2c2;background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.45)}",
+    ".c5r-chip.jeok{color:#ff9c9c;background:rgba(153,27,27,.24);border-color:rgba(185,28,28,.55)}",
+    ".c5r-chip.sup{color:#fda4af;background:rgba(159,18,57,.16);border-color:rgba(244,63,94,.38)}",
+    ".c5r-chip.shop{color:#c8cfdd;background:#171a21;border-color:#363b4a}",
+    ".c5r-chip.winter{color:#aeb6c6;background:#14161d;border-color:#2f3341}",
+    ".c5r-chip.pass{color:#d6d3d1;background:#171a21;border-color:#3b3f4d}",
+    ".c5r-chip.buy{color:#98a0b3;background:#121419;border-color:#2b2f3c}",
+    ".c5r-chip.ev{color:#fecdd3;background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.3)}",
+    ".c5r-src{font-size:9px;font-weight:700;padding:2px 5px;border-radius:5px;border:1px solid;white-space:nowrap}",
+    ".c5r-src.tier{color:#ffc2c2;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.14)}",
+    ".c5r-src.jeok{color:#ff9c9c;border-color:rgba(185,28,28,.55);background:rgba(153,27,27,.24)}",
+    ".c5r-src.sup{color:#fda4af;border-color:rgba(244,63,94,.38);background:rgba(159,18,57,.16)}",
+    ".c5r-src.shop{color:#c8cfdd;border-color:#363b4a;background:#171a21}",
+    ".c5r-src.winter{color:#aeb6c6;border-color:#2f3341;background:#14161d}",
+    ".c5r-src.pass{color:#d6d3d1;border-color:#3b3f4d;background:#171a21}",
+    ".c5r-src.buy{color:#98a0b3;border-color:#2b2f3c;background:#121419}",
+    ".c5r-src.ev{color:#fecdd3;border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.08)}",
+    ".c5r-lab{margin-left:auto;font-size:9px;color:#6b7385;font-weight:600;white-space:nowrap}",
+    ".c5r-price{font-size:10px;color:#ffb4b4;font-weight:700;margin-left:auto;white-space:nowrap}",
+
+    /* 큰 숫자 · 게이지 */
+    ".c5r-big{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:10px 0 0;flex-wrap:wrap}",
+    ".c5r-big .n{line-height:1;font-variant-numeric:tabular-nums;font-family:\"JetBrains Mono\",ui-monospace,SFMono-Regular,Menlo,monospace}",
+    ".c5r-big .n b{font-size:30px;color:#ffd0d0;letter-spacing:-.02em}",
+    ".c5r-big .n span{font-size:14px;color:#8b93a6;margin-left:3px}",
+    ".c5r-big .m{font-size:10.5px;color:#8b93a6;padding-bottom:3px}",
+    ".c5r-big .m b{color:#fda4af}",
+    ".c5r-bar{height:8px;border-radius:99px;background:#1c1f28;overflow:hidden;margin:7px 0 4px}",
+    ".c5r-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444 60%,#dc2626);box-shadow:0 0 10px rgba(239,68,68,.35);transition:width .25s ease}",
+    ".c5r-bar.full i{background:linear-gradient(90deg,#166534,#22c55e);box-shadow:0 0 10px rgba(34,197,94,.3)}",
+    ".c5r-bar.soft{height:6px}",
+    ".c5r-bar.soft i{background:linear-gradient(90deg,#3f1d1d,#b91c1c);opacity:.85;box-shadow:none}",
+    ".c5r-tile3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px}",
+    ".c5r-tile3 .t{background:#12141a;border:1px solid #23262f;border-radius:9px;padding:9px 8px;text-align:center}",
+    ".c5r-tile3 .t b{display:block;font-size:16px;color:#ffc2c2;font-variant-numeric:tabular-nums}",
+    ".c5r-tile3 .t span{display:block;font-size:9px;color:#6b7385;margin-top:2px;line-height:1.3}",
+    ".c5r-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 2px}",
+    ".c5r-kvr{background:#12141a;border:1px solid #23262f;border-radius:8px;padding:7px 9px}",
+    ".c5r-kvr span{display:block;font-size:10px;color:#8b93a6}",
+    ".c5r-kvr b{display:block;font-size:13px;color:#ffc2c2;font-variant-numeric:tabular-nums;margin-top:1px}",
+
+    /* 보스 행 (체크 없음) */
+    ".c5r-brow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.05)}",
+    ".c5r-brow:first-of-type{border-top:0}",
+    ".c5r-brow.off{opacity:.45}",
+    ".c5r-brow .num{font-size:11px;color:#ffc2c2;font-weight:700;font-variant-numeric:tabular-nums}",
+    ".c5r-brow .num.dim{color:#4b5162}",
+    /* 이번 주 이미 격파한 보스 행 — 흐림 + 이름 취소선 + 완료 칩 */
+    ".c5r-brow.is-clr{opacity:.4}",
+    ".c5r-brow.is-clr .c5r-t{text-decoration:line-through;text-decoration-color:rgba(34,197,94,.55);text-decoration-thickness:1.5px}",
+    ".c5r-brow .num+.c5r-chip{margin-left:5px}",
+    ".c5r-status{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05)}",
+
+    /* 주차 블록 */
+    ".c5r-week{border:1px solid #262934;border-radius:12px;background:#101218;padding:10px 11px;margin:8px 0}",
+    ".c5r-week.now{border-color:rgba(34,197,94,.42);background:linear-gradient(180deg,rgba(34,197,94,.08),#101218 60%)}",
+    ".c5r-week.past{opacity:.62}",
+    ".c5r-week .wh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
+    ".c5r-week .wh .n{font-size:9.5px;font-weight:800;color:#0b0c10;background:#8b93a6;border-radius:5px;padding:3px 5px;line-height:1;font-variant-numeric:tabular-nums}",
+    ".c5r-week.now .wh .n{background:linear-gradient(180deg,#4ade80,#16a34a)}",
+    ".c5r-week .wh .d{font-size:10px;color:#98a0b3}",
+    ".c5r-week .wh .lv{font-size:9.5px;color:#fda4af;padding:2px 5px;border-radius:5px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.28)}",
+    ".c5r-week .wt{font-size:12.5px;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px}",
+    ".c5r-week .wchips{display:flex;flex-wrap:wrap;gap:5px}",
+    ".c5r-week .wnote{font-size:10.5px;color:#8b93a6;margin-top:7px;line-height:1.5}",
+    ".c5r-week .wnote b{color:#dfe4ee}",
+    ".c5r .bchip{display:inline-flex;align-items:center;gap:4px;padding:3px 6px 3px 4px;border-radius:8px;background:#171a21;border:1px solid #2b2f3c}",
+    ".c5r .bchip .c5r-i,.c5r .bchip .c5r-e{width:20px;height:20px}",
+    ".c5r .bchip b{font-size:10.5px;color:#eef1f7;font-weight:700}",
+    ".c5r .bchip i{font-style:normal;font-size:9px;color:#8b93a6}",
+
+    /* 계산기 마운트 자리 */
+    ".c5r-mount{margin:10px 0 6px;border:1px dashed #333846;border-radius:12px;background:#0f1116;padding:11px}",
+    ".c5r-mount>b{display:block;font-size:11.5px;color:#dfe4ee;margin-bottom:2px}",
+    ".c5r-mount .hint{display:block;font-size:10px;color:#5a6172;margin-top:5px}",
+    ".c5r-calcgrp{padding:11px 0 5px;border-top:1px solid rgba(255,255,255,.05)}",
+    ".c5r-calcgrp:first-of-type{border-top:0;padding-top:2px}",
+    ".c5r-calcgrp-h{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 2px 8px;min-width:0}",
+    ".c5r-calcgrp-h b{font-size:12.5px;font-weight:800;letter-spacing:-.02em;color:#eef1f7;line-height:1.3}",
+    ".c5r-calcgrp-h .sub{font-size:10px;color:#6b7385;line-height:1.4}",
+    ".c5r-calcgrp .c5r-mount{margin:0}",
+    ".c5r-calcgrp .c5r-acc{margin:0}",
+    ".c5r-calcnote{font-size:10.5px;color:#8b93a6;line-height:1.5;margin:2px 0 8px}",
+    ".c5r-calcnote b{color:#dfe4ee}",
+    ".c5r-tags{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:9px 0 3px}",
+    ".c5r-tags .lb{font-size:10px;color:#6b7385;margin-right:2px}",
+    ".c5r-chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0 2px}",
+    ".c5r-chips .lb{font-size:9.5px;color:#6b7385}",
+    ".c5r-scroll-x{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:6px 0 2px;padding-bottom:2px}",
+    ".c5r-tabchips{display:flex;gap:5px;width:max-content;min-width:100%}",
+    ".c5r-top6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 10px}",
+    ".c5r-top6 .t{background:#12141a;border:1px solid #23262f;border-radius:9px;padding:8px 6px;text-align:center;min-width:0}",
+    ".c5r-top6 .t .c5r-ico{display:flex;justify-content:center;margin-bottom:4px}",
+    ".c5r-top6 .t b{display:block;font-size:10.5px;color:#eef1f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5r-top6 .t i{display:block;font-style:normal;font-size:9px;color:#fda4af;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+
+    /* 접이식 */
+    ".c5r-acc{border:1px solid #262934;border-radius:12px;background:#101218;margin:8px 0;overflow:hidden}",
+    ".c5r-acc>summary{list-style:none;cursor:pointer;padding:10px 12px;display:block}",
+    ".c5r-acc>summary::-webkit-details-marker{display:none}",
+    ".c5r-acc[open]>summary{border-bottom:1px solid #262934;background:#12141a}",
+    ".c5r-acc-b{padding:2px 12px 8px}",
+    ".c5r-acc-h{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}",
+    ".c5r-acc-h b{font-size:12px;font-weight:800;letter-spacing:-.02em;color:#eef1f7}",
+    ".c5r-acc-h i{font-style:normal;font-size:10px;color:#8b93a6;font-variant-numeric:tabular-nums}",
+    ".c5r-acc-h em{font-style:normal;font-size:9.5px;color:#fda4af;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.26)}",
+    ".c5r-acc-h .tot{margin-left:auto;font-size:10px;color:#ffc2c2;font-variant-numeric:tabular-nums}",
+    ".c5r-acc-h .tot::after{content:\" \u25be\";color:#6b7385;font-size:9px}",
+    ".c5r-acc[open]>summary .c5r-acc-h .tot::after{content:\" \u25b4\"}",
+    ".c5r-acc>summary:active{background:#161922}",
+    ".c5r-steps{margin-top:2px}",
+    ".c5r-step.now .c5r-acc{border-color:rgba(34,197,94,.42)}",
+    ".c5r-step.done .c5r-acc{opacity:.66}",
+    ".c5r-shopg{margin:2px 0 8px}",
+    ".c5r-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding-top:9px;border-top:1px dashed #2b2f3c}",
+    ".c5r-sum>div{background:#12141a;border:1px solid #23262f;border-radius:8px;padding:6px 9px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}",
+    ".c5r-sum span{font-size:10px;color:#8b93a6}",
+    ".c5r-sum b{font-size:12.5px;color:#ffc2c2;font-variant-numeric:tabular-nums}",
+    ".c5r-sum b.ok{color:#86efac}",
+    ".c5r-sum b.no{color:#fca5a5}",
+
+    /* 티어 현황판 */
+    ".c5r-board{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0 8px}",
+    ".c5r-board .bl{display:flex;align-items:center;justify-content:center;width:78px;height:78px;border-radius:14px;background:radial-gradient(circle at 50% 38%,rgba(239,68,68,.22),rgba(11,12,16,.92) 72%);border:1px solid rgba(239,68,68,.3)}",
+    ".c5r-board .lab{font-size:9.5px;letter-spacing:.12em;color:#fda4af}",
+    ".c5r-board .tn{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.15}",
+    ".c5r-board .tn .dim{color:#6b7385;font-size:15px;font-weight:700}",
+    ".c5r-board .pt{font-size:11.5px;color:#c8cfdd;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
+    ".c5r-board .pt b{font-size:16px;color:#ffc2c2;font-variant-numeric:tabular-nums}",
+    ".c5r-next{border:1px solid rgba(239,68,68,.24);border-radius:11px;background:rgba(239,68,68,.05);padding:9px 10px;margin:2px 0 8px}",
+    ".c5r-next.done{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.06)}",
+    ".c5r-next .nh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11px;color:#98a0b3;flex-wrap:wrap}",
+    ".c5r-next .nh b{color:#eef1f7;font-size:12px}",
+    ".c5r-next .nh em{font-style:normal;font-size:11px;color:#ffb4b4}",
+    ".c5r-next .nh em b{color:#ffd0d0}",
+    ".c5r-next .nm{display:flex;justify-content:space-between;font-size:9.5px;color:#6b7385;font-variant-numeric:tabular-nums}",
+    ".c5r-goal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:2px 0 10px}",
+    ".c5r-goal span{font-size:9.5px;color:#6b7385;white-space:nowrap}",
+    ".c5r-goal em{font-style:normal;font-size:9.5px;color:#8b93a6;white-space:nowrap;font-variant-numeric:tabular-nums}",
+    ".c5r-goal .c5r-bar{margin:0}",
+    ".c5r-gate{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.05)}",
+    ".c5r-gate.off{opacity:.55}",
+    ".c5r-gate.lock .c5r-t{color:#ffc2c2}",
+    ".c5r-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 4px}",
+    ".c5r-split .s{background:#12141a;border:1px solid #23262f;border-radius:8px;padding:7px 9px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}",
+    ".c5r-split .s span{font-size:10px;color:#8b93a6}",
+    ".c5r-split .s b{font-size:12.5px;color:#e9ebf2;font-variant-numeric:tabular-nums}",
+
+    /* 티어 사다리 */
+    ".c5r-lrow{display:grid;grid-template-columns:16px 34px minmax(0,1fr);gap:9px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.05)}",
+    ".c5r-lrow:first-of-type{border-top:0}",
+    ".c5r-lrow .pos{font-size:9px;color:#4b5162;text-align:center;font-variant-numeric:tabular-nums}",
+    ".c5r-lrow .badge{display:flex;align-items:center;justify-content:center}",
+    ".c5r-lrow .nm{font-size:12.5px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:5px;flex-wrap:wrap}",
+    ".c5r-lrow .sc{font-size:10px;color:#8b93a6;margin-top:2px;font-variant-numeric:tabular-nums}",
+    ".c5r-lrow.off{opacity:.5}",
+    ".c5r-lrow.hold .nm{color:#ffc2c2}",
+    ".c5r-lrow.done .nm{color:#86efac}",
+    ".c5r-lrow.cur{border-radius:10px;background:linear-gradient(90deg,rgba(239,68,68,.12),transparent 82%);padding-left:6px;padding-right:6px}",
+    ".c5r-lrow.cur .nm{color:#ffd0d0}",
+    ".c5r-rws{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 4px 59px}",
+    ".c5r-rw{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:3px 6px 3px 4px;border-radius:7px;background:#12141a;border:1px solid #262934;color:#cfd6e6}",
+    ".c5r-rw b{font-weight:600}",
+
+    /* 링크 · 빈 상태 */
+    ".c5r-links{display:flex;flex-direction:column;gap:6px;padding:8px 0 4px}",
+    ".c5r-link{display:flex;align-items:center;gap:8px;text-decoration:none;padding:9px 10px;border-radius:10px;background:#12141a;border:1px solid #2b2f3c}",
+    ".c5r-link .t{flex:1 1 auto;font-size:11.5px;color:#dfe4ee;line-height:1.4}",
+    ".c5r-link .g{flex:0 0 auto;font-size:9.5px;color:#fda4af;font-weight:700}",
+    ".c5r-link:active{background:#191c24}",
+    ".c5r-empty{padding:12px 0 6px}",
+    ".c5r-empty b{display:block;font-size:13px;font-weight:800}",
+    ".c5r-empty span{display:block;font-size:11.5px;color:#98a0b3;margin-top:5px;line-height:1.5}",
+    ".c5r-empty span b{display:inline;font-size:inherit;color:#dfe4ee}",
+
+    /* 환산 · 보스컷 (c5_spec.js) */
+    ".c5r-spec{margin:8px 0 2px;padding:10px 11px;border-radius:12px;background:linear-gradient(180deg,rgba(239,68,68,.09),rgba(17,19,25,.94) 68%);border:1px solid rgba(239,68,68,.26)}",
+    ".c5r-spec .sh{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}",
+    ".c5r-spec .sn{display:block;width:auto;height:auto;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;text-align:left;color:inherit;line-height:1;font-variant-numeric:tabular-nums;font-family:\"JetBrains Mono\",ui-monospace,SFMono-Regular,Menlo,monospace}",
+    ".c5r-spec .sn b{font-size:22px;color:#ffd0d0;letter-spacing:-.02em}",
+    ".c5r-spec .sn span{display:block;font-size:9.5px;color:#a5adbf;margin-top:4px;letter-spacing:.04em;font-family:Pretendard,system-ui,sans-serif}",
+    ".c5r-spec .sn.dim b{font-size:16px;color:#e2e8f0}",
+    ".c5r-spec .tag{margin-left:auto;font-size:9.5px;color:#fda4af;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);white-space:nowrap}",
+    ".c5r-spec .psw{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:9px}",
+    ".c5r-spec .psw .lb{font-size:9.5px;color:#6b7385;margin-right:1px}",
+    ".c5r-ps{appearance:none;-webkit-appearance:none;font:inherit;font-size:10.5px;font-weight:700;line-height:1;padding:6px 9px;border-radius:8px;color:#c8cfdd;background:#12141a;border:1px solid #2b2f3c;cursor:pointer;white-space:nowrap}",
+    ".c5r-ps.on{color:#fff;background:#ef4444;border-color:#ef4444}",
+    ".c5r-ps.off{opacity:.42}",
+    ".c5r-ps:active{transform:scale(.97)}",
+    ".c5r-spec .fn{font-size:9.5px;color:#6b7385;line-height:1.5;margin-top:8px}",
+    ".c5r-spec .fn b{color:#dfe4ee;font-weight:700}",
+    ".c5r-spec .fn.basis{margin-top:6px;padding-top:6px;border-top:1px dashed #2b2f3c;color:#7d8496}",
+    ".c5r-spec.err{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.06)}",
+    ".c5r-rty{appearance:none;-webkit-appearance:none;font:inherit;font-size:10px;font-weight:700;padding:5px 8px;margin-left:8px;border-radius:7px;color:#ffd7d7;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.36);cursor:pointer}",
+    ".c5r-cut{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:800;font-variant-numeric:tabular-nums;padding:2px 5px;border-radius:5px;white-space:nowrap;letter-spacing:-.01em}",
+    ".c5r-cut.ok{color:#86efac;background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.34)}",
+    ".c5r-cut.mid{color:#ffd7a8;background:rgba(234,179,8,.13);border:1px solid rgba(234,179,8,.32)}",
+    ".c5r-cut.no{color:#9aa2b4;background:#15171e;border:1px solid #2b2f3c}",
+    ".c5r-cut.party{color:#c7d2fe;background:rgba(99,102,241,.14);border:1px solid rgba(99,102,241,.34)}",
+    ".c5r-est{display:inline-block;font-style:normal;font-size:8px;font-weight:800;color:#a7aebf;",
+    "border:1px solid #333846;border-radius:4px;padding:0 3px;margin-left:3px;vertical-align:1px}",
+    ".c5r .bchip em.pct{font-style:normal;font-size:9px;font-weight:800;color:#86efac;margin-left:1px}",
+    ".c5r .bchip em.pct.mid{color:#ffd7a8}",
+    ".c5r .bchip em.pct.no{color:#7b8294}",
+    ".c5r-cutrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.05)}",
+    ".c5r-cutrow:first-of-type{border-top:0}",
+    ".c5r-cutrow .c5r-u b{color:#dfe4ee}",
+
+    "@media (min-width:720px){",
+    ".c5r-board{grid-template-columns:96px minmax(0,1fr)}",
+    ".c5r-board .bl{width:96px;height:96px}",
+    ".c5r-board .tn{font-size:22px}",
+    ".c5r-top6{grid-template-columns:repeat(6,minmax(0,1fr))}",
+    ".c5r-kv,.c5r-split,.c5r-sum{grid-template-columns:repeat(4,minmax(0,1fr))}",
+    ".c5r-reserved{display:none}",
+    "}"
+  ].join("");
+  var _cssOnce = false;
+  function ensureCss() {
+    if (_cssOnce || !DOC) return;
+    if (DOC.getElementById(CSS_BASE_ID)) { _cssOnce = true; return; }
+    var st = DOC.createElement("style");
+    st.id = CSS_BASE_ID;
+    st.appendChild(DOC.createTextNode(CSS_BASE));
+    (DOC.head || DOC.documentElement).appendChild(st);
+    _cssOnce = true;
+  }
+
+  function tierUri(key) {
+    var I = icons();
+    var t = I && I.tiers && I.tiers[key];
+    return (t && t.icon) || "";
+  }
+  function rewardUri(key) {
+    var I = icons();
+    var r = I && I.rewards && I.rewards[key];
+    return (r && r.icon) || "";
+  }
+  var BOSS_SLUG = [
+    [/유피테르/, "jupiter"], [/림보/, "limbo"], [/발드릭스/, "baldrix"],
+    [/자쿰/, "zakum"], [/매그너스/, "magnus"], [/벨룸/, "vellum"], [/파풀라투스|파푸라투스/, "papulatus"],
+    [/^스우/, "lotus"], [/데미안/, "damien"], [/가엔슬|가디언 엔젤/, "guardian-angel-slime"],
+    [/루시드/, "lucid"], [/^윌/, "will"], [/더스크/, "giant-monster-gloom"],
+    [/진 ?힐라/, "verus-hilla"], [/듄켈/, "guard-captain-darknell"], [/메이린/, "meilin"],
+    [/검은 마법사/, "black-mage"], [/세렌/, "chosen-seren"], [/칼로스/, "kalos-the-guardian"],
+    [/대적자/, "the-first-adversary"], [/카링/, "kaling"], [/벨로나/, "bellona"],
+    [/흉성/, "radiant-ominous-star"], [/힐데/, "hilde"]
+  ];
+  function bossSlug(name) {
+    var s = String(name || "");
+    for (var i = 0; i < BOSS_SLUG.length; i++) if (BOSS_SLUG[i][0].test(s)) return BOSS_SLUG[i][1];
+    return "";
+  }
+  var DIFF_KEY = {
+    "노멀": "노말", "노말": "노말", "하드": "하드", "카오스": "카오스",
+    "이지": "이지", "익스트림": "익스트림", "챔피언": "챔피언", "데스티니": "데스티니"
+  };
+  function bossEntry(name) {
+    var I = icons(), arr = I && I.bosses;
+    if (!arr) return null;
+    var want = String(name || "").replace(/\s+/g, "");
+    var keys = Object.keys(arr), i, k;
+    for (i = 0; i < keys.length; i++) {
+      if (keys[i].replace(/\s+/g, "") === want) return arr[keys[i]];
+    }
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i].replace(/\s+/g, "");
+      if (want.indexOf(k) >= 0) return arr[keys[i]];
+    }
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i].replace(/\s+/g, "");
+      if (k.indexOf(want) >= 0 && want.length > 1) return arr[keys[i]];
+    }
+    return null;
+  }
+  function bossUri(name, diff) {
+    var e = bossEntry(name);
+    if (e) {
+      if (diff && e.icons) {
+        var dk = DIFF_KEY[diff] || diff;
+        if (e.icons[dk]) return e.icons[dk];
+      }
+      if (e.portrait) return e.portrait;
+      if (e.icons) for (var k in e.icons) return e.icons[k];
+    }
+    var slug = bossSlug(name);
+    return slug ? (A + "boss-" + slug + ".png") : "";
+  }
+
+  /* spec: "t:bronze" | "r:karma_black_cube" | "b:스우" | "e:🧤" | "bf:경축비" */
+  var _seq = 0;
+  function ic(spec, cls) {
+    if (!spec) return "";
+    var kind, key;
+    if (spec.slice(0, 3) === "bf:") { kind = "bf"; key = spec.slice(3); }
+    else { kind = spec.slice(0, 2); key = spec.slice(2); }
+    var uri = "", klass = "";
+    if (kind === "e:") return '<i class="c5r-e' + (cls ? " " + cls : "") + '">' + key + "</i>";
+    if (kind === "bf") {
+      var I = icons();
+      var b = I && I.buffs && I.buffs[key];
+      uri = (b && b.icon) || "";
+      klass = "c5r-i-bf" + (_seq++);
+    } else if (kind === "t:") { uri = tierUri(key); klass = "c5r-i-t-" + key; }
+    else if (kind === "r:") { uri = rewardUri(key); klass = "c5r-i-r-" + key; }
+    else if (kind === "b:") {
+      uri = bossUri(key); klass = "c5r-i-b-" + (bossSlug(key) || ("x" + (_seq++)));
+    } else return "";
+    if (!uri) return '<i class="c5r-e' + (cls ? " " + cls : "") + '">' + (kind === "b:" ? "👹" : "·") + "</i>";
+    regIcon(klass, uri);
+    return '<i class="c5r-i ' + klass + (cls ? " " + cls : "") + '"></i>';
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 2. 데이터 접근 — ctx 를 먼저, 없으면 index.html 전역
+   * ═══════════════════════════════════════════════════════════════════ */
+  function pick(ctx, fnName, key) {
+    try {
+      if (ctx && typeof ctx[fnName] === "function") { var v = ctx[fnName](); if (v) return v; }
+      if (ctx && ctx[key]) return ctx[key];
+    } catch (e) {}
+    return null;
+  }
+  function charData(ctx) {
+    try {
+      if (ctx && typeof ctx.D === "function") { var cd = ctx.D(); if (cd) return cd; }
+    } catch (e) {}
+    var d = pick(ctx, "data", "data");
+    if (d) return d;
+    try {
+      if (root.CH5) {
+        if (typeof root.CH5.data === "function") { d = root.CH5.data(); if (d) return d; }
+        if (root.CH5.state && root.CH5.state.data) return root.CH5.state.data;
+      }
+    } catch (e) {}
+    return null;
+  }
+  function sched(ctx) {
+    var s = pick(ctx, "scheduler", "scheduler");
+    if (s) return s;
+    var d = charData(ctx);
+    return (d && d.scheduler) || null;
+  }
+  function libState(ctx) {
+    var l = pick(ctx, "liberation", "liberation");
+    if (l) return l;
+    var d = charData(ctx);
+    return (d && d.liberation) || null;
+  }
+  function level(ctx) {
+    if (ctx && typeof ctx.lv === "number") return int(ctx.lv, 0);
+    if (ctx && typeof ctx.level === "number") return int(ctx.level, 0);
+    var d = charData(ctx); return d ? int(d.level, 0) : 0;
+  }
+  function expPct(ctx) { var d = charData(ctx); return d ? num(d.exp, 0) : 0; }
+
+  function CALC() { return root.C5_CALC || null; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 3. 티어 표 — C5_ICONS 순서(11단계) 그대로. 에메랄드 30,000 / 사파이어 40,000.
+   * ═══════════════════════════════════════════════════════════════════ */
+  var TIERS = [
+    { n: 1,  key: "bronze",        name: "브론즈",      point: 5000 },
+    { n: 2,  key: "silver",        name: "실버",        point: 10000 },
+    { n: 3,  key: "gold",          name: "골드",        point: 15000 },
+    { n: 4,  key: "platinum",      name: "플래티넘",    point: 20000 },
+    { n: 5,  key: "emerald",       name: "에메랄드",    point: 30000 },
+    { n: 6,  key: "sapphire",      name: "사파이어",    point: 40000 },
+    { n: 7,  key: "diamond",       name: "다이아몬드",  point: 50000 },
+    { n: 8,  key: "master",        name: "마스터",      point: 70000,  hilde: "normal" },
+    { n: 9,  key: "grandmaster",   name: "그랜드마스터", point: 110000, hilde: "hard" },
+    { n: 10, key: "challenger",    name: "챌린저",      point: 150000, hilde: "extreme" },
+    { n: 11, key: "superchallenger", name: "슈퍼챌린저", point: null,  rank: true }
+  ];
+  var HILDE_KR = { normal: "노멀", hard: "하드", extreme: "익스트림" };
+
+  var TIER_REWARDS = {
+    1:  [["반지 선택권", "e:💍"], ["솔 에르다 3", "r:sol_erda"], ["조각 100", "r:sol_erda_piece"]],
+    2:  [["특수반지 Lv.4 선택권", "e:💍"], ["솔 에르다 3", "r:sol_erda"], ["조각 100", "r:sol_erda_piece"]],
+    3:  [["페어리 하트", "r:fairy_heart"], ["솔 에르다 3", "r:sol_erda"], ["조각 100", "r:sol_erda_piece"]],
+    4:  [["솔 에르다 5", "r:sol_erda"], ["조각 300", "r:sol_erda_piece"]],
+    5:  [["200제 카르마 레잠 100%", "r:karma_legendary_scroll"], ["카르마 블랙 큐브 30", "r:karma_black_cube"],
+         ["200달성 비약 20", "r:level_200_potion"], ["직업 변경 세트", "r:job_change_set"]],
+    6:  [["200제 카르마 레잠 100%", "r:karma_legendary_scroll"], ["200제 에디 유니크 100%", "r:karma_adic_unique_scroll"]],
+    7:  [["플라즈마 하트 모듈", "r:plasma_module"], ["카르마 화이트 에디셔널 큐브 30", "r:white_adic_placeholder"]],
+    8:  [["메멘토 방어구 18성권 ×3", "r:starforce_18_memento"], ["카르마 블랙 큐브·화이트 에디셔널 큐브 30", "r:karma_black_cube"],
+         ["250달성 비약", "r:level_250_potion"]],
+    9:  [["솔 야누스 20레벨 강화권", "r:sol_janus"]],
+    10: [["HEXA 스탯 메인 8레벨 강화권", "r:hexa_stat"], ["훈장 · 가구", "e:🏅"]],
+    11: [["HEXA 스탯 강화권(랭킹)", "r:hexa_stat"], ["훈장 · 가구 · 심볼 페인팅", "e:🏅"]]
+  };
+  /* 7번 카르마 화이트 에디셔널 큐브는 별도 키가 없어 실제 아이콘으로 바꿔 준다 */
+  function rewardKeyFix(spec) { return spec === "r:white_adic_placeholder" ? "r:karma_white_adic_cube" : spec; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 4. 계산 — C5_CALC 우선, 없으면 레벨 미션만이라도 같은 식으로
+   * ═══════════════════════════════════════════════════════════════════ */
+  function levelPointsFallback(lv) {
+    /* index.html · C5_CALC 와 같은 1.2.209 시즌5 레벨 미션식 */
+    if (!lv || lv < 260) return 0;
+    function steps(l) {
+      if (l >= 290 && l < 295) return [0, 20, 40, 60, 80];
+      if (l >= 285 && l < 290) return [0, 50];
+      return [0];
+    }
+    function pt(l, t) {
+      if (l === 260) return 3000;
+      if (l < 270) return 300;
+      if (l < 275) return 700;
+      if (l < 280) return 1000;
+      if (l < 285) return 1500;
+      if ((l === 285 || l === 290) && t === 0) return 2000;
+      if (l < 290) return 1000;
+      if (l < 293 || (l === 293 && t === 0)) return 600;
+      if (l < 295) return 800;
+      return 1000;
+    }
+    var total = 0, l, i;
+    for (l = 260; l <= 295; l++) {
+      var arr = steps(l);
+      for (i = 0; i < arr.length; i++) {
+        if (l < lv) total += pt(l, arr[i]);
+        else if (l === lv && arr[i] === 0) total += pt(l, arr[i]);
+      }
+    }
+    return total;
+  }
+  function cwState(ctx) {
+    var C = CALC();
+    if (C && typeof C._cwEffective === "function") {
+      try { var s = C._cwEffective(); if (s) return s; } catch (e) {}
+    }
+    return { level: level(ctx), exp: expPct(ctx), bosses: {} };
+  }
+  /* 계산 엔진이 캐릭터 레벨을 알도록 미리 물려 둔다 —
+     index.html 의 mountCalcs 가 늦게 돌아도 첫 렌더부터 레벨 미션 점수가 맞는다 */
+  function primeCalc(ctx) {
+    var C = CALC();
+    if (!C) return;
+    if (!C._api && typeof C.mount === "function") {
+      try { C.mount(calcApi(ctx)); } catch (e) {}
+    }
+  }
+  function cwCalc(ctx, over) {
+    var C = CALC();
+    primeCalc(ctx);
+    var st = cwState(ctx);
+    var opts = { level: int(st.level, 0), exp: num(st.exp, 0), bosses: st.bosses || {} };
+    if (over) for (var k in over) opts[k] = over[k];
+    if (C && C.challengers && typeof C.challengers.calc === "function") {
+      try { return C.challengers.calc(opts); } catch (e) {}
+    }
+    return fallbackResult(opts);
+  }
+  function fallbackResult(opts) {
+    var lp = levelPointsFallback(opts.level), total = lp;
+    var tier = null, reached = [];
+    for (var i = 0; i < TIERS.length; i++) {
+      var T = TIERS[i];
+      if (T.point == null) continue;
+      if (total >= T.point) { reached.push(T); if (!T.hilde) tier = T; }
+    }
+    var next = null;
+    for (i = 0; i < TIERS.length; i++) {
+      if (TIERS[i].point != null && TIERS[i].point > total) { next = TIERS[i]; break; }
+    }
+    return {
+      level: { point: lp, coin: 0 }, boss: { point: 0, coin: 0, advancedCoin: 0 },
+      totalPoint: total, totalCoin: 0, totalAdvancedCoin: 0,
+      tier: tier ? { n: tier.n, name: tier.name, point: tier.point } : null,
+      nextTier: next ? { n: next.n, name: next.name, point: next.point, need: Math.max(0, next.point - total), hilde: next.hilde || null } : null,
+      blocked: null,
+      tiers: TIERS.filter(function (t) { return t.point != null; }).map(function (t) {
+        return { n: t.n, name: t.name, point: t.point, reached: total >= t.point, gateOk: false, hilde: t.hilde || null };
+      }),
+      bossRows: [], max: { level: 51900, boss: 159700, coin: 87000, advanced: 620 }
+    };
+  }
+  function presets() {
+    var C = CALC();
+    return (C && C.challengers && C.challengers.PRESETS) || null;
+  }
+  function schedCleared(ctx) {
+    /* { "스우": ["hard"], "힐데": ["normal","hard"] … } — 스케줄러 이번 주 격파 */
+    var s = sched(ctx), out = {}, list = (s && s.cleared) || [];
+    for (var i = 0; i < list.length; i++) {
+      var p = String(list[i]).split("|");
+      if (!p[0]) continue;
+      if (!out[p[0]]) out[p[0]] = [];
+      var df = p[1] || "";
+      if (df && out[p[0]].indexOf(df) < 0) out[p[0]].push(df);
+    }
+    return out;
+  }
+  function schedClearDiffs(ctx) {
+    var all = schedCleared(ctx), out = {};
+    for (var k in all) out[k] = all[k][all[k].length - 1] || "";
+    return out;
+  }
+  function schedLeft(ctx) {
+    var s = sched(ctx);
+    if (!s) return null;
+    var lim = int(s.weekly_limit, 0) || 12, cl = int(s.weekly_clears, 0);
+    return { clears: cl, limit: lim, left: Math.max(0, lim - cl) };
+  }
+
+  /* ── 이번 주 격파(스케줄러) → 보스 루트 행 흐림 판정 ─────────────────
+     · 스케줄러 cleared 는 ["스우|hard", "가디언 엔젤 슬라임|chaos"] 형태다
+     · 보스는 bossSlug(이름) 로 묶는다 — 루트 행의 b.id 와 같은 값이라 이름이 달라도 붙는다
+       (가엔슬 ↔ 가디언 엔젤 슬라임, 진힐라 ↔ 진 힐라 …)
+     · API 를 아직 안 불렀거나 수동 레벨만 넣은 상태면 scheduler 가 null → 흐림 없음 */
+  var DIFF_EN = { "노멀": "normal", "노말": "normal", "하드": "hard", "카오스": "chaos",
+    "이지": "easy", "익스트림": "extreme", "익스": "extreme" };
+  var DIFF_RANK = ["easy", "normal", "hard", "chaos", "extreme"];
+  function diffKey(d) {
+    d = String(d == null ? "" : d).trim().toLowerCase();
+    return DIFF_EN[d] || d;
+  }
+  function normName(s) { return String(s == null ? "" : s).replace(/\s+/g, ""); }
+  /* 난이도 서열 — CW_BOSSES 의 diffs 순서(낮은 → 높은). 모르는 보스는 공통 서열로 */
+  function bossDiffRank(id, diff) {
+    var C = CALC(), arr = (C && C.challengers && C.challengers.BOSSES) || null, i, j;
+    if (arr) {
+      for (i = 0; i < arr.length; i++) {
+        if (arr[i].id !== id) continue;
+        for (j = 0; j < arr[i].diffs.length; j++) if (arr[i].diffs[j][0] === diff) return j;
+        return -1;
+      }
+    }
+    return DIFF_RANK.indexOf(diff);
+  }
+  function schedClearIdx(ctx) {
+    var s = sched(ctx);
+    if (!s) return null;
+    var out = {}, list = s.cleared || [], i, k;
+    for (i = 0; i < list.length; i++) {
+      var p = String(list[i]).split("|"), nm = (p[0] || "").trim(), df = diffKey(p[1] || "");
+      if (!nm) continue;
+      var keys = ["n:" + normName(nm)], slug = bossSlug(nm);
+      if (slug) keys.push(slug);
+      for (k = 0; k < keys.length; k++) {
+        if (!out[keys[k]]) out[keys[k]] = [];
+        if (df && out[keys[k]].indexOf(df) < 0) out[keys[k]].push(df);
+      }
+    }
+    return out;
+  }
+  /* 루트 행(b = bossRows 한 줄)이 이번 주 격파분이면 "완료", 아니면 ""
+     · 같은 난이도를 잡았으면 완료
+     · 더 높은 난이도를 잡았으면 그 아래 미션도 함께 인정된다(보스 미션은 하위 난이도 합산) */
+  function routeCleared(idx, b) {
+    if (!idx || !b || !b.diff) return "";
+    var got = idx[b.id] || idx["n:" + normName(b.name)] || null;
+    if (!got) return "";
+    var want = diffKey(b.diff), wi = bossDiffRank(b.id, want), i, gi;
+    if (!want) return "";
+    for (i = 0; i < got.length; i++) if (got[i] === want) return "완료";
+    if (wi < 0) return "";
+    for (i = 0; i < got.length; i++) {
+      gi = bossDiffRank(b.id, got[i]);
+      if (gi >= 0 && gi > wi) return "완료";
+    }
+    return "";
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 5. HTML 조각
+   * ═══════════════════════════════════════════════════════════════════ */
+  function secHead(icon, title, sub, right) {
+    return '<div class="c5r-hd"><span class="ic">' + icon + "</span><h2>" + title + "</h2>"
+      + (sub ? '<span class="sub">' + sub + "</span>" : "")
+      + (right || "") + "</div>";
+  }
+  function sec(icon, title, sub, body, opt) {
+    opt = opt || {};
+    var count = (String(body).match(/data-ck="/g) || []).length;
+    var done = 0;
+    if (count) {
+      var re = /data-ck="([^"]+)"/g, m;
+      while ((m = re.exec(body))) { if (isCk(m[1])) done++; }
+    }
+    var qc = count ? '<span class="qc"><b>' + done + "</b>/" + count + "</span>" : "";
+    return '<section class="c5r-sec' + (opt.cls ? " " + opt.cls : "") + '">'
+      + secHead(icon, title, sub, qc)
+      + '<div class="c5r-card' + (opt.card ? " " + opt.card : "") + '">' + body + "</div></section>";
+  }
+  function note(t) { return '<div class="c5r-note">' + t + "</div>"; }
+  function warn(t) { return '<div class="c5r-warn">' + t + "</div>"; }
+  function chip(t, cls) { return '<span class="c5r-chip' + (cls ? " " + cls : "") + '">' + t + "</span>"; }
+  function kv(rows) {
+    var h = '<div class="c5r-kv">';
+    for (var i = 0; i < rows.length; i++) {
+      h += '<div class="c5r-kvr"><span>' + rows[i][0] + "</span><b>" + rows[i][1] + "</b></div>";
+    }
+    return h + "</div>";
+  }
+  function bar(pct, cls) {
+    pct = clamp(pct, 0, 100);
+    return '<div class="c5r-bar' + (cls ? " " + cls : "") + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>';
+  }
+  function checkRow(id, bodyHtml, rightHtml, opt) {
+    opt = opt || {};
+    var on = isCk(id);
+    return '<div class="c5r-row' + (on ? " is-done" : "") + (opt.icon ? "" : " no-ico") + (opt.cls ? " " + opt.cls : "") + '" data-c5r-row="' + id + '">'
+      + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + ">"
+      + (opt.icon ? '<label class="c5r-ico" for="c5rck_' + id + '">' + opt.icon + "</label>" : "")
+      + '<div class="c5r-body">' + bodyHtml + "</div>"
+      + (rightHtml ? '<div class="c5r-right">' + rightHtml + "</div>" : "")
+      + "</div>";
+  }
+  function badge(on) {
+    return on ? '<span class="c5r-bd clr">CLEAR</span>' : '<span class="c5r-bd ing">진행 중</span>';
+  }
+  function toggleDetails(sum, body, open) {
+    return '<details class="c5r-acc"' + (open ? " open" : "") + "><summary>" + sum + "</summary>"
+      + '<div class="c5r-acc-b">' + body + "</div></details>";
+  }
+  function extLink(href, label) {
+    return '<a class="c5r-link" href="' + href + '" target="_blank" rel="noopener">'
+      + '<span class="t">' + label + '</span><span class="g">공지 ↗</span></a>';
+  }
+  function emptyBox(title, body) {
+    return '<div class="c5r-empty"><b>' + title + "</b><span>" + body + "</span></div>";
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 6. 데이터 — 보스 로드맵 · 아이템 로드맵
+   * ═══════════════════════════════════════════════════════════════════ */
+  /* 주차별 보스 (시즌 2026-12-17 ~ 2027-03-17) — 1주차부터 주간 보스 7종 기준 */
+  var WEEKS = [
+    {
+      id: "w1", n: "1주차", date: "12/17~12/23", lv: "Lv.260~270",
+      from: "2026-12-17", to: "2026-12-23",
+      title: "주간 보스 7종 전원 격파",
+      bosses: [["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"], ["윌", "하드"],
+               ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"]],
+      note: "<b>패스 풀매수 + 아이템 버닝 + 연습 모드</b>로 1주차부터 주간 보스 7종 — 주간 어둠의 흔적 <b>1,410</b> 확보. "
+        + "해방 퀘스트를 <b>먼저 수락</b>해야 흔적이 쌓인다"
+    },
+    {
+      id: "w2", n: "2주차", date: "12/24~12/30", lv: "Lv.270~280",
+      from: "2026-12-24", to: "2026-12-30",
+      title: "주간 보스 7종 + 하드 검은 마법사",
+      bosses: [["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"], ["윌", "하드"],
+               ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"], ["검은 마법사", "하드"]],
+      note: "주간 보스 7종 <b>1,410</b> + 하드 검은 마법사 <b>1,800</b> = 주 3,210 · "
+        + "12/30 전 280이면 크림슨을 챌섭에서 받는다"
+    },
+    {
+      id: "w3", n: "3주차", date: "12/31~01/06", lv: "해방 주간",
+      from: "2026-12-31", to: "2027-01-06",
+      title: "주간 보스 7종 + 검은 마법사 → 제네시스 해방",
+      bosses: [["검은 마법사", "하드"], ["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"],
+               ["윌", "하드"], ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"]],
+      note: "1주차부터 주간 보스 7종을 돌렸으면 <b>최단 1/1(목)~1/7(목) 해방</b> · "
+        + "해방 전까지는 무기·보조에 <b>최소 투자</b>"
+    },
+    {
+      id: "w4", n: "4주차", date: "01/07~01/14", lv: "해방 후 직작",
+      from: "2027-01-07", to: "2027-01-14",
+      title: "해방 후 무기 · 보조 직작 1순위",
+      bosses: [["검은 마법사", "하드"], ["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"],
+               ["윌", "하드"], ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"]],
+      note: "늦어졌다면 이 주에 해방을 마무리(검은 마법사 제외 시 <b>1/14</b>) · "
+        + "해방 직후 <b>제네시스 무기 · 보조 직작</b>이 첫 순위"
+    },
+    {
+      id: "w5", n: "PLUS 5주", date: "01/21~02/18", lv: "이지 이상 파티 가능",
+      from: "2027-01-21", to: "2027-02-18",
+      title: "제네시스 PLUS 주간 보스",
+      bosses: [["세렌", "노말"], ["칼로스", "이지"], ["대적자", "이지"], ["카링", "이지"], ["벨로나", "이지"]],
+      note: "01/21 세렌 → 01/28 칼로스 → 02/04 대적자 → 02/11 카링 → 02/18 벨로나 · 대적자 코인 총 10,500개"
+    },
+    {
+      id: "w6", n: "마감", date: "02/19~03/17", lv: "티어 확정",
+      from: "2027-02-19", to: "2027-03-17",
+      title: "힐데 게이트 · 서플라이",
+      bosses: [["힐데", "노말"], ["힐데", "하드"], ["힐데", "익스트림"]],
+      note: "마스터 노멀 · 그랜드마스터 <b>하드 1인</b> · 챌린저 <b>익스트림 1인</b><br>"
+        + "서플라이 보상은 <b>3/18~3/24 일반 월드</b>에서 수령"
+    }
+  ];
+
+  /* ───────────────────────────────────────────────────────────────────
+   * 일자별 아이템 로드맵 (2026-12-16 지시 #81160 · #81169 · #81185)
+   *   · 레벨 구간이 아니라 **실제 날짜(주차)** 순서. 시즌 2026-12-17(목) 오픈 → 2027-03-24(수) 서플라이 종료
+   *   · 각 STEP 의 rows: { id, lab, item, use, icon, src, srcName, auto } = 체크 행,
+   *                       { t, m, cls } = 안내 한 줄(체크 없음)
+   *   · id 는 예전 탭과 **같은 키**를 쓴다(체크 승계). auto 는 API(레벨·장비·해방·보스) 자동 완료 판정 키.
+   *   · 주간 페이스: 매주 목요일 레벨 범위 몬스터 10,000마리(#81169) → 같은 날 코인샵 구매·강화 투입
+   * ─────────────────────────────────────────────────────────────────── */
+  var STEPS = [
+    {
+      key: "day1", from: "2026-12-17", to: "2026-12-17", days: "12/17(목) Day 1",
+      period: "12/17(목) · Day 1 오픈",
+      icon: "🚀", title: "Day 1 · 12/17(목) 오픈 — 받고 바로 장착",
+      sub: "이벤트 4종 수락 · 워밍업 챌린지 · 도전자 장비 7세트 · 레벨 범위 몬스터 10,000마리 · 이번 주 코인샵",
+      rows: [
+        { t: "🎯 목 12/17 리셋일 — <b>레벨 범위 몬스터 10,000마리</b>",
+          m: "그날 한 번에(약 1시간) 잡으면 <b>보약(스페셜 드링크) 2,000개 × 5회</b>와 <b>교역 주화 · 보안관 뱃지 주간 상한</b>이 찹니다(화이트 아르크스 출석은 주 5회, 접속만 하면 됩니다). 채운 <b>그날</b> 아래 🪙 목록에서 바로 사세요.", cls: "hot" },
+        { t: "🎁 이벤트 <b>4종 모두 수락</b> + 루나 쁘띠 링크",
+          m: "워밍업 챌린지 · 사막에 눈이 내리면(화이트 아르크스) · 아르크스 스노우 러시 · D.Va를 모두 수락하세요 — 수락 전 몬스터 처치 수는 쌓이지 않습니다. 본섭에 루나 쁘띠 펫이 있으면 [루나 쁘띠 링크]로 빌려 쓰세요." },
+        { id: "a_warmup", lab: "즉시", item: "워밍업 챌린지 <b>6미션</b>",
+          use: "5차 · 250 · 6차 · 카벨 · 이루시 → <b>VIP 부스터 40개 · 4배 쿠폰 8장 · 심볼 600개 · 레전드리 이벤트링</b>",
+          icon: "e:🔥", src: "ev", srcName: "12/17" },
+        { id: "a_eq_7set", lab: "1일차", item: "도전자 장비 <b>7세트</b>",
+          use: "아이템 버닝 PLUS로 지급 — 260까지 이 세트로 버팁니다",
+          icon: "e:🛡️", src: "ev", srcName: "아이템 버닝" },
+        { t: "⛔ 도전자 장비엔 <b>주문서 · 큐브 · 강화권 금지</b>",
+          m: "회수되는 교환 불가 장비입니다. 여기 들어간 재화는 그대로 사라지니 <b>여명 · 아케인 · 보조 · 엠블렘 · 제네시스 무기</b>에만 쓰세요.", cls: "hot" }
+      ]
+    },
+    {
+      key: "w1", from: "2026-12-17", to: "2026-12-23", days: "1주차 12/17~23",
+      period: "12/17(목)~12/23(수) · 1주차",
+      icon: "🛒", title: "1주차 · 장비 구매 (보조 → 여명 → 아케인)",
+      sub: "레전드리 보조 · 여명 3~4세트 · 18성 아케인 장갑 · 장비 구매 순서",
+      rows: [
+        { id: "a_buy_legend_sub", lab: "구매", item: "레전드리 <b>보조무기</b>",
+          use: "블랙 보조 상자(100제)는 12/17 이후에도 <b>가위 불가</b> — 그대로 사서 씁니다", icon: "e:🗡️", src: "buy", srcName: "옥션" },
+        { id: "a_buy_dawn", lab: "구매", item: "여명 <b>3~4세트</b>",
+          use: "트왈마 · 에스텔라 · 가엔링 · 데브펜 노작 → 2주차 17성권 4장을 여기에 씁니다", icon: "e:💎", src: "buy", srcName: "옥션", auto: "dawn3" },
+        { id: "a_g5_1", lab: "구매", item: "18성 <b>아케인 장갑</b>",
+          use: "크리티컬 + 주스탯 · 도전자 장갑만 빼도 7세트는 유지됩니다", icon: "e:🧤", src: "buy", srcName: "옥션", auto: "arcGlove" },
+        { id: "a_equip_plan", lab: "1일차", item: "장비 구매 순서 확정",
+          use: "보조 → 여명 → 아케인 → 무기 순서 그대로", icon: "e:🧭", src: "buy", srcName: "기획" }
+      ]
+    },
+    {
+      key: "w2", from: "2026-12-24", to: "2026-12-30", days: "2주차 12/24~30",
+      period: "12/24(목)~12/30(수) · 2주차",
+      icon: "🌱", title: "2주차 · 여명 17성 · 잠재 작업 · 크림슨",
+      sub: "여명 17성 4부위 · 유니크 잠재 주문서/에디셔널 잠재 주문서 · 코인샵 구매 · 12/30 전 280이면 크림슨 수령",
+      rows: [
+        { t: "🎯 목 12/24 리셋일 — <b>10,000마리 → 17성·잠재 바로 투입</b>",
+          m: "주간 상한을 채운 목요일에 <b>17성권 3장(일반 챌린저스 샵) + 출석 1장으로 여명 4부위를 모두 17성</b>으로 만들고, 이어서 놀라운 긍지의 주문서 · 프리미엄 악공 주문서 · 유니크 잠재 주문서 · 에디셔널 잠재 주문서을 같은 날 몰아 씁니다.", cls: "hot" },
+        { t: "🪙 이 주 구매 — <b>교역 주화 · 보안관 뱃지 · 일반/상급 챌린저스 샵</b>",
+          m: "Day 1 칸의 🪙 <b>이번 주 코인샵·메소 사용처</b>에서 그 주 몫만큼 사세요. 17성권 · 브론즈 에디 큐브 · 메멘토 큐브는 <b>월드 이동 불가</b>라 챌섭 캐릭터에만 씁니다." },
+        { id: "a_g6_3", lab: "12/31 02시 마감", item: "크림슨 메카베리 농장",
+          use: "280 이상 전용 → <b>12/30 전에 280</b>을 찍었으면 챌섭에서, 아니면 본섭에서 받으세요", icon: "e:🍒", src: "ev", srcName: "쇼케이스 선물", auto: "lv280" },
+        { id: "a_g3_1", lab: "스타포스", item: "160제 <b>17성권 ×3</b>",
+          use: "여명 4부위(트왈마 · 에스텔라 · 가엔링 · 데브펜) 17성", icon: "r:starforce_17", src: "shop", srcName: "일반 챌섭샵", auto: "dawn17" },
+        { id: "a_g3_2", lab: "출석", item: "17성권 ×1",
+          use: "화이트 아르크스 출석 → 남은 여명 한 부위", icon: "r:starforce_17", src: "winter", srcName: "출석" },
+        { id: "a_g3_3", lab: "주문서", item: "카르마 놀라운 긍지의 주문서 100%",
+          use: "여명 첫 줄 <b>공격력 +6</b>", icon: "e:📜", src: "winter", srcName: "교역 주화" },
+        { id: "a_g3_4", lab: "주문서", item: "프리미엄 악공 ×10",
+          use: "여명 장신구 주문서", icon: "e:📜", src: "shop", srcName: "일반 챌섭샵" },
+        { id: "a_g3_5", lab: "윗잠 등급", item: "카르마 유니크 잠재 주문서 100%",
+          use: "여명 윗잠 등급", icon: "r:karma_unique_scroll", src: "winter", srcName: "출석·교역", auto: "dawnPot" },
+        { id: "a_g3_6", lab: "윗잠 옵션", item: "카르마 명장의 큐브",
+          use: "여명 윗잠 옵션 (남은 블랙 큐브로 대체 가능)", icon: "r:cube_meister", src: "shop", srcName: "일반 챌섭샵" },
+        { id: "a_g3_7", lab: "아래잠", item: "에디셔널 잠재 주문서 100%",
+          use: "여명 아래잠 등급", icon: "e:📜", src: "shop", srcName: "일반 챌섭샵" },
+        { id: "a_g3_8", lab: "아래잠 옵션", item: "브론즈 에디셔널 큐브 ×1,000",
+          use: "여명 아래잠 <b>에픽 2줄</b>", icon: "r:karma_bronze_adic_cube", src: "shop", srcName: "일반 챌섭샵" },
+        { id: "a_g2_1", lab: "윗잠 등급", item: "200제 카르마 레전드리 잠재 주문서 100%",
+          use: "보조무기 · 미트라 엠블렘", icon: "r:karma_legendary_scroll", src: "tier", srcName: "에메랄드", auto: "legSub" },
+        { id: "a_g2_2", lab: "윗잠 옵션", item: "카르마 블랙 큐브 ×20",
+          use: "보조무기 · 미트라 엠블렘", icon: "r:karma_black_cube", src: "pass", srcName: "프리미엄 패스" },
+        { id: "a_g2_3", lab: "윗잠 옵션", item: "카르마 블랙 큐브 ×20",
+          use: "보조무기 · 미트라 엠블렘", icon: "r:karma_black_cube", src: "sup", srcName: "상급 챌섭샵" },
+        { id: "a_g2_4", lab: "윗잠 옵션", item: "메멘토 골드 / 실버 큐브",
+          use: "200제 미트라 엠블렘용", icon: "r:memento_gold_cube", src: "shop", srcName: "일반 챌섭샵" },
+        { id: "a_g2_5", lab: "아래잠 등급", item: "유니크 에디셔널 잠재 주문서 100%",
+          use: "보조무기 · 미트라 엠블렘 아래잠", icon: "r:karma_adic_unique_scroll", src: "winter", srcName: "출석" },
+        { id: "a_g2_6", lab: "아래잠 등급", item: "에디셔널 잠재 주문서",
+          use: "아래잠 등급 대체 수단", icon: "e:📜", src: "shop", srcName: "일반 챌섭샵" },
+        { id: "a_g2_8", lab: "아래잠 옵션", item: "브론즈 에디셔널 큐브",
+          use: "아래잠 옵션 돌리기", icon: "r:karma_bronze_adic_cube", src: "shop", srcName: "일반 챌섭샵" },
+        { id: "a_g4_4", lab: "실버 티어", item: "특수반지 Lv.4 선택권",
+          use: "실버 1만점 → <b>리스트레인트 4 / 컨티뉴어스 4</b>", icon: "e:💍", src: "tier", srcName: "실버", auto: "ring4" },
+        { id: "a_g4_1", lab: "골드 티어", item: "페어리 하트",
+          use: "골드 1.5만점 · <b>상점에서 사지 말 것</b>", icon: "r:fairy_heart", src: "tier", srcName: "골드", auto: "heart" },
+        { id: "a_g4_3", lab: "주의", item: "하트 · 모듈 구매 금지",
+          use: "티어 보상과 겹칩니다 — 교역 주화·보안관 골드에서 사면 낭비", icon: "r:plasma_module", src: "buy", srcName: "상점" },
+        { t: "💍 <b>마이스터링</b> · 나머지 장신구",
+          m: "직접 제작하는 반지는 <b>여명 4부위 17성·유니크 잠재가 끝난 뒤</b> 순서입니다. 카르마 유니크 잠재 주문서·에디셔널 잠재 주문서이 남아도 <b>여명 먼저</b>, 마이스터링은 그다음입니다." },
+        { id: "a_g6_2", lab: "270~284", item: "블루베리 농장",
+          use: "270~284 경험치 1.5배 구간 — <b>270~278에서 몰아쓰기 효율 최고</b>, 280~284에서도 적용", icon: "r:blueberry_farm", src: "pass", srcName: "EXP·무료 패스", auto: "lv270" }
+      ]
+    },
+    {
+      key: "w34", from: "2026-12-31", to: "2027-01-13", days: "3~4주차 12/31~1/13",
+      period: "12/31(목)~1/13(수) · 3~4주차",
+      icon: "🔓", title: "3~4주차 · 제네시스 해방 & 무기 집중",
+      sub: "해방 주간 · 유니크 에디셔널 잠재 주문서 · 블랙 큐브 · 화이트 에디셔널 · 심연의 환생의 불꽃 1순위",
+      rows: [
+        { t: "🎯 목 12/31 리셋일 — <b>10,000마리 · 해방 후 무기 집중</b>",
+          m: "해방 전까지는 무기·보조에 <b>최소 투자</b>만 하세요. 해방이 끝나면 <b>유니크 에디셔널 잠재 주문서 → 블랙 큐브 → 화이트 에디셔널 → 심연의 환생의 불꽃</b> 순서로 무기 한 부위에 몰아 넣습니다. 대적자 코인은 2/4 격파 이후부터 씁니다.", cls: "hot" },
+        { id: "t2_farm3", lab: "280~284", item: "크림슨 메카베리 수령",
+          use: "<b>12/31 02시 만료</b> · 280~284 전용", icon: "r:mecha_berry_farm", src: "ev", srcName: "쇼케이스", auto: "lv280" },
+        { id: "a_g1_1", lab: "윗잠 등급", item: "200제 카르마 레전드리 잠재 주문서 100%",
+          use: "<b>제네시스 무기</b> 윗잠", icon: "r:karma_legendary_scroll", src: "tier", srcName: "사파이어", auto: "gen" },
+        { id: "a_g1_5", lab: "아래잠 등급", item: "200제 에디셔널 유니크 잠재 주문서 100%",
+          use: "제네시스 무기 아래잠", icon: "r:karma_adic_unique_scroll", src: "tier", srcName: "사파이어", auto: "gen" },
+        { id: "a_g1_2", lab: "윗잠 옵션", item: "카르마 블랙 큐브",
+          use: "무기 윗잠 옵션", icon: "r:karma_black_cube", src: "tier", srcName: "에메랄드" },
+        { id: "a_g1_3", lab: "윗잠 옵션", item: "카르마 블랙 큐브",
+          use: "무기 윗잠 옵션", icon: "r:karma_black_cube", src: "tier", srcName: "마스터" },
+        { id: "a_g1_6", lab: "아래잠 옵션", item: "카르마 화이트 에디셔널 큐브",
+          use: "무기 아래잠 옵션", icon: "r:karma_white_adic_cube", src: "tier", srcName: "다이아" },
+        { id: "a_g1_7", lab: "아래잠 옵션", item: "카르마 화이트 에디셔널 큐브",
+          use: "무기 아래잠 옵션", icon: "r:karma_white_adic_cube", src: "tier", srcName: "마스터" },
+        { id: "a_g1_8", lab: "아래잠 옵션", item: "화이트 에디셔널 큐브 ×20",
+          use: "무기 아래잠 옵션", icon: "r:karma_white_adic_cube", src: "sup", srcName: "상급 챌섭샵" },
+        { id: "a_g1_10", lab: "추가 옵션", item: "카르마 심연의 환생의 불꽃 ×300",
+          use: "무기 추가 옵션", icon: "r:flame_abyssal", src: "sup", srcName: "상급 챌섭샵" },
+        { id: "a_g4_2", lab: "다이아 티어", item: "플라즈마 하트 모듈",
+          use: "페어리 하트 업그레이드", icon: "r:plasma_module", src: "tier", srcName: "다이아" },
+        { id: "a_g6_4", lab: "그랜드마스터", item: "솔 야누스 20레벨 강화권",
+          use: "챌섭 6차 스킬", icon: "r:sol_janus", src: "tier", srcName: "그랜드마스터" }
+      ]
+    },
+    {
+      key: "w58", from: "2027-01-14", to: "2027-02-10", days: "5~8주차 1/14~2/10",
+      period: "1/14(목)~2/10(수) · 5~8주차",
+      icon: "⚔️", title: "5~8주차 · 세렌~대적자 & 아케인 3부위 18성",
+      sub: "PLUS 세렌(1/21) → 칼로스(1/28) → 대적자(2/4) · 대적자 샵 · 메멘토 18성권",
+      rows: [
+        { t: "🎯 매주 목요일 <b>10,000마리 + 제네시스 PLUS 보스</b>",
+          m: "세렌 1/21 · 칼로스 1/28 · 대적자 2/4 · 카링 2/11 · 벨로나 2/18 순서입니다. 대적자를 잡으면 <b>대적자 코인 10,500개</b>로 무기를 마무리하세요. (PLUS 미보유면 이 보스들은 건너뜁니다.)", cls: "hot" },
+        { id: "t1_p1", lab: "01/21", item: "세렌", use: "제네시스 PLUS 시작", icon: "b:세렌", src: "pass", srcName: "PLUS", auto: "boss:세렌" },
+        { id: "t1_p2", lab: "01/28", item: "칼로스", use: "이지 이상 파티 가능", icon: "b:칼로스", src: "pass", srcName: "PLUS", auto: "boss:칼로스" },
+        { id: "t1_p3", lab: "02/04", item: "대적자", use: "코인 총 10,500개", icon: "b:대적자", src: "jeok", srcName: "PLUS", auto: "boss:대적자" },
+        { id: "a_g1_4", lab: "02/04 이후", item: "대적자 블랙 큐브",
+          use: "무기 윗잠 마무리", icon: "r:adversary_black_cube", src: "jeok", srcName: "대적자 샵", auto: "boss:대적자" },
+        { id: "a_g1_9", lab: "02/04 이후", item: "대적자 화이트 에디셔널 큐브",
+          use: "무기 아래잠 마무리", icon: "r:adversary_white_adic_cube", src: "jeok", srcName: "대적자 샵", auto: "boss:대적자" },
+        { id: "a_g1_11", lab: "02/04 이후", item: "대적자 심연의 환생의 불꽃",
+          use: "무기 추가 옵션 마무리", icon: "r:flame_abyssal", src: "jeok", srcName: "대적자 샵", auto: "boss:대적자" },
+        { id: "a_g5_2", lab: "신발·망토·어깨", item: "메멘토 방어구 18성권 ×3",
+          use: "200제 이하 교환 불가 방어구(아케인 3부위)", icon: "r:starforce_18_memento", src: "tier", srcName: "마스터", auto: "arc18x3" },
+        { id: "a_g5_3", lab: "옵션", item: "메멘토 골드 / 실버 큐브",
+          use: "아케인 방어구 윗잠", icon: "r:memento_silver_cube", src: "shop", srcName: "일반 챌섭샵" },
+        { id: "a_g5_4", lab: "아래잠", item: "브론즈 에디셔널 큐브",
+          use: "아케인 방어구 아래잠", icon: "r:karma_bronze_adic_cube", src: "shop", srcName: "일반 챌섭샵" }
+      ]
+    },
+    {
+      key: "w913", from: "2027-02-11", to: "2027-03-17", days: "9~13주차 2/11~3/17",
+      period: "2/11(목)~3/17(수) · 9~13주차",
+      icon: "🎖️", title: "9~13주차 · 카링·벨로나 & 힐데 게이트 · 티어 보상 정리",
+      sub: "카링(2/11) · 벨로나(2/18) · 힐데 게이트(2/19~) · 티어 보상 회수 · 남은 조각·펫장비",
+      rows: [
+        { t: "🎯 매주 목요일 <b>10,000마리 + 남은 PLUS 보스</b>",
+          m: "2/11 카링 · 2/18 벨로나(PLUS 보유 시). 2/19부터는 <b>힐데 게이트</b>입니다 — 마스터 노멀 · 그랜드마스터 하드 1인 · 챌린저 익스트림 1인.", cls: "hot" },
+        { id: "t1_p4", lab: "02/11", item: "카링", use: "", icon: "b:카링", src: "pass", srcName: "PLUS", auto: "boss:카링" },
+        { id: "t1_p5", lab: "02/18", item: "벨로나", use: "", icon: "b:벨로나", src: "pass", srcName: "PLUS", auto: "boss:벨로나" },
+        { id: "a_g6_5", lab: "6차", item: "솔 에르다 조각",
+          use: "챌섭 6차 코어 재화", icon: "r:sol_erda_piece", src: "shop", srcName: "일반·상급·출석" },
+        { id: "a_g4_5", lab: "펫장비", item: "프리미엄 펫 공격력 주문서 ×10",
+          use: "펫장비 공격력", icon: "e:📜", src: "shop", srcName: "일반 챌섭샵" },
+        { t: "🎖️ 티어 보상 회수 루트 (브론즈~슈퍼챌린저)",
+          m: "브론즈~다이아 <b>하트·특수반지·플라즈마</b> → 3~4주차 무기 작업 뒤 / 에메랄드·사파이어 <b>200제 카르마 레전드리 잠재</b> → 무기·보조 / 마스터 <b>메멘토 18성권</b> → 아케인 3부위 / 그랜드마스터 <b>솔 야누스 20레벨</b> / 챌린저·슈퍼챌린저 <b>HEXA 스탯 강화권</b>(랭킹). 카르마 강화권·레전드리 잠재 주문서는 <b>3/17(수) 전에 전부 사용</b>하세요." },
+        { t: "🕳️ 힐데 게이트 (2/19~3/17)",
+          m: "마스터는 <b>노멀</b>, 그랜드마스터는 <b>하드 1인</b>, 챌린저는 <b>익스트림 1인</b> 격파가 조건입니다. 힐데는 1인 전용이라 파티로는 못 갑니다." }
+      ]
+    },
+    {
+      key: "wri", from: "2027-03-18", to: "2027-03-24", days: "리프 주간 3/18~24",
+      period: "3/18(목)~3/24(수) · 리프 주간",
+      icon: "📦", title: "리프 & 서플라이 회수",
+      sub: "챌린저스 서플라이 · 티어 보상 최종 회수 (일반 월드에서만)",
+      rows: [
+        { t: "📦 이 주는 <b>목요일 사냥도 없습니다</b>",
+          m: "시즌이 3/17(수)에 끝나 주간 초기화도 없습니다. 남은 건 <b>수령과 정리</b>뿐입니다." },
+        { id: "t6_supply", lab: "마감", item: "챌린저스 서플라이 보상 수령",
+          use: "3/18~3/24 · <b>일반 월드에서</b> (경험치 93,600 · 조각 520 · 기운 3,120)",
+          icon: "e:📦", src: "ev", srcName: "시즌 종료", auto: "supply" },
+        { t: "🎖️ 티어 보상 중 <b>일반 월드 수령분</b>",
+          m: "에메랄드·사파이어의 <b>200제 카르마 레전드리 잠재 · 에디셔널 유니크 잠재</b>는 일반 월드에서도 받습니다 — 챌섭 캐릭터에 더 쓸 게 없으면 본섭 캐릭터로 보내세요." },
+        { t: "⚠️ 카르마(교환 불가) 아이템은 <b>월드 이동 불가</b>",
+          m: "카르마 레전드리 잠재 · 큐브 · 강화권 · 심연의 환생의 불꽃은 <b>3/17(수)까지 챌섭에서 전부 사용</b>하세요. 남기면 그대로 사라집니다.", cls: "hot" }
+      ]
+    }
+  ];
+
+  /* 필수 구매 — 그룹마다 접이식(.c5r-acc) 한 칸. rows: { name, price, use, icon, id } */
+  var SHOP = [
+    {
+      key: "trade", icon: "🧪", title: "교역 주화 상점", chip: "매주 목 리셋",
+      sub: "화이트 아르크스 · 성장/강화",
+      rows: [
+        { name: "성장샵 <b>선택 심볼 · 코어 젬스톤 · 경험의 코어 젬스톤</b>", price: "", use: "1순위 — 심볼·코어 재화부터 채웁니다 (매주 목요일 1만 마리 직후)", icon: "e:🔮", id: "c_tr_growth" },
+        { name: "강화샵 <b>이벤링 레전잠재 · 골드큐브</b>", price: "4,000 / 150", use: "이벤트 링 2개(보스용 주스탯·사냥용 드메)", icon: "e:💍", id: "c_tr_ring" }
+      ],
+      note: "<b>페어리 하트 주문서 · 플라즈마 모듈</b>은 골드·다이아 티어 보상과 겹치니 여기서 사지 않습니다."
+    },
+    {
+      key: "sheriff", icon: "🎖️", title: "보안관 뱃지 상점", chip: "월드별 적립",
+      sub: "브론즈 · 실버 · 골드",
+      rows: [
+        { name: "브론즈 <b>선택 심볼 · 4배 쿠폰 · 블랙 서큘레이터</b>", price: "100", use: "어빌 레전 3줄까지 노릴 때 서큘레이터", icon: "e:🔮", id: "c_sh_bronze" },
+        { name: "실버 <b>카르마 프리미엄 악공 주문서 · 놀라운 긍지의 주문서혼 · 프리미엄 펫 공격력 주문서</b>", price: "", use: "여명 장신구 · 펫장비 작", icon: "e:📜", id: "c_sh_silver" },
+        { name: "골드 <b>카르마 블랙 큐브 · 화이트 에디셔널 큐브 · 심연의 환생의 불꽃</b>", price: "", use: "유니크→레전 등업용으로 아껴 두기", icon: "r:karma_black_cube", id: "c_sh_gold" }
+      ]
+    },
+    {
+      key: "normal", icon: "🛒", title: "일반 챌린저스 샵", chip: "코인",
+      sub: "오른쪽 = 개당 코인",
+      rows: [
+        { name: "160제 17성권", price: "3,000 ×3", use: "여명 4부위(트왈마·에스텔라·가엔링·데브펜) 17성", icon: "r:starforce_17", id: "c_17star" },
+        { name: "프리미엄 악공 주문서", price: "1,000 ×10", use: "여명 장신구 주문서", icon: "e:📜", id: "c_pjak" },
+        { name: "프리미엄 펫 공격력 주문서", price: "1,000 ×10", use: "펫장비 공격력", icon: "e:📜", id: "c_pfet" },
+        { name: "조각", price: "40 ×500", use: "6차 코어 재화", icon: "r:sol_erda_piece", id: "c_jogak" },
+        { name: "브론즈 에디 큐브", price: "20", use: "여명 아래잠 에픽 2줄", icon: "r:karma_bronze_adic_cube", id: "c_bronze" },
+        { name: "메멘토 실버 / 골드", price: "50 / 100", use: "200제 미트라 엠블렘 윗잠", icon: "r:memento_gold_cube", id: "c_mem_s" },
+        { name: "에디셔널 잠재 주문서 / 에에디셔널 잠재 주문서", price: "150", use: "여명 윗잠·아래잠 100% 부여", icon: "e:📜", id: "c_ejam" }
+      ]
+    },
+    {
+      key: "advanced", icon: "💈", title: "상급 챌린저스 샵", chip: "시즌5 확대",
+      sub: "오른쪽 = 개당 코인",
+      rows: [
+        { name: "카르마 블랙 큐브", price: "1 ×20", use: "제네시스 무기 · 보조 · 여명 윗잠", icon: "r:karma_black_cube", id: "c_s_black" },
+        { name: "카르마 화이트 에디셔널 큐브", price: "2 ×20", use: "같은 부위 아래잠", icon: "r:karma_white_adic_cube", id: "c_s_whitedi" },
+        { name: "심연의 환생의 불꽃", price: "1 ×300", use: "방어구 · 장신구 추옵", icon: "r:flame_abyssal", id: "c_s_sim" },
+        { name: "조각 10개", price: "1 ×20", use: "합 200개 → 6차 코어", icon: "r:sol_erda_piece", id: "c_s_jogak" },
+        { name: "VIP 사우나", price: "5 ×30", use: "경험치(레벨링)", icon: "e:♨️", id: "c_s_sauna" },
+        { name: "솔 에르다", price: "3 ×30", use: "6차 재화", icon: "r:sol_erda", id: "c_s_sole" }
+      ]
+    },
+    {
+      key: "winter", icon: "❄️", title: "화이트 아르크스 출석·이벤트", chip: "주 5회",
+      sub: "출석 · 교역 주화",
+      rows: [
+        { name: "17성권", price: "", use: "여명 4부위 (출석 1장과 합쳐 4장)", icon: "r:starforce_17", id: "c_ev_17" },
+        { name: "카르마 유니크 잠재 주문서", price: "", use: "여명 윗잠 등급", icon: "r:karma_unique_scroll", id: "c_ev_yujam" },
+        { name: "유니크 에디셔널 잠재 주문서", price: "", use: "여명 아래잠 등급", icon: "r:karma_adic_unique_scroll", id: "c_ev_uniq" },
+        { name: "카르마 블랙 큐브 · 화이트 에디셔널 큐브", price: "", use: "여명 윗잠 · 아래잠 옵션", icon: "r:karma_black_cube", id: "c_ev_black" },
+        { name: "조각", price: "", use: "6차 코어", icon: "r:sol_erda_piece", id: "c_ev_jogak" }
+      ]
+    }
+  ];
+
+  /* 모바일 공지 — 실제로 열리는 주소만 */
+  var LINKS = {
+    notice: "https://m.maplestory.nexon.com/News/Notice",
+    event: "https://m.maplestory.nexon.com/News/Event",
+    gift: "https://m.maplestory.nexon.com/News/Notice/150613",
+    sauna: "https://m.maplestory.nexon.com/News/Notice/150610",
+    astra: "https://m.maplestory.nexon.com/News/Notice/150611"
+  };
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 7. 3번 탭 — ⚔️ 보스·해방
+   * ═══════════════════════════════════════════════════════════════════ */
+  function schedBody(ctx) {
+    var d = charData(ctx), s = sched(ctx), h = "";
+
+    if (!s) {
+      h += emptyBox("닉네임을 등록하면 채워져요",
+        "12/17 챌섭 캐릭을 만든 뒤 위 입력창에 닉네임을 넣으면 <b>이번 주 잡은 보스 · 남은 결정석 칸</b>이 인게임 스케줄러 기준으로 자동 표시됩니다.");
+      h += '<div class="c5r-tile3">'
+        + '<div class="t"><b>12</b><span>캐릭터당 주 결정석</span></div>'
+        + '<div class="t"><b>90</b><span>메이플ID당 주</span></div>'
+        + '<div class="t"><b>목</b><span>주간 초기화 0시</span></div>'
+        + "</div>";
+      return h;
+    }
+
+    var left = Math.max(0, int(s.weekly_limit, 0) - int(s.weekly_clears, 0));
+    var pct = int(s.weekly_limit, 0) ? int(s.weekly_clears, 0) / int(s.weekly_limit, 0) * 100 : 0;
+    h += '<div class="c5r-big">'
+      + '<div class="n"><b>' + int(s.weekly_clears, 0) + "</b><span>/ " + int(s.weekly_limit, 0) + "</span></div>"
+      + '<div class="m">이번 주 결정석'
+      + (left ? " · <b>" + left + "칸 남음</b>" : " · <b>한도 소진</b>")
+      + (s.date ? " · " + esc(s.date) + " 기준" : "") + "</div>"
+      + "</div>"
+      + bar(pct, left ? "" : "full");
+
+    var cl = s.cleared || [];
+    if (cl.length) {
+      h += '<div class="c5r-sub-h">잡은 보스 <b>' + cl.length + "</b>종 <span>자동 판정</span></div>";
+      for (var i = 0; i < cl.length; i++) {
+        var p = String(cl[i]).split("|");
+        var nm = p[0] || "", df = p[1] || "";
+        h += '<div class="c5r-brow">'
+          + '<span class="c5r-ico">' + ic("b:" + nm, df) + "</span>"
+          + '<div class="c5r-body"><div class="c5r-t">' + esc(nm) + "</div>"
+          + '<div class="c5r-u">' + (HILDE_KR[df] || DIFF_KR(df) || df) + "</div></div>"
+          + '<div class="c5r-right">' + cutChip(nm, df) + '<span class="c5r-chip ok">격파</span></div></div>';
+      }
+    } else {
+      h += note("이번 주 격파 기록이 아직 없어요 — 스케줄러에 <b>등록한 보스만</b> 집계됩니다.");
+    }
+    var reg = s.registered_weekly || [];
+    if (reg.length) {
+      h += '<div class="c5r-chips"><span class="lb">등록</span>';
+      for (var r = 0; r < reg.length && r < 10; r++) h += chip(esc(reg[r]));
+      if (reg.length > 10) h += chip("+" + (reg.length - 10));
+      h += "</div>";
+    }
+    if (d && d.liberation && d.liberation.auto_traces) {
+      h += note("이번 주 격파분 자동 흔적 <b>" + comma(d.liberation.auto_traces) + "</b> ("
+        + esc(d.liberation.auto_basis || "1인 가정") + ") · 아래 해방 계산기에 자동 반영");
+    }
+    return h;
+  }
+  function DIFF_KR(d) {
+    return { easy: "이지", normal: "노멀", hard: "하드", chaos: "카오스", extreme: "익스트림",
+      "노말": "노말", "하드": "하드", "카오스": "카오스", "이지": "이지", "익스트림": "익스트림" }[d] || d;
+  }
+
+  function routeBody(ctx) {
+    var C = CALC(), P = presets(), h = "";
+    var done = schedClearIdx(ctx);        /* 이번 주 격파 색인 — API 없으면 null(흐림 없음) */
+    var order = [
+      { key: "master", label: "마스터", need: 70000, gate: "노멀 힐데", open: false },
+      { key: "grandmaster", label: "그랜드마스터", need: 110000, gate: "하드 힐데 1인 격파", open: true },
+      { key: "challenger", label: "챌린저", need: 150000, gate: "익스트림 힐데 1인 격파", open: false }
+    ];
+    if (!P || !C || !C.challengers) {
+      h += note("계산 모듈(C5_CALC)이 붙으면 <b>점수 · 코인 · 루트</b>가 자동으로 채워집니다. "
+        + "지금은 요약만: 마스터 70,000 · 그랜드마스터 110,000(하드 힐데) · 챌린저 150,000(익스트림 힐데).");
+      return h;
+    }
+    var hitIds = {}, hitN = 0;
+    for (var i = 0; i < order.length; i++) {
+      var o = order[i], pr = P[o.key];
+      if (!pr) continue;
+      var res;
+      try { res = C.challengers.calc({ level: pr.level, exp: pr.exp || 0, bosses: pr.bosses }); } catch (e) { continue; }
+      var rows = res.bossRows || [], body = "";
+      var lvp = int(pr.level, 0), total = int(res.totalPoint, 0);
+      for (var j = 0; j < rows.length; j++) {
+        var b = rows[j];
+        var has = !!b.diff;
+        var clr = has ? routeCleared(done, b) : "";
+        if (clr && !hitIds[b.id]) { hitIds[b.id] = 1; hitN++; }
+        body += '<div class="c5r-brow' + (has ? "" : " off") + (clr ? " is-clr" : "") + '">'
+          + '<span class="c5r-ico">' + ic("b:" + b.name, b.diff ? DIFF_KR(b.diff) : "") + "</span>"
+          + '<div class="c5r-body"><div class="c5r-t">' + esc(b.name) + "</div>"
+          + '<div class="c5r-u">' + (has ? DIFF_KR(b.diff) + " · 코인 " + comma(b.coin) + (b.advancedCoin ? " · 상급 " + comma(b.advancedCoin) : "") : "이 루트에선 안 잡음") + (has ? " " + cutChip(b.name, b.diff, { miss: true }) : "") + "</div></div>"
+          + '<div class="c5r-right"><span class="num' + (has ? "" : " dim") + '">' + (has ? "+" + comma(b.point) : "—") + "</span>"
+          + (clr ? '<span class="c5r-chip done">' + clr + "</span>" : "")
+          + "</div></div>";
+      }
+      var over = res.totalPoint - o.need;
+      body += '<div class="c5r-sum">'
+        + '<div><span>합계 · Lv.' + lvp + '</span><b>' + comma(res.totalPoint) + "점</b></div>"
+        + '<div><span>필요 ' + comma(o.need) + "</span><b class=\"" + (over >= 0 ? "ok" : "no") + "\">"
+        + (over >= 0 ? "+" : "") + comma(over) + "점</b></div>"
+        + '<div><span>코인</span><b>' + comma(res.totalCoin) + "</b></div>"
+        + '<div><span>상급 코인</span><b>' + comma(res.totalAdvancedCoin) + "</b></div>"
+        + "</div>";
+      /* 기준 레벨이 285 미만인 루트(마스터·그랜드마스터 = Lv.282)는 285 로 올렸을 때의 합계도 알려 준다 */
+      if (lvp > 0 && lvp < 285) {
+        var up = 0;
+        try { up = int(C.challengers.calc({ level: 285, exp: 0, bosses: pr.bosses }).totalPoint, 0); } catch (e) { up = 0; }
+        if (up && up !== total) {
+          body += note("같은 보스 미션을 <b>Lv.285</b>로 올리면 <b>" + comma(up) + "점</b> (레벨 미션 +"
+            + comma(up - total) + "점) · 위 합계는 <b>Lv." + lvp + "</b> 기준이에요.");
+        }
+      }
+      var sum = '<span class="c5r-acc-h"><b>' + o.label + "</b><i>" + comma(o.need) + "점</i>"
+        + '<em>' + esc(o.gate) + "</em>"
+        + '<span class="tot">Lv.' + lvp + " · " + comma(res.totalPoint) + "</span></span>";
+      h += toggleDetails(sum, body, o.open);
+    }
+    if (hitN) {
+      h = note("흐림 <b>완료</b> 표시는 <b>이번 주 이미 잡은 보스</b>예요 (인게임 스케줄러 기준 · "
+        + hitN + "종). 선명한 행부터 잡으면 됩니다.") + h;
+    }
+    h += note("<b>아이템 버닝 PLUS 10단계</b> = 방어구 22성까지 · 힐데는 <b>1인 격파</b>만 인정됩니다. "
+      + "점수는 위 시뮬레이터(4번 탭)에서 내 보스 미션을 고르면 그대로 다시 계산됩니다.");
+    return h;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 환산 · 보스컷 배율 (34차 · 사용자 #82426·#82442·#82451)
+   *   · 계산은 c5_spec.js(= 환산 엔진 core.js) 가 하고 여기서는 그리기만 한다
+   *   · 배율 = 내 헥사환산 ÷ 보스 요구 환산(보스380·20분 기준) → 환산 앱 보스컷과 같은 정의
+   *   · 컷 표에 없는 보스(힐데·메이린 등)는 추정치를 만들지 않고 '컷 미등록'으로 구분
+   * ═══════════════════════════════════════════════════════════════════ */
+  function SPEC() { return root.C5_SPEC || null; }
+
+  function cutChip(name, diff, opt) {
+    var S = SPEC(), o = opt || {};
+    if (!S || (S.ready && !S.ready())) return "";
+    var c = null;
+    try { c = S.cutBadge(name, diff); } catch (e) { c = null; }
+    if (!c) return o.miss ? '<span class="c5r-cut no">컷 미등록</span>' : "";
+    return '<span class="c5r-cut ' + c.cls + '">' + esc(c.txt || (c.label + " · " + c.pct)) + "</span>"
+      + (c.src ? '<i class="c5r-est">' + esc(c.src) + "</i>" : "");
+  }
+
+  function cutPct(name, diff) {
+    var S = SPEC();
+    if (!S || (S.ready && !S.ready())) return "";
+    var c = null;
+    try { c = S.cutBadge(name, diff); } catch (e) { c = null; }
+    if (!c) return "";
+    return '<em class="pct' + (c.cls === "ok" ? "" : (c.cls === "mid" ? " mid" : " no")) + '">' + c.pct + "</em>";
+  }
+
+  function specBar(ctx) {
+    var S = SPEC(), d = charData(ctx), h = "";
+    var st = S ? S.state() : null;
+    var sp = (S && S.ready && S.ready()) ? S.spec() : null;
+    if (!d) {
+      return '<div class="c5r-spec"><div class="sh">'
+        + '<div class="sn dim"><b>환산 —</b><span>닉네임 등록 시 표시</span></div>'
+        + "</div>"
+        + '<div class="fn">닉네임을 등록하면 <b>내 환산·헥사환산</b> 기준으로 각 보스의 '
+        + "<b>보스컷 배율(%)</b>과 격파 가능 여부가 표시됩니다.</div></div>";
+    }
+    if (!sp) {
+      var why;
+      if (st && st.loading) {
+        why = '<b>환산 계산 중…</b> 넥슨 API에서 장비·스탯·헥사를 받아 계산합니다.';
+      } else if (st && st.err) {
+        why = esc(st.err) + '<button type="button" class="c5r-rty" data-c5spec-retry="1">다시 시도</button>';
+      } else {
+        why = '<b>환산 준비 중</b> — 잠시 뒤 자동으로 붙습니다.'
+          + '<button type="button" class="c5r-rty" data-c5spec-retry="1">다시 시도</button>';
+      }
+      return '<div class="c5r-spec' + (st && st.err ? " err" : "") + '"><div class="sh">'
+        + '<div class="sn dim"><b>환산 —</b><span>불러오는 중</span></div>'
+        + '<div class="tag">' + esc(d.name || "") + "</div></div>"
+        + '<div class="fn">' + why + "</div></div>";
+    }
+
+    var avail = (S.avail && S.avail()) || { list: [], equipped: 0 };
+    var selV = S.sel ? S.sel() : "auto";
+    var autoEq = sp.pick && sp.pick.eq ? int(sp.pick.eq, 0) : 0;
+    var eqLabel = selV === "auto" ? (autoEq ? "보스 세팅 P" + autoEq : "보스 세팅")
+      : (selV === "0" ? "장착 세팅" : "P" + selV);
+
+    h += '<div class="c5r-spec">'
+      + '<div class="sh">'
+      + '<div class="sn"><b>' + comma(sp.conv) + '</b><span>환산</span></div>'
+      + '<div class="sn dim"><b>' + comma(sp.hexa) + '</b><span>헥사환산 · 보스컷 기준</span></div>'
+      + '<div class="tag">' + esc(sp.cls || d.job || "") + " · " + esc(eqLabel) + "</div>"
+      + "</div>";
+
+    /* 장비 프리셋 선택 — 기본은 내용으로 자동 판정한 보스 세팅 */
+    h += '<div class="psw"><span class="lb">장비 프리셋</span>';
+    h += '<button type="button" class="c5r-ps' + (selV === "auto" ? " on" : "") + '" data-c5spec-ps="auto">'
+      + (autoEq ? "자동 · P" + autoEq : "자동") + "</button>";
+    for (var i = 0; i < avail.list.length; i++) {
+      var n = int(avail.list[i], 0);
+      if (!n) continue;
+      h += '<button type="button" class="c5r-ps' + (String(n) === selV ? " on" : "") + '" data-c5spec-ps="' + n + '">P' + n + "</button>";
+    }
+    h += '<button type="button" class="c5r-ps' + (selV === "0" ? " on" : "") + '" data-c5spec-ps="0">장착</button>';
+    h += "</div>";
+
+    h += '<div class="fn">보스 배율 = 내 <b>헥사환산</b> ÷ 보스 요구 환산 — <b>200%↑ 솔플 여유컷</b> · '
+      + "100~199% 솔플 가능 · 90~99% 솔플 최소컷 · 50~89% 파티격 가능 · "
+      + "그 미만 불가능 · <b>×N</b> 은 요구 컷의 N배. 어빌·유니온·링크는 보스 세팅 자동 판정값을 씁니다.</div>";
+    /* 월드 기준 명시 — 챌섭/일반 월드에서 뭐가 되고 뭐가 안 되는지 (#82647) */
+    var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
+    /* 35차 — 환산·보스컷은 사이트 참고 자체 구현이라 오차가 있을 수 있다는 안내 */
+    h += '<div class="fn" style="color:#8b93a6">환산주스탯 기준을 참고해 자체 구현한 수치라 오차 범위가 있을 수 있습니다. '
+      + '보스컷 판정은 참고용으로 보고, 최종 컷은 게임 안에서 확인하세요.</div>';
+    h += '<div class="fn basis">' + (gw
+      ? '<b>일반 월드 기준</b> — 유니온·링크·아티팩트를 API 값 그대로 반영 (챌섭 버프·챌섭 아티팩트 없음)'
+      : '<b>챌섭 기준</b> — 일반 유니온·공격대 <b>X</b> · 본섭 링크 <b>X</b> · 본섭 아티팩트 <b>X</b>(가정치 없음) · '
+        + '챌린저스 버프(티어 패시브)·챌섭 아티팩트 <b>O</b> · 힐데 <b>1인 전용</b>(파티 불가·결정석 없음) · '
+        + '챌섭 서플라이는 육성 중 사용 불가')
+      + '</div>';
+    h += "</div>";
+    return h;
+  }
+
+  /* 보스별 보스컷 배율 표 — 가장 높은 난이도 기준 + 잡을 수 있는 난이도 */
+  function specTableBody(ctx) {
+    var S = SPEC(), C = CALC(), h = "";
+    if (!S || (S.ready && !S.ready())) {
+      return note("환산이 계산되면 <b>보스별 배율</b>이 여기에 표로 나옵니다 (닉네임 등록 필요).");
+    }
+    var bosses = (C && C.challengers && C.challengers.BOSSES) || [];
+    if (!bosses.length) return note("보스 목록을 못 찾았습니다.");
+    for (var i = 0; i < bosses.length; i++) {
+      var b = bosses[i], diffs = b.diffs || [];
+      var top = null, topIdx = -1, ok = null;
+      for (var j = 0; j < diffs.length; j++) {
+        var c = null;
+        try { c = S.cutBadge(b.name, diffs[j][0]); } catch (e) { c = null; }
+        if (!c) continue;
+        top = c; topIdx = j;
+        if (c.ratio >= 1) ok = { c: c, diff: diffs[j][0] };
+      }
+      var sub, topDiff = top ? DIFF_KR(diffs[topIdx][0]) : "";
+      if (!top) sub = "요구 환산 컷 표에 없음";
+      else if (ok && ok.diff === diffs[topIdx][0]) sub = topDiff + " 요구 <b>" + comma(top.req) + "</b> · 이 난이도까지 가능";
+      else if (ok) sub = topDiff + " 요구 <b>" + comma(top.req) + "</b> · 잡을 수 있는 최고 <b>" + DIFF_KR(ok.diff) + " " + ok.c.pct + "</b>";
+      else sub = topDiff + " 요구 <b>" + comma(top.req) + "</b> · 아직 <b>가능한 난이도 없음</b>";
+      h += '<div class="c5r-cutrow">'
+        + '<span class="c5r-ico">' + ic("b:" + b.name, top ? DIFF_KR(diffs[topIdx][0]) : "") + "</span>"
+        + '<div class="c5r-body"><div class="c5r-t">' + esc(b.name) + "</div>"
+        + '<div class="c5r-u">' + sub + "</div></div>"
+        + '<div class="c5r-right">'
+        + (top ? '<span class="c5r-cut ' + top.cls + '">' + esc(top.txt || (top.label + " · " + top.pct)) + "</span>"
+          + (top.src ? '<i class="c5r-est">' + esc(top.src) + "</i>" : "")
+          : '<span class="c5r-cut no">컷 미등록</span>')
+        + "</div></div>";
+    }
+    h += note("요구 환산은 <b>보스 380 · 20분 제한</b> 기준 공개 컷입니다. 판정은 <b>솔플 여유컷(200% 이상) · "
+      + "솔플 가능(100~199%) · 솔플 최소컷(90~99%) · 파티격 가능(50~89% · 파티 보스만) · 불가능</b>이고, "
+      + "<b>×N</b> 은 요구 컷의 N배라는 뜻입니다. <b>힐데</b>는 테스트 서버 1.2.209에서 확인한 "
+      + "추정 컷(노멀 3.0만 · 하드 4.6만 · 익스트림 6.3만)이고 1인 전용이라 파티격 판정이 없습니다. "
+      + "메이린처럼 컷 표에 없는 보스는 <b>컷 미등록</b>으로 둡니다.<br>"
+      + "<b>환산주스탯 기준을 참고해 자체 구현한 수치라 오차 범위가 있을 수 있습니다.</b> 컷 경계에 걸친 보스는 여유를 두고 판단하세요.");
+    return h;
+  }
+
+  function weeksBody(ctx) {
+    var t = todayStr(), h = "", nextShown = false;
+    for (var i = 0; i < WEEKS.length; i++) {
+      var w = WEEKS[i];
+      var st = t < w.from ? "next" : (t > w.to ? "past" : "now");
+      var badgeChip = "";
+      if (st === "now") badgeChip = '<span class="c5r-chip ok">이번 주</span>';
+      else if (st === "past") badgeChip = '<span class="c5r-chip dim">지남</span>';
+      else if (!nextShown) { badgeChip = '<span class="c5r-chip wait">다음</span>'; nextShown = true; }
+      h += '<div class="c5r-week ' + st + '">'
+        + '<div class="wh"><span class="n">' + w.n + "</span>"
+        + '<span class="d mono">' + w.date + "</span>"
+        + '<span class="lv">' + w.lv + "</span>"
+        + badgeChip
+        + "</div>"
+        + '<div class="wt">' + w.title + "</div>"
+        + '<div class="wchips">';
+      for (var j = 0; j < w.bosses.length; j++) {
+        h += '<span class="bchip">' + ic("b:" + w.bosses[j][0], w.bosses[j][1])
+          + '<b>' + w.bosses[j][0] + "</b><i>" + w.bosses[j][1] + "</i>"
+          + cutPct(w.bosses[j][0], w.bosses[j][1]) + "</span>";
+      }
+      h += "</div>"
+        + (w.note ? '<div class="wnote">' + w.note + "</div>" : "")
+        + "</div>";
+    }
+    h += checkRow("b_week_route", '<div class="c5r-t">주차별 보스 루트 확정</div>'
+      + '<div class="c5r-u">위 순서대로 주간 격파 · 스케줄러에 등록해 두면 자동 집계</div>', badge(isCk("b_week_route")), { icon: ic("e:🗓️") });
+    return h;
+  }
+
+  function libBody(ctx) {
+    var lb = libState(ctx), h = "";
+    if (lb && lb.weapon) {
+      var stTxt = lb.done ? "해방 완료" : (lb.sealed ? "봉인(미해방)" : "확인 필요");
+      h += '<div class="c5r-status">'
+        + '<span class="c5r-ico">' + ic("e:🔓") + "</span>"
+        + '<div class="c5r-body"><div class="c5r-t">' + esc(lb.weapon) + "</div>"
+        + '<div class="c5r-u">제네시스 패스 <b>' + (lb.pass ? "ON · 3배" : "OFF") + "</b>"
+        + (lb.auto_traces ? " · 이번 주 자동 흔적 <b>" + comma(lb.auto_traces) + "</b>" : "") + "</div></div>"
+        + '<div class="c5r-right"><span class="c5r-chip ' + (lb.done ? "ok" : "warn") + '">' + stTxt + "</span></div>"
+        + "</div>";
+    }
+    h += kv([
+      ["주간 보스 7종 주간 흔적", "1,410"],
+      ["검은 마법사(월간)", "1,800"],
+      ["주간 합계", "3,210"],
+      ["퀘스트 누적 요구", "6,500"]
+    ]);
+    h += '<div class="c5r-scroll-x"><div class="c5r-tabchips">'
+      + chip("스우 하드 <b>50</b>") + chip("데미안 하드 <b>50</b>") + chip("루시드 하드 <b>65</b>")
+      + chip("윌 하드 <b>75</b>") + chip("더스크 카오스 <b>65</b>") + chip("진 힐라 하드 <b>90</b>")
+      + chip("듄켈 하드 <b>75</b>") + chip("검은 마법사 하드 <b>600</b> 월간")
+      + "</div></div>";
+    h += '<div class="c5r-mount" id="calc-lib" data-calc="liberation">'
+      + '<b>해방 일정 계산기</b> — 보유 흔적은 자동(수정 가능), 패스·보스 난이도·파티 인원을 넣으면 '
+      + "<b>해방 날짜와 주차별 누적</b>이 나옵니다."
+      + '<span class="hint">계산 모듈을 못 찾았어요 — 새로고침하면 붙습니다.</span>'
+      + "</div>";
+    h += checkRow("t3_quest", '<div class="c5r-t">해방 퀘스트 선행 수락</div>'
+      + '<div class="c5r-u">주간 보스 7종 돌기 <b>전에</b> 수락해야 흔적이 쌓인다</div>', badge(isCk("t3_quest")), { icon: ic("e:🔓") });
+    h += checkRow("t3_geommit", '<div class="c5r-t">주간 보스 7종 + 검은 마법사 주간 확보</div>'
+      + '<div class="c5r-u">1/1~1/7 해방 목표 · 검은 마법사 없이도 1/14</div>', badge(isCk("t3_geommit")), { icon: ic("e:⚔️") });
+    h += note("흔적은 <b>인원으로 나눈 뒤 내림</b> → 제네시스 패스 <b>×3</b> (패스 혜택은 <b>2027-03-17</b>까지). "
+      + "주간 초기화 목요일 0시, 검은 마법사는 월간(매월 1일). 파티 최대: 스우 2인, 나머지 6인.");
+    return h;
+  }
+
+  function mesoBody(ctx) {
+    var C = CALC(), h = "";
+    /* C5_ICONS 보스 아이콘 — 고가 결정석 6종 */
+    var top = [];
+    if (C && C.crystals && C.crystals.WEEKLY) {
+      var list = C.crystals.WEEKLY.slice(0);
+      list.sort(function (a, b) {
+        var pa = a.diffs[0] ? a.diffs[0][1] : 0, pb = b.diffs[0] ? b.diffs[0][1] : 0;
+        return pb - pa;
+      });
+      top = list.slice(0, 6);
+    }
+    if (top.length) {
+      h += '<div class="c5r-sub-h">고가 결정석 <b>TOP 6</b> <span>1인 · 최고 난이도 판매가</span></div>';
+      h += '<div class="c5r-top6">';
+      for (var i = 0; i < top.length; i++) {
+        var b = top[i], d0 = b.diffs[0];
+        h += '<div class="t"><span class="c5r-ico">' + ic("b:" + b.name, d0[0]) + "</span>"
+          + '<b>' + esc(b.name) + "</b><i>" + esc(d0[0]) + " · " + money(d0[1]) + "</i></div>";
+      }
+      h += "</div>";
+    }
+    h += '<div class="c5r-mount" id="calc-meso" data-calc="meso">'
+      + "<b>결정석 수익 계산기</b> — 잡은 보스 · 난이도 · 인원을 고르면 <b>내 몫 합계</b>가 나옵니다."
+      + '<span class="hint">계산 모듈을 못 찾았어요 — 새로고침하면 붙습니다.</span>'
+      + "</div>";
+    h += '<div class="c5r-tags"><span class="lb">대적자 코인샵 한도</span>'
+      + chip("심연의 환생의 불꽃 <b>25</b>") + chip("블랙 큐브 <b>25</b>") + chip("화이트 에디셔널 큐브 <b>50</b>") + "</div>";
+    h += warn("⚠️ <b>아스트라 보조무기</b>에는 대적자 코인샵 <b>사용 불가</b> — "
+      + '<a href="' + LINKS.astra + '" target="_blank" rel="noopener">12/17 사양 변경·복구 공지 ↗</a>');
+    h += note("결정석은 <b>캐릭터당 주 12개</b>, 메이플ID당 주 90개까지 팔 수 있습니다. "
+      + "파티로 잡으면 <b>판매가 ÷ 인원(내림)</b>이 내 몫입니다.");
+    return h;
+  }
+
+  function linkBody(kind) {
+    if (kind === "boss") {
+      return '<div class="c5r-links">'
+        + extLink(LINKS.astra, "12/17 아스트라 보조무기 사양 변경 및 복구 사전 안내")
+        + extLink(LINKS.sauna, "12/17 챌린저스 월드 VIP 사우나 & MVP 리조트 이용 안내")
+        + extLink(LINKS.notice, "메이플스토리 공지사항 전체")
+        + "</div>";
+    }
+    return '<div class="c5r-links">'
+      + extLink(LINKS.gift, "SELECTION 쇼케이스 선물지급 안내")
+      + extLink(LINKS.event, "진행 중인 이벤트 전체")
+      + extLink(LINKS.notice, "메이플스토리 공지사항 전체")
+      + "</div>";
+  }
+
+  function renderBoss(ctx) {
+    ensureCss();
+    var d = charData(ctx), lv = d ? int(d.level, 0) : 0;
+    var h = "";
+    h += '<div class="c5r-intro">'
+      + '<b>이번 주에 뭘 잡고, 언제 해방하는지</b>'
+      + "<span>스케줄러(자동) → 그랜드마스터 루트 → 주차별 보스 → 해방·결정석 계산기 순서</span>"
+      + (d ? '<em>' + esc(d.name) + " · Lv." + lv + " 기준</em>" : '<em>닉네임 등록 전 — 가이드는 그대로 쓸 수 있어요</em>')
+      + "</div>";
+    h += specBar(ctx);
+    h += sec("📅", "이번 주 스케줄러", "인게임 스케줄러 자동", schedBody(ctx));
+    h += sec("👑", "그랜드마스터 보스 루트", "110,000점 + 하드 힐데 1인 격파", routeBody(ctx), { card: "pad" });
+    h += sec("⚖️", "보스컷 배율", "내 헥사환산 ÷ 보스 요구 환산",
+      toggleDetails('<span class="c5r-acc-h"><b>보스별 배율 · 가능 여부</b><i>높은 난이도 기준</i>'
+        + '<em>' + (SPEC() && SPEC().ready && SPEC().ready() ? '환산 연동' : '닉네임 등록 필요') + '</em>'
+        + '<span class="tot">펼치기</span></span>', specTableBody(ctx), false));
+    h += sec("🗓️", "첫 주 · 주차별 보스", "12/17 → 03/17", weeksBody(ctx));
+    h += sec("🔓", "제네시스 해방 계산기", "흔적 · 패스 · 인원 → 해방 날짜", libBody(ctx), { card: "pad" });
+    h += sec("💎", "주간 결정석 수익", "이번 주 격파 기준", mesoBody(ctx), { card: "pad" });
+    h += sec("🔗", "보스 · 해방 공지", "모바일 바로가기", linkBody("boss"));
+    scheduleMount(ctx);
+    return '<div class="c5r" data-c5r-tab="boss">' + h + "</div>";
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 8. 4번 탭 — 🏆 티어·계산기  (맨 위 = 현황판, 계산기는 아래 접이식)
+   * ═══════════════════════════════════════════════════════════════════ */
+  function boardBody(ctx) {
+    var d = charData(ctx), res = cwCalc(ctx), total = res.totalPoint || 0;
+    var tn = res.tier ? res.tier.n : 0;
+    /* 일반 월드 캐릭터 — 이 화면은 시뮬레이터로만 본다 (#82491·#82512) */
+    var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
+    /* 현황판 수동 티어 보정이 있으면 그 티어를 현재로 (#82512·#82522) */
+    var M = (root.C5_TAB_DASH && typeof root.C5_TAB_DASH.tierManualNo === "function") ? root.C5_TAB_DASH.tierManualNo() : 0;
+    if (M) tn = M;
+    var cur = tn ? TIERS[tn - 1] : null;
+    /* 게이트에 막혀도 "점수상 어디까지 왔는지"는 보여준다 */
+    var scored = null;
+    for (var si = 0; si < TIERS.length; si++) {
+      if (TIERS[si].point != null && total >= TIERS[si].point) scored = TIERS[si];
+    }
+    var base = cur || scored;
+    var nxt = null;
+    if (base) {
+      for (var ni = 0; ni < TIERS.length; ni++) {
+        if (TIERS[ni].point != null && TIERS[ni].point > base.point) { nxt = TIERS[ni]; break; }
+      }
+    } else nxt = TIERS[0];
+    var from = base ? base.point : 0;
+    var to = nxt && nxt.point != null ? nxt.point : 150000;
+    var pct = to > from ? (total - from) / (to - from) * 100 : 100;
+    var h = "";
+
+    /* 상단: 현재 티어 */
+    var bigIcon = base ? ic("t:" + base.key, "xl") : '<i class="c5r-e xl">🏆</i>';
+    h += '<div class="c5r-board">'
+      + '<div class="bl">' + bigIcon + "</div>"
+      + '<div class="br">'
+      + '<div class="lab">내 현재 티어' + (M ? " · 수동" : (gw ? " · 시뮬레이터" : "")) + '</div>'
+      + '<div class="tn">' + (cur ? cur.name
+        : (base ? base.name + ' <span class="dim">힐데 대기</span>'
+          : "<span class=\"dim\">아직 없음</span>")) + "</div>"
+      + '<div class="pt"><b class="mono">' + comma(total) + "</b> 점"
+      + (cur ? '<span class="c5r-chip ok">달성</span>'
+        : (base ? '<span class="c5r-chip warn">힐데 게이트</span>' : (d ? "" : '<span class="c5r-chip dim">조회 전</span>'))) + "</div>"
+      + "</div></div>";
+
+    /* 다음 티어까지 */
+    if (nxt) {
+      var need = Math.max(0, nxt.point - total);
+      h += '<div class="c5r-next">'
+        + '<div class="nh"><span>다음 티어 <b>' + nxt.name + "</b> · " + comma(nxt.point) + "점"
+        + (nxt.hilde ? " · " + HILDE_KR[nxt.hilde] + " 힐데" : "") + "</span>"
+        + '<em>' + (need ? "남은 <b>" + comma(need) + "</b>점" : (nxt.hilde ? "힐데 격파만 남음" : "점수 달성")) + "</em></div>"
+        + bar(pct)
+        + '<div class="nm"><span>' + (base ? base.name + " " + comma(from) : "0") + "</span>"
+        + "<span>" + comma(to) + "</span></div>"
+        + "</div>";
+    } else {
+      h += '<div class="c5r-next done"><div class="nh"><span>최고 점수 티어 <b>챌린저</b> 달성</span>'
+        + '<em>슈퍼챌린저는 랭킹</em></div>' + bar(100, "full") + "</div>";
+    }
+
+    /* 챌린저까지 */
+    h += '<div class="c5r-goal"><span>챌린저 150,000</span>'
+      + bar(clamp(total / 150000 * 100, 0, 100), "soft")
+      + '<em class="mono">' + comma(total) + " / 150,000</em></div>";
+
+    /* 힐데 게이트 */
+    var cleared = schedCleared(ctx), hildeWeek = cleared["힐데"] || [];
+    var hildeRows = "";
+    for (var i = 0; i < TIERS.length; i++) {
+      var T = TIERS[i];
+      if (!T.hilde) continue;
+      var tinfo = null;
+      if (res.tiers) for (var j = 0; j < res.tiers.length; j++) if (res.tiers[j].n === T.n) tinfo = res.tiers[j];
+      var reached = !!tinfo && tinfo.reached;
+      var gateOk = !!tinfo && tinfo.gateOk;
+      var cls = gateOk ? "ok" : (reached ? "lock" : "off");
+      var label = gateOk ? "통과" : (reached ? "힐데 미격파" : "점수 부족");
+      var week = hildeWeek.indexOf(T.hilde) >= 0 ? HILDE_KR[T.hilde] : "";
+      hildeRows += '<div class="c5r-gate ' + cls + '">'
+        + '<span class="c5r-ico">' + ic("b:힐데", HILDE_KR[T.hilde]) + "</span>"
+        + '<div class="c5r-body"><div class="c5r-t">' + T.name + " · " + HILDE_KR[T.hilde] + " 힐데</div>"
+        + '<div class="c5r-u">' + comma(T.point) + "점"
+        + (week ? " · 이번 주 " + week + " 격파 기록" : " · 1인 격파만 인정") + "</div></div>"
+        + '<div class="c5r-right"><span class="c5r-chip ' + (gateOk ? "ok" : (reached ? "warn" : "dim")) + '">' + label + "</span></div>"
+        + "</div>";
+    }
+    h += '<div class="c5r-sub-h">힐데 게이트 <b>3단계</b> <span>점수만으로는 못 넘음</span></div>' + hildeRows;
+
+    if (res.blocked) {
+      h += warn("⚠️ 점수는 <b>" + esc(res.blocked.name) + "</b>인데 <b>" + esc(res.blocked.label)
+        + " 1인 격파</b>가 없어 아래 티어로 집계됩니다.");
+    }
+
+    /* 점수 구성 */
+    h += '<div class="c5r-split">'
+      + '<div class="s"><span>레벨 미션</span><b>' + comma(res.level ? res.level.point : 0) + "</b></div>"
+      + '<div class="s"><span>보스 미션</span><b>' + comma(res.boss ? res.boss.point : 0) + "</b></div>"
+      + '<div class="s"><span>챌린저스 코인</span><b>' + comma(res.totalCoin) + "</b></div>"
+      + '<div class="s"><span>상급 코인</span><b>' + comma(res.totalAdvancedCoin) + "</b></div>"
+      + "</div>";
+
+    if (!d) {
+      h += note("닉네임을 등록하면 <b>레벨 미션 점수</b>가 자동으로 들어옵니다. "
+        + "보스 미션은 아래 <b>포인트 시뮬레이터</b>에서 고른 값이 그대로 반영돼요.");
+    } else if (!total) {
+      h += note("Lv." + int(d.level, 0) + " → 레벨 미션 <b>0점</b>. 260을 찍으면 3,000점부터 쌓입니다.");
+    }
+    return h;
+  }
+
+  function ladderBody(ctx) {
+    var res = cwCalc(ctx), total = res.totalPoint || 0;
+    var tn = res.tier ? res.tier.n : 0;
+    /* 현황판에서 직접 보정한 티어가 있으면 사다리도 그 티어를 현재로 본다 (#82512·#82522) */
+    var M = (root.C5_TAB_DASH && typeof root.C5_TAB_DASH.tierManualNo === "function") ? root.C5_TAB_DASH.tierManualNo() : 0;
+    if (M) tn = M;
+    var h = "";
+    for (var i = 0; i < TIERS.length; i++) {
+      var T = TIERS[i];
+      var isCur = tn === T.n;
+      var done = T.point != null && total >= T.point;
+      var gateOk = true;
+      if (T.hilde && res.tiers) {
+        gateOk = false;
+        for (var j = 0; j < res.tiers.length; j++) if (res.tiers[j].n === T.n) gateOk = !!res.tiers[j].gateOk;
+      }
+      var cls = isCur ? "cur" : (done ? (gateOk ? "done" : "hold") : "off");
+      var rw = TIER_REWARDS[T.n] || [], rwh = "";
+      for (var k = 0; k < rw.length; k++) {
+        rwh += '<span class="rw">' + ic(rewardKeyFix(rw[k][1]), "sm") + "<b>" + rw[k][0] + "</b></span>";
+      }
+      h += '<div class="c5r-lrow ' + cls + '" data-c5dtier="' + T.n + '" role="button" tabindex="0">'
+        + '<span class="pos">' + T.n + "</span>"
+        + '<span class="badge">' + ic("t:" + T.key, "lg") + "</span>"
+        + '<div class="body">'
+        + '<div class="nm">' + T.name
+        + (isCur ? '<span class="c5r-chip ok">현재</span>' : (done && !gateOk ? '<span class="c5r-chip warn">힐데 대기</span>' : ""))
+        + (M && isCur ? '<span class="c5r-chip dim">수동</span>' : "")
+        + "</div>"
+        + '<div class="sc">' + (T.rank ? "랭킹 1~3월드 999위 · 4월드 50위" : comma(T.point) + "점")
+        + (T.hilde ? " · " + HILDE_KR[T.hilde] + " 힐데" : "") + "</div>"
+        + "</div>"
+        + "</div>"
+        + '<div class="rws">' + rwh + "</div>";
+    }
+    h += note("슈퍼챌린저는 점수가 아니라 <b>랭킹</b>입니다 — 챌린저스 1~3월드 999위, 4월드 50위까지. "
+      + "서플라이는 <b>3/18~3/24 일반 월드</b>에서 받습니다.");
+    return h;
+  }
+
+  function simBody(ctx) {
+    var res = cwCalc(ctx), h = "";
+    h += '<div class="c5r-calcnote">'
+      + "목표 레벨 · 보스 미션을 고르면 <b>포인트 · 예상 티어 · 코인</b>이 바로 바뀝니다. "
+      + "캐릭터 레벨은 자동 반영."
+      + "</div>";
+    h += '<div class="c5r-mount" id="calc-cw" data-calc="cw">'
+      + "<b>챌섭 포인트 시뮬레이터</b>"
+      + '<span class="hint">계산 모듈을 못 찾았어요 — 새로고침하면 붙습니다.</span>'
+      + "</div>";
+    h += kv([
+      ["지금 계산값", comma(res.totalPoint) + "점" + (res.tier ? " · " + res.tier.name : "")],
+      ["레벨 미션 최대", "51,900점"],
+      ["보스 미션 최대", "159,700점"]
+    ]);
+    return h;
+  }
+
+  function renderTier(ctx) {
+    ensureCss();
+    var h = "";
+    h += '<div class="c5r-intro">'
+      + "<b>티어 현황 → 사다리 → 계산기</b>"
+      + "<span>맨 위가 내 티어, 계산기는 맨 아래 접이식 · 해방 일정 계산기는 <b>⚔️ 보스·해방</b> 탭</span>"
+      + "</div>";
+    /* 1) 현황판 (맨 위) */
+    h += '<section class="c5r-sec" data-c5r-board="1">'
+      + secHead("🏆", "티어 현황판", "내 티어 · 포인트 · 남은 점수 · 힐데")
+      + '<div class="c5r-card">' + boardBody(ctx) + "</div></section>";
+    /* 2) 11단계 사다리 */
+    h += sec("🎖️", "11단계 티어 사다리", "브론즈 5,000 → 챌린저 150,000 + 슈퍼챌린저(랭킹)", ladderBody(ctx), { card: "pad" });
+    /* 3) 계산기 — 티어·포인트만 (해방 계산기는 3번 탭) */
+    h += '<section class="c5r-sec c5r-sec-calc">'
+      + secHead("🧮", "챌섭 포인트 시뮬레이터", "레벨 · 보스 미션 · 힐데")
+      + '<div class="c5r-card pad">'
+      + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
+      + '<div class="c5r-calcgrp-h">' + ic("e:🏆", "sm") + '<b>레벨 · 보스 미션</b>'
+      + '<span class="sub">고른 값이 현황판에 바로 반영됩니다</span></div>'
+      + toggleDetails('<span class="c5r-acc-h"><b>계산기 열기</b><i>현재 ' + comma(cwCalc(ctx).totalPoint) + '점</i>'
+        + '<em>레벨·보스 미션 조정</em><span class="tot">펼치기</span></span>', simBody(ctx), false)
+      + "</div></div></section>";
+    scheduleMount(ctx);
+    return '<div class="c5r" data-c5r-tab="tier">' + h + "</div>";
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 9. 5번 탭 — 🎯 아이템 로드맵 (일자별 타임라인 아코디언)
+   *    · 2026-12-16 지시 #81160(일자별) · #81169(목요일 1만 마리) · #81185(구매 접이식) · #81287(검빨만)
+   *    · 구조·클래스는 2번 탭(c5_tab_road.js)의 stepWrap 과 동일:
+   *      .tlstep > summary > .tl-hd > .tl-ic / .tl-l(.tl-t·.pill·.nowtag·.tl-h2) / .tl-r(.tl-ck·.tl-arr)
+   *    · 미조회면 전부 접힘 → 캐릭터를 등록하면 '지금' 단계 하나만 자동 펼침
+   *    · 지난 날짜 STEP 과 API(레벨·장비·해방·보스)로 확인된 항목은 흐림 + 취소선
+   * ═══════════════════════════════════════════════════════════════════ */
+  var RB = "rgba(239,68,68,";            /* 검빨 테두리 (#81287) */
+  var ITEM_CSS_ID = "c5i-style";
+  var ITEM_CSS = [
+    /* 주차 칩 스트립 */
+    ".c5i-wk{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;",
+    "padding:2px 0 6px;min-width:0;scrollbar-width:none}",
+    ".c5i-wk::-webkit-scrollbar{display:none}",
+    ".c5i-wk span{flex:none;font-size:9.5px;line-height:1;font-weight:700;color:#6b7385;background:#12141a;",
+    "border:1px solid #242835;border-radius:999px;padding:4px 7px;white-space:nowrap}",
+    ".c5i-wk span.on{color:#1a0507;background:linear-gradient(180deg,#fecdd3,#ef4444);border-color:#ef4444}",
+    /* 검빨만 — 지금 단계 · 지금 배지 · 체크 · CLEAR 배지 · 진행 카운터 */
+    '[data-c5r-tab="item"] .tlstep.now{border-color:' + RB + ".52);background:" + RB + ".055)}",
+    '[data-c5r-tab="item"] .nowtag{color:#1a0507;background:linear-gradient(180deg,#fecdd3,#ef4444)}',
+    '[data-c5r-tab="item"] .c5r-chk:checked{background:linear-gradient(180deg,#ef4444,#b91c1c);border-color:#ef4444}',
+    '[data-c5r-tab="item"] .c5r-chk:checked::after{border-right-color:#fff;border-bottom-color:#fff}',
+    '[data-c5r-tab="item"] .c5r-bd.clr{color:#fff;background:linear-gradient(180deg,#ef4444,#b91c1c)}',
+    '[data-c5r-tab="item"] .c5r-hd .qc b{color:#ffc2c2}',
+    '[data-c5r-tab="item"] .c5r-row.is-done .c5r-t label{text-decoration-color:' + RB + ".45)}",
+    /* 단계 안 진행 카운터 */
+    ".c5i-n{font-style:normal;font-size:10px;font-weight:700;color:#6b7385;margin-left:5px;font-variant-numeric:tabular-nums}",
+    ".c5i-n b{color:#ffc2c2}",
+    /* 지난 날짜 줄 */
+    ".c5r-row.is-past{opacity:.58}",
+    /* 주간 루틴 목록 */
+    ".c5i-run{display:grid;gap:7px;margin:8px 0 4px}",
+    ".c5i-run>div{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start;",
+    "font-size:11px;color:#98a0b3;line-height:1.5;min-width:0}",
+    ".c5i-run i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;",
+    "border-radius:5px;font-size:9px;font-weight:800;color:#ffc2c2;background:" + RB + ".14);border:1px solid " + RB + ".3)}",
+    ".c5i-run b{color:#eef1f7}",
+    /* 타임라인 안 체크 행은 rail 에 맞춰 여백만 살짝 줄인다 */
+    ".c5i-tl .tl-rail>.c5r-row:first-of-type{border-top:0;padding-top:4px}",
+    ".c5i-tl .c5r-row>label.c5r-ico{display:flex;align-items:center;justify-content:center;cursor:pointer}",
+    /* 35차 — 목표 초과 · 미구매 표시 */
+    ".c5r-row.is-over{opacity:.52;}",
+    ".c5r-row.is-over .c5r-t label{color:#8b93a6}",
+    ".c5r-chip.over{color:#8b93a6;background:#14171f;border-color:#2b3040}",
+    ".c5r-chip.nobuy{color:#fca5a5;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.32)}",
+    ".c5r-chip.must{color:#fff;background:linear-gradient(180deg,#dc2626,#b91c1c);border-color:#ef4444;font-weight:800}",
+    ".c5i-goal{margin-top:8px;padding:9px 10px;border-radius:10px;background:#11131a;border:1px solid #232734}",
+    ".c5i-goal .gh{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:6px}",
+    ".c5i-goal .gt{font-size:11px;font-weight:800;color:#ffb4b4;letter-spacing:-.01em}",
+    ".c5i-goal .gs{font-size:10px;color:#8b93a6}",
+    ".c5i-goal .gc{display:flex;flex-wrap:wrap;gap:5px}",
+    ".c5i-goal .gc span{display:inline-flex;align-items:center;font-size:9.5px;line-height:1.35;padding:3px 7px;border-radius:7px;",
+    "background:#14171f;border:1px solid #2b3040;color:#c3cad8;white-space:normal}",
+    ".c5i-goal .gc span:first-child{border-color:rgba(239,68,68,.42);color:#ffd7d7}",
+    ".c5i-goal .gn{font-size:10px;color:#8b93a6;line-height:1.55;margin-top:7px}",
+    /* 36차 — 기준 배너 · 주차 강화 목표 */
+    ".c5i-basis{margin:8px 0 2px;padding:9px 11px;border-radius:10px;background:#11131a;border:1px solid #262a36;font-size:10.5px;color:#cfd6e6;line-height:1.55}",
+    ".c5i-basis b{color:#ffd7d7}",
+    ".c5i-basis span{display:block;margin-top:3px;font-size:10px;color:#98a0b3}",
+    ".c5i-cut{margin:2px 0 8px;padding:7px 9px;border-radius:9px;background:#11131a;border:1px solid rgba(239,68,68,.28);font-size:10px;color:#cfd6e6;line-height:1.5}",
+    ".c5i-cut b{color:#ffb4b4}"
+  ].join("");
+  function ensureItemCss() {
+    try {
+      if (!DOC) return;
+      if (DOC.getElementById && DOC.getElementById(ITEM_CSS_ID)) return;
+      var st = DOC.createElement("style");
+      st.id = ITEM_CSS_ID;
+      st.textContent = ITEM_CSS;
+      (DOC.head || DOC.documentElement).appendChild(st);
+    } catch (e) {}
+  }
+
+  /* ── 오늘 날짜 → 지금 단계 / 지난 단계 ─────────────────────────── */
+  function stepNowIdx() {
+    var t = todayStr(), i;
+    for (i = 0; i < STEPS.length; i++) if (t >= STEPS[i].from && t <= STEPS[i].to) return i;
+    for (i = 0; i < STEPS.length; i++) if (t < STEPS[i].from) return i;
+    return STEPS.length - 1;
+  }
+  function stepState(st) {
+    var t = todayStr();
+    if (t < st.from) return { k: "soon", n: dayDiff(t, st.from) };
+    if (t > st.to) return { k: "past", n: 0 };
+    return { k: "now", n: dayDiff(t, st.to) };
+  }
+  function ddayLabel(k, n) {
+    if (k === "now") return n > 0 ? "D-" + n : "오늘 마감";
+    if (k === "soon") return n > 0 ? "D-" + n + " 시작" : "오늘 시작";
+    return "지남";
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 35차 — 목표 티어 · 구매 패스 연동 (사용자 "아이템 로드맵도 목표에 맞게")
+   *   · CH5.prefs() 의 goal(에메랄드 260 ~ 챌린저 285)과 패스 4종을 읽는다
+   *   · 목표보다 높은 티어 보상 줄은 「목표 초과」로 흐리게, 미구매 패스 줄은 「미구매」
+   *   · 제네시스 패스/PLUS 여부로 3~4주차 해방 안내 문구가 바뀐다
+   * ═══════════════════════════════════════════════════════════════════ */
+  var GOAL_PT = { emerald: 20000, diamond: 40000, master: 70000, gm281: 110000, gm285: 110000, challenger: 150000 };
+  var GOAL_LV = { emerald: 260, diamond: 275, master: 280, gm281: 281, gm285: 285, challenger: 285 };
+  var TIER_PT = { "브론즈": 5000, "실버": 10000, "골드": 15000, "플래티넘": 20000, "에메랄드": 30000,
+                  "사파이어": 40000, "다이아": 50000, "마스터": 70000, "그랜드마스터": 110000, "챌린저": 150000 };
+  function goalProf() {
+    try { if (root.C5_GOAL && root.C5_GOAL.profile) return root.C5_GOAL.profile(); } catch (e) {}
+    return null;
+  }
+  function goalTag(id) {
+    try { if (root.C5_GOAL && root.C5_GOAL.rowTag) return root.C5_GOAL.rowTag(id); } catch (e) {}
+    return "";
+  }
+  function goalCtx() {
+    var p = (root.CH5 && typeof root.CH5.prefs === "function") ? root.CH5.prefs() : null;
+    var goals = (root.CH5 && root.CH5.goals) ? root.CH5.goals : {};
+    var key = (p && p.goal) || "gm285";
+    var base = goals[key];
+    var LV = GOAL_LV || {}, PT = GOAL_PT || {};
+    var g = {
+      key: key,
+      label: (base && base.label) || (key === "emerald" ? "에메랄드 · Lv.260" : (key === "challenger" ? "챌린저 · Lv.285" : "285+그마")),
+      lv: (base && base.lv) || LV[key] || 285,
+      pt: (base && base.pt) || PT[key] || 110000,
+      name: (base && base.name) || ""
+    };
+    return { p: p || {}, goal: g, key: key };
+  }
+  function tierPtOf(name) {
+    return TIER_PT[String(name || "").replace(/\s+/g, "")] || 0;
+  }
+  /* 티어 보상 줄이 목표보다 위인가 */
+  function overGoal(r, G) {
+    if (!r || !G || r.src !== "tier") return false;
+    var pt = tierPtOf(r.srcName);
+    return !!pt && pt > G.goal.pt;
+  }
+  /* 패스 줄 중 실제로 구매하지 않은 패스면 「미구매」 — EXP/무료 · 프리미엄 · PLUS 구분 */
+  function passMissing(r, G) {
+    if (!(r && G && r.src === "pass" && G.p)) return false;
+    var nm = String(r.srcName || "");
+    if (nm.indexOf("PLUS") >= 0) return G.p.genPlus === false;
+    if (nm.indexOf("EXP") >= 0) return G.p.expPass === false;
+    return G.p.premPass === false;
+  }
+  function passSummary(p) {
+    var t = [];
+    if (!p) return "무과금";
+    if (p.expPass) t.push("EXP");
+    if (p.premPass) t.push("프리미엄");
+    if (p.genPass) t.push("제네시스");
+    if (p.genPlus) t.push("PLUS");
+    return t.length ? t.join(" · ") : "무과금";
+  }
+  /* 해방 예상일 — 제네시스 패스(3배) 여부에 따라 C5_CALC 로 계산, 없으면 계산 없이 기본값 */
+  function dateKoLabel(ymd) {
+    var q = String(ymd || "").split("-");
+    if (q.length < 3) return String(ymd || "");
+    var d = new Date(Number(q[0]), Number(q[1]) - 1, Number(q[2]));
+    var w = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
+    return Number(q[1]) + "/" + Number(q[2]) + "(" + w + ")";
+  }
+  function libEta(p) {
+    var pass = !(p && p.genPass === false);
+    var end = pass ? "2027-01-01" : "2027-02-18";
+    try {
+      var C = CALC();
+      if (C && C.liberation && C.liberation.calc) {
+        var bosses = {
+          lotus: { difficulty: "hard", party: 1 }, damien: { difficulty: "hard", party: 1 },
+          lucid: { difficulty: "hard", party: 1 }, will: { difficulty: "hard", party: 1 },
+          gloom: { difficulty: "chaos", party: 1 }, hilla: { difficulty: "hard", party: 1 },
+          darknell: { difficulty: "hard", party: 1 }, blackmage: { difficulty: "hard", party: 1 }
+        };
+        var r = C.liberation.calc({ startDate: "2026-12-17", stage: "van-leon", genesisPass: pass, bosses: bosses });
+        if (r && r.endDate) end = r.endDate;
+      }
+    } catch (e) {}
+    return end;
+  }
+  /* 3~4주차 해방 문구 — 제네시스 패스/PLUS 여부 반영 */
+  function libTimingText(p) {
+    var pass = !(p && p.genPass === false), plus = !!(p && p.genPlus);
+    var lb = dateKoLabel(libEta(p));
+    if (!pass) return "패스 없음(흔적 1배) → 해방은 <b>" + lb + "경</b> · 해방 전까지 무기·보조는 최소 투자";
+    return "패스 ON(흔적 3배) → 최단 <b>" + lb + " 해방</b>"
+      + (plus ? " · PLUS로 벨로나(2/18) 이후 에디셔널 잠재" : " · 벨로나 해방은 PLUS 필요");
+  }
+
+  /* ── API 자동 완료 판정 (레벨 · 장비 · 해방 · 보스) ──────────────── */
+  function itemState(ctx) {
+    var d = charData(ctx);
+    if (typeof d === "function") d = null;            /* ctx.data 가 함수로 새는 경우 방어 */
+    var ch = !!(d && d.ok !== false && (d.name || d.items)), lv = ch ? level(ctx) : 0;
+    var items = (d && d.items) || [], st = { ch: ch, lv: lv };
+    var i, it, nm, star, po, isPot;
+    var dawn = 0, dawn17 = 0, dawnPot = 0, arc18 = 0;
+    for (i = 0; i < items.length; i++) {
+      it = items[i] || {};
+      nm = String(it.name || "");
+      star = int(it.star, 0);
+      po = String(it.pot || "");
+      isPot = (po === "레전드리" || po === "유니크");
+      if (/트왈마|에스텔라|가엔링|가디언 엔젤|데브펜|데이브레이크/.test(nm)) {
+        dawn++;
+        if (star >= 17) dawn17++;
+        if (isPot) dawnPot++;
+      }
+      if (nm.indexOf("아케인") >= 0) {
+        if (nm.indexOf("장갑") >= 0) { if (star >= 18) st.arcGlove = true; }
+        else if (star >= 18) arc18++;
+      }
+      if (nm.indexOf("페어리") >= 0) st.heart = true;
+      if (/리스트레인트|컨티뉴어스/.test(nm)) st.ring4 = true;
+      if (String(it.slot || "").indexOf("보조") >= 0 && po === "레전드리") st.legSub = true;
+      if (nm.indexOf("제네시스") >= 0) { st.gen = true; if (isPot) st.genPot = true; }
+    }
+    var lib = (d && d.liberation) || {};
+    if (lib.weapon) st.gen = true;
+    if (lib.done) st.genPot = true;
+    var sc = (d && d.scheduler) || {}, cl = sc.cleared || [], names = {};
+    for (i = 0; i < cl.length; i++) names[String(cl[i]).split("|")[0]] = 1;
+    st.dawn = dawn; st.dawn17 = dawn17; st.dawnPot = dawnPot; st.arc18 = arc18;
+    st.boss = names;
+    return st;
+  }
+  function autoDone(key, st) {
+    if (!key || !st || !st.ch) return false;
+    if (key.indexOf("boss:") === 0) return !!st.boss[key.slice(5)];
+    switch (key) {
+      case "arcGlove": return !!st.arcGlove;
+      case "dawn3": return st.dawn >= 3;
+      case "dawn17": return st.dawn17 >= 3;
+      case "dawnPot": return st.dawnPot >= 3;
+      case "legSub": return !!st.legSub;
+      case "heart": return !!st.heart;
+      case "ring4": return !!st.ring4;
+      case "arc18x3": return st.arc18 >= 3;
+      case "gen": return !!st.genPot;
+      case "lv270": return st.lv >= 270;
+      case "lv280": return st.lv >= 280;
+      case "supply": return todayStr() >= "2027-03-18";
+      default: return false;
+    }
+  }
+
+  /* ── 줄 두 종류: 안내 한 줄 / 체크 한 줄 ────────────────────────── */
+  function itemTrow(r, past) {
+    return '<div class="tlrow' + (r.cls ? " " + r.cls : "") + (past ? " done" : "") + '">'
+      + '<div class="tlr-t">' + r.t + "</div>"
+      + (r.m ? '<div class="tlr-m">' + r.m + "</div>" : "")
+      + "</div>";
+  }
+  function itemCkRow(r, st, past) {
+    var id = r.id, on = isCk(id), aut = !on && autoDone(r.auto, st);
+    var G = goalCtx();
+    var tag = goalTag(id);
+    var over = (tag === "out") || overGoal(r, G), nobuy = passMissing(r, G);
+    var must = (tag === "must");
+    var dim = on || aut || past || over;
+    var bd = on ? '<span class="c5r-bd clr">CLEAR</span>'
+      : (aut ? '<span class="c5r-bd clr">자동</span>'
+        : (past ? '<span class="c5r-bd ing">지남</span>' : '<span class="c5r-bd ing">진행 중</span>'));
+    return '<div class="c5r-row' + (dim ? " is-done" : "") + (past && !on ? " is-past" : "")
+      + (over ? " is-over" : "") + '" data-c5r-row="' + id + '">'
+      + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + ">"
+      + '<label class="c5r-ico" for="c5rck_' + id + '">' + ic(r.icon) + "</label>"
+      + '<div class="c5r-body">'
+      + '<div class="c5r-t"><label for="c5rck_' + id + '">' + r.item + "</label>"
+      + '<span class="c5r-src ' + r.src + '">' + r.srcName + "</span>"
+      + (r.lab ? '<span class="c5r-lab">' + r.lab + "</span>" : "")
+      + (must ? '<span class="c5r-chip must">🎯 목표 필수</span>' : "")
+      + (over ? '<span class="c5r-chip over">목표 밖</span>' : "")
+      + (nobuy ? '<span class="c5r-chip nobuy">미구매 패스</span>' : "")
+      + "</div>"
+      + (r.use ? '<div class="c5r-u">' + r.use + "</div>" : "")
+      + "</div>"
+      + '<div class="c5r-right">' + bd + "</div></div>";
+  }
+
+  /* ── 매주 목요일 초기화 루틴 ─────────────────────────────────────── */
+  function routineHtml() {
+    return '<div class="c5i-run">'
+      + "<div><i>1</i><span><b>목요일 0시 초기화</b> — 주간 보스 · 코인 · 이벤트 주간 상한이 한꺼번에 열립니다.</span></div>"
+      + "<div><i>2</i><span><b>레벨 범위 몬스터 10,000마리</b> — 그날 한 번에(약 1시간). 이 한 번으로 <b>보약(스페셜 드링크) 2,000개 × 5회</b>와 <b>교역 주화 · 보안관 뱃지 주간 상한</b>이 찹니다. 화이트 아르크스 출석(주 5회)은 접속만 하면 됩니다.</span></div>"
+      + "<div><i>3</i><span><b>같은 날 바로 수령·구매</b> — 주간 보상 확인 → 아래 🪙 코인샵 구매 → 강화권 · 주문서 · 큐브를 그날 바로 쓰기.</span></div>"
+      + "<div><i>4</i><span><b>스노우 러시만 예외</b> — 주 3만 마리가 조건이라 1만 페이스로는 모자랍니다. 증기 엔진을 여는 주에만 3만 마리로 채우세요(보상 3배).</span></div>"
+      + "</div>"
+      + note("주 1만 마리면 <b>보약 · 화이트 아르크스 · 교역 주화 · 보안관 뱃지</b>는 매주 꽉 채워집니다. 부족한 건 재화가 아니라 시간입니다.");
+  }
+
+  /* ── 목표 · 패스별 주차 추천 장비(강화 목표) ─────────────────────── */
+  var ITEM_CUT = {
+    emerald: {
+      day1: "도전자 장비 7세트 수령·장착까지만 — 다른 장비 구매·강화는 목표 밖입니다. 17성 이하 · 에픽 2줄이면 충분.",
+      w1: "레전드리 보조 · 여명 3~4세트 · 아케인 장갑은 목표 밖 — 도전자 세트를 유지하고 남는 재화만 챙기세요.",
+      w2: "17성권 · 유니크 잠재 주문서 · 에디셔널 잠재 주문서 · 큐브도 목표 밖 — 여명 강화는 건너뛰고 260까지만 올리세요.",
+      w34: "목표 밖 — 260을 찍었으면 여기서 마무리합니다. 해방·무기 작업은 하지 않습니다."
+    },
+    diamond: {
+      day1: "도전자 7세트 장착 + 18성 아케인 장갑 1부위를 준비합니다.",
+      w1: "레전드리 보조 + 여명 4세트(트왈마 · 에스텔라 · 가엔링 · 데브펜) + 18성 아케인 장갑 1부위.",
+      w2: "여명 4부위 17성 · 유니크 윗잠 · 보조무기·미트라 엠블렘 레전드리 2줄. 280 목표가 아니면 크림슨은 받지 않아도 됩니다.",
+      w34: "해방은 선택입니다 — 패스가 있으면 다음 해방일, 없으면 2/18경. 무기·보조는 최소 투자만 하고 275까지 레벨업."
+    },
+    master: {
+      day1: "도전자 7세트 장착 + 아이템 버닝 PLUS · 이벤트 4종 수락.",
+      w1: "레전드리 보조 + 여명 4세트 + 18성 아케인 장갑 1부위 → 3카5아(아케인 장갑·신발·망토 18성) 준비.",
+      w2: "여명 4부위 17성 · 유니크 윗잠 · 보조무기·미트라 레전드리 2줄 + 크림슨 수령(12/30 전 280).",
+      w34: "해방은 필수 — 해방 직후 유니크 에디셔널 잠재 주문서 → 블랙 큐브 → 화이트 에디셔널 → 심연의 환생의 불꽃 순서로 무기에 몰아 넣기. 280 목표.",
+      w58: "메멘토 18성권 3장으로 아케인 3부위를 18성(3카5아)으로 마무리하고 칠흑 1~2를 준비합니다.",
+      w913: "힐데 노멀 격파로 마스터 조건(70,000점)을 채우고 280 달성을 확인합니다."
+    },
+    gm281: {
+      day1: "도전자 7세트 장착 + 아이템 버닝 PLUS · 이벤트 4종 수락 — 방어구 22성을 목표로 합니다.",
+      w1: "레전드리 보조 + 여명 4세트 + 18성 아케인 장갑 1부위 → 3카5아 준비.",
+      w2: "여명 4부위 17성 · 유니크 윗잠 · 보조무기·미트라 레전드리 2줄 + 크림슨 수령(12/30 전 280).",
+      w34: "해방은 필수 — 해방 직후 무기 레전드리 3줄 작업. 방어구는 아이템 버닝 10단계로 22성, 무기는 22성 3줄 목표.",
+      w58: "메멘토 18성권으로 아케인 3부위 18성 + 칠흑 2~3(가엔링 · 거대한 공포 · 마지막 잠식의 눈) 준비.",
+      w913: "281 달성 + <b>하드 힐데 1인 격파</b>로 그랜드마스터 게이트를 통과합니다."
+    },
+    gm285: {
+      day1: "도전자 7세트 장착 + 아이템 버닝 PLUS · 이벤트 4종 수락 — 285와 22성·칠흑을 목표로 합니다.",
+      w1: "레전드리 보조 + 여명 4세트 + 18성 아케인 장갑 1부위 → 3카5아 준비.",
+      w2: "여명 4부위 17성 · 유니크 윗잠 · 보조무기·미트라 레전드리 2줄 + 크림슨 수령(12/30 전 280).",
+      w34: "해방은 필수 — 해방 직후 무기 레전드리 3줄 · 심연의 환생의 불꽃 작업. 280 아르테리아 심볼과 284 하이퍼 성장의 비약으로 285 달성.",
+      w58: "메멘토 18성권으로 아케인 3부위 18성 + 칠흑 2~3 · 무기 22성 3줄 마무리.",
+      w913: "285 달성 + 하드 힐데 1인 격파. 카르시온 사냥과 힐데 미션으로 이어집니다."
+    },
+    challenger: {
+      day1: "도전자 7세트 장착 + 아이템 버닝 PLUS · 이벤트 4종 수락 — 22성·에테르넬을 함께 노립니다.",
+      w1: "레전드리 보조 + 여명 4세트 + 18성 아케인 장갑 1부위 + 22성·에테르넬 구매 준비.",
+      w2: "여명 4부위 17성 · 유니크 윗잠 · 보조무기·미트라 레전드리 2줄 + 크림슨 수령(12/30 전 280).",
+      w34: "해방은 필수 — 해방 직후 무기 22성 3줄 작업. 22성 다수 + 에테르넬 2~3 + 칠흑 다수를 목표로 합니다.",
+      w58: "메멘토 18성권 + 대적자 샵으로 22성·칠흑·에테르넬을 마무리합니다.",
+      w913: "285 달성 + 150,000점 + <b>힐데 익스트림 1인</b> 격파로 챌린저 목표 완료."
+    }
+  };
+  function itemGoalCut(nodeKey, G) {
+    var k = (G && G.key) || "gm285";
+    var tb = ITEM_CUT[k] || ITEM_CUT.gm285;
+    var line = tb[nodeKey] || "";
+    if (!line) return "";
+    if (nodeKey === "w34") {
+      var lib = libTimingText(G.p);
+      line = line + " <br><b>해방 시점</b> · " + lib;
+    }
+    return '<div class="c5i-cut"><b>🎯 ' + esc(G.goal.label || "") + ' 이번 주 강화 목표</b> · ' + line + "</div>";
+  }
+  function goalReachIdx(key) {
+    if (key === "emerald") return 1;
+    if (key === "diamond") return 2;
+    return 3;
+  }
+  function goalFoldFrom(key) {
+    if (key === "emerald") return 2;
+    if (key === "diamond") return 3;
+    if (key === "master" || key === "gm281") return 4;
+    return -1;     /* gm285 · challenger — 끝까지 펼쳐서 안내 */
+  }
+
+  /* ── 12/16(수) 23:59 마감 — 시즌 전 마지막 한 줄 ────────────────── */
+  function d0Block(st) {
+    var id = "a_g6_1", past = todayStr() > "2026-12-16", on = isCk(id);
+    var title = past ? "시즌 전 · 12/16(수) 23:59 마감" : "시즌 전 · 오늘 23:59 마감";
+    var row = itemCkRow({
+      id: id, lab: "오늘 23:59", item: "윈터 카운트다운 <b>즉시 선물</b>",
+      use: "상급 EXP 4,000개 · VIP 사우나 · 성향 성장의 비약 · 200레벨 달성의 비약 10개",
+      icon: "r:level_200_potion", src: "ev", srcName: "오늘 마감"
+    }, st, past);
+    return '<details class="tlstep' + (past ? " done" : " now") + '"' + (past ? "" : " open") + ">"
+      + '<summary><div class="tl-hd">'
+      + '<span class="tl-ic">⏰</span>'
+      + '<span class="tl-l"><span class="tl-l1"><b class="tl-t">' + title + "</b>"
+      + '<span class="pill lv">D-0</span>'
+      + (past ? "" : (on ? "" : '<span class="nowtag">오늘</span>'))
+      + "</span>"
+      + '<span class="tl-h2">일반 월드(본섭)에서 받아서 챌섭 캐릭터에 쓸 수 있게 챙겨 두세요</span></span>'
+      + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span>'
+      + "</div></summary>"
+      + '<div class="tlbody"><div class="tl-rail">' + row + "</div></div></details>";
+  }
+
+  /* ── STEP 카드 한 장 ────────────────────────────────────────────── */
+  function itemStep(dat, idx, nowIdx, st, opt) {
+    opt = opt || {};
+    var id = "i_step" + (idx + 1), ss = stepState(dat), past = ss.k === "past";
+    var manual = isCk(id);
+    var open = nowIdx === idx && st.ch && ss.k !== "past";   /* 미조회·지난 단계는 접힘 */
+    var G = goalCtx();
+    var rows = "", tot = 0, don = 0, i, r;
+    rows += itemGoalCut(dat.key, G);
+    for (i = 0; i < dat.rows.length; i++) {
+      r = dat.rows[i];
+      if (!r.id) { rows += itemTrow(r, past); continue; }
+      tot++;
+      if (isCk(r.id) || autoDone(r.auto, st) || past) don++;
+      rows += itemCkRow(r, st, past);
+    }
+    if (dat.key === "day1") {
+      rows += '<div style="margin:11px 0 3px;padding-top:10px;border-top:1px solid rgba(239,68,68,.18);font-size:11px;font-weight:800;color:#ffd7d7">🔁 매주 목요일 초기화 루틴</div>' + routineHtml();
+      rows += '<div style="margin-top:9px">'
+        + toggleDetails('<span class="c5r-acc-h"><b>🪙 이번 주 코인샵 · 메소 사용처</b>'
+          + '<span class="c5r-chip dim">매주 목요일 반복 · 눌러서 펼치기</span></span>', shopHtml(), false)
+        + "</div>";
+    }
+    var tag = "";
+    if (ss.k === "now") tag = '<span class="nowtag">지금</span>';
+    else if (ss.k === "soon" && idx === nowIdx) tag = '<span class="c5r-chip wait">' + esc(ddayLabel("soon", ss.n)) + "</span>";
+    else if (past) tag = '<span class="c5r-chip dim">지남</span>';
+    if (opt.reach) tag += '<span class="c5r-chip must">🎯 목표 도달 시점</span>';
+    return '<details class="tlstep' + (ss.k === "now" ? " now" : "") + ((past || manual) ? " done" : "") + '"' + (open ? " open" : "") + ">"
+      + '<summary><div class="tl-hd">'
+      + '<span class="tl-ic">' + dat.icon + "</span>"
+      + '<span class="tl-l"><span class="tl-l1">'
+      + '<b class="tl-t">' + dat.title + "</b>"
+      + '<span class="pill lv">STEP ' + (idx + 1) + "</span>"
+      + tag
+      + "</span>"
+      + '<span class="tl-h2">' + dat.period + " · " + dat.sub
+      + '<em class="c5i-n"><b>' + (tot ? don : 0) + "</b>/" + tot + "</em></span>"
+      + "</span>"
+      + '<span class="tl-r">'
+      + '<span class="tl-ck" onclick="event.stopPropagation()">'
+      + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (manual ? " checked" : "")
+      + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">"
+      + "</span>"
+      + '<span class="tl-arr" aria-hidden="true">▾</span>'
+      + "</span></div></summary>"
+      + '<div class="tlbody"><div class="tl-rail">' + rows + "</div></div></details>";
+  }
+
+  function timelineHtml(ctx, st) {
+    var now = stepNowIdx(), h = d0Block(st), i;
+    var G = goalCtx();
+    var reach = goalReachIdx(G.key), foldFrom = goalFoldFrom(G.key);
+    h += '<div class="c5i-wk">';
+    for (i = 0; i < STEPS.length; i++) {
+      h += '<span' + (i === now ? ' class="on"' : "") + ">" + esc(STEPS[i].days) + "</span>";
+    }
+    h += "</div>";
+    var over = [];
+    for (i = 0; i < STEPS.length; i++) {
+      var reachHere = (i === reach);
+      var html = itemStep(STEPS[i], i, now, st, { reach: reachHere });
+      if (foldFrom >= 0 && i >= foldFrom) over.push(html); else h += html;
+    }
+    if (over.length) {
+      h += '<details class="tlstep" style="opacity:.78">'
+        + '<summary><div class="tl-hd"><span class="tl-ic">🚫</span><span class="tl-l"><span class="tl-l1">'
+        + '<b class="tl-t">목표 이후 구간 — 지금 목표: ' + esc(G.goal.label || "") + "</b>"
+        + '<span class="pill lv">접힘</span></span>'
+        + '<span class="tl-h2">목표를 높이면 이 구간까지 안내합니다 · 눌러서 펼치기</span></span>'
+        + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span></div></summary>'
+        + '<div class="tlbody"><div class="tl-rail">' + over.join("") + "</div></div></details>";
+    }
+    return h;
+  }
+
+
+  /* ── 필수 구매 — 그룹마다 접이식(기본 닫힘, 공통 꺽쇠) ──────────── */
+  function shopHtml() {
+    var h = "", i, j, g, r, on, rows, cnt, don;
+    for (i = 0; i < SHOP.length; i++) {
+      g = SHOP[i]; rows = ""; cnt = 0; don = 0;
+      for (j = 0; j < g.rows.length; j++) {
+        r = g.rows[j]; on = isCk(r.id); cnt++; if (on) don++;
+        rows += checkRow(r.id,
+          '<div class="c5r-t"><label for="c5rck_' + r.id + '">' + r.name + "</label>"
+          + (r.price ? '<span class="c5r-price mono">' + r.price + "</span>" : "") + "</div>"
+          + (r.use ? '<div class="c5r-u"><b>→</b> ' + r.use + "</div>" : ""),
+          badge(on), { icon: ic(r.icon) });
+      }
+      h += toggleDetails(
+        '<span class="c5r-acc-h"><b>' + g.icon + " " + g.title + "</b>"
+        + '<i class="mono">' + don + "/" + cnt + "</i>"
+        + '<span class="c5r-chip">' + g.chip + "</span>"
+        + '<span class="c5r-chip dim">' + g.sub + "</span></span>",
+        rows + (g.note ? note(g.note) : ""), false);
+    }
+    h += warn("⚠️ <b>페어리 하트 · 플라즈마 모듈은 상점에서 사지 말 것</b> — 골드·다이아 티어 보상과 중복");
+    h += warn("⚠️ <b>블랙 보조 상자</b>(100)는 12/17 이후에도 <b>가위 불가</b>");
+    h += note("잡템(브론즈 큐브 대량 · 에디셔널 잠재 주문서 남발 · 메멘토 실버 도배)은 뺐습니다 — 위 목록만 사도 여명 4부위 · 보조 · 제네시스 무기가 채워집니다.<br>"
+      + "경험치용 <b>VIP 사우나</b>는 상급 샵에서 챙기고, <b>VIP 부스터</b>는 윈터 카운트다운 · PC방 접속보상으로 받는 것이라 코인샵 목록에는 넣지 않았습니다. "
+      + "<b>160제 17성권 · 브론즈 에디 큐브 · 메멘토 큐브는 리프불가</b>라 챌섭 캐릭에만 씁니다.");
+    return h;
+  }
+
+  function renderItem(ctx) {
+    ensureCss();
+    ensureItemCss();
+    var st = itemState(ctx), now = stepNowIdx(), h = "";
+    var G = goalCtx();
+    var passTxt = passSummary(G.p);
+    h += '<div class="c5r-intro">'
+      + "<b>12/17(목) Day 1부터 목표 도달·해방까지 — 날짜 순서 그대로</b>"
+      + "<span>매주 목요일 초기화 → 레벨 범위 몬스터 10,000마리 → 그날 코인샵 구매 · 강화 투입</span>"
+      + (st.ch ? "<em>Lv." + st.lv + " 기준 · 지금 구간 " + esc(STEPS[now].days) + "</em>"
+        : "<em>닉네임 등록 전 — 일정은 그대로 쓸 수 있어요</em>")
+      + "</div>";
+    h += '<div class="c5i-basis">📌 <b>기준</b>: 이벤트 풀참 · 일일 퀘스트 / 주간 보스 / 에픽 던전 개근 · 목요일 오픈 사냥 10,000마리 · 현재 설정한 패스·목표 반영'
+      + "<span>🎯 목표 <b>" + esc(G.goal.label || "") + "</b> · 패스 <b>" + esc(passTxt) + "</b> · 해방 " + libTimingText(G.p) + "</span></div>";
+    h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 로드맵</h2>'
+      + '<span class="sub">12/17(목) Day 1 → 3/24(수) 리프</span></div>'
+      + '<div class="c5r-card pad">'
+      + '<div class="c5r-steps c5i-tl">' + timelineHtml(ctx, st) + "</div>"
+      + note("줄 오른쪽 배지가 <b>획득처</b>(티어 · 대적자 샵 · 일반/상급 챌섭샵 · 화이트 아르크스 · 패스 · 옥션)이고, <b>→</b> 뒤가 그 아이템을 어디에 쓰는지입니다. "
+        + "지난 날짜와 API로 확인된 항목(<b>자동</b> 표시)은 흐림·취소선으로 바뀝니다.")
+      + note("<b>🎯 " + esc(G.goal.label || "") + "</b> 기준 — <b>목표 필수</b> 줄은 그대로 사고, <b>목표 밖</b> 줄은 목표를 올릴 때만 보면 됩니다. "
+        + "각 칸 맨 위의 <b>🎯 이번 주 강화 목표</b>가 목표·패스에 맞춘 장비 기준입니다.")
+      + "</div></section>";
+    h += sec("🔗", "이벤트 · 공지", "모바일 바로가기", linkBody("item"));
+    return '<div class="c5r" data-c5r-tab="item">' + h + "</div>";
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 10. 계산기 마운트 · 다시 그리기
+   * ═══════════════════════════════════════════════════════════════════ */
+  var LAST_CTX = null;
+  /* 내가 그린 계산기 자리에 엔진이 아직 안 붙었으면 한 번 붙여 달라고 예약한다
+     (이미 그려져 있으면 아무 것도 안 함 — index.html 의 mountCalcs 와 중복 호출 방지) */
+  function scheduleMount(ctx) {
+    if (!DOC) return;
+    setTimeout(function () {
+      var list = [], need = false, i;
+      try { list = DOC.querySelectorAll("[data-calc]") || []; } catch (e) { list = []; }
+      for (i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (el && el.querySelector && !el.querySelector(".c5c")) { need = true; break; }
+      }
+      if (need) mountCalcs(ctx || LAST_CTX);
+    }, 0);
+  }
+  function calcApi(ctx) {
+    return {
+      root: DOC,
+      assetBase: A,
+      data: function () { return charData(ctx); },
+      scheduler: function () { return sched(ctx); },
+      liberation: function () { return libState(ctx); },
+      fmt: function (n) { return comma(n); },
+      comma: comma,
+      /* 계산기에서 빠른 설정을 누르면 현황판 숫자만 다시 그린다 —
+         계산기 박스(#calc-cw)를 갈아엎으면 방금 그린 계산기가 사라지므로 건드리지 않는다 */
+      rerender: function () { repaintBoard(ctx); },
+      refresh: function () { repaintBoard(ctx); }
+    };
+  }
+  function mountCalcs(ctx) {
+    ctx = ctx || LAST_CTX;
+    var C = CALC();
+    if (!C || typeof C.mount !== "function" || !DOC) return 0;
+    try { return C.mount(calcApi(ctx)); } catch (e) { return 0; }
+  }
+  function repaintBoard(ctx) {
+    if (!DOC) return;
+    var box = DOC.querySelector('[data-c5r-board="1"]');
+    if (!box) return;
+    var card = box.querySelector(".c5r-card");
+    if (card) card.innerHTML = boardBody(ctx || LAST_CTX);
+  }
+  function repaintOwn(ctx) {
+    if (!DOC) return;
+    var map = { boss: renderBoss, tier: renderTier, item: renderItem };
+    for (var k in map) {
+      var el = DOC.querySelector('[data-c5r-tab="' + k + '"]');
+      if (!el || !el.parentNode) continue;
+      var tmp = DOC.createElement("div");
+      tmp.innerHTML = map[k](ctx || LAST_CTX);
+      var fresh = tmp.firstChild;
+      if (fresh && fresh.nodeType === 1) el.parentNode.replaceChild(fresh, el);
+    }
+    mountCalcs(ctx);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 11. 이벤트 — 체크 저장(index.html 과 같은 키) · 숫자 다시 세기
+   * ═══════════════════════════════════════════════════════════════════ */
+  function syncRow(input) {
+    var row = input;
+    while (row && row !== DOC) {
+      if (row.getAttribute && row.getAttribute("data-c5r-row")) break;
+      row = row.parentNode;
+    }
+    if (!row || row === DOC) return;
+    var on = !!input.checked;
+    if (row.className) row.className = row.className.replace(/\s*is-done/g, "") + (on ? " is-done" : "");
+    var bd = row.querySelector ? row.querySelector(".c5r-bd") : null;
+    if (bd) { bd.className = "c5r-bd " + (on ? "clr" : "ing"); bd.innerHTML = on ? "CLEAR" : "진행 중"; }
+  }
+  function syncCounters() {
+    if (!DOC) return;
+    var secs = DOC.querySelectorAll(".c5r-sec"), i, j;
+    for (i = 0; i < secs.length; i++) {
+      var qc = secs[i].querySelector(".c5r-hd .qc");
+      if (!qc) continue;
+      var all = secs[i].querySelectorAll("input[data-ck]");
+      if (!all.length) continue;
+      var on = secs[i].querySelectorAll("input[data-ck]:checked");
+      qc.innerHTML = "<b>" + on.length + "</b>/" + all.length;
+    }
+    /* 일자별 아이템 로드맵(5번 탭) 안에서만 — 다른 탭 헤더 문구를 건드리지 않는다 */
+    var tab = DOC.querySelector('[data-c5r-tab="item"]');
+    if (!tab) return;
+    var steps = tab.querySelectorAll(".tlstep"), s, a, b, em;
+    for (j = 0; j < steps.length; j++) {
+      s = steps[j];
+      a = s.querySelectorAll("input[data-ck]");
+      b = s.querySelectorAll("input[data-ck]:checked");
+      em = s.querySelector(".c5i-n");
+      if (em && a.length) em.innerHTML = "<b>" + b.length + "</b>/" + a.length;
+    }
+    /* 필수 구매 접이식 — 그룹 헤더의 n/m */
+    var accs = tab.querySelectorAll(".c5r-acc"), k, ai;
+    for (k = 0; k < accs.length; k++) {
+      ai = accs[k].querySelector(".c5r-acc-h i");
+      if (!ai) continue;
+      a = accs[k].querySelectorAll("input[data-ck]");
+      if (!a.length) continue;
+      b = accs[k].querySelectorAll("input[data-ck]:checked");
+      ai.textContent = b.length + "/" + a.length;
+    }
+  }
+
+  function onDocChange(e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    var id = t.getAttribute("data-ck");
+    if (!id) return;
+    setCk(id, !!t.checked);
+    syncRow(t);
+    syncCounters();
+  }
+
+  var _inited = false;
+  function init(ctx) {
+    if (ctx) LAST_CTX = ctx;
+    if (_inited || !DOC) { mountCalcs(ctx); return; }
+    _inited = true;
+    ensureCss();
+    try {
+      DOC.addEventListener("change", onDocChange, true);
+    } catch (e) {}
+    /* 아이콘·계산기 모듈이 늦게 붙으면 한 번만 다시 그린다 */
+    if (root.addEventListener) {
+      root.addEventListener("load", function () {
+        try {
+          if (!icons()) return;
+          if (DOC.querySelector(".c5r-e")) repaintOwn(LAST_CTX);
+        } catch (err) {}
+        mountCalcs(LAST_CTX);
+      });
+    }
+    setTimeout(function () { mountCalcs(ctx); }, 0);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+   * 12. 공개 API
+   * ═══════════════════════════════════════════════════════════════════ */
+  root.C5_TAB_REST = {
+    version: VERSION,
+    schema: "c5-tab-rest/1",
+    tabs: [
+      { id: "boss", n: 3, title: "⚔️ 보스·해방" },
+      { id: "tier", n: 4, title: "🏆 티어·계산기" },
+      { id: "item", n: 5, title: "🎯 아이템 로드맵" }
+    ],
+    renderBoss: renderBoss,
+    renderTier: renderTier,
+    renderItem: renderItem,
+    render: function (which, ctx) {
+      if (which === "boss" || which === 3) return renderBoss(ctx);
+      if (which === "tier" || which === 4) return renderTier(ctx);
+      if (which === "item" || which === 5) return renderItem(ctx);
+      return "";
+    },
+    renderAll: function (ctx) {
+      return { boss: renderBoss(ctx), tier: renderTier(ctx), item: renderItem(ctx) };
+    },
+    mount: mountCalcs,
+    refresh: repaintOwn,
+    repaint: repaintOwn,
+    init: init,
+    tiers: TIERS,
+    steps: STEPS,
+    shop: SHOP,
+    links: LINKS
+  };
+  if (root.C5_TAB_REST && !root.C5_TAB_REST.__init) {
+    root.C5_TAB_REST.__init = true;
+    if (DOC) {
+      if (DOC.readyState === "loading") DOC.addEventListener("DOMContentLoaded", function () { init(); });
+      else init();
+    }
+  }
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
