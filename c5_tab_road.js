@@ -67,6 +67,8 @@
  *         → 이제 10레벨 이상이면 이름 변경·생성 시점과 무관하게 추출할 수 있다(적용 후 1주일 뉴네임 옥션 등록 불가만 남음)
  *       솔 야누스 스킬 지원(1.2.422): 260+ · '[6차] 새로운 힘' 완료 · 명의당 1캐릭 · 30레벨 미만 캐릭만 ·
  *         챌섭 운영 기간 동안 챌섭에서만 · 지원 중 강화 불가 · 이벤트 종료·리프 시 기존 레벨로 복귀
+ *       워밍업 챌린지(1.2.422): 미션 6종 보상은 자동 지급이 아니라 «미션 달성 후 [완료하기]로 수령» —
+ *         생성·5차·250·6차는 단계 직후, 벨룸(카오스)·루시드(이지)는 격파 뒤 · 미수령분 3/17 23:59 소멸
  *       한계 수련(1.2.422 컨텐츠, update/818): 290+ · 1~7단계 · 단계별 목표 9,000마리 ·
  *         최종 데미지 -45~-90% 대신 사냥 경험치 1.5~2.5배(다른 경험치 증가와 곱연산 · 룬·버닝 필드 효과엔 미적용) ·
  *         '에리온의 동력석' 1개로 시작(290+ 사냥터 레벨 범위 몹 100마리당 일 1개 · 메포 1,000원, 월드당 주 50개)
@@ -171,7 +173,10 @@ function isCk(id) { return lsGet(LS_PREFIX + "ck_" + id) === "1"; }
        — 지도 + 3누스 범위 3곳 + 파운틴 + 직접 사냥 구역만 잘라 담았다.
      · 배치도가 없는 맵(카르시온 285+, 최하층 통로 6, 색깔이 옅은 가을 4)은 글자 그대로 둔다.
    팝업은 화면을 덮는 모달이 아니다 — 누른 이름 바로 위에 카드처럼 붙고(backdrop 없음),
-   화면 좌우·상단으로 잘리지 않게 안쪽으로 밀어 넣는다. 바깥 탭 · ✕ · ESC 로 닫힌다. */
+   화면 좌우·상단으로 잘리지 않게 안쪽으로 밀어 넣는다. 바깥 탭 · ✕ · ESC 로 닫힌다.
+   v138 — 상단은 상태바·다이나믹 아일랜드 아래(env(safe-area-inset-top)+12, 최소 56px)에서만 띄우고,
+     내용이 길면 안전 영역 안에서 스크롤한다. 버튼 CSS(.c5j-hit/.c5j-title)는 render() 때 먼저 주입해
+     «누르기 전/후» 모양(회색 버튼 박스·파란 글씨·밑줄)이 바뀌지 않는다. */
 function janusKey(name) {
   return String(name === null || name === undefined ? "" : name)
     .replace(/\s*\(\s*\d+\s*\)\s*$/, "")     /* 끝의 (30) — 어센틱포스 표기 */
@@ -213,14 +218,32 @@ function mapTitle(name) {
 var C5_JANUS_CSS =
   ".c5j-hit{display:inline-flex;align-items:center;gap:4px;max-width:100%;font:inherit;"
   + "letter-spacing:inherit;text-align:left;margin:0;padding:0;border:0;background:none;"
-  + "cursor:pointer;-webkit-appearance:none;-webkit-tap-highlight-color:transparent}"
-  + ".c5j-hit.map{background:#15171f;border:1px solid #2b2f3c;border-radius:7px}"
+  /* v138 — iOS Safari 기본 <button> 스타일(회색 박스·파란 글씨)을 확실히 지운다.
+     · color:inherit + -webkit-text-fill-color 로 «누르기 전/후» 글씨색이 같게 유지된다(QA P1)
+     · 이 CSS 는 예전에 팝업을 처음 열 때만 주입돼, 누르기 전에는 UA 버튼 모양이 그대로 보였다.
+       → render() 에서 미리 주입한다(ensureCss) */
+  + "color:inherit;-webkit-text-fill-color:currentColor;-webkit-appearance:none;appearance:none;"
+  + "box-shadow:none;-webkit-tap-highlight-color:transparent}"
+  + ".c5j-hit.map{background:#15171f;border:1px solid #2b2f3c;border-radius:7px;color:#cfd6e6}"
   + ".c5j-hit:active{opacity:.72}"
   + ".c5j-hit .c5j-ic{font-size:.92em;line-height:1;opacity:.95}"
-  + ".c5j-title{text-decoration:underline;text-decoration-style:dotted;text-decoration-thickness:1px;"
-  + "text-underline-offset:4px;text-decoration-color:rgba(239,68,68,.45)}"
+  /* 사냥터 제목 — 그냥 글자처럼. 밑줄·박스 없이 흰 글씨로 누르기 전/후 동일 (v138) */
+  + ".c5j-title{color:#eef1f7;-webkit-text-fill-color:#eef1f7;text-decoration:none;"
+  + "background:transparent;border:0;padding:0;margin:0;border-radius:0;box-shadow:none;"
+  + "min-height:0;height:auto;line-height:inherit;vertical-align:baseline}"
+  + ".c5j-title:active,.c5j-title:focus,.c5j-title:hover,.c5j-title:focus-visible{"
+  + "color:#eef1f7;-webkit-text-fill-color:#eef1f7;text-decoration:none;background:transparent;"
+  + "border:0;outline:0;box-shadow:none;opacity:.82}"
+  + ".c5j-title .c5j-ic{opacity:.9;filter:none}"
+  /* index.html 의 모바일 규칙(#app button{min-height:44px})이 글자 버튼을 큰 박스로 키우던 문제 —
+     사냥터 이름·칩은 글자 크기만큼만 차지하게 되돌린다 */
+  + "#app .c5j-hit{min-height:0;height:auto;font:inherit;line-height:inherit}"
+  + "#app .c5j-hit.map{min-height:0;height:auto}"
+  + "#app .c5j-hit.c5j-title{min-height:0;height:auto;padding:0;color:#eef1f7;-webkit-text-fill-color:#eef1f7}"
   + ".c5j-pop{position:fixed;z-index:1300;left:0;top:0;width:calc(100vw - 18px);max-width:660px;"
-  + "max-height:calc(100vh - 14px);overflow-y:auto;"
+  /* v138 — 상단 안전 여백(상태바·다이나믹 아일랜드) 아래에서만 뜨게 한다. 실제 위치는 place() 가
+     env(safe-area-inset-*) 를 읽어 계산하고, CSS 값은 그 전에 깜빡이지 않도록 하는 안전망이다 */
+  + "max-height:calc(100vh - 74px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;"
   + "background:#12141b;border:1px solid rgba(239,68,68,.45);border-radius:14px;padding:9px 9px 8px;"
   + "box-shadow:0 16px 42px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04);color:#eef1f7;"
   + "-webkit-tap-highlight-color:transparent}"
@@ -234,10 +257,18 @@ var C5_JANUS_CSS =
   + ".c5j-t{font-size:13.5px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.25}"
   + ".c5j-s{font-size:10px;color:#9aa2b4;margin-top:3px;line-height:1.4}"
   + ".c5j-img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid rgba(255,255,255,.08);background:#0b0d12}"
-  + ".c5j-lg{display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px;margin-top:6px;font-size:9.5px;"
-  + "color:#98a0b3;line-height:1.35}"
-  + ".c5j-lg b{color:#dfe4ee;font-weight:700}"
-  + ".c5j-lg a{color:#fca5a5;text-decoration:none;border-bottom:1px solid rgba(239,68,68,.35)}"
+  + ".c5j-lg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:7px;font-size:10px;"
+  + "color:#a7afc0;line-height:1.4}"
+  + ".c5j-lg b{color:#e6eaf3;font-weight:800}"
+  + ".c5j-lg a{color:#fca5a5;text-decoration:none;border-bottom:1px solid rgba(239,68,68,.35);margin-left:auto}"
+  + ".c5j-li{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}"
+  + ".c5j-li i{width:11px;height:11px;border-radius:3px;border:1px solid;flex:none;display:inline-block}"
+  + ".c5j-li i.jn{background:rgba(167,139,250,.45);border-color:#a78bfa}"
+  + ".c5j-li i.fn{background:rgba(56,189,248,.42);border-color:#38bdf8}"
+  + ".c5j-li i.hn{background:rgba(248,113,113,.42);border-color:#f87171}"
+  + ".c5j-tip{margin-top:6px;padding:6px 8px;border-radius:8px;background:#0e1016;border:1px solid rgba(255,255,255,.07);"
+  + "font-size:10px;color:#aeb6c8;line-height:1.5}"
+  + ".c5j-tip b{color:#e6eaf3}"
   + ".c5j-tail{position:absolute;width:12px;height:12px;margin-left:-6px;left:50%;bottom:-6px;"
   + "background:#12141b;transform:rotate(45deg);border-right:1px solid rgba(239,68,68,.45);"
   + "border-bottom:1px solid rgba(239,68,68,.45)}"
@@ -251,38 +282,86 @@ var C5_JANUS_CSS =
   + "@media (min-width:620px){.c5j-pop{width:clamp(540px,62vw,660px)}}";
 
 var C5_JANUS = (function () {
-  var pop = null, host = null;
+  var pop = null, host = null, _safe = null;
 
   function css() {
-    if (root.__c5jCss) return;
-    root.__c5jCss = 1;
     var d = root.document;
     if (!d || !d.createElement) return;
+    /* 이미 있으면 다시 넣지 않는다 — id 로 확인(다른 모듈이 지웠으면 다시 넣는다) */
+    try { if (d.getElementById && d.getElementById("c5j-css")) { root.__c5jCss = 1; return; } } catch (e) {}
+    if (root.__c5jCss) return;
+    root.__c5jCss = 1;
     var st = d.createElement("style");
     st.id = "c5j-css";
     st.textContent = C5_JANUS_CSS;
     (d.head || d.body).appendChild(st);
   }
 
-  /* 누른 이름 «바로 위» — 화면 밖으로 나가면 안쪽으로 밀어 넣고, 위가 좁으면 아래로 */
+  /* v138 — 상단 상태바(다이나믹 아일랜드) 침범 방지용 안전 여백.
+     env(safe-area-inset-*) 는 JS 로 직접 못 읽어서, 같은 값을 가진 0폭 요소를 붙여 높이를 잰다.
+     · iOS 세로: 보통 47~59px · 가로/안전영역 없음: 0
+     · 잴 수 없으면 0 → 아래 minTop(56px)이 최소 여백을 보장한다 */
+  function safeInsets() {
+    if (_safe) return _safe;
+    var d = root.document, s = { top: 0, right: 0, bottom: 0, left: 0 };
+    try {
+      if (!d || !d.body) return (_safe = s);
+      var p = d.createElement("div");
+      p.setAttribute("aria-hidden", "true");
+      p.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none;"
+        + "padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);"
+        + "padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)";
+      d.body.appendChild(p);
+      var cs = null;
+      try { cs = root.getComputedStyle ? root.getComputedStyle(p) : null; } catch (e) { cs = null; }
+      if (cs) {
+        s.top = parseFloat(cs.paddingTop) || 0;
+        s.bottom = parseFloat(cs.paddingBottom) || 0;
+        s.left = parseFloat(cs.paddingLeft) || 0;
+        s.right = parseFloat(cs.paddingRight) || 0;
+      }
+      if (p.parentNode) p.parentNode.removeChild(p);
+    } catch (e) {}
+    _safe = s;
+    return s;
+  }
+
+  /* 누른 이름 «바로 위» — 화면 밖으로 나가면 안쪽으로 밀어 넣고, 위가 좁으면 아래로.
+     v138 — 상단은 상태바·다이나믹 아일랜드 아래(최소 56px)에서만, 좌우는 안전 여백 안쪽으로.
+     내용이 안전 영역보다 길면 화면 안에서 스크롤하고, 그래도 자리가 없으면 안전 영역 가운데에 둔다. */
   function place() {
     var d = root.document;
     if (!pop || pop.hidden || !host || !host.getBoundingClientRect) return;
     var r = host.getBoundingClientRect();
     var vw = root.innerWidth || (d.documentElement && d.documentElement.clientWidth) || 360;
     var vh = root.innerHeight || (d.documentElement && d.documentElement.clientHeight) || 640;
-    var w = pop.offsetWidth || Math.min(660, vw - 18);
-    var h = pop.offsetHeight || 260;
-    var gap = 12, pad = 7;
+    var sf = safeInsets();
+    var minTop = Math.max(56, (sf.top || 0) + 12);          /* 상태바 + 여유 — 56px 하한 */
+    var padL = Math.max(10, (sf.left || 0) + 8);
+    var padR = Math.max(10, (sf.right || 0) + 8);
+    var padB = Math.max(14, (sf.bottom || 0) + 12);
+    var gap = 12;
+    /* 폭 — 화면(안전 영역)보다 넓으면 줄인다 */
+    var maxW = Math.max(220, vw - padL - padR);
+    var w = pop.offsetWidth || Math.min(660, maxW);
+    if (w > maxW) { pop.style.width = maxW + "px"; w = maxW; }
+    /* 높이 — 안전 영역 안에서 스크롤할 수 있는 만큼만 */
+    var avail = Math.max(160, vh - minTop - padB);
+    var contentH = pop.scrollHeight || pop.offsetHeight || 260;
+    var h = Math.min(contentH, avail);
+    var below = false;
+    var top = r.top - h - gap;                              /* 기본: 이름 위 */
+    if (top < minTop) { below = true; top = r.bottom + gap; }  /* 위가 좁으면 아래 */
+    if (top + h > vh - padB) top = vh - padB - h;
+    if (top < minTop) top = minTop;
+    /* 내용이 안전 영역보다 길어 위/아래 어디에도 다 못 들어가면 가운데 */
+    if (h >= avail) { top = minTop; below = false; }
+    pop.style.maxHeight = Math.max(120, vh - top - padB) + "px";
+    /* 좌우 클램프 */
     var cx = r.left + r.width / 2;
     var left = cx - w / 2;
-    if (left + w > vw - pad) left = vw - pad - w;
-    if (left < pad) left = pad;
-    var below = false;
-    var top = r.top - h - gap;
-    if (top < pad) { below = true; top = r.bottom + gap; }
-    if (top + h > vh - pad) top = vh - pad - h;
-    if (top < pad) top = pad;
+    if (left + w > vw - padR) left = vw - padR - w;
+    if (left < padL) left = padL;
     pop.style.left = Math.round(left) + "px";
     pop.style.top = Math.round(top) + "px";
     pop.className = "c5j-pop" + (below ? " c5j-below" : "");
@@ -312,7 +391,8 @@ var C5_JANUS = (function () {
     d.addEventListener("keydown", function (e) {
       if (pop && !pop.hidden && (e.key === "Escape" || e.keyCode === 27 || e.which === 27)) close();
     });
-    root.addEventListener("resize", place);
+    root.addEventListener("resize", function () { _safe = null; place(); });
+    root.addEventListener("orientationchange", function () { _safe = null; place(); });
     root.addEventListener("scroll", function () { if (pop && !pop.hidden) place(); }, true);
   }
 
@@ -328,6 +408,7 @@ var C5_JANUS = (function () {
     if (pop && !pop.hidden && host === btn) { close(); return; }  /* 같은 이름을 다시 누르면 닫기 */
     css();
     bind();
+    _safe = null;                       /* 화면 회전·주소창 변화 뒤에도 안전 여백을 다시 잰다 */
     if (!pop) {
       pop = d.createElement("div");
       pop.id = "c5j-pop";
@@ -347,8 +428,14 @@ var C5_JANUS = (function () {
       + "마리 · 솔 야누스 30레벨(3개) + 파운틴</div></div>"
       + '<img class="c5j-img" src="' + rec.src + '" alt="' + esc(key) + ' 3야누스+파운틴 배치도"'
       + ' onload="C5_JANUS.place()">'
-      + '<div class="c5j-lg"><span>🟪 <b>①②③</b> 야누스 범위</span><span>💧 <b>파운틴</b></span>'
-      + '<span>🟥 직접 사냥</span><a href="' + esc(url) + '">원본 보기 ↗</a></div>'
+      /* v138 — 범례를 색·의미까지 또렷하게 (보라 ①②③ = 야누스 범위·설치 자리, 청록 = 파운틴 범위, 빨강 = 직접 사냥) */
+      + '<div class="c5j-lg">'
+      + '<span class="c5j-li"><i class="jn"></i><b>①②③</b> 야누스 범위</span>'
+      + '<span class="c5j-li"><i class="fn"></i><b>파운틴</b> 범위</span>'
+      + '<span class="c5j-li"><i class="hn"></i><b>직접 사냥</b> 구역</span>'
+      + '<a href="' + esc(url) + '">원본 보기 ↗</a></div>'
+      + '<div class="c5j-tip">🟪 칸 아래 <b>진한 원</b>이 야누스 설치 자리 · 🟦 가운데 <b>파란 표식</b>이 파운틴 자리'
+      + '<br>👉 <b>①②③이 겹치는 가운데</b>에 서서 제자리·반제자리로 도세요(야누스 3개가 모두 닿는 자리).</div>'
       + '<i class="c5j-tail"></i>';
     pop.hidden = false;
     place();
@@ -363,7 +450,7 @@ var C5_JANUS = (function () {
   }
 
   return { open: open, close: close, place: place, key: janusKey, rec: janusRec,
-           el: function () { return pop; } };
+           ensureCss: css, el: function () { return pop; } };
 })();
 root.C5_JANUS = C5_JANUS;
 
@@ -562,23 +649,23 @@ var ARK = [
      main·alts 의 사냥터 이름을 누르면 3야누스+파운틴 배치도(c5_janus_imgs.js)가 그 이름 「위로」 뜬다.
    min — 1소재(30분) 단위 · 「1업 / 구간 돌파」에 걸리는 사냥 시간(풀도핑·풀젠, 버닝 BEYOND 1+1 포함) */
 var GRAN = [
-  { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "1업 3~4소재 (총 10~12소재)", days: "오픈 당일(12/17)", region: "세르니움", main: "왕립 도서관 제1구역", mob: "몹 Lv.261", force: "어센틱 30", janus: 1,
+  { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "1업 3~4소재", days: "오픈 당일(12/17)", region: "세르니움", main: "왕립 도서관 제1구역", mob: "몹 Lv.261", force: "어센틱 30", janus: 1,
     sym: "세르니움", emo: "🏰",
     alts: ["해변 암석 지대 3 (30)", "왕립 도서관 제4구역 (30)", "해변 암석 지대 4 (30)"],
     memo: "262부터 불타는 세르니움 · <b>짝수만</b> 뛰기(260→262→264) · 쿠폰·비약·사우나 <b>0</b> (예외: 260 아케인스톤 100억용 <b>4배 쿠폰 1장</b>만)", gwMemo: "262부터 불타는 세르니움 · <b>짝수만</b> 뛰기(260→262→264) · 어센틱포스 30부터" },
-  { lo: 266, hi: 269, rew: ["265"], grants: "266·268 솔 에르다 2개 · 267·269 솔 에르다 조각 30개", min: "1업 5~6소재 (총 10~12소재)", days: "오픈 당일(12/17)", region: "호텔 아르크스", main: "종착지 없는 횡단열차 6", mob: "몹 Lv.269", force: "어센틱 100", janus: 1,
+  { lo: 266, hi: 269, rew: ["265"], grants: "266·268 솔 에르다 2개 · 267·269 솔 에르다 조각 30개", min: "1업 5~6소재", days: "오픈 당일(12/17)", region: "호텔 아르크스", main: "종착지 없는 횡단열차 6", mob: "몹 Lv.269", force: "어센틱 100", janus: 1,
     sym: "아르크스", emo: "🎬",
     alts: ["낭만이 저무는 자동차 극장 3 (70)", "무법자들이 지배하는 황야 4 (70)"],
     memo: "<b>200→266을 오픈 당일에</b> 끝내기 · 포스 70이면 <b>무법자들이 지배하는 황야 4</b>부터", gwMemo: "아르크스 어센틱포스 70~100 · 포스 100부터 횡단열차 6" },
-  { lo: 270, hi: 274, rew: ["270"], grants: "271·273 솔 에르다 2개 · 272·274 솔 에르다 조각 40개", min: "1업 7~8소재 (총 20~24소재)", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차(추정)", region: "오디움", main: "점령당한 골목 4", mob: "몹 Lv.271", force: "어센틱 160", janus: 1,
+  { lo: 270, hi: 274, rew: ["270"], grants: "271·273 솔 에르다 2개 · 272·274 솔 에르다 조각 40개", min: "1업 7~8소재", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차(추정)", region: "오디움", main: "점령당한 골목 4", mob: "몹 Lv.271", force: "어센틱 160", janus: 1,
     sym: "오디움", emo: "🧪",
     alts: ["잠긴 문 뒤 실험실 4 (200)", "잠긴 문 뒤 실험실 3 (200)", "성문으로 가는 길 5 (130)"],
     memo: "<b>270·272·274 사냥 블록</b> — 쿠폰·도핑 여기에 몰아쓰기", gwMemo: "<b>270·272·274 사냥 블록</b> · 오디움 어센틱포스 160~200" },
-  { lo: 275, hi: 279, rew: ["275"], grants: "276·278 솔 에르다 2개 · 277·279 솔 에르다 조각 60개", min: "1업 14~18소재 (총 44~54소재)", days: "상급 EXP를 함께 쓰면 1~2주 안에(추정)", region: "도원경", main: "빛이 약한 여름 5", mob: "몹 Lv.276", force: "어센틱 260", janus: 1,
+  { lo: 275, hi: 279, rew: ["275"], grants: "276·278 솔 에르다 2개 · 277·279 솔 에르다 조각 60개", min: "1업 14~18소재", days: "상급 EXP를 함께 쓰면 1~2주 안에(추정)", region: "도원경", main: "빛이 약한 여름 5", mob: "몹 Lv.276", force: "어센틱 260", janus: 1,
     sym: "도원경", emo: "🌅",
     alts: ["빛이 약한 여름 4 (260)", "색깔이 옅은 가을 3 (280)", "참혹한 흔적의 겨울 2 (300)"],
     memo: "상급 EXP 남으면 여기서 · 사우나는 282·284까지", gwMemo: "도원경 어센틱포스 260~300 · 일퀘 심볼 위주" },
-  { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "1업 30~36소재 (총 60~70소재)", days: "크림슨 메카베리를 함께 쓰면 2~4주차(추정)", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", force: "어센틱 360", janus: 1,
+  { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "1업 30~36소재", days: "크림슨 메카베리를 함께 쓰면 2~4주차(추정)", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", force: "어센틱 360", janus: 1,
     sym: "아르테리아", emo: "🏗️",
     alts: ["최하층 통로 6 (330)", "최상층 통로 2 (400)", "최상층 통로 4 (400)"],
     memo: "Lv.280~284 구간 · <b>사우나 패스분 2장(무료)~14장(EXP 패스)은 282·284</b> · 코인샵 30장은 코인 계획 뒤 남을 때만(합계 최대 44장) · 284 비약 → 285", gwMemo: "Lv.280~284 구간 · 아르테리아 어센틱포스 330~400" },
@@ -727,17 +814,12 @@ function stageRow(ctx, s, idx, now) {
     + '<span class="rlv" style="text-align:left">' + esc(bandText(s)) + "</span>"
     + (s.min ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#14171f;border:1px solid #2b2f3c;color:#fda4af;white-space:nowrap">⏱ ' + esc(s.min) + "</span>" : "")
     + (now ? '<span class="nowtag">지금</span>' : "") + "</div>"
-    + '<div style="font-size:12.5px;font-weight:700;color:#eef1f7;margin-top:3px">' + mapTitle(s.main)
-    + (s.mob ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.mob) + "</span>" : "")
-    + (s.force ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.force) + "</span>" : "")
-    + "</div>";
+    + '<div style="font-size:12.5px;font-weight:700;color:#eef1f7;margin-top:3px;line-height:1.35">' + mapTitle(s.main) + "</div>"
+    + (s.mob ? '<div class="rlv" style="text-align:left;font-weight:500;margin-top:2px">' + esc(s.mob) + "</div>" : "")
+    + (s.force ? '<div class="rlv" style="text-align:left;font-weight:500;margin-top:1px">' + esc(s.force) + "</div>" : "")
+    + "";
   if (s.alts && s.alts.length) {
-    h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px">'
-      + '<span style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때</span>';
-    for (var i = 0; i < s.alts.length; i++) {
-      h += mapChip(s.alts[i], null, !!s.janus);
-    }
-    h += "</div>";
+    h += altsBlock(s.alts, !!s.janus);
   }
   if (s.memo) h += '<div class="ir-s" style="margin-top:4px">' + s.memo + "</div>";
   h += "</div></div>";
@@ -1179,6 +1261,7 @@ function toolsBlock(ctx) {
   var pre200 = known && lv < 200;
   var s = stageOf(lv);
   var body = "";
+  var i;                             /* v138 — 대체 사냥터 그리드(altsBlock)로 빼면서 for 변수 선언을 위로 올렸다 */
 
   /* ── 지금 갈 사냥터 (크게) ── */
   if (pre200) {
@@ -1215,13 +1298,8 @@ function toolsBlock(ctx) {
     + (s.janus ? " · 🌿 3야누스+파운틴" : "")
     + (known ? " · Lv." + lv + " 기준" : " · 기본 200 기준") + "</div>"
     + "</div></div>"
-    + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:11px">'
-    + '<span style="font-size:9.5px;color:' + DIM2 + ';margin-right:1px">대체 · 자리 없을 때</span>';
-  var i;
-  for (i = 0; i < s.alts.length; i++) {
-    body += mapChip(s.alts[i], "font-size:11.5px;padding:3px 7px", !!s.janus);
-  }
-  body += "</div>"
+    /* v138 — 대체 사냥터를 같은 폭 그리드로 (하나만 다음 줄로 떨어지던 문제) */
+    + altsBlock(s.alts, !!s.janus, 10.5)
     /* 지금 구간 카드 — 일반 월드면 gwMemo를 쓰고, 내부 데이터라 그대로 넣는다(<b> 태그) */
     + (((gw ? (s.gwMemo || "") : s.memo)) ? '<div class="ir-s" style="margin-top:7px">' + (gw ? (s.gwMemo || "") : s.memo) + "</div>" : "")
     /* v137 — 카르시온(285+)은 배치도를 뺀 구간 — 왜 눌러도 배치도가 없는지 카드에 적는다 */
@@ -1674,17 +1752,12 @@ function stageRow(ctx, s, idx, now, opt) {
     + '<span class="rlv" style="text-align:left">' + esc(bandText(s)) + "</span>"
     + (s.min ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#14171f;border:1px solid #2b2f3c;color:#fda4af;white-space:nowrap">⏱ ' + esc(s.min) + "</span>" : "")
     + (now ? '<span class="nowtag">지금</span>' : "") + "</div>"
-    + '<div style="font-size:12.5px;font-weight:700;color:#eef1f7;margin-top:3px">' + mapTitle(s.main)
-    + (s.mob ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.mob) + "</span>" : "")
-    + (s.force ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.force) + "</span>" : "")
-    + "</div>";
+    + '<div style="font-size:12.5px;font-weight:700;color:#eef1f7;margin-top:3px;line-height:1.35">' + mapTitle(s.main) + "</div>"
+    + (s.mob ? '<div class="rlv" style="text-align:left;font-weight:500;margin-top:2px">' + esc(s.mob) + "</div>" : "")
+    + (s.force ? '<div class="rlv" style="text-align:left;font-weight:500;margin-top:1px">' + esc(s.force) + "</div>" : "")
+    + "";
   if (s.alts && s.alts.length) {
-    h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px">'
-      + '<span style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때</span>';
-    for (var i = 0; i < s.alts.length; i++) {
-      h += mapChip(s.alts[i], null, !!s.janus);
-    }
-    h += "</div>";
+    h += altsBlock(s.alts, !!s.janus);
   }
   if (s.memo) h += '<div class="ir-s" style="margin-top:4px">' + s.memo + "</div>";
   h += "</div></div>";
@@ -1695,6 +1768,22 @@ function stageRow(ctx, s, idx, now, opt) {
   }
   h += "</div>";
   return h;
+}
+
+/* ── 대체 사냥터 목록 — 라벨은 위 줄, 칩은 같은 폭 그리드 (v138)
+   전에는 flex-wrap 이라 3개 중 1개만 다음 줄로 떨어져 어색했다. */
+function altsBlock(alts, dim, size) {
+  if (!alts || !alts.length) return "";
+  var fs = size || 10;
+  var cols = Math.min(3, alts.length), h = '<div style="margin-top:6px">'
+    + '<div style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때</div>'
+    + '<div style="display:grid;grid-template-columns:repeat(' + cols + ',minmax(0,1fr));gap:4px;margin-top:3px">';
+  for (var i = 0; i < alts.length; i++) {
+    h += mapChip(alts[i], "display:inline-flex;align-items:center;justify-content:center;width:100%;"
+      + "min-height:0;height:auto;font-size:" + fs + "px;line-height:1.25;padding:4px 5px;font-weight:600;"
+      + "color:#cfd6e6;text-align:center;white-space:normal;word-break:keep-all", dim);
+  }
+  return h + "</div></div>";
 }
 
 /* ── 그란디스 사냥터 한 칸 (수령 보상 + 구간 지급 포함) ─────────────── */
@@ -1712,15 +1801,11 @@ function granRow(ctx, g, idx, now, opt) {
     + (now ? '<span class="nowtag">지금</span>' : "")
     + "</div>"
     + '<div style="margin:7px 0 0 35px">'
-    + '<div style="font-size:13px;font-weight:700">' + mapTitle(g.main)
-    + (g.mob ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(g.mob) + "</span>" : "")
-    + "</div>"
-    + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px">'
-    + '<span style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때</span>';
-  for (var j = 0; j < g.alts.length; j++) {
-    h += mapChip(g.alts[j], "font-size:11px;padding:2px 6px;font-weight:500;color:#cfd6e6", !!g.janus);
-  }
-  h += "</div>"
+    /* v138 — 메인 사냥터 이름 뒤에 붙던 몹 레벨 칩을 다음 줄로 내리고(이름 옆 빈 여백 제거),
+       대체 사냥터 3개는 같은 폭 3칸 그리드로 놓아 «하나만 다음 줄» 이 사라지게 했다 */
+    + '<div style="font-size:13px;font-weight:700;line-height:1.35">' + mapTitle(g.main) + "</div>"
+    + (g.mob ? '<div class="rlv" style="text-align:left;font-weight:500;margin-top:2px">' + esc(g.mob) + "</div>" : "")
+    + altsBlock(g.alts, g.janus)
     /* g.memo 는 이 파일이 직접 쓴 문자열(내부 데이터)이라 그대로 넣는다 —
        esc() 로 감싸면 <b>270·272·274 사냥 블록</b> 같은 태그가 글자로 보인다(#P0 문구) */
     + '<div class="ir-s" style="margin-top:4px">' + ((opt.gw && g.gwMemo) ? g.gwMemo : g.memo)
@@ -1743,7 +1828,7 @@ function granRow(ctx, g, idx, now, opt) {
 /* ── 6차 전직(아케인스톤 100억) 안내 ─────────────────────────────────── */
 var SIXTH_DOPE = [
   { label: "경험치 4배 쿠폰", group: "buffs", key: "경쿠3배", emo: "🎟️", note: "워밍업 챌린지 보상분" },
-  { label: "VIP 부스터 1~2개", group: "rewards", key: "vip_booster", emo: "⚡", note: "워밍업 6미션 합계 40개 · 미션별로 나뉘어 지급" },
+  { label: "VIP 부스터 1~2개", group: "rewards", key: "vip_booster", emo: "⚡", note: "워밍업 6미션 합계 40개 · 미션 달성 후 [완료하기]로 수령" },
   { label: "익스트림 골드", group: "buffs", key: "익스골드" },
   { label: "경험치 뿌리기 / MVP", group: "buffs", key: "mvp" },
   { label: "룬", group: "buffs", key: "룬", emo: "🔮" },
@@ -1771,7 +1856,9 @@ function sixthStepBody(ctx) {
     + "</div>";
   var steps = [
     { n: "1", t: "받을 것 먼저 챙기기 — <b>워밍업 챌린지</b>",
-      d: "<b>4배 쿠폰·VIP 부스터는 총량과 받는 시점이 다릅니다</b> — 총량은 <b>VIP 부스터 40개 · 4배 쿠폰 8장 · 심볼 600개</b>인데, 생성·5차·250·6차 보상분은 달성 즉시 들어오고, 보스 미션분은 격파 뒤에 들어옵니다(미수령분은 3/17 23:59 소멸). 그래서 260에 한꺼번에 다 있는 게 아니라, <b>받은 만큼만</b> 270·272·274 블록에 쓰면 됩니다."
+      /* v138 — 출처(공식 1.2.422 워밍업 챌린지)와 수령 시점을 분리. «달성 즉시 지급» 처럼 읽히던
+         문구를 공식대로 «미션 달성 후 [완료하기]로 수령» 으로 통일했다(QA P1) */
+      d: "<b>총량과 받는 시점을 나눠 보세요</b> — 총량은 <b>공식 1.2.422 워밍업 챌린지</b> 기준 <b>4배 쿠폰 8장 · VIP 부스터 40개 · 심볼 600개</b>입니다. <b>모든 미션 보상은 자동 지급이 아니라, 미션 달성 후 이벤트 창에서 [완료하기]를 눌러 수령</b>합니다(보스 미션도 격파 후 [완료하기]). 생성·5차·250·6차는 그 단계를 밟은 직후에, 벨룸(카오스)·루시드(이지)는 격파한 뒤에 받을 수 있어 260에 한꺼번에 다 있는 게 아닙니다 → <b>받은 만큼만</b> 270·272·274 블록에 쓰세요. 미수령분은 3/17 23:59 소멸합니다."
         /* v137 — 공홈 1.2.422 · 워밍업 챌린지(1437) 미션 6종·보상표를 그대로 옮겨 적는다(QA P1)
            · 참여 대상: «12/17 점검 후 생성 캐릭터»(제로는 챕터 2 완료) · 보상 수령 내역은 메이플ID 내 모든 캐릭터 공유
            · 보스 미션은 연습 모드도 인정(‘전체 페이즈 연습’ 선택 시) */
@@ -1791,8 +1878,8 @@ function sixthStepBody(ctx) {
       d: "그다음 소비 창에서 <b>아케인스톤을 더블클릭해 활성화</b>하세요. <b>활성화하지 않으면 사냥 경험치가 스톤에 쌓이지 않습니다.</b>" },
     { n: "3", t: "리멘 <b>세계가 끝나는 곳 1-9</b>에서 100억 채우기",
       d: "세르니움은 시작 <b>어센틱포스 0</b>이라 딜이 반으로 줄어듭니다 → 포스가 맞는 리멘에서 채우고 넘어갑니다. 대체 사냥터: <b>1-4 · 1-5</b>." },
-    { n: "4", t: "완료 → <b>세르니움 입장 + 일일 퀘스트</b> + <b>솔 야누스 30레벨</b> 개방",
-      d: "세 여신 연출 뒤 <b>심볼 6종을 회수</b>하고, 세르니움 첫 지역 어센틱포스부터 올리며 일일 퀘스트를 시작합니다." }
+    { n: "4", t: "완료 → <b>세르니움 입장 + 일일 퀘스트</b> + <b>솔 야누스 스킬</b> 습득",
+      d: "세 여신 연출 뒤 <b>심볼 6종을 회수</b>하고, 세르니움 첫 지역 어센틱포스부터 올리며 일일 퀘스트를 시작합니다. <b>[6차] 새로운 힘 완료</b>가 솔 야누스 지원 30레벨의 조건이라, 이 직후에 <b>이벤트 지원</b>으로 30레벨을 받아 두세요." }
   ];
   for (i = 0; i < steps.length; i++) {
     var st = steps[i];
@@ -1857,7 +1944,7 @@ function nodeStart(ctx) {
   body += trow("이벤트 <b>4종 모두 수락</b>",
     "워밍업 · 화이트 아르크스 · 스노우 러시 · D.Va — <b>이벤트 목록에서 먼저 수락</b><br>"
     + "· <b>워밍업 챌린지</b>는 <b>2026-12-17(목) 점검 후 생성한 캐릭터</b>만 미션·보상 가능(그 전에 만든 캐릭터는 참여 불가) "
-    + "<br>· 보상은 <b>미션 달성 후 수령</b> · <b>메이플ID당 1회</b> · <b>잔여 리프 0회 시 챌섭 수령 불가</b> "
+    + "<br>· 보상은 <b>미션 달성 후 [완료하기]로 수령</b> · <b>메이플ID당 1회</b> · <b>잔여 리프 0회 시 챌섭 수령 불가</b> "
     + linkTag(EV.warmup, "워밍업", "") + " " + linkTag(EV.whiteArks, "화이트 아르크스", "") + " "
     + linkTag(EV.snowRush, "스노우 러시", "") + " " + linkTag(EV.dvaSignal, "D.Va", ""), { cls: "hot", done: ch && lv >= 200 });
   body += trow("🐾 <b>루나 쁘띠 링크</b> — 본섭 펫 빌려 쓰기 (12/17~2027-03-17)",
@@ -1903,7 +1990,7 @@ function arkNode(ctx, i) {
     body += trow("255 전까지 <b>일일 퀘스트 · 몬스터파크 7판 아껴 두기</b>",
       "255 이후 리멘에서 몰아 써서 260을 마무리합니다 · 낮은 레벨에 미리 쓰면 같은 판에 얻는 양이 적습니다.", { cls: "hot", done: ch && lv >= 255 });
     body += trow("<b>4배 쿠폰 · VIP 부스터</b>는 260 전까지 보관",
-      "생성·5차·250 보상분은 바로 들어오고, <b>나머지는 워밍업 챌린지 주차 보상</b>으로 나눠 들어옵니다(워밍업 부스터 총 40개 · 미수령분 3/17 23:59 소멸 · 워밍업은 <b>12/17 점검 후 생성 캐릭터만</b>).<br>"
+      "워밍업 챌린지 보상은 <b>미션 달성 후 [완료하기]로 수령</b>합니다 — 생성·5차·250·6차 미션분은 그 단계를 밟은 직후에, 벨룸(카오스)·루시드(이지) 미션분은 격파 뒤에 받습니다(워밍업 부스터 총 40개 · 미수령분 3/17 23:59 소멸 · 워밍업은 <b>12/17 점검 후 생성 캐릭터만</b>). 하이퍼 버닝 MAX의 레벨 보상(생성·200·250 …)은 워밍업과 <b>별개 이벤트</b>이니 합쳐서 세지 마세요.<br>"
       + "260 6차 전직(아케인스톤 100억)에 필요한 <b>최소한만</b> 쓰고, 남은 쿠폰·도핑은 <b>270·272·274</b> 구간에 쓰세요.", { done: ch && lv >= 260 });
     body += trow("🔮 <b>챌린저스 아티팩트</b> — 주간 공훈 20개 + 메소샵 교환권 10개",
       "주간 미션 1개당 <b>공훈 2개</b> → 주 최대 <b>20개</b> · 아티팩트 화면의 메소샵에서 <b>도전자의 공훈 교환권 주 10개 · 개당 1,000만 메소</b>(목요일 0시 초기화). 공훈은 아티팩트 강화 재화라 <b>매주 빠짐없이</b> 챙기세요. " + linkTag(EV.artifact, "챌린저스 아티팩트", ""), { cls: "hot" });
@@ -1945,7 +2032,7 @@ function arkNode(ctx, i) {
    ══════════════════════════════════════════════════════════════════ */
 function node260(ctx) {
   var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", li = libInfo();
-  body += '<div style="margin-top:9px" class="warnline">⚠️ 260 도달 즉시 — <b>버닝 BEYOND 지정</b> → <b>해방 퀘스트 수락</b> → <b>6차·HEXA·심볼 일퀘</b> 순서로, 사냥보다 먼저</div>';
+  body += '<div style="margin-top:9px" class="warnline">⚠️ 260 도달 즉시 — <b>버닝 BEYOND 지정</b> → <b>6차 전직</b> → <b>솔 야누스 지원 30레벨</b> → <b>HEXA 버닝</b> → <b>심볼 일퀘</b> 순서로, 사냥보다 먼저</div>';
   body += trow("<b>버닝 BEYOND MAX 즉시 지정</b> (260~284 · 1+1)",
     "취소 불가 · <b>짝수 정렬 266→268→…→284</b> · 284 보상 비약으로 <b>→285</b> " + linkTag(EV.beyond, "버닝 BEYOND", ""), { cls: "hot", done: ch && lv >= 260 });
   body += trow("<b>제네시스 패스</b> + <b>해방 퀘스트 먼저</b>",
@@ -1953,9 +2040,14 @@ function node260(ctx) {
     + (li.pass ? "주간 보스 <b>잡기 전에</b> 퀘스트 수락" : "패스 없음 → 흔적 <b>1배</b>(주 470) · 해방 <b>" + li.label + "</b>")
     + "<br>1.2.422 — 해방 미션(반 레온·아카이럼·매그너스) 입장 시 <b>무기·보조 외 장비 착용 제한 삭제</b>",
     { cls: "hot", done: ch && (st.libPass || st.libTraces > 0) });
-  body += trow("겨울 · 쇼케이스 · <b>워밍업 챌린지</b> 보상 수령",
-    "솔 에르다 10 · 조각 300 + 4배 경쿠·VIP 부스터·심볼 수령 → 6차 전직에 바로 사용 "
-    + linkTag(EV.snowfall, "사막의 함박눈", ""), { done: ch && st.hexa > 0 });
+  /* v138 — 출처 혼합 정리: «겨울 쇼케이스 선물»(사막의 함박눈)과 «워밍업 챌린지»는 다른 이벤트다.
+     합쳐서 «받은 것»처럼 읽히지 않게 나누고, 워밍업은 [완료하기]로 수령한다고 적는다. */
+  body += trow("🎁 <b>겨울 쇼케이스 선물</b> — 솔 에르다 10 · 솔 에르다 조각 300",
+    "<b>쇼케이스 선물</b>은 바로 들어옵니다(워밍업 챌린지와 <b>다른 이벤트</b>) · 6차 전직 준비에 바로 쓰세요 "
+    + linkTag(NOTICE_SELECTION, "쇼케이스 선물지급", "") + " " + linkTag(EV.snowfall, "사막의 함박눈", ""), { done: ch && st.hexa > 0 });
+  body += trow("🌱 <b>워밍업 챌린지</b> 보상 — 4배 쿠폰·VIP 부스터·심볼",
+    "<b>미션 달성 후 [완료하기]로 수령</b> · 생성·5차·250·6차 미션분은 단계 직후, 벨룸(카오스)·루시드(이지)는 격파 뒤 "
+    + linkTag(EV.warmup, "워밍업 챌린지", ""), { done: ch && st.hexa > 0 });
   body += trow("🪙 <b>골드리치의 비밀금고</b> (12/17~1/20 · 260+ · 명의당 1개 메이플ID)",
     "교환권 → <b>금고 티켓 1개(응모 1회) 또는 저금통 1개 선택</b> · <b>일일 첫 응모</b>마다 저금통 1개 지급(누적·원할 때 수령)<br>"
     + "· <b>금고 응모는 황금·다이아 각 라운드 15회</b>까지 · <b>저금통 사용은 ID당 일일 3회</b>(0시 초기화) → 최고렙 사냥터 즉시 사용<br>"
@@ -1969,14 +2061,17 @@ function node260(ctx) {
   body += subHead("⚡ 6차 전직 · 아케인스톤 1개 · 리멘 5분", "가장 자주 놓치는 단계");
   body += sixthStepBody(ctx);
 
-  body += trow("🔥 <b>HEXA 버닝 지정</b> — 6차 직후 · 사냥 전 필수",
-    "마을 <b>릴리</b> 대화 지정(계정당 1캐릭 · 변경 불가) · <b>사냥 흔적 소급 X</b>(보스만 소급) · 250개당 광산권 1장(주 4장) " + linkTag(EV.hexa, "HEXA 버닝", ""), { cls: "hot" });
+  /* v138 — 순서 교정(QA «솔야누스순서» · 투스 합의): 버닝 BEYOND 즉시 지정 → 6차 전직 →
+     솔 야누스 지원 30레벨([6차] 새로운 힘 완료가 조건) → HEXA 버닝 → 심볼 일퀘.
+     전에는 HEXA 버닝이 솔 야누스 지원보다 위에 있어 “6차 직후 바로 참여” 문구와 화면 순서가 달랐다. */
   body += trow("<b>솔 야누스 지원 30레벨</b> (챌섭 전용 · 명의당 1캐릭 · 종료/리프 시 소멸) — 1.2.422 · ~2027-03-17 23:59",
     icxBox(ctx, "buffs", "솔야누스", "🕳️", 18, 6)
-    + " 아이템 지급이 아니라 <b>내 솔 야누스 스킬 레벨을 30레벨로 바꿔 주는 지원</b>입니다 — 6차 직후 바로 참여하세요<br>"
+    + " 아이템 지급이 아니라 <b>내 솔 야누스 스킬 레벨을 30레벨로 바꿔 주는 지원</b>입니다 — <b>6차 전직([6차] 새로운 힘) 직후</b> 바로 참여하세요<br>"
     + "· <b>260+ &amp; [6차] 새로운 힘 완료</b> · <b>명의당 1캐릭 · 지정 후 변경 불가</b>(캐릭을 삭제해도 다른 캐릭으로 재참여 불가) · 솔 야누스가 <b>30레벨 미만</b>인 캐릭만 참여<br>"
     + "· <b>지원 기간 중에는 내 솔 야누스 스킬 강화 불가</b>(그랜드마스터 강화권 포함) · 챌섭 운영 기간 동안 챌섭에서만 적용<br>"
     + "· <b>월드 리프 시 지원이 복귀(회수)</b>되어 <b>원래 레벨로 복귀</b>합니다 — 이벤트가 끝날 때도 같습니다", { cls: "hot", done: ch && st.hexa > 0 });
+  body += trow("🔥 <b>HEXA 버닝 지정</b> — 6차 직후 · 사냥 전 필수",
+    "마을 <b>릴리</b> 대화 지정(계정당 1캐릭 · 변경 불가) · <b>사냥 흔적 소급 X</b>(보스만 소급) · 250개당 광산권 1장(주 4장) " + linkTag(EV.hexa, "HEXA 버닝", ""), { cls: "hot" });
   /* v128 — 티어 보상 «솔 야누스 스킬 강화권 (20레벨)» 과 1.2.422 «솔 야누스 지원 30레벨» 을 별도 줄로 분리 */
   body += trow("🎖️ <b>그랜드마스터 티어 보상</b> — <b>솔 야누스 스킬 강화권 (20레벨)</b>",
     "그랜드마스터(110,000점 + 하드 힐데 1인) 보상 · 260+ &amp; [6차] 새로운 힘 완료 · <b>솔 야누스 스킬 레벨 30</b> 캐릭은 사용 불가<br>"
@@ -2266,6 +2361,10 @@ function roadmapBlock(ctx) {
   var G = goalProf();
   var gw = isGeneralWorld(ctx);
   var goalLv = Number(G.lv) || 285;
+  /* v138 — 제목의 «Lv.1 → Lv.260» 과 화면에 보이는 «Lv.285+» STEP 이 어긋나던 문제(QA P1).
+     목표보다 높은 구간의 캐릭터는 그 구간을 «지금» 으로 계속 보여 주므로(v136),
+     제목·마무리 레벨도 «목표 또는 지금 구간 중 높은 쪽» 으로 맞춘다. */
+  var shownTop = goalLv, shownPlus = goalLv >= 285, beyondGoal = false;
   var nodes = gw ? buildGwNodes(ctx) : buildNodes(ctx), main = [], over = [], pastBands = [], i;
   var overLo = 0, overHi = 0, pastLo = 0, pastHi = 0;
   var curLv = hasChar(ctx) ? levelOf(ctx) : (lvKnown(ctx) ? levelOf(ctx) : 0);
@@ -2273,6 +2372,12 @@ function roadmapBlock(ctx) {
   var nowIdx = -1;
   for (i = 0; i < nodes.length; i++) {
     if (isNow(ctx, nodes[i].lo, nodes[i].hi)) { nowIdx = i; break; }
+  }
+  /* 지금 구간이 목표 밖(예: 목표 에메랄드 260 · 캐릭 Lv.286)이면 제목을 그 구간까지 늘린다 */
+  if (nowIdx >= 0 && nodes[nowIdx].lo > goalLv) {
+    shownTop = nodes[nowIdx].lo;
+    shownPlus = nodes[nowIdx].hi >= 999;
+    beyondGoal = true;
   }
   /* 목표 레벨을 이미 넘겼는가 — 넘겼으면 «지난 목표» 접힘을 만들지 않는다 */
   var goalPassed = !gw && lvKnown(ctx) && curLv > 0 && curLv >= goalLv;
@@ -2301,8 +2406,12 @@ function roadmapBlock(ctx) {
     }
   }
   var body = "";
-  body += '<div class="ir-s" style="margin:9px 0 0;line-height:1.62"><b>Lv.' + goalLv
-    + (goalLv >= 285 ? "+" : "") + '</b> 목표까지, 위에서 아래 순서대로 진행합니다.<br>'
+  body += '<div class="ir-s" style="margin:9px 0 0;line-height:1.62"><b>Lv.' + shownTop
+    + (shownPlus ? "+" : "") + '</b> 목표까지, 위에서 아래 순서대로 진행합니다.<br>'
+    + (beyondGoal
+      ? '· 🎯 목표는 <b>' + esc(goalLabel(G)) + '</b>인데 지금 <b>Lv.' + curLv + '</b>이라, 현재 구간(<b>Lv.'
+        + shownTop + (shownPlus ? "+" : "") + '</b>)까지 함께 보여 줍니다.<br>'
+      : '')
     + (gw
       ? '· <b>일반 월드</b>라 사냥터·레벨 구간·심볼만 담았습니다 — 챌린저스 전용 STEP(패스·티어·아이템 버닝·서플라이·리프)은 넣지 않았습니다.<br>· 날짜가 박힌 이벤트(크리스마스 등)는 게임 이벤트 리스트에서 확인하세요.'
       : '· 각 칸에는 사냥터 · 보상 · 농장/사우나/EXP · 비약 · 꼭 챙길 것을 담았습니다.<br>'
@@ -2352,8 +2461,9 @@ function roadmapBlock(ctx) {
     + '<div class="snote">' + (gw
       ? '🌐 일반 월드 캐릭터 — 챌린저스 전용 패스·티어·서플라이는 적용되지 않습니다.'
       : esc(G.pass || "패스 없음(무과금)") + (G.lib ? " · " + G.lib : "")) + "</div>";
-  return section(ctx, "🗺️", "육성 루트 (Lv.1 → Lv." + goalLv + (goalLv >= 285 ? "+" : "") + ")",
-    "🎯 " + (gw ? ("Lv." + goalLv + (goalLv >= 285 ? "+" : "")) : esc(goalLabel(G))) + " 기준 · 위에서 아래로 따라가면 됩니다", body);
+  return section(ctx, "🗺️", "육성 루트 (Lv.1 → Lv." + shownTop + (shownPlus ? "+" : "") + ")",
+    "🎯 " + (gw ? ("Lv." + shownTop + (shownPlus ? "+" : "")) : esc(goalLabel(G))) + " 기준"
+      + (beyondGoal ? " · 지금 Lv." + curLv + " 구간까지 표시" : "") + " · 위에서 아래로 따라가면 됩니다", body);
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -2391,6 +2501,10 @@ function worldGuard(ctx) {
 
 function render(ctx) {
   ctx = ctx || {};
+  /* v138 — 야누스 버튼 CSS 를 «렌더 시점»에 미리 넣는다.
+     예전에는 팝업을 처음 열 때만 넣어서, 누르기 전 사냥터 이름이 브라우저 기본 버튼
+     (회색 박스·파란 글씨·밑줄)으로 보이고 누른 뒤에만 모양이 바뀌었다(QA P1). */
+  try { C5_JANUS.ensureCss(); } catch (e) {}
   var h = "";
   h += worldGuard(ctx);      /* 일반 월드 캐릭터 — 챌린저스 전용 루트를 그대로 쓰지 않게 */
   h += toolsBlock(ctx);      /* 1. 사냥 도구 & 도핑 체크 */
@@ -2399,7 +2513,9 @@ function render(ctx) {
 }
 
 root.C5_TAB_ROAD = {
-  version: "2.5.2",   /* v137: 야누스 배치도 팝업 폭(540~660px) · 카르시온 285+ 제외 안내 · 워밍업 6미션 표 · 솔 야누스 지원 조건 */
+  version: "2.5.3",   /* v138: 야누스 팝업 CSS 선주입·상단 안전 여백·범례 · 대체 사냥터 3칸 그리드 ·
+                         워밍업 «[완료하기]» 통일 · 육성 제목/STEP 일치 · 260 순서(6차→솔야누스→HEXA) ·
+                         사냥 시간 «(총 …소재)» 제거 */
   render: render,
   html: render,
   /* 디버그·재사용용 */

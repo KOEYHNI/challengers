@@ -647,11 +647,22 @@
     } catch (e) {}
     return {};
   }
+  /* 목표 키 — 잠깐 설정이 비어도 «직전에 보던 목표»를 유지한다 (v138 · 2026-12-18 P1)
+     증상(음즈 v137 점검): 목표를 챌린저로 두고 다시 보면 «285+그마» 로 돌아가 있었다.
+       설정(readPrefs)이 그 순간 비어 있으면(부팅·캐릭터 복원 전) 이 함수가 곰방 gm285 로 떨어지고,
+       그 값이 화면 라벨·아이템 문구로 퍼졌다.
+     처치: 유효한 목표를 캐릭터 이름과 함께 기억해 두고, 설정이 잠깐 비면 같은 캐릭터일 때만 그 값을 쓴다
+       (다른 캐릭터로 넘어가면 섮이지 않는다). */
+  var _goalMemo = { name: "", key: "" };
   function keyOf() {
     var p = passOf();
-    var k = String(p.goal || "gm285");
-    if (!P[k]) k = "gm285";
-    return k;
+    var nm = "";
+    try { nm = String((root.CH5 && root.CH5.state && root.CH5.state.name) || ""); } catch (e) { nm = ""; }
+    var k = String((p && p.goal) || "").trim();
+    if (P[k]) { _goalMemo = { name: nm, key: k }; return k; }
+    if (k) return "gm285";                                   /* 모르는 키 — 기본 목표 */
+    if (_goalMemo.key && _goalMemo.name === nm) return _goalMemo.key;   /* 잠깐 빈 설정 — 직전 목표 유지 */
+    return "gm285";
   }
   /* ── 장비 추천 칩 분기 (v137 · 2026-12-18 뮤즈 v136 점검 P1) ────────────────
      증상: 장비 추천 1~3순위가 «도전자 8부위 그대로» 같은 챌린저스 전용 문구였다.
@@ -917,7 +928,7 @@
     /* 일반 월드 아이템 탭 «해당 없음» 표시 — c5_calc.syncItemSubTexts 가 그대로 쓴다 (v136) */
     gwItemText: gwItemText, boxWarn: boxWarn,
     lowerRouteNote: lowerRouteNote, lowerRouteChip: lowerRouteChip,
-    passOf: passOf, keyOf: keyOf, profiles: P, marks: MARK, hints: HINT,
+    passOf: passOf, keyOf: keyOf, goalKey: keyOf, profiles: P, marks: MARK, hints: HINT,
     tiers: TIERS, tierPoints: TIER_POINTS, gateCuts: GATE_CUTS, gateKr: GATE_KR,
     maintenance: MAINT,
     /* 일반 월드 미참여 표기·판정 (v131) — 화면·테스트가 같은 글자를 쓴다 */

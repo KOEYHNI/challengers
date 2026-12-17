@@ -105,6 +105,13 @@
    * ══════════════════════════════════════════════════════════════════ */
   var KEY_TIER_MAN = "ch5_tier_man";        /* 직접 고른 티어 n (1~11) */
   var KEY_POINT_MAN = "ch5_point_man";      /* {pt, lvPt, bossMap:{id:{diff,pt}}, at, name} */
+  /* 57차 (v138 P0) — 마지막 «자동 전환(해제)» 기록.
+     · 한 번의 탭이 두 번 전달되거나(iOS 고스트 클릭·이중 리스너), 해제 직후 화면이 다시 그려지며
+       같은 티어 값이 한 번 더 들어오면 «고정 → 해제 → 다시 고정»이 되어
+       '자동'을 눌렀는데 0점인데도 «브론즈 고정»으로 저장되던 경로가 있었다.
+     · 해제한 티어가 곧바로(1.2초 안) 다시 들어오면 «같은 탭의 중복 전달»로 보고 무시한다. */
+  var TIER_MAN_REL = { n: 0, at: 0 };
+  var TIER_MAN_REL_MS = 1200;
 
   function tierManualNo(curName) {
     var raw = dvGet(KEY_TIER_MAN);
@@ -120,6 +127,24 @@
     }
     v = parseInt(s.replace(/[^0-9]/g, ""), 10);
     return (v >= 1 && v <= TIERS.length) ? v : 0;
+  }
+  /* «자동»·«수동 ✕»·0·빈 값 → 0(해제). 숫자(1~11)만 티어 번호로 본다.
+     (예전에는 'auto'·공백 같은 값이 parseInt 로 흘러 NaN→해제가 됐지만, 0 과 섞여
+      «해제»와 «브론즈(1)»가 같은 값으로 읽히는 자리가 있었다) */
+  function tierArgN(n) {
+    if (n === null || n === undefined) return 0;
+    var s = String(n).replace(/\s+/g, "");
+    if (!s || /^(auto|자동|자동으로|해제|none|null|undefined)$/i.test(s)) return 0;
+    var v = parseInt(s.replace(/[^0-9]/g, ""), 10);
+    if (!isFinite(v) || !(v >= 1 && v <= TIERS.length)) return 0;
+    return v;
+  }
+  /* 고정값 완전 해제 — 이 기기(쿠키·IndexedDB·메모리 캐시) + 예전 버전이 남긴 공용 localStorage
+     · relN = 이번에 «해제된» 티어 번호. 같은 번호가 곧바로 다시 들어오면 중복 전달로 본다. */
+  function tierManClear(relN) {
+    dvDel(KEY_TIER_MAN);
+    try { lsDel(KEY_TIER_MAN); } catch (e) {}
+    TIER_MAN_REL = { n: num(relN) || 0, at: Date.now() };
   }
   function pointManualInfo(curName) {
     var raw = dvGet(KEY_POINT_MAN), o = null;
@@ -370,7 +395,7 @@
 
   function emptyCompute() {
     return {
-      has: false, lv: 0,
+      has: false, lv: 0, loading: false, hasName: false,
       points: 0, levelPoint: 0, bossPoint: 0,
       tier: null, next: null, blocked: null, hilde: "",
       tierManual: 0, tierFromPoint: 0, tierLifted: false, tierFixedDown: false, tierAutoN: 0, gwManual: null, cwBuffTier: null,
@@ -388,6 +413,12 @@
   function compute(B) {
     var d = B.data;
     var c = emptyCompute();
+    /* 57차 (v138 P1) — «불러오는 중»과 «등록 전»을 구분한다.
+       · 예전에는 데이터가 없을 때도 0/6,500 · 예상 2027년 2월 18일 같은 «계산된 것처럼 보이는»
+         플레이스홀더가 그대로 떴다. 이제 로딩 중이면 카드에 «불러오는 중»으로 적고 숫자를 «—»로 둔다. */
+    var st0 = B && B.state;
+    c.loading = !!(st0 && (st0.loading || st0.pending));
+    c.hasName = !!(st0 && st0.name);
     if (!d) {
       /* 미조회 프리뷰 — 깨지지 않는 기본값(패스 3배 · 검밑솔 주 1,410 기준) */
       try { var pr0 = B && typeof B.prefs === "function" ? B.prefs() : null; } catch (e0) { var pr0 = null; }
@@ -395,7 +426,7 @@
       c.lib.base = 1410;
       c.lib.weekly = 1410;
       c.lib.weeks = Math.ceil(6500 / 1410);
-      c.lib.end = projectionEnd(c.lib.weeks);
+      c.lib.end = "";              /* 불러오기 전에는 «예상 날짜»를 수치처럼 보여 주지 않는다 */
       c.lib.endDate = "";
       c.lib.estimated = true;
       c.lib.corps = libCorps(B, null, c);
@@ -1184,8 +1215,11 @@
     if (manN){
       var autoN0 = (c && c.tierAutoN != null) ? num(c.tierAutoN) : num(c && c.tierFromPoint);
       var autoT0 = autoN0 ? tierByNo(autoN0) : null;
+      var autoNext0 = nextTierAbove(num(autoN0), c ? c.points : 0);
       hintT = '· 지금은 <b>직접 고른 티어</b>로 표시 · 점수로 계산한 티어는 <b>' + (autoT0 ? esc(autoT0.name) : '아직 없음') + '</b>'
-        + '<br>· 같은 아이콘을 다시 누르면 <b>자동 계산</b>으로 돌아가요';
+        + ' · <span class="c5d-manchip" data-c5dtier="0" role="button" tabindex="0" title="직접 고른 티어를 지우고 계산 점수로 매긴 티어로 돌아갑니다">자동으로</span>'
+        + '<br>· 같은 아이콘을 다시 누르거나 <b>자동으로</b>를 누르면 <b>자동 계산</b>으로 돌아가요 — 그때 다음 티어도 점수 기준으로 다시 잡혀요'
+        + (autoNext0 ? ' (지금 <b>' + esc(autoT0 ? autoT0.name : '브론즈 전') + ' → ' + esc(autoNext0.name) + '까지 ' + comma(autoNext0.need) + '점</b>)' : '');
     } else {
       hintT = '· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산';
     }
@@ -1342,9 +1376,11 @@
     var hexa = d0.hexa || {};
     var manualOnly = d0.manualOnly === true;   /* 상단 수동입력으로만 레벨을 넣은 상태 */
     var generalWorld = c.generalWorld === true; /* 일반 월드 캐릭 — 챌섭 시즌 밖 (#82491) */
-    /* 직업 — 카드 정체성은 API 직업. 직접 고른 직업은 칩으로만 구분한다 (트랙1 P0) */
-    var jobApi = String(d0.jobApi || "");
-    var jobEff = String(d0.job || "");
+    /* 직업 — 카드 정체성은 API 직업. 직접 고른 직업은 칩으로만 구분한다 (트랙1 P0)
+       57차 (v138 P1) — API 가 하위 전직명(파이터·크루세이더·클레릭 등)을 내려도 카드에는
+       최종 직업명(히어로·비숍 등)으로 적는다(직업 고르기·직업정보와 같은 이름). */
+    var jobApi = finalJobOf(String(d0.jobApi || "")).name || String(d0.jobApi || "");
+    var jobEff = finalJobOf(String(d0.job || "")).name || String(d0.job || "");
     var jobPicked = (d0.jobManual === true && !!jobApi && jobApi !== jobEff);
     var jobShown = jobApi || jobEff;
     var chips = "";
@@ -1466,8 +1502,18 @@
 
   /* ── 7. 내 진행도 (현황판 핵심) ───────────────────────────────────────── */
   function progressSection(B, c) {
+    /* 57차 (v138 P1) — 불러오기 전 안내를 카드 위 한 줄로 분명하게 (카드 안 «—»와 같은 말) */
+    var phb = "";
+    if (!c.has) {
+      var t, s;
+      if (c.loading) { t = "⏳ 캐릭터 정보를 불러오는 중이에요"; s = "아래 <b>—</b>는 «아직 값이 없다»는 표시지 점수 0점이 아니에요 — 보통 몇 초면 채워져요"; }
+      else if (c.hasName) { t = "🙋 저장된 기록을 불러오지 못했어요"; s = "위 <b>🔄 새로고침</b>을 누르면 다시 조회해요 · 지금 숫자는 내 기록이 아니에요"; }
+      else { t = "🙋 아직 캐릭터를 등록하지 않았어요"; s = "위 입력창에 닉네임을 넣고 <b>등록</b>하면 레벨·보스·심볼·해방 카드가 내 기록으로 채워져요"; }
+      phb = '<div class="c5d-phb' + (c.loading ? " is-load" : "") + '"><b>' + t + '</b><span>' + s + '</span></div>';
+    }
     return '<section class="c5d-sec c5d-prog">'
-      + sectionHead("📊", "내 진행도", c.has ? "불러온 값 그대로" : "불러오면 자동", "")
+      + sectionHead("📊", "내 진행도", c.has ? "불러온 값 그대로" : (c.loading ? "불러오는 중" : "불러오면 자동"), "")
+      + phb
       + '<div class="c5d-duo">' + tierBlock(B, c) + libBlock(B, c) + '</div>'
       + '<div class="c5d-card c5d-progcard">' + symBlock(B, c) + '</div>'
       + '<div class="c5d-card c5d-progcard">' + bossBlock(B, c) + '</div>'
@@ -1490,7 +1536,11 @@
         : '<span class="c5d-pass' + (c.hilde ? " on" : "") + '">' + (c.hilde ? "힐데 " + esc(HILDE_KR[c.hilde] || c.hilde) : "힐데 안 잡음") + '</span>')
       + (g ? '' : srcChip(B, 'tier', c))
       + (g ? '' : buffTierBadge(c))
-      + (c.tierManual ? '<span class="c5d-manchip" data-c5dtier="0" role="button" tabindex="0" title="수동 티어 보정 해제">수동 ✕</span>' : "")
+      /* 57차 (v138 P0) — «수동 ✕» 칩을 머리에서 «티어 사다리 아래»로 내렸다.
+         · 머리에 칩이 생기면 좁은 화면에서 줄이 하나 늘어 사다리가 위아래로 밀린다.
+           그러면 «같은 아이콘 다시 누르기»가 다른 아이콘에 닿아, 자동으로 돌아가려던 탭이
+           다른 티어를 고정해 버린다(0점인데 «브론즈 고정»이 남던 자리).
+         · 사다리·안내줄은 처음부터 있는 자리라 칩이 생겨도 사다리 위치가 움직이지 않는다. */
       + '</div>';
     /* 47차 (v127 P1) — 일반 월드에서는 «점수 0 / 150,000» «레벨 점수·보스 점수» 칸 자체를 그리지 않는다.
        (안내만 0점이라고 해 두고 바로 옆에 시즌 점수·티어 목표·주간 예상 점수가 남아 있던 모순 제거) */
@@ -1509,7 +1559,7 @@
     }
     var h = head
       + '<div class="c5d-big"><b>' + (c.has ? comma(pts) : "—") + '</b><i>/150,000</i>'
-      + '<span class="c5d-pc">' + pct(pts, MAX_POINT) + '%</span></div>'
+      + '<span class="c5d-pc">' + (c.has ? pct(pts, MAX_POINT) + '%' : '—') + '</span></div>'
       + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + pct(pts, MAX_POINT) + '%"></i>';
     for (var i = 0; i < TIERS.length; i++) {
       if (!TIERS[i].point || TIERS[i].point >= MAX_POINT) continue;
@@ -1555,6 +1605,9 @@
           : (c.tierLifted
             ? '직접 고른 티어로 표시 중이에요 — 다음 티어와 코멘트도 직접 고른 티어 기준으로 계산해요'
             : '직접 고른 티어예요 — 실제 티어가 더 높으면 올려 주세요')) + '</span>';
+        /* 57차 (v138 P0) — «내 점수 자동»과 «티어 자동»은 다른 일이다.
+           점수만 자동으로 돌리면 티어 고정은 그대로라 «자동을 눌렀는데 브론즈 고정»으로 보였다. */
+        if (c.pointsManual) h += '<span class="c5d-warn">내 점수만 <b>자동</b>으로 돌리면 티어 고정은 그대로예요 — 티어도 계산대로 돌리려면 위 <b>자동으로</b>를 눌러 주세요</span>';
       }
       if (c.blocked && !(c.next && c.next.gated)) h += '<span class="c5d-warn">⚠️ 힐데(' + (HILDE_KR[c.blocked.hilde] || c.blocked.hilde) + ') 미격파 → ' + esc(c.blocked.name) + ' 잠김</span>';
       h += buffTierLine(c);
@@ -1603,8 +1656,29 @@
   }
 
   /* 제네시스 해방 현황 카드 — 티어 카드와 같은 비중 */
+  /* 불러오기 전 카드 — 숫자 대신 «—» + 상태 한 줄 (계산값으로 오해하지 않게, v138 P1) */
+  function phCard(B, c, icon, title, unit) {
+    var loading = !!c.loading, named = !!c.hasName;
+    var head = loading ? "불러오는 중" : (named ? "복원 실패" : "불러오기 전");
+    var note = loading
+      ? '<b>캐릭터 정보를 불러오는 중이에요</b><span class="c5d-sub2">보통 몇 초면 채워져요 — 지금 보이는 숫자는 내 기록이 아니에요</span>'
+      : (named
+        ? '<b>저장된 기록을 불러오지 못했어요</b><span class="c5d-sub2">위 <b>🔄 새로고침</b>으로 다시 조회해 주세요</span>'
+        : '<b>닉네임을 등록하면 계산돼요</b><span class="c5d-sub2">레벨·보스·심볼·해방 진행도를 내 기록으로 보여 줘요</span>');
+    return '<div class="c5d-card c5d-scard c5d-libcard c5d-phcard">'
+      + '<div class="c5d-sh"><span class="c5d-shi">' + icon + '</span><b>' + esc(title) + '</b>'
+      + '<span class="c5d-st none">' + esc(head) + '</span></div>'
+      + '<div class="c5d-big c5d-big-ph"><b>—</b><i>' + esc(unit) + '</i><span class="c5d-pc">—</span></div>'
+      + '<div class="c5d-bar c5d-bar-lg c5d-bar-ph"><i style="width:0%"></i></div>'
+      + '<div class="c5d-pbf">' + note + '</div>'
+      + '</div>';
+  }
+
   function libBlock(B, c) {
     var L = c.lib;
+    /* 57차 (v138 P1) — 불러오기 전에는 «0 /6,500 · 예상 2027년 2월 18일» 같은 숫자를 그리지 않는다.
+       (계산된 값처럼 읽혀서, 등록도 안 했는데 내 해방 일정이 있는 것처럼 보였다) */
+    if (!c.has) return phCard(B, c, genesisIcon(B), "제네시스 해방", "흔적 /6,500");
     var p = pct(L.held, 6500);
     var cuts = stageCuts(B);
     var st = L.stage;
@@ -1930,7 +2004,7 @@
     }
     h += '</div><div class="c5d-pbf">';
     if (!c.has || !B.data.scheduler) {
-      h += bossLine + ' <span class="c5d-sub2">· 결정석 <b>0/' + limit + '</b></span> · 게임 안 <b>스케줄러</b>에 등록한 보스를 잡으면 결정석 칸이 자동으로 채워져요 (일주일에 ' + limit + '칸까지)';
+      h += bossLine + ' <span class="c5d-sub2">· 결정석 <b>' + (c.has ? '0' : '—') + '/' + limit + '</b></span> · 게임 안 <b>스케줄러</b>에 등록한 보스를 잡으면 결정석 칸이 자동으로 채워져요 (일주일에 ' + limit + '칸까지)';
     } else if (sc.cleared.length) {      var names = [];
       for (var j = 0; j < sc.cleared.length && j < 8; j++) {
         var df = sc.cleared[j].diff;
@@ -1995,7 +2069,7 @@
       ]
     },
     {
-      id: "s3", n: "STEP 3", icon: "🔥", title: "3~4주차 해방 & 280+ (12/31~1/20)",
+      id: "s3", n: "STEP 3", icon: "🔥", title: "3~5주차 해방 & 280+ (12/31~1/20)",
       cond: function () { return openPassed() && (this.lv >= 279 || ymd(today()) >= "2026-12-31"); },
       condTxt: function () { return !this.lv ? "12/31 · Lv.280" : (this.lv < 279 && ymd(today()) < "2026-12-31" ? "Lv.280 달성 시" : "지금"); },
       items: [
@@ -4774,6 +4848,8 @@
     ".c5d-tb.man img{opacity:1;filter:none;outline:1px solid #f87171;border-radius:6px}",
     ".c5d-manchip{font-size:8.5px;font-weight:800;color:#ffd0d0;background:rgba(239,68,68,.14);",
     "border:1px solid rgba(239,68,68,.4);border-radius:99px;padding:2px 6px;white-space:nowrap;cursor:pointer}",
+    /* 57차 (v138 P0) — «자동으로» 칩은 사다리 아래 안내줄 안에 들어간다(사다리 위 머리에 두면 줄이 늘어 사다리가 밀린다) */
+    ".c5d-tiers-h .c5d-manchip{display:inline-flex;align-items:center;justify-content:center;vertical-align:-6px;margin:0 3px}",
     /* 56차 (v137 P1) — 카드 단위 출처 배지(수동·API·혼합) */
     ".c5d-src{font-size:8.5px;font-weight:800;letter-spacing:-.01em;border-radius:99px;padding:2px 6px;",
     "white-space:nowrap;margin-left:4px;border:1px solid #2f3542;background:#171a21;color:#aab2c5}",
@@ -4821,6 +4897,12 @@
     ".c5d-prog .c5d-progcard{margin-top:8px}",
     ".c5d-duo{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;min-width:0}",
     ".c5d-scard{padding:11px 12px;min-width:0}",
+    /* 57차 (v138 P1) — 불러오기 전 «—» 자리와 로딩 안내(빗금 눈금으로 «값 없음»이 보이게) */
+    ".c5d-phb{margin:0 0 8px;padding:8px 10px;border-radius:11px;border:1px dashed rgba(148,163,184,.38);background:rgba(148,163,184,.06);color:#9aa2b4;font-size:11px;line-height:1.5}",
+    ".c5d-phb b{display:block;color:#cfd6e6;font-size:11.5px;font-weight:800;margin-bottom:2px}",
+    ".c5d-phb.is-load{border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.08)}",
+    ".c5d-big-ph b{color:#5c6478}",
+    ".c5d-bar-ph{background:repeating-linear-gradient(90deg,rgba(148,163,184,.22) 0 6px,rgba(28,31,40,1) 6px 12px)}",
     ".c5d-sh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;min-width:0}",
     ".c5d-shi{display:flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none}",
     ".c5d-shi img{width:18px;height:18px;object-fit:contain;display:block}",
@@ -5757,6 +5839,19 @@
   var SP_START = [2026, 11, 17];              /* 12/17(목) 1주차 시작 */
   var SP_MARGINAL = [1, 3, 7, 14, 20, 25];    /* 1Lv 1 · 2Lv 3 … 6Lv 25 (누적 1·4·11·25·45·70) */
   var SP_WEEKS = 8, SP_PER_WEEK = 25;
+  /* 57차 (v138 P1·트랙2 경계 통보) — STEP 3 제목의 «주차»와 «날짜»를 주차 단일 출처로 맞춘다.
+     · 3주차=12/31~1/6 · 4주차=1/7~1/13 · 5주차=1/14~1/20 이므로 «3~4주차 (12/31~1/20)»는 어긋난 표기였다.
+     · STEP 3 기간(cond 12/31~, STEP 4 1/21~)은 3~5주차 12/31~1/20 그대로라 «주차»를 3~5로 고친다.
+     · 날짜는 weekRange() 하나로 계산해 손으로 적은 날짜가 다시 어긋나지 않게 한다. */
+  (function fixStep3Span() {
+    var s = null, i;
+    for (i = 0; i < STEPS.length; i++) if (STEPS[i].id === "s3") s = STEPS[i];
+    if (!s) return;
+    try {
+      var a = weekRange(3).split("~")[0], b = weekRange(5).split("~")[1];
+      if (a && b) s.title = "3~5주차 해방 & 280+ (" + a + "~" + b + ")";
+    } catch (e) {}
+  })();
   var SP_BLOCKS = [[0, 1, 4], [1, 1, 4], [0, 5, 6], [1, 5, 6], [2, 1, 5], [3, 1, 3], [4, 1, 2]];
 
   function todayD() {
@@ -5889,19 +5984,20 @@
       for (i = 0; i < plans.length; i++) tgtShort.push(potWeekText(plans[i], showWk));
       body += '<div class="c5d-potrow"><span class="c5d-potbd">계획</span>'
         + '<b class="c5d-potnm">' + (open ? "아직 시작 전 · 1주차(12/17~) 시작 예정"
-          : (over ? "8주 종료 · 200P 마감" : "이번 주 " + wk + "주차 · " + weekRange(wk))) + '</b>'
-        + '<span class="c5d-potlv mono">누적 ' + comma(spNow) + ' / ' + comma(SP_PER_WEEK * SP_WEEKS) + ' SP</span></div>'
+          : (over ? "8주 종료 · 드링크별 200개 마감" : "이번 주 " + wk + "주차 · " + weekRange(wk))) + '</b>'
+        + '<span class="c5d-potlv mono">누적 ' + comma(spNow) + ' / ' + comma(SP_PER_WEEK * SP_WEEKS) + ' (이 드링크)</span></div>'
         + '<div class="c5d-potbar"><i style="width:' + Math.max(2, Math.round(100 * spNow / (SP_PER_WEEK * SP_WEEKS))) + '%"></i></div>'
-        /* 트랙1 P1 — 문구 형식 통일: 「기록 없음 — 아래는 N주차 계획값입니다. 이번 주 목표: … · 계획 누적 N/200」 */
+        /* 트랙1 P1 — 문구 형식 통일: 「기록 없음 — 아래는 N주차 계획값입니다. 이번 주 목표: … · 계획 누적 N/200」
+           57차 (v138 P1) — 공식 사양과 숫자를 맞춘다: 주 50개(선인장 25 + 대추야자 25) · 드링크별 200 · 합 400 */
         + '<div class="c5d-poteff"><b>기록 없음</b> — 아래는 <b>' + showWk + '주차 계획값</b>입니다. 이번 주 목표: <b>'
-        + esc(tgtShort.join(" · ")) + '</b> · 계획 누적 <b>' + comma(spNow) + '/' + comma(SP_PER_WEEK * SP_WEEKS) + '</b></div>';
+        + esc(tgtShort.join(" · ")) + '</b> · 계획 누적 <b>' + comma(spNow) + '/' + comma(SP_PER_WEEK * SP_WEEKS) + '</b> <span style="color:#8b93a6">(이 드링크 · 주 ' + SP_PER_WEEK + '개)</span></div>';
     }
     /* 이번 주 목표 줄 — 기록이 없을 때는 위 「기록 없음 — …」 줄에 이미 들어 있으니 중복하지 않는다 */
     var tgtAll = [];
     for (i = 0; i < plans.length; i++) tgtAll.push(plans[i].d.emo + " " + potWeekText(plans[i], showWk));
     if (hit) body += '<div class="c5d-potwk">' + (open ? "1주차 목표" : (over ? "8주 마감" : "이번 주 목표"))
       + ' : <b>' + esc(tgtAll.join(" / ")) + '</b>'
-      + (open ? ' · 12/17(목) 09:00 오픈 후 사냥으로 첫 <b>25P</b> 획득' : ' · 주 ' + SP_PER_WEEK + 'P (사냥 획득)')
+      + (open ? ' · 12/17(목) 09:00 오픈 후 사냥으로 첫 <b>선인장 25 · 대추야자 25</b> 획득' : ' · 주 <b>선인장 ' + SP_PER_WEEK + ' + 대추야자 ' + SP_PER_WEEK + ' = ' + (SP_PER_WEEK * 2) + '개</b> (레벨 범위 몬스터 사냥)')
       + '</div>';
     /* 실제 레벨 vs 계획 */
     if (hit) {
@@ -5941,18 +6037,18 @@
     for (var w = 1; w <= SP_WEEKS; w++) {
       var curW = (!open && !over && w === wk);
       body += '<div class="c5d-potwrow' + (curW ? " cur" : "") + '">'
-        + '<div class="c5d-potwc"><span class="mono">' + w + '주차</span><em>' + weekRange(w) + ' · 누적 ' + (w * SP_PER_WEEK) + 'P</em></div>'
+        + '<div class="c5d-potwc"><span class="mono">' + w + '주차</span><em>' + weekRange(w) + ' · 누적 ' + (w * SP_PER_WEEK) + '개 <span style="color:#6f7789">(이 드링크 · 두 드링크 합 ' + (w * SP_PER_WEEK * 2) + ')</span></em></div>'
         + '<div class="c5d-potwb">';
       for (i = 0; i < plans.length; i++) {
         body += '<div class="c5d-potwl">' + plans[i].d.emo + ' <b>' + esc(potWeekText(plans[i], w)) + '</b>'
-          + '<span class="mono"> (' + plans[i].weeks[w - 1].spent + 'P)</span></div>';
+          + '<span class="mono"> (' + plans[i].weeks[w - 1].spent + '개)</span></div>';
       }
       body += '</div></div>';
     }
     body += '</div></details>';
 
     /* ④ 6·6·5·3·2 상세 */
-    body += '<details class="c5d-det"><summary><span>6·6·5·3·2 배분표 (SP 200)</span><b class="mono">200P</b><i>펼치기</i></summary>'
+    body += '<details class="c5d-det"><summary><span>6·6·5·3·2 배분표 (드링크별 재료 200)</span><b class="mono">200개</b><i>펼치기</i></summary>'
       + '<div class="c5d-detbody">';
     for (i = 0; i < POT.length; i++) {
       var pd = POT[i], cum = 0, k2;
@@ -5962,7 +6058,7 @@
         var r = pd.rows[k2]; cum += r.p;
         body += '<div class="c5d-potr"><span class="c5d-potrn mono">' + (k2 + 1) + '</span>'
           + '<span class="c5d-potrnm">' + esc(r.n) + '<em>' + esc(r.eff) + (r.why ? ' · ' + esc(r.why) : '') + '</em></span>'
-          + '<span class="c5d-potrv"><b class="mono">' + r.lv + 'Lv</b><em class="mono">' + r.p + 'P · 누적 ' + cum + '</em></span></div>';
+          + '<span class="c5d-potrv"><b class="mono">' + r.lv + 'Lv</b><em class="mono">' + r.p + '개 · 누적 ' + cum + '</em></span></div>';
       }
       body += '</div>';
     }
@@ -5970,20 +6066,21 @@
 
     /* 하이퍼스탯 설명 — 한 덩어리로 붙어 읽기 어렵던 3문장을 삼줄로 나열 (트 랙1 텍스트 정리) */
     body += '<div class="c5d-note c5d-nlbox">'
-      + '<div class="c5d-nl">· 한 레벨에 드는 SP는 <b>1·3·7·14·20·25</b> (누적 1·4·11·25·45·70)예요.</div>'
-      + '<div class="c5d-nl">· <b>주 25P면 한 능력치를 4레벨</b>까지 올릴 수 있어요.</div>'
-      + '<div class="c5d-nl">· 남는 SP는 다음 주로 넘어가고, 8주가 끝나면 <b>6·6·5·3·2 = 200SP</b>가 딱 맞아요.</div>'
+      + '<div class="c5d-nl">· 공식 사양 — <b>주 50개</b>(선인장 25 + 대추야자 25) · <b>드링크별 200개 · 두 드링크 합 400개</b> · 8주</div>'
+      + '<div class="c5d-nl">· 한 레벨에 드는 재료는 <b>1·3·7·14·20·25개</b> (누적 1·4·11·25·45·70)예요.</div>'
+      + '<div class="c5d-nl">· <b>주 25개면 한 능력치를 4레벨</b>까지 올릴 수 있어요.</div>'
+      + '<div class="c5d-nl">· 남는 재료는 다음 주로 넘어가고, 8주가 끝나면 <b>6·6·5·3·2 = 200개</b>가 딱 맞아요.</div>'
       + '</div>'
       + '<div class="c5d-note">260레벨 전에는 어센틱 심볼과 그란디스 일일 퀘스트가 없으니 <b>선인장(보스 데미지·방어율 무시)</b>부터 찍으세요. '
       + '대추야자는 <b>몬스터 파크 6Lv</b>를 먼저 올리면 주간 미션 6회와 같이 쓸 수 있어요. '
-      + '재료는 일반 몬스터 2,000마리마다 선인장 5개·대추야자 5개씩, 일주일에 5번(최대 40번 = 200개) 받아요.</div>';
+      + '재료는 <b>레벨 범위 몬스터 2,000마리</b>마다 [완료하기] 1회 = <b>선인장 5 + 대추야자 5</b> · 주 5회(주 10,000마리) · 최대 40회 = 드링크마다 200개예요.</div>';
 
     body += localRow(B, { id: "r_pot_cactus", t: "선인장 드링크 <b>6·6·5·3·2</b> 완료",
       m: "보스 데미지6 → 방어율 무시6 → 공격력·마력5 → 올스탯3 → 경험치2" })
       + localRow(B, { id: "r_pot_date", t: "대추야자 드링크 <b>6·6·5·3·2</b> 완료",
         m: "몬스터 파크6 → 어센틱 심볼6 → 그란디스 일일 퀘스트5 → 솔 에르다3 → 아케인 심볼2" });
 
-    return section("💊", "겨울 보약 · 스페셜 드링크", "8주 동안 SP 200을 나눠 찍는 계획 · 6·6·5·3·2는 능력치별 레벨", body, "c5d-potsec");
+    return section("💊", "겨울 보약 · 스페셜 드링크", "주 50개(선인장 25 + 대추야자 25) · 드링크별 200 · 합 400 · 8주", body, "c5d-potsec");
   }
 
   /* ── 15. 🩺 오늘의 코멘트 보드 — 오늘 날짜·일차 기준으로 짚을 것만 (#80786 → #80807) ────
@@ -6519,12 +6616,12 @@
           for (k2 = 0; k2 < exLv.length; k2++) exMax = Math.max(exMax, num(exLv[k2]));
           if (num(D.level) < exMax - 1) {              /* 1레벨 차이는 허용 · 2레벨 이상 뒤쳐질 때만 */
             items.push({ k: "w", t: "보약이 오늘까지 오를 수 있는 레벨보다 <b>" + ((exMax - 1) - num(D.level)) + "Lv</b> 낮아요",
-              m: D.name + " Lv." + num(D.level) + " / D+" + dayNo + "에 SP " + comma(spNow) + "P면 " + exMax + "Lv까지 · 남은 SP는 보스 데미지·방어율 무시에" });
+              m: D.name + " Lv." + num(D.level) + " / D+" + dayNo + "에 들어온 재료 " + comma(spNow) + "개면 " + exMax + "Lv까지 · 남은 재료는 보스 데미지·방어율 무시에" });
           }
         }
       } else if (spNow >= 4) {
         items.push({ k: "i", t: "보약 스킬 기록이 아직 없어요",
-          m: "D+" + dayNo + " · SP " + comma(spNow) + "P가 들어왔어요 — 아직 안 찍었다면 선인장 보스 데미지·방어율 무시부터" });
+          m: "D+" + dayNo + " · 재료 " + comma(spNow) + "개가 들어왔어요 — 아직 안 찍었다면 선인장 보스 데미지·방어율 무시부터" });
       }
     }
     /* 챌린저스 시즌 이벤트 마감 — 일반 월드 캐릭터에는 붙이지 않는다 */
@@ -6662,17 +6759,24 @@
     return h + '</div>';
   }
 
-  /* ── 수동 보정 API — index.html 클릭 핸들러가 부른다 (#82512·#82522·#82533·#82544) ── */
+  /* ── 수동 보정 API — index.html 클릭 핸들러가 부른다 (#82512·#82522·#82533·#82544) ──
+     57차 (v138 P0) — «자동» 전환이 «브론즈 고정»으로 저장되던 경로를 막는다.
+       · 0/빈 값/'auto'/'자동' = 해제(저장값을 완전히 지운다)
+       · 같은 티어를 다시 누름 = 해제
+       · 방금 해제한 같은 티어가 곧바로 다시 들어오면(한 탭이 두 번 전달) 무시 */
   function setTierManual(n) {
-    var v = parseInt(String(n == null ? "" : n).replace(/[^0-9]/g, ""), 10);
+    var v = tierArgN(n);
     var curName = "";
     try { var B0 = bridge({}); curName = String((B0 && B0.data && B0.data.name) || ""); } catch (e) { curName = ""; }
     if (!curName) { try { curName = String((root.CH5 && root.CH5.state && root.CH5.state.name) || ""); } catch (e2) {} }
-    if (!v || v === tierManualNo(curName)) dvDel(KEY_TIER_MAN);       /* 같은 티어 다시 탭 = 해제 */
-    else dvSet(KEY_TIER_MAN, JSON.stringify({ n: Math.max(1, Math.min(TIERS.length, v)), name: curName }));
-    return tierManualNo(curName);
+    if (!v) { tierManClear(0); return 0; }                          /* '자동'·'수동 ✕' — 해제 */
+    if (v === tierManualNo(curName)) { tierManClear(v); return 0; }  /* 같은 아이콘 다시 탭 — 해제 */
+    if (TIER_MAN_REL.n === v && (Date.now() - TIER_MAN_REL.at) < TIER_MAN_REL_MS) return 0;  /* 해제 직후 중복 전달 */
+    dvSet(KEY_TIER_MAN, JSON.stringify({ n: v, name: curName, at: Date.now() }));
+    TIER_MAN_REL = { n: 0, at: 0 };
+    return v;
   }
-  function clearTierManual() { dvDel(KEY_TIER_MAN); }
+  function clearTierManual() { tierManClear(); return 0; }
   function clearPointManual() { dvDel(KEY_POINT_MAN); }
   /* 점수 직접 입력 — 지금 시점 스냅샷(레벨 점수 · 보스별 점수)을 같이 저장한다 */
   function applyPointManual(ptRaw) {
@@ -6682,11 +6786,16 @@
     var pt = Math.round(pointNum(ptRaw));
     if (!isFinite(pt)) return false;
     pt = Math.max(0, Math.min(150000, pt));
+    /* 57차 (v138 P1) — «수동 기준일»은 내가 처음 넣은 날이다.
+       · 같은 점수를 다시 적용할 때 오늘 날짜로 갈아치우지 않는다(새로고침·재적용으로 기준일이 밀리던 자리).
+       · 점수가 바뀔 때만 그 날을 새 기준일로 적는다. */
+    var prev0 = pointManualInfo(d.name || "");
+    var keepAt = (prev0 && typeof prev0.pt === "number" && Math.round(prev0.pt) === pt && prev0.at) ? String(prev0.at) : "";
     var snap = {
       pt: pt,
       lvPt: lvPtOf(B, d),
       bossMap: bossMapOf(B, d),
-      at: (function () {
+      at: keepAt || (function () {
         var t = todayD();
         return (t.getMonth() + 1) + "/" + t.getDate();
       })(),
@@ -6712,6 +6821,7 @@
     tierManualNo: tierManualNo,
     setTierManual: setTierManual,
     clearTierManual: clearTierManual,
+    tierArgN: tierArgN,
     applyPointManual: applyPointManual,
     clearPointManual: clearPointManual,
     pointManualInfo: pointManualInfo,

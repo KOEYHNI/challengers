@@ -61,6 +61,7 @@
 
   /* 이 앱의 보스 이름 → 다꺼 앱(환산주스탯 표) 이름. 표에 없는 이름은 그대로 쓴다 */
   var NAME_ALIAS = {
+    "챌린저스 흉성": "흉성",
     "찬란한 흉성": "흉성",
     "감시자 칼로스": "칼로스",
     "최초의 대적자": "대적자",
@@ -68,8 +69,16 @@
     "가디언 엔젤 슬라임": "가엔슬",
     "진 힐라": "진 힐라"
   };
-  /* 이 앱의 난이도 키(영문) → 다꺼 표의 한글 난이도 */
-  var DIFF = { normal: "노말", hard: "하드", chaos: "카오스", extreme: "익스트림", easy: "이지" };
+  /* 이 앱의 난이도 키(영문) → 다꺼 표의 한글 난이도. v138 — 표기는 «노멀» 로 통일한다.
+     · core.js 의 컷 표는 «노말 세렌» 처럼 «노말» 로 적혀 있어서, 키를 만들 때만 normDiffKr() 로 «노멀» 로 맞춘다.
+       (읽는 쪽·보여 주는 쪽은 모두 «노멀») */
+  var DIFF = { normal: "노멀", hard: "하드", chaos: "카오스", extreme: "익스트림", easy: "이지" };
+  /* 한글 난이도 표기 정규화 — «노말»(예전 표·엔진 표) → «노멀» */
+  function normDiffKr(s) {
+    return String(s == null ? "" : s).replace(/노말/g, "노멀");
+  }
+  /* 엔진(core.js)·별칭 표가 쓰는 «노말 보스» → «노멀 보스» */
+  function normBossLabel(s) { return normDiffKr(s); }
 
   var ST = {
     name: "", payload: null, loading: false, err: "", req: 0,
@@ -211,7 +220,7 @@
   /* ── 보스 이름 맞추기 ───────────────────────────────────────── */
   function bossKey(name, diff) {
     var nm = NAME_ALIAS[String(name || "")] || String(name || "");
-    var df = DIFF[String(diff || "")] || String(diff || "");
+    var df = normDiffKr(DIFF[String(diff || "")] || String(diff || ""));
     return nm + "|" + df;
   }
 
@@ -234,7 +243,7 @@
   /* 이 앱에서 직접 더한 컷 — 테섭(1.2.209) 실격파 후기·공식 비교 구간으로 잡은 추정치라
    * 표식(`src`)을 붙여서 다른 컷(공개 실측)과 섞이지 않게 한다 (#82587·#82590·#82595). */
   var EXTRA_CUTS = [
-    { diff: "노말", name: "힐데", req: 30000, lv: 270, party: 1, src: "테섭 추정" },
+    { diff: "노멀", name: "힐데", req: 30000, lv: 270, party: 1, src: "테섭 추정" },
     { diff: "하드", name: "힐데", req: 46000, lv: 280, party: 1, src: "테섭 추정" },
     { diff: "익스트림", name: "힐데", req: 63000, lv: 285, party: 1, src: "테섭 추정" }
   ];
@@ -265,13 +274,13 @@
     for (var i = 0; i < cuts.length; i++) {
       var c = cuts[i];
       if (!c || !c.boss) continue;
-      rows[String(c.boss)] = c;                     /* "하드 스우" → 행 */
+      rows[normBossLabel(c.boss)] = c;               /* "노말 하드 스우" → "노멀 스우" 키 (v138) */
     }
     /* 힐데 — 테섭 추정 컷을 같은 모양으로 더한다(1인 전용 · 20분 · 방어옇 380%) */
     for (var x = 0; x < EXTRA_CUTS.length; x++) {
       var ex = EXTRA_CUTS[x];
       var key = ex.diff + " " + ex.name;
-      rows[key] = {
+      rows[normBossLabel(key)] = {
         boss: key, req: ex.req, ratio: num(s.estHexa) / ex.req,
         party: ex.party, lv: ex.lv, force: 0, guard: 380, kind: "aut", src: ex.src
       };
@@ -409,6 +418,23 @@
     if (prevName !== name) _forceMemo = { name: "", v: null };
     ST.req++;
     var myReq = ST.req;
+    /* ★ 응답이 영영 오지 않으면 «환산 계산 중…»에 갇히지 않는다 (v138 · 2026-12-18 P0)
+       · 요청마다 워치독을 걸어, 그 요청이 아직 «진행 중»이면 로딩을 끝내고
+         «다시 시도»할 수 있는 오류 문구로 바꾼다(같은 요청이 두 번 진행 중이면 두 번째는 건너뛴다).
+       · 닉네임 미등록 수동 모드는 화면(c5_tab_rest specBar)이 로딩 문구 없이 바로 분기한다. */
+    var WATCH_MS = 12000;
+    try {
+      if (typeof root.setTimeout === "function") {
+        root.setTimeout(function () {
+          try {
+            if (myReq !== ST.req || !ST.loading) return;
+            ST.loading = false;
+            if (!ST.payload) ST.err = "환산 응답이 오지 않았어요 — 잠시 뒤 «다시 시도»를 눌러 주세요";
+            fin();
+          } catch (eW) {}
+        }, WATCH_MS);
+      }
+    } catch (eT) {}
     var kq = "";
     try { if (root.CH5 && typeof root.CH5.keyQuery === "function") kq = root.CH5.keyQuery() || ""; } catch (e2) { kq = ""; }
 

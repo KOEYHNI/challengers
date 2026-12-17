@@ -668,10 +668,11 @@
   }
   /* 보스별 '입장 조건' 한 줄 — 보스 툴팁에 그대로 적는다 (v125 · 2026-12-17)
      · 메이린: 챌린저스 월드(또는 아이템 버닝 미션) 진행 중인 캐릭터만 입장 · Lv.260
-     · 가엔슬: 노말·카오스 모두 입장 Lv.190 — 보스 레벨(285)과 다르다 */
+     · 가엔슬: 노멀·카오스 모두 입장 Lv.190 — 보스 레벨(285)과 다르다
+     · v138: 화면 문구의 난이도 이름을「노멀」로 통일(「노말」은 예전 저장값·API 값을 읽을 때만 쓴다) */
   var CW_BOSS_NOTE = {
     meilin: "챌린저스 월드 또는 아이템 버닝 미션 진행 중 캐릭터만 입장",
-    "guardian-angel-slime": "노말·카오스 모두 입장 Lv.190 — 보스 레벨과 다르게 본다",
+    "guardian-angel-slime": "노멀·카오스 모두 입장 Lv.190 — 보스 레벨과 다르게 본다",
     /* v129 (2026-12-17 뮤즈 v128 점검 P1) — 스우·데미안의 «보스 레벨 210» 을 입장 레벨로 오해해
        «Lv.210 캐릭터가 입장 Lv.210 보스에 못 들어간다» 로 읽히던 문제.
        공식(인게임 보스 정보·「보스별 주요 보상」) 기준 **최저 입장 가능 레벨은 노멀·하드 모두 190**이고
@@ -695,7 +696,7 @@
     emerald: { zakum: "chaos", magnus: "hard", vellum: "chaos", papulatus: "chaos",
       lotus: "hard", damien: "hard", "guardian-angel-slime": "chaos", lucid: "hard", will: "hard",
       "giant-monster-gloom": "chaos", "verus-hilla": "hard", "guard-captain-darknell": "hard", meilin: "normal" },
-    /* 다이아 50,000 — Lv.275 10,200 + 에메랄드 조합 28,700 + 검마 하드 6,000 + 세렌 노말 6,000 = 50,900 */
+    /* 다이아 50,000 — Lv.275 10,200 + 에메랄드 조합 28,700 + 검마 하드 6,000 + 세렌 노멀 6,000 = 50,900 */
     diamond: { zakum: "chaos", magnus: "hard", vellum: "chaos", papulatus: "chaos",
       lotus: "hard", damien: "hard", "guardian-angel-slime": "chaos", lucid: "hard", will: "hard",
       "giant-monster-gloom": "chaos", "verus-hilla": "hard", "guard-captain-darknell": "hard", meilin: "normal",
@@ -1433,7 +1434,13 @@
       return out;
     },
     /* 해방 예상일 단일 출처 — 3번 탭 계산기 상태 기준 */
-    eta: function (api, pass) { return libEtaOf(api, pass); }
+    eta: function (api, pass) { return libEtaOf(api, pass); },
+    /* 설정(캐릭터) 패스 기준 날짜 — 계산기를 건드렸어도 설정 패스로 고정해 계산한다 (v138 · ②)
+       · ② «현재 캐릭터 기준» 줄과 해방 계산기의 ② 라벨이 같은 함수를 쓴다 */
+    setPassEta: function (api, pass) { return libSetPassEta(api, pass); },
+    passSet: function () { return !!canonPass(); },
+    /* 전체 하드·1인 기준 근거 — 주간 7종 1,410(×3) 검산용 */
+    hardRef: libAllHardRef
   };
   C5.challengers = {
     BOSSES: CW_BOSSES, TIERS: CW_TIERS, LEVEL_ROWS: LEVEL_ROWS, PRESETS: CW_PRESETS,
@@ -1580,10 +1587,17 @@
   C5.libPassNow = function () {
     try {
       var saved = C5._read(C5._KEY_LIB, null);
-      if (saved && saved.touched && typeof saved.pass === "boolean") return !!saved.pass;
+      /* ★ 계산기 패스가 «설정값을 덮는» 범위를 좁힌다 (v138 · 2026-12-18 트랙2)
+         증상: 설정에서 제네시스 패스를 꺼도 계산기 상단·주차 카드가 «패스 ON ×3» 으로 남았다
+           (계산기에서 난이도·인원만 만져도 save() 가 touched 를 켜서 그때의 패스값이 굳었다).
+         처방: 패스 버튼을 직접 누른 흔적(passSet)이 있을 때만 저장값을 쓴다.
+           그 밖에는 언제나 설정(캐릭터 값) 하나만 본다 — 패스 기본값이 ON 으로 남지 않는다. */
+      if (saved && saved.passSet === true && typeof saved.pass === "boolean") return !!saved.pass;
     } catch (e) {}
     return !!canonPass();
   };
+  /* 설정(캐릭터) 패스 — 계산기 토글과 무관한 «이 캐릭터의» 값. ② 현재 캐릭터 기준이 쓴다 */
+  C5.libPassSet = function () { return !!canonPass(); };
 
   C5.totalPoint = function () {
     try {
@@ -1609,8 +1623,12 @@
     var real = null;
     try { real = C5._realCwState(); } catch (e0) { real = null; }
     var base = (real && real.level >= 260) ? real : C5._defaultCwState();
-    if (!saved || !saved.bosses || !saved.touched) return base;
-    var st = { level: clamp(int(saved.level, 0), 0, 295), exp: num(saved.exp, 0), bosses: {}, touched: !!saved.touched };
+    /* ★ 초기화(cleared)도 «사용자가 정한 상태»다 (v138 · P0)
+       · 전에는 초기화가 touched:false 로 저장돼 _cwEffective 가 저장값을 통째로 버리고
+         기본 프리셋(Lv.285 · 그마 · 118,400점)을 되살렸다 — «비웠습니다» 안내와 화면이 반대였다. */
+    if (!saved || !saved.bosses || !(saved.touched || saved.cleared)) return base;
+    var st = { level: clamp(int(saved.level, 0), 0, 295), exp: num(saved.exp, 0), bosses: {}, touched: !!(saved.touched || saved.cleared) };
+    if (saved.cleared === true) st.cleared = true;
     /* 주간·시즌 미션 코인 합계 토글도 같이 살린다 */
     if (saved.mission === false) st.mission = false;
     for (var i = 0; i < CW_BOSSES.length; i++) {
@@ -2148,6 +2166,12 @@
     ".c5p-tag.step{color:#ffd7d7;border-color:rgba(239,68,68,.32);background:#1b1216;font-weight:700}",
     /* 구매 순서 · 주의 (2026-12-17) */
     ".c5p-order{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:2px 0 4px;padding:6px 8px;border-radius:8px;",
+    ".c5p-acc{margin:2px 0 8px}",
+    ".c5p-acc>summary{cursor:pointer;font-size:11px;font-weight:700;color:#9fb2d0;padding:4px 2px;list-style:none}",
+    ".c5p-acc>summary::-webkit-details-marker{display:none}",
+    ".c5p-acc[open]>summary{color:#dbeafe}",
+    ".c5p-accd{padding:2px 0 0}",
+    ".c5p-meta{line-height:1.6;color:#8b93a6}",
       "background:#12141a;border:1px solid #262a36;font-size:10.5px;color:#cfd6e6;line-height:1.5}",
     ".c5p-order .lb{font-weight:800;color:#ffd7d7;margin-right:2px;white-space:nowrap}",
     ".c5p-order .ch{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}",
@@ -2350,7 +2374,7 @@
            남아 «2026년 …» 해방일이 찍히던 문제(v137 · 뮤즈 v136 P1) */
       startDate: libClampStart(saved.startDate, base.startDate),
       stage: saved.stage || base.stage,
-      pass: (saved.touched && typeof saved.pass === "boolean") ? saved.pass : canonPass(),
+      pass: (saved.passSet === true && typeof saved.pass === "boolean") ? saved.pass : canonPass(),
       held: (saved.editing === true && (saved.held === 0 || saved.held)) ? clamp(int(saved.held, 0), 0, LIB_TOTAL) : null,
       weeks: saved.weeks ? clamp(int(saved.weeks, 1), 1, 60) : 1,
       editing: !!saved.editing,
@@ -2449,6 +2473,21 @@
     }
     return { weekly: w, monthly: m };
   }
+  /* 보스별 «하드·1인» 근거 — 1,410 검산용 (v138). 합계 함수의 반환 모양은 그대로 둔다 */
+  function libHardParts() {
+    var parts = [];
+    for (var i = 0; i < LIB_BOSSES.length; i++) {
+      var b = LIB_BOSSES[i], best = 0, bestD = "";
+      for (var d in b.diffs) {
+        if (!Object.prototype.hasOwnProperty.call(b.diffs, d)) continue;
+        if (num(b.diffs[d], 0) > best) { best = num(b.diffs[d], 0); bestD = d; }
+      }
+      if (b.cycle === "monthly" || !best) continue;
+      parts.push({ id: b.id, name: b.name, diff: bestD, diffKr: diffLabel(bestD), val: best });
+    }
+    return parts;
+  }
+  C5._libHardParts = libHardParts;
   C5._libAllHardRef = libAllHardRef;
   /* 해방 계산기 위쪽 합계 칸을 지금 계산값으로 맞춘다 (v125 · 2026-12-17)
      · c5_tab_rest.js libBody 가 계산기 **위에** 「주간 보스 7종 1,410 · 검은 마법사 1,800 ·
@@ -2512,11 +2551,16 @@
         var ref = libAllHardRef();
         var curLine = "현재 선택 기준 <b>(" + passLbl + ")</b> · 주간 <b>" + comma(weekly) +
           "</b> / 검은 마법사 <b>" + comma(monthly) + "</b> / 합계 <b>" + comma(total) + "</b>";
-        /* ② 전체 하드 기준 — 계산기 설정과 무관한 고정 기준(1인). 패스 ON·OFF 두 값을 같이 적는다 */
+        /* ② 전체 하드 기준 — 계산기 설정과 무관한 고정 기준(1인). 패스 ON·OFF 두 값을 같이 적는다
+           v138 — «1,410»이 어디서 나왔는지 화면에서 검산할 수 있게 보스별 값을 그대로 적는다 */
+        var refParts = libHardParts();
+        var refDeriv = refParts.map(function (x) { return x.name + " " + x.diffKr + " " + x.val; }).join(" + ");
         var refLine = "전체 하드 기준 참고(1인 · 계산기 설정과 무관) — 주간 7종 <b>" + comma(ref.weekly * 3) + "</b> / 검은 마법사 <b>" +
           comma(ref.monthly * 3) + "</b> / 합계 <b>" + comma((ref.weekly + ref.monthly) * 3) + "</b> (패스 ON ×3 기준) · 패스 없음: 주간 <b>" +
           comma(ref.weekly) + "</b> / 검은 마법사 <b>" + comma(ref.monthly) + "</b> / 합계 <b>" +
-          comma(ref.weekly + ref.monthly) + "</b>";
+          comma(ref.weekly + ref.monthly) + "</b>" +
+          /* v138 — 1,410 의 검산: 보스별 1인 값 → 주간 합 → ×3 */
+          (refDeriv ? " <span style=\"color:#8b93a6\">(검산: " + refDeriv + " = " + comma(ref.weekly) + " ×3 = " + comma(ref.weekly * 3) + ")</span>" : "");
         var wantNote = '<div data-c5lib-cur="1">' + curLine + '</div><div data-c5lib-hardref="1">' + refLine + '</div>';
         if (String(noteEl.innerHTML || "") !== wantNote) noteEl.innerHTML = wantNote;
       }
@@ -2531,6 +2575,7 @@
     if (!st) { try { st = libResult(api || C5._api).st; } catch (eSt) { st = null; } }
     var setPass = canonPass();
     var calcPass = !!(st && st.pass);
+    var livePass = !!C5.libPassNow();          /* 화면 위 ② 줄(patchCharEtaNote)이 쓰는 값 — 설정과 다르면 그 차이를 적는다 */
     var touched = !!(st && st.touched);
     /* v131 — 일반 월드도 패스가 있으므로 «계산»은 월드와 무관하게 캐릭터·설정 패스를 따른다.
        v133 — 다만 «표기»는 월드에 맞춘다. 일반 월드 캐릭터에게 «설정 패스 ON ×3»·«챌린저스 패스 기준»은
@@ -2543,10 +2588,15 @@
     var gwLv = 0;
     try { gwLv = int(libCharLv(api || C5._api) || 0, 0); } catch (eLv) { gwLv = 0; }
     var passUnbuyable = !!(gw && gwLv > 0 && gwLv < LIB_PASS_BUY_LV);
+    /* 설정 패스 기준 라벨 — 날짜(charEta)도 같은 값(canonPass)으로 낸다.
+       (증상: ② 날짜는 계산기 패스 OFF 로 2/18 인데 라벨은 «설정 패스 ON ×3 · 1/1» 이라는 두 기준이
+        한 화면에 섮여 보였다 — v138. 이제 라벨과 날짜가 같은 패스를 가리킨다.) */
+    var liveTxt = "패스 " + (livePass ? "ON ×3" : "OFF ×1");
+    var diffNote = (livePass === setPass) ? "" : " (계산기 " + liveTxt + ")";
     var setBasis = gw
       ? (passUnbuyable
         ? "일반 월드 · 제네시스 패스 ×1 · Lv." + LIB_PASS_BUY_LV + "+ 구매 가능(지금 Lv." + comma(gwLv) + ")"
-        : "이 캐릭터 제네시스 " + setPassTxt)
+        : "이 캐릭터 제네시스 " + setPassTxt + diffNote)
       : "설정 " + setPassTxt;
     var calcTxt = "계산기 설정(난이도·인원·주 가정 · " + calcPassTxt + ")";
     var setTxt = "캐릭터 실제 기록(등록 레벨 · 이번 주 스케줄러 격파 · " + setBasis + ")";
@@ -2558,7 +2608,8 @@
       ? ("계산기 패스 기준 일정(계산기 " + calcPassTxt + ")")
       : (calcPass ? "챌린저스 패스 기준 일정(계산기 패스 ON ×3)"
         : "계산기 설정 기준 일정(계산기 패스 OFF ×1)");
-    var charLabel = "현재 캐릭터 기준 일정(" + setBasis + ")";
+    var charLabel = "현재 캐릭터 기준 일정(" + setBasis + ")" +
+      (livePass === setPass ? "" : " — 화면 위 ② 줄은 계산기 " + liveTxt + " 기준");
     var calcEta = null, charEta = null;
     try { calcEta = libEtaOf(api || C5._api); } catch (eCE) { calcEta = null; }
     try { charEta = libSetPassEta(api || C5._api); } catch (eChE) { charEta = null; }
@@ -2585,8 +2636,9 @@
       s += "<br>· 계산기를 건드리면 계산기는 <b>체크한 보스만</b> 근거로 삼고(스케줄러 기록은 더 보지 않음) " +
         "시작일·단계도 계산기 값을 씁니다 — 현황판은 계속 캐릭터 기록을 봅니다.";
     }
-    if (touched && calcPass !== setPass) {
-      s += "<br>· <b>계산기 패스가 " + (gw ? "이 캐릭터 패스" : "설정 패스") + "와 다릅니다</b> — 패스를 같은 쪽으로 맞추면 현황판과 같은 조건에서 비교됩니다.";
+    if (calcPass !== setPass) {
+      s += "<br>· <b>계산기 패스가 설정 패스와 다릅니다</b> — 계산기 " + calcPassTxt + " · 설정 " + setPassTxt +
+        " · 위 ②(설정 패스 기준)와 화면 위 «② 현재 캐릭터 기준» 줄(계산기 패스 기준)이 서로 다른 날짜를 가리킵니다. 계산기 「제네시스 패스」 버튼이나 설정 탭에서 한쪽으로 맞추면 같은 날짜가 됩니다.";
     }
     return s;
   }
@@ -2687,9 +2739,13 @@
      v129 · 2026-12-17 뮤즈 v128 점검 P1: 화면에 «챌린저스 패스 기준 일정(계산기 패스 ×3)» 과
      «현재 캐릭터 기준(설정 패스)» 이 섞여 보였고, 두 기준을 나눠 적으려면 이 값이 따로 필요했다.
      · 레벨·격파·시작일·단계는 계산기 상태 그대로다 — 바꾸는 것은 배율(패스) 하나뿐이다. */
-  function libSetPassResult(api) {
+  function libSetPassResult(api, pass) {
     var st = libState(api || C5._api);
-    st.pass = canonPass();   /* 세계와 무관하게 설정/캐릭터 값 그대로 (v131) */
+    /* 설정(캐릭터) 패스 기준 — 인자로 넘기면 그 값 (v138)
+       · 이 값은 현황판 «예상 해방»(CH5.libEta)과 같은 기준이다.
+       · 화면 위 ② 줄(현재 캐릭터 기준)은 계산기 패스(libPassNow)로 내므로, 두 패스가 다르면
+         두 날짜가 다른 것이 정상이고 라벨도 «설정 패스 기준»/«계산기 패스 기준»으로 나눠 적는다. */
+    st.pass = (pass === true || pass === false) ? pass : !!canonPass();
     return libCompute(api || C5._api, st);
   }
   /* 설정 패스 기준 해방 예상일 — 화면이 «② 현재 캐릭터 기준» 을 적을 때 쓰는 값 */
@@ -2736,9 +2792,9 @@
       locked200: !!rr.locked200, touched: !!st.touched
     };
   }
-  function libSetPassEta(api) {
+  function libSetPassEta(api, pass) {
     var rr = null;
-    try { rr = libSetPassResult(api || C5._api); } catch (e) { rr = null; }
+    try { rr = libSetPassResult(api || C5._api, pass); } catch (e) { rr = null; }
     return libEtaView(rr);
   }
   C5._libSetPassEta = libSetPassEta;
@@ -2997,6 +3053,9 @@
       var a = t.getAttribute("data-a");
       if (a === "pass") {
         st.pass = !st.pass;
+        /* 패스 버튼을 «직접» 누른 흔적 — 이후로는 이 값이 설정값을 대신한다(v138).
+           난이도·인원만 만졌을 때는 이 값이 굳지 않으므로 설정 패스가 그대로 보인다. */
+        st.passSet = true;
         save();
         libRefresh(api, openBossId);
       }
@@ -3217,6 +3276,9 @@
     var autoTxt = hasAuto
       ? "자동(내 캐릭터) Lv." + comma(rl.level) + " · 이번 주 " + cwBossCount(rl.bosses) + "종"
       : "자동 기록 없음(닉네임 미등록)";
+    if (st.cleared === true) {
+      return "초기화됨 · 목표 레벨·보스 선택 없음(0점) · " + autoTxt;
+    }
     if (!st.touched) {
       return hasAuto
         ? "내 캐릭터 기준 · " + autoTxt + " · 자유롭게 시뮬레이션"
@@ -3275,7 +3337,7 @@
     ["emerald", "diamond", "master", "gm281", "gm285", "challenger", "reset"].forEach(function (k) {
       var pv = CW_PRESETS[k] || {};
       var tip = (k === "reset")
-        ? "목표 레벨·보스 선택을 지우고 내 캐릭터 기록(현황판) 그대로 되돌립니다 — 현황판·캐릭터 기록은 바뀌지 않습니다"
+        ? "계산기의 목표 레벨·보스 선택·점수를 모두 비웁니다(0점) — 저장값도 함께 비우고, 현황판·캐릭터 기록·설정은 바뀌지 않습니다"
         : (pv.note || "");
       h.push('<button type="button" data-a="preset" data-p="' + k + '"' +
         (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(pv.label) + '</button>');
@@ -3298,7 +3360,7 @@
     });
     h.push('· <b>메이린(노멀)</b> = <b>입장 Lv.260</b> + <b>챌린저스 월드·아이템 버닝 미션 진행 중 캐릭터만</b> · 1인 격파만 인정 (에메랄드·다이아·마스터 루트에 포함)<br>');
     h.push('· 위 조합은 <b>그 목표 레벨에서 입장할 수 있는 보스만</b> 씁니다 — 입장 레벨이 모자라면 빼고 대체 보스로 다시 계산합니다<br>'
-      + '· <b>초기화</b> = 계산기의 목표 레벨·보스 선택을 지우고 <b>내 캐릭터 기록(현황판) 그대로</b>로 돌립니다 (현황판·캐릭터 기록·다른 탭은 바뀌지 않음)</div>');
+      + '· <b>초기화</b> = 계산기의 <b>목표 레벨·보스 선택·점수를 모두 비웁니다</b>(0점 · 저장값도 함께 비움) — 현황판·캐릭터 기록·설정·다른 탭은 바뀌지 않습니다</div>');
     if (box._cwPresetNote) h.push('<div class="c5c-note">✔ 적용: ' + esc(box._cwPresetNote) + '</div>');
 
     /* 2. 목표 레벨 + 목표 보스 미션 (메애기 화면 구성 그대로) */
@@ -3422,7 +3484,7 @@
       h.push('</div>');
       /* 입장 조건 한 줄 — 레벨·인원·코인·점수와 보스별 특수 조건을 같이 적는다 (v125 · 2026-12-17)
          · 메이린: Lv.260 + '챌린저스 월드 또는 아이템 버닝 미션 진행 중 캐릭터만 입장'
-         · 가엔슬: 노말·카오스 모두 Lv.190 (전에는 선택했을 때만 레벨이 보였다) */
+         · 가엔슬: 노멀·카오스 모두 Lv.190 (전에는 선택했을 때만 레벨이 보였다) */
       var oBits = [], oLvShow = 0, oPt = 0, oCoin = 0;
       var oShowDiff = osel || (ob.diffs.length ? ob.diffs[0][0] : null);
       oLvShow = cwEnterLv(ob.id, oShowDiff);
@@ -3643,18 +3705,18 @@
            · 전에는 버튼 설명은 「현황판 그대로」인데 실제로는 Lv.0 · 보스 0개 → 0점이 되어
              설명과 동작이 달랐다. 이제 캐릭터 레벨 + 이번 주 격파를 그대로 채우고
              touched=false 로 두어 계산기·'지금 계산값'도 '내 캐릭터 기준'으로 돌아간다. */
+        /* ★ 초기화 = 「완전히 비우기」 (v138 · 2026-12-18 트랙2 P0)
+           증상(음즈 v137 점검 P0): 초기화를 누르면 «목표 레벨·보스를 비웠습니다»가 뜨는데도
+             화면에는 Lv.285 · 보스 선택 · 118,400점이 그대로 남았다.
+           원인: ① 초기화가 «내 캐릭터 기록으로 되돌리기»로 저장되고(touched:false),
+                 ② _cwEffective 가 touched:false 저장값을 버리고 기본 프리셋(Lv.285·그마·118,400)을
+                    되살렸다 — 그래서 닉네임이 없을 때는 비운 값이 화면에 안 나타났다.
+           처치: 초기화는 레벨·보스·점수를 정말로 비우고(0점), touched:true + cleared:true 로 저장해
+                 새로고침·탭 이동 뒤에도 «번 상태»가 유지된다. 현황판(캐릭터 기록)은 안 본다. */
         if (pkey === "reset") {
-          var bst = null;
-          try { bst = C5._cwBoardState(api); } catch (eB) { bst = null; }
-          var blv = bst ? int(bst.level, 0) : 0;
-          st = { level: blv, exp: bst ? num(bst.exp, 0) : 0,
-            bosses: (bst && bst.bosses) ? Object.assign({}, bst.bosses) : {},
-            touched: false, mission: prev.mission };
-          var bcnt = Object.keys(st.bosses).length;
+          st = { level: 0, exp: 0, bosses: {}, touched: true, cleared: true, mission: prev.mission };
           box._cwLvMsg = "";
-          box._cwPresetNote = blv
-            ? "초기화 — 내 캐릭터 기록(Lv." + blv + " · 이번 주 격파 " + bcnt + "종)으로 되돌렸습니다"
-            : "초기화 — 캐릭터 기록이 없어 목표 레벨·보스를 비웠습니다 (레벨을 넣어 주세요)";
+          box._cwPresetNote = "초기화 — 목표 레벨·보스 선택·점수를 모두 비웠습니다 (0점 · 레벨을 넣어 주세요)";
           try { C5._write(C5._KEY_CW, st); } catch (eW) {}
           paintCw(api, box, null);
           if (had) showUndo(box, prev, p.label);   /* 초기화도 되돌리기 한 번 */
@@ -5368,19 +5430,28 @@
         (o.d ? ' <span class="q" title="' + esc(stripTags(o.d)) + '">?</span>' : ""));
     }
     h.push('</span></div>');
-    /* 블랙 보조 상자 = 노작 — 구매 순서 바로 밑에 둔다 (P1 · 2026-12-17 v124)
-       · 전에는 코인샵 맨 밑에 있어 보조무기 구매 줄과 떨어져 있었고, 상점에서 파는 것처럼도 보였다 */
+    /* ★ 구매·코인 기준 «상세» 는 기본 접힘 (v138 · 사용자 화면 지적)
+       증상: 🧭 구매 순서 박스 밑에 «보조무기 상자=노작» 줄 + 레벨·여명·마깃안·시드링·코인 계산 여러 줄이
+         그대로 펼쳐 있어, 정작 사야 할 추천 아이템 목록이 화면 아래로 밀렸다.
+       처치: 그 설명은 <details> 아코디언으로 접고, 🧭 구매 순서 바로 아래에 목록이 오게 한다.
+         (문구는 그대로 — 펼치면 전부 읽을 수 있다) */
+    var tail = [];
     var hasSubOrder = false;
     for (i = 0; i < G.order.length; i++) if (String(G.order[i].t || "").indexOf("보조무기") >= 0) { hasSubOrder = true; break; }
     if (hasSubOrder) {
-      h.push('<div class="c5p-note">· <b>보조무기 — 블랙 보조 상자 = 노작 · 기본 장착용</b>(교환 불가). 레전드리·유니크는 <b>따로 구매·직작</b>으로 올립니다 — 상자 자체는 완작이 아닙니다.</div>');
+      tail.push('<div class="c5p-note">· <b>보조무기 — 블랙 보조 상자 = 노작 · 기본 장착용</b>(교환 불가). 레전드리·유니크는 <b>따로 구매·직작</b>으로 올립니다 — 상자 자체는 완작이 아닙니다.</div>');
     }
     if (G.notes && G.notes.length) {
-      h.push('<div class="c5p-caution"><div class="c5p-note">');
+      tail.push('<div class="c5p-caution"><div class="c5p-note">');
       for (i = 0; i < G.notes.length; i++) {
-        h.push((i ? '<br>' : '') + G.notes[i]);
+        if (i) tail.push('<br>');
+        tail.push(G.notes[i]);
       }
-      h.push('</div></div>');
+      tail.push('</div></div>');
+    }
+    if (tail.length) {
+      h.push('<details class="c5p-acc" data-pk="orderdetail"><summary>▸ 구매·코인 기준 상세 보기</summary>'
+        + '<div class="c5p-accd">' + tail.join("") + '</div></details>');
     }
     return h.join("");
   }
@@ -5523,16 +5594,21 @@
     if (d.ok === false) h.push('<div class="c5c-warn">' + esc(d.error || "시세를 불러오지 못했어요.") + "</div>");
     var meta = [];
     var age = priceAgeDays(d.date);
-    if (d.date) meta.push("기준일 " + esc(d.date) + (age ? " (" + age + "일 전)" : " (오늘)"));
-    meta.push("본 서버");
-    meta.push('출처 <a href="https://itemprice.kr/" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline">' + esc(d.sourceName || "아이템프라이스") + "(" + esc(d.source || "itemprice.kr") + ")</a>");
+    /* ★ 기준 줄을 «1줄 요약» 으로 압축 (v138 · 사용자 화면 지적)
+       증상: 기준일·출처·불러온 시각 줄 + «스냅샷 — 실시간 호가 아님» 경고 + «가위 30%…» 안내의 3줄이
+         아이템 탭 맨 위를 차지했다.
+       처치: 한 줄에 «날짜(며칠 전) 스냅샷 · 가위 30%↓ · 중앙값×1.1(관세) · 🔄 새로고침» 만 적고,
+         출처 링크·불러온 시각은 같은 줄 뒤쪽, «실시간 호가 아님·본 서버»는 툴팁으로 내린다. */
+    if (d.date) meta.push("<b>" + esc(d.date) + "</b>" + (age ? "(" + age + "일 전)" : "(오늘)") + " 스냅샷");
+    meta.push("가위 30%↓");
+    meta.push("중앙값×1.1(관세)");
     if (d.cached) meta.push("서버 캐시");
+    meta.push("🔄 새로고침으로 갱신");
+    meta.push('출처 <a href="https://itemprice.kr/" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline">' + esc(d.sourceName || "아이템프라이스") + "</a>");
     if (st.loadedAt) meta.push("불러온 시각 " + esc(priceKstHHMM(st.loadedAt)));
-    h.push('<div class="c5c-note">' + meta.join(" · ") + "</div>");
-    if (age) {
-      h.push('<div class="c5c-warn">ℹ️ <b>기준일 ' + esc(d.date) + '</b> 스냅샷 —실시간 호가 아님 · <b>🔄 새로고침</b>으로 갱신</div>');
-    }
-    h.push('<div class="c5c-note" style="margin-top:2px;color:#94a3b8">· 완작 실거래: 가위 30% 이하 매물 제외 · 중앙값 × 1.1(관세)</div>');
+    h.push('<div class="c5c-note c5p-meta" data-pk="meta" title="' +
+      esc("시세 스냅샷 — 실시간 호가가 아닙니다 · 🔄 새로고침으로 갱신 · 본 서버 옥션 기준" + (d.source ? " (" + d.source + ")" : "")) + '">' +
+      meta.join(" · ") + "</div>");
 
     if (d.servers && d.servers.length) {
       for (var si = 0; si < d.servers.length; si++) {

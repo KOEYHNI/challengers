@@ -1001,17 +1001,17 @@
       id: "w5", n: "6~9주차 · PLUS", date: "01/21~02/17", lv: "Lv.280~ · 파티 격파 · 최대 6인",
       from: "2027-01-21", to: "2027-02-17",
       title: "제네시스 PLUS 주간 보스",
-      bosses: [["세렌", "노말"], ["칼로스", "이지"], ["대적자", "이지"], ["카링", "이지"]],
+      bosses: [["세렌", "노멀"], ["칼로스", "이지"], ["대적자", "이지"], ["카링", "이지"]],
       note: "01/21 세렌 → 01/28 칼로스 → 02/04 대적자 → 02/11 카링 (벨로나 02/18은 다음 카드)<br>"
         + "· 앞의 날짜는 <b>제네시스 PLUS 미션 개방일</b>입니다 — PLUS = <b>패스 구매 + 해방 완료 후</b> · 미션 <b>파티 인정</b><br>"
-        + "· <b>티어 점수용 보스 미션</b>은 PLUS와 별개 — 세렌(노말) <b>Lv.260</b> · 칼로스(이지) <b>Lv.265</b>부터 바로 잡을 수 있습니다<br>"
+        + "· <b>티어 점수용 보스 미션</b>은 PLUS와 별개 — 세렌(노멀) <b>Lv.260</b> · 칼로스(이지) <b>Lv.265</b>부터 바로 잡을 수 있습니다<br>"
         + "· 대적자 코인 2/4까지 <b>7,000</b> · 총 <b>10,500</b>"
     },
     {
       id: "w6", n: "마감", date: "02/18~03/17", lv: "Lv.280~285 · 티어 확정",
       from: "2027-02-18", to: "2027-03-17",
       title: "힐데 게이트 · 서플라이 · 2차 사전 리프",
-      bosses: [["벨로나", "이지"], ["힐데", "노말"], ["힐데", "하드"], ["힐데", "익스트림"]],
+      bosses: [["벨로나", "이지"], ["힐데", "노멀"], ["힐데", "하드"], ["힐데", "익스트림"]],
       note: "02/18 <b>벨로나</b>(PLUS) · 마스터 노멀 · 그랜드마스터 <b>하드 1인</b> · 챌린저 <b>익스트림 1인</b><br>"
         + "· 2차 사전 리프 2/18~3/17 · 종료 리프 3/18 점검 후 시작 ~ 3/31 23:59"
     }
@@ -1653,12 +1653,31 @@
     var S = SPEC(), d = charData(ctx), h = "";
     var st = S ? S.state() : null;
     var sp = (S && S.ready && S.ready()) ? S.spec() : null;
+    /* ★ 닉네임 없는 수동 모드 — API 대기(로딩) 대신 «수동 안내»로 바로 분기 (v138 · P0)
+       증상(음즈 v137 점검 P0): 닉네임 없이 수동입력만 한 상태(Lv.200 등)에서 «환산 계산 중…»이
+         영원히 남아 보스 탭 환산 칸이 멈춘 것처럼 보였다.
+       원인: 환산은 넥슨 API 페이로드(장비·스탯·6차 코어)로만 계산되므로 수동 레벨만으로는 만들 수 없는데,
+         화면은 상태(loading/err)만 보고 판단해 «기다리면 붙는다»로 그렸다.
+       처치: 수동 전용(manualOnly) 또는 닉네임 미등록이면 로딩 문구를 쓰지 않고,
+         «수동 Lv.N — 닉네임 등록 후 계산» 안내를 즉시 보여 준다(버튼·기다림 없음). */
+    var manualOnly = !!(d && d.manualOnly === true);
+    var noName = !(st && st.name);
+    var manLv = d ? int(d.level, 0) : 0;
     if (!d) {
       return '<div class="c5r-spec"><div class="sh">'
         + '<div class="sn dim"><b>환산 —</b><span>닉네임 등록 시 표시</span></div>'
         + "</div>"
         + '<div class="fn">닉네임을 등록하면 <b>내 환산·헥사환산</b> 기준으로 각 보스의 '
         + "<b>보스컷 배율(%)</b>과 격파 가능 여부가 표시됩니다.</div></div>";
+    }
+    if (!sp && (manualOnly || noName)) {
+      return '<div class="c5r-spec"><div class="sh">'
+        + '<div class="sn dim"><b>환산 —</b><span>수동 입력 기준</span></div>'
+        + '<div class="tag">수동 Lv.' + comma(manLv || 0) + "</div></div>"
+        + '<div class="fn">📝 <b>수동 입력만으로는 환산·보스컷을 계산하지 않습니다</b> — 환산은 <b>장비·스탯·6차 코어</b>를 넣는 '
+        + '넥슨 API 기록으로만 계산할 수 있어요(수동 레벨만으로는 장비를 알 수 없습니다).<br>'
+        + '· 지금은 <b>Lv.' + comma(manLv || 0) + '</b> 기준으로 <b>육성·아이템 루트</b>만 보여 줍니다 — 이 칸은 <b>닉네임을 등록하면 바로 채워집니다</b><br>'
+        + '· 일반 월드 캐릭터도 같은 방식으로 환산이 계산됩니다(닉네임 등록 필요)</div></div>';
     }
     if (!sp) {
       var why;
@@ -1794,7 +1813,7 @@
     /* v131 — 제네시스 패스는 일반 월드에서도 Lv.255+ 해방 진행 캐릭터면 구매·적용된다(c5_calc v131).
        그래서 일반 월드 카드의 흔적 수치·이름표도 «이 캐릭터의 패스»를 따른다 — 고정 ×1 로 두면
        상단 ② 해방 날짜(패스 ON이면 ×3)와 카드가 서로 다른 일정처럼 읽힌다 */
-    var gwPass = gw ? libPassOn(pPref) : false;
+    var gwPass = gw ? libPassSet(pPref) : false;
     var gwWk = gwPass ? { wk: "1,410", bm: "1,800", both: "3,210" } : { wk: "470", bm: "600", both: "1,070" };
     /* v133 — 일반 월드 카드 날짜를 «목요일 초기화» 경계에 맞춘다.
        6~9주차 01/21~02/17 · 10~13주차 02/18~03/17 (전에는 02/18·02/19 로 하루씩 겹쳤다) */
@@ -1824,7 +1843,7 @@
     var gwEtaDate = libEta(pPref);
     var gwEtaShort = gwEtaDate
       ? ((gwEtaDate <= "2027-03-17") ? dateKoLabel(gwEtaDate).replace(/\([^)]*\)$/, "") : ("시즌 후 " + dateKoLabel(gwEtaDate).replace(/\([^)]*\)$/, "")))
-      : "2/18";
+      : "계산 불가";
     var GW_TITLE = {
       w5: "그란디스 주간 보스 · 레벨·장비 스펙업",
       w6: "스펙업 마무리 · 3/17 23:59 시즌 종료"
@@ -1846,7 +1865,7 @@
        v133 — 6~9주차 제목이 «그란디스 주간 보스»이므로 세렌·칼로스 칩을 함께 둔다(흔적 적립 대상이 아님은 note 에 적는다) */
     var GW_BOSSES = {
       w5: [["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"], ["윌", "하드"],
-           ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"], ["세렌", "노말"], ["칼로스", "이지"]],
+           ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"], ["세렌", "노멀"], ["칼로스", "이지"]],
       w6: [["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"], ["윌", "하드"],
            ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"]]
     };
@@ -1871,7 +1890,7 @@
         + "<br>· 카드 전제: <b>패스 풀매수 + 12/17 이미 Lv.260 도달 및 전원 격파 가정 + 아이템 버닝 + 연습 모드</b>"
         + "<br>· <b>「이번 주」·「다음」</b> 칩은 캐릭터 레벨이 아니라 <b>시즌 달력(목요일 초기화)</b> 기준입니다");
     h += note("② <b>" + (gw ? "현재 캐릭터 해방 날짜" : "현재 캐릭터 기준") + "</b>" + (lvNow > 0 ? " · <b>Lv." + lvNow + "</b>" : "") + " — " + myEta
-      + ((!gw && !libPassOn(pPref))
+      + ((!gw && !libPassSet(pPref))
         ? "<br>· 위 카드(①)는 <b>챌린저스 패스 ×3</b> 기준 일정이라 이 캐릭터의 패스 OFF(×1) 날짜와 다릅니다 — ①은 «패스 ON이면 이대로» 라는 기준표입니다."
         : "")
       + (lowLv
@@ -1943,6 +1962,22 @@
     return h;
   }
 
+  /* 주간 7종 470 × 패스 배율 = 1,410 의 «검산줄» (v138 · 2026-12-18 P1)
+     증상(음즈 v137 점검): 화면이 «주간 보스 7종 1,410» 이라고만 적어, 보스별 값을 더한 470 × 3 이
+       맞는지 확인할 길이 없었다.
+     처치: 보스별 1인 값과 패스 배율을 그대로 적는다. 값은 계산기 엔진(C5_CALC.liberation.hardRef)
+       한 곳에서만 가져온다 — 표가 바뀌면 글자도 같이 바뀐다(하드코딩 금지). */
+  function hardDerivText(passOn) {
+    var C = CALC(), ref = null;
+    try { if (C && C.liberation && typeof C.liberation.hardRef === "function") ref = C.liberation.hardRef(); } catch (e) { ref = null; }
+    if (!ref || !ref.weekly) return "";
+    var mult = passOn ? 3 : 1;
+    var parts = (ref.parts || []).map(function (x) { return x.name + " " + x.diffKr + " <b>" + x.val + "</b>"; }).join(" + ");
+    return "· <b>주간 7종 검산</b> " + parts + " = <b>" + comma(ref.weekly) + "</b> × 패스 " + mult + " = <b>" + comma(ref.weekly * mult) + "</b>" +
+      " · 검은 마법사 하드 <b>" + comma(ref.monthly) + "</b> × " + mult + " = <b>" + comma(ref.monthly * mult) + "</b>" +
+      " — 합계 <b>" + comma((ref.weekly + ref.monthly) * mult) + "</b> (" + (passOn ? "패스 ON ×3" : "패스 OFF ×1") + " 기준)";
+  }
+
   function libBody(ctx) {
     var lb = libState(ctx), h = "";
     var gw = !!gwNameOf(ctx);
@@ -1963,6 +1998,9 @@
         passOn ? "주간 470 · 검은 마법사 600 · 합계 1,070" : "주간 1,410 · 검은 마법사 1,800 · 합계 3,210"],
       ["퀘스트 누적 요구", "6,500"]
     ]);
+    /* 1,410 검산줄 — 보스별 1인 값과 패스 배율을 같이 적는다 (v138 · 음즈 v137 P1) */
+    var hardDeriv = hardDerivText(passOn);
+    if (hardDeriv) inner += '<div class="c5r-note" data-c5lib-hardderiv="1" style="margin-top:2px">' + hardDeriv + '</div>';
     inner += '<div class="c5r-scroll-x"><div class="c5r-tabchips">'
       + chip("스우 하드 <b>50</b>") + chip("데미안 하드 <b>50</b>") + chip("루시드 하드 <b>65</b>")
       + chip("윌 하드 <b>75</b>") + chip("더스크 카오스 <b>65</b>") + chip("진 힐라 하드 <b>90</b>")
@@ -2182,10 +2220,20 @@
         + '<em>슈퍼챌린저는 랭킹</em></div>' + bar(100, "full") + "</div>";
     }
 
-    /* 챌린저까지 */
-    h += '<div class="c5r-goal"><span>챌린저 150,000</span>'
-      + bar(clamp(total / 150000 * 100, 0, 100), "soft")
-      + '<em class="mono">' + comma(total) + " / 150,000</em></div>";
+    /* 목표까지 — 분모를 «지금 목표 티어 점수»로 적는다 (v138 · 2026-12-18 P1)
+       증상(음즈 v137 점검): 목표를 챌린저에서 내려도 이 줄이 계속 «/ 150,000» 으로 남아,
+         진행도가 내려간 목표가 아니라 챌린저 기준으로 채워지는 것처럼 보였다.
+       처치: 분모·라벨을 goalCtx().goal.pt(지금 목표)로 쓰고, 목표를 내리면 그 점수로 바뀐다.
+         · 목표가 챌린저(150,000)면 지금가지 그대로다.
+         · 점수가 목표를 넘었으면 100%로 막고 «달성» 글자를 붙인다(넘은 뒤에도 100% 고정). */
+    var gGoal = goalCtx(), gPt = int((gGoal.goal && gGoal.goal.pt) || 0, 0);
+    if (!gPt) gPt = 150000;
+    var gLbl = goalText(gGoal) || (gGoal.goal && gGoal.goal.label) || "목표";
+    var gPct = clamp(total / gPt * 100, 0, 100);
+    h += '<div class="c5r-goal"><span>' + esc(gLbl) + " " + comma(gPt) + "</span>"
+      + bar(gPct, total >= gPt ? "full" : "soft")
+      + '<em class="mono" title="내 점수 / 지금 목표 점수">' + comma(total) + " / " + comma(gPt)
+      + (total >= gPt ? " · 달성" : " · " + comma(Math.max(0, gPt - total)) + " 남음") + "</em></div>";
 
     /* 힐데 게이트 */
     var cleared = schedCleared(ctx), hildeWeek = cleared["힐데"] || [];
@@ -2543,6 +2591,13 @@
     s = s.replace(/^(\d+)\+(.+)$/, "$2 · Lv.$1+");
     return s;
   }
+  /* 목표 키 → 화면 라벨 (CH5_GOALS·C5_GOAL 이 모두 없을 때의 마지막 안전망)
+     · 전에는 남은 키가 전부 «285+그마» 로 떨어져, 목표를 챌린저로 두고 다시 본 화면에도
+       285+그마가 찍혔다(v138 · 음즈 v137 점검 P1). 이제 키마다 자기 라벨을 갖는다. */
+  var GOAL_LABEL = {
+    emerald: "에메랄드 · Lv.260", diamond: "다이아몬드 · Lv.275", master: "마스터 · Lv.282",
+    gm281: "281+그마", gm285: "285+그마", challenger: "챌린저 · Lv.285"
+  };
   function goalCtx() {
     var p = (root.CH5 && typeof root.CH5.prefs === "function") ? root.CH5.prefs() : null;
     var goals = (root.CH5 && root.CH5.goals) ? root.CH5.goals : {};
@@ -2550,10 +2605,13 @@
     var base = goals[key] || {};
     var LV = GOAL_LV || {}, PT = GOAL_PT || {};
     var prof = goalProf();                       /* C5_GOAL 이 있으면 그 값이 우선(공식 티어 표) */
+    var lvGuess = (prof && prof.lv) || base.lv || LV[key] || 285;
+    var lblGuess = (root.CH5_GOALS && root.CH5_GOALS[key] && root.CH5_GOALS[key].label) || GOAL_LABEL[key] ||
+      ((base.name ? base.name + " · " : "") + "Lv." + lvGuess + " 목표");
     var g = {
       key: key,
-      label: (prof && prof.label) || base.label || (key === "emerald" ? "에메랄드 · Lv.260" : (key === "challenger" ? "챌린저 · Lv.285" : "285+그마")),
-      lv: (prof && prof.lv) || base.lv || LV[key] || 285,
+      label: (prof && prof.label) || base.label || lblGuess,
+      lv: lvGuess,
       pt: (prof && prof.pt) || base.pt || PT[key] || 110000,
       name: base.name || ""
     };
@@ -2614,13 +2672,28 @@
     try { d = (root.CH5 && typeof root.CH5.data === "function") ? root.CH5.data() : null; } catch (e) {}
     var lb = d && d.liberation;
     if (lb && lb.pass !== undefined && lb.pass !== null) return lb.pass !== false;
-    return !(p && p.genPass === false);
+    /* ★ 기본값은 OFF — 모르면 ×3 로 그리지 않는다 (v138 · 2026-12-18)
+       · 전에는 «genPass 가 명시적 false 가 아니면 ON» 이라, 설정이 아직 안 읽힌 순간에도
+         화면이 «패스 ON ×3» 으로 시작해 OFF 로 바꾼 뒤에도 ×3 라벨이 남는 것처럼 보였다. */
+    return !!(p && p.genPass === true);
+  }
+  /* 설정(캐릭터) 패스 — 계산기 토글과 무관한 "이 캐릭터의" 값. 주차 카드·②·문구가 쓴다 (v138) */
+  function libPassSet(p) {
+    try { if (CALC && CALC().libPassSet) return !!CALC().libPassSet(); } catch (e0) {}
+    try { if (root.CH5 && typeof root.CH5.libPass === "function") return !!root.CH5.libPass(); } catch (e1) {}
+    return !!(p && p.genPass === true);
   }
   function libEta(p) {
-    var pass = libPassOn(p);
+    /* 이 함수는 "이 캐릭터의 설정 패스" 기준 날짜다 — 현황판 «예상 해방»과 같은 값 (v138)
+       · 계산기 패스를 따로 만졌다면 그 계산기의 ① 날짜는 별도(계산기 상단·주차 표)다. */
+    var pass = libPassSet(p);
     var C = CALC();
-    /* 단일 출처 — 계산기(C5_CALC)의 해방 예상일을 그대로 쓴다 (P0 · 2026-12-17 v124)
-       · 전에는 실패하면 1/1 · 2/18 하드코딩으로 떨어져 화면마다 날짜가 달랐다(3/11·4/8 등) */
+    try {
+      if (C && C.liberation && typeof C.liberation.setPassEta === "function") {
+        var rSet = C.liberation.setPassEta(null, pass);
+        if (rSet && rSet.endDate) return rSet.endDate;
+      }
+    } catch (e0) {}
     try {
       if (C && C.liberation && typeof C.liberation.eta === "function") {
         var rEta = C.liberation.eta(null, pass);
@@ -2678,19 +2751,22 @@
         if (r && r.endDate) d = r.endDate;
       }
     } catch (e) {}
-    return d ? dateKoLabel(d) : "1/14";
+    return d ? dateKoLabel(d) : "계산 불가";
   }
   /* ① 카드 본문용 문장 — {LIB} 자리에 들어간다. 날짜가 그 카드 구간 안에 있으면 «이 카드 안에서 해방»을 붙인다 */
   function libEtaLine3(wFrom, wTo) {
     var d = libEtaPass3(), lb = d ? dateKoLabel(d) : "";
     var inCard = !!(d && wFrom && wTo && d >= wFrom && d <= wTo);
-    return "<b>패스 ×3</b> 기준 <b>해방 예상 " + (lb || "1/1경") + "</b>"
+    /* 날짜를 못 내면 «1/1경» 같은 가짜 날짜를 만들지 않는다 (v138 · 음즈 v137 P1)
+       · 전에는 계산이 안 되면 «1/1경» «1/14» 가 하드코딩으로 떨어져, 화면마다 다른 날짜처럼 보였다. */
+    if (!lb) return "<b>해방 예상 계산 불가</b> — 해방 계산기(③)에서 보스를 하나 이상 골라 주세요";
+    return "<b>패스 ×3</b> 기준 <b>해방 예상 " + lb + "</b>"
       + (inCard ? " — 이 카드 안에서 해방" : "")
       + " (12/17 이미 <b>Lv.260 도달</b> 및 <b>전원 격파</b> 가정 시)";
   }
   /* 3~4주차 해방 문구 — 제네시스 패스/PLUS 여부 반영 */
   function libTimingText(p) {
-    var pass = libPassOn(p), plus = !!(p && p.genPlus);
+    var pass = libPassSet(p), plus = !!(p && p.genPlus);
     var d = libEta(p), lb = d ? dateKoLabel(d) : "";
     if (!lb) return "해방일 <b>계산 불가</b> — 해방 계산기에서 보스를 하나 이상 골라 주세요";
     if (!pass) return "패스 없음(흔적 1배) → 해방은 <b>" + lb + "경</b> · 해방 전까지 무기·보조는 최소 투자";
@@ -2972,6 +3048,29 @@
       + '<div class="c5r-right">' + bd + "</div></div>";
   }
 
+  /* 일정 STEP 레벨 게이트 — 이 구간을 하려면 필요한 최소 레벨 (v138 · 2026-12-18 P1)
+     증상(음즈 v137 점검): 아이템 탭 STEP 카드에 «이 구간이 몇 레벨부터인지»가 없어,
+       Lv.200 수동 입력 상태에서도 3~4주차(해방)·힐데 게이트 카드가 할 일처럼 보였다.
+     처치: STEP 머리에 «Lv.N+» 칩을 달고, 캐릭터 레벨이 모자라면 «🔒 Lv.N+ 필요» 로 강조한다.
+       (게이트는 그 구간에서 가장 먼저 막히는 보스 입장 레벨 — 툴팁에 상세 조건을 적는다) */
+  var STEP_LV_GATE = {
+    day1: { lv: 0, note: "캐릭터 생성 직후 구간 — 200 미만은 사냥·테마던전으로 레벨업" },
+    w1: { lv: 260, note: "주간 보스 7종 1주차 = Lv.260+ (레전 보조·여명 구매는 레벨 제한 없음)" },
+    w2: { lv: 260, note: "여명 17성·잠재 = Lv.260+ · 크림슨 메카베리는 Lv.280+" },
+    w34: { lv: 260, note: "제네시스 해방 퀘스트는 Lv.260+ (Lv.200 미만은 퀘스트 자체가 없음)" },
+    w58: { lv: 265, note: "칼로스 이지 Lv.265 · 세렌 노멀 Lv.260 · 대적자 Lv.270+" },
+    w913: { lv: 270, note: "힐데 게이트 = 노멀 Lv.270 · 하드 Lv.280 · 익스트림 Lv.285 · 카링 Lv.275 · 벨로나 Lv.280" },
+    wri: { lv: 0, note: "시즌 종료 후 보상 정리 구간" }
+  };
+  function stepGateChip(key, st) {
+    var g = STEP_LV_GATE[key];
+    if (!g || !g.lv) return "";
+    var lv = (st && st.lv) ? int(st.lv, 0) : 0;
+    var locked = !!(lv > 0 && lv < g.lv);
+    return '<span class="c5r-chip ' + (locked ? 'warn' : 'dim') + '" title="' + esc(g.note) + '">' +
+      (locked ? "🔒 Lv." + g.lv + "+ 필요" : "Lv." + g.lv + "+") + '</span>';
+  }
+
   /* ── 37차 — 목표별 "게이트 보스 최소 비용 세팅" 가이드 ──────────────────
      · 게이트 보스·추정컷 → 필요한 점수 → 완작 구매 / 임시(교체) / 코인샵 직작 / 사지 않는 것
      · 부위 확정표로 "같은 부위를 두 번 사는" 실수(예: 트왈마 + 루컨마)를 막는다
@@ -3081,7 +3180,13 @@
     /* 일반 월드 — 챌린저스 목표(티어·Lv.285)는 이 캐릭터에 없다 (P0 · 2026-12-17 v124) */
     if (LAST_GW) return "";
     var k = (G && G.key) || "gm285";
-    var tb = ITEM_CUT[k] || ITEM_CUT.gm285;
+    /* 목표 키가 ITEM_CUT 에 없을 때 gm285 문구를 빌려 쓰지 않는다 (v138)
+       · 전에는 목표를 아무리 바꿔도 이 칸은 «285+그마» 목표의 문구로 떨어졌다.
+       · 노드별 문구가 비어 있는 경우(그 STEP 에 그 목표 전용 문장이 없는 경우)는 종전처럼 그리지 않는다. */
+    var tb = ITEM_CUT[k];
+    if (!tb) {
+      return '<div class="c5i-cut"><b>🎯 ' + esc(goalText(G)) + ' 목표</b> · 이 목표의 구매 순서·목표 밖 항목은 아래 <b>STEP 카드</b>를 그대로 따르세요.</div>';
+    }
     var line = tb[nodeKey] || "";
     if (!line) return "";
     if (nodeKey === "w34") {
@@ -3092,7 +3197,20 @@
       } else if (mode === "opt") {
         line = line + " <br><b>해방(선택)</b> · " + libTimingText(G.p);
       } else {
-        line = line + " <br><b>해방 시점</b> · " + libTimingText(G.p);
+        /* 해방 시점 — ① 카드 기준(패스 ×3)과 ② 이 캐릭터 설정 패스를 같은 줄에서 비교 (v138)
+           · 전에는 이 줄이 설정 패스만 적어 주차 카드의 «패스 ×3 기준 1/14» 와 날짜가 엇갈렸다. */
+        var d3 = null, dSet = null;
+        try { d3 = libEtaPass3(); } catch (e3) { d3 = null; }
+        try { dSet = libEta(G.p); } catch (e4) { dSet = null; }
+        /* 이 카드(3~4주차) 안에 해방이 오는지 — «카드는 12/31~01/13인데 해방은 1/21» 같은
+           날짜 엇갈림을 문서 한 줄에서 분명히 한다(v138) */
+        var st34 = null;
+        for (var si = 0; si < STEPS.length; si++) if (STEPS[si].key === "w34") { st34 = STEPS[si]; break; }
+        var inStep = !!(st34 && d3 && d3 >= st34.from && d3 <= st34.to);
+        line = line + " <br><b>해방 시점</b> — ① <b>패스 ×3</b>(주차 카드 기준) <b>" + (d3 ? dateKoLabel(d3) : "계산 불가") +
+          "</b>" + (d3 ? (inStep ? " — 이 구간 안" : " — 이 구간(" + (st34 ? st34.period.split(" · ")[0] : "12/31~01/13") + ") 밖") : "") +
+          " · ② <b>이 캐릭터 " + (libPassSet(G.p) ? "패스 ON ×3" : "패스 OFF ×1") + "</b> <b>" + (dSet ? dateKoLabel(dSet) : "계산 불가") + "</b>" +
+          (libPassSet(G.p) ? "" : " (패스는 Lv.255+ 해방 진행 캐릭터만 구매)");
       }
     }
     return '<div class="c5i-cut"><b>🎯 ' + esc(goalText(G)) + ' 이번 주 강화 목표</b> · ' + line + "</div>";
@@ -3232,7 +3350,7 @@
     /* v134 — 일반 월드 «3~4주차 = 제네시스 해방»은 패스 ×3 기준일 때만 참이다.
        패스 OFF(×1)면 이 구간에 해방이 오지 않으므로 제목에서 해방을 빼고 일정(②)으로 넘긴다 (주차 카드와 같은 기준) */
     if (gwHead && dat.key === "w34") {
-      var pOn34 = libPassOn(null);
+      var pOn34 = libPassSet(null);
       gwHead = {
         title: pOn34 ? "3~4주차 · 제네시스 해방 & 무기 집중" : "3~4주차 · 잠재·큐브 마무리 · 해방은 뒤",
         sub: pOn34 ? gwHead.sub
@@ -3249,6 +3367,8 @@
       + '<b class="tl-t">' + headTitle + "</b>"
       + '<span class="pill lv">일정 STEP ' + (idx + 1) + "</span>"
       + tag
+      /* 레벨 게이트 칩 — 이 구간이 몇 레벨부터인지·지금 레벨로 가능한지 (v138) */
+      + stepGateChip(dat.key, st)
       + "</span>"
       + '<span class="tl-h2">' + headSub
       + (tot ? '<em class="c5i-n"><b>' + don + "</b>/" + tot + "</em>" : "")
@@ -3461,7 +3581,7 @@
       + '<span class="brow">📌 <b>기준</b> · 이벤트 풀참 · 일퀘 · 주간 보스 · 에픽 던전 · 목요일 사냥 1만 마리</span>'
       + '<span class="brow">' + (gw ? '🌐 <b>일반 월드 — 챌린저스 목표 없음</b> · 레벨/장비 기준만' : '🎯 <b>' + esc(goalText(G)) + '</b>') + '</span>'
       + (gw ? '' : '<span class="brow">패스 ' + esc(passTxt) + '</span>')
-      + (gw ? '<span class="brow">→ 해방은 <b>일반 월드 기준</b> — <b>제네시스 패스·PLUS 없이 직접</b> 모으는 경로가 기본이고, 이 캐릭터는 <b>흔적 ' + (libPassOn(null) ? "×3" : "×1") + '</b> 기준입니다 (패스는 Lv.255+ 해방 진행 캐릭터만 구매)</span>'
+      + (gw ? '<span class="brow">→ 해방은 <b>일반 월드 기준</b> — <b>제네시스 패스·PLUS 없이 직접</b> 모으는 경로가 기본이고, 이 캐릭터는 <b>흔적 ' + (libPassSet(null) ? "×3" : "×1") + '</b> 기준입니다 (패스는 Lv.255+ 해방 진행 캐릭터만 구매)</span>'
         : '<span class="brow">→ ' + goalLibText(G) + '</span>')
       /* 기간·리프·서플라이 마감은 육성 탭(📌 마감 캘린더) 한 곳에만 — 여기서는 반복하지 않는다 */
       + '</div>';
