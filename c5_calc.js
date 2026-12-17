@@ -204,6 +204,9 @@
     var pass = opts.genesisPass !== false;
     var passEnd = parseDate(opts.passEndDate || GENESIS_PASS_END);
     var mult0 = pass ? 3 : 1;
+    /* 패스 종료일을 지난 시작일은 처음부터 1배 — 전에는 시작 주(firstWeek)만 무조건 3배여서
+       패스 종료 뒤에 시작해도 첫 주만 3배로 계산됐다 (P0 · 2026-12-17) */
+    var startMult = (passEnd && start.getTime() > passEnd.getTime()) ? 1 : mult0;
     var held = Math.max(0, int(opts.heldTraces, 0));
     /* 보유 흔적을 안 넘기면(다른 탭의 예상일 계산 등) 자동 추정값으로 채운다 —
        0으로 계산해 해방일이 뒤로 밀리는 것을 막는다(화면 간 날짜 불일치) */
@@ -220,7 +223,7 @@
       var cfg = sel[b.id] || {};
       var diff = cfg.difficulty === null || cfg.difficulty === undefined ? null : normDiff(cfg.difficulty);
       if (diff === null || b.diffs[diff] == null) { perBoss[b.id] = 0; continue; }
-      var gain = libPerBoss(b, diff, cfg.party, mult0);
+      var gain = libPerBoss(b, diff, cfg.party, startMult);
       perBoss[b.id] = gain;
       if (b.cycle === "monthly") { monthlyGain += gain; monthlyCleared = !!cfg.clearedThisWeek; }
       else { weeklyGain += gain; weeklyCleared[b.id] = !!cfg.clearedThisWeek; }
@@ -228,7 +231,7 @@
 
     var out = {
       ok: true, stage: stageId, stageNeed: stageTotal, stageNow: stageNeed, totalNeeded: stageTotal,
-      heldTraces: held, autoHeld: autoHeld, mult: mult0, pass: pass, passEnd: ymd(passEnd),
+      heldTraces: held, autoHeld: autoHeld, mult: startMult, pass: pass, passEnd: ymd(passEnd),
       startDate: ymd(start), monthlyInHeld: opts.monthlyInHeld !== false,
       perBoss: perBoss, weeklyGain: weeklyGain, monthlyGain: monthlyGain,
       remaining: remaining, days: 0, endDate: ymd(start), endLabel: dateLabel(start),
@@ -244,13 +247,12 @@
      * 규칙(메애기 계산기와 동일):
      *  - 이번 주 격파 체크가 없으면 시작 주에 바로 '주간' 몫을 받는다
      *  - 이후 매주 목요일 0시(주간 초기화)에 그 주 몫, 매월 1일 0시에 월간 몫
-     *  - 패스 종료일을 지나면 배율이 1배로 떨어진다
-     *  ★ 월간(검은 마법사)은 시작 주에 미리 주지 않는다 (P0 · 2026-12-17 수정)
-     *    · 전에는 '이번 달 격파'가 꺼져 있으면 시작일에 검마 흔적을 한 번 더 얹었다.
-     *      보유 흔적에 이미 들어 있는 경우(직접 입력·API 기록)와 겹쳐 이중 계산이 되고,
-     *      검마 체크를 '해제'하면 해방일이 오히려 앞당겨지는(1/1 → 12/31) 역전이 생겼다.
-     *    · 이제 검마 흔적은 매월 1일 0시에만 들어간다. 이번 달 검마를 이미 잡았다면
-     *      '이번 달 격파'를 체크해 보유 흔적에 잡히게 한다(= 체크가 해제보다 항상 이득).
+     *  - 패스 종료일을 지나면 배율이 1배로 떨어진다(시작일이 종료일 뒤면 첫 주부터 1배)
+     *  ★ 월간(검은 마법사) — 매월 1회 정상 반영 (P0 · 2026-12-17)
+     *    · 이번 달 검마를 아직 안 잡았으면 시작일부터 이번 달 몫 1회를 잡는다(시작일 = 이번 달 안).
+     *    · '이번 달 격파'를 체크했으면 그 몫은 이미 보유(held)에 들어 있으므로 시작일에는 넣지 않는다.
+     *    · 이후 매월 1일마다 한 번씩 들어가므로 투영 기간이 여러 달이어도 달마다 1회가 반영된다.
+     *    · 보유 흔적(자동 추정)에는 '진짜 격파한 것'만 넣는다 — 미격파 검마 1,800 선반영 제거(2026-12-17).
      */
     var cur = start, gained = 0, days = 0, weekly = 0, monthly = 0, rows = [];
     var firstWeek = 0, firstMonth = 0;
@@ -259,13 +261,11 @@
       if (bb.cycle === "monthly") continue;
       if (!weeklyCleared[bb.id]) firstWeek += perBoss[bb.id];
     }
-    /* 이번 달 검은 마법사 — P0 · 2026-12-17
-       · 자동 보유(monthlyInHeld !== false)는 보유 흔적에 월간 1회(1,800)가 이미 들어 있다
-       · 직접 입력이면 들어 있지 않으므로, 이번 달 검이 아직이면 시작일에 한 번 넣는다
-         (전에는 12월 몫이 어디에도 없어 해방일이 한 달 늦게 나왔다) */
-    if (opts.monthlyInHeld === false && !monthlyCleared) {
+    /* 이번 달 검은 마법사 — 아직 안 잡았어도 이번 달 안에 잡을 수 있으므로 시작일에 1회(매월 1회 규칙).
+       '이번 달 격파' 체크분은 이미 held 에 들어 있다 → 이중 계산 금지. */
+    if (!monthlyCleared) {
       var bm0 = libBoss("blackmage");
-      firstMonth = libPerBoss(bm0, normDiff((sel.blackmage || {}).difficulty), (sel.blackmage || {}).party, mult0);
+      firstMonth = libPerBoss(bm0, normDiff((sel.blackmage || {}).difficulty), (sel.blackmage || {}).party, startMult);
     }
 
     if (firstWeek || firstMonth) {
@@ -273,7 +273,7 @@
       rows.push({ date: ymd(start), label: dateLabel(start) + (firstWeek && firstMonth ? " 주간+월간" : (firstWeek ? " 주간" : " 월간")),
         weekly: firstWeek, monthly: firstMonth,
         gained: firstWeek + firstMonth, cumulative: held + gained,
-        remaining: Math.max(0, remaining - gained), mult: mult0, first: true });
+        remaining: Math.max(0, remaining - gained), mult: startMult, first: true });
       if (gained >= remaining) {
         out.days = 0; out.endDate = ymd(start); out.endLabel = dateLabel(start); out.weeks = rows;
         return out;
@@ -334,9 +334,12 @@
    *   now: Date,
    *   cap: 6500,
    *   manual: number|null                        // 사용자가 직접 입력한 값(있으면 우선)
-   *   monthlyTraces: number                      // 검은 마법사 난이도 기준 흔적(미격파일 때도 월간 1회를 센다)
+   *   monthlyTraces: number                      // (── 사용 안 함 — 호환용 필드. 미격파 검마를 보유에 선반영하지 않는다 · 2026-12-17)
    * }
-   * 반환: { traces, weekly, monthly, weeks, source, basis, assumed, items, capped }
+   * · 보유 흔적 = 실제로 격파한 보스만: 이번 주 격파(weekly) × 주 가정(이번 주 포함 N주) + 월간 검마(cleared한 경우만) × 월 수
+   *   → 미격파 검은 마법사 1,800 선반영 제거(2026-12-17). 이번 달 검마 몫은 일정(liberationCalc) 쪽의
+   *     '매월 1회' 규칙으로만 들어간다.
+   * 반환: { traces, weekly, monthly, weeks, source, basis, formula, assumed, items, capped }
    */
   function liberationEstimateTraces(opts) {
     opts = opts || {};
@@ -344,7 +347,7 @@
     var manual = opts.manual;
     if (manual !== null && manual !== undefined && String(manual) !== "" && isFinite(Number(manual))) {
       return { traces: clamp(int(manual, 0), 0, cap), source: "manual", assumed: false,
-        weekly: 0, monthly: 0, weeks: 0, basis: "직접 입력값", items: [], capped: false };
+        weekly: 0, monthly: 0, weeks: 0, months: 0, basis: "직접 입력값", formula: "직접 입력 " + comma(clamp(int(manual, 0), 0, cap)), items: [], capped: false };
     }
     var lib = opts.liberation || null;
     var sched = opts.scheduler || null;
@@ -389,16 +392,12 @@
       weeks = opts.startDate ? Math.max(1, weeksBetween(opts.startDate, opts.now) + 1) : 1;
     }
     weeks = clamp(int(weeks, 1) || 1, 1, 60);
-    /* 이번 달 검이 '아직' 이면 격파 목록에 없다 → 설정된 난이도로 월간 몫을 따로 받는다
-       (opts.monthlyTraces = 선택한 검은 마법사 흔적 · 없으면 0) */
-    var monthlyCfg = Math.max(0, int(opts.monthlyTraces, 0));
-    if (!monthly && monthlyCfg) monthly = monthlyCfg;
-    /* 과거 월 수 — P0 · 2026-12-17
-       · 전에는 '이번 달 검마를 이미 격파'했을 때만 월간을 세서, 미격파면 12월 몫(1,800)이
-         보유에도 일정에도 없어 해방일이 한 달 늦게 나왔다.
-       · 이제는 검은 마법사를 도는 설정이면 이번 달 1회를 항상 센다
-         (미격파면 지금 잡으면 되는 몫 → 격파 체크가 해제보다 항상 이득).
-       · 일정 쪽은 월간을 매월 1일에만 넣으므로 이중 계산이 없다(monthlyInHeld 로 상호 배타) */
+    /* ★ 미격파 검은 마법사 1,800 선반영 제거 (P0 · 2026-12-17)
+       · 전에는 monthlyTraces(설정 난이도 기준 흔적)를 격파 여부와 무관하게 보유에 더해
+         시즌 1일차부터 보유 흔적이 1,800 이상으로 부풀었다.
+       · 이제 보유에는 cleared(실제 격파) 목록에 검은 마법사가 있을 때만 들어간다.
+       · 주간도 '주 가정 = 이번 주 포함 N주'로 정의한다(1 = 이번 주만).
+         예전에는 저장된 주 가정 4가 시즌 1일차에도 그대로 적용됐다(4주 격파 선반영). */
     var months = monthly > 0 ? Math.max(1, Math.round(weeks / 4.345)) : 0;
     var raw = weekly * weeks + monthly * months;
     var capped = raw > cap;
@@ -406,13 +405,15 @@
     var basis = source === "none"
       ? "이번 주 격파 기록이 없어 0으로 둡니다 (직접 입력해 주세요)"
       : "이번 주 격파 " + items.length + "종 × " + party + "인" + (mult === 3 ? " × 패스 3배" : "")
-        + " = 주 " + comma(weekly) + (monthly ? " · 월 " + comma(monthly) + " 별도" : "")
-        + (weeks > 1 ? " · " + weeks + "주 가정" : "");
-    /* 화면에 그대로 쓰는 계산식 — 자동 보유가 어떻게 나왔는지 한 줄로 (2026-12-17) */
-    var formula = "주간 격파 합 " + comma(weekly) + " × " + weeks + "주"
-      + (monthly ? " + 월간 " + comma(monthly) : "") + " = " + comma(traces);
+        + " = 주 " + comma(weekly) + (monthly ? " · 월간 검은 마법사 " + comma(monthly) + "(격파 확인)" : "")
+        + (weeks > 1 ? " · " + weeks + "주 가정(이번 주 포함)" : "");
+    /* 화면에 그대로 쓰는 계산식 — 자동 보유가 어떻게 나왔는지 한 줄로 (2026-12-17)
+       · '주 가정 N주'는 이번 주를 포함한 주 수다(N=1 → 이번 주만) */
+    var formula = "주간 격파 합 " + comma(weekly) + " × " + weeks + "주(이번 주 포함)"
+      + (monthly ? " + 월간 검은 마법사 " + comma(monthly) + (months > 1 ? " × " + months + "개월" : "") : "")
+      + " = " + comma(traces);
     return { traces: traces, weekly: weekly, monthly: monthly, weeks: weeks, months: months, source: source,
-      basis: basis, formula: formula, assumed: true, items: items, capped: capped };
+      weeksNote: "이번 주 포함", basis: basis, formula: formula, assumed: true, items: items, capped: capped };
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -532,7 +533,7 @@
       diamond: { key: "diamond", label: "다이아 · Lv.275", level: 275, exp: 0, bosses: CW_PRESET_BOSSES.diamond,
         note: "50,900점 · 다이아 50,000 (게이트 없음)" },
       master: { key: "master", label: "마스터 · Lv.282", level: 282, exp: 0, bosses: master,
-        note: "71,400점 · 마스터 70,000 + 힐데 노멀 1인 (Lv.280이면 68,400점이라 미달)" },
+        note: "71,400점 · 마스터 70,000 + 힐데 노멀 1인 (Lv.282 기준 · 목표 레벨 Lv.282)" },
       gm281: { key: "gm281", label: "281+그마", level: 281, exp: 0, bosses: grand,
         note: "111,900점 · 그랜드마스터 110,000 + 힐데 하드 1인" },
       gm285: { key: "gm285", label: "285+그마", level: 285, exp: 0, bosses: grand,
@@ -1511,6 +1512,10 @@
     };
     /* 수동 모드인데 값이 비어 있으면(예전 저장값) 자동으로 돌려 둔다 — 모드만 켜져 조용히 0 이 되는 것 방지 */
     if (st.editing && st.held === null) st.editing = false;
+    /* 주 가정 = 이번 주 포함 N주(1 = 이번 주만). 시작일부터 지나온 주 수를 넘을 수 없다 —
+       시즌 1일차에 저장된 '4주' 같은 값이 그대로 적용돼 4주 격파가 선반영되던 문제 (P0 · 2026-12-17) */
+    st.weeksMax = Math.max(1, Math.min(60, weeksBetween(st.startDate) + 1));
+    st.weeks = clamp(int(st.weeks, 1) || 1, 1, st.weeksMax);
     for (var i = 0; i < LIB_BOSSES.length; i++) {
       var b = LIB_BOSSES[i];
       var s = (saved.bosses || {})[b.id] || {};
@@ -1535,7 +1540,8 @@
     return boxes.length;
   }
 
-  /* 검은 마법사 설정 난이도 기준 1회 흔적 — 미격파(이번 달 아직)일 때도 월간 1회를 세기 위해 */
+  /* 검은 마법사 설정 난이도 기준 1회 흔적 — (참고용) 보유/일정 계산에는 더 이상 쓰지 않는다.
+     미격파 검마를 보유에 선반영하던 파라미터다(P0 · 2026-12-17 제거). */
   function libMonthlyTraces(st) {
     var bm = libBoss("blackmage"), cfg = (st && st.bosses && st.bosses.blackmage) || {};
     if (!bm || !cfg.difficulty || bm.diffs[cfg.difficulty] == null) return 0;
@@ -1559,13 +1565,14 @@
       if (!cc.cleared || !cc.difficulty || cb.diffs[cc.difficulty] == null) continue;
       cleared.push([cb.name, cc.difficulty, libPerBoss(cb, cc.difficulty, cc.party, st.pass ? 3 : 1)]);
     }
+    /* 보유 흔적 = 실제로 격파한 것만(이번 주 격파 × 주 가정(이번 주 포함) + 월간 검마는 cleared일 때만).
+       미격파 검은 마법사 1,800 선반영은 제거했다(P0 · 2026-12-17) — 이번 달 몫은 일정(libResult→liberationCalc)의
+       '매월 1회' 규칙으로만 들어간다. */
     var est = liberationEstimateTraces({ liberation: { pass: st.pass, cleared: cleared },
-      scheduler: sched, genesisPass: st.pass, party: 1, weeks: st.weeks, manual: st.held,
-      monthlyTraces: libMonthlyTraces(st) });
+      scheduler: sched, genesisPass: st.pass, party: 1, weeks: st.weeks, manual: st.held });
     /* 수동 모드에서도 '자동 계산값'을 같이 보여 준다 — 돌아갈 값이 보이게(모드 왕복 안전) */
     var autoEst = (st.held === null) ? est : liberationEstimateTraces({ liberation: { pass: st.pass, cleared: cleared },
-      scheduler: sched, genesisPass: st.pass, party: 1, weeks: st.weeks, manual: null,
-      monthlyTraces: libMonthlyTraces(st) });
+      scheduler: sched, genesisPass: st.pass, party: 1, weeks: st.weeks, manual: null });
     /* 이번 주에 이미 깬 보스는 시작 주 몫에서 빼야 한다 — 보유 흔적에 이미 들어 있기 때문 */
     var bsel = {}, bi, bb2, s2;
     for (bi = 0; bi < LIB_BOSSES.length; bi++) {
@@ -1573,8 +1580,9 @@
       s2 = (st.bosses && st.bosses[bb2.id]) || {};
       bsel[bb2.id] = { difficulty: s2.difficulty, party: s2.party, clearedThisWeek: !!s2.cleared };
     }
-    /* 월간(검은 마법사) 1회는 자동 보유에만 들어 있다 — 직접 입력이면 시작일에 따로 넣는다 */
-    var monthlyInHeld = (est.source !== "manual");
+    /* 검은 마법사: '이번 달 격파'가 체크돼 있으면 그 몫은 이미 보유에 들어 있다 → 일정 쪽은 시작일에 월간을
+       넣지 않는다(매월 1회·이중 계산 금지). 체크 해제 상태면 시작일(이번 달 안)에 1회 적용된다. */
+    var monthlyInHeld = !!((st.bosses || {}).blackmage || {}).cleared;
     var res = liberationCalc({ startDate: st.startDate, heldTraces: est.traces, stage: st.stage,
       genesisPass: st.pass, bosses: bsel, monthlyInHeld: monthlyInHeld });
     return { st: st, est: est, autoEst: autoEst, res: res, editing: !!st.editing, lib: lib, sched: sched, monthlyInHeld: monthlyInHeld };
@@ -1588,7 +1596,8 @@
     var r = rr.res;
     return { ok: !!r.feasible, endDate: r.endDate || "", endLabel: r.endLabel || "", days: r.days,
       held: r.heldTraces, remaining: r.remaining, stage: rr.st.stage, startDate: rr.st.startDate,
-      pass: r.pass, weekly: r.weeklyGain, monthly: r.monthlyGain, weeks: (r.weeks || []).length };
+      pass: r.pass, weekly: (r.weeklyGain || 0) + (r.monthlyGain || 0), weeklyOnly: r.weeklyGain, monthly: r.monthlyGain,
+      weeks: (r.weeks || []).length, formula: rr.est && rr.est.formula, mult: r.mult };
   }
   /* heldTraces 를 안 넘긴 호출용 — 계산기 상태(있으면) 또는 API 기록으로 보유 흔적을 채운다
      · 계산기와 같은 함수(libResult)를 쓴다 — 다른 탭이 calc() 를 직접 불러도 날짜가 갈리지 않게 */
@@ -1634,12 +1643,14 @@
     h.push('<div class="c5c-row">');
     h.push('<label class="c5c-f">현재 보유 흔적 <input type="number" data-k="held" min="0" max="6500" step="1"' +
       (manualHeld ? "" : " disabled") + ' value="' + esc(manualHeld ? num(st.held, 0) : est.traces) + '"></label>');
-    h.push('<label class="c5c-f">주 가정 <input type="number" data-k="weeks" min="1" max="60" step="1"' +
+    h.push('<label class="c5c-f">주 가정(이번 주 포함) <input type="number" data-k="weeks" min="1" max="' + (st.weeksMax || 60) + '" step="1"' +
       (manualHeld ? " disabled" : "") + ' value="' + st.weeks + '"></label>');
     h.push('</div>');
     if (!manualHeld) {
       h.push('<div class="c5c-note"><b>자동 보유 = ' + esc(est.formula || est.basis) + '</b><br>' +
-        '월간 검은 마법사는 별도입니다.' + (est.capped ? " · 6,500 상한 적용" : "") + '</div>');
+        '· 주 가정 ' + st.weeks + '주 = <b>이번 주 포함</b>(1주 = 이번 주만 · 최대 ' + (st.weeksMax || 60) + '주까지 — 시작일부터 지난 주 수)' +
+        ' · 월간 검은 마법사는 <b>격파 체크한 경우만</b> 보유에 넣고, 해방 일정에는 <b>매월 1회</b>씩 반영합니다' +
+        (est.capped ? " · 6,500 상한 적용" : "") + '</div>');
     } else {
       h.push('<div class="c5c-note"><b>직접 입력값 ' + comma(num(st.held, 0)) + '을 씁니다.</b> ' +
         '(자동 계산값 ' + comma(autoEst.traces) + ')<br>' +
@@ -1831,7 +1842,13 @@
         st.startDate = ymd(okD);
       }
       else if (key === "stage") st.stage = t.value;
-      else if (key === "weeks") st.weeks = clamp(int(t.value, 1) || 1, 1, 60);
+      else if (key === "weeks") {
+        var wRaw = int(t.value, 1) || 1, wMax = st.weeksMax || 60;
+        st.weeks = clamp(wRaw, 1, wMax);
+        box._libMsg = (wRaw > wMax)
+          ? '⚠️ 주 가정은 시작일(' + esc(st.startDate) + ')부터 지난 주 수인 <b>' + wMax + '주</b>까지만 넣을 수 있습니다 — ' + wMax + '주로 계산했습니다 (1주 = 이번 주만 · 이번 주 포함)'
+          : '';
+      }
       else if (key === "held") {
         var rawH = String(t.value == null ? "" : t.value).trim();
         if (rawH === "") { box._libMsg = "보유 흔적을 비우면 자동 계산값을 씁니다."; st.held = null; st.editing = false; }
@@ -1914,7 +1931,7 @@
   /* 챌섭 계산기 값이 바뀌면 '계산기 열기 현재 N점'(머리글)과 '지금 계산값'(하단)을
      화면 그 자리에서 같은 숫자로 바꿔 준다 — 탭을 다시 그리지 않고도 동기화 (P0)
      · 둘 다 c5_tab_rest.js 가 그리는 문구라서 여기서는 글자만 맞춘다(파일은 건드리지 않는다) */
-  function syncScoreTexts(total, tierName, touched) {
+  function syncScoreTexts(total, tierName, touched, subText) {
     var doc = root.document;
     if (!doc || !doc.querySelectorAll) return;
     total = num(total, 0);
@@ -1940,9 +1957,9 @@
     try {
       var subs = doc.querySelectorAll('.c5r-calcgrp[data-c5r-calc="cw"] .c5r-calcgrp-h .sub');
       for (var s = 0; s < subs.length; s++) {
-        subs[s].textContent = touched
+        subs[s].textContent = subText || (touched
           ? "계산기 값 적용 중 · 자유롭게 시뮬레이션"
-          : "내 캐릭터 기준 · 자유롭게 시뮬레이션";
+          : "내 캐릭터 기준 · 자유롭게 시뮬레이션");
       }
     } catch (e3) {}
   }
@@ -1962,11 +1979,8 @@
       if (e && e.preventDefault) e.preventDefault();
       C5._write(C5._KEY_CW, prev);
       if (bar.parentNode) bar.parentNode.removeChild(bar);
-      paintCw(C5._api || null, box);
-      try {
-        var cur = C5.cwResult();
-        syncScoreTexts(cur.totalPoint, cur.tier ? cur.tier.name : "");
-      } catch (e0) {}
+      try { box._cwPresetNote = ""; } catch (eP) {}
+      paintCw(C5._api || null, box);   /* 머리글·지금 계산값·문구는 paintCw 가 상태에 맞게 다시 맞춘다 */
       try { if (C5._api && typeof C5._api.rerender === 'function') C5._api.rerender(); } catch (e2) {}
     };
     try { setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 15000); } catch (e3) {}
@@ -2153,12 +2167,15 @@
 
     function save() { st.touched = true; C5._write(C5._KEY_CW, st); }
     /* 계산기는 독립 시뮬레이터 — 현황판(CH5.score)을 덮어쓰지 않고 계산기 내부만 갱신한다.
-       다만 같은 화면의 '지금 계산값'·머리글 문구는 바로 맞춘다(바로 갱신 · P1) */
+       다만 같은 화면의 '지금 계산값'·머리글 문구는 바로 맞추고, 현황판의 코인·점수 카드도
+       api.rerender() 로 다시 그린다(코인 값이 옛 값으로 남던 문제 · P0 · 2026-12-17) */
     function afterChange() {
       try {
         var cur = C5.cwResult();
         syncScoreTexts(cur.totalPoint, cur.tier ? cur.tier.name : "", true);
       } catch (e) {}
+      try { if (api && typeof api.rerender === "function") api.rerender(); } catch (eR) {}
+      try { if (C5._api && C5._api !== api && typeof C5._api.rerender === "function") C5._api.rerender(); } catch (eR2) {}
     }
     /* 레벨 입력 적용 — change(blur)·input(타자) 두 곳에서 같이 쓴다 */
     function applyLevel(raw, refocus) {
@@ -2206,14 +2223,17 @@
         paintCw(api, box, null);
       } else if (act === "mission") {
         st.mission = !!t.checked;
+        box._cwPresetNote = "";
         save(); paintCw(api, box, openBossId);
         afterChange(api);
       } else if (act === "bossdiff") {
         var bid2 = t.getAttribute("data-boss");
         var diff2 = t.getAttribute("data-diff");
         if (!bid2) return;
-        if (diff2 && st.bosses[bid2] === diff2) st.bosses[bid2] = null;
-        else st.bosses[bid2] = diff2 || null;
+        /* 이미 켜 둔 난이도를 다시 누르면 '미달성'으로 되돌리지 않는다(미달성 버튼이 따로 있다) —
+           프리셋 미리보기 상태에서 같은 난이도를 한 번 더 누르면 그 보스가 꺼져 '초기화'된 것처럼 보였다(P0) */
+        st.bosses[bid2] = diff2 || null;
+        box._cwPresetNote = "";
         save(); paintCw(api, box, bid2);
         afterChange(api);
       }
@@ -2233,8 +2253,17 @@
       if (_lvT) clearTimeout(_lvT);
       _lvT = setTimeout(function () { _lvT = null; applyLevel(v, true); }, 280);
     };
-    /* 화면을 처음 그릴 때도 '지금 계산값'을 현재 상태로 맞춘다(프리셋 기본값 포함) */
-    try { syncScoreTexts(res.totalPoint, res.tier ? res.tier.name : "", !!st.touched); } catch (eS) {}
+    /* 화면을 처음 그릴 때도 '지금 계산값'을 현재 상태로 맞춘다(프리셋 기본값 포함)
+       · 머리글 문구: 실제 캐릭터(Lv.260+)가 있으면 '내 캐릭터 기준', 없어서 목표 프리셋을
+         보여 주는 중이면 '목표 프리셋 기준' — 둘을 섮어 쓰지 않는다 */
+    try {
+      var subTxt = "";
+      if (!st.touched) {
+        var rl = null; try { rl = C5._realCwState(); } catch (eRl) {}
+        if (!rl || !(rl.level >= 260)) subTxt = "목표 프리셋 기준 · 자유롭게 시뮬레이션 (캐릭터를 등록하면 내 레벨·보스로 채워집니다)";
+      }
+      syncScoreTexts(res.totalPoint, res.tier ? res.tier.name : "", !!st.touched, subTxt);
+    } catch (eS) {}
   }
 
   /* ── 6-4. 심볼 · 환산 (마운트 자리가 있으면 붙는다) ───────────────────── */
@@ -2605,12 +2634,63 @@
     };
   }
 
+  /* 시세표 검색 별칭 — 커뮤니티에서 부르는 짧은 이름으로도 찾게 (P1 · 2026-12-17)
+     · 예: 마깃안 → 마력이 깃든 안대 · 가엔링 → 가디언 엔젤 링 / 여명의 가디언 엔젤 링 */
+  var PRICE_ALIAS = {
+    "마력이 깃든 안대": "마깃안 안대",
+    "가디언 엔젤 링": "가엔링 가엔",
+    "여명의 가디언 엔젤 링": "여명 가엔링",
+    "트와일라이트 마크": "트왈마",
+    "에스텔라 이어링": "에스텔라",
+    "데이브레이크 펜던트": "데브펜",
+    "루즈 컨트롤 머신 마크": "루컨마 루컨",
+    "커맨더 포스 이어링": "커포링 커포",
+    "몽환의 벨트": "몽벨",
+    "고통의 근원": "고근",
+    "거대한 공포": "거공",
+    "근원의 속삭임": "근속",
+    "불멸의 유산": "불유",
+    "죽음의 맹세": "죽맹",
+    "황홀한 악몽": "황악",
+    "굶주리는 핏빛 원혼": "빛혼",
+    "오만의 원죄": "오원",
+    "리스트레인트": "리레",
+    "컨티뉴어스": "컨티",
+    "파풀라투스 마크": "파풀마",
+    "미트라의 분노": "미트라",
+    "도미네이터": "도미",
+    "블랙빈 마크": "블빈마 블랙빈",
+    "창세의 뱃지": "창뱃",
+    "컴플리트 언더컨트롤": "컴언컨 언컨",
+    "블랙 하트": "블하",
+    "저주받은 녹의 마도서": "마도서 녹마",
+    "저주받은 적의 마도서": "마도서 적마",
+    "저주받은 청의 마도서": "마도서 청마",
+    "저주받은 황의 마도서": "마도서 황마",
+    "에테르넬": "에테",
+    "아케인셰이드": "아케인 아케",
+    "앱솔랩스": "앱솔",
+    "칠흑": "칠흑",
+    "여명": "여명",
+    "광휘": "광휘",
+    "시드링": "시드링"
+  };
+  /* 검색용 텍스트 — 이름 + 별칭. 공백을 빼고 비교한다(행 쪽도 같이 정리해서 비교) */
+  function priceSearchText(name) {
+    var s = String(name || "").toLowerCase();
+    var out = [s];
+    for (var k in PRICE_ALIAS) {
+      if (!Object.prototype.hasOwnProperty.call(PRICE_ALIAS, k)) continue;
+      if (s.indexOf(String(k).toLowerCase()) >= 0) out.push(String(PRICE_ALIAS[k]).toLowerCase());
+    }
+    return out.join(" ").replace(/\s+/g, " ");
+  }
   function renderPriceRowsHtml(items) {
     var h = [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i] || {};
       var detail = it.detail ? ' <span class="c5p-sub">' + esc(it.detail) + "</span>" : "";
-      h.push('<div class="c5p-row" data-nm="' + esc(String(it.name || "").toLowerCase()) + '"><span class="nm" title="' + esc(it.name + (it.category ? " · " + it.category : "")) + '">' +
+      h.push('<div class="c5p-row" data-nm="' + esc(priceSearchText(it.name)) + '"><span class="nm" title="' + esc(it.name + (it.category ? " · " + it.category : "")) + '">' +
         esc(it.name) + detail + "</span>" +
         '<span class="pr">' + esc(priceDisplayOf(it)) + "</span>" +
         '<span class="df ' + priceDiffClass(it) + '">' + esc(priceDiffText(it)) + "</span></div>");
@@ -2619,11 +2699,14 @@
   }
 
   function renderEternalTableHtml(items) {
+    /* 같은 부위·직업 칸에 두 종이 들어오는 경우가 있다(예: 에테르넬 아처햇 · 아처후드) —
+       전에는 map[칸]=it 로 덮어써 한 종이 통째로 사라졌다(150종 → 149종, P1 · 2026-12-17).
+       이제 배열로 모든 종을 보관하고, 칸에는 최저가를 보여 주고 '외 n'을 붙인다. */
     var map = {}, i;
     for (i = 0; i < items.length; i++) {
       var it = items[i] || {};
       var s = priceEternalSlot(it), j = priceEternalJob(it);
-      if (s && j) map[s + "/" + j] = it;
+      if (s && j) { var key = s + "/" + j; (map[key] = map[key] || []).push(it); }
     }
     var h = ['<div class="c5c-scroll"><table class="c5p-et"><tr><th>부위</th>'];
     for (i = 0; i < PRICE_ET_JOB.length; i++) h.push("<th>" + PRICE_ET_JOB[i] + "</th>");
@@ -2632,23 +2715,28 @@
       var slot = PRICE_ET_SLOT[i];
       var rowNames = [slot];
       for (var cc = 0; cc < PRICE_ET_JOB.length; cc++) {
-        var ee = map[slot + "/" + PRICE_ET_JOB[cc]];
-        if (ee && ee.name) rowNames.push(String(ee.name) + " " + PRICE_ET_JOB[cc]);
+        var ees = map[slot + "/" + PRICE_ET_JOB[cc]] || [];
+        for (var ek = 0; ek < ees.length; ek++) if (ees[ek] && ees[ek].name) rowNames.push(priceSearchText(String(ees[ek].name) + " " + PRICE_ET_JOB[cc]));
       }
       h.push('<tr data-nm="' + esc(rowNames.join(" ").toLowerCase()) + '"><td>' + slot + "</td>");
       for (var c = 0; c < PRICE_ET_JOB.length; c++) {
-        var e = map[slot + "/" + PRICE_ET_JOB[c]];
-        if (!e) { h.push('<td class="c5p-flat" title="매물 없음(결측)">-</td>'); continue; }
+        var arr = map[slot + "/" + PRICE_ET_JOB[c]];
+        if (!arr || !arr.length) { h.push('<td class="c5p-flat" title="매물 없음(결측)">-</td>'); continue; }
+        arr.sort(function (a, b) { return num(a.meso, 0) - num(b.meso, 0); });
+        var e = arr[0];
         var eok = num(e.meso, 0) / 1e8;
         var arrow = num(e.diffMeso, 0) > 0 ? "▲" : (num(e.diffMeso, 0) < 0 ? "▼" : "");
+        var tip = [];
+        for (var ak = 0; ak < arr.length; ak++) tip.push(arr[ak].name + " " + priceDisplayOf(arr[ak]) + " " + priceDiffText(arr[ak]));
         h.push('<td class="' + priceDiffClass(e) + '" title="' +
-          esc(e.name + " " + priceDisplayOf(e) + " " + priceDiffText(e)) + '">' + (Math.round(eok * 100) / 100) +
-          (arrow ? '<span class="c5p-arr">' + arrow + "</span>" : "") + "</td>");
+          esc(tip.join(" / ")) + '">' + (Math.round(eok * 100) / 100) +
+          (arrow ? '<span class="c5p-arr">' + arrow + "</span>" : "") +
+          (arr.length > 1 ? ' <span class="c5p-sub">최저 · 외 ' + (arr.length - 1) + '</span>' : "") + "</td>");
       }
       h.push("</tr>");
     }
     h.push("</table></div>");
-    h.push('<div class="c5c-note">에테르넬 단위: 억 · 메이플증권 표와 같은 부위×직업 최저가(노작/클린 기준) · ▲▼는 직전 기록 대비.<br>' +
+    h.push('<div class="c5c-note">에테르넬 단위: 억 · 메이플증권 표와 같은 부위×직업 최저가(노작/클린 기준) · ▲▼는 직전 기록 대비 · 같은 칸에 여러 종이 있으면 최저가만 보이고 <b>외 n</b>으로 표시합니다.<br>' +
       '· <b>-</b> = 그 부위·직업 <b>매물 없음(결측)</b> — 0억이 아니라 시세가 비어 있다는 뜻 · 조건(가위 30% 이하·잠재 2줄)을 못 맞춘 매물도 빠집니다.</div>');
     return h.join("");
   }
@@ -2661,18 +2749,26 @@
     for (var i = 0; i < PRICE_GROUP_ORDER.length; i++) if (PRICE_GROUP_ORDER[i] === s) return s;
     return "기타";
   }
-  /* 화면에 실제로 그려지는 줄 수(에테르넬은 부위×직업 칸 수) — 요약에 'n종'으로 표기 */
+  /* 화면에 실제로 그려지는 줄 수(에테르넬은 종 수 — 같은 칸에 둘 이상이면 칸에 합쳐 보이지만 종은 따로 센다) */
   function priceRenderCount(items) {
-    var n = 0, i, seen = {};
+    var n = 0, i, miss = 0;
     for (i = 0; i < (items || []).length; i++) {
       var it = items[i] || {};
       var g = priceGroupKey(it.group);
       if (g === "에테르넬") {
         var s = priceEternalSlot(it), j = priceEternalJob(it);
         if (!s || !j) continue;
-        if (seen[s + "/" + j]) continue;
-        seen[s + "/" + j] = 1; n++;
+        n++;
       } else n++;
+    }
+    return n;
+  }
+  /* 시세가 비어 있는(0원·누락) 종 수 — 요약에 '결측 n종'으로 따로 적는다 */
+  function priceMissingCount(items) {
+    var n = 0, i;
+    for (i = 0; i < (items || []).length; i++) {
+      var it = items[i] || {};
+      if (!(num(it.meso, 0) > 0) && !(num(it.price, 0) > 0)) n++;
     }
     return n;
   }
@@ -2687,7 +2783,8 @@
     }
     var h = [];
     /* 시세표 검색 — 150여 종을 눈으로 찾기 어렵다 (P1 · 2026-12-17) */
-    h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="아이템 이름 검색 (예: 마깃안 · 여명 · 가엔링 · 에테르넬)" autocomplete="off">');
+    h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="아이템 이름 · 별칭 검색 (예: 마깃안 · 가엔링 · 여명 · 에테르넬)" autocomplete="off">');
+    h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b> 등)으로 다시 검색해 보세요.</div>');
     for (var gi = 0; gi < PRICE_GROUP_ORDER.length; gi++) {
       var grp = PRICE_GROUP_ORDER[gi], list = byGroup[grp] || [];
       if (!list.length) continue;
@@ -3075,6 +3172,23 @@
     if (/레어/.test(p)) return 1;
     return 0;
   }
+  /* 스타포스 한 단계(star → star+1)당 환산 상승 추정.
+     · 전에는 12→18·18→21·21→22 어느 구간이든 '목표 성 수'의 만점 gain을 그대로 넣어서
+       21성 → 22성 별 하나에 18→22성 만점(2,600)이 붙는 과대 계산이 됐다 (사용자 지적 · P0 · 2026-12-17)
+     · 이제는 '현재 성 → 목표 성' 구간의 단계별 gain 합만 쓴다.
+       기준(lv≥250): 18→19 420 · 19→20 480 · 20→21 550(합 1,450) · 21→22 850(= 1성 상승분) */
+  var SF_STEP_GAIN = { 12: 90, 13: 100, 14: 110, 15: 130, 16: 160, 17: 220, 18: 420, 19: 480, 20: 550, 21: 850 };
+  function sfStarStepGain(lv, fromStar) {
+    var g = SF_STEP_GAIN[fromStar];
+    if (!g) return 0;
+    var k = (lv >= 250) ? 1 : (lv >= 200 ? 0.8 : 0.635);
+    return Math.round(g * k);
+  }
+  function sfStarRangeGain(lv, fromStar, toStar) {
+    var tot = 0;
+    for (var s = int(fromStar, 0); s < int(toStar, 0); s++) tot += sfStarStepGain(lv, s);
+    return tot;
+  }
   function buildEventUpgradeUnits(evMode, eqList, goalKey) {
     var out = [], i;
     if (evMode !== "shata" && evMode !== "miracle") return out;
@@ -3098,49 +3212,49 @@
         var isCoreGear = /에테르넬|마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원|커맨더 포스|가디언 엔젤|아케인/.test(nm);
         if (st >= 12 && st < 18) {
           var cost18 = sfExpectedEok(lv, st, 18, true, 0);
-          var gain18 = (lv >= 250) ? 1450 : (lv >= 200 ? 1180 : 920);
+          var gain18 = sfStarRangeGain(lv, st, 18);
           out.push({
             kind: "item", group: "ev", evTag: "⭐ 샤타",
             title: nm + " " + st + "→18성 직작",
             name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
             eok: cost18, est: true, gain: gain18, gainSrc: "est",
             eff: gain18 / cost18, pri: 1, aff: null,
-            subNote: "내 착용 " + st + "성 → 샤타 18성 직작 기대비용 (스타포스 계산기 공식)"
+            subNote: "내 착용 " + st + "성 → 샤타 18성 직작 기대비용 (스타포스 계산기 공식) · " + st + "→18성 상승분"
           });
           if (endgame && isCoreGear) {
             var cost21a = sfExpectedEok(lv, st, 21, true, 0);
-            var gain21a = (lv >= 250) ? 2350 : (lv >= 200 ? 1850 : 1480);
+            var gain21a = sfStarRangeGain(lv, st, 21);
             out.push({
               kind: "item", group: "ev", evTag: "⭐ 샤타",
               title: nm + " " + st + "→21성 직작",
               name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
               eok: cost21a, est: true, gain: gain21a, gainSrc: "est",
               eff: gain21a / cost21a, pri: 2, aff: null,
-              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (스타포스 계산기 공식)"
+              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (스타포스 계산기 공식) · " + st + "→21성 상승분"
             });
           }
         } else if (endgame && st >= 18 && st < 22 && isCoreGear) {
           if (st < 21) {
             var cost21 = sfExpectedEok(lv, st, 21, true, 0);
-            var gain21 = (lv >= 250) ? 1450 : (lv >= 200 ? 1150 : 920);
+            var gain21 = sfStarRangeGain(lv, st, 21);
             out.push({
               kind: "item", group: "ev", evTag: "⭐ 샤타",
               title: nm + " " + st + "→21성 직작",
               name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
               eok: cost21, est: true, gain: gain21, gainSrc: "est",
               eff: gain21 / cost21, pri: 2, aff: null,
-              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (스타포스 계산기 공식)"
+              subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (스타포스 계산기 공식) · " + st + "→21성 상승분"
             });
           }
           var cost22 = sfExpectedEok(lv, st, 22, true, 0);
-          var gain22 = (lv >= 250) ? 2600 : (lv >= 200 ? 2050 : 1650);
+          var gain22 = sfStarRangeGain(lv, st, 22);
           out.push({
             kind: "item", group: "ev", evTag: "⭐ 샤타",
             title: nm + " " + st + "→22성 직작",
             name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
             eok: cost22, est: true, gain: gain22, gainSrc: "est",
             eff: gain22 / cost22, pri: 2, aff: null,
-            subNote: "내 착용 " + st + "성 → 샤타 22성 직작 기대비용 (스타포스 계산기 공식)"
+            subNote: "내 착용 " + st + "성 → 샤타 22성 직작 기대비용 (스타포스 계산기 공식) · " + st + "→22성 상승분(" + (22 - st) + "성분)"
           });
         }
       } else if (evMode === "miracle") {
@@ -3217,7 +3331,12 @@
       var eClean = normEquipName(en);
       if (en === nm || eClean === nClean || (/리스트레인트/.test(nm) && /리스트레인트/.test(en)) || (/컨티뉴어스/.test(nm) && /컨티뉴어스/.test(en))) {
         if (/리스트레인트|컨티뉴어스/.test(nm)) return true;
-        if (eq.star >= (optStar || 0)) return true;
+        var eqStar0 = num(eq.star, 0);
+        if (eqStar0 >= (optStar || 0)) return true;
+        /* 같은 아이템을 이미 18성 이상으로 착용 중이면 '새로 사서 강화' 후보는 숨긴다 —
+           올릴 몫(예: 21→22성)은 이벤트 직작(buildEventUpgradeUnits)이 현재 성 기준으로 따로 낸다.
+           (21성 마깃안을 쓰는데 22성 마깃안 완작 구매가 '+5,095'로 뜨던 과대 계산 · P0 · 2026-12-17) */
+        if (eqStar0 >= 18) return true;
       }
       var eqSlot = itemSlotKey(en) || String(eq.slot || "");
       if (candSlot && eqSlot && candSlot === eqSlot) {
@@ -3245,9 +3364,11 @@
       var tr = itemTierRank(en);
       var st = num(eq.star, 0);
       var pg = String(eq.potGrade || eq.pot_grade || "");
-      var pm = /레전/.test(pg) ? 1.0 : (/유니크/.test(pg) ? 0.75 : (/에픽/.test(pg) ? 0.45 : 0.2));
-      var sm = st >= 22 ? 1.25 : (st >= 18 ? 0.95 : (st >= 17 ? 0.8 : (st >= 12 ? 0.45 : 0.15)));
-      var baseG = tr >= 4 ? 2200 : (tr === 3 ? 1350 : (tr === 2 ? 950 : 350));
+      /* 장착템의 추정 환산 가치 — 아이템 gain(PRICE_ITEM_GAIN)과 같은 눈금으로 **
+         전에는 잠재 등급이 비어 있으면 0.2로 너무 낮게 잡아 '교체 이득'이 과대 계산됐다(2026-12-17) */
+      var pm = /레전/.test(pg) ? 1.0 : (/유니크/.test(pg) ? 0.8 : (/에픽/.test(pg) ? 0.5 : (/레어/.test(pg) ? 0.25 : 0.65)));
+      var sm = st >= 22 ? 1.0 : (st >= 21 ? 0.85 : (st >= 18 ? 0.6 : (st >= 17 ? 0.5 : (st >= 12 ? 0.3 : 0.1))));
+      var baseG = tr >= 4 ? 2600 : (tr === 3 ? 1200 : (tr === 2 ? 900 : 350));
       var g = baseG * pm * sm;
       if (slot === "반지") {
         if (!best || g < best) best = g;
@@ -3305,7 +3426,7 @@
         var o = opts[j];
         if (isFilteredByJobOrEquip(c.item, o.star, jobCat, eqList)) continue;
         var rawGain = num(o.gain, 0) * num(o.mult, 1);
-        var netGain = Math.max(30, rawGain - curSlotG * 0.85);
+        var netGain = Math.max(30, rawGain - curSlotG);
         var gain = Math.max(10, Math.round(netGain * convScale));
         /* 범위(22성 21~27%)는 가운데 값으로 효율을 낸다 */
         var effBase = o.range ? (o.range[0] + o.range[1]) / 2 : o.eok;
@@ -3631,7 +3752,8 @@
     /* 전체 시세표는 접어 둔다 — 기본 화면은 추천만 (표가 페이지를 길게 만들지 않게) */
     var allItems = (d.items && d.items.length) ? d.items : (d.fallback || []);
     var showN = priceRenderCount(allItems);
-    h.push('<details class="c5p-tablewrap"><summary>📈 전체 시세표 보기 (' + showN + "종 · 노작 기준)</summary>" +
+    var missN = priceMissingCount(allItems);
+    h.push('<details class="c5p-tablewrap"><summary>📈 전체 시세표 보기 (' + showN + "종 · 노작 기준" + (missN ? " · 결측 " + missN + "종" : "") + ")</summary>" +
       renderPriceTableHtml(d) + "</details>");
     /* 결측 범례 — 그룹이 통째로 없는 경우를 알려 준다(비어 있는 것과 0억을 헷갈리지 않게) */
     try {
@@ -3751,25 +3873,30 @@
       bindTableSearch();
       bindAdvice();
     }
-    /* 시세표 검색 — 행에 붙은 data-nm 으로 걸러 내고, 남는 행이 없는 묶음은 숨긴다 */
+    /* 시세표 검색 — 행에 붙은 data-nm(이름 + 별칭)으로 걸러 내고, 남는 행이 없는 묶음은 숨긴다.
+       0건이면 무결과 안내를 보여 준다(P1 · 2026-12-17). 공백은 무시하고 비교한다. */
     function bindTableSearch() {
       var q = box.querySelector('[data-pk="q"]');
       if (!q) return;
       q.oninput = function () {
-        var v = String(q.value || "").trim().toLowerCase();
+        var v = String(q.value || "").trim().toLowerCase().replace(/\s+/g, "");
         var rows = box.querySelectorAll(".c5p-tablewrap [data-nm]");
         for (var i = 0; i < rows.length; i++) {
-          var nm = String(rows[i].getAttribute("data-nm") || "").toLowerCase();
+          var nm = String(rows[i].getAttribute("data-nm") || "").toLowerCase().replace(/\s+/g, "");
           var hide = !!v && nm.indexOf(v) < 0;
           if (rows[i].classList) rows[i].classList.toggle("c5p-hide", hide);
         }
         var secs = box.querySelectorAll(".c5p-tablewrap .c5p-sec, .c5p-tablewrap details");
+        var any = 0;
         for (var j = 0; j < secs.length; j++) {
-          var vis = secs[j].querySelectorAll(".c5p-row:not(.c5p-hide), .c5p-et tr:not(.c5p-hide)");
+          var vis = secs[j].querySelectorAll(".c5p-row, .c5p-et tr");
           var cnt = 0;
           for (var k = 0; k < vis.length; k++) if (!vis[k].classList || !vis[k].classList.contains("c5p-hide")) cnt++;
           if (secs[j].classList) secs[j].classList.toggle("c5p-hide", !!v && cnt === 0);
+          if (!v || cnt > 0) any += cnt;
         }
+        var nores = box.querySelector('[data-pk="nores"]');
+        if (nores) nores.style.display = (v && any === 0) ? "" : "none";
       };
     }
     /* 추천 블록만 다시 그린다(스크롤·포커스 유지) */

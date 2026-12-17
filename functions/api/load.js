@@ -7,8 +7,9 @@
  *  (예전에는 start/end ISO 문자열이 섞여 있어 화면마다 해석이 달랐다)
  */
 const MAINT_CODES = ["OPENAPI00010", "OPENAPI00011"];
+/* 넥슨 오픈 API 점검 시간(KST) — 게임 정기점검(12/17 03:00~09:00)과 다른 창이다 */
 const MAINT_WINDOWS = [
-  { date: "2026-12-17", from: "03:00", to: "09:00", label: "12/17(목) ver1.2.422 정기점검 · 챌린저스 시즌5 오픈" }
+  { date: "2026-12-17", from: "06:00", to: "13:00", label: "넥슨 오픈 API 점검 · 게임 정기점검(03:00~09:00)과 별개" }
 ];
 
 function currentMaintWindow() {

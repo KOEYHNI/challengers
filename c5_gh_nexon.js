@@ -18,7 +18,7 @@
     ? GOAL.maintenance
     : {
       codes: ["OPENAPI00010", "OPENAPI00011"],
-      windows: [{ date: "2026-12-17", from: "03:00", to: "09:00", label: "챌린저스 시즌5 오픈 · 넥슨 오픈 API 점검" }]
+      windows: [{ date: "2026-12-17", from: "06:00", to: "13:00", label: "넥슨 오픈 API 점검 · 게임 정기점검(03:00~09:00)과 별개" }]
     };
 
   function unwrapProxyImg(img) {

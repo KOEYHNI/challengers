@@ -60,6 +60,13 @@ img{image-rendering:-webkit-optimize-contrast}
   box-shadow:0 0 10px rgba(239,68,68,.45);transition:width .25s ease}
 .plabel{flex:0 0 auto;font-size:10.5px;color:var(--dim);white-space:nowrap}
 .plabel b{color:#ffb4b4;font-weight:800}
+/* ↩ 되돌리기 — 진행도 줄에만 잠깐 나타난다 */
+.pundo{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;font-family:inherit;font-size:10.5px;font-weight:800;
+  color:#dbe3f0;background:#181c26;border:1px solid #39404f;border-radius:99px;padding:3px 8px;line-height:1.15;
+  cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.pundo[hidden]{display:none!important}
+.pundo:active{background:#252b38}
+@media(pointer:coarse){.pundo{min-height:32px;padding:4px 10px;font-size:11.5px}}
 /* 상단 고정 — API 새로고침 버튼 (#80885) */
 .rf{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11px;font-weight:800;
   letter-spacing:-.01em;color:#fff;background:linear-gradient(180deg,#2a1216,#1a1114);
@@ -296,6 +303,11 @@ section[id],.sec,details{scroll-margin-top:64px}
 .wexp{color:#cdd4e2;font-size:11px;padding:3px 7px;border-radius:6px;background:#191c24;border:1px solid var(--line2)}
 .wcp{color:#c3ccdd;font-size:11px;padding:3px 7px;border-radius:6px;background:#12141a;border:1px solid var(--line)}
 .wcp i{font-style:normal;color:var(--dim2);font-size:9.5px;margin-left:3px}
+/* 직접 고른 직업 칩 — API 직업과 다를 때만 (카드 정체성은 API 직업) */
+.jobman{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;color:#ffe0b2;border-color:rgba(251,191,36,.4);background:#1a1410}
+.jobman b{color:#ffd28a}
+.wjobre{min-height:22px;padding:1px 7px;border-radius:6px;border:1px solid rgba(251,191,36,.45);background:#241a10;
+  color:#ffe0b2;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dash-empty{padding:14px 0}
 .de-t{font-size:13px;font-weight:800}
 .de-b{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.5}
@@ -602,6 +614,10 @@ section[id],.sec,details{scroll-margin-top:64px}
 /* ── 트랙3 UI 보정: 16px 입력 · 터치 타깃 · 극소 글씨/저대비 · 오류 배너 ── */
 .errb{margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(239,68,68,.5);
   background:rgba(239,68,68,.12);color:#ffd7d7;font-size:12.5px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+/* 조회 중 배너 — 본문이 «이전 캐릭터» 기준임을 알린다 (트랙1 P0) */
+.loadb{margin:0 0 10px;padding:9px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.42);
+  background:rgba(148,163,184,.12);color:#dbe3f0;font-size:12.5px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+.loadb b{color:#fff}
 .go:disabled,.go.busy{opacity:.62;cursor:wait;filter:saturate(.6)}
 .keyrow input,.c5m-inp input{font-size:16px}
 .memo,.c5d-manin{font-size:16px}
@@ -754,6 +770,47 @@ input[type=number]{font-variant-numeric:tabular-nums}
   .hero{padding-left:20px;padding-right:20px}
   .tabs{padding:0 14px}
 }
+
+/* ══════════════════════════════════════════════════════════════
+   모바일 보정 (트랙1 P1) — 가로 넘침 · 터치 타깃 · 글자 크기 · 플로팅 버튼
+   · 모듈 CSS(c5_tab_dash/rest/road)가 나중에 붙으므로 html body 로 특이도를 올린다
+   ══════════════════════════════════════════════════════════════ */
+@media (max-width:460px){
+  /* 1) 긴 칩·표가 카드 밖으로 넘치지 않게 */
+  html body #app,html body .wrap, html body .sec, html body .card,
+  html body .c5d, html body .c5d-card, html body .c5m-box, html body .sec>.card{max-width:100%;min-width:0}
+  html body .c5d-kvrow, html body .c5d-specrow{flex-wrap:wrap;max-width:100%;row-gap:4px}
+  html body .c5d-chipw, html body .c5d-chipw-core{max-width:100%}
+  html body .c5d-lchip{max-width:100%;overflow-wrap:anywhere}
+  html body .c5d-cname, html body .ct, html body .cm, html body .c5d-note, html body .c5d-ul li,
+  html body .c5d-tipt, html body .c5r-note, html body .c5d-sub, html body .c5d-stageline{word-break:keep-all;overflow-wrap:anywhere}
+  html body .c5i-slots{width:100%;max-width:100%}
+  html body .c5i-slots td, html body .c5i-slots th{word-break:keep-all;overflow-wrap:anywhere}
+  /* 2) 10px 미만 본문·메타 글자 키우기 (가독성) */
+  html body .c5d-note, html body .c5d-ul li, html body .c5d-note2, html body .c5d-sub2, html body .c5d-warn,
+  html body .c5d-snote, html body .c5r-note, html body .c5r-sub, html body .c5m-sub, html body .c5m-note2{font-size:11px}
+  html body .c5d-kv2, html body .c5d-st, html body .c5d-pass, html body .c5d-pill, html body .c5d-cnt,
+  html body .c5d-scond, html body .c5d-stepfoot, html body .c5m-mrow, html body .hmeta, html body .footmeta{font-size:10px}
+  html body .c5d-manchip, html body .c5d-mannt, html body .c5hx-fx, html body .c5hx-foot, html body .c5d-lkn{font-size:10px}
+  /* 3) 터치 타깃 — 손가락 기준 44px */
+  html body .tab, html body .qchip, html body .c5d-calgo, html body .c5d-sun-go{min-height:44px}
+  /* 수동 모달의 패스·목표 칩 — 길이에 따라 들쭉날쭉하게 줄바꿈되던 것을 2열 고정 (직업 줄은 제외) */
+  html body #mprefs-pass, html body #mprefs-goal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+  html body .mchip2{justify-content:flex-start;white-space:normal;text-align:left;width:100%;min-height:44px;line-height:1.25}
+  html body .mchip2 .mchk{flex:none;margin-right:4px}
+  html body .crow, html body .c5r-row, html body .arow{min-height:44px}
+  html body .chk{width:26px;height:26px}
+  html body [data-c5dtier], html body .c5d-manchip, html body [data-c5spec-retry],
+  html body [data-c5spec-ps], html body .c5d-sun-go{min-height:38px}
+  /* 4) 플로팅 뒤로가기·TOP 버튼 — 모바일에서는 오른쪽 한 줄로 쌓아 본문 양쪽을 동시에 가리지 않게 */
+  html body #uxBackBtn, html body #uxTopBtn{width:42px;height:42px;border-radius:12px;left:auto;right:10px}
+  html body #uxBackBtn{bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+  html body #uxTopBtn{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  html body #uxBackBtn.dim, html body #uxTopBtn.dim{opacity:.3}
+}
+@media (pointer:coarse){
+  html body #uxBackBtn, html body #uxTopBtn{width:42px;height:42px;left:auto;right:10px}
+}
 </style>
 </head>
 <body>
@@ -764,6 +821,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <span class="plabel">진행도 <b id="ptext" aria-live="polite">0 / 0</b></span>
       <span class="track" id="ptrack" role="progressbar" aria-label="체크 진행도" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span class="fill" id="pfill"></span></span>
       <span class="mchip" id="mchip">수동 <b id="mchipv">0</b></span>
+      <button class="pundo" id="pundo" type="button" hidden title="방금 한 체크를 되돌린다">↩ 되돌리기</button>
     </div>
   </div>
   <header class="hero">
@@ -849,27 +907,27 @@ input[type=number]{font-variant-numeric:tabular-nums}
   </div>
 </div>
 
-<script src="c5_icons.js?v=118" defer></script>
-<script src="c5_item_icons.js?v=118" defer></script>
-<script src="c5_skill_icons.js?v=118" defer></script>
-<script src="c5_calc.js?v=118" defer></script>
-<script src="c5_hero.js?v=118" defer></script>
+<script src="c5_icons.js?v=119" defer></script>
+<script src="c5_item_icons.js?v=119" defer></script>
+<script src="c5_skill_icons.js?v=119" defer></script>
+<script src="c5_calc.js?v=119" defer></script>
+<script src="c5_hero.js?v=119" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=118" defer></script>
-<script src="c5_jobs_p2.js?v=118" defer></script>
-<script src="c5_jobs_p3.js?v=118" defer></script>
-<script src="c5_jobs_hexa.js?v=118" defer></script>
+<script src="c5_jobs_data.js?v=119" defer></script>
+<script src="c5_jobs_p2.js?v=119" defer></script>
+<script src="c5_jobs_p3.js?v=119" defer></script>
+<script src="c5_jobs_hexa.js?v=119" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=118" defer></script>
-<script src="class_coef_extra.js?v=118" defer></script>
-<script src="core.js?v=118" defer></script>
-<script src="c5_spec.js?v=118" defer></script>
+<script src="job_cuts_extra.js?v=119" defer></script>
+<script src="class_coef_extra.js?v=119" defer></script>
+<script src="core.js?v=119" defer></script>
+<script src="c5_spec.js?v=119" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=118" defer></script>
-<script src="c5_tab_dash.js?v=118" defer></script>
-<script src="c5_gh_nexon.js?v=118" defer></script>
-<script src="c5_tab_road.js?v=118" defer></script>
-<script src="c5_tab_rest.js?v=118" defer></script>
+<script src="c5_goal.js?v=119" defer></script>
+<script src="c5_tab_dash.js?v=119" defer></script>
+<script src="c5_gh_nexon.js?v=119" defer></script>
+<script src="c5_tab_road.js?v=119" defer></script>
+<script src="c5_tab_rest.js?v=119" defer></script>
 <script>
 (function(){
 "use strict";
@@ -879,7 +937,7 @@ var S = "ch5_";          /* sessionStorage prefix */
 var CACHE_VER = "ch5-v5";  /* 이 화면 버전 — 캐릭터 캐시 키에 붙인다 (6탭 통합) */
 var IDS = [];
 var state = { data: null, loading: false, err: "", tab: "1", name: "", potion: "hunt",
-              manual: null, manualOpen: false, mlvDirty: false };
+              manual: null, manualOpen: false, mlvDirty: false, pending: "" };
 
 var LS = {
   get: function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
@@ -1963,13 +2021,19 @@ function charCard(){
   }
   var img = d.image ? (d.source === "static-nexon" ? d.image : ('api/img?url=' + encodeURIComponent(d.image))) : '';
   var p = d.preset || {};
+  /* 직업 — API 직업이 정체성이고, 직접 고른 직업은 별도 칩으로만 보여 준다.
+     (예전에는 고른 직업이 wmeta 의 API 직업을 그대로 덮어써 카드가 다른 캐릭터처럼 보였다) */
+  var jobApi = String(d.jobApi || "");
+  var jobEff = String(d.job || "");
+  var jobPicked = (d.jobManual === true && !!jobApi && jobApi !== jobEff);
+  var jobShown = jobApi || jobEff;
   return '<section class="sec"><div class="card">'
     + '<div class="who">'
     + '<div class="whoA">' + (img ? '<img class="ava" src="' + img + '" alt="' + esc(d.name) + '">'
       : '<span class="phx">🍁</span>') + '</div>'
     + '<div class="whoB">'
     + '<div class="wname">' + esc(d.name) + '</div>'
-    + '<div class="wmeta">' + esc(d.world) + ' · ' + esc(d.job) + (d.guild ? ' · ' + esc(d.guild) : '') + '</div>'
+    + '<div class="wmeta">' + esc(d.world) + ' · ' + esc(jobShown) + (d.guild ? ' · ' + esc(d.guild) : '') + '</div>'
     + '<div class="wrow">'
     + '<span class="wlv mono">Lv.' + d.level + '</span>'
     + '<span class="wexp mono">EXP ' + d.exp + '%</span>'
@@ -1977,6 +2041,8 @@ function charCard(){
     + (p.no || p.fallback ? '<span class="wcp mono">' + presetTag() + '</span>' : '')
     + ((d.hexa && d.hexa.cores) ? '<span class="wcp mono">6차 ' + d.hexa.cores + '코어 · ' + d.hexa.level_sum + '</span>' : '')
     + (d.scheduler ? '<span class="wcp mono">결정석 ' + d.scheduler.weekly_clears + '/' + d.scheduler.weekly_limit + '<i>이번 주</i></span>' : '')
+    + (jobPicked ? '<span class="wcp mono jobman">직업정보 기준 <b>' + esc(jobEff) + '</b>'
+        + ' <button type="button" class="wjobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아갑니다">API 직업으로</button></span>' : '')
     + '</div></div></div>'
     + tierStrip()
     + '<div class="snote" style="padding:2px 0 8px">장비 판정·현황은 <b>보스 세팅 프리셋 ' + (p.no ? "P" + p.no : "(장착)") + '</b> 기준'
@@ -2011,7 +2077,7 @@ function todoActions(){
   for (var i = 0; i < EQ.length; i++){
     if (!pass(EQ[i].key)) gaps.push(EQ[i].label);
   }
-  if (gaps.length) out.push(["ice","비어 있는 부위: " + gaps.join(" · "), "🎯 배분 탭에서 보상 확인"]);
+  if (gaps.length) out.push(["ice","비어 있는 부위: " + gaps.join(" · "), "🎯 아이템 탭에서 보상 확인"]);
   var na = symSum("arcane"), nb = symSum("authentic");
   out.push(["gold","심볼 미션 아케인 " + na + "/120 · 어센틱 " + nb + "/40" + (nb > 40 ? " (목표 초과)" : ""),"다음 목표까지 계속 강화"]);
   return out;
@@ -2688,6 +2754,11 @@ function progSkipEl(el){
   } catch (e) { return false; }
 }
 function progIdsKey(){ var n = curChar(); return PROG_IDS_KEY + (n ? encName(n) : 'guest'); }
+/* 자동 판정 항목에 남은 수동 체크를 지운다(캐릭터 스코프 + 거울 키) */
+function clearAutoCk(id){
+  try { LS.del(ckKey(id)); } catch (e1) {}
+  try { if (curChar()) LS.del(P + 'ck_' + id); } catch (e2) {}
+}
 function progIdsLoad(){
   try {
     var raw = LS.get(progIdsKey());
@@ -2704,7 +2775,12 @@ function progress(){
   var kept = [];
   for (j = 0; j < known.length; j++){
     id = known[j];
-    if (!id || knownMap[id] || isAuto(id)) { cleaned = true; continue; }
+    if (!id || knownMap[id] || isAuto(id)) {
+      cleaned = true;
+      /* 자동 판정 항목의 예전 수동 체크도 같이 지운다 — 조건이 풀린 뒤 «체크가 되살아나는» 잔존 방지 */
+      if (id && isAuto(id)) clearAutoCk(id);
+      continue;
+    }
     knownMap[id] = 1; kept.push(id);
   }
   known = kept;
@@ -2865,6 +2941,15 @@ function paint(){
 }
 function paintBody(app){
   var html = renderAll();
+  /* 조회 중 — 본문은 아직 «이전 캐릭터» 기준이다. 새 닉네임을 넣고 조회하는 동안
+     본문·메모가 새 캐릭터로 바뀐 것처럼 보이던 혼동을 막는 안내 배너 (트랙1 P0) */
+  if (state.loading){
+    var pend = String(state.pending || "").trim();
+    var prevN = String(state.name || "").trim();
+    html = '<div class="loadb" role="status">⏳ ' + (pend ? '<b>' + esc(pend) + '</b> 조회 중…' : '조회 중…')
+      + (prevN && prevN !== pend ? ' 아래 내용은 이전 캐릭터 <b>' + esc(prevN) + '</b> 기준이에요 — 조회가 끝나면 새 캐릭터로 바뀝니다' : '')
+      + '</div>' + html;
+  }
   if (state.err) html = '<div class="errb" id="errb" role="alert">⚠️ ' + esc(state.err) + '</div>' + html;
   app.innerHTML = html;
   switchTab(state.tab, false);
@@ -3020,12 +3105,46 @@ function mountCalcs(){
   } catch(e){}
 }
 
+/* 체크 되돌리기 — 직전 한 번의 체크/해제를 20초 동안 되돌릴 수 있게 (트랙1 P0) */
+var UNDO_CK = null, _undoT = null;
+function armUndo(id, on){
+  UNDO_CK = { id: id, on: !!on };
+  var b = document.getElementById('pundo');
+  if (b) b.hidden = false;
+  if (_undoT){ try { clearTimeout(_undoT); } catch (e) {} }
+  try { _undoT = setTimeout(function(){ _undoT = null; clearUndo(); }, 20000); } catch (e2) { _undoT = null; }
+}
+function clearUndo(){
+  UNDO_CK = null;
+  var b = document.getElementById('pundo');
+  if (b) b.hidden = true;
+  if (_undoT){ try { clearTimeout(_undoT); } catch (e) {} _undoT = null; }
+}
+function doUndo(){
+  var u = UNDO_CK;
+  clearUndo();
+  if (!u) return;
+  setCk(u.id, !!u.on);
+  syncTwins(u.id, !!u.on);
+  refreshBadge(u.id);
+  paint();
+  setHint('↩ 되돌렸어요 — 방금 바꾸기 전 상태(' + (u.on ? '<b>체크됨</b>' : '<b>체크 해제</b>') + ')로 돌렸습니다');
+}
+
 /* ── 이벤트 ── */
 function onChange(e){
   var t = e.target;
   if (!t || !t.dataset || !t.dataset.ck) return;
+  /* 한 번의 탭이 change 를 두 번 만들 수 있는 경로(행 전체 탭 핸들러) 방어 — 같은 엘리먼트 300ms 중복 무시 */
+  try {
+    var nowT = Date.now();
+    if (t.__c5ckT && (nowT - t.__c5ckT) < 300) return;
+    t.__c5ckT = nowT;
+  } catch (eG) {}
   var id = t.dataset.ck;
+  var was = ck(id);
   setCk(id, !!t.checked);            /* 캐릭터별 키 (P0 #3) */
+  if (was !== !!t.checked) armUndo(id, was);   /* 되돌리기 대상 */
   var rowEl = t.closest ? t.closest('.crow, .arow, .trow, .c5r-row') : null;
   if (rowEl && rowEl.classList) rowEl.classList.toggle('done', !!t.checked);
   syncTwins(id, !!t.checked);
@@ -3065,6 +3184,17 @@ function onInput(e){
 }
 function onAppClick(e){
   var t = e.target;
+  /* 직접 고른 직업 지우기 — API 직업으로 돌아간다 */
+  var jr = t && t.closest ? t.closest('[data-jobapi]') : null;
+  if (jr){
+    try { pcDelRaw('job_man'); } catch (eJ) {}
+    maccDraftReset();
+    try { syncMaccPrefs(); } catch (eJ2) {}
+    try { _MERGE = { a: null, m: 0, nm: "", out: null }; } catch (eJ3) {}
+    paint();
+    setHint('직업을 <b>API 직업</b>으로 되돌렸어요');
+    return;
+  }
   /* 보약 토글 */
   var pot = t && t.closest ? t.closest('[data-potion]') : null;
   if (pot){
@@ -3084,7 +3214,9 @@ function onAppClick(e){
   if (!chip) return;
   var id = chip.dataset.qchip;
   if (locked(id)) return;
-  setCk(id, !ck(id));
+  var prevQ = ck(id);
+  setCk(id, !prevQ);
+  armUndo(id, prevQ);
   paint();
 }
 function onTabClick(e){
@@ -3110,8 +3242,12 @@ function setHint(msg){
    · 점검 팝업에는 「수동입력 열기」가 있어 막히지 않는다
    ══════════════════════════════════════════════════════════════ */
 var MAINT_CODES = ['OPENAPI00010', 'OPENAPI00011'];
-var MAINT_WINDOWS = [{ date: '2026-12-17', from: '03:00', to: '09:00',
-                       label: '12/17(목) ver1.2.422 정기점검 · 챌린저스 시즌5 오픈' }];
+/* 예정 점검 창 = **넥슨 오픈 API 점검** 시간(KST)
+   · 게임 서버 정기점검(12/17 03:00~09:00)과 다른 창이다 — 게임 점검은 09:00 에 끝났지만
+     오픈 API 는 06:00~13:00 점검이라 그 사이 조회가 503(OPENAPI00011)으로 떨어진다.
+   · 게임 오픈 안내 문구(03:00~09:00 점검 후 09:00 오픈)는 사실이라 그대로 둔다. */
+var MAINT_WINDOWS = [{ date: '2026-12-17', from: '06:00', to: '13:00',
+                       label: '12/17(목) 넥슨 오픈 API 점검 · 게임 정기점검(03:00~09:00)과 별개' }];
 var MAINT_KEY = 'ch5_maint_ack';
 
 function pad2n(n){ return n < 10 ? '0' + n : String(n); }
@@ -3152,14 +3288,24 @@ function isMaintPayload(d){
   var mc = String(d.err_code || d.code || '');
   if (MAINT_CODES.indexOf(mc) >= 0) return true;
   if (d.windows && d.windows.length) {
-    /* 서버가 구버전 창(예: 12/17 06:00~13:00)을 내려도 이미 가진 날짜는 덮어쓰지 않는다 */
-    var known = {}, i, extra = [];
-    for (i = 0; i < MAINT_WINDOWS.length; i++) known[MAINT_WINDOWS[i].date] = 1;
-    for (i = 0; i < d.windows.length; i++) {
-      var w = d.windows[i];
-      if (w && w.date && !known[w.date]) { extra.push(w); known[w.date] = 1; }
+    /* 서버(/api/char·/api/load·/api/spec)가 내려준 점검 창을 그대로 반영한다.
+       · 같은 날짜는 **서버 값이 최신**이므로 덮어쓴다(예전에는 06:00~13:00 을 구버전으로 보고 무시했다).
+       · 서버 값에 없는 날짜는 그대로 두고, 날짜 순으로 정렬해 둔다. */
+    var byDate = {}, order = [], i, w;
+    for (i = 0; i < MAINT_WINDOWS.length; i++) {
+      w = MAINT_WINDOWS[i];
+      if (w && w.date && !byDate[w.date]) { byDate[w.date] = w; order.push(w.date); }
     }
-    if (extra.length) MAINT_WINDOWS = MAINT_WINDOWS.concat(extra);
+    for (i = 0; i < d.windows.length; i++) {
+      w = d.windows[i];
+      if (!w || !w.date || !w.from || !w.to) continue;
+      if (!byDate[w.date]) order.push(w.date);
+      byDate[w.date] = w;
+    }
+    order.sort();
+    var merged = [];
+    for (i = 0; i < order.length; i++) merged.push(byDate[order[i]]);
+    MAINT_WINDOWS = merged;
   }
   return false;
 }
@@ -3272,7 +3418,11 @@ function paintMemo(){
   if (!card || !box) return;
   card.hidden = false;
   var n = curChar();
-  if (who) who.textContent = n ? (n + ' 전용') : '캐릭터 등록 전 · 공용';
+  /* 조회 중에는 메모를 잠근다 — 새 닉네임을 넣고 조회하는 사이 이전 캐릭터 메모를
+     고쳐 다른 캐릭터로 새는 것을 막는다 (트랙1 P0) */
+  var busy = !!state.loading;
+  try { box.disabled = busy; } catch (eD) {}
+  if (who) who.textContent = busy ? '조회 중… 잠금' : (n ? (n + ' 전용') : '캐릭터 등록 전 · 공용');
   var v = LS.get(charMemoKey());
   try { if (document.activeElement !== box) box.value = (v === null ? '' : v); } catch (e) {}
   if (!box.value && !_memoTimer){ var s = document.getElementById('memo-save'); if (s) { s.textContent = ''; s.className = 'msave'; } }
@@ -3280,6 +3430,7 @@ function paintMemo(){
 function saveMemoNow(){
   var box = document.getElementById('memo-box');
   if (!box) return;
+  if (state.loading) return;                 /* 조회 중에는 저장하지 않는다(캐릭터 컨텍스트 잠금) */
   var v = String(box.value == null ? '' : box.value);
   if (v) LS.set(charMemoKey(), v); else LS.del(charMemoKey());
   var s = document.getElementById('memo-save');
@@ -3428,6 +3579,7 @@ function query(name, silent){
      실패(없는 닉네임·오타·오류) 때는 이전 캐릭터(state.data)와 기기 저장 닉네임(ch5d_nick)을 그대로 유지한다. */
   var prevNick = state.name || DEV.get('nick') || "";
   state.loading = true;
+  state.pending = name;
   state.err = "";
   setLoadingUI(true);
   paint();
@@ -3435,6 +3587,7 @@ function query(name, silent){
   var url = "api/char?name=" + encodeURIComponent(name) + (silent ? "" : "&force=1");
   if (typeof fetch !== "function"){
     state.loading = false;
+    state.pending = "";
     setLoadingUI(false);
     state.err = "미리보기 화면이라 조회할 수 없어요. 앱에서 열면 자동으로 불러와요.";
     paint(); setHint("앱에서 열면 캐릭터 정보가 자동으로 붙어요");
@@ -3443,6 +3596,7 @@ function query(name, silent){
   function nfFail(errCode, rawMsg){
     var nf = queryFailText("notfound", 0, errCode || "OPENAPI00004", rawMsg || "");
     state.loading = false;
+    state.pending = "";
     setLoadingUI(false);
     state.err = nf.err;
     setHint(nf.hint);
@@ -3497,10 +3651,13 @@ function query(name, silent){
     return r.json();
   }).then(function(d){
     state.loading = false;
+    state.pending = "";
     setLoadingUI(false);
     if (d && d.ok){
       state.data = d;
       state.name = name;
+      /* 조회에 성공했다 — 입력칸도 API 정식 이름으로 맞춘다(대소문자·오타 표기 차이) */
+      try { restoreNickInput(String(d.name || name)); } catch (eN) {}
       /* P0 #7 — 조회에 성공한 닉네임을 기기에 "최신 등록 캐릭터"로 같이 남긴다.
          name 은 스냅샷·설정 스코프의 기준이고, nick 은 예전 버전과의 호환용이다. */
       DEV.set('name', name);
@@ -3538,6 +3695,7 @@ function query(name, silent){
       } else if (maint) {
         /* 넥슨 오픈 API 점검 — 실패 대신 점검 안내 팝업 (35차) */
         state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
+        restoreNickInput(prevNick);            /* 본문(이전 캐릭터)과 입력칸을 맞춘다 */
         setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                            : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
         if (!silent || !maintAcked()) showMaintModal(d);
@@ -3546,12 +3704,14 @@ function query(name, silent){
         var ct0 = apiCodeText(dCode);
         state.err = ct0.err;
         setHint(ct0.hint);
+        restoreNickInput(prevNick);
         if (ct0.kind === "key") { try { var ab1 = document.getElementById("apibtn"); if (ab1) ab1.hidden = false; } catch (e) {} }
         if (ct0.kind === "key" && !silent && typeof openKeyHelp === "function") openKeyHelp();
       } else {
         state.err = dMsg || "캐릭터 정보를 불러오지 못했어요.";
         setHint(manualLv() ? ("API 조회는 안 됐지만 <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                            : "닉네임을 확인해 주세요");
+        restoreNickInput(prevNick);
       }
     }
     syncManualUI();
@@ -3561,6 +3721,7 @@ function query(name, silent){
     return (d && d.ok) ? d : null;
   }).catch(function(err){
     state.loading = false;
+    state.pending = "";
     setLoadingUI(false);
     if (err && err.notFound) { nfFail(err.errCode, err.message); return null; }
     var st = Number((err && err.httpStatus) || 0);
@@ -3576,8 +3737,9 @@ function query(name, silent){
       if (!silent && typeof openApiKeyModal === "function") openApiKeyModal();
     } else if (err && err.apiKind) {
       var ct1 = apiCodeText(err.errCode);
-      state.err = ct1 ? ct1.err : "일시적인 조회 오류예요 — 잠시 뒤 다시 시도해 주세요.";
+      state.err = ct1 ? ct1.err : "일시적인 조회 오류예요 — 잠시 뒤 다시 시도해 주세여.";
       setHint(ct1 ? ct1.hint : "잠시 뒤 <b>새로고침</b>을 눌러 다시 시도해 주세요");
+      restoreNickInput(prevNick);
       if (ct1 && ct1.kind === "key") { try { var ab2 = document.getElementById("apibtn"); if (ab2) ab2.hidden = false; } catch (e) {} }
       syncManualUI();
       paint();
@@ -3587,6 +3749,7 @@ function query(name, silent){
       var eMsg = String((err && ((err.payload && err.payload.error) || err.message)) || "");
       if (isMaintPayload({ status: st, err_code: eCode, error: eMsg }) || (st >= 500 && inMaintWindow())) {
         state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
+        restoreNickInput(prevNick);
         if (!silent || !maintAcked()) { showMaintModal({ status: st, err_code: eCode, error: eMsg, window: inMaintWindow() }); LS.set(MAINT_KEY, String(Date.now())); }
         setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                            : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
@@ -3601,6 +3764,7 @@ function query(name, silent){
       var ft0 = queryFailText("error", st, eCode, eMsg);
       state.err = ft0.err;
       setHint(ft0.hint);
+      restoreNickInput(prevNick);
       syncManualUI();
       paint();
     } else {
@@ -3608,6 +3772,7 @@ function query(name, silent){
       var win = inMaintWindow();
       if (win) {
         state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
+        restoreNickInput(prevNick);
         if (!silent || !maintAcked()) { showMaintModal({ window: win }); LS.set(MAINT_KEY, String(Date.now())); }
         setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                            : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
@@ -3618,6 +3783,7 @@ function query(name, silent){
       var ft1 = queryFailText("error", 0);
       state.err = ft1.err;
       setHint(ft1.hint);
+      restoreNickInput(prevNick);
       syncManualUI();
       paint();
       probeApi(function (s2) {
@@ -3801,6 +3967,8 @@ function toggleManual(){
 }
 function applyManual(keepOpen){
   var inp = document.getElementById('mlv');
+  /* 조회 중에는 캐릭터 컨텍스트를 바꾸지 않는다 — 새 닉네임 조회가 끝난 뒤 저장 */
+  if (state.loading){ setManualNote('조회 중이에요 — 조회가 끝난 뒤에 저장해 주세요.', true); return -1; }
   var raw = String(inp ? inp.value : "").replace(/\s+/g, "");
   /* 42차 — 손대지 않은 미리 채움값(API 레벨)을 그대로 수동 레벨로 저장하지 않는다.
      (예전엔 [완료]만 눌러도 API 레벨이 수동 값으로 굳어 다음 갱신이 막혔다) */
@@ -3855,6 +4023,7 @@ function applyManualAll(closeAfter){
   return true;
 }
 function clearManual(){
+  if (state.loading){ setManualNote('조회 중이에요 — 조회가 끝난 뒤에 해제할 수 있어요.', true); return -1; }
   state.manual = null;
   state.manualOpen = false;
   pcDelRaw('manual_lv');
@@ -3959,7 +4128,9 @@ var maccDraft = null;
 function maccDraftGet(){
   if (!maccDraft) {
     var p = readPrefs();
-    maccDraft = { expPass: !!p.expPass, premPass: !!p.premPass, genPass: !!p.genPass, genPlus: !!p.genPlus, goal: p.goal };
+    maccDraft = { expPass: !!p.expPass, premPass: !!p.premPass, genPass: !!p.genPass, genPlus: !!p.genPlus, goal: p.goal, job: manualJob() };
+  } else if (maccDraft.job === undefined) {
+    maccDraft.job = manualJob();          /* 예전에 만들어진 초안 호환 */
   }
   return maccDraft;
 }
@@ -3970,7 +4141,7 @@ function maccPassChips(p){
     pd = CH5_PASS_DEFS[i]; on = !!p[pd.k];
     h += '<button type="button" class="mchip2' + (on ? ' on' : '') + '" data-mpass="' + pd.k + '" aria-pressed="' + (on ? 'true' : 'false') + '"'
       + ' title="' + esc(pd.s) + (on ? ' · 선택됨' : ' · 눌러서 켜기') + '">'
-      + '<i class="mchk">✓</i>' + esc(pd.t) + (on ? '<i class="msel">선택됨</i>' : '') + '</button>';
+      + '<i class="mchk">✓</i>' + esc(pd.t) + '</button>';
   }
   return h;
 }
@@ -3980,7 +4151,7 @@ function maccGoalChips(p){
     g = CH5_GOALS[CH5_GOAL_KEYS[i]]; on = (p.goal === g.key);
     h += '<button type="button" class="mchip2' + (on ? ' on' : '') + '" data-mgoal="' + g.key + '" aria-pressed="' + (on ? 'true' : 'false') + '"'
       + ' title="' + esc(g.name) + ' · ' + comma(g.pt) + '점' + (on ? ' · 선택됨' : '') + '">'
-      + '<i class="mchk">✓</i>' + esc(g.label) + (on ? '<i class="msel">선택됨</i>' : '') + '</button>';
+      + '<i class="mchk">✓</i>' + esc(g.label) + '</button>';
   }
   return h;
 }
@@ -4023,7 +4194,10 @@ function jobListAll(){
 function syncMaccJob(){
   var sel = document.getElementById('mjob');
   if (!sel) return;
-  var cur = manualJob(), apiJob = String((state.data && state.data.ok && state.data.job) || "");
+  /* 초안의 직업을 먼저 본다 — 패스·목표 칩을 누를 때 syncMaccPrefs 가 불려
+     방금 고른 직업이 저장 전에 되돌아가던 문제 수정 (트랙1 P0) */
+  var cur = (maccDraft && maccDraft.job !== undefined) ? String(maccDraft.job || "") : manualJob();
+  var apiJob = String((state.data && state.data.ok && state.data.job) || "");
   var list = jobListAll(), i;
   var h = '<option value="">자동 — API 직업' + (apiJob ? ' (' + esc(apiJob) + ')' : ' (없음)') + '</option>';
   for (i = 0; i < list.length; i++) h += '<option value="' + esc(list[i]) + '">' + esc(list[i]) + '</option>';
@@ -4052,14 +4226,18 @@ function onMaccPrefClick(e){
 /* [완료] — 초안을 실제로 저장하고 모든 탭을 다시 그린다 */
 function applyMaccDraft(){
   var d = maccDraft, p = readPrefs(), changed = false;
+  if (state.loading) return false;              /* 조회 중에는 캐릭터 컨텍스트를 바꾸지 않는다 */
   if (d){
     changed = (!!p.expPass !== !!d.expPass) || (!!p.premPass !== !!d.premPass) || (!!p.genPass !== !!d.genPass)
       || (!!p.genPlus !== !!d.genPlus) || (p.goal !== d.goal);
     if (changed) savePrefs(d);
   }
-  var sel = document.getElementById('mjob'), jc = false;
-  if (sel){
-    var v = String(sel.value || ""), cur = manualJob();
+  /* 직업 — 초안이 있으면 초안 값(select 가 다시 그려져도 살아 있음), 없으면 select 값 */
+  var sel = document.getElementById('mjob'), jc = false, v = null;
+  if (d) v = String(d.job || "");
+  else if (sel) v = String(sel.value || "");
+  if (v !== null){
+    var cur = manualJob();
     if (v !== cur){
       if (v) pcSetRaw('job_man', v); else pcDelRaw('job_man');
       jc = true;
@@ -4094,6 +4272,8 @@ function bind(){
   if (tabs && tabs.addEventListener) tabs.addEventListener('click', onTabClick);
   var rf = document.getElementById('rf');
   if (rf && rf.addEventListener) rf.addEventListener('click', refreshApi);
+  var pu = document.getElementById('pundo');         /* ↩ 되돌리기 (트랙1 P0) */
+  if (pu && pu.addEventListener) pu.addEventListener('click', doUndo);
   var rf2 = document.getElementById('rf2');                 /* 검색 줄 새로고침 (35차) */
   if (rf2 && rf2.addEventListener) rf2.addEventListener('click', refreshApi);
   var ab = document.getElementById('apibtn');               /* API 키 설정 팝업 (35차) */
@@ -4167,6 +4347,17 @@ function bind(){
       var t = ev && ev.target;
       if (!t || !t.closest) return;
       if (t.closest('[data-mpass],[data-mgoal]')) onMaccPrefClick(ev);
+    });
+    /* 직업 select — 고른 값을 «초안»에 바로 담는다.
+       (예전에는 [적용]/[완료] 때 select 값을 읽었는데, 그 사이 패스·목표 칩을 누르면
+        syncMaccPrefs → syncMaccJob 이 select 를 저장값으로 다시 그려 고른 직업이 사라졌다) */
+    maccBox.addEventListener('change', function(ev){
+      var t = ev && ev.target;
+      if (!t || t.id !== 'mjob') return;
+      var dd = maccDraftGet();
+      dd.job = String(t.value || "");
+      var hint = document.getElementById('mprefs-hint');
+      if (hint) hint.innerHTML = '📝 직업 <b>' + (dd.job ? esc(dd.job) : '자동(API)') + '</b> · <b>적용</b>이나 <b>완료</b>를 누르면 저장해요';
     });
     /* 모달 아무 곳에서나 Enter = 적용(저장하고 열어 둠). select·버튼 자체 동작은 건드리지 않는다 */
     maccBox.addEventListener('keydown', function(ev){
@@ -5108,7 +5299,7 @@ document.addEventListener("click", function (ev) {
 var CH5_GOALS = {
   emerald:    { key: "emerald",    name: "에메랄드",     label: "에메랄드 · Lv.260", lv: 260, pt: 30000 },
   diamond:    { key: "diamond",    name: "다이아",       label: "다이아 · Lv.275",   lv: 275, pt: 50000 },
-  master:     { key: "master",     name: "마스터",       label: "마스터 · Lv.280",   lv: 280, pt: 70000 },
+  master:     { key: "master",     name: "마스터",       label: "마스터 · Lv.282",   lv: 282, pt: 70000 },
   gm281:      { key: "gm281",      name: "그랜드마스터", label: "281+그마",          lv: 281, pt: 110000 },
   gm285:      { key: "gm285",      name: "그랜드마스터", label: "285+그마",          lv: 285, pt: 110000 },
   challenger: { key: "challenger", name: "챌린저",       label: "챌린저 · Lv.285",   lv: 285, pt: 150000 }

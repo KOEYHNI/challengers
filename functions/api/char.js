@@ -8,8 +8,9 @@ const NX_RETRY_WAIT_MS = 450;
 
 /* 넥슨 오픈 API 공식 응답코드 — 00007(호출량 초과)·00009(데이터 준비 중)은 점검이 아니다. */
 const MAINT_CODES = ["OPENAPI00010", "OPENAPI00011"];
+/* 넥슨 오픈 API 점검 시간(KST) — 게임 정기점검(12/17 03:00~09:00)과 다른 창이다 */
 const MAINT_WINDOWS = [
-  { date: "2026-12-17", from: "03:00", to: "09:00", label: "챌린저스 시즌5 오픈 · 넥슨 오픈 API 점검" }
+  { date: "2026-12-17", from: "06:00", to: "13:00", label: "넥슨 오픈 API 점검 · 게임 정기점검(03:00~09:00)과 별개" }
 ];
 
 function num(v) {

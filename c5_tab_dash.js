@@ -1012,19 +1012,27 @@
     var hexa = d0.hexa || {};
     var manualOnly = d0.manualOnly === true;   /* 상단 수동입력으로만 레벨을 넣은 상태 */
     var generalWorld = c.generalWorld === true; /* 일반 월드 캐릭 — 챌섭 시즌 밖 (#82491) */
+    /* 직업 — 카드 정체성은 API 직업. 직접 고른 직업은 칩으로만 구분한다 (트랙1 P0) */
+    var jobApi = String(d0.jobApi || "");
+    var jobEff = String(d0.job || "");
+    var jobPicked = (d0.jobManual === true && !!jobApi && jobApi !== jobEff);
+    var jobShown = jobApi || jobEff;
     var chips = "";
     chips += '<span class="c5d-lv">Lv.' + (d0.level ? esc(d0.level) : "—") + '</span>';
     if (typeof d0.exp !== "undefined") chips += '<span class="c5d-cp">EXP <b>' + esc(fixExp(d0.exp)) + '%</b></span>';
     if (d0.combat) chips += '<span class="c5d-cp">전투력 <b>' + esc(B.fmt(d0.combat)) + '</b><i> · 최근 접속</i></span>';
     if (generalWorld) chips += '<span class="c5d-ps c5d-ps-off">일반 월드 · 챌린저스 미참여</span>';
+    if (jobPicked) chips += '<span class="c5d-ps c5d-ps-job" title="수동입력에서 직접 고른 직업 — 직업정보·극딜은 이 직업 기준">직업정보 기준 <b>' + esc(jobEff) + '</b>'
+      + ' <button type="button" class="c5d-jobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아갑니다">API 직업으로</button></span>';
     if (manualOnly) chips += '<span class="c5d-ps">직접 넣은 레벨</span>';
     else chips += '<span class="c5d-ps">' + (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중") + '</span>';
     if (hexa.cores) chips += '<span class="c5d-cp">6차 코어 <b>' + esc(hexa.cores) + '개</b></span>';
     /* 35차 — 환산앱 연동: 현황판 머리에서 내 환산·헥사환산을 바로 */
     var sp0 = SP();
     if (sp0 && !manualOnly) {
-      chips += '<span class="c5d-cp">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp0.conv) + '</b></span>';
-      chips += '<span class="c5d-cp">' + gloss("헥사", "헥사환산 — 6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp0.hexa) + '</b><i> · ' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + '</i></span>';
+      chips += '<span class="c5d-cp">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp0.conv) + '</b><i class="c5d-est">추정</i></span>';
+      chips += '<span class="c5d-cp">' + gloss("헥사", "헥사환산 — 6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp0.hexa) + '</b><i class="c5d-est">추정</i></span>'
+        + '<span class="c5d-cp">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>추정</b></span>';
     }
     if (d0.scheduler && c.sc.limit) chips += '<span class="c5d-cp">이번 주 보스 <b>' + c.sc.clears + '/' + c.sc.limit + '</b></span>';
 
@@ -1033,7 +1041,7 @@
       + '<div class="c5d-ava">' + (img ? '<img src="' + img + '" alt="' + esc(d0.name) + '">' : silhouette()) + '</div>'
       + '<div class="c5d-whoB">'
       + '<div class="c5d-wname">' + esc(d0.name) + '</div>'
-      + '<div class="c5d-wmeta">' + esc(d0.world || "챌린저스") + (d0.job ? ' · ' + esc(d0.job) : '')
+      + '<div class="c5d-wmeta">' + esc(d0.world || "챌린저스") + (jobShown ? ' · ' + esc(jobShown) : '')
       + (d0.guild ? " · " + esc(d0.guild) : "") + '</div>'
       + '<div class="c5d-wrow">' + chips + '</div>'
       + '</div></div>'
@@ -1045,10 +1053,12 @@
           : '<div class="c5d-snote">적용한 장비: <b>' + (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중") + '</b>'
             + (typeof preset.farm_lines === "number" ? " · 사냥 줄 " + preset.farm_lines + "개" : "")
             + ' · 전투력은 <b>지금 접속한 장비</b> 기준이라 보스 세팅과 다를 수 있어요</div>'))
-      + prefsBarHtml(B)
+      + prefsBarHtml(B, c)
       + '</div></section>';
   }
-  function prefsBarHtml(B) {
+  function prefsBarHtml(B, c) {
+    /* 일반 월드 — 챌린저스 전용 목표·패스 줄은 붙이지 않는다 (트랙1 P1) */
+    if (c && c.generalWorld === true) return '';
     var pr = null;
     try {
       if (B && typeof B.prefs === "function") pr = B.prefs();
@@ -1588,8 +1598,10 @@
     var total = items.length, done = 0;
     for (var i = 0; i < total; i++) if (stepDone(items[i].id)) done++;
     if (!total) return { k: "done", done: 0, total: 0, hide: true };
-    if (st.until && ymd(today()) >= ymd(st.until)) return { k: "done", done: done, total: total };
     if (done >= total) return { k: "done", done: done, total: total };
+    /* 마감이 지난 단계 — 항목을 다 하지 않았는데 「완료」로 세면 «진행 중»이 완료로 둔갑한다.
+       → 따로 «past(지난 단계·마감)»로 두고 완료 수에 넣지 않는다 (트랙1 P0) */
+    if (st.until && ymd(today()) >= ymd(st.until)) return { k: "past", done: done, total: total };
     var ok = false;
     try { ok = !!st.cond.call({ lv: lv }); } catch (e) { ok = false; }
     return { k: ok ? "now" : "soon", done: done, total: total };
@@ -1602,6 +1614,14 @@
   }
 
   function stepsSection(B, c) {
+    /* 일반 월드 — 챌린저스 시즌 전용 STEP(테라 블링크·시즌 루트·보약 SP)은 이 캐릭터에 해당하지 않는다 */
+    if (c && c.generalWorld === true) {
+      return section("🧭", "일반 월드 캐릭터", "챌린저스 시즌 대상 아님",
+        '<div class="c5d-note">이 캐릭터는 <b>' + esc((B.data && B.data.world) || "일반 월드") + '</b> 소속이라 <b>챌린저스 시즌5 전용 STEP</b>(테라 블링크·시즌 루트·보약 SP 계획)을 보여 주지 않아요.'
+        + '<br>· 티어·시즌 점수는 <b>0점(계산하지 않음)</b>으로 둡니다'
+        + '<br>· <b>육성·아이템 루트</b>와 <b>직업정보</b>, <b>해방 계산기</b>는 어느 월드에서나 그대로 쓸 수 있어요</div>',
+        "c5d-gwsec");
+    }
     CURRENT_DONE = B.questDone;
     var lv = c.lv;
     var g = goalInfo(B);
@@ -1640,7 +1660,7 @@
     var open = s.k === "now";
     var condTxt;
     try { condTxt = st.condTxt.call({ lv: lv || 0 }); } catch (e) { condTxt = ""; }
-    var lab = s.k === "now" ? "🟢 지금 여기" : (s.k === "done" ? "✅ 완료" : "⏳ " + condTxt);
+    var lab = s.k === "now" ? "🟢 지금 여기" : (s.k === "done" ? "✅ 완료" : (s.k === "past" ? "⏱ 지난 단계 · 마감" : "⏳ " + condTxt));
     var list0 = items || st.items;
     var rows = [];
     for (var i = 0; i < list0.length; i++) rows.push({ it: list0[i], done: stepDone(list0[i].id) });
@@ -2166,9 +2186,10 @@
       out += '</div>';
     }
     if (tips.length) {
-      out += '<ul class="c5d-ul">';
+      out += '<ul class="c5d-ul c5d-tips">';
       for (var i = 0; i < tips.length; i++) {
-        out += '<li>' + esc(tips[i]) + '</li>';
+        /* 번호와 문장을 따로 - 긴 문장이 번호에 붙어 한 덩어리로 보이지 않게 */
+        out += '<li><span class="c5d-tipn">' + (i + 1) + '</span><span class="c5d-tipt">' + esc(tips[i]) + '</span></li>';
       }
       out += '</ul>';
     }
@@ -2223,7 +2244,7 @@
     var recoCoreN = 0;
     if (!isOwn) { var jxCn = jobHexaX(fin); recoCoreN = (jxCn && jxCn.cores) ? jxCn.cores.length : 0; }
     if (isOwn) chips += '<span class="c5d-ch">6차 코어 <b>' + (cores.length || num(d.hexa && d.hexa.cores)) + "개</b></span>";
-    else if (recoCoreN) chips += '<span class="c5d-ch">6차 코어 <b>' + recoCoreN + "종</b></span>";
+    else if (recoCoreN) chips += '<span class="c5d-ch">6차 코어 <b>' + recoCoreN + "개</b></span>";
     if (isOwn && d.hexa && d.hexa.level_sum != null) {
       chips += '<span class="c5d-ch">Lv 합 <b>' + d.hexa.level_sum + "</b></span>";
     }
@@ -2318,7 +2339,7 @@
     }
     var nxH = '<div class="c5d-lab"><span class="c5d-li">🔥</span>다음에 올릴 6차 코어 · 강화 순서'
       + '<span class="c5d-cnt">' + (isZeroFallback ? 'Lv.0 기준' : '내 코어 레벨 기준') + (ho.length ? " · 추천 " + ho.length + "단계" : "") + "</span></div>";
-    nxH += '<div class="c5d-sub"><b>① 다음에 올릴 6차 코어</b><em>' + (isZeroFallback ? '추천 순서 1번부터 · Lv.0 기준' : '②추천 강화 순서와 같은 순서 · 내 코어 레벨 기준') + '</em></div>'
+    nxH += '<div class="c5d-sub"><b>① 다음에 올릴 6차 코어</b><em>' + (isZeroFallback ? '추천 순서 1번부터 · Lv.0 기준' : '② 추천 강화 순서와 같은 순서 · 내 코어 레벨 기준') + '</em></div>'
       + '<div class="c5d-sixs">';
     if (!plan.length) {
       nxH += '<div class="c5d-note">6차 코어 추천 데이터를 찾지 못했어요.</div>';
@@ -2563,7 +2584,22 @@
         lH += '<span class="c5d-lchip">' + skIcon(B, li.name) + "<b>" + esc(li.name) + "</b>"
           + "<em>" + esc(li.job || li.eff || "") + "</em></span>";
       }
-      lH += "</div></div>";
+      lH += "</div>";
+      /* 링크 11/12칸 — 칸이 11칸일 때 무엇을 빼고 무엇으로 대체할지 바로 보이게 (트랙1 P1) */
+      if (items.length >= 11){
+        var lLast = String((items[items.length - 1] || {}).name || "");
+        var lAlt = [], ai;
+        for (ai = Math.max(0, items.length - 3); ai < items.length - 1; ai++){
+          var an = String((items[ai] || {}).name || "");
+          if (an) lAlt.push(an);
+        }
+        lH += '<div class="c5d-note c5d-lknote">'
+          + '· 링크 칸은 성장도에 따라 <b>11칸 → 12칸</b>이에요.'
+          + '<br>· <b>11칸</b>이면 우선순위가 가장 낮은 <b>맨 뒤 칸을 비워요</b> (이 추천에선 <b>' + esc(lLast) + '</b>). <b>12칸</b>이면 모두 넣어요.'
+          + (lAlt.length ? '<br>· 그 자리 <b>대체 후보</b>: ' + esc(lAlt.join(" · ")) + ' — 직업·보스에 따라 바꿔 끼우기' : '')
+          + '</div>';
+      }
+      lH += "</div>";
     }
     if ((LK.notes || []).length) {
       lH += '<ul class="c5d-ul">';
@@ -2630,7 +2666,7 @@
 
     /* ── 42차 · 극딜 시퀀스 단일 출처 ────────────────────────
        ①(시퀀스 목록)과 ②③(극딜 시퀀스 단계)이 서로 다른 목록을 보여 주던 문제를 없앤다.
-       · sequences[0](6분)을 ①과 26③의 «극딜 시퀀스» 단계가 같이 쓴다
+       · sequences[0](6분)을 ①과 ②·③의 «극딜 시퀀스» 단계가 같이 쓴다
        · 리스트레인트 링·컨티뉴어스 링은 시퀀스 «밖» 별도 스텐이 아니라 시퀀스 마지막에 들어간다(아델과 같은 방식)
        · 1분 준극 시퀀스에는 시드링을 넣지 않는다 */
     var RING_RX = /리스트레인트 링|컨티뉴어스 링|링 액티베이션/;
@@ -2768,8 +2804,8 @@
       + '<span class="c5d-cnt">2분 · 6분(오리진) 기준</span></div>'
       /* 42차 — 안내문이 한 덩어리로 길게 붙어 잘려 보이던 것을 두 줄로 나눠 그대로 보이게 */
       + '<div class="c5d-note c5d-seqnote">'
-      + '<div class="c5d-nl">· ①은 1키로 묶어 두는 버프 목록이에요.</div>'
-      + '<div class="c5d-nl">· ②·③의 극딜 시퀀스 단계에서 한 번 더 발동해요.</div>'
+      + '<div class="c5d-nl">· ①은 1키로 묶어 두는 버프 목록이에요 — 오리진·어센트처럼 쿨이 긴 스킬은 ②·③에서 따로 터뜨려요.</div>'
+      + '<div class="c5d-nl">· ②의 <b>「① 시드링 15초 — 바인드·오리진을 그 안에」</b> 단계에서 링을 켜고, 그 15초에 바인드 → 오리진 → 어센트를 몰아넣어요.</div>'
       + '<div class="c5d-nl">· 오리진은 6분(360초) · 어센트는 4분(240초) 쿨이라 ③ 2분 극딜에서는 둘 다 빼요.</div>'
       + '</div>';
 
@@ -2847,9 +2883,9 @@
       + "<li><b>극딜 시퀀스</b>는 ①의 버프를 1키로 발동 — 시작할 때 한 번, <b>6분·2분 극딜 중간에 한 번 더</b> 눌러요.</li>"
       + "<li><b>오리진</b>은 <b>6분(360초)</b> 쿨 — 2분 극딜에서는 오리진을 빼고 돌려요.</li>"
       + "<li><b>어센트</b>는 <b>4분(240초)</b> 쿨 — 2분 극딜 두 번에 한 번(② 6분 오리진 극딜)에 넣고 ③에서는 빼요.</li>"
-      + "<li><b>바인드</b>" + (bindSkill ? "(" + esc(bindSkill.name) + ")" : "(직업 바인드 · 에르다 노바)") + "로 패턴을 끊고 <b>시드링 15초</b> 안에 몰아쳐요.</li>"
-      + "<li><b>시드링</b>은 " + (seedRing ? "<b>" + esc(seedRing) + "</b> 보유 — 링 교체 타이밍에 맞춰 시퀀스 마지막에 넣어요."
-        : "미보유 — 보유하면 <b>리스트레인트 링</b>을 시퀀스 마지막에 넣어요.") + "</li>"
+      + "<li><b>바인드</b>" + (bindSkill ? "(" + esc(bindSkill.name) + ")" : "(직업 바인드 · 에르다 노바)") + "로 패턴을 끊고, <b>시드링 15초</b> 안에 오리진·어센트를 몰아쳐요.</li>"
+      + "<li><b>시드링</b>은 " + (seedRing ? "<b>" + esc(seedRing) + "</b> 보유 — ②의 「① 시드링 15초」 단계에서 켜고, 15초 안에 바인드 → 오리진 → 어센트를 넣어요."
+        : "미보유 — 보유하면 <b>리스트레인트 링</b>을 ②의 「① 시드링 15초」 단계에서 켜고, 15초 안에 바인드 → 오리진을 넣어요.") + "</li>"
       + "<li><b>1분 극딜</b>은 쿨이 짧은 5차 스킬로 6분·2분 사이를 메워요.</li>"
       + "<li>직업 고유 극딜 버프·설치기(도깨비·소환수 등)도 <b>시퀀스</b>에 묶어 두면 1키로 시작할 수 있어요.</li>"
       + "</ul>";
@@ -3894,8 +3930,8 @@
     var body = '<div class="c5d-lab"><span class="c5d-li">⚔️</span>히어로 극딜 순서'
       + '<span class="c5d-cnt">극딜 시퀀스 → 6분 · 2분 · 1분</span></div>'
       + '<div class="c5d-note c5d-seqnote">'
-      + '<div class="c5d-nl">· ①은 1키로 묶어 두는 버프 목록이에요.</div>'
-      + '<div class="c5d-nl">· ②·③의 극딜 시퀀스 단계에서 한 번 더 발동해요.</div>'
+      + '<div class="c5d-nl">· ①은 1키로 묶어 두는 버프 목록이에요 — 오리진·시드링은 빼고 버프만 담아요.</div>'
+      + '<div class="c5d-nl">· ②의 「① 시드링 15초 — 바인드·오리진을 그 안에」 단계에서 링을 켜고, 그 15초에 바인드 → 오리진을 몰아넣어요.</div>'
       + '<div class="c5d-nl">· 버프를 한 번에 깔고 → 소드 일루전 → 다시 극딜 시퀀스 순서로 몰아쳐요.</div>'
       + '<div class="c5d-nl">· 6분마다 오리진을 함께 터뜨리고, 남는 시간은 2분·1분 극딜로 채워요.</div>'
       + '</div>';
@@ -3916,7 +3952,7 @@
       + '<li><b>사일런트 클리브</b>는 극딜 버프가 안 붙어서 <b>극딜이 끝난 뒤</b>에 써요.</li>'
       + '<li><b>2분 극딜</b>은 6분 오리진에서 <b>스피릿 칼리버</b>만 빼면 순서가 같아요.</li>'
       + '<li><b>1분 극딜</b>은 소울 컨트랙트와 레이지 익스플로전으로 긴 쿨 사이를 메워요.</li>'
-      + '<li><b>리스트레인트 링</b>은 가지고 있을 때만 — 링을 바꾸는 타이밍에 맞춰 극딜 시퀀스 마지막에 넣어요.</li>'
+      + '<li><b>리스트레인트 링</b>은 가지고 있을 때만 — ②의 「① 시드링 15초」 단계에서 켜고, 15초 안에 바인드·오리진을 넣어요.</li>'
       + '</ul>';
     return '<div class="c5d-card c5d-hcard">' + body + '</div>';
   }
@@ -3989,6 +4025,10 @@
     ".c5d-ps{font-size:10.5px;font-weight:700;color:#ffd0d0;padding:3px 7px;border-radius:6px;",
     "background:linear-gradient(180deg,#2a1113,#1b0d0f);border:1px solid #7f1d1d}",
     ".c5d-ps-off{color:#9aa2b4;background:#15171e;border:1px solid #2f3441}",
+    ".c5d-ps-job{color:#ffd28a;background:#241a10;border:1px solid rgba(251,191,36,.42)}",
+    ".c5d-ps-job b{color:#ffe0b2;font-weight:800}",
+    ".c5d-jobre{min-height:22px;padding:1px 6px;margin-left:2px;border-radius:6px;border:1px solid rgba(251,191,36,.45);",
+    "background:#241a10;color:#ffe0b2;font-family:inherit;font-size:9.5px;font-weight:800;cursor:pointer}",
     ".c5d-slot{display:flex;flex-direction:column;gap:1px;flex:1 1 0;min-width:0;padding:6px 8px;border-radius:8px;",
     "border:1px dashed #333846;background:#0f1116}",
     ".c5d-slot i{font-style:normal;font-size:8.5px;color:var(--dim2)}",
@@ -4112,7 +4152,10 @@
     ".c5d-minibar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444)}",
     ".c5d-chipw{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;min-width:0;max-width:100%}",
     ".c5d-chipw-core{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%}",
-    ".c5d-chipw-scroll{max-height:198px;overflow-y:auto;padding-right:4px;-webkit-overflow-scrolling:touch}",
+    ".c5d-chipw-scroll{max-height:198px;overflow-y:auto;padding-right:4px;-webkit-overflow-scrolling:touch;",
+    "overscroll-behavior:contain;scrollbar-width:thin}",
+    /* 모바일에서는 안쪽 스크롤 상자를 없애 "페이지가 안 내려가는" 트랩을 없앰 (트랙1 P1) */
+    "@media(max-width:640px),(pointer:coarse){.c5d-chipw-scroll{max-height:none;overflow:visible;padding-right:0}}",
     ".c5d-chipw-core .c5d-core{display:flex;width:100%;box-sizing:border-box}",
     ".c5d-core .c5d-cname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".c5d-core .c5d-cval{flex:none}",
@@ -4290,6 +4333,8 @@
     ".c5d-step:first-of-type{margin-top:0}",
     ".c5d-step.now{border-color:rgba(34,197,94,.4);box-shadow:inset 0 0 0 1px rgba(34,197,94,.08)}",
     ".c5d-step.done{opacity:.66}",
+    ".c5d-step.past{opacity:.72}",
+    ".c5d-scond.past{color:#9aa2b4;background:#15171f;border:1px solid #2f3341}",
     ".c5d-step>summary{list-style:none;display:flex;align-items:center;gap:7px;padding:9px 10px;",
     "background:#12141a;cursor:pointer;min-width:0}",
     ".c5d-step>summary::-webkit-details-marker{display:none}",
@@ -4417,6 +4462,18 @@
     ".c5d-seqnote{display:block;overflow:visible}",
     ".c5d-seqnote .c5d-nl{display:block;font-size:10px;line-height:1.55;color:#98a0b3;word-break:keep-all}",
     ".c5d-seqnote .c5d-nl + .c5d-nl{margin-top:2px}",
+    ".c5d-nlbox{display:block;overflow:visible}",
+    ".c5d-nlbox .c5d-nl{display:block;font-size:10px;line-height:1.6;color:#98a0b3;word-break:keep-all}",
+    ".c5d-nlbox .c5d-nl + .c5d-nl{margin-top:2px}",
+    ".c5d-lknote{font-size:9.5px;line-height:1.55}",
+    ".c5d-est{font-style:normal;font-size:8.5px;font-weight:800;color:#ffd28a;background:#241a10;",
+    "border:1px solid rgba(251,191,36,.38);border-radius:4px;padding:0 3px;margin-left:3px;vertical-align:1px}",
+    ".c5d-est2{color:#c9d1e0;background:#1a1d25;border-color:#343a49}",
+    /* 실전 팁 — 번호와 문장을 나누어 줄바꿈이 자연스럽게 */
+    ".c5d-tips li{display:flex;gap:6px;align-items:flex-start;padding-left:0}",
+    ".c5d-tips li::before{display:none}",
+    ".c5d-tipn{flex:none;min-width:14px;font-weight:800;color:#ffb4b4;font-size:9.5px;line-height:1.6}",
+    ".c5d-tipt{flex:1 1 auto;min-width:0;word-break:keep-all;overflow-wrap:anywhere;line-height:1.6}",
     ".c5d-ul{list-style:none;margin:7px 0 0;padding:0}",
     ".c5d-ul li{position:relative;font-size:9.5px;color:#8b93a6;line-height:1.5;padding:3px 0 3px 10px}",
     ".c5d-ul li::before{content:'';position:absolute;left:0;top:9px;width:3px;height:3px;border-radius:50%;",
@@ -5072,8 +5129,12 @@
     }
     body += '</div></details>';
 
-    body += '<div class="c5d-note">한 레벨에 드는 SP는 <b>1·3·7·14·20·25</b>(누적 1·4·11·25·45·70)예요. <b>주 25P면 한 능력치를 4레벨까지</b> 올릴 수 있어요. '
-      + '남는 SP는 다음 주로 넘어가고, 8주가 끝나면 <b>6·6·5·3·2 = 200SP</b>가 딱 맞아요.</div>'
+    /* 하이퍼스탯 설명 — 한 덩어리로 붙어 읽기 어렵던 3문장을 삼줄로 나열 (트 랙1 텍스트 정리) */
+    body += '<div class="c5d-note c5d-nlbox">'
+      + '<div class="c5d-nl">· 한 레벨에 드는 SP는 <b>1·3·7·14·20·25</b> (누적 1·4·11·25·45·70)예요.</div>'
+      + '<div class="c5d-nl">· <b>주 25P면 한 능력치를 4레벨</b>까지 올릴 수 있어요.</div>'
+      + '<div class="c5d-nl">· 남는 SP는 다음 주로 넘어가고, 8주가 끝나면 <b>6·6·5·3·2 = 200SP</b>가 딱 맞아요.</div>'
+      + '</div>'
       + '<div class="c5d-note">260레벨 전에는 어센틱 심볼과 그란디스 일일 퀘스트가 없으니 <b>선인장(보스 데미지·방어율 무시)</b>부터 찍으세요. '
       + '대추야자는 <b>몬스터 파크 6Lv</b>를 먼저 올리면 주간 미션 6회와 같이 쓸 수 있어요. '
       + '재료는 일반 몬스터 2,000마리마다 선인장 5개·대추야자 5개씩, 일주일에 5번(최대 40번 = 200개) 받아요.</div>';
@@ -5328,7 +5389,7 @@
       var sunTxt = [SUNDAY_MAPLE.title || ""].concat(SUNDAY_MAPLE.perks || [], SUNDAY_MAPLE.tips || []).join(" ");
       var evType = /미라클/.test(sunTxt) ? "miracle" : (/샤타|샤이닝|스타포스/.test(sunTxt) ? "shata" : "");
       if (SUNDAY_MAPLE.action === "price" || evType) {
-        h += '<button type="button" class="c5d-sun-go" data-sun-go="price" data-sun-ev="' + esc(evType) + '">💹 스펙업 효율 · 실시간 시세 바로가기 →</button>';
+        h += '<button type="button" class="c5d-sun-go" data-sun-go="price" data-sun-ev="' + esc(evType) + '">💹 스펙업 효율 · 시세 스냅샷(12/15) 바로가기 →</button>';
       }
       h += '</div>';
       return h;
@@ -5366,10 +5427,11 @@
     if (!sp) return "";
     var nb = spa("nextBoss");
     var h = '<div class="c5d-kvrow c5d-specrow">'
-      + '<span class="c5d-kv2">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp.conv) + '</b></span>'
-      + '<span class="c5d-kv2">' + gloss("헥사환산", "6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp.hexa) + '</b></span>';
+      + '<span class="c5d-kv2">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp.conv) + '</b><i class="c5d-est">추정</i></span>'
+      + '<span class="c5d-kv2">' + gloss("헥사환산", "6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp.hexa) + '</b><i class="c5d-est">추정</i></span>';
     if (nb && nb.best) {
-      h += '<span class="c5d-kv2">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>' + esc(nb.best.name) + ' ' + esc(diffKr(nb.best.diff)) + '</b>까지</span>';
+      h += '<span class="c5d-kv2">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>' + esc(nb.best.name) + ' ' + esc(diffKr(nb.best.diff)) + '</b>까지'
+        + (nb.best.src ? ' <i class="c5d-est c5d-est2" title="공개 실측이 아닌 추정치">' + esc(nb.best.src) + '</i>' : '') + '</span>';
     }
     if (nb && nb.next) {
       h += '<span class="c5d-kv2">다음 <b>' + esc(nb.next.name) + ' ' + esc(diffKr(nb.next.diff)) + '</b> −' + comma(nb.need) + '</span>';

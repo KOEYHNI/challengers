@@ -1148,11 +1148,11 @@
           use: "아케인 3부위 18성 — 도전자 22성과 <b>같은 부위</b> 택일", icon: "r:starforce_18_memento", src: "tier", srcName: "마스터", auto: "arc18x3" },
         { id: "a_buy_black", lab: "구매", item: "마력이 깃든 안대 <b>(마깃안)</b>",
           use: "칠흑 눈 · <b>힐데 드랍 확인 후</b> 완작 구매 (파풀마 교체)",
-          opt: "22성 완작 · 추옵 <b>120급+</b> · 윗잠 <b>주스탯 27~30%</b> · 에디 <b>공/마 + 주스탯</b>",
+          opt: "18성 유니크(챌린저는 22성) 완작 · 추옵 <b>120급+</b> · 윗잠 <b>주스탯 21~30%</b> · 에디 <b>에픽 2줄+</b>",
           icon: "r:item_eyepatch", src: "buy", srcName: "옥션" },
         { id: "a_buy_black2", lab: "구매", item: "거대한 공포 <b>(거공)</b>",
           use: "칠흑 반지 · <b>힐데 드랍 확인 후</b> · 칠흑 4셋 크뎀 5% (선택)",
-          opt: "22성 완작 · 윗잠 <b>주스탯 27~30%</b> · 에디 <b>에픽 2줄+</b>",
+          opt: "18~22성 완작 · 윗잠 <b>주스탯 21~30%</b> · 에디 <b>에픽 2줄+</b>",
           icon: "r:item_giant_fear", src: "buy", srcName: "옥션" },
         { id: "a_g5_3", lab: "옵션", item: "메멘토 골드 / 실버 큐브",
           use: "아케인 방어구 윗잠", icon: "r:memento_silver_cube", src: "shop", srcName: "일반 챌섭샵" },
@@ -1526,7 +1526,7 @@
         + hitN + "종). 선명한 행부터 잡으면 됩니다.") + h;
     }
     h += note("<b>아이템 버닝 PLUS 10단계</b> = 방어구 22성까지 · 힐데는 <b>1인 격파</b>만 인정됩니다. "
-      + "점수는 <b>4번 탭(🏆 티어·계산기)</b>의 시뮬레이터에서 내 보스 미션을 고르면 그대로 다시 계산됩니다.");
+      + "점수는 <b>🏆 티어·계산기 탭</b>의 시뮬레이터에서 내 보스 미션을 고르면 그대로 다시 계산됩니다.");
     return h;
   }
 
@@ -1624,8 +1624,9 @@
     var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
     h += '<div class="fn" style="line-height:1.7">'
       + '· 배율 = <b>내 헥사환산 ÷ 보스 요구 환산</b> (200%↑ 여유 · 100~199% 솔플 · 90~99% 최소컷 · 50~89% 파티)<br>'
-      + '· ' + (gw ? '<b>일반 월드</b>: 유니온·링크·아티팩트 반영'
-        : '<b>챌섭 가정</b>: 유니온·링크·아티팩트 <b>X</b> · 티어 버프 미반영')
+      + '· ' + (gw ? '<b>일반 월드</b>: 유니온·링크·아티팩트(유니온·챌린저스 모두) 반영'
+        : '<b>챌섭 가정</b>: 유니온·링크 <b>X</b> · 티어 버프 미반영<br>'
+          + '&nbsp;&nbsp;→ 챌린저스 아티팩트(도전자의 공훈)는 <b>별도 시스템</b>이고, 유니온 아티팩트는 <b>없는 것</b>입니다')
       + ' · 자체 추정치 → 최종 컷은 게임에서 확인</div>';
     h += "</div>";
     return h;
@@ -2026,9 +2027,13 @@
     h += '<div class="c5r-note" style="line-height:1.8">'
       + '· 전 티어 공통: <b>심볼 페인팅</b> + <b>시즌5 ○○ 훈장 교환권</b><br>'
       + '· 영구: 브론즈 <b>도전자 훈장</b>(보공 +5%) · 골드 <b>도전자 칭호</b>(올스탯 +20 · 공마 +10 · 보공 +10%)<br>'
-      + '· <b>챌린저</b>: 150,000점 + 힐데 <b>익스트림</b> 1인 / 랭킹 챌1~3 <b>1,000위~</b> · 챌4 <b>51위~</b><br>'
-      + '· <b>슈퍼챌린저</b>: 위 조건 + 챌1~3 <b>1~999위</b> / 챌4 <b>1~50위</b><br>'
-      + '· 리프: <b>1차 사전 1/21~2/17 · 2차 사전 2/18~3/17 · 종료 3/18~3/31 23:59</b>'
+      + '· <b>챌린저</b><br>'
+      + '&nbsp;&nbsp;→ 150,000점 + 힐데 <b>익스트림</b> 1인<br>'
+      + '&nbsp;&nbsp;→ 랭킹 챌1~3 <b>1,000위~</b> / 챌4 <b>51위~</b><br>'
+      + '· <b>슈퍼챌린저</b><br>'
+      + '&nbsp;&nbsp;→ 챌린저 조건 + 챌1~3 <b>1~999위</b> / 챌4 <b>1~50위</b><br>'
+      + '&nbsp;&nbsp;→ 1~10위는 <b>1st~10th 슈퍼챌린저 훈장</b><br>'
+      + '· 리프: <b>1차 사전 1/21~2/17 · 2차 사전 2/18~3/17 · 종료 3/18~3/31 23:59</b> (101레벨+ · 5캐릭 · 도착 월드 고정)'
       + '</div>';
     return h;
   }
@@ -2217,13 +2222,13 @@
 
   /* ═══════════════════════════════════════════════════════════════════
    * 35차 — 목표 티어 · 구매 패스 연동 (사용자 "아이템 로드맵도 목표에 맞게")
-   *   · CH5.prefs() 의 goal(에메랄드 260 ~ 챌린저 285)과 패스 4종을 읽는다
+   *   · CH5.prefs() 의 goal(에메랄드 260 ~ 챌린저 285)과 패스 6종을 읽는다 (제네시스·PLUS·EXP·프리미엄·주간 성장·아티팩트)
    *   · 목표보다 높은 티어 보상 줄은 「목표 초과」로 흐리게, 미구매 패스 줄은 「미구매」
    *   · 제네시스 패스/PLUS 여부로 3~4주차 해방 안내 문구가 바뀐다
    * ═══════════════════════════════════════════════════════════════════ */
   /* 37차 — 목표 티어 점수는 C5_GOAL.tierPoints(공식 표) 하나만 쓴다. 에메랄드 30,000 · 다이아 50,000 */
   var GOAL_PT = { emerald: 30000, diamond: 50000, master: 70000, gm281: 110000, gm285: 110000, challenger: 150000 };
-  var GOAL_LV = { emerald: 260, diamond: 275, master: 280, gm281: 281, gm285: 285, challenger: 285 };
+  var GOAL_LV = { emerald: 260, diamond: 275, master: 282, gm281: 281, gm285: 285, challenger: 285 };
   var TIER_PT = { "브론즈": 5000, "실버": 10000, "골드": 15000, "플래티넘": 20000, "에메랄드": 30000,
                   "사파이어": 40000, "다이아": 50000, "마스터": 70000, "그랜드마스터": 110000, "챌린저": 150000 };
   function goalProf() {
@@ -2671,9 +2676,10 @@
       + '<span class="tl-r">'
       + '<span class="tl-ck" onclick="event.stopPropagation()">'
       + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (manual ? " checked" : "")
+      + (ss.k === "soon" ? " disabled" : "")
       + ' aria-label="이 구간 완료"'
       + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">"
-      + '<label class="tl-cklab" for="ck_' + esc(id) + '">이 구간 완료</label>'
+      + '<label class="tl-cklab" for="ck_' + esc(id) + '">' + (ss.k === "soon" ? "예정 구간" : "이 구간 완료") + "</label>"
       + "</span>"
       + '<span class="tl-arr" aria-hidden="true">▾</span>'
       + "</span></div></summary>"
@@ -2727,7 +2733,7 @@
       if (grp.key === "normal" && CM.coin) {
         line += " — 앱 계산 기준 <b>시즌 최대 일반 코인 " + comma(CM.coin) + "</b>의 약 " + Math.round(tot / CM.coin * 100) + "%입니다.";
       } else if (grp.key === "advanced" && CM.advanced) {
-        line += " — 우선순위 <b>1~4위 합계 170개</b>. 시즌 최대 <b>" + comma(CM.advanced) + "</b> 중 <b>" + comma(Math.max(0, CM.advanced - 170)) + "개가 남고</b>, 심연의 환생의 불꽃 300 + VIP 사우나 150까지 사면 <b>딱 맞습니다</b>.";
+        line += " — 우선순위 <b>1~4위 합계 170개</b>(시즌 전체 1회분 기준 · 교역/보안관/일반 코인 제외). 시즌 최대 <b>" + comma(CM.advanced) + "</b> 중 <b>" + comma(Math.max(0, CM.advanced - 170)) + "개가 남고</b>, 심연의 환생의 불꽃 300 + VIP 사우나 150까지 사면 <b>딱 맞습니다</b>.";
       } else {
         line += " — <b>주간 상한은 매주 목요일 0시에 다시 차오르니</b>, 한 주에 전부 살 필요는 없습니다.";
       }
@@ -2780,10 +2786,10 @@
     var st = itemState(ctx), now = stepNowIdx(), h = "";
     /* 0) 실시간 시세 연동 스펙업 효율 (#calc-price) — 아이템 탭 최상단 */
     h += '<section class="c5r-sec" data-c5r-price="1" style="margin-bottom:12px">'
-      + secHead("💹", "실시간 스펙업 추천", "실거래 · 직작 억당 효율 순")
+      + secHead("💹", "시세 스냅샷 기준 스펙업 추천", "실거래 · 직작 억당 효율 순")
       + '<div class="c5r-card pad">'
       + '<div id="calc-price" data-price-mount="1" style="margin:0;padding:0;border:0;background:transparent">'
-      + '<b>💹 스펙업 효율 · 실시간 시세</b>'
+      + '<b>💹 스펙업 효율 · 시세 스냅샷</b>'
       + '<span class="hint">시세 모듈을 불러오면 여기에 붙습니다 — 새로고침하면 이어서 뜹니다.</span>'
       + '</div></div></section>';
     var G = goalCtx();
@@ -2796,16 +2802,20 @@
       + "</div>";
     h += '<div class="c5i-basis">'
       + '<span class="brow">📌 <b>기준</b> · 이벤트 풀참 · 일퀘 · 주간 보스 · 에픽 던전 · 목요일 사냥 1만 마리</span>'
-      + '<span class="brow">🎯 <b>' + esc(goalText(G)) + '</b> · 패스 ' + esc(passTxt) + ' · ' + goalLibText(G) + '</span>'
+      + '<span class="brow">🎯 <b>' + esc(goalText(G)) + '</b></span>'
+      + '<span class="brow">패스 ' + esc(passTxt) + '</span>'
+      + '<span class="brow">→ ' + goalLibText(G) + '</span>'
       /* 기간·리프·서플라이 마감은 육성 탭(📌 마감 캘린더) 한 곳에만 — 여기서는 반복하지 않는다 */
       + '</div>';
     h += '<details class="c5i-pass">'
-      + '<summary><span>💳 패스·리워드 요약</span><em>4종 · 펼치기</em></summary>'
+      + '<summary><span>💳 패스·리워드 요약</span><em>6종 · 펼치기</em></summary>'
       + '<div class="c5i-pgrid">'
       + '<div class="c5i-pcard"><b>EXP 패스 · 19,800캐시</b><span>판매 종료 3/17 23:50 · 260+<br>일몹뎀 +200% · 추경 +20% · 프리미엄보다 먼저 <b>사용</b></span></div>'
       + '<div class="c5i-pcard"><b>프리미엄 패스 · 19,800캐시</b><span>판매 종료 3/17 23:50 · 260+<br>EXP 패스를 <b>사용</b>한 뒤 추가 보상</span></div>'
       + '<div class="c5i-pcard"><b>제네시스 패스 · 30,000캐시</b><span>판매 종료 3/16 23:59 · 효과 종료 3/17 23:59 · 255+<br>어둠의 흔적 3배 · 해방 ' + dateKoLabel(libEta(G.p)) + '</span></div>'
       + '<div class="c5i-pcard"><b>제네시스 PLUS · 30,000캐시</b><span>판매 종료 3/17 23:50 · 해방 완료 후<br>프리미엄 리워드 티켓 · 주간 보스 <b>파티 격파 가능</b></span></div>'
+      + '<div class="c5i-pcard"><b>주간 성장 패스 · 10,000 메플포인트</b><span>놓친 주간 성장 미션 1회 완료(코인 1,500)<br>지난주 미완료분만 · 시즌 중 <b>최대 12회</b></span></div>'
+      + '<div class="c5i-pcard"><b>아티팩트 패스 · 1,000 메플포인트</b><span>도전자의 공훈 <b>2개</b>(1개당 1,000P)<br>챌린저스 아티팩트 전용 — <b>유니온 아티팩트와 다름</b></span></div>'
       + '</div></details>';
     h += goalGuideHtml(G);
     h += itemStrategyHtml(G);
@@ -2815,7 +2825,7 @@
       + '<div class="c5r-steps c5i-tl">' + timelineHtml(ctx, st) + "</div>"
       + note("· 배지 = <b>획득처</b> · <b>→</b> 뒤 = 쓰는 곳<br>"
         + "· 지난 날짜·API 확인분(<b>자동</b>)은 흐림·취소선<br>"
-        + "· 이 탭 <b>일정 STEP 1~7</b> / 2번 탭 <b>레벨 STEP 1~7</b>")
+        + "· 이 탭 <b>일정 STEP 1~7</b> / 육성 탭 <b>레벨 STEP 1~7</b>")
       + note("<b>🎯 " + esc(goalText(G)) + "</b> 기준 — <b>목표 필수</b>는 그대로 · <b>목표 밖</b>은 목표 올릴 때만<br>"
         + "각 칸 머리의 <b>🎯 이번 주 강화 목표</b>가 그 주 장비 기준입니다.")
       + note("<b>1.2.422 본섭</b> — 메이린(노멀) 보스 <b>Lv.235</b>(270→235)·HP -92.4%·데스 5→10 · 입장은 <b>260+</b><br>"

@@ -349,7 +349,7 @@ var GRAN = [
   { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "15~30분", days: "오픈 당일(12/17)", region: "세르니움", main: "세르니움 서쪽 성벽 3", mob: "몹 Lv.260", force: "어센틱 30",
     sym: "세르니움", emo: "🏰",
     alts: ["해변 암석 지대 3·4 (30)", "왕립 도서관 제3구역 (30)", "격전의 동쪽 성벽 3 (50)"],
-    memo: "262부터 불타는 세르니움 · <b>짝수만</b> 뛰기(260→262→264) · 쿠폰·비약·사우나 <b>0</b>" },
+    memo: "262부터 불타는 세르니움 · <b>짝수만</b> 뛰기(260→262→264) · 쿠폰·비약·사우나 <b>0</b> (예외: 260 아케인스톤 100억용 <b>4배 쿠폰 1장</b>만)" },
   { lo: 266, hi: 269, rew: ["265"], grants: "266·268 솔 에르다 2개 · 267·269 솔 에르다 조각 30개", min: "1~2시간", days: "오픈 당일(12/17)", region: "호텔 아르크스", main: "낭만이 저무는 자동차 극장 3", mob: "몹 Lv.266", force: "어센틱 70",
     sym: "아르크스", emo: "🎬",
     alts: ["무법자들이 지배하는 황야 3·4 (70)", "종착지 없는 횡단열차 6 (100)"],
@@ -365,7 +365,7 @@ var GRAN = [
   { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "8~15시간", days: "크림슨 메카베리를 함께 쓰면 2~4주차(추정)", region: "아르테리아", main: "동쪽 외곽 지역", mob: "몹 Lv.281", force: "어센틱 330",
     sym: "아르테리아", emo: "🏗️",
     alts: ["외곽 전투지역 2 (330)", "최하층 통로 3 (360)", "최상층 통로 4 (400)"],
-    memo: "280~284 전용 · <b>사우나 44장은 282·284</b> · 284 비약 → 285" },
+    memo: "280~284 전용 · <b>사우나 최대 44장(EXP 패스 포함 · 무료면 32장)은 282·284</b> · 284 비약 → 285" },
   { lo: 285, hi: 999, rew: [], grants: "", min: "15~25시간+", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "거대 산호 군락 3", mob: "몹 Lv.286", force: "어센틱 430",
     sym: "카르시온", emo: "🪸",
     alts: ["잔잔한 해안가 2 (430)", "어둠이 내리는 나무줄기 3 (460)", "숨이 멎어드는 동굴 3 (500)"],
@@ -382,7 +382,7 @@ var FARMS = [
 
 /* ── 데이터: 패스 풀매수 기준 VIP 사우나 · 상급 EXP 교환권 ────────────
    근거
-    · 챌린저스 패스 보상표(시즌5 = 1.2.209 · 12/17 적용) — 무료/EXP/프리미엄 각 30Lv
+    · 챌린저스 패스 보상표(시즌5 = 1.2.422 본섭 · 12/17 적용) — 무료/EXP/프리미엄 각 30Lv
       무료: Lv.10·20 사우나 1장씩 / Lv.22·27 상급 EXP 100씩 · Lv.30 2,000
       EXP : Lv.2·7·12·17·22·27 사우나 2장씩 / Lv.4·9·14·19·24·29 상급 EXP 1,000씩
       프리미엄: 두 품목 없음(경쿠 4배·심볼·큐브만)
@@ -527,7 +527,7 @@ function stageRow(ctx, s, idx, now) {
 }
 
 /* STEP 한 덩어리 — 아코디언(#80759). 체크는 헤더 한 개로 묶고, 조회했을 때 지금 구간만 펼친다. */
-function stepWrap(ctx, icon, n, title, sub, now, body) {
+function stepWrap(ctx, icon, n, title, sub, now, body, future) {
   var id = "step" + n;
   var done = doneFn(ctx)(id);
   var open = !!now && hasChar(ctx);         /* 미조회면 전부 접힘 */
@@ -538,13 +538,14 @@ function stepWrap(ctx, icon, n, title, sub, now, body) {
     + '<span class="tl-l1">'
     + '<b class="tl-t">' + title + "</b>"
     + '<span class="pill lv" style="flex:none">레벨 STEP ' + n + "</span>"
-    + (now ? '<span class="nowtag" style="flex:none">지금</span>' : "")
+    + (now ? '<span class="nowtag" style="flex:none">지금</span>' : (future ? '<span class="pill" style="flex:none;font-size:8px;padding:1px 4px">예정</span>' : ""))
     + "</span>"
     + (sub ? '<span class="tl-h2">' + sub + "</span>" : "")
     + "</span>"
     + '<span class="tl-r">'
     + '<span class="tl-ck" onclick="event.stopPropagation()">'
-    + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (done ? " checked" : "") + "\n"
+    + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (done ? " checked" : "")
+    + (future ? " disabled" : "")
     + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">"
     + "</span>"
     + '<span class="tl-arr" aria-hidden="true">▾</span>'
@@ -762,9 +763,9 @@ var EXP_BANDS = [
     sauna: "급할 때만", exp: "남은 만큼",
     desc: "<b>12/30 23:59까지 280</b>이어야 크림슨 수령 — 그럴 때만 사우나 앞당기기." },
   { key: "crim", lo: 280, hi: 284, label: "Lv.280~284", emo: "🍒", tone: "main",
-    title: "크림슨 + VIP 사우나 44장 (282·284)",
+    title: "크림슨 + VIP 사우나 최대 44장 (282·284)",
     sauna: "282·284에 전량", exp: "남은 만큼",
-    desc: "사우나 <b>44장(22시간)</b>은 <b>282·284 병목</b>에 전량 · 크림슨은 280 넘으면 바로(12/31 02:00 만료)." }
+    desc: "사우나는 <b>최대 44장(22시간)</b> — EXP 패스 포함 기준이고 <b>무료 패스만이면 32장(16시간)</b> · <b>282·284 병목</b>에 전량, 크림슨은 280 넘으면 바로(12/31 02:00 만료)." }
 ];
 var BAND_TONE = {
   hold: { line: "#2b2f3c", bg: "#0f1116", chip: "#6b7385" },
@@ -798,7 +799,7 @@ function bandCard(ctx, key) {
 }
 
 /* ── 데이터: 하이퍼 버닝 MAX(1+4) · 버닝 BEYOND MAX(1+1) — 레벨별 수령 & 장착 ─────
-   근거: 테섭 1.2.209 확인값 (2026-12-16)
+   근거: 본섭 1.2.422 적용값 (아이템 버닝 PLUS 보상표)
      생성     달팽이 펫(30일) · 이터널 플레임 링(유니크) · 블랙 보조(100+) · 기간제 15성 루타비스 3종/파프니르 무기(150+)
      200~255  10Lv 아케인심볼 + 버닝 보스 장신구 · 도전자 8세트 · 경험의 코어 젬스톤 · 큐브 · 성향 비약
      260~284  5Lv 어센틱심볼 + 선택 어센틱 · 솔 에르다 · 조각 + 칭호 (261~283 홀수·지정 레벨)
@@ -1121,7 +1122,9 @@ function toolsBlock(ctx) {
     + '· <b>챌섭 1.5배</b> = 챌린저스 월드 <b>플래티넘 등급 버프</b>(아이템 아님)</div>';
   body += tipAcc("📖 도핑 팁 · 유니온·링크 제외",
       '<div class="ir-s" style="margin:0;line-height:1.7">· 유니온 공격대·점령 효과 <b>적용 불가</b><br>'
-      + '· 타 직업 링크(메르·에반·아란) · 제로 링크 <b>적용 불가</b></div>')
+      + '· 타 직업 링크(메르·에반·아란) · 제로 링크 <b>적용 불가</b><br>'
+      + '· 챌린저스는 <b>링크 스킬 전수 자체가 막혀</b> 있어 <b>소울 컨트랙트(엔젤릭버스터 링크)</b>도 켜지지 않습니다 — 직업 ①② 시퀀스에 적힌 소울 컨트랙트는 <b>본섭 기준</b>이니 챌섭에서는 빼고 보세요<br>'
+      + '· 유니온 아티팩트도 없는 기능입니다. <b>챌린저스 아티팩트</b>(도전자의 공훈)는 다른 시스템입니다.</div>')
     + "</div>";
 
   return section(ctx, "🧭", "사냥 도구 & 도핑 체크", "레벨 자동 매칭 · D.Va · 도핑", body);
@@ -1180,7 +1183,7 @@ function libInfo() {
   return { pass: pass, end: end, label: dateKoLabel(end) };
 }
 
-/* 패스 가격·판매/효과 종료·핵심 버프·전제조건 (테섭 1.2.209)
+/* 패스 가격·판매/효과 종료·핵심 버프·전제조건 (본섭 1.2.422 · 2026-12-17)
    · 판매 종료와 효과 종료를 반드시 따로 적는다 (#P0 정보·정확성) */
 function passInfoHtml() {
   return '<details class="tlstep tip" style="margin-top:6px">'
@@ -1202,6 +1205,16 @@ function passInfoHtml() {
     + '<div style="font-weight:800;color:#ffd7d7;margin-bottom:2px">챌린저스 패스 · 무료 / EXP 19,800 / 프리미엄 19,800</div>'
     + '<div>• 판매 <b>3/17 23:50</b> · 260+ · 0~30Lv(주 500점)</div>'
     + '<div>• <b>EXP 패스 사용 후에만</b> 프리미엄 구매 · 버프 일몹뎀 +200% · 추경 +20%</div>'
+    + '</div>'
+    + '<div style="padding:7px 9px;border-radius:8px;background:#0e1016;border:1px solid rgba(255,255,255,.05)">'
+    + '<div style="font-weight:800;color:#ffd7d7;margin-bottom:2px">주간 성장 패스 · 10,000 메플포인트</div>'
+    + '<div>• 놓친 <b>주간 성장 미션 1회</b>를 대신 완료(코인 1,500개) · 지난주 미완료 횟수만큼</div>'
+    + '<div>• 시즌 중 <b>최대 12회</b> · 매주 목 0시 기준 지난주까지 미완료분만</div>'
+    + '</div>'
+    + '<div style="padding:7px 9px;border-radius:8px;background:#0e1016;border:1px solid rgba(255,255,255,.05)">'
+    + '<div style="font-weight:800;color:#ffd7d7;margin-bottom:2px">아티팩트 패스 · 1,000 메플포인트</div>'
+    + '<div>• 놓친 <b>도전자의 공훈 2개</b>를 대신 획득(1개당 1,000P = 공훈 2)</div>'
+    + '<div>• 유니온 아티팩트와 <b>다른 것</b> — 챌린저스 전용 아티팩트 강화 재화입니다</div>'
     + '</div>'
     + '<div style="padding:7px 9px;border-radius:8px;background:#0e1016;border:1px solid rgba(255,255,255,.05)">'
     + '<div style="font-weight:800;color:#ffd7d7;margin-bottom:2px">챌린저스 서플라이</div>'
@@ -1531,7 +1544,7 @@ function sixthStepBody(ctx) {
   body += '<div class="warnline" style="margin:10px 0 6px">⚠️ <b>일일 퀘스트 · 몬스터파크 · VIP 사우나 · 상급 EXP 교환권은 아케인스톤에 쌓이지 않습니다.</b> '
     + "260을 찍자마자 일일 퀘스트·몬스터파크로 달리지 말고, <b>먼저 사냥으로 100억을 채우세요.</b> "
     + "상급 EXP는 6차 전직 후 <b>270·272·274 사냥 블록</b>에, VIP 사우나는 <b>282·284 병목</b>에 쓰고 남은 4배 쿠폰·도핑도 270·272·274 블록에 몰아 씁니다.</div>";
-  body += '<div class="ir-s" style="margin-top:6px">이번 테스트 서버(1.2.209)에서 6차 전직 퀘스트 <b>조우 몬스터의 체력이 내려가고</b>, '
+  body += '<div class="ir-s" style="margin-top:6px">본섭 1.2.422에서 6차 전직 퀘스트 <b>조우 몬스터의 체력이 내려가고</b>, '
     + "길라잡이에 <b>최소화 UI 안내</b>가 추가됐습니다."
     + (known ? (isNow(ctx, 260, 269) ? ' <span class="nowtag">지금 구간</span>' : "") : "") + "</div>";
   body += trow("6차 전직 완료 <b>(아케인스톤 100억)</b>",
@@ -1672,8 +1685,8 @@ function node260(ctx) {
     + "· 1.2.422부터 <b>호텔 아르크스 · 오디움 · 도원경 일퀘 어센틱심볼 30개</b> (이전보다 상향)", { cls: "hot", done: ch && st.auth > 0 });
 
   body += subHead("🗺️ 사냥 블록 — 6차·HEXA·심볼 일퀘 끝내고 시작", "짝수 정렬 266→268→…→284 + 비약 285 · 270·272·274에 쿠폰 집중");
-  body += '<div class="snote" style="margin-top:6px"><b>200→266은 오픈 당일(12/17)</b> · 이 구간은 쿠폰·비약·사우나 <b>0</b><br>'
-    + "쿠폰·도핑은 <b>270·272·274</b> · 사우나 44장은 <b>282·284</b>까지 보류</div>";
+  body += '<div class="snote" style="margin-top:6px"><b>200→266은 오픈 당일(12/17)</b> · 이 구간은 쿠폰·비약·사우나 <b>0</b> (예외: 260 아케인스톤 100억용 <b>4배 쿠폰 1장</b>)<br>'
+    + "쿠폰·도핑은 <b>270·272·274</b> · 사우나 최대 44장(무료면 32장)은 <b>282·284</b>까지 보류</div>";
   body += granRow(ctx, GRAN[0], 0, isNow(ctx, GRAN[0].lo, GRAN[0].hi));
   body += granRow(ctx, GRAN[1], 1, isNow(ctx, GRAN[1].lo, GRAN[1].hi));
   body += '<div class="snote" style="margin-top:7px"><b>어센틱포스</b> 세르니움 <b>30</b> / 아르크스 <b>70</b>~<b>100</b> · 부족하면 딜 반감 → 버닝 BEYOND(+100)·보약으로 보충</div>';
@@ -1832,7 +1845,12 @@ var CAL = [
   { d: "2026-12-16", hm: "23:59", t: "윈터 카운트다운 <b>사우나 사용 마감</b>(본섭 전용)" },
   { d: "2026-12-17", hm: "02:00", t: "윈터 카운트다운 <b>상급 EXP 사용 마감</b>(본섭 전용)" },
   { d: "2026-12-17", hm: "09:00", t: "<b>시즌5 오픈</b> · <b>크리스마스를 기다리며</b> 시작 ~ 12/30 23:59" },
+  { d: "2026-12-24", hm: "", t: "<b>챌린저스 길드 아레나 주간 대항전</b> 1회차 시작(12/24~2027-02-03 · 총 6회차)" },
   { d: "2027-01-20", hm: "23:59", plus: true, t: "<b>골드리치의 비밀금고 종료</b> — 저금통은 <b>1/21 02:00</b>까지 사용" },
+  { d: "2027-01-29", hm: "23:50", t: "<b>길드 아레나 참여 캐릭터 지정 마감</b>(명의당 1캐릭터)" },
+  { d: "2027-02-04", hm: "", t: "<b>길드 아레나 토너먼트·승부 예측</b> 시작(~02-14 · 챌린저스 1~3월드)" },
+  { d: "2027-02-14", hm: "23:59", t: "<b>길드 아레나 결승·시즌 종료</b>" },
+  { d: "2027-02-18", hm: "", t: "<b>길드 아레나 시즌 보상 수령</b> 시작(~04-21 23:59)" },
   { d: "2026-12-30", hm: "23:59", plus: true, t: "<b>크림슨 메카베리 수령 마감</b>(280~284) — <b>12/31 02:00</b> 만료 · 280은 이날까지" },
   { d: "2026-12-30", hm: "23:59", t: "<b>크리스마스를 기다리며 종료</b>(12/17~12/30)" },
   { d: "2027-01-17", hm: "23:59", t: "<b>겨울 보약 스킬 강화 마감</b>(SP 200 · 8주)" },
@@ -1877,13 +1895,16 @@ function calendarBlock() {
     + '<span style="font-size:10px;font-weight:800;letter-spacing:-.01em;color:#ffd7d7;min-width:0;line-height:1.6;display:block">📌 마감 캘린더<br>'
     + '<span style="font-weight:600;color:#b7bfd1">크림슨 수령 마감 12/30 · 보약 1/17</span><br>'
     + '<span style="font-weight:600;color:#b7bfd1">리프 시작 1/21·2/18·3/18</span><br>'
-    + '<span style="font-weight:600;color:#b7bfd1">서플라이 수령 마감 3/24 · 리프 마감 3/31</span></span>'
+    + '<span style="font-weight:600;color:#b7bfd1">서플라이 수령 마감 3/24 · 리프 마감 3/31</span><br>'
+    + '<span style="font-weight:600;color:#b7bfd1">길드 아레나 주간 12/24~ · 토너먼트 2/4~2/14</span></span>'
     + '<span class="tl-arr" aria-hidden="true" style="margin-left:auto;margin-top:2px"></span></div></summary>'
     + '<div class="tlbody" style="padding:0 0 4px;border-top:1px solid rgba(255,255,255,.06)">'
     + '<div style="padding-top:12px">' + rows
     + '<div style="display:flex;align-items:center;gap:5px;margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.05);font-size:9px;color:' + DIM2 + ';line-height:1.5">'
     + '<span class="pill" style="font-size:8px;padding:1px 4px;flex:none">+1</span>'
     + '<span>= 그날 <b style="color:#cfd6e6">다음 날 새벽 02:00</b>까지 수령·사용 (예: 12/30 +1 → 12/31 02:00)</span></div>'
+    + '<div class="ir-s" style="margin-top:4px;line-height:1.6">· <b>리프 조건</b> — <b>101레벨 이상</b>(제로는 챕터 2 완료) · 시즌 중 <b>총 5캐릭터</b> · 최초에 고른 도착 월드로만(이후 변경 불가) · 도착 월드 캐릭터 51개면 불가<br>'
+    + '· 창고·캐시 보관함·메이플 옥션에 맡긴 아이템, 코인·코인샵 템·전용 템·챌린저스 패스 효과는 <b>리프로 넘어가지 않습니다</b></div>'
     + "</div></div></details>";
 }
 
@@ -1899,14 +1920,14 @@ function roadmapBlock(ctx) {
     if (curLv > 200 || hasChar(ctx)) {
       if (nd.n === 1 ? curLv > 200 : curLv > nd.hi) continue;
     }
-    var html = stepWrap(ctx, nd.icon, nd.n, nd.title, nd.sub, isNow(ctx, nd.lo, nd.hi), nd.body);
+    var html = stepWrap(ctx, nd.icon, nd.n, nd.title, nd.sub, isNow(ctx, nd.lo, nd.hi), nd.body, (hasChar(ctx) && levelOf(ctx) < nd.lo));
     if (nd.lo <= goalLv) main.push(html); else over.push(html);
   }
   var body = "";
   body += '<div class="ir-s" style="margin:9px 0 0;line-height:1.62"><b>Lv.' + goalLv
     + (goalLv >= 285 ? "+" : "") + '</b> 목표까지, 위에서 아래 순서대로 진행합니다.<br>'
     + '· 각 칸에는 사냥터 · 보상 · 농장/사우나/EXP · 비약 · 꼭 챙길 것을 담았습니다.<br>'
-    + '· 번호는 이 탭의 <b>레벨 STEP 1~7</b>, 5번 탭의 <b>일정 STEP 1~7</b>입니다.<br>'
+    + '· 번호는 이 탭의 <b>레벨 STEP 1~7</b>, 🎯 아이템 탭의 <b>일정 STEP 1~7</b>입니다.<br>'
     + '· 날짜·리프·서플라이는 아래 <b>📌 마감 캘린더</b> 한 곳에서 확인하세요.</div>';
   body += todayCloseBanner();
   body += basisBanner(ctx);
@@ -1938,9 +1959,34 @@ function roadmapBlock(ctx) {
 /* ══════════════════════════════════════════════════════════════════
    render
    ══════════════════════════════════════════════════════════════════ */
+/* ── 일반 월드 캐릭터 분기 ───────────────────────────────────
+   챌린저스 루트(도전자 장비·패스·티어·서플라이·리프)는 챌린저스 월드 전용이다.
+   일반 월드 캐릭터에는 「사냥터·레벨 구간」만 쓰고, 챌린저스 전용 항목은
+   나의 캐릭터 기준이 아님을 맨 위에서 한 번에 알린다. */
+function worldOf(ctx) {
+  var d = dataOf(ctx) || {};
+  return String(d.world || "");
+}
+function worldGuard(ctx) {
+  var w = worldOf(ctx);
+  if (!w || w.indexOf("챌린저스") >= 0) return "";
+  var d = dataOf(ctx) || {};
+  if (d.manualOnly === true) return "";
+  return '<div style="margin:0 0 10px;padding:9px 11px;border-radius:11px;border:1px solid rgba(96,165,250,.45);'
+    + 'background:rgba(96,165,250,.08);line-height:1.55">'
+    + '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:#cfe0ff">'
+    + '🌐 <b>' + esc(w) + '</b> 캐릭터 — 일반 월드 전용 안내'
+    + '<span style="font-size:9px;font-weight:800;color:#0b1a2e;background:#93c5fd;border-radius:99px;padding:2px 6px;white-space:nowrap">챌린저스 아님</span></div>'
+    + '<div style="font-size:10.5px;color:#d8dce7;margin-top:4px">'
+    + '· 아래 <b>사냥터·레벨 구간</b>은 그대로 쓰세요.<br>'
+    + '· <b>도전자 8세트·아이템 버닝·챌린저스 패스·티어 점수·서플라이·리프</b>는 챌린저스 월드 전용이라 이 캐릭터에는 해당되지 않습니다.<br>'
+    + '· 경험치는 <b>챌린저스 1.5배(플래티넘 버프)</b>가 빠지고, 유니온·링크·아티팩트는 <b>본섭 기준으로 그대로</b> 적용됩니다.</div></div>';
+}
+
 function render(ctx) {
   ctx = ctx || {};
   var h = "";
+  h += worldGuard(ctx);      /* 일반 월드 캐릭터 — 챌린저스 전용 루트를 그대로 쓰지 않게 */
   h += toolsBlock(ctx);      /* 1. 사냥 도구 & 도핑 체크 */
   h += roadmapBlock(ctx);    /* 2. Lv.1 → 목표 하나의 순차 타임라인 */
   return h;
