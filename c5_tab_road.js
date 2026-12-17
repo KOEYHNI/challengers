@@ -972,15 +972,16 @@ function toolsBlock(ctx) {
     body += '<div style="padding:13px 2px 12px">'
       + '<div class="mono" style="font-size:9.5px;letter-spacing:.16em;color:#fda4af">NOW · Lv.' + lv + " · 200 전 육성</div>"
       + '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0">'
-      + icxBox(ctx, "events", "tera_blink", "🚀", 42, 12)
+      /* 일반 월드에는 테라 블링크(챌섭 시즌 전용 루트)가 없다 — 아이콘·제목·문구 모두 일반 월드용으로 분기 (v126) */
+      + (gw ? icxBox(ctx, "", "", "🧭", 42, 12) : icxBox(ctx, "events", "tera_blink", "🚀", 42, 12))
       + '<div style="min-width:0">'
-      + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">테라 블링크로 200까지</div>'
+      + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">' + (gw ? "사냥·테마던전으로 200까지" : "테라 블링크로 200까지") + '</div>'
       + '<div style="font-size:11px;color:' + DIM + ';margin-top:4px">Lv.' + lv + ' 기준 · 아직 아케인리버(200~) 구간이 아닙니다</div>'
       + '</div></div>'
-      /* 일반 월드에는 하이퍼 버닝 MAX(1+4)가 없다 — 챌섭 전용 지정 카드를 그대로 두면
-         일반 월드 캐릭터가 «없는 이벤트를 먼저 하라»는 안내를 받는다 (v125) */
+      /* 일반 월드에는 하이퍼 버닝 MAX(1+4)·테라 블링크가 없다 — 챌섭 전용 루트를 그대로 두면
+         일반 월드 캐릭터가 «없는 이벤트를 먼저 하라»는 안내를 받는다 (v125·v126) */
       + '<div class="ir-s" style="margin-top:8px">' + (gw
-        ? '200 전에는 <b>테라 블링크</b>가 가장 빠릅니다. 일반 월드에는 <b>하이퍼 버닝 MAX(1+4)</b>가 없으니 '
+        ? '일반 월드에는 <b>하이퍼 버닝 MAX(1+4)</b>가 없으니 '
           + '사냥·테마던전·일일 콘텐츠로 200을 찍고, 200~259는 <b>하이퍼 블링크</b>(추가 경험치 <b>+5,000%</b>)로 이어서 올리세요. '
           + '200을 찍으면 이 카드가 그 레벨의 아케인리버 사냥터로 바뀝니다.'
         : '200 전에는 <b>테라 블링크</b>가 가장 빠릅니다 — 사냥터를 고르기 전에 '
@@ -1884,7 +1885,7 @@ function node285(ctx) {
 function buildGwNodes(ctx) {
   var nodes = [], i, s, arkBody = "", granBody = ["", "", "", "", "", ""];
   var gwNote = '<div class="ir-s" style="line-height:1.7;margin-top:6px">🌐 일반 월드 기준입니다 — <b>챌린저스 비기너(경험치 1.5배)</b>가 없고, <b>유니온 공격대·점령 효과</b>와 <b>타 직업 링크(메르·에반·아란)·제로 링크</b>는 그대로 쓸 수 있습니다.</div>';
-  nodes.push({ n: 1, lo: 0, hi: 199, icon: imgTag(iconData(ctx, "events", "tera_blink"), 24, "🚀"),
+  nodes.push({ n: 1, lo: 0, hi: 199, icon: imgTag("", 24, "🧭"),
     title: "Lv.1 ~ 199 · 시작 준비", sub: "5차 전직까지 · 테마던전·사냥·일일 콘텐츠",
     body: '<div class="ir-s" style="line-height:1.7">· 일반 월드에는 <b>챌린저스 시즌 전용 STEP</b>(하이퍼 버닝·아이템 버닝·챌린저스 패스·티어·서플라이·리프)이 없습니다.<br>· 200 전에는 사냥·테마던전·일일 콘텐츠로 올리고, 5차 전직 후 아래 사냥터를 따라가면 됩니다.<br>· 이미 200 이상인 캐릭터라면 이 칸은 건너뛰세요.</div>' + gwNote });
   for (i = 0; i < ARK.length; i++) {

@@ -1488,7 +1488,8 @@
       return h;
     }
     h += note("지금 목표 <b>" + esc(goalText(G) || gk) + "</b> 기준입니다 — 아래 루트는 <b>그 목표를 채우는 최소 보스 조합</b>이고, "
-      + "목표보다 낮은 루트는 <b>이미 달성</b>으로 접혔습니다. "
+      + (gw ? "목표보다 낮은 루트는 접어 두었습니다 — <b>현재 캐릭터 달성 여부는 별도로 확인하세요.</b> "
+            : "목표보다 낮은 루트는 <b>이미 달성</b>으로 접혔습니다. ")
       + (gw ? "<b>일반 월드 캐릭터</b>라 이 루트는 시뮬레이션으로만 보세요." : "회색 행은 이 루트에서 잡지 않는 보스입니다."));
     var hitIds = {}, hitN = 0;
     for (var k = 0; k < order.length; k++) {
@@ -1530,6 +1531,7 @@
           + '</div>'
           + '<div class="c5r-scpill ' + pillCls + '">' + esc(pillTxt) + '</div>'
           + '<div class="c5r-scnm">' + esc(b.name) + '</div>'
+          + (b.id === "meilin" ? '<div style="font-size:10px;color:#8b93a6">입장 Lv.' + (b.needLv || 260) + '</div>' : '')
           + '<div class="c5r-screq">' + (has ? "+" + comma(b.point) : "—") + '</div>'
           + (c && c.pct ? '<div class="c5r-scpct ' + pctCls + '">' + esc(c.pct) + '</div>' : '')
           + '</div>';
@@ -1555,15 +1557,19 @@
         }
       }
       if (o.achie) {
-        /* 목표보다 낮은 단계라도 **실제 합계가 그 티어 점수를 넘어설 때만** 「이미 달성」이다 */
-        body = note(achieved
-          ? "이 루트는 지금 목표보다 낮아 <b>이미 조건을 넘긴 단계</b>입니다 — 참고용."
-          : "이 루트 조합은 <b>" + comma(total) + "점</b>이라 필요 " + comma(o.need) + "점에 <b>" + comma(short)
-            + "점 모자랍니다</b> — 그래서 「이미 달성」으로 보지 않습니다.") + body;
+        /* 목표보다 낮은 단계라도 **실제 합계가 그 티어 점수를 넘어설 때만** 「이미 달성」이다
+           · 일반 월드 캐릭터는 현재 캐릭터의 티어 달성 여부를 알 수 없으므로 「이미 달성」으로 단정하지 않는다 (v126) */
+        body = note(gw
+          ? esc(o.label) + " 루트 (목표보다 낮은 단계) — 현재 캐릭터 달성 여부는 별도로 확인하세요."
+          : (achieved
+            ? "이 루트는 지금 목표보다 낮아 <b>이미 조건을 넘긴 단계</b>입니다 — 참고용."
+            : "이 루트 조합은 <b>" + comma(total) + "점</b>이라 필요 " + comma(o.need) + "점에 <b>" + comma(short)
+              + "점 모자랍니다</b> — 그래서 「이미 달성」으로 보지 않습니다.")) + body;
       }
       var sum = '<span class="c5r-acc-h"><b>' + o.label + "</b><i>" + comma(o.need) + "점</i>"
         + '<em>' + esc(o.gate) + "</em>"
-        + (o.achie ? (achieved ? '<span class="c5r-chip dim">이미 달성</span>' : '<span class="c5r-chip warn">점수 미달</span>') : "")
+        + (o.achie ? (gw ? '<span class="c5r-chip dim">목표보다 낮은 단계</span>'
+          : (achieved ? '<span class="c5r-chip dim">이미 달성</span>' : '<span class="c5r-chip warn">점수 미달</span>')) : "")
         + (o.next ? '<span class="c5r-chip wait">다음 목표</span>' : "")
         + '<span class="tot">Lv.' + lvp + " · " + comma(res.totalPoint) + "</span></span>";
       h += toggleDetails(sum, body, o.open);
@@ -1741,6 +1747,25 @@
 
   function weeksBody(ctx) {
     var t = todayStr(), h = "", nextShown = false;
+    /* 일반 월드 — 제네시스 패스(흔적 3배)·PLUS·리프가 없다 → 패스 기준 수치와 해방 날짜를 그대로 보여 주지 않는다 (v126) */
+    var gw = !!gwNameOf(ctx);
+    var GW_NOTE = {
+      w1: "주간 보스 7종을 돌려 흔적 <b>470</b>(주) 확보 — 일반 월드(패스 없음 ×1) 기준. "
+        + "해방 퀘스트를 <b>먼저 수락</b>해야 흔적이 쌓인다",
+      w2: "주간 보스 7종 <b>470</b>(주) + 하드 검은 마법사 <b>600</b>(월간) — 두 흔적은 주기가 달라서 한 주에 둘 다 격파한 경우에만 <b>1,070</b>입니다",
+      w3: "1주차부터 주간 보스 7종을 돌렸으면 해방은 <b>일반 월드 기준(패스 없음 ×1)</b> — 흔적 1배로 직접 모읍니다 · "
+        + "해방 전까지는 무기·보조에 <b>최소 투자</b>",
+      w4: "해방 직후 <b>제네시스 무기 · 보조 직작</b>이 첫 우선순위 (일반 월드는 본인 페이스에 맞춰 진행)",
+      w4b: "그란디스 보스 준비 — Lv.280+ 및 보약(방무·어센틱) 보강 · 해방 무기/보조 완성",
+      w5: "01/21 세렌 → 01/28 칼로스 → 02/04 대적자 → 02/11 카링 → 02/18 벨로나<br>"
+        + "· 일반 월드에는 제네시스 PLUS가 없습니다 — 파티·솔플로 직접",
+      w6: "힐데 게이트 2/19~ · 레벨·장비 스펙업 기준으로 확인<br>"
+        + "· 마스터 노멀 · 그랜드마스터 하드 1인 · 챌린저 익스트림 1인은 챌린저스 티어 기준"
+    };
+    var GW_TITLE = {
+      w5: "그란디스 주간 보스 — 세렌·칼로스·대적자·카링·벨로나",
+      w6: "힐데 게이트 · 스펙업 마무리"
+    };
     for (var i = 0; i < WEEKS.length; i++) {
       var w = WEEKS[i];
       var st = t < w.from ? "next" : (t > w.to ? "past" : "now");
@@ -1748,13 +1773,15 @@
       if (st === "now") badgeChip = '<span class="c5r-chip ok">이번 주</span>';
       else if (st === "past") badgeChip = '<span class="c5r-chip dim">지남</span>';
       else if (!nextShown) { badgeChip = '<span class="c5r-chip wait">다음</span>'; nextShown = true; }
+      var lvTxt = gw ? (w.id === "w6" ? "보스 게이트" : (w.id === "w5" ? "파티 격파 가능" : w.lv)) : w.lv;
+      var titleTxt = gw && GW_TITLE[w.id] ? GW_TITLE[w.id] : w.title;
       h += '<div class="c5r-week ' + st + '">'
         + '<div class="wh"><span class="n">' + w.n + "</span>"
         + '<span class="d mono">' + w.date + "</span>"
-        + '<span class="lv">' + w.lv + "</span>"
+        + '<span class="lv">' + lvTxt + "</span>"
         + badgeChip
         + "</div>"
-        + '<div class="wt">' + w.title + "</div>"
+        + '<div class="wt">' + titleTxt + "</div>"
         + '<div class="wchips">';
       for (var j = 0; j < w.bosses.length; j++) {
         h += '<span class="bchip">' + ic("b:" + w.bosses[j][0], w.bosses[j][1])
@@ -1762,7 +1789,7 @@
           + cutPct(w.bosses[j][0], w.bosses[j][1]) + "</span>";
       }
       h += "</div>"
-        + (w.note ? '<div class="wnote">' + w.note.replace("{{LIB}}", libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null)) + "</div>" : "")
+        + (w.note ? '<div class="wnote">' + (gw ? (GW_NOTE[w.id] || "") : w.note.replace("{{LIB}}", libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null))) + "</div>" : "")
         + "</div>";
     }
     h += checkRow("b_week_route", '<div class="c5r-t">주차별 보스 루트 확정</div>'
@@ -1772,12 +1799,17 @@
 
   function libBody(ctx) {
     var lb = libState(ctx), h = "";
+    var gw = !!gwNameOf(ctx);
     var libDone = !!(lb && lb.done);
     var inner = "";
+    /* 상단 합계 — 계산기 상단 요약(syncLibTopTexts·c5_calc)과 같은 조건 표기 (v126)
+       · 주간·월간 숫자는 «패스 ON ×3 기준» 한 기준만 담아 둔 값이므로 기준을 라벨에 박는다
+       · 패스 없음(×1) 합계를 다른 줄로 같이 보여 두 조건을 한눈에 보게 한다 */
     inner += kv([
-      ["주간 보스 7종 (매주)", "1,410"],
-      ["검은 마법사 (월간 · 매월 1일)", "1,800"],
-      ["주간+월간 합계", "3,210"],
+      ["주간 보스 7종 (매주 · 패스 ON ×3 기준)", "1,410"],
+      ["검은 마법사 (월간 · 패스 ON ×3 기준)", "1,800"],
+      ["주간+월간 합계 (패스 ON ×3 기준)", "3,210"],
+      ["패스 없음(×1) 합계", "주간 470 · 검은 마법사 600 · 합계 1,070"],
       ["퀘스트 누적 요구", "6,500"]
     ]);
     inner += '<div class="c5r-scroll-x"><div class="c5r-tabchips">'
@@ -1793,7 +1825,8 @@
     inner += checkRow("t3_quest", '<div class="c5r-t">해방 퀘스트 선행 수락</div>'
       + '<div class="c5r-u">주간 보스 7종 돌기 <b>전에</b> 수락해야 흔적이 쌓인다</div>', badge(isCk("t3_quest")), { icon: ic("e:🔓") });
     inner += checkRow("t3_geommit", '<div class="c5r-t">주간 보스 7종 + 검은 마법사 주간 확보</div>'
-      + '<div class="c5r-u">' + libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null) + '</div>', badge(isCk("t3_geommit")), { icon: ic("e:⚔️") });
+      + '<div class="c5r-u">' + (gw ? "일반 월드(패스 없음 ×1) — 흔적 1배로 직접 모아 해방 · 제네시스 패스·PLUS 없음"
+        : libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null)) + '</div>', badge(isCk("t3_geommit")), { icon: ic("e:⚔️") });
     /* 37차 — 이미 해방을 마친 캐릭터는 계산기를 접어 둔다(새 캐릭 계산할 때만 열면 된다) */
     if (libDone) {
       h += note("이 캐릭터는 <b>해방을 마쳤습니다</b> — 아래 계산기에서 새 캐릭터 해방 일정을 따로 계산해 볼 수 있습니다.");
@@ -1802,10 +1835,15 @@
     } else {
       h += inner;
     }
-    h += note("흔적 = <b>인원으로 나눈 뒤 내림</b> → 패스 <b>×3</b> (3/17까지)<br>"
-      + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
-      + "· 파티 최대: 스우 2인 · 나머지 6인<br>"
-      + "· 패스 상세는 위 <b>💳 패스 가격·종료</b> 아코디언");
+    h += note(gw
+      ? "흔적 = <b>인원으로 나눈 뒤 내림</b> → <b>패스 없음 ×1</b> (일반 월드 · 제네시스 패스·PLUS 없음)<br>"
+        + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
+        + "· 파티 최대: 스우 2인 · 나머지 6인"
+      : "흔적 = <b>인원으로 나눈 뒤 내림</b> → 패스 <b>×3</b> (3/17까지)<br>"
+        + "· 패스 없음(×1): 주간 470 · 검은 마법사 600 · 합계 1,070<br>"
+        + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
+        + "· 파티 최대: 스우 2인 · 나머지 6인<br>"
+        + "· 패스 상세는 위 <b>💳 패스 가격·종료</b> 아코디언");
     return h;
   }
 
@@ -2552,6 +2590,35 @@
     for (i = 0; i < g.length; i++) if (g[i].pickDefault) def = g[i].id;
     return (chosen || def || "");
   }
+  /* 青 일반 월드에서 «해당 없음»인 우린 — 코인샵·티어 보상·패스·서플라이·도전자 장비 등 챌린저스 전용 (v126)
+     · 예전엔 src가 shop/sup/tier/pass/jeok 인 줄만 걸렀는데, ev·buy·boss 로 들어온 챌섭 전용 줄이
+       본문에 그대로 남았다 (아이템 버닝·쇼케이스·챌린저 전용 칠흑·게이트 등) → 문장으로도 판정한다 */
+  function gwRowOff(r) {
+    if (!r || !r.id) return false;
+    if (/^(shop|sup|tier|pass|jeok)$/.test(String(r.src || ""))) return true;
+    var txt = [r.t || "", r.item || "", r.use || "", r.srcName || "", r.lab || ""].join(" ");
+    return /챌린저스|챌섭|코인샵|챌섭샵|대적자 샵|티어 보상|에메랄드|사파이어|에메·사파|다이아 티어|실버 티어|골드 티어|마스터 티어|그랜드마스터|제네시스 PLUS|서플라이|종료 리프|카르마|아이템 버닝|도전자 장비|교역 주화|보안관|해방 퀘스트|쇼케이스/.test(txt);
+  }
+  /* 青 일반 월드에서 걺러내는 참고 문장(체크 없는 안내 줄) — 챌섭 전용 소재가 섞인 문장 (v126) */
+  function gwTextOff(r) {
+    var txt = [r && r.t || "", r && r.m || ""].join(" ");
+    return /코인샵|상급 코인|티어 보상|챌린저스|챌섭|서플라이|리프|PLUS|카르마|해방 퀘스트|도전자 장비|교역 주화|보안관|대적자 코인|그랜드마스터|마스터 노멀|챌린저 익스트림|에메·사파/.test(txt);
+  }
+  /* 青 일반 월드 STEP 머리말 — 챌린저스 전용 일정(패스·티어·서플라이·코인샵)을 빼고 장비 기준만 (v126) */
+  var GW_STEP_HEAD = {
+    w1: { title: "1주차 · 장비 구매 (보조 → 여명 → 아케인)",
+      sub: "레전드리 보조 · 여명 3~4세트(완작 기본) · 18성 아케인 장갑 · 장비 구매 순서" },
+    w2: { title: "2주차 · 여명 17성 · 잠재 작업",
+      sub: "여명 17성 4부위 · 유니크 잠재 주문서/에디셔널 잠재 주문서 · 옥션 구매" },
+    w34: { title: "3~4주차 · 제네시스 해방 & 무기 집중",
+      sub: "유니크 에디셔널 잠재 주문서 · 블랙 큐브 · 화이트 에디셔널 · 심연의 환생의 불꽃" },
+    w58: { title: "5~8주차 · 세렌~대적자 & 아케인 3부위 18성",
+      sub: "세렌(1/21) → 칼로스(1/28) → 대적자(2/4) · 아케인 3부위 18성" },
+    w913: { title: "9~13주차 · 카링·벨로나 & 힐데 게이트",
+      sub: "카링(2/11) · 벨로나(2/18) · 힐데 게이트(2/19~) · 마깃안·거공(힐데 드랍 확인 후)" },
+    wri: { title: "3/18~3/31 · 이벤트 보상 정리",
+      sub: "일반 월드 — 리프·챌린저스 전용 보상 없음 · 이벤트 보상 수령·사용 마감만" }
+  };
   function itemCkRow(r, st, phase) {
     var id = r.id;
     var G = goalCtx();
@@ -2564,8 +2631,8 @@
     var depSkip = (r.dep === "dawn-craft") && isCk("a_buy_dawn_done");
     var pickChosenId = r.pick ? pickChosen(r.pick) : null;
     var pickSkip = !!r.pick && (pickSkipId(r.pick) || "") !== id;
-    /* 일반 월드 — 코인샵·티어 보상·패스 보상 줄은 이 캐릭터에 없다(체크 금지) (P0 · v124) */
-    var gwOff = !!LAST_GW && /^(shop|sup|tier|pass|jeok)$/.test(String(r.src || ""));
+    /* 일반 월드 — 코인샵·티어 보상·패스 보상 줄은 이 캐릭터에 없다(체크 금지) (P0 · v124 · v126 문장 판정 확장) */
+    var gwOff = !!LAST_GW && gwRowOff(r);
     /* 38차 — 일정 시점별 라벨: 미래 일정 「예정」 · 진행 중 「진행 중」 · 지난 일정 「마감」
        · past 를 먼저 확정한다 — 아래 taskSkip 이 past 를 읽는데, 뒤에 선언하면
          호이스팅으로 늘 undefined 라 «지난 줄»이 진행도에서 빠지지 않았다 (v125) */
@@ -2796,7 +2863,6 @@
     var id = "i_step" + (idx + 1), ss = stepState(dat), past = ss.k === "past";
     /* 일반 월드 — 챌린저스 전용 줄(코인·티어·패스)과 Day 1 도전자 체크를 그리지 않는다 (v125) */
     var gw = !!st.gw, gwDay1 = gw && dat.key === "day1";
-    var manual = isCk(id) && !gwDay1;
     var open = nowIdx === idx && st.ch && ss.k !== "past";   /* 미조회·지난 단계는 접힘 */
     var G = goalCtx();
     var rows = "", tot = 0, don = 0, i, r, outRows = "", outN = 0, gwRows = "", gwN = 0;
@@ -2816,19 +2882,19 @@
       /* 일반 월드 Day 1 — 도전자 장비·워밍업 챌린지·코인샵이 없는 날이다.
          챌린저스 체크 항목을 그대로 두면 «보지도 못하는 숙제»가 남는다 */
       rows += itemTrow({ t: "🌐 일반 월드 — 12/17(목)은 <b>이벤트 수락 대신 레벨 올리기</b>",
-        m: "일반 월드에는 <b>도전자 장비(아이템 버닝 PLUS)·워밍업 챌린지·코인샵</b>이 없습니다. 이 칸은 <b>레벨·장비 기준</b>으로만 보세요 — 200 전은 테라 블링크, 200부터는 아래 사냥터·심볼 순서입니다.", cls: "hot" }, past);
+        m: "일반 월드에는 <b>도전자 장비(아이템 버닝 PLUS)·워밍업 챌린지·코인샵</b>이 없습니다. 이 칸은 <b>레벨·장비 기준</b>으로만 보세요 — 200 전은 사냥·테마던전·일일 콘텐츠, 200부터는 아래 사냥터·심볼 순서입니다.", cls: "hot" }, past);
     } else {
     for (i = 0; i < dat.rows.length; i++) {
       r = dat.rows[i];
       if (!r.id) {
-        /* 일반 월드 — 코인샵·상급 코인 안내 문장은 해당 없음 (v125) */
-        if (gw && /코인샵|상급 코인/.test(String(r.t || ""))) continue;
+        /* 일반 월드 — 코인샵·티어 보상·서플라이 등 챌섭 전용 안내 문장은 해당 없음 (v125·v126) */
+        if (gw && gwTextOff(r)) continue;
         rows += itemTrow(r, past); continue;
       }
       /* 목표 밖(out) 줄은 본문에서 빼고 아래 접이식으로 내린다 — 상위 부위와 충돌하는 하위 직작 */
       if (goalTag(r.id) === "out") { outRows += itemCkRow(r, st, ss.k); outN++; continue; }
-      /* 일반 월드 — 코인샵·티어 보상·패스 보상 줄은 본문에서 빼고 «해당 없음» 접이식으로 내린다 */
-      if (gw && /^(shop|sup|tier|pass|jeok)$/.test(String(r.src || ""))) { gwRows += itemCkRow(r, st, ss.k); gwN++; continue; }
+      /* 일반 월드 — 코인샵·티어 보상·패스 보상 등 챌섭 전용 줄은 본문에서 빼고 «해당 없음» 접이식으로 내린다 */
+      if (gw && gwRowOff(r)) { gwRows += itemCkRow(r, st, ss.k); gwN++; continue; }
       var rOpt = (goalTag(r.id) === "opt");
       if (r.pick) {
         if (!seenPick[r.pick]) { seenPick[r.pick] = 1; tot++; if (pickDoneFix(r.pick)) don++; }
@@ -2863,21 +2929,27 @@
     else if (ss.k === "soon" && idx === nowIdx) tag = '<span class="c5r-chip wait">' + esc(ddayLabel("soon", ss.n)) + "</span>";
     else if (past) tag = '<span class="c5r-chip dim">마감</span>';
     if (opt.reach) tag += '<span class="c5r-chip must">🎯 목표 도달 시점</span>';
-    /* 구간 완료 체크와 하위 분수는 **같은 값**으로 보여야 한다 (P1 · 2026-12-17 v124)
+    /* 구간 완료 체크와 하위 분수는 **같은 값**으로 보여야 한다 (P1 · 2026-12-17 v124 · v126)
        · 전에는 하위가 전부 끝난 구간도 체크가 안 되어 있어 "6/6인데 미완료"로 보였고,
          어느 한 곳을 건드리면 syncCounters 가 그때서야 체크를 저장해 숫자가 늘었다
-       · 이제 그리는 순간에도 allDone 이면 체크로 보여 주되, 저장은 사용자가 건드릴 때만 한다 */
+       · v126: 저장된 「이 구간 완료」(i_stepN) 체크가 남아 있어도 하위가 덜 찼으면 체크로 그리지 않는다
+         — «구간 완료 체크인데 하위 0/4» 처럼 체크와 분수가 어깋나는 사례를 없앤다
+         (구간 완료를 누르면 onDocChange 가 하위를 함께 채우므로 allDone 이 되어 그대로 체크된다) */
     var allDone = (tot > 0 && don >= tot);
-    var stepOn = !!(manual || (allDone && ss.k !== "soon"));
+    var stepOn = !!(allDone && ss.k !== "soon");
+    var gwHead = gw ? GW_STEP_HEAD[dat.key] : null;
+    var headTitle = gwDay1 ? "Day 1 · 12/17(목) — 일반 월드 시작(레벨·장비 기준)" : (gwHead ? gwHead.title : dat.title);
+    var headSub = gwDay1 ? "일반 월드 — 도전자 장비·워밍업·코인샵 없음 · 레벨·장비 기준만"
+      : (gwHead ? gwHead.sub : (dat.period + " · " + dat.sub));
     return '<details id="i_step' + (idx + 1) + '" class="tlstep' + (ss.k === "now" ? " now" : "") + ((past || stepOn) ? " done" : "") + '"' + (open ? " open" : "") + ">"
       + '<summary><div class="tl-hd">'
       + '<span class="tl-ic">' + dat.icon + "</span>"
       + '<span class="tl-l"><span class="tl-l1">'
-      + '<b class="tl-t">' + (gwDay1 ? "Day 1 · 12/17(목) — 일반 월드 시작(레벨·장비 기준)" : dat.title) + "</b>"
+      + '<b class="tl-t">' + headTitle + "</b>"
       + '<span class="pill lv">일정 STEP ' + (idx + 1) + "</span>"
       + tag
       + "</span>"
-      + '<span class="tl-h2">' + (gwDay1 ? "일반 월드 — 도전자 장비·워밍업·코인샵 없음 · 레벨·장비 기준만" : (dat.period + " · " + dat.sub))
+      + '<span class="tl-h2">' + headSub
       + (tot ? '<em class="c5i-n"><b>' + don + "</b>/" + tot + "</em>" : "") + "</span>"
       + "</span>"
       + '<span class="tl-r">'
@@ -2901,10 +2973,12 @@
     var reach = goalReachIdx(G.key), foldFrom = goalFoldFrom(G.key);
     h += '<div class="c5i-wk">';
     for (i = 0; i < STEPS.length; i++) {
+      /* 일반 월드 — «종료 리프 3/18~3/31» 칩은 챌린저스 일정이라 보상 정리로 바꿔 보여 준다 */
+      var chipLbl = (st.gw && STEPS[i].key === "wri") ? "보상 정리 3/18~3/31" : STEPS[i].days;
       h += '<button type="button" class="c5i-wkb' + (i === now ? ' on' : '') + '" data-c5i-step="' + (i + 1) + '"'
-        + ' aria-label="일정 STEP ' + (i + 1) + ' · ' + esc(STEPS[i].days) + '로 이동"'
+        + ' aria-label="일정 STEP ' + (i + 1) + ' · ' + esc(chipLbl) + '로 이동"'
         + ' onclick="var d=document.getElementById(\'i_step' + (i + 1) + '\');if(d){d.open=true;d.scrollIntoView({block:\'start\',behavior:\'smooth\'});}return false;">'
-        + esc(STEPS[i].days) + "</button>";
+        + esc(chipLbl) + "</button>";
     }
     h += "</div>";
     var over = [];
@@ -3085,7 +3159,8 @@
     h += goalGuideHtml(G, gw);
     h += itemStrategyHtml(G, gw);
     h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 루트</h2>'
-      + '<span class="sub">12/17(목) Day 1 → 2027-03-18(목) 점검 전 육성 → 3/31(수) 23:59 종료 리프</span></div>'
+      + '<span class="sub">' + (gw ? "12/17(목) Day 1 → 3/31(수) · 일반 월드 레벨·장비 기준"
+        : "12/17(목) Day 1 → 2027-03-18(목) 점검 전 육성 → 3/31(수) 23:59 종료 리프") + '</span></div>'
       + '<div class="c5r-card pad">'
       + '<div class="c5r-steps c5i-tl">' + timelineHtml(ctx, st) + "</div>"
       + note("· 배지 = <b>획득처</b> · <b>→</b> 뒤 = 쓰는 곳<br>"

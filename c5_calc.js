@@ -2063,12 +2063,22 @@
   function syncLibTopTexts(res) {
     var doc = root.document;
     if (!doc || !doc.querySelectorAll || !res) return;
+    var mult = (num(res.mult, 1) === 3) ? 3 : 1;
     var weekly = num(res.weeklyGain, 0), monthly = num(res.monthlyGain, 0);
+    /* 패스 ×3(ON)과 패스 없음(OFF)을 나란히 적기 위해 1배 값(base)을 먼저 구한다
+       (v126 · 2026-12-17) — 상단 합계 3,210 옆에 '패스 ON ×3 기준'이 없어서
+       패스를 켠 사람도 끈 사람도 자기 숫자인지 알 수 없었다 */
+    var baseW = Math.round(weekly / mult), baseM = Math.round(monthly / mult);
+    var onW = baseW * 3, onM = baseM * 3;
+    var passLbl = (mult === 3) ? "패스 ON ×3 기준" : "패스 OFF ×1 기준";
     var want = [
-      ["주간 보스 7종", comma(weekly)],
-      ["검은 마법사", comma(monthly)],
-      ["주간+월간", comma(weekly + monthly)]
+      ["주간 보스 7종", comma(weekly), null],
+      ["검은 마법사", comma(monthly), null],
+      /* 합계 줄 라벨 — 지금 화면 숫자가 어느 조건인지 라벨 자체에 붙인다 */
+      ["주간+월간", comma(weekly + monthly),
+        "주간+월간 합계 <i style=\"font-style:normal;font-size:9px;color:#8b93a6\">(" + passLbl + ")</i>"]
     ];
+    var kvBox = null;
     try {
       var rows = doc.querySelectorAll(".c5r-kvr");
       for (var i = 0; i < rows.length; i++) {
@@ -2079,10 +2089,28 @@
         for (var w = 0; w < want.length; w++) {
           if (lab.indexOf(want[w][0]) < 0) continue;
           if (String(b.textContent || "").trim() !== want[w][1]) b.textContent = want[w][1];
+          if (want[w][2] && String(sp.innerHTML || "") !== want[w][2]) sp.innerHTML = want[w][2];
+          if (!kvBox) kvBox = rows[i].parentNode || null;
           break;
         }
       }
     } catch (e) {}
+    /* 패스 조건 한 줄 — 합계 칸 바로 아래에 한 번만 두고, 값이 바뀌면 글자만 갈아 끼운다
+       · c5_tab_rest.js 는 건드리지 않고 글자만 맞추는 방식(syncScoreTexts 와 같다) */
+    try {
+      if (kvBox && kvBox.parentNode) {
+        var noteEl = kvBox.parentNode.querySelector ? kvBox.parentNode.querySelector("[data-c5lib-passnote]") : null;
+        if (!noteEl) {
+          noteEl = doc.createElement("div");
+          noteEl.className = "c5r-note";
+          noteEl.setAttribute("data-c5lib-passnote", "1");
+          kvBox.parentNode.insertBefore(noteEl, kvBox.nextSibling);
+        }
+        noteEl.innerHTML = "주간 7종 <b>" + comma(onW) + "</b> / 검은 마법사 <b>" + comma(onM) + "</b> / 합계 <b>" + comma(onW + onM) +
+          "</b> (패스 ON ×3 기준) · 패스 없음: 주간 <b>" + comma(baseW) + "</b> / 검은 마법사 <b>" + comma(baseM) +
+          "</b> / 합계 <b>" + comma(baseW + baseM) + "</b>";
+      }
+    } catch (eNote) {}
   }
   /* 해방 상태를 바꾼 뒤 다시 그리기 — 계산기 상자(과 위쪽 합계)
      · 「미격파」를 누르면 계산기 안 숫자·주차 표·위쪽 합계가 **그 자리에서** 바뀌고,
@@ -2651,8 +2679,11 @@
       h.push('· ' + esc((CW_PRESETS[k] || {}).label || k) + ' ' + comma(pf.total) + '점'
         + (pf.target ? ' <span class="c5c-sub">(목표 ' + comma(pf.target) + ' · +' + comma(Math.max(0, pf.total - pf.target)) + ')</span>' : '')
         + (k === "master" ? ' (힐데 노멀)' : (k === "gm281" || k === "gm285" ? ' (+ 힐데 하드)' : (k === "challenger" ? ' (+ 힐데 익스트림)' : '')))
+        /* 메이린 입장 레벨 — 이 루트들에는 메이린(노멀)이 들어 있는데 Lv.260 조건이 안 보였다 (v126) */
+        + ((k === "emerald" || k === "diamond" || k === "master") ? ' <span class="c5c-sub">· 메이린(노멀) <b>입장 Lv.260</b></span>' : '')
         + '<br>');
     });
+    h.push('· <b>메이린(노멀)</b> = <b>입장 Lv.260</b> + <b>챌린저스 월드·아이템 버닝 미션 진행 중 캐릭터만</b> · 1인 격파만 인정 (에메랄드·다이아·마스터 루트에 포함)<br>');
     h.push('· 위 조합은 <b>그 목표 레벨에서 입장할 수 있는 보스만</b> 씁니다 — 입장 레벨이 모자라면 빼고 대체 보스로 다시 계산합니다<br>'
       + '· <b>초기화</b> = 계산기의 목표 레벨·보스 선택을 지우고 <b>내 캐릭터 기록(현황판) 그대로</b>로 돌립니다 (현황판·캐릭터 기록·다른 탭은 바뀌지 않음)</div>');
     if (box._cwPresetNote) h.push('<div class="c5c-note">✔ 적용: ' + esc(box._cwPresetNote) + '</div>');
@@ -2710,6 +2741,13 @@
       else if (impossible) h.push('<span class="c5cw-lock2">Lv.' + minNeed + '+</span>');
       h.push('</div>');
       h.push('<span class="c5cw-bnm">' + esc(b.name) + '</span>');
+      /* 메이린 — 입장 Lv.260을 타일에서도 보이게 (v126 · 2026-12-17)
+         · 타일의 Lv 배지는 '지금 레벨로 못 들어갈 때'만 떠서, Lv.260 이상 캐릭터에게는
+           메이린이 Lv.260부터라는 사실이 툴팁 밖에서 보이지 않았다 */
+      if (b.id === "meilin") {
+        var meilinLv = cwEnterLv(b.id, "normal");
+        if (meilinLv) h.push('<span class="c5cw-blv" style="display:block;font-size:9px;color:#8b93a6;margin-top:1px">입장 Lv.' + meilinLv + '</span>');
+      }
       /* 선택 난이도 + 단계(n/m) — 점(●)만으로는 어느 난이도인지 알 수 없다 (P1) */
       if (sel) h.push('<span class="c5cw-bdif' + (isFull ? ' full' : '') + '">' + esc(diffLabel(sel)) + ' · ' + (selIdx + 1) + '/' + b.diffs.length + (lockNow ? ' · Lv.' + needLvNow + ' 필요' : '') + '</span>');
       h.push('</button>');
@@ -4408,7 +4446,7 @@
   }
   function priceGainText(u) {
     if (u.gain == null || !(u.gain > 0)) return "스펙 상승 —";
-    return "환산 +" + comma(Math.round(u.gain)) + (u.gainSrc === "est" ? " (추정)" : "");
+    return "장비 환산 +" + comma(Math.round(u.gain)) + (u.gainSrc === "est" ? " (추정)" : "");
   }
   function renderPriceUnitRow(u, budget, goalKey) {
     var prTxt;

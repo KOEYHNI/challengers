@@ -199,17 +199,68 @@
     try { if (S && typeof S.sel === "function") sel = String(S.sel() || "auto"); } catch (e2) {}
     try { var av = (S && typeof S.avail === "function") ? S.avail() : null; if (av) equipped = num(av.equipped) || 0; } catch (e3) {}
     /* 45차 (v125) — 환산 계산 전이라도 «지금 골라 둔 프리셋»은 그대로 적는다.
-       전에는 sp 가 없으면 라벨이 비어 카드가 «보스용 장비 1번»(API 고정값)으로 돌아갔다. */
+       전에는 sp 가 없으면 라벨이 비어 카드가 «보스용 장비 1번»(API 고정값)으로 돌아갔다.
+       46차 (v126) — 표기를 «보스 세팅 P2» 처럼 게임 용어로 통일하고, 자동 판정도 번호를 밝힌다.
+       (P2/P3 를 골랐는데 «P1 기준»이 남거나, 빈 라벨이 API 번호로 되돌아가던 자리) */
     if (!sp){
       var selN = /^[0-9]+$/.test(sel) ? num(sel) : 0;
-      if (sel === "0") return "장착 세팅 기준";
-      if (selN > 0) return (equipped && selN === equipped) ? ("지금 장착(P" + selN + ") 기준") : ("P" + selN + " 기준");
-      return "";
+      if (sel === "0") return equipped ? ("지금 장착(P" + equipped + ") 기준") : "지금 장착 기준";
+      if (selN > 0) return (equipped && selN === equipped) ? ("지금 장착(P" + selN + ") 기준") : ("보스 세팅 P" + selN + " 기준");
+      return equipped ? "보스 세팅 자동 기준" : "보스 세팅 자동 기준";
     }
-    if (sel === "0") return "장착 세팅 기준";
-    if (!n) return equipped ? "장착 세팅 기준" : "자동 판정 기준";
+    if (sel === "0") return n ? ("지금 장착(P" + n + ") 기준") : "지금 장착 기준";
+    if (!n) return equipped ? ("지금 장착(P" + equipped + ") 기준") : "보스 세팅 자동 기준";
+    if (sel === "auto") return (equipped && n === equipped) ? ("지금 장착(P" + n + ") 기준") : ("보스 세팅 자동(P" + n + ") 기준");
     if (equipped && n === equipped) return "지금 장착(P" + n + ") 기준";
-    return "P" + n + " 기준";
+    return "보스 세팅 P" + n + " 기준";
+  }
+
+  /* 46차 (v126) — 장비 프리셋 «같은 장비» 판정.
+     · 인게임 프리셋 1~3 은 비어 있거나 같은 장비를 복사해 두기도 한다(실측: 1번=3번).
+       그러면 P3 을 골라도 환산이 P1 과 똑같아서 «버그»로 보인다.
+     · 엔진이 마지막으로 계산한 페이로드(core.js state.data)의 장비 목록 지문을 비교한다
+       — 슬롯·이름·성급·잠재 줄·총옵션이 모두 같아야 같은 장비(=같은 환산). */
+  function presetSig(no) {
+    try {
+      var d = (root.DK && root.DK.state && root.DK.state.data) || null;
+      var ps = (d && d.equip && d.equip.presets) || null;
+      if (!ps) return "";
+      var items = ps[String(no)];
+      if (!items || !items.length) return "";
+      var rows = [], i, it, tot;
+      for (i = 0; i < items.length; i++){
+        it = items[i] || {};
+        tot = "";
+        try { tot = it.total ? JSON.stringify(it.total) : ""; } catch (eT) { tot = ""; }
+        rows.push([it.slot || "", it.name || "", it.star || it.sf || 0, it.pot || it.pg || "",
+          it.addpot || it.ag || "", it.p1 || "", it.p2 || "", it.p3 || "",
+          it.q1 || "", it.q2 || "", it.q3 || "", tot].join("|"));
+      }
+      rows.sort();
+      return rows.join(";");
+    } catch (e) { return ""; }
+  }
+  function presetSameGear(a, b) {
+    var s1 = presetSig(a), s2 = presetSig(b);
+    return !!s1 && s1 === s2;
+  }
+  /* 지금 고른 프리셋이 «P1 과 같은 장비»라 환산이 같을 때의 안내.
+     · 예: "보스 세팅 P2 기준으로 정리했어요. P1과 장비가 같아 환산은 동일합니다." */
+  function specPresetNote() {
+    var S = root.C5_SPEC;
+    var sel = "auto", list = [];
+    try { if (S && typeof S.sel === "function") sel = String(S.sel() || "auto"); } catch (e) {}
+    try { var av = (S && typeof S.avail === "function") ? S.avail() : null; if (av) list = av.list || []; } catch (e2) {}
+    var selN = /^[0-9]+$/.test(sel) ? num(sel) : 0;
+    if (selN <= 1) return "";
+    /* 이 캐릭터에 없는 프리셋 번호(다른 캐릭터에서 고른 값)로는 안내하지 않는다 */
+    if (list.length){
+      var okN = false;
+      for (var i = 0; i < list.length; i++) if (num(list[i]) === selN) { okN = true; break; }
+      if (!okN) return "";
+    }
+    if (!presetSameGear(selN, 1)) return "";
+    return "보스 세팅 P" + selN + " 기준으로 정리했어요. P1과 장비가 같아 환산은 동일합니다.";
   }
 
   function bridge(ctx) {
@@ -1070,13 +1121,14 @@
         + '<span class="c5d-slot"><i>레벨</i><b>Lv.—</b></span>'
         + '<span class="c5d-slot"><i>전투력</i><b>—</b></span>'
         + '<span class="c5d-slot"><i>보스 세팅</i><b>P—</b></span>'
-        + '<span class="c5d-slot"><i>환산</i><b>등록 후</b></span>'
+        + '<span class="c5d-slot"><i>환산</i><b>등록 후 · 실제 장비</b></span>'
         + '</div>'
         + '<div class="c5d-de-b">' + msg + '</div>'
         + '</div></div>'
         + tierStrip(B, 0)
         + '<div class="c5d-hint">' + NO_AUTOLOAD_NOTE + ' · 위 입력창에 닉네임 → <b>등록</b></div>'
         + '<div class="c5d-hint">아래 예상 달성일·해방 날짜는 <b>시즌 로드맵·주간 보스 최고 난이도</b> 기준 <b>미리보기</b>예요 — 등록하면 내 장비·격파 기록으로 다시 계산합니다</div>'
+        + '<div class="c5d-hint">여기 숫자는 <b>목표·대표 장비 추정</b>이고, 등록 후 <b>환산·헥사·보스컷</b>은 <b>실제 장착 장비 + 어빌·유니온·링크·심볼·6차</b>를 넣은 엔진 값이에요 — 기준이 달라 값이 다를 수 있어요</div>'
         + '</div></section>';
     }
 
@@ -1117,7 +1169,7 @@
     var sp0 = SP();
     if (sp0 && !manualOnly) {
       var pfLbl0 = specPresetLabel();
-      chips += '<span class="c5d-cp">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp0.conv) + '</b><i class="c5d-est">추정</i>'
+      chips += '<span class="c5d-cp" title="실제 장착 장비(보스 세팅 프리셋) + 어빌·유니온·링크·심볼·6차를 넣은 엔진 추정값 — 등록 전 목표·대표 장비 미리보기와는 기준이 달라요">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp0.conv) + '</b><i class="c5d-est">엔진 추정</i>'
         + (pfLbl0 ? '<i class="c5d-est2"> · ' + esc(pfLbl0) + '</i>' : '') + '</span>';
       chips += '<span class="c5d-cp">' + gloss("헥사", "헥사환산 — 6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp0.hexa) + '</b><i class="c5d-est">추정</i></span>';
       /* 43차 (v123 P1) — 「보스컷 추정」처럼 값 없이 라벨만 보이던 칸: 실제 보스컷 또는 명확한 안내 */
@@ -1142,13 +1194,16 @@
       + '</div></div>'
       + tierStrip(B, c.tier ? c.tier.n : 0, c)
       + (manualOnly
-        ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로만 계산 중이에요. 장비·심볼·보스 기록은 <b>닉네임을 등록</b>하면 채워져요</div>'
+        ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로만 계산 중이에요. 장비·심볼·보스 기록은 <b>닉네임을 등록</b>하면 채워져요<br>· <b>환산·헥사·보스컷</b>은 등록 후 <b>실제 장착 장비 + 내실</b>로 계산해서 여기 보이는 추정과 다를 수 있어요</div>'
         : (generalWorld
           ? '<div class="c5d-snote c5d-snote-off">' + esc(d0.world || "일반 월드") + ' 캐릭터는 <b>챌린저스 시즌 대상이 아니에요</b> — 챌린저스 티어·시즌 점수는 <b>0점(계산하지 않음)</b>으로 둬요.<br>· 가이드·해방 계산기는 그대로 쓸 수 있어요</div>'
           : '<div class="c5d-snote">환산에 쓴 장비: <b>' + esc(specPresetLabel() || (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중")) + '</b>'
             + (typeof preset.farm_lines === "number" ? " · 사냥 줄 " + preset.farm_lines + "개" : "")
             + ' · 전투력은 <b>지금 접속한 장비</b> 기준이라 보스 세팅과 다를 수 있어요'
-            + (sp0 ? '<br>· 위 <b>환산·보스컷</b>은 ' + esc(specPresetLabel() || "자동 판정") + ' 장비로 계산한 추정값 — 장비 탭에서 프리셋을 바꾸면 같이 바뀌어요' : '') + '</div>'))
+            + (sp0 ? '<br>· 위 <b>환산·보스컷</b>은 ' + esc(specPresetLabel() || "자동 판정") + ' 장비로 계산한 추정값 — 장비 탭에서 프리셋을 바꾸면 같이 바뀌어요' : '')
+            + (specPresetNote() ? '<br>· <b>' + esc(specPresetNote()) + '</b>' : '')
+            + '<br>· <b>환산 기준</b> — 실제 장착 장비 + 어빌·유니온·링크·심볼·6차 반영(목표·대표 장비 <b>미리보기</b>와는 기준이 달라요)'
+            + '</div>'))
       + prefsBarHtml(B, c)
       + '</div></section>';
   }
@@ -3030,8 +3085,8 @@
       /* 42차 — 안내문이 한 덩어리로 길게 붙어 잘려 보이던 것을 두 줄로 나눠 그대로 보이게 */
       + '<div class="c5d-note c5d-seqnote">'
       + '<div class="c5d-nl">· ①은 1키로 발동하는 극딜 시퀀스예요 — 시드링(링 액티베이션)이 포함되어 1키로 함께 켜지고, 오리진·어센트 등 6차 스킬은 ②·③에서 이어서 사용해요.</div>'
-      + '<div class="c5d-nl">· ②는 ① 시퀀스 발동 직후 시드링 15초 안에 바인드 → 오리진 → 어센트를 몰아넣는 순서예요.</div>'
-      + '<div class="c5d-nl">· 오리진은 6분(360초) · 어센트는 4분(240초) 쿨이라 ③ 2분 극딜에서는 둘 다 빼요.</div>'
+      + '<div class="c5d-nl">· ②는 ① 시퀀스 발동 직후 시드링 15초 안에 바인드 → 오리진 → 어센트(쿨 온 시)를 몰아넣는 순서예요.</div>'
+      + '<div class="c5d-nl">· 오리진은 6분(360초) · 어센트는 4분(240초) 쿨이라 ③ 2분 극딜에서는 빼고, 어센트는 4분(4분·8분·12분…)마다 쿨이 돌아올 때 씁니다.</div>'
       + '</div>';
 
     /* ① 극딜 시퀀스 — 42차 단일 출처(seqGroups) 우선, 없으면 내 5차 스킬 중 공용 버프 */
@@ -5181,7 +5236,20 @@
     ".c5d-prefbtn{min-height:36px;padding:7px 11px !important;font-size:12px !important;border-radius:9px !important}",
     "@media (pointer:coarse){.c5d-prefbtn{min-height:44px}}",
     /* 플로팅 버튼과 겹치지 않게 — 맨 아래 여백(모바일) */
-    "@media (max-width:460px),(pointer:coarse){.c5d{padding-bottom:8px}}"
+    "@media (max-width:460px),(pointer:coarse){.c5d{padding-bottom:8px}}",
+    /* 46차 (v126) — 남은 7~9.5px 보조 글자의 모바일 하한(시인성) · 터치 타깃 */
+    "@media (max-width:460px),(pointer:coarse){",
+    "html body .c5d-ava-tag,html body .c5d-pill,html body .c5d-cp i,html body .c5d-slot i,",
+    "html body .c5d-snote,html body .c5d-man,html body .c5d-tno,html body .c5d-st,html body .c5d-pass,",
+    "html body .c5d-kv2,html body .c5d-cp2n,html body .c5d-cp2s,html body .c5d-mon,html body .c5d-syc,",
+    "html body .c5d-syetad,html body .c5d-sydays,html body .c5d-hxr,html body .c5d-hxr>em,",
+    "html body .c5d-lchip em,html body .c5d-lkn,html body .c5d-ftag,html body .c5d-srcs,",
+    "html body .c5d-dtag,html body .c5d-potk,html body .c5d-potbd,html body .c5d-sixlv,",
+    "html body .c5d-sixc,html body .c5d-tbsel,html body .c5d .badge,html body .c5d .badge.auto,",
+    "html body .c5d-ccu,html body .c5d-ccl{font-size:10px !important;line-height:1.4}",
+    "html body .c5d-snote,html body .c5d-lkn,html body .c5d-note2{font-size:11px !important}",
+    "html body .c5d-lchip,html body .c5d-jobre,html body .c5d-manchip,html body .c5d-tb{min-height:40px}",
+    "}"
   ].join("");
 
   function ensureStyle(doc) {

@@ -892,6 +892,25 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   .offlinks a{min-height:44px;padding:6px 2px}
 }
 /* 9px·9.5px 보조 글자(추정·주의)는 모듈 CSS(c5_tab_dash)에서 직접 올린다 — 여기선 건드리지 않는다 */
+/* ════════════════════════════════════════════════════════════════
+   46차 (v126) — 남은 터치 타깃·작은 글자·플로팅 겹침 마무리
+   · 상단 🔄·수동입력 버튼은 높이만 44px 이고 폭이 30~35px 이라 모바일에서 놓치기 쉬웠다
+   · 모달 셀렉트(직업) 34px, 헤더 힌트 9.5px 는 손가락·시인성 하한 아래
+   ════════════════════════════════════════════════════════════════ */
+#go,#mbtn{min-width:44px}
+#mjob{min-height:44px}
+.shint{font-size:11px}
+@media (pointer:coarse),(max-width:640px){
+  #go,#mbtn{min-width:44px;min-height:44px}
+  #mjob{min-height:44px;font-size:16px}
+  .keyhelp{min-height:44px}
+  .macc-phint,.c5m-note2{line-height:1.55}
+}
+/* 플로팅(뒤로·TOP) 버튼과 본문 마지막 줄이 겹치지 않게 — 모바일 세로 화면 */
+@media (max-width:460px),(pointer:coarse){
+  html body .ux-fab{bottom:calc(12px + env(safe-area-inset-bottom))}
+  html body #app{padding-bottom:84px}
+}
 /* 삭제한 구분선 클래스(c5d-lkslot)는 다른 모듈이 재사용할 수 있으므로 모양만 유지 */
 .c5d-lkslot{font-size:11.5px;line-height:1.5;color:#c3cad8}
 </style>
@@ -955,6 +974,8 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
         <div class="macc-prow"><span class="macc-pl">직업</span><div class="macc-pchips" style="flex:1 1 auto"><select id="mjob" aria-label="직업 직접 선택"></select></div></div>
         <div class="macc-phint" id="mprefs-hint">💡 구매하거나 구매 예정인 패스를 고르세요 · <b>적용</b>은 저장하고 창을 열어 두고, <b>완료</b>는 저장하고 닫아요</div>
       </div>
+      <!-- 46차 (v126) — 환산 숫자의 기준을 모달에서 먼저 밝힌다(미리보기 ≠ 등록 후) -->
+      <div class="c5m-note2" id="macc-specnote" style="margin-top:6px"><b>환산 기준</b> — 등록 전·수동 레벨 상태의 숫자는 <b>레벨·목표 기준 추정</b>이고, 닉네임을 등록하면 <b>실제 장착 장비 + 어빌·유니온·링크·심볼·6차</b>를 넣은 엔진 값으로 다시 계산돼요. 그래서 두 숫자가 다를 수 있어요.</div>
       <div class="c5m-ft"><button type="button" class="c5m-ok" id="mok" title="레벨·패스·목표·직업을 모두 저장하고 창을 닫습니다">완료</button></div>
     </div>
   </div>
@@ -992,27 +1013,27 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=125" defer></script>
-<script src="c5_item_icons.js?v=125" defer></script>
-<script src="c5_skill_icons.js?v=125" defer></script>
-<script src="c5_calc.js?v=125" defer></script>
-<script src="c5_hero.js?v=125" defer></script>
+<script src="c5_icons.js?v=126" defer></script>
+<script src="c5_item_icons.js?v=126" defer></script>
+<script src="c5_skill_icons.js?v=126" defer></script>
+<script src="c5_calc.js?v=126" defer></script>
+<script src="c5_hero.js?v=126" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=125" defer></script>
-<script src="c5_jobs_p2.js?v=125" defer></script>
-<script src="c5_jobs_p3.js?v=125" defer></script>
-<script src="c5_jobs_hexa.js?v=125" defer></script>
+<script src="c5_jobs_data.js?v=126" defer></script>
+<script src="c5_jobs_p2.js?v=126" defer></script>
+<script src="c5_jobs_p3.js?v=126" defer></script>
+<script src="c5_jobs_hexa.js?v=126" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=125" defer></script>
-<script src="class_coef_extra.js?v=125" defer></script>
-<script src="core.js?v=125" defer></script>
-<script src="c5_spec.js?v=125" defer></script>
+<script src="job_cuts_extra.js?v=126" defer></script>
+<script src="class_coef_extra.js?v=126" defer></script>
+<script src="core.js?v=126" defer></script>
+<script src="c5_spec.js?v=126" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=125" defer></script>
-<script src="c5_tab_dash.js?v=125" defer></script>
-<script src="c5_gh_nexon.js?v=125" defer></script>
-<script src="c5_tab_road.js?v=125" defer></script>
-<script src="c5_tab_rest.js?v=125" defer></script>
+<script src="c5_goal.js?v=126" defer></script>
+<script src="c5_tab_dash.js?v=126" defer></script>
+<script src="c5_gh_nexon.js?v=126" defer></script>
+<script src="c5_tab_road.js?v=126" defer></script>
+<script src="c5_tab_rest.js?v=126" defer></script>
 <script>
 (function(){
 "use strict";
@@ -1021,7 +1042,7 @@ var P = "ch5_";          /* localStorage prefix (체크·메모) */
 var S = "ch5_";          /* sessionStorage prefix */
 var CACHE_VER = "ch5-v5";  /* 이 화면 버전 — 캐릭터 캐시 키에 붙인다 (6탭 통합) */
 var IDS = [];
-var state = { data: null, loading: false, err: "", tab: "1", name: "", potion: "hunt",
+var state = { data: null, loading: false, err: "", errTab: "", tab: "1", name: "", potion: "hunt",
               manual: null, manualOpen: false, mlvDirty: false, mlvBad: false, pending: "" };
 
 var LS = {
@@ -1731,6 +1752,23 @@ function presetTag(){
   if (d.preset.fallback) return "장착 세팅";
   return "보스 세팅 P" + d.preset.no;
 }
+/* 46차 (v126) — 화면 라벨은 «환산에 실제로 쓰는 프리셋»을 우선한다.
+   · API 의 preset.no 는 보스 세팅 기본값(거의 P1)이라, 장비 탭에서 P2·P3 를 골라도
+     육성·아이템 탭 머리와 장비 판정 줄에 «보스 세팅 P1» 이 남아 환산과 어긋났다.
+   · c5_spec 이 없거나 계산 전이면 API 값으로 돌아간다. */
+function presetTagDyn(){
+  try {
+    var S = window.C5_SPEC;
+    if (S && typeof S.sel === "function"){
+      var sel = String(S.sel() || "auto");
+      var P = specPresetInfo();
+      if (sel === "0") return P.n ? ("장착 세팅 P" + P.n) : "장착 세팅";
+      if (sel === "auto") return P.n ? ("보스 세팅 P" + P.n) : presetTag();
+      return "보스 세팅 P" + sel;
+    }
+  } catch (e) {}
+  return presetTag();
+}
 
 var EQ = [
   {key:"weapon", label:"무기", need:"제네시스 무기", src:"사파이어 레잠 · 에디 유니크",
@@ -2310,14 +2348,14 @@ function charCard(){
     + '<span class="wlv mono">Lv.' + d.level + '</span>'
     + '<span class="wexp mono">EXP ' + d.exp + '%</span>'
     + (d.combat ? '<span class="wcp mono">전투력 ' + fmt(d.combat) + ' <i>· 최근 접속</i></span>' : '')
-    + (p.no || p.fallback ? '<span class="wcp mono">' + presetTag() + '</span>' : '')
+    + (p.no || p.fallback ? '<span class="wcp mono" title="환산·보스컷에 쓰는 장비 프리셋">' + presetTagDyn() + '</span>' : '')
     + ((d.hexa && d.hexa.cores) ? '<span class="wcp mono">6차 ' + d.hexa.cores + '코어 · ' + d.hexa.level_sum + '</span>' : '')
     + (d.scheduler ? '<span class="wcp mono">결정석 ' + d.scheduler.weekly_clears + '/' + (d.scheduler.weekly_limit || 12) + '<i>이번 주</i></span>' : '')
     + (jobPicked ? '<span class="wcp mono jobman">직업정보 기준 <b>' + esc(jobEff) + '</b>'
         + ' <button type="button" class="wjobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아갑니다">API 직업으로</button></span>' : '')
     + '</div></div></div>'
     + tierStrip()
-    + '<div class="snote" style="padding:2px 0 8px">장비 판정·현황은 <b>보스 세팅 프리셋 ' + (p.no ? "P" + p.no : "(장착)") + '</b> 기준'
+    + '<div class="snote" style="padding:2px 0 8px">장비 판정·현황은 <b>' + presetTagDyn() + '</b> 기준(환산과 같은 프리셋)'
     + (p.farm_lines ? ' · 사냥 줄 ' + p.farm_lines + '개 포함' : ' · 사냥 줄(메획·아획) 없음')
     + ' · 전투력은 <b>접속 중 장착 세션</b> 값이라 보스 세팅과 다를 수 있어요</div>'
     + '</div></section>';
@@ -2390,7 +2428,7 @@ function equipSection(){
   body += qrow('q_eq_heart','페어리 / 플라즈마 하트', d ? eqMeta('heart') : meta);
   body += qrow('q_eq_ring','특수반지 Lv.4', d ? eqMeta('ring') : meta);
   body += qrow('q_eq_glove','아케인 장갑 18성', d ? eqMeta('glove') : meta);
-  return sec('🛡️','장비 퀘스트', d ? (presetTag() + ' 기준') : '비어 있는 부위 · 바를 보상', body);
+  return sec('🛡️','장비 퀘스트', d ? (presetTagDyn() + ' 기준') : '비어 있는 부위 · 바를 보상', body);
 }
 function symRow(s){
   var ic = s.icon ? '<img src="api/img?url=' + encodeURIComponent(s.icon) + '" alt="">' : '';
@@ -3189,6 +3227,8 @@ function switchTab(n, save){
   var want = String(Number(n));
   if (want < "1" || want > "6") want = "1";
   var i, p, b;
+  /* 46차 (v126) — 다른 탭으로 옮기면 이전 탭의 실패 배너는 남기지 않는다 */
+  if (state.err && state.errTab && String(state.errTab) !== want) clearErr();
   state.tab = want;
   for (i = 1; i <= 6; i++){
     p = document.getElementById('p' + i);
@@ -3234,7 +3274,9 @@ function paintBody(app){
       + (prevN && prevN !== pend ? ' 아래 내용은 이전 캐릭터 <b>' + esc(prevN) + '</b> 기준이에요 — 조회가 끝나면 새 캐릭터로 바뀝니다' : '')
       + '</div>' + html;
   }
-  if (state.err) html = '<div class="errb" id="errb" role="alert">⚠️ ' + esc(state.err) + '</div>' + html;
+  /* 46차 (v126) — 실패 배너는 «발생한 탭»에서만. 성공·탭 이동·캐릭터 전환 때는 clearErr()가 지운다 */
+  if (state.err && (!state.errTab || String(state.errTab) === String(state.tab)))
+    html = '<div class="errb" id="errb" role="alert">⚠️ ' + esc(state.err) + '</div>' + html;
   app.innerHTML = html;
   switchTab(state.tab, false);
   applyIcons();
@@ -3246,6 +3288,9 @@ function paintBody(app){
   try { paintMetaLine(); } catch (e2) {}
   try { polishWatch(); } catch (e3) {}
   try { paintProgress(); } catch (e4) {}
+  /* 46차 (v126) — 수동입력 안내가 «저장된 최신값»과 어긋난 채 남지 않게 매 그리기마다 맞춘다.
+     · 방금 띄운 경고(오류·미저장 안내)는 사용자가 읽는 중이므로 건드리지 않는다. */
+  try { if (!_MN_WARN) syncManualUI(true); } catch (e5) {}
 }
 
 /* 외부 모듈 훅 — c5_icons.js / c5_calc.js 가 로드되면 자동으로 붙는다 */
@@ -3515,9 +3560,139 @@ function onTabClick(e){
 }
 
 /* ── 조회 ── */
-function setHint(msg){
+/* 46차 (v126) — 힌트 문구 종류를 기억한다.
+   · 'preset' 힌트는 환산 장비 프리셋 라벨을 담고 있어서, c5_spec 이 계산을 마친 뒤
+     (프리셋 장비 동일 여부까지 알 수 있는 시점) 같은 자리에서 문구를 다시 맞춘다. */
+var _HINT_KIND = "";
+function setHint(msg, kind){
   var el = document.getElementById('shint');
   if (el) el.innerHTML = msg;
+  _HINT_KIND = kind || "";
+}
+/* ══════════════════════════════════════════════════════════════════
+   환산 · 장비 프리셋 라벨 (46차 · v126)
+   · 예전에는 등록 성공 힌트가 API 의 `preset.no`(거의 P1)를 그대로 써서,
+     사용자가 장비 프리셋을 P2·P3 로 골라도 «보스 세팅 P1 기준»이 남았다.
+   · 이제 c5_spec 이 실제로 쓴 프리셋(sel → spec().eq)을 먼저 읽고,
+     프리셋 장비가 P1 과 같은지도(장비 목록 지문) 비교해 환산이 같다는 것을 밝힌다.
+   ══════════════════════════════════════════════════════════════════ */
+function c5PresetSig(no){
+  /* DK 엔진이 마지막으로 계산한 페이로드(core.js state.data)의 장비 프리셋 지문.
+     슬롯·이름·성급·잠재 줄이 모두 같아야 «같은 장비» — 다르면 환산도 달라진다. */
+  try {
+    var d = (window.DK && window.DK.state && window.DK.state.data) || null;
+    var ps = (d && d.equip && d.equip.presets) || null;
+    if (!ps) return "";
+    var items = ps[String(no)];
+    if (!items || !items.length) return "";
+    var rows = [];
+    for (var i = 0; i < items.length; i++){
+      var it = items[i] || {};
+      var tot = "";
+      try { tot = it.total ? JSON.stringify(it.total) : ""; } catch (eT) { tot = ""; }
+      rows.push([it.slot || "", it.name || "", it.star || it.sf || 0, it.pot || it.pg || "",
+        it.addpot || it.ag || "", it.p1 || "", it.p2 || "", it.p3 || "",
+        it.q1 || "", it.q2 || "", it.q3 || "", tot].join("|"));
+    }
+    rows.sort();
+    return rows.join(";");
+  } catch (e) { return ""; }
+}
+function c5PresetSameGear(a, b){
+  var s1 = c5PresetSig(a), s2 = c5PresetSig(b);
+  return !!s1 && s1 === s2;
+}
+/* 지금 환산에 쓰는(쓰게 될) 장비 프리셋 정보 */
+function specPresetInfo(){
+  var S = window.C5_SPEC, out = { sel: "auto", eq: 0, autoEq: 0, equipped: 0, conv: 0, hexa: 0, has: false, list: [] };
+  try { if (S && typeof S.sel === "function") out.sel = String(S.sel() || "auto"); } catch (e) {}
+  try {
+    if (S && typeof S.avail === "function"){
+      var a = S.avail() || {};
+      out.equipped = Number(a.equipped) || 0;
+      out.list = (a.list || []).slice(0);
+    }
+  } catch (e2) {}
+  /* 이 캐릭터에 없는 프리셋 번호(다른 캐릭터에서 고른 값)는 «자동»으로 본다 —
+     c5_tab_rest 의 보스 탭과 같은 규칙(저장값이 없으면 P1 고정처럼 보이던 자리). */
+  var _selN = /^[0-9]+$/.test(out.sel) ? Number(out.sel) : 0;
+  if (_selN > 0 && out.list.length){
+    var okN = false;
+    for (var li = 0; li < out.list.length; li++) if (Number(out.list[li]) === _selN) { okN = true; break; }
+    if (!okN) out.sel = "auto";
+  }
+  try {
+    if (S && typeof S.spec === "function"){
+      var sp = S.spec();
+      if (sp){
+        out.has = true;
+        out.eq = Number(sp.eq) || 0;
+        out.autoEq = Number(sp.pick && sp.pick.eq) || 0;
+        out.conv = Number(sp.conv) || 0;
+        out.hexa = Number(sp.hexa) || 0;
+      }
+    }
+  } catch (e3) {}
+  /* 계산 전이라도 «지금 골라 둔» 번호를 쓴다 */
+  var selN = /^[0-9]+$/.test(out.sel) ? Number(out.sel) : 0;
+  var n = out.eq || selN || out.autoEq;
+  if (out.sel === "0") out.n = out.equipped || n;
+  else out.n = n;
+  return out;
+}
+/* «보스 세팅 P2» / «보스 세팅 자동(P1)» / «지금 장착(P1)» — 사람이 읽는 라벨 */
+function specPresetName(){
+  var P = specPresetInfo();
+  if (P.sel === "0") return P.n ? ("지금 장착(P" + P.n + ")") : "지금 장착";
+  if (P.sel === "auto") return P.n ? ("보스 세팅 자동(P" + P.n + ")") : "보스 세팅 자동";
+  return P.n ? ("보스 세팅 P" + P.n) : "보스 세팅";
+}
+/* 등록·프리셋 전환 뒤 힌트 한 줄 — 환산이 같을 때는 그 이유까지 적는다 */
+function specPresetHint(name, lv){
+  var P = specPresetInfo();
+  var lab = specPresetName();
+  var who = (name ? esc(name) : "") + (lv ? " · Lv." + esc(lv) : "");
+  var t = (who ? who + " — " : "") + lab + " 기준으로 정리했어요.";
+  var selN = /^[0-9]+$/.test(P.sel) ? Number(P.sel) : 0;
+  var sameP1 = selN > 1 && c5PresetSameGear(selN, 1);
+  if (sameP1){
+    t += " P1과 장비가 같아 환산은 동일합니다.";
+  } else if (P.has && P.conv){
+    t += " 환산 " + comma(P.conv) + " · 헥사 " + comma(P.hexa) + " 기준이에요.";
+  } else {
+    t += " 환산은 계산이 끝나면 이 기준으로 다시 맞춰요.";
+  }
+  return t;
+}
+/* c5_spec 계산이 끝나면 «프리셋 힌트»만 조용히 새로 맞춘다(다른 안내는 건드리지 않는다) */
+function refreshPresetHint(){
+  if (_HINT_KIND !== "preset") return;
+  try {
+    var d = state.data;
+    if (!d || !d.ok) return;
+    var mv = manualLv();
+    if (mv) return;                     /* 수동 레벨 안내가 우선 */
+    setHint(specPresetHint(d.name, d.level), "preset");
+  } catch (e) {}
+}
+/* ══════════════════════════════════════════════════════════════════
+   조회 실패 배너 (46차 · v126)
+   · state.err 하나로 전 탭 공통 배너를 그려서, 한 번 실패한 안내가
+     성공·탭 이동·캐릭터 전환 뒤에도 화면 위에 계속 붙어 있었다.
+   · 이제 «발생한 탭»을 같이 적어 두고, 다른 탭으로 옮기거나 조회가 성공하거나
+     캐릭터가 바뀌면 지운다.
+   ══════════════════════════════════════════════════════════════════ */
+function setErr(msg){
+  state.err = String(msg || "");
+  state.errTab = String(state.tab || "");
+}
+function clearErr(){
+  state.err = "";
+  state.errTab = "";
+  try {
+    var el = document.getElementById('errb');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  } catch (e) {}
 }
 /* ══════════════════════════════════════════════════════════════
    넥슨 Open API 점검 안내 (#35차 · 사용자 "api점검이면 점검이라고 안내 팝업도 띄우고")
@@ -3672,7 +3847,7 @@ function loadSpec(name, force){
     var st0 = (typeof S.state === "function") ? S.state() : null;
     if (st0 && String(st0.name || "") !== name) S.clear();
   } catch (eC) {}
-  try { return S.ensure(name, function(){ paint(); }, !!force); } catch(e){ return null; }
+  try { return S.ensure(name, function(){ paint(); try { refreshPresetHint(); } catch (eH) {} }, !!force); } catch(e){ return null; }
 }
 function fmtSyncTime(ts){
   var t = ts ? new Date(Number(ts)) : new Date();
@@ -3863,7 +4038,7 @@ function query(name, silent, opts){
   name = (name || "").trim();
   opts = opts || {};
   if (!name){
-    state.err = "닉네임을 입력해 주세요.";
+    setErr("닉네임을 입력해 주세요.");
     loadSpec("");
     paint();
     return null;
@@ -3879,7 +4054,7 @@ function query(name, silent, opts){
   var prevNameQ = String(state.name || "");       /* 같은 캐릭터 새로고침인지 판단 */
   state.loading = true;
   state.pending = name;
-  state.err = "";
+  clearErr();
   setLoadingUI(true);
   paint();
   setHint("'" + esc(name) + "' 조회 중…");
@@ -3888,7 +4063,7 @@ function query(name, silent, opts){
     state.loading = false;
     state.pending = "";
     setLoadingUI(false);
-    state.err = "미리보기 화면이라 조회할 수 없어요. 앱에서 열면 자동으로 불러와요.";
+    setErr("미리보기 화면이라 조회할 수 없어요. 앱에서 열면 자동으로 불러와요.");
     paint(); setHint("앱에서 열면 캐릭터 정보가 자동으로 붙어요");
     return null;
   }
@@ -3897,7 +4072,7 @@ function query(name, silent, opts){
     state.loading = false;
     state.pending = "";
     setLoadingUI(false);
-    state.err = nf.err;
+    setErr(nf.err);
     setHint(nf.hint);
     restoreNickInput(prevNick);
     syncManualUI();
@@ -3991,12 +4166,14 @@ function query(name, silent, opts){
       try { paintMemo(); } catch (e4) {}
       /* 새로고침으로 오류값(999·260. 등)이 입력칸에 남아 다시 적용되지 않게 되돌린다 */
       try { resetManualInputAfterRefresh(); } catch (e6) {}
-      state.err = "";
+      clearErr();
       setSyncStamp();
-      var pn = (d.preset && d.preset.no) ? ("보스 세팅 P" + d.preset.no) : "장착 세팅";
+      /* 46차 (v126) — «보스 세팅 P1 기준»처럼 API 프리셋 번호를 박아 두지 않는다.
+         장비 탭에서 P2·P3 를 골라 둔 사용자에게 P1 이라고 적히면 환산이 왜 그대로인지 알 수 없다.
+         → 지금 골라 둔/계산에 쓰는 프리셋을 읽어 라벨을 만들고, 계산이 끝나면 다시 맞춘다. */
       var mv = manualLv();
-      setHint(mv ? (esc(d.name) + " · API Lv." + d.level + " · <b>수동 Lv." + mv + " 적용 중</b> — 화면은 수동 값")
-                : (esc(d.name) + " · Lv." + d.level + " — " + pn + " 기준으로 자동 정리했어요"));
+      if (mv) setHint(esc(d.name) + " · API Lv." + d.level + " · <b>수동 Lv." + mv + " 적용 중</b> — 화면은 수동 값");
+      else setHint(specPresetHint(d.name, d.level), "preset");
     } else {
       var dCode = String((d && (d.err_code || d.code)) || "");
       var dMsg = String((d && d.error) || "");
@@ -4004,12 +4181,12 @@ function query(name, silent, opts){
       var maint = isMaintPayload(d);
       if (!maint && ((d && d.not_found === true) || isNotFoundErr(dSt, dCode, dMsg))) {
         var nf0 = queryFailText("notfound", dSt, dCode, dMsg);
-        state.err = nf0.err;
+        setErr(nf0.err);
         setHint(nf0.hint);
         restoreNickInput(prevNick);
       } else if (maint) {
         /* 넥슨 오픈 API 점검 — 실패 대신 점검 안내 팝업 (35차) */
-        state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
+        setErr('넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')');
         restoreNickInput(prevNick);            /* 본문(이전 캐릭터)과 입력칸을 맞춘다 */
         setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                            : 'API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 그대로 쓸 수 있어요');
@@ -4017,13 +4194,13 @@ function query(name, silent, opts){
         LS.set(MAINT_KEY, String(Date.now()));
       } else if (apiCodeText(dCode)) {
         var ct0 = apiCodeText(dCode);
-        state.err = ct0.err;
+        setErr(ct0.err);
         setHint(ct0.hint);
         restoreNickInput(prevNick);
         if (ct0.kind === "key") { try { var ab1 = document.getElementById("apibtn"); if (ab1) ab1.hidden = false; } catch (e) {} }
         if (ct0.kind === "key" && !silent && typeof openKeyHelp === "function") openKeyHelp();
       } else {
-        state.err = dMsg || "캐릭터 정보를 불러오지 못했어요.";
+        setErr(dMsg || "캐릭터 정보를 불러오지 못했어요.");
         setHint(manualLv() ? ("API 조회는 안 됐지만 <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                            : "닉네임을 확인해 주세요");
         restoreNickInput(prevNick);
@@ -4043,9 +4220,9 @@ function query(name, silent, opts){
     var st = Number((err && err.httpStatus) || 0);
     if (err && err.staticNoKey) {
       try { var ab0 = document.getElementById("apibtn"); if (ab0) ab0.hidden = false; } catch (e) {}
-      state.err = err.limitFallback
+      setErr(err.limitFallback
         ? "서버 무료 조회 한도가 가득 찼어요. 내 넥슨 API 키를 넣으면 바로 계속 조회할 수 있어요!"
-        : "상단 🔑 API 버튼에 내 넥슨 API 키를 넣으면 조회돼요 (또는 수동입력)";
+        : "상단 🔑 API 버튼에 내 넥슨 API 키를 넣으면 조회돼요 (또는 수동입력)");
       setHint(manualLv() ? ("API 키 필요 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
                          : "상단 <b>🔑 API</b> 키 등록 또는 <b>수동입력</b>을 이용해 주세요");
       syncManualUI();
@@ -4053,7 +4230,7 @@ function query(name, silent, opts){
       if (!silent && typeof openApiKeyModal === "function") openApiKeyModal();
     } else if (err && err.apiKind) {
       var ct1 = apiCodeText(err.errCode);
-      state.err = ct1 ? ct1.err : "일시적인 조회 오류예요 — 잠시 뒤 다시 시도해 주세여.";
+      setErr(ct1 ? ct1.err : "일시적인 조회 오류예요 — 잠시 뒤 다시 시도해 주세여.");
       setHint(ct1 ? ct1.hint : "잠시 뒤 <b>새로고침</b>을 눌러 다시 시도해 주세요");
       restoreNickInput(prevNick);
       if (ct1 && ct1.kind === "key") { try { var ab2 = document.getElementById("apibtn"); if (ab2) ab2.hidden = false; } catch (e) {} }
@@ -4064,7 +4241,7 @@ function query(name, silent, opts){
       var eCode = String((err && err.errCode) || "");
       var eMsg = String((err && ((err.payload && err.payload.error) || err.message)) || "");
       if (isMaintPayload({ status: st, err_code: eCode, error: eMsg }) || (st >= 500 && inMaintWindow())) {
-        state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
+        setErr('넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')');
         restoreNickInput(prevNick);
         if (!silent || !maintAcked()) { showMaintModal({ status: st, err_code: eCode, error: eMsg, window: inMaintWindow() }); LS.set(MAINT_KEY, String(Date.now())); }
         setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
@@ -4078,7 +4255,7 @@ function query(name, silent, opts){
         return null;
       }
       var ft0 = queryFailText("error", st, eCode, eMsg);
-      state.err = ft0.err;
+      setErr(ft0.err);
       setHint(ft0.hint);
       restoreNickInput(prevNick);
       syncManualUI();
@@ -4087,7 +4264,7 @@ function query(name, silent, opts){
       /* 응답 자체를 못 받았다 — 점검 시간대면 점검으로, 아니면 백엔드가 있는지 확인해 보기 전용과 구분한다 */
       var win = inMaintWindow();
       if (win) {
-        state.err = '넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')';
+        setErr('넥슨 오픈 API 점검 중입니다 (예정: ' + maintWindowText() + ')');
         restoreNickInput(prevNick);
         if (!silent || !maintAcked()) { showMaintModal({ window: win }); LS.set(MAINT_KEY, String(Date.now())); }
         setHint(manualLv() ? ("API 점검 중 · <b>수동 Lv." + manualLv() + "</b> 기준으로 계속 볼 수 있어요")
@@ -4097,7 +4274,7 @@ function query(name, silent, opts){
         return null;
       }
       var ft1 = queryFailText("error", 0);
-      state.err = ft1.err;
+      setErr(ft1.err);
       setHint(ft1.hint);
       restoreNickInput(prevNick);
       syncManualUI();
@@ -4105,7 +4282,7 @@ function query(name, silent, opts){
       probeApi(function (s2) {
         if (s2 === "none") {
           var ft2 = isPickleView() ? queryFailText("view", 0) : queryFailText("net", 0);
-          state.err = ft2.err;
+          setErr(ft2.err);
           setHint(ft2.hint);
         }
         syncManualUI();
@@ -4230,11 +4407,13 @@ function openKeyHelp(){
    상단 수동입력 — 레벨을 직접 넣어 API 없이도 화면을 돌린다
    · ch5_manual_lv 에 저장 · 등록/새로고침으로 API 값이 오면 둘을 같이 보여준다
    ══════════════════════════════════════════════════════════════ */
+var _MN_WARN = false;      /* 마지막 안내가 «경고·오류»였는지 — paint 때 덮어쓰지 않는다 (46차) */
 function setManualNote(msg, warn){
   var el = document.getElementById('mnote');
   if (!el) return;
   el.innerHTML = msg;
   el.className = 'mnote' + (warn ? ' warn' : '');
+  _MN_WARN = !!warn;
 }
 function manualEffectiveStr(){
   var m = manualLv();
@@ -4283,7 +4462,9 @@ function resetManualInputAfterRefresh(){
     inp.value = manualEffectiveStr();
   }
 }
-function syncManualUI(){
+/* light=true — 입력칸 값은 건드리지 않고 «문구·칩·버튼»만 최신값으로 맞춘다.
+   (매 paint 마다 불러도 사용자가 치고 있는 숫자를 되돌리지 않게 — 46차 v126) */
+function syncManualUI(light){
   var m = manualLv(), api = apiLevel();
   var btn = document.getElementById('mbtn');
   if (btn){
@@ -4303,7 +4484,7 @@ function syncManualUI(){
   var clr = document.getElementById('mclear');
   if (clr) clr.disabled = !m;
   var inp = document.getElementById('mlv');
-  if (inp){
+  if (inp && !light){
     /* 입력 중인 «유효한» 숫자만 남긴다 — 오류값·빈 칸·닫힌 상태는 저장값으로 되돌린다 */
     var cur = String(inp.value || "").replace(/\s+/g, "");
     var keep = state.manualOpen && state.mlvDirty && !state.mlvBad && cur !== "" && parseManualLv(cur) !== null;
@@ -4478,7 +4659,8 @@ function cancelSetupRestore(){
   state.data = p.data || null;
   state.manual = (p.manual === undefined ? null : p.manual);
   state.loading = !!p.loading;
-  state.err = p.err || "";
+  /* 46차 (v126) — 취소로 이전 캐릭터로 돌아갈 때 그때의 실패 배너를 되살리지 않는다 */
+  clearErr();
   try {
     /* 45차 (v125) — 취소하면 포인터도 «이전 캐릭터»로 되돌린다(세 곳 모두, 새 시각으로) */
     if (p.devName) setActiveChar(p.devName);
@@ -5639,7 +5821,18 @@ window.CH5 = {
   clearManual: clearManual,
   toggleManual: toggleManual,
   syncManualUI: syncManualUI,
+  /* 46차 (v126) — 환산 장비 프리셋 라벨·동일 장비 판정·실패 배너 제어 (테스트·다른 모듈 공용) */
+  specPresetInfo: specPresetInfo,
+  specPresetName: specPresetName,
+  specPresetHint: specPresetHint,
+  refreshPresetHint: refreshPresetHint,
+  presetSig: c5PresetSig,
+  presetSameGear: c5PresetSameGear,
+  setErr: setErr,
+  clearErr: clearErr,
+  manualNote: setManualNote,
   presetNo: presetNo,
+  presetTag: presetTagDyn,
   levelPoints: levelPoints,
   cwTotal: cwTotal,
   tierNow: tierNow,
@@ -5647,7 +5840,6 @@ window.CH5 = {
   bossId: bossId,
   bossIcon: bossIconImg,
   DIFF_KR: DIFF_KR,
-  presetTag: presetTag,
   scheduler: function(){ var d = D(); return (d && d.scheduler) || null; },
   liberation: function(){ var d = D(); return (d && d.liberation) || null; },
   /* 단일 출처 — 점수·티어·패스·해방 (P0 #1 · #2 · #9) */
@@ -5792,6 +5984,11 @@ document.addEventListener("click", function (ev) {
   if (ps) {
     var v = ps.getAttribute("data-c5spec-ps") || "auto";
     try { if (window.C5_SPEC) { window.C5_SPEC.setSel(v); paint(); } } catch(e){}
+    /* 46차 (v126) — 프리셋을 바꾸면 상단 힌트도 그 프리셋 기준으로 바로 맞춘다.
+       장비 구성이 P1 과 같으면 «P1과 장비가 같아 환산은 동일합니다» 로 이유를 밝힌다. */
+    try {
+      if (state.data && state.data.ok && !manualLv()) setHint(specPresetHint(state.data.name, state.data.level), "preset");
+    } catch(ePh){}
     return;
   }
   /* 환산 다시 시도 */
@@ -6136,6 +6333,9 @@ function openSetupModal(pendingName, opts) {
     + '<div class="keyrow"><input id="c5-skey" type="password" placeholder="넥슨 Open API 키 (선택)" autocomplete="new-password" spellcheck="false" value="'
     + esc(apiKey()) + '"><button type="button" class="keyhelp" data-keyhelp="1">발급·등록 방법 ?</button></div>'
     + '<div class="keynote">키를 넣으면 <b>내 키로 직접 조회</b>합니다 · 이 기기에만 저장 · openapi.nexon.com 무료 발급</div></div>'
+    + '<div class="c5m-note2" style="margin-top:6px;border-top:1px solid rgba(255,255,255,.06);padding-top:6px">'
+    + '<b>환산 기준</b> — 설정 화면의 미리보기는 <b>목표·대표 장비 추정</b>, 등록 후 현황판·보스 탭의 환산은 '
+    + '<b>실제 장착 장비 + 어빌·유니온·링크·심볼·6차</b>를 넣은 엔진 값이에요. 기준이 달라 숫자가 다를 수 있어요.</div>'
     + '<div class="c5m-ft"><button type="button" class="c5m-cancel">취소</button>'
     + '<button type="button" class="c5m-ok">' + esc(btnTxt) + '</button></div></div>';
   el.innerHTML = h;
