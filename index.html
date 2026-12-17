@@ -1033,27 +1033,27 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=128" defer></script>
-<script src="c5_item_icons.js?v=128" defer></script>
-<script src="c5_skill_icons.js?v=128" defer></script>
-<script src="c5_calc.js?v=128" defer></script>
-<script src="c5_hero.js?v=128" defer></script>
+<script src="c5_icons.js?v=129" defer></script>
+<script src="c5_item_icons.js?v=129" defer></script>
+<script src="c5_skill_icons.js?v=129" defer></script>
+<script src="c5_calc.js?v=129" defer></script>
+<script src="c5_hero.js?v=129" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=128" defer></script>
-<script src="c5_jobs_p2.js?v=128" defer></script>
-<script src="c5_jobs_p3.js?v=128" defer></script>
-<script src="c5_jobs_hexa.js?v=128" defer></script>
+<script src="c5_jobs_data.js?v=129" defer></script>
+<script src="c5_jobs_p2.js?v=129" defer></script>
+<script src="c5_jobs_p3.js?v=129" defer></script>
+<script src="c5_jobs_hexa.js?v=129" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=128" defer></script>
-<script src="class_coef_extra.js?v=128" defer></script>
-<script src="core.js?v=128" defer></script>
-<script src="c5_spec.js?v=128" defer></script>
+<script src="job_cuts_extra.js?v=129" defer></script>
+<script src="class_coef_extra.js?v=129" defer></script>
+<script src="core.js?v=129" defer></script>
+<script src="c5_spec.js?v=129" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=128" defer></script>
-<script src="c5_tab_dash.js?v=128" defer></script>
-<script src="c5_gh_nexon.js?v=128" defer></script>
-<script src="c5_tab_road.js?v=128" defer></script>
-<script src="c5_tab_rest.js?v=128" defer></script>
+<script src="c5_goal.js?v=129" defer></script>
+<script src="c5_tab_dash.js?v=129" defer></script>
+<script src="c5_gh_nexon.js?v=129" defer></script>
+<script src="c5_tab_road.js?v=129" defer></script>
+<script src="c5_tab_rest.js?v=129" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3459,10 +3459,52 @@ function mountCalcs(){
   } catch(e){}
 }
 
-/* 체크 되돌리기 — 직전 한 번의 체크/해제를 20초 동안 되돌릴 수 있게 (트랙1 P0) */
+/* 체크 되돌리기 — 직전 한 번의 체크/해제를 20초 동안 되돌릴 수 있게 (트랙1 P0 · v129 개편)
+   · v129 — 「이 구간 완료」머리는 하위 줄을 함께 켜고 끄기 때문에, 되돌리기도 «같은 단위»로
+     돌려야 한다. 전에는 머리만 꺼서, 하위가 그대로 차 있으니 자동 판정이 머리를 다시 켰다
+     (되돌리기 안내만 뜨고 체크는 그대로). */
 var UNDO_CK = null, _undoT = null;
-function armUndo(id, on){
-  UNDO_CK = { id: id, on: !!on };
+/* 49차 (v129) — «바꾸기 전» 체크 상태를 캡처 단계에서 먼저 적어 둔다.
+   · 육성·아이템 탭 모듈(c5_tab_rest)이 document 캡처 단계에서 change 를 먼저 받아 저장값을 바꿔
+     버리기 때문에, #app 버블 단계의 onChange 에서 ck(id) 를 읽으면 «이미 바뀐 뒤» 값이 나왔다.
+     → 되돌리기가 엉뚱한 값으로 돌아가고, 「이 구간 완료」해제에는 되돌리기 자체가 붙지 않았다.
+   · 이 리스너는 인라인 스크립트 파싱 시점(탭 모듈의 DOMContentLoaded init 보다 앞)에 등록해 가장 먼저 돈다. */
+var CK_PRE = { id: "", on: false, kids: [], t: 0 };
+function ckStepKids(t){
+  var out = [];
+  try {
+    var holder = t && t.closest ? t.closest(".tlstep") : null;
+    if (!holder) return out;
+    var ins = holder.querySelectorAll("input[data-ck]");
+    for (var i = 0; i < ins.length; i++){
+      var el = ins[i];
+      if (!el || el === t) continue;
+      var kid = el.getAttribute("data-ck");
+      if (!kid) continue;
+      out.push({ id: kid, on: el.checked === true });
+    }
+  } catch (e) {}
+  return out;
+}
+function ckPreSnapshot(e){
+  try {
+    var t = e && e.target;
+    if (!t || !t.dataset || !t.dataset.ck) return CK_PRE;
+    var lab = String((t.getAttribute && t.getAttribute("aria-label")) || "");
+    CK_PRE = { id: t.dataset.ck, on: ck(t.dataset.ck),
+               kids: lab.indexOf("구간 완료") >= 0 ? ckStepKids(t) : [], t: Date.now() };
+  } catch (err) {}
+  return CK_PRE;
+}
+function ckPreTake(id){
+  var fresh = !!(CK_PRE && CK_PRE.id === id && (Date.now() - CK_PRE.t) < 2000);
+  var out = fresh ? CK_PRE : null;
+  CK_PRE = { id: "", on: false, kids: [], t: 0 };
+  return out;
+}
+try { if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("change", ckPreSnapshot, true); } catch (ePre) {}
+function armUndo(id, on, kids){
+  UNDO_CK = { id: id, on: !!on, kids: kids || [] };
   var b = document.getElementById('pundo');
   if (b) b.hidden = false;
   if (_undoT){ try { clearTimeout(_undoT); } catch (e) {} }
@@ -3475,14 +3517,22 @@ function clearUndo(){
   if (_undoT){ try { clearTimeout(_undoT); } catch (e) {} _undoT = null; }
 }
 function doUndo(){
-  var u = UNDO_CK;
+  var u = UNDO_CK, i;
   clearUndo();
   if (!u) return;
   setCk(u.id, !!u.on);
   syncTwins(u.id, !!u.on);
   refreshBadge(u.id);
+  if (u.kids && u.kids.length){
+    for (i = 0; i < u.kids.length; i++){
+      setCk(u.kids[i].id, !!u.kids[i].on);
+      syncTwins(u.kids[i].id, !!u.kids[i].on);
+      refreshBadge(u.kids[i].id);
+    }
+  }
   paint();
-  setHint('↩ 되돌렸어요 — 방금 바꾸기 전 상태(' + (u.on ? '<b>체크됨</b>' : '<b>체크 해제</b>') + ')로 돌렸습니다');
+  setHint('↩ 되돌렸어요 — 방금 바꾸기 전 상태(' + (u.on ? '<b>체크됨</b>' : '<b>체크 해제</b>') + ')로 돌렸습니다'
+    + (u.kids && u.kids.length ? ' · 하위 <b>' + u.kids.length + '개</b> 포함' : ''));
 }
 
 /* ── 이벤트 ── */
@@ -3496,9 +3546,11 @@ function onChange(e){
     t.__c5ckT = nowT;
   } catch (eG) {}
   var id = t.dataset.ck;
-  var was = ck(id);
+  /* v129 — 캡처 단계에서 적어 둔 «바꾸기 전» 값을 먼저 본다(없으면 지금 값) */
+  var pre = ckPreTake(id);
+  var was = pre ? !!pre.on : ck(id);
   setCk(id, !!t.checked);            /* 캐릭터별 키 (P0 #3) */
-  if (was !== !!t.checked) armUndo(id, was);   /* 되돌리기 대상 */
+  if (was !== !!t.checked) armUndo(id, was, pre ? pre.kids : []);   /* 되돌리기 대상 */
   var rowEl = t.closest ? t.closest('.crow, .arow, .trow, .c5r-row') : null;
   if (rowEl && rowEl.classList) rowEl.classList.toggle('done', !!t.checked);
   syncTwins(id, !!t.checked);
@@ -5382,6 +5434,21 @@ var BOSS_GATE_FIX = {
   "카오스 블러디 퀸": 180, "카오스 피에르": 180, "카오스 반반": 180,
   "하드 매그너스": 175, "노말 가엔슬": 190, "카오스 가엔슬": 190,
   "노말 듄켈": 255, "하드 듄켈": 255, "카오스 듄켈": 255,
+  /* 49차 (v129) — DK.BOSSES 의 lv 는 «보스 몬스터 레벨»이라 입장 레벨과 다른 보스들.
+     스우·데미안이 빠져 있어 Lv.190~209 캐릭터가 보스컷 탭에서 «Lv.210 필요»로 잠겼다.
+     (뮤즈 v128 점검보고 P1 · 공식 「보스별 주요 보상」 표 입장 레벨)
+       · 스우 노말·하드·익스트림 = Lv.190 (보스 Lv.210 / 익스트림은 285)
+       · 데미안 노말·하드 = Lv.190 (보스 Lv.210)
+       · 루시드 = 220 (보스 Lv.230) · 윌 = 235 (보스 Lv.250) · 더스크 = 245 (보스 Lv.255)
+       · 진 힐라 = 250 · 검은 마법사 하드 = 255 (보스 Lv.275)
+     c5_calc 의 입장 레벨 표(CW_BOSS_LV)·현황판 군단장 카드(LIB_CORPS)와 같은 값으로 맞춘다. */
+  "노말 스우": 190, "하드 스우": 190, "익스트림 스우": 190,
+  "노말 데미안": 190, "하드 데미안": 190,
+  "이지 루시드": 220, "노말 루시드": 220, "하드 루시드": 220,
+  "이지 윌": 235, "노말 윌": 235, "하드 윌": 235,
+  "노말 더스크": 245, "카오스 더스크": 245,
+  "노말 진 힐라": 250, "하드 진 힐라": 250,
+  "하드 검은 마법사": 255,
   /* 1.2.422 — 노멀 메이린: 보스 Lv.235(270→235), 입장 Lv.260(챌린저스 월드 미션 진행 캐릭만) */
   "메이린": 260
 };
@@ -5391,6 +5458,13 @@ function bossGateFixOf(name){
   if (/(^|\s)듄켈$/.test(n)) return 255;       /* 공식 입장 레벨 255 — 보스 레벨 265와 분리 */
   if (/(^|\s)가엔슬$/.test(n)) return 190;     /* 노말·카오스 모두 190 — 보스 레벨 285와 분리 */
   if (/(^|\s)메이린$/.test(n)) return 260;     /* 보스 Lv.235 · 입장 Lv.260 (1.2.422) */
+  /* 49차 (v129) — 난이도 접두가 붙은 이름도 같은 입장 레벨로 (표에 없는 표기 흔들림 방지) */
+  if (/스우$/.test(n)) return 190;
+  if (/데미안$/.test(n)) return 190;
+  if (/루시드$/.test(n)) return 220;
+  if (/윌$/.test(n)) return 235;
+  if (/더스크$/.test(n)) return 245;
+  if (/진\s*힐라$/.test(n)) return 250;
   return 0;
 }
 function patchBossGateLv(){
@@ -5887,6 +5961,10 @@ window.CH5 = {
   boot: boot,
   paint: paint,
   onChange: onChange,
+  /* 49차 (v129) — 테스트·검증용 노출(런타임 동작 없음): 되돌리기 실행 · 대기 상태 · 캡처 스냅샷 */
+  undoFn: doUndo,
+  undoArm: function(){ return UNDO_CK; },
+  ckPre: ckPreSnapshot,
   onInput: onInput,
   onAppClick: onAppClick,
   switchTab: switchTab,

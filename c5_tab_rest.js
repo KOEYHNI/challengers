@@ -1509,10 +1509,12 @@
         + "지금은 요약만: 에메랄드 30,000 · 다이아 50,000 · 마스터 70,000(노멀 힐데) · 그랜드마스터 110,000(하드 힐데) · 챌린저 150,000(익스트림 힐데).");
       return h;
     }
-    h += note("지금 목표 <b>" + esc(goalText(G) || gk) + "</b> 기준입니다 — 아래 루트는 <b>그 목표를 채우는 최소 보스 조합</b>이고, "
-      + (gw ? "목표보다 낮은 루트는 접어 두었습니다 — <b>현재 캐릭터 달성 여부는 별도로 확인하세요.</b> "
-            : "목표보다 낮은 루트는 <b>이미 달성</b>으로 접혔습니다. ")
-      + (gw ? "<b>일반 월드 캐릭터</b>라 이 루트는 시뮬레이션으로만 보세요." : "회색 행은 이 루트에서 잡지 않는 보스입니다."));
+    h += note(gw
+      ? "🌐 <b>일반 월드 캐릭터</b> — 아래 보스 조합은 <b>챌린저스 티어 목표별 참고표</b>이고, 이 캐릭터의 <b>목표가 아닙니다</b>. "
+        + "챌린저스 점수·코인·힐데 게이트 조건은 이 캐릭터에 해당하지 않아 표시하지 않습니다 — "
+        + "해방에 필요한 보스는 아래 <b>🗓️ 주차별 보스 일정(현재 캐릭터 기준)</b>을 보세요."
+      : "지금 목표 <b>" + esc(goalText(G) || gk) + "</b> 기준입니다 — 아래 루트는 <b>그 목표를 채우는 최소 보스 조합</b>이고, "
+        + "목표보다 낮은 루트는 <b>이미 달성</b>으로 접혔습니다. 회색 행은 이 루트에서 잡지 않는 보스입니다.");
     var hitIds = {}, hitN = 0;
     for (var k = 0; k < order.length; k++) {
       var o = order[k], pr = P[o.key];
@@ -1535,7 +1537,9 @@
         var c = (has && specReady) ? null : null;
         if (has && specReady) { try { c = S.cutBadge(b.name, b.diff); } catch (e) { c = null; } }
         var r = c && typeof c.ratio === "number" ? c.ratio : -1;
-        var cardCls = "", pillCls = "s-no", pctCls = "s-no", pillTxt = has ? ("코인 " + comma(b.coin)) : "안 잡음";
+        var cardCls = "", pillCls = "s-no", pctCls = "s-no",
+          /* 일반 월드 — 챌린저스 코인 수급은 이 캐릭터에 없다 → 코인 칩을 달지 않는다 (v129) */
+          pillTxt = has ? (gw ? "" : ("코인 " + comma(b.coin))) : "안 잡음";
         if (has && c) {
           if (c.lvNeed || r < 0.5) { cardCls = "s-no"; pillCls = "s-no"; pctCls = "s-no"; pillTxt = c.label || "불가능"; }
           else if (r < 0.9) { cardCls = "s-party"; pillCls = (r < 0.6) ? "s-pmin" : "s-party"; pctCls = "s-party"; pillTxt = c.label || ((r < 0.6) ? "파티 최소컷" : "파티격 가능"); }
@@ -1551,7 +1555,7 @@
           + (clr ? '<span class="c5r-scdone">✓ ' + esc(clr) + '</span>' : (c && c.lvNeed ? '<span class="c5r-sclv">LV</span>' : ''))
           + (has ? '<span class="c5r-scdiff d-' + esc(String(b.diff || "").toLowerCase()) + '">' + esc(dEn) + '</span>' : '')
           + '</div>'
-          + '<div class="c5r-scpill ' + pillCls + '">' + esc(pillTxt) + '</div>'
+          + (pillTxt ? '<div class="c5r-scpill ' + pillCls + '">' + esc(pillTxt) + '</div>' : "")
           + '<div class="c5r-scnm">' + esc(b.name) + '</div>'
           + (b.id === "meilin" ? '<div style="font-size:10px;color:#8b93a6">입장 Lv.' + (b.needLv || 260) + '</div>' : '')
           + '<div class="c5r-screq">' + (has ? "+" + comma(b.point) : "—") + '</div>'
@@ -1566,8 +1570,9 @@
         + '<div><span>합계 · Lv.' + lvp + '</span><b>' + comma(res.totalPoint) + "점</b></div>"
         + '<div><span>필요 ' + comma(o.need) + "</span><b class=\"" + (over >= 0 ? "ok" : "no") + "\">"
         + (over >= 0 ? "+" : "") + comma(over) + "점</b></div>"
-        + '<div><span>일반 코인 (레벨+보스)</span><b>' + comma(res.totalCoin) + "</b></div>"
-        + '<div><span>상급 코인</span><b>' + comma(res.totalAdvancedCoin) + "</b></div>"
+        + (gw ? ""
+          : '<div><span>일반 코인 (레벨+보스)</span><b>' + comma(res.totalCoin) + "</b></div>"
+            + '<div><span>상급 코인</span><b>' + comma(res.totalAdvancedCoin) + "</b></div>")
         + "</div>";
       /* 기준 레벨이 285 미만인 루트(마스터·그랜드마스터 = Lv.282)는 285 로 올렸을 때의 합계도 알려 준다 */
       if (lvp > 0 && lvp < 285) {
@@ -1582,14 +1587,15 @@
         /* 목표보다 낮은 단계라도 **실제 합계가 그 티어 점수를 넘어설 때만** 「이미 달성」이다
            · 일반 월드 캐릭터는 현재 캐릭터의 티어 달성 여부를 알 수 없으므로 「이미 달성」으로 단정하지 않는다 (v126) */
         body = note(gw
-          ? esc(o.label) + " 루트 (목표보다 낮은 단계) — 현재 캐릭터 달성 여부는 별도로 확인하세요."
+          ? esc(o.label) + " 루트 (목표보다 낮은 단계) — 현재 캐릭터 달성 여부는 별도로 확인하세요. · <b>챌린저스 티어 참고표</b>이고 이 캐릭터의 목표가 아닙니다."
           : (achieved
             ? "이 루트는 지금 목표보다 낮아 <b>이미 조건을 넘긴 단계</b>입니다 — 참고용."
             : "이 루트 조합은 <b>" + comma(total) + "점</b>이라 필요 " + comma(o.need) + "점에 <b>" + comma(short)
               + "점 모자랍니다</b> — 그래서 「이미 달성」으로 보지 않습니다.")) + body;
       }
       var sum = '<span class="c5r-acc-h"><b>' + o.label + "</b><i>" + comma(o.need) + "점</i>"
-        + '<em>' + esc(o.gate) + "</em>"
+        /* 일반 월드 — 「힐데 하드 1인」 같은 문구는 챌린저스 티어 게이트라 해당 없음 (v129) */
+        + (gw ? "" : '<em>' + esc(o.gate) + "</em>")
         + (o.achie ? (gw ? '<span class="c5r-chip dim">목표보다 낮은 단계</span>'
           : (achieved ? '<span class="c5r-chip dim">이미 달성</span>' : '<span class="c5r-chip warn">점수 미달</span>')) : "")
         + (o.next ? '<span class="c5r-chip wait">다음 목표</span>' : "")
@@ -1600,8 +1606,10 @@
       h = note("흐림 <b>완료</b> 표시는 <b>이번 주 이미 잡은 보스</b>예요 (인게임 스케줄러 기준 · "
         + hitN + "종). 선명한 행부터 잡으면 됩니다.") + h;
     }
-    h += note("<b>아이템 버닝 PLUS 10단계</b> = 방어구 22성까지 · 힐데는 <b>1인 격파</b>만 인정됩니다. "
-      + "점수는 <b>🏆 티어·계산기 탭</b>의 시뮬레이터에서 내 보스 미션을 고르면 그대로 다시 계산됩니다.");
+    h += note(gw
+      ? "🌐 <b>일반 월드</b>에는 아이템 버닝 PLUS·챌린저스 티어 점수가 없습니다 — 보스 격파는 <b>해방 흔적</b>과 장비 파밍 기준으로 보세요."
+      : "<b>아이템 버닝 PLUS 10단계</b> = 방어구 22성까지 · 힐데는 <b>1인 격파</b>만 인정됩니다. "
+        + "점수는 <b>🏆 티어·계산기 탭</b>의 시뮬레이터에서 내 보스 미션을 고르면 그대로 다시 계산됩니다.");
     return h;
   }
 
@@ -1781,13 +1789,23 @@
       w4b: "그란디스 보스 준비 — Lv.280+ 및 보약(방무·어센틱) 보강 · 해방 무기/보조 완성",
       w5: "01/21 세렌 → 01/28 칼로스 → 02/04 대적자 → 02/11 카링 → 02/18 벨로나<br>"
         + "· 일반 월드에는 제네시스 PLUS가 없습니다 — 파티·솔플로 직접",
-      w6: "힐데 게이트 2/19~ · 레벨·장비 스펙업 기준으로 확인<br>"
-        + "· 마스터 노멀 · 그랜드마스터 하드 1인 · 챌린저 익스트림 1인은 챌린저스 티어 기준"
+      w6: "힐데 게이트 2/19~ · 레벨·장비 스펙업 기준으로 확인"
     };
     var GW_TITLE = {
       w5: "그란디스 주간 보스 — 세렌·칼로스·대적자·카링·벨로나",
       w6: "힐데 게이트 · 스펙업 마무리"
     };
+    /* 기준 분리 (v129) — 주차 카드는 «챌린저스 패스(흔적 ×3) 기준 일정»이고,
+       내 캐릭터의 실제 해방 날짜는 패스 설정에 따라 달라진다(일반 월드는 패스 자체가 없어 ×1).
+       전에는 카드만 보고 «내 해방 날짜»로 오해할 수 있어 두 기준을 맨 위에서 나눠 적는다 */
+    var pPref = null;
+    try { pPref = (root.CH5 && typeof root.CH5.prefs === "function") ? root.CH5.prefs() : null; } catch (eP) { pPref = null; }
+    var myEta = libTimingText(pPref);
+    h += note(gw
+      ? "🗓️ <b>현재 캐릭터 기준 일정</b> — 일반 월드에는 <b>챌린저스 패스가 없습니다</b>(흔적 ×1). 아래 주차는 패스 기준(×3) 일정이 아니라 <b>이 캐릭터가 직접 모으는 일정</b>입니다."
+        + '<br>· <b>현재 캐릭터 기준</b>: ' + myEta
+      : "🗓️ <b>챌린저스 패스 기준 일정</b>(흔적 ×3)입니다 — 패스 ON이면 아래 주차 그대로, 패스 OFF면 ×1로 뒤로 밀립니다."
+        + '<br>· <b>현재 캐릭터 기준</b>: ' + myEta);
     for (var i = 0; i < WEEKS.length; i++) {
       var w = WEEKS[i];
       var st = t < w.from ? "next" : (t > w.to ? "past" : "now");
@@ -1943,19 +1961,24 @@
     var h = "";
     h += '<div class="c5r-intro">'
       + '<b>이번 주에 뭘 잡고, 언제 해방하는지</b>'
-      + "<span>스케줄러(자동) → 그랜드마스터 루트 → 주차별 보스 → 해방 일정 계산기 순서</span>"
+      + (gwNameOf(ctx)
+        ? "<span>스케줄러(자동) → 보스 조합 참고 → 주차별 보스(현재 캐릭터 기준) → 해방 일정 계산기 순서</span>"
+        : "<span>스케줄러(자동) → 그랜드마스터 루트 → 주차별 보스 → 해방 일정 계산기 순서</span>")
       + (d ? '<em>' + esc(d.name) + " · Lv." + lv + " 기준</em>" : '<em>닉네임 등록 전 — 가이드는 그대로 쓸 수 있어요</em>')
       + "</div>";
     h += specBar(ctx);
     h += sec("📅", "이번 주 스케줄러", "인게임 스케줄러 자동", schedBody(ctx));
     var GB = goalCtx();
-    h += sec("👑", "목표 보스 루트",
-      (GB.goal && GB.goal.label ? esc(goalText(GB)) + " · " : "") + comma(GB.goal && GB.goal.pt ? GB.goal.pt : 110000) + "점 · " + ((GB.prof && GB.prof.gateLabel) || ""),
+    /* 일반 월드 — 챌린저스 티어 목표(그랜드마스터·힐데 하드 1인 등)를 «지금 목표»로 내걸지 않는다 (v129) */
+    var gwBoss = !!gwNameOf(ctx);
+    h += sec("👑", gwBoss ? "보스 조합 참고 (챌린저스 티어별)" : "목표 보스 루트",
+      gwBoss ? "일반 월드 — 이 캐릭터의 목표 아님 · 참고용"
+        : (GB.goal && GB.goal.label ? esc(goalText(GB)) + " · " : "") + comma(GB.goal && GB.goal.pt ? GB.goal.pt : 110000) + "점 · " + ((GB.prof && GB.prof.gateLabel) || ""),
       routeBody(ctx), { card: "pad" });
     h += sec("⚖️", "보스컷 배율", "내 환산 ÷ 보스 요구 환산",
       toggleDetails('<span class="c5r-acc-h"><b>보스컷 기준표</b>'
         + '<span class="tot c5r-tgl"></span></span>', specTableBody(ctx), true));
-    h += sec("🗓️", "주차별 보스 일정", "12/17 ~ 03/17", weeksBody(ctx));
+    h += sec("🗓️", "주차별 보스 일정", gwBoss ? "현재 캐릭터 기준 · 12/17 ~ 03/17" : "챌린저스 패스 기준 · 12/17 ~ 03/17", weeksBody(ctx));
     h += sec("🔓", "해방 일정 계산기", "흔적 · 패스 · 파티 인원", libBody(ctx), { card: "pad" });
     h += sec("🔗", "보스 · 해방 공지", "모바일 바로가기", linkBody("boss"));
     scheduleMount(ctx);
@@ -2694,8 +2717,10 @@
     if (pickLoser) on = false;
     var aut = !on && !pickLoser && autoDone(r.auto, st);
     /* 전역 진행도에서 빼는 줄 — 할 일이 아니거나 이미 자동으로 끝난 줄
-       · 자동(API 확인)·지난 마감 줄은 분모에만 남아 100%를 막고, 체크하지 않아도 숫자가 올라간다 */
-    var taskSkip = opt || r.no || depSkip || pickSkip || aut || past || gwOff;
+       · 자동(API 확인)·지난 마감 줄은 분모에만 남아 100%를 막고, 체크하지 않아도 숫자가 올라간다
+       · v129: 예정(soon) 구간의 항목도 «아직 할 일이 아니다» — 머리 체크만 잠그면
+         안쪽 행을 눌러 진행도·구간 완료가 올라가던 구멍이 남아서 분모·클릭 둘 다 잠근다 */
+    var taskSkip = opt || r.no || depSkip || pickSkip || aut || past || gwOff || soon;
     var tx = rowText(r, G);
     var dim = on || aut || past || over;
     var waitLbl = gwOff ? "해당 없음" : (past ? "마감" : (soon ? "예정" : "진행 중"));
@@ -2716,7 +2741,7 @@
       /* 전역 진행도(index.html)가 읽는 표시 — 할 일이 아닌 줄은 분모에서 뺀다 */
       + (taskSkip ? ' data-c5r-skip="1"' : "")
       + ' data-c5r-row="' + id + '">'
-      + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + (gwOff ? " disabled" : "") + ">"
+      + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + ((gwOff || soon) ? " disabled" : "") + ">"
       + '<label class="c5r-ico" for="c5rck_' + id + '">' + ic(r.icon) + "</label>"
       + '<div class="c5r-body">'
       + '<div class="c5r-t"><label for="c5rck_' + id + '">' + tx.item + "</label>"
@@ -3390,7 +3415,11 @@
       var hd = s.querySelector('.tl-r input[aria-label="이 구간 완료"]');
       if (hd && at) {
         var allDone = (bt === at);
-        if (allDone && !hd.checked) {
+        /* 예정 구간(soon) 머리 체크는 잠겨 있다(disabled) — 여기서 자동으로 켜서 저장하면
+           나중에 «예정이었는데 완료로 저장됨» 이 남는다 (v129) */
+        if (hd.disabled) {
+          try { s.classList.toggle("done", !!hd.checked); } catch (e6d) {}
+        } else if (allDone && !hd.checked) {
           hd.checked = true;
           try { setCk(hd.getAttribute("data-ck"), true); } catch (e3) {}
           try { s.classList.add("done"); } catch (e4) {}
@@ -3426,9 +3455,21 @@
     if (!t || !t.getAttribute) return;
     var id = t.getAttribute("data-ck");
     if (!id) return;
-    /* 직접 누른 입력은 공용 키만 — 스코프 키는 index.html onChange 가 쓴다(되돌리기 표시 유지).
-       아래에서 코드로 바꾸는 하위·택1 체크는 setCk 로 스코프 키까지 함께 맞춘다 (v128) */
-    setCkSelf(id, !!t.checked);
+    /* v129 — 「이 구간 완료」(i_stepN) 머리 체크는 이 모듈과 index.html 이 «같은 값»만 쓰게 맞춘다.
+       · index.html 은 #app 의 change(버블)에서 같은 data-ck 를 캐릭터 스코프 키에 다시 쓰고,
+         되돌리기 후보는 «캡처 단계에서 적어 둔 바꾸기 전 값»(ckPreSnapshot)을 쓴다.
+       · 전에는 이 모듈이 스코프 키를 지운 뒤 index 가 «지금 값»을 바꾸기 전 값으로 읽어서
+         되돌리기 토스트만 뜨고 실제로는 되돌리지 못했고(첫 새로고침에 4/4 로 살아났다).
+       · 그래서 머리 체크는 여기서 공용·스코프 키를 함께 쓰고, 전파는 끊지 않는다
+         — index 의 되돌리기(하위 체크까지 복원)가 그대로 동작하고, 값은 양쪽이 같다. */
+    var isHead = (t.getAttribute("aria-label") === "이 구간 완료");
+    if (isHead) {
+      setCk(id, !!t.checked);
+    } else {
+      /* 직접 누른 입력은 공용 키만 — 스코프 키는 index.html onChange 가 쓴다(되돌리기 표시 유지).
+         아래에서 코드로 바꾸는 하위·택1 체크는 setCk 로 스코프 키까지 함께 맞춘다 (v128) */
+      setCkSelf(id, !!t.checked);
+    }
     syncRow(t);
     /* 택1 묶음은 한쪽만 — 여명 직작/완작을 둘 다 체크해 같은 부위를 두 번 사는 일을 막는다 (v123) */
     var pickRow = null;

@@ -546,6 +546,11 @@
   function cwCanEnter(id, diff, level) {
     var need = cwEnterLv(id, diff);
     if (!need || !(level > 0)) return true;
+    /* ★ 하한 경계 포함 — 지금 레벨이 곧 입장 레벨이면 **들어갈 수 있다** (v129 검증)
+       · 입장 레벨 = 목표 레벨인 경우(예: Lv.270 에서 힐데 노멀 270 · Lv.285 에서 익스트림 285) 는
+         입장 가능이다. '<' 로 비교하면 같은 레벨이 막핀다.
+       · 스우·데미안처럼 «보스 레벨»(210)과 «입장 레벨»(190)이 다른 보스가 있다 —
+         여기서 쓰는 값은 CW_BOSS_LV 의 입장 레벨뿐이다(보스 레벨을 게이트로 쓰지 않는다). */
     return level >= need;   /* 하한 경계 포함(정확히 그 레벨에 입장 가능) */
   }
   /* 게이트 판정에 쓸 레벨 — 목표 레벨이 비어 있으면 캐릭터 레벨로 보정한다 (v123 · 2026-12-17)
@@ -570,12 +575,40 @@
   /* 타일은 좁아 약칭을 쓰고, 팝오버·설명에는 정식 이름을 병기한다 */
   var CW_FULLNAME = { "가엔슬": "가디언 엔젤 슬라임(가엔슬)" };
   function cwFullName(b) { return (b && CW_FULLNAME[b.name]) || (b ? b.name : ""); }
+  /* 한국어 보스 표기(«하드 스우»·«카오스 가엔슬»·«익스트림 스우» 등 DK.BOSSES 이름) → **입장 레벨** (v129)
+     · 다른 화면(보스컷 표)이 «보스 몬스터 레벨»을 입장 레벨로 쓰는 표를 바로잡을 때 쓰는 한 곳이다.
+     · 난이도 접두(노멀·노말·하드·카오스·익스트림·이지)를 떼고 cwEnterLv 로 값을 낸다 — 표에 없는 보스는 0.
+     · 스우·데미안은 **보스 레벨 210 · 입장 레벨 190** 이라 이 함수가 190 을 돌려준다. */
+  var CW_KR_DIFF = { "노멀": "normal", "노말": "normal", "하드": "hard", "카오스": "chaos", "익스트림": "extreme", "이지": "easy" };
+  var CW_KR_NAME = {
+    "스우": "lotus", "데미안": "damien", "가엔슬": "guardian-angel-slime", "루시드": "lucid", "윌": "will",
+    "더스크": "giant-monster-gloom", "진 힐라": "verus-hilla", "듄켈": "guard-captain-darknell",
+    "검은 마법사": "black-mage", "세렌": "chosen-seren", "칼로스": "kalos-the-guardian",
+    "대적자": "the-first-adversary", "카링": "kaling", "벨로나": "bellona",
+    "흉성": "radiant-ominous-star", "착란한 흉성": "radiant-ominous-star", "메이린": "meilin", "힐데": "hilde",
+    "자쿰": "zakum", "매그너스": "magnus", "벨룸": "vellum", "파풀라투스": "papulatus"
+  };
+  function cwEnterLvKr(name) {
+    var s = String(name || "").trim();
+    if (!s) return 0;
+    var diff = "", nm = s, sp = s.split(/\s+/);
+    if (sp.length > 1 && CW_KR_DIFF[sp[0]]) { diff = CW_KR_DIFF[sp[0]]; nm = sp.slice(1).join(" "); }
+    var id = CW_KR_NAME[nm];
+    if (!id) return 0;
+    return cwEnterLv(id, diff || null);
+  }
   /* 보스별 '입장 조건' 한 줄 — 보스 툴팁에 그대로 적는다 (v125 · 2026-12-17)
      · 메이린: 챌린저스 월드(또는 아이템 버닝 미션) 진행 중인 캐릭터만 입장 · Lv.260
      · 가엔슬: 노말·카오스 모두 입장 Lv.190 — 보스 레벨(285)과 다르다 */
   var CW_BOSS_NOTE = {
     meilin: "챌린저스 월드 또는 아이템 버닝 미션 진행 중 캐릭터만 입장",
-    "guardian-angel-slime": "노말·카오스 모두 입장 Lv.190 — 보스 레벨과 다르게 본다"
+    "guardian-angel-slime": "노말·카오스 모두 입장 Lv.190 — 보스 레벨과 다르게 본다",
+    /* v129 (2026-12-17 뮤즈 v128 점검 P1) — 스우·데미안의 «보스 레벨 210» 을 입장 레벨로 오해해
+       «Lv.210 캐릭터가 입장 Lv.210 보스에 못 들어간다» 로 읽히던 문제.
+       공식(인게임 보스 정보·「보스별 주요 보상」) 기준 **최저 입장 가능 레벨은 노멀·하드 모두 190**이고
+       210은 보스 몬스터 레벨이다. 입장 판정은 cwCanEnter(입장 Lv. 기준 · 하한 포함)만 쓴다. */
+    lotus: "노멀·하드·익스트림 모두 입장 Lv.190 — 보스 레벨 210과 다르게 본다",
+    damien: "노멀·하드 모두 입장 Lv.190 — 보스 레벨 210과 다르게 본다"
   };
   /* 주간 · 시즌 미션 코인 최대치 — 레벨 미션 + 보스 미션 코인과 '따로' 쌓인다
      (시즌 내 주간 미션을 모두 채웠을 때의 상한 · 2026-12-17 사용자 확인값) */
@@ -948,6 +981,85 @@
     };
   }
 
+  /* ── 결정석 주간 분모(«N / 12») 표기 통일 ─────────────────────────────────
+     v129 · 2026-12-17 뮤즈 v128 점검 P1.
+     증상: 같은 화면에서 «결정석 0/12»(캐릭터 카드·index 쪽은 `|| 12` 폴백)와
+           «이번 주 결정석 0 / 0 · 한도 소진»(스케줄러 카드)이 동시에 떠 분모가 엇갈렸다.
+     원인: API 가 weekly_limit 를 0 으로 줄 때(미등록·조회 전·초기 상태) 화면마다 0 을 그대로 쓰거나
+           `|| 12` 로 보정해 서로 다른 숫자가 됐다.
+     처방: 캐릭터당 주간 결정석 한도는 게임 규칙상 항상 12(CRYSTAL_LIMIT)다 →
+           ① 자료(scheduler)에 한도를 채워 다른 화면이 그대로 읽어도 같은 값이 되게 하고(① schedNormalize)
+           ② 이미 그려진 글자도 같은 값으로 맞춘다(② syncCrystalDenoms — 이 파일이 syncLibTopTexts 에서
+              쓰는 것과 같은 '글자만 맞추는' 방식이라 다른 모듈 파일은 건드리지 않는다). */
+  function schedLimitOf(s) { return num(s && s.weekly_limit, 0) || CRYSTAL_LIMIT; }
+  /* 화면·다른 모듈이 같이 쓸 정리본 — 한도 0 은 12 로, 격파 수는 정수 0 이상 */
+  function schedView(s) {
+    if (!s || typeof s !== "object") return { weekly_clears: 0, weekly_limit: CRYSTAL_LIMIT, left: CRYSTAL_LIMIT, date: "", cleared: [] };
+    var cl = Math.max(0, int(s.weekly_clears, 0)), lim = schedLimitOf(s);
+    return { weekly_clears: cl, weekly_limit: lim, left: Math.max(0, lim - cl), date: s.date || "", cleared: s.cleared || [] };
+  }
+  /* API 자료의 scheduler 에 한도를 채워 넣는다 — index.html·c5_tab_rest 같은 다른 화면이
+     같은 객체를 그대로 읽으므로, 여기서 한 번 채우면 다음 페인트부터 모두 «N / 12» 로 같아진다. */
+  function schedNormalize(api) {
+    var d = null;
+    try { d = api && typeof api.data === "function" ? api.data() : null; } catch (e) { d = null; }
+    if (!d && C5._api && C5._api !== api) { try { d = C5._api.data ? C5._api.data() : null; } catch (e1) { d = null; } }
+    var s = d && d.scheduler;
+    if (!s || typeof s !== "object") return null;
+    if (!num(s.weekly_limit, 0)) { try { s.weekly_limit = CRYSTAL_LIMIT; } catch (e2) {} }
+    if (!isFinite(Number(s.weekly_clears))) { try { s.weekly_clears = 0; } catch (e3) {} }
+    return s;
+  }
+  /* 이미 그려진 글자 맞추기 — 캐릭터 카드 칩 · 육성 탭 스케줄러 카드 · index 스케줄러 안내 */
+  function syncCrystalDenoms(api) {
+    var doc = root.document;
+    if (!doc || typeof doc.querySelectorAll !== "function") return 0;
+    var s = schedNormalize(api);
+    var v = schedView(s);
+    var lim = v.weekly_limit, left = v.left;
+    var fixed = 0, i, els, h, nh, z;
+    function setHtml(el, html) { try { el.innerHTML = html; fixed++; } catch (e) {} }
+    /* ① 캐릭터 카드 칩 — «결정석 0/0» */
+    els = doc.querySelectorAll("span.wcp, .wcp");
+    for (i = 0; i < els.length; i++) {
+      h = String((els[i] && els[i].innerHTML) || "");
+      if (h.indexOf("결정석") < 0) continue;
+      if (/결정석\s*\d+\s*\/\s*0/.test(h)) {
+        nh = h.replace(/(결정석\s*\d+\s*\/\s*)0/, "$1" + lim);
+        if (nh !== h) setHtml(els[i], nh);
+      }
+    }
+    /* ② 스케줄러 카드(c5_tab_rest) — «0 / 0 · 스케줄러에 등록된 주간 보스가 없어요» */
+    els = doc.querySelectorAll(".c5r-big");
+    for (i = 0; i < els.length; i++) {
+      var el = els[i], nEl = el && el.querySelector ? el.querySelector(".n span") : null, mEl = el && el.querySelector ? el.querySelector(".m") : null;
+      if (nEl) {
+        var t = String(nEl.textContent || "");
+        var mt = t.match(/^\s*\/\s*(\d+)\s*$/);
+        if (mt && int(mt[1], 0) === 0) { try { nEl.textContent = "/ " + lim; fixed++; } catch (eN) {} }
+      }
+      if (mEl) {
+        var mh = String(mEl.innerHTML || "");
+        if (mh.indexOf("스케줄러에 등록된 주간 보스가 없어요") >= 0) {
+          var rep = left ? ("<b>" + left + "칸 남음</b>") : ("<b>이번 주 " + lim + "칸 모두 사용</b>");
+          setHtml(mEl, mh.replace(/ · <b>스케줄러에 등록된 주간 보스가 없어요<\/b>| · 스케줄러에 등록된 주간 보스가 없어요/, " · " + rep));
+        }
+      }
+    }
+    /* ③ index 스케줄러 안내 — «이번 주 결정석 <b>0 / 0</b> · <b>이번 주 한도 소진</b>» */
+    els = doc.querySelectorAll(".note");
+    for (i = 0; i < els.length; i++) {
+      h = String((els[i] && els[i].innerHTML) || "");
+      if (h.indexOf("이번 주 결정석") < 0) continue;
+      z = /이번 주 결정석\s*<b>\s*\d+\s*\/\s*0\s*<\/b>/.test(h);
+      if (!z) continue;
+      nh = h.replace(/(이번 주 결정석\s*<b>\s*\d+\s*\/\s*)0(\s*<\/b>)/, "$1" + lim + "$2");
+      if (left) nh = nh.replace(/(<b>)\s*이번 주 한도 소진\s*(<\/b>)/, "$1" + left + "칸 남음$2");
+      if (nh !== h) setHtml(els[i], nh);
+    }
+    return fixed;
+  }
+
   /* ═══════════════════════════════════════════════════════════════════════
    * 4. 심볼 성장
    * ═══════════════════════════════════════════════════════════════════════ */
@@ -1169,12 +1281,14 @@
         adv: 250, advMax: CW_ADV_MAX, points: 118400, tier: "그랜드마스터", fallback: true };
     },
     /* 입장 레벨 — 티어 루트가 입장할 수 없는 보스를 넣지 않도록 (2026-12-17 트랙2) */
-    BOSS_LV: CW_BOSS_LV, enterLv: cwEnterLv, canEnter: cwCanEnter, lockedFor: cwLockedFor,
+    BOSS_LV: CW_BOSS_LV, enterLv: cwEnterLv, enterLvKr: cwEnterLvKr, canEnter: cwCanEnter, lockedFor: cwLockedFor,
     presetFor: cwPresetFor, presetTarget: CW_PRESET_TARGET, hildeOrder: CW_HILDE_ORDER, hildeLabel: CW_HILDE_LABEL
   };
   C5.crystals = {
     WEEKLY: CRYSTAL_WEEKLY, MONTHLY: CRYSTAL_MONTHLY, LIMIT: CRYSTAL_LIMIT, ID_LIMIT: CRYSTAL_ID_LIMIT,
-    calc: crystalsCalc, boss: crystalBoss, price: crystalPrice
+    calc: crystalsCalc, boss: crystalBoss, price: crystalPrice,
+    /* v129 — 분모 통일(0/12) 도우미: 한도는 항상 12, 화면은 schedView 하나를 본다 */
+    limitOf: schedLimitOf, view: schedView, normalize: schedNormalize, syncDenoms: syncCrystalDenoms
   };
   C5.symbols = {
     REGIONS: SYMBOL_REGIONS, CONST: SYMBOL_CONST,
@@ -2202,7 +2316,26 @@
     var setPassTxt = gw ? "패스 해당없음 ×1" : ("패스 " + (setPass ? "ON ×3" : "OFF ×1"));
     var calcTxt = "계산기 설정(난이도·인원·주 가정 · " + calcPassTxt + ")";
     var setTxt = "캐릭터 실제 기록(등록 레벨 · 이번 주 스케줄러 격파 · 설정 " + setPassTxt + ")";
-    var s = "· 근거 — 이 화면의 해방 날짜·주차 표는 <b>" + calcTxt + "</b> 기준입니다.<br>" +
+    /* ★ 두 일정을 이름표와 날짜로 나눠 적는다 (v129 · 2026-12-17 뮤즈 v128 점검 P1)
+       · ① 챌린저스 패스 기준 일정 = 이 계산기(시뮬 설정 · 계산기 패스)로 낸 날짜
+       · ② 현재 캐릭터 기준 일정 = 계산기 설정(난이도·인원·주 가정)은 그대로 두고 «패스만 설정값»으로 맞춘 날짜
+       전에는 두 날짜가 한 줄에 섞여 «지금 보는 날짜가 무슨 기준인지» 알 수 없었다. */
+    var calcLabel = gw ? "계산기 설정 기준 일정(패스 해당없음 ×1)"
+      : (calcPass ? "챌린저스 패스 기준 일정(계산기 패스 ON ×3)"
+        : "계산기 설정 기준 일정(계산기 패스 OFF ×1)");
+    var charLabel = "현재 캐릭터 기준 일정(설정 " + setPassTxt + ")";
+    var calcEta = null, charEta = null;
+    try { calcEta = libEtaOf(api || C5._api); } catch (eCE) { calcEta = null; }
+    try { charEta = libSetPassEta(api || C5._api); } catch (eChE) { charEta = null; }
+    var calcDate = (calcEta && calcEta.endDate) ? (calcEta.endLabel || calcEta.endDate) : "—";
+    var charDate = (charEta && charEta.endDate) ? (charEta.endLabel || charEta.endDate) : "—";
+    var s = "· <b>일정 두 기준</b> — ① <b>" + calcLabel + "</b> <b>" + esc(calcDate) + "</b> · ② <b>" + charLabel + "</b> <b>" + esc(charDate) + "</b>" +
+      (calcDate !== charDate
+        ? "<br>· ②는 <b>계산기에 넣은 난이도·인원·주 가정은 그대로</b> 두고 <b>패스만 설정값</b>으로 맞춘 값입니다 — 패스를 같은 쪽으로 맞추면 두 날짜가 같아집니다."
+        : (calcDate === "—" && charDate === "—"
+          ? " — 지금은 두 기준 모두 일정을 계산할 수 없습니다(레벨·격파 기록을 확인해 주세요)."
+          : " — 지금은 두 기준의 날짜가 같습니다.")) + "<br>" +
+      "· 근거 — 이 화면의 해방 날짜·주차 표는 <b>" + calcTxt + "</b> 기준입니다.<br>" +
       "· 현황판 「예상 해방」은 <b>" + setTxt + "</b> 으로 계산합니다 — " +
       (touched
         ? "계산기를 건드린 뒤에는 <b>두 날짜가 달라도 정상</b>입니다. 계산기 설정은 현황판·설정에 반영되지 않습니다."
@@ -2256,6 +2389,11 @@
     if (!touched && (passForce === true || passForce === false)) st.pass = passForce;
     /* 일반 월드는 어느 경로로 불러도 ×1 — 다른 탭이 passForce=true 를 넘겨도 무시한다(v128) */
     if (st.generalWorld) st.pass = false;
+    return libCompute(api, st);
+  }
+  /* 상태 → 결과 한 곳 (v129 분리) — libResult(계산기 상태)와 libSetPassResult(설정 패스 기준)가 같은 엔진을 쓴다 */
+  function libCompute(api, st) {
+    var touched = !!st.touched;
     var lib = api && api.liberation ? api.liberation() : null;
     var sched = api && api.scheduler ? api.scheduler() : null;
     /* 자동 흔적 = '지금 체크된 이번 주 격파' 보스 (API 기록을 체크로 거른 것과 같은 뜻).
@@ -2305,6 +2443,28 @@
       genesisPass: st.pass, bosses: bsel, monthlyInHeld: monthlyInHeld });
     return { st: st, est: est, autoEst: autoEst, res: res, editing: !!st.editing, lib: lib, sched: sched, monthlyInHeld: monthlyInHeld };
   }
+
+  /* 현재 캐릭터 기준 일정 — 계산기에 넣은 난이도·인원·주 가정은 그대로 두고 **패스만 설정값**으로 맞춘 날짜.
+     v129 · 2026-12-17 뮤즈 v128 점검 P1: 화면에 «챌린저스 패스 기준 일정(계산기 패스 ×3)» 과
+     «현재 캐릭터 기준(설정 패스)» 이 섞여 보였고, 두 기준을 나눠 적으려면 이 값이 따로 필요했다.
+     · 레벨·격파·시작일·단계는 계산기 상태 그대로다 — 바꾸는 것은 배율(패스) 하나뿐이다. */
+  function libSetPassResult(api) {
+    var st = libState(api || C5._api);
+    if (st.generalWorld) st.pass = false; else st.pass = canonPass();
+    return libCompute(api || C5._api, st);
+  }
+  /* 설정 패스 기준 해방 예상일 — 화면이 «② 현재 캐릭터 기준» 을 적을 때 쓰는 값 */
+  function libSetPassEta(api) {
+    var rr = null;
+    try { rr = libSetPassResult(api || C5._api); } catch (e) { rr = null; }
+    if (!rr || !rr.res) return null;
+    var r = rr.res;
+    return { ok: !!r.feasible, endDate: r.endDate || "", endLabel: r.endLabel || "", days: r.days,
+      held: r.heldTraces, remaining: r.remaining, pass: !!r.pass, mult: r.mult,
+      startDate: rr.st.startDate, weekly: (r.weeklyGain || 0) + (r.monthlyGain || 0),
+      locked200: !!rr.locked200 };
+  }
+  C5._libSetPassEta = libSetPassEta;
 
   /* 해방 계산기 상태 기준 해방 예상일 — 다른 탭은 이 값만 쓰면 계산기와 날짜가 같아진다 */
   function libEtaOf(api, passForce) {
@@ -2452,14 +2612,18 @@
 
     /* 결과 */
     h.push('<div class="c5c-out">');
+    /* 이 날짜가 «어느 기준» 인지 날짜 바로 옆에 적는다 (v129 · 2026-12-17 뮤즈 v128 점검 P1)
+       · 계산기 날짜 = 챌린저스 패스/계산기 설정 기준 · 캐릭터 기록 기준 날짜는 아래 근거 줄(②)에 따로 적는다 */
+    var basisTag = st.generalWorld ? "계산기 설정 기준 · 패스 해당없음 ×1"
+      : ("계산기 설정 기준 · 패스 " + (res.mult === 3 ? "ON ×3" : "OFF ×1"));
     if (!res.feasible) {
       h.push('<div class="big">계산할 수 없어요</div><div class="sub">' + esc(res.reason) + '</div>');
     } else if (res.days === 0) {
       h.push('<div class="big">해방 가능 · 흔적 충분</div>');
-      h.push('<div class="sub">' + (res.remaining <= 0 ? "이번 단계 요구 흔적을 이미 채웠습니다." : "이번 주 격파분으로 바로 완료됩니다.") + '</div>');
+      h.push('<div class="sub">' + (res.remaining <= 0 ? "이번 단계 요구 흔적을 이미 채웠습니다." : "이번 주 격파분으로 바로 완료됩니다.") + ' · ' + esc(basisTag) + '</div>');
     } else {
       h.push('<div class="big">' + esc(res.endLabel) + ' 해방</div>');
-      h.push('<div class="sub">' + comma(res.days) + '일 남음 · 약 ' + Math.ceil(res.days / 7) + '주</div>');
+      h.push('<div class="sub">' + comma(res.days) + '일 남음 · 약 ' + Math.ceil(res.days / 7) + '주 · ' + esc(basisTag) + '</div>');
     }
     h.push('<div class="c5c-grid">');
     /* 해방 상단 합계 — 패스 상태를 숫자 옆에 같이 적는다 (P0 · 2026-12-17 v124)
@@ -2848,7 +3012,7 @@
       }
       var impossible = !!minNeed && !!gateLvNow && num(gateLvNow, 0) < minNeed;
       var cls = "c5cw-btile" + (sel ? " done" : "") + (isFull ? " full" : (sel ? " part" : "")) + (lockNow ? " lock" : "") + (impossible ? " lock" : "") + (openBossId === b.id ? " is-open" : "");
-      h.push('<button type="button" class="' + cls + '" data-a="bosstile" data-boss="' + b.id + '" title="' + esc(b.name + (sel ? " · " + diffLabel(sel) + " (" + (selIdx + 1) + "/" + b.diffs.length + "단계)" : " · 미달성") + (needLvNow ? " · 입장 Lv." + needLvNow : "") + (impossible ? " · 지금 Lv." + gateLvNow + " 입장 불가(최저 Lv." + minNeed + ")" : "")) + '">');
+      h.push('<button type="button" class="' + cls + '" data-a="bosstile" data-boss="' + b.id + '" title="' + esc(b.name + (sel ? " · " + diffLabel(sel) + " (" + (selIdx + 1) + "/" + b.diffs.length + "단계)" : " · 미선택") + (needLvNow ? " · 입장 Lv." + needLvNow : "") + (impossible ? " · 지금 Lv." + gateLvNow + " 입장 불가(최저 Lv." + minNeed + ")" : "")) + '">');
       h.push('<div class="c5cw-bimg">' + icon(api, b.id));
       /* ✓ = 그 보스를 지금 고른 난이도로 '잡은' 상태. 전에는 최고 난이도(isFull)일 때만 ✓ 가 떠서
          중간 난이도(예: 힐데 노멀 · 세렌 노멀)를 골라도 미달성처럼 보였다 (P1 · 2026-12-17) */
@@ -2907,10 +3071,10 @@
       for (var ri = 0; ri < orows.length; ri++) if (orows[ri].id === ob.id) { orow = orows[ri]; break; }
       h.push('<div class="c5cw-tip open" data-cw-tip="' + ob.id + '">');
       h.push('<div class="c5cw-tiphd">' + icon(api, ob.id) + '<b>' + esc(cwFullName(ob)) + '</b>');
-      h.push('<span>' + (osel ? (esc(diffLabel(osel)) + ' · +' + comma(orow ? orow.point : 0) + '점') : '미달성') + '</span>');
+      h.push('<span>' + (osel ? (esc(diffLabel(osel)) + ' · +' + comma(orow ? orow.point : 0) + '점') : '미선택') + '</span>');
       h.push('<button type="button" class="c5cw-tipx" data-a="closetip" aria-label="닫기">✕</button></div>');
       h.push('<div class="c5cw-diffs">');
-      h.push('<button type="button" class="c5cw-dbtn' + (!osel ? ' sel' : '') + '" data-a="bossdiff" data-boss="' + ob.id + '" data-diff="">미달성<i>0점</i></button>');
+      h.push('<button type="button" class="c5cw-dbtn' + (!osel ? ' sel' : '') + '" data-a="bossdiff" data-boss="' + ob.id + '" data-diff="">미격파<i>0점</i></button>');
       var accPt = 0;
       for (var d = 0; d < ob.diffs.length; d++) {
         var df = ob.diffs[d];
@@ -3192,7 +3356,7 @@
         var bid2 = t.getAttribute("data-boss");
         var diff2 = t.getAttribute("data-diff");
         if (!bid2) return;
-        /* 이미 켜 둔 난이도를 다시 누르면 '미달성'으로 되돌리지 않는다(미달성 버튼이 따로 있다) —
+        /* 이미 켜 둔 난이도를 다시 누르면 '미격파'로 되돌리지 않는다(미격파 버튼이 따로 있다) —
            프리셋 미리보기 상태에서 같은 난이도를 한 번 더 누르면 그 보스가 꺼져 '초기화'된 것처럼 보였다(P0) */
         st.bosses[bid2] = diff2 || null;
         box._cwPresetNote = "";
@@ -3668,7 +3832,7 @@
      · 이제 검색했을 때만 나타나는 줄로 "시세표 밖(교환 불가) — 레전 보조는 따로 구매·직작"을 보여 준다.
      · 가격을 지어내지 않는다: 가격칸은 '시세표 밖'. */
   var PRICE_OFFTABLE = [
-    { name: "블랙 보조무기 상자", alias: "블랙보조 블랙 보조무기상자 보조무기 서브웨폰",
+    { name: "블랙 보조무기 상자", alias: "블랙보조 블랙 보조무기상자 보조무기 서브웨폰 블랙보조노작 노작 블랙보조상자",
       detail: "노작 · 교환 불가(챌린저스 생성 보상)",
       note: "옥션 매물이 없어 시세표에 없습니다 — 레전드리·유니크 보조는 따로 구매·직작" },
     { name: "제네시스 무기(해방)", alias: "해방무기 제네무기 제네시스",
@@ -3682,7 +3846,16 @@
       note: "결정석은 아이템 시세표가 아니라 보스별 판매가입니다 — 「주간 보스 결정석 수익」 계산기에서 확인하세요" },
     { name: "테라 블링크 · 하이퍼 버닝 · 스타포스", alias: "테라 테라블링크 테라버닝 하이퍼버닝 하버 버닝 스타포스 강화 육성",
       detail: "이벤트·강화 — 아이템 시세 아님",
-      note: "테라·하이퍼 버닝은 육성 이벤트, 스타포스는 강화 기댓값입니다 — 강화 비용은 위 ✨ 추천받기의 샤타포스 기준 후보에서 계산합니다" }
+      note: "테라·하이퍼 버닝은 육성 이벤트, 스타포스는 강화 기댓값입니다 — 강화 비용은 위 ✨ 추천받기의 샤타포스 기준 후보에서 계산합니다" },
+    /* v129 (2026-12-17 뮤즈 v128 점검 P1) — 「노작」·「크림슨」이 0건으로 끝나던 문제.
+       · 노작: 이 시세표의 모든 가격이 «노작(클린)» 기준이다 — 검색어로도 그 기준을 안내한다.
+       · 크림슨: 아이템이 아니라 챌린저스 이벤트(크림슨 메카베리 농장)다. */
+    { name: "노작(클린) 시세 기준 — 전체 시세표", alias: "노작 클린 무잠재 잠재없음 미강화 기본장비 베이스",
+      detail: "이 표 전체가 노작 기준",
+      note: "시세표·에테르넬 표의 가격은 모두 <b>노작(클린)</b> 기준입니다 — 18성·유니크 같은 완작가는 노작가 + 강화·잠재 기댓값으로 계산합니다" },
+    { name: "크림슨 메카베리 (이벤트 보상)", alias: "크림슨 크림슨메카베리 메카베리 크림슨농장 메카베리농장",
+      detail: "이벤트 보상 · 280레벨 이상 · 시세 아님",
+      note: "크림슨은 아이템이 아니라 챌린저스 이벤트(농장 입장권)입니다 — 수령 12/30 23:59 · 사용 12/31 02:00, 아이템 시세표 대상이 아닙니다" }
   ];
   function renderOfftableRowsHtml() {
     var h = ['<div class="c5p-sec c5p-offsec c5p-hide" data-offsec="1" data-nm="' +
@@ -4904,8 +5077,8 @@
     if (gwName) h.push('<div class="c5c-note">· 시세는 <b>본 서버 옥션</b> 기준 스냅샷입니다 — 일반 월드 장비 구매 판단에 그대로 쓰세요.</div>');
     /* 시세표 검색 — 접힌 표 바깥에 둔다(검색하면 표를 자동으로 펼침). 0건이면 바로 아래에 안내 */
     h.push('<div class="c5p-searchwrap">');
-    h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="시세표 검색 · 아이템 이름/별칭 (예: 마깃안 · 시드링 · 결정석 · 테라 · 에테르넬)" autocomplete="off">');
-    h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b>·<b>여명</b>·<b>시드링</b>·<b>결정석</b>·<b>테라</b>·<b>에테르넬</b>)으로 다시 검색해 보세요. 별칭 표에 없는 이름은 <b>전체 시세표</b>에서 직접 찾아보세요.</div>');
+    h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="시세표 검색 · 아이템 이름/별칭 (예: 마깃안 · 시드링 · 노작 · 크림슨 · 결정석 · 에테르넬)" autocomplete="off">');
+    h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b>·<b>여명</b>·<b>시드링</b>·<b>노작</b>·<b>크림슨</b>·<b>결정석</b>·<b>테라</b>·<b>에테르넬</b>)으로 다시 검색해 보세요. 별칭 표에 없는 이름은 <b>전체 시세표</b>에서 직접 찾아보세요.</div>');
     h.push('</div>');
     var allItems = (d.items && d.items.length) ? d.items : (d.fallback || []);
     var showN = priceRenderCount(allItems);
@@ -5195,6 +5368,8 @@
     style();
     installKeys();
     try { normalizeLibSave(); } catch (eN) {}
+    /* 결정석 주간 분모 «N / 12» 통일 — 자료를 먼저 채우고, 이미 그려진 글자도 같은 값으로 (v129) */
+    try { syncCrystalDenoms(api); } catch (eC) {}
     var mounted = 0, i, boxes;
     boxes = findMounts("liberation", "calc-lib");
     for (i = 0; i < boxes.length; i++) { try { paintLib(api, boxes[i]); mounted++; } catch (e) {} }

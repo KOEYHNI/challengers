@@ -1172,11 +1172,15 @@
       chips += '<span class="c5d-cp" title="실제 장착 장비(보스 세팅 프리셋) + 어빌·유니온·링크·심볼·6차를 넣은 엔진 추정값 — 등록 전 목표·대표 장비 미리보기와는 기준이 달라요">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp0.conv) + '</b><i class="c5d-est">엔진 추정</i>'
         + (pfLbl0 ? '<i class="c5d-est2"> · ' + esc(pfLbl0) + '</i>' : '') + '</span>';
       chips += '<span class="c5d-cp">' + gloss("헥사", "헥사환산 — 6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp0.hexa) + '</b><i class="c5d-est">추정</i></span>';
-      /* 43차 (v123 P1) — 「보스컷 추정」처럼 값 없이 라벨만 보이던 칸: 실제 보스컷 또는 명확한 안내 */
+      /* 43차 (v123 P1) — 「보스컷 추정」처럼 값 없이 라벨만 보이던 칸: 실제 보스컷 또는 명확한 안내.
+         50차 (v129) — 「스펙 충족」과 「입장 가능」은 다른 사실이다(입장 레벨 게이트).
+           칸이 좁아 접두만 보이고, 둘을 나눈 전문은 title 에 적는다. */
       var nb0 = spa("nextBoss");
       if (nb0 && nb0.best) {
-        chips += '<span class="c5d-cp">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>'
-          + esc(nb0.best.name) + ' ' + esc(diffKr(nb0.best.diff)) + '</b>까지</span>';
+        var bk0 = bossCutLabel(nb0.best, nb0.level);
+        chips += '<span class="c5d-cp" title="보스컷 — 스펙(환산·헥사환산) 기준: ' + esc(bk0.spec) + ' · 입장 레벨: ' + esc(bk0.entry) + '">'
+          + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>'
+          + esc(nb0.best.name) + ' ' + esc(diffKr(nb0.best.diff)) + '</b>까지 <i class="c5d-est2">· ' + esc(bk0.chip) + '</i></span>';
       } else {
         chips += '<span class="c5d-cp">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>계산 전</b><i> · 보스·해방 탭</i></span>';
       }
@@ -2322,6 +2326,7 @@
         + '<span class="c5d-cnt">' + cnt + '개 · 코어 만렙 30레벨</span></div>';
       return h0 + '<div class="c5d-note">' + (cnt
         ? '코어별 레벨이 게임 기록에 없어서 합계만 볼 수 있어요 — Lv 합 <b>' + lvSum + '</b>'
+          + '<br>· 코어 «개수»(장착한 코어 수)와 6차 스킬 코어 «칸»(총 6칸 중 4칸 해금 · 2026-12-17 본서버)은 다른 단위예요'
         : (emptyNote || "닉네임을 등록하면 코어별 레벨이 여기에 채워져요.")) + '</div>';
     }
     var body = '<div class="c5d-hxrows">';
@@ -2647,6 +2652,10 @@
             + (hoMiss.length === 0 ? " — 이 순서가 코어 전부를 덮어요"
               : (hoMiss.length <= 2 ? " (순서에 없는 코어: " + esc(hoMiss.join(" · ")) + ")" : "")))
           : (ho.length ? "<br>· 순서 " + ho.length + "단계는 스킬 단위라 코어 수와 다를 수 있어요" : ""))
+      /* 50차 (v129) — «칸»과 «개수»를 혼동하지 않게 기준을 적어 둔다 (뮤즈 v128 점검보고 P1)
+         · 6차 스킬 코어 칸은 총 6칸 중 4칸이 열려 있고(2026-12-17 본서버 기준), 위 단계는 그 칸에
+           올릴 «스킬» 순서다 — 코어 «개수»(13개)와 단계 수(11)가 다른 것은 이 때문이다 */
+      + '<br>· 6차 스킬 코어 칸은 <b>총 6칸 중 4칸 해금</b>(2026-12-17 본서버) — 위 단계는 그 칸에 올릴 <b>스킬</b> 순서라 코어 «개수»와 단계 수가 달라요'
       + "</div>"
       + '<div class="c5d-note" style="color:#8b93a6">환산주스탯 기준을 참고한 추천이라 <b>실제 세팅·코어 비중</b>에 따라 <b>오차</b>가 있을 수 있어요<br>하이퍼 패시브는 자동 지급이라 이 순서에서 빼요</div>';
     h += '<div class="c5d-card c5d-hcard">' + nxH + "</div>";
@@ -3836,8 +3845,8 @@
   function hxSelBox(B, X, steps, costs, st) {
     if (st.sel < 0 || st.sel >= steps.length) {
       return '<div class="c5hx-sel" id="c5hx-sel">' + (st.mode === "stack"
-        ? "칸을 누르면 거기까지의 강화 상태가 열려요"
-        : "칸을 누르면 그 단계의 코어·목표 레벨·필요 조각이 나와요") + '</div>';
+        ? "타일을 누르면 거기까지의 강화 상태가 열려요"
+        : "타일을 누르면 그 단계의 코어·목표 레벨·필요 조각이 나와요") + '</div>';
     }
     var s = steps[st.sel], c = costs[st.sel], core = hxCore(X, s.c);
     var lvTxt = c.done ? ("Lv." + s.lv + " (강화 코어 30레벨부터 시작)") : (c.from ? "Lv." + c.from + " → Lv." + s.lv : "Lv.0 → Lv." + s.lv);
@@ -5868,19 +5877,49 @@
     var nb = spa("nextBoss");
     var h = '<div class="c5d-kvrow c5d-specrow">'
       + '<span class="c5d-kv2">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp.conv) + '</b><i class="c5d-est">추정</i></span>'
-      + '<span class="c5d-kv2">' + gloss("헥사환산", "6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp.hexa) + '</b><i class="c5d-est">추정</i></span>';
-    if (nb && nb.best) {
-      h += '<span class="c5d-kv2">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>' + esc(nb.best.name) + ' ' + esc(diffKr(nb.best.diff)) + '</b>까지'
-        + (nb.best.src ? ' <i class="c5d-est c5d-est2" title="공개 실측이 아닌 추정치">' + esc(nb.best.src) + '</i>' : '') + '</span>';
-    }
-    if (nb && nb.next) {
-      h += '<span class="c5d-kv2">다음 <b>' + esc(nb.next.name) + ' ' + esc(diffKr(nb.next.diff)) + '</b> −' + comma(nb.need) + '</span>';
-    } else if (nb) {
-      h += '<span class="c5d-kv2">표에 있는 컷 전부 가능</span>';
-    }
+      + '<span class="c5d-kv2">' + gloss("헥사환산", "6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp.hexa) + '</b><i class="c5d-est">추정</i></span>'
+      + bossCutHtml(nb, true);
     return h + '</div>';
   }
 
+  /* 50차 (v129) — 보스컷의 두 가지 사실을 나눠 적는다 (뮤즈 v128 점검보고 P1)
+     · 스펙(환산·헥사환산)이 컷을 넘었는가  → 「스펙 충족 / 스펙 부족」
+     · 입장 레벨·포스를 넘었는가            → 「입장 가능 / 입장 Lv.N 필요」
+     전에는 「보스컷 …까지」만 적어, 레벨이 모자라 실제로는 못 들어가는 보스도
+     «지금 잡을 수 있다»로 읽혔다. (게이트에 걸린 보스는 nextBoss 가 best 에서 빼지만,
+     입장 레벨을 모르는 옛 캐시·수동 입력에서는 그대로 올 수 있다) */
+  function bossCutLabel(r, myLv){
+    var need = num(r && r.lv), me = num(myLv);
+    var lvOk = !(need > 0 && me > 0 && me < need);
+    var spec = (r && r.ratio >= 1) ? "스펙 충족" : "스펙 부족";
+    var entry = lvOk ? "입장 가능" : ("입장 Lv." + need + " 필요");
+    var forceTxt = "";
+    if (r && r.blocked === "force") forceTxt = (r.forceKind || "") + "포스 " + num(r.needForce) + " 필요";
+    return { spec: spec, entry: entry + (forceTxt ? " · " + forceTxt : ""),
+             short: spec + " · " + (lvOk ? "입장 가능" : "Lv." + need + " 필요"),
+             /* 머리 칩은 좀 좁다 — 스펙은 «보스컷 …까지»가 이미 말하니 어긋짐만 짧게 */
+             chip: lvOk ? "입장 가능" : "스펙 충족 · Lv." + need + " 필요",
+             lvOk: lvOk };
+  }
+  function bossCutHtml(nb, withNext){
+    if (!nb || !nb.best) return "";
+    var b = nb.best, L = bossCutLabel(b, nb.level), i;
+    var h = '<span class="c5d-kv2">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>'
+      + esc(b.name) + ' ' + esc(diffKr(b.diff)) + '</b>까지'
+      + ' <i class="c5d-est c5d-est2" title="스펙(환산·헥사환산) 기준: ' + esc(L.spec) + ' / 입장 레벨: ' + esc(L.entry) + '">'
+      + esc(L.short) + '</i>'
+      + (b.src ? ' <i class="c5d-est c5d-est2" title="공개 실측이 아닌 추정치">' + esc(b.src) + '</i>' : '') + '</span>';
+    if (withNext && nb.next) {
+      var nx = nb.next, nLv = num(nx.lv), me = num(nb.level);
+      var nEntry = nx.blocked === "lv" ? ("입장 Lv." + num(nx.needLv || nLv) + " 필요")
+        : (nx.blocked === "force" ? ((nx.forceKind || "") + "포스 " + num(nx.needForce) + " 필요") : "입장 가능");
+      h += '<span class="c5d-kv2">다음 <b>' + esc(nx.name) + ' ' + esc(diffKr(nx.diff)) + '</b> −' + comma(nb.need)
+        + ' <i class="c5d-est2" title="스펙(환산) 기준 −' + comma(nb.need) + ' / 입장 레벨: ' + esc(nEntry) + '">· ' + esc(nEntry) + '</i></span>';
+    } else if (withNext && nb) {
+      h += '<span class="c5d-kv2">표에 있는 컷 전부 가능</span>';
+    }
+    return h;
+  }
   function diagBoard(B, c) {
     var d = B.data;
     var gw = !!(c && c.generalWorld);          /* 41차 — 일반 월드는 챌린저스 시즌 계획을 붙이지 않는다 */
@@ -6191,7 +6230,11 @@
     /* 48차 (v128 P1) — 직업 검색(줄임말·하위 전직명 별칭 포함) 결과를 테스트가 직접 확인할 수 있게 노출.
        화면은 jobPickerHtml→jobHitsHtml 경로로 같은 함수를 쓴다(런타임 영향 없음) */
     jobHits: jobHitsHtml,
-    jobAliasHits: aliasJobHits
+    jobAliasHits: aliasJobHits,
+    /* 50차 (v129) — 보스컷 표기의 «스펙 충족 / 입장 가능» 분리를 테스트가 직접 확인할 수 있게 노출
+       (화면은 specStrip·현황판 칩이 같은 함수를 쓴다 — 런타임 영향 없음) */
+    bossCutLabel: bossCutLabel,
+    bossCutHtml: bossCutHtml
   };
 
   /* 긴 스킬명 탭 시 전체 펼침 토글 */
