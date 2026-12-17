@@ -3642,12 +3642,14 @@ function onAppClick(e){
   if (ur){
     var urN = String(state.name || savedCharName() || "");
     if (!urN){ setHint('등록된 캐릭터가 없어요 — 닉네임을 넣고 <b>등록</b>하면 지울 수 있어요'); return; }
-    var okGo = true;
-    try {
-      if (typeof window.confirm === "function")
-        okGo = window.confirm("'" + urN + "' 캐릭터 등록을 취소할까요?\n등록만 지우고 수동 입력 화면으로 돌아갑니다 — 체크·메모는 이 기기에 남아 있어요.");
-    } catch (eCf) { okGo = true; }
-    if (!okGo) return;
+    if (ur.dataset.arm !== "1"){
+      ur.dataset.arm = "1";
+      ur.textContent = "한 번 더 누르면 취소";
+      setHint("'" + esc(urN) + "' 등록을 취소하려면 버튼을 <b>한 번 더</b> 눌러 주세요 (체크·메모는 유지)");
+      setTimeout(function(){ try { if (ur.isConnected && ur.dataset.arm === "1"){ ur.dataset.arm = ""; ur.textContent = "등록 취소"; } } catch (eT) {} }, 4000);
+      return;
+    }
+    ur.dataset.arm = "";
     try { unregisterChar({ name: urN }); }
     catch (eUr) { setHint('등록 취소에 실패했어요 — 잠시 뒤 다시 시도해 주세요'); }
     return;
