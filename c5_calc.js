@@ -2056,6 +2056,22 @@
     }
     return boxes.length;
   }
+  /* 전원 하드(보스마다 가장 높은 난이도) · 1인 · 패스 배율 전(×1) 기준값 (v127 · 2026-12-17)
+     · 위쪽 합계의 '전원 하드 기준 참고' 줄에 쓰는 고정 기준 — 계산기 설정과 상관없다
+     · 값을 손으로 박지 않고 LIB_BOSSES 에서 매번 계산한다(보스·수치가 바뀌면 같이 따라온다) */
+  function libAllHardRef() {
+    var w = 0, m = 0;
+    for (var i = 0; i < LIB_BOSSES.length; i++) {
+      var b = LIB_BOSSES[i], best = 0;
+      for (var d in b.diffs) {
+        if (!Object.prototype.hasOwnProperty.call(b.diffs, d)) continue;
+        if (num(b.diffs[d], 0) > best) best = num(b.diffs[d], 0);
+      }
+      if (b.cycle === "monthly") m += best; else w += best;
+    }
+    return { weekly: w, monthly: m };
+  }
+  C5._libAllHardRef = libAllHardRef;
   /* 해방 계산기 위쪽 합계 칸을 지금 계산값으로 맞춘다 (v125 · 2026-12-17)
      · c5_tab_rest.js libBody 가 계산기 **위에** 「주간 보스 7종 1,410 · 검은 마법사 1,800 ·
        주간+월간 합계 3,210」을 고정으로 그려서, 「미격파」로 바꿔도 그 합계만 옛 값으로 남았다.
@@ -2065,18 +2081,23 @@
     if (!doc || !doc.querySelectorAll || !res) return;
     var mult = (num(res.mult, 1) === 3) ? 3 : 1;
     var weekly = num(res.weeklyGain, 0), monthly = num(res.monthlyGain, 0);
-    /* 패스 ×3(ON)과 패스 없음(OFF)을 나란히 적기 위해 1배 값(base)을 먼저 구한다
-       (v126 · 2026-12-17) — 상단 합계 3,210 옆에 '패스 ON ×3 기준'이 없어서
-       패스를 켠 사람도 끈 사람도 자기 숫자인지 알 수 없었다 */
-    var baseW = Math.round(weekly / mult), baseM = Math.round(monthly / mult);
-    var onW = baseW * 3, onM = baseM * 3;
-    var passLbl = (mult === 3) ? "패스 ON ×3 기준" : "패스 OFF ×1 기준";
+    var total = weekly + monthly;
+    /* ★ 라벨·값 3중 불일치 수정 (v127 · 2026-12-17)
+       · v126 은 합계 줄에만 조건을 붙여, 패스 OFF 인데 주간·검은 마법사 줄 라벨이
+         「패스 ON ×3 기준」으로 남아 값(375 / 0 / 375)과 어긋났다(뮤즈 v126 점검 P1).
+       · 이제 세 줄 모두 «지금 계산기에서 고른 조건» 의 값과 조건을 같은 말로 적는다 —
+         라벨과 값이 어느 상태에서도 같은 패스 배율을 가리킨다. */
+    var passOn = (mult === 3);
+    var passLbl = passOn ? "패스 ON ×3" : "패스 OFF ×1";
+    var subStyle = "font-style:normal;font-size:9px;color:#8b93a6";
     var want = [
-      ["주간 보스 7종", comma(weekly), null],
-      ["검은 마법사", comma(monthly), null],
+      ["주간 보스 7종", comma(weekly),
+        "주간 보스 7종 <i style=\"" + subStyle + "\">(매주 · 현재 선택 · " + passLbl + ")</i>"],
+      ["검은 마법사", comma(monthly),
+        "검은 마법사 <i style=\"" + subStyle + "\">(월간 · 현재 선택 · " + passLbl + ")</i>"],
       /* 합계 줄 라벨 — 지금 화면 숫자가 어느 조건인지 라벨 자체에 붙인다 */
-      ["주간+월간", comma(weekly + monthly),
-        "주간+월간 합계 <i style=\"font-style:normal;font-size:9px;color:#8b93a6\">(" + passLbl + ")</i>"]
+      ["주간+월간", comma(total),
+        "주간+월간 합계 <i style=\"" + subStyle + "\">(" + passLbl + " 기준)</i> · 현재 선택"]
     ];
     var kvBox = null;
     try {
@@ -2095,7 +2116,9 @@
         }
       }
     } catch (e) {}
-    /* 패스 조건 한 줄 — 합계 칸 바로 아래에 한 번만 두고, 값이 바뀌면 글자만 갈아 끼운다
+    /* 패스 조건 줄 — 합계 칸 바로 아래에 **한 요소**로 두고(삽입 1회), 그 안을 두 줄로 나눈다
+       ① 현재 선택 기준 — 화면의 세 값과 같은 조건(passLbl)을 그대로 적는다(브리프 문구)
+       ② 전원 하드 기준 참고 — 계산기 설정과 무관한 고정 기준(1인) · 패스 ON/OFF 두 값
        · c5_tab_rest.js 는 건드리지 않고 글자만 맞추는 방식(syncScoreTexts 와 같다) */
     try {
       if (kvBox && kvBox.parentNode) {
@@ -2106,12 +2129,45 @@
           noteEl.setAttribute("data-c5lib-passnote", "1");
           kvBox.parentNode.insertBefore(noteEl, kvBox.nextSibling);
         }
-        noteEl.innerHTML = "주간 7종 <b>" + comma(onW) + "</b> / 검은 마법사 <b>" + comma(onM) + "</b> / 합계 <b>" + comma(onW + onM) +
-          "</b> (패스 ON ×3 기준) · 패스 없음: 주간 <b>" + comma(baseW) + "</b> / 검은 마법사 <b>" + comma(baseM) +
-          "</b> / 합계 <b>" + comma(baseW + baseM) + "</b>";
+        var ref = libAllHardRef();
+        var curLine = "현재 선택 기준 <b>(" + passLbl + ")</b> · 주간 <b>" + comma(weekly) +
+          "</b> / 검은 마법사 <b>" + comma(monthly) + "</b> / 합계 <b>" + comma(total) + "</b>";
+        var refLine = "전원 하드 기준 참고(1인) — 주간 7종 <b>" + comma(ref.weekly * 3) + "</b> / 검은 마법사 <b>" +
+          comma(ref.monthly * 3) + "</b> / 합계 <b>" + comma((ref.weekly + ref.monthly) * 3) + "</b> (패스 ON ×3 기준) · 패스 없음: 주간 <b>" +
+          comma(ref.weekly) + "</b> / 검은 마법사 <b>" + comma(ref.monthly) + "</b> / 합계 <b>" +
+          comma(ref.weekly + ref.monthly) + "</b>";
+        var wantNote = '<div data-c5lib-cur="1">' + curLine + '</div><div data-c5lib-hardref="1">' + refLine + '</div>';
+        if (String(noteEl.innerHTML || "") !== wantNote) noteEl.innerHTML = wantNote;
       }
     } catch (eNote) {}
   }
+  /* 현황판 「예상 해방」과 이 계산기 날짜가 왜 다를 수 있는지 — 기준을 화면에 적는다 (v127 · 2026-12-17)
+     · 현황판·해방 카드 = 캐릭터 실제 기록(등록 레벨 · 이번 주 스케줄러 격파 · 설정 패스)
+     · 이 계산기        = 사용자가 넣은 시뮬 설정(난이도·인원·주 가정 · 계산기 패스)
+     계산기를 건드린 뒤 두 날짜가 다른 것은 정상인데 화면에 근거가 없어 '3중 불일치'로 읽혔다(뮤즈 P1). */
+  function libBasisNote(api, st) {
+    /* 밖(다른 탭)에서 C5._libBasisNote() 만 불러도 되게 — 상태를 안 넘기면 지금 계산기 상태를 본다 */
+    if (!st) { try { st = libResult(api || C5._api).st; } catch (eSt) { st = null; } }
+    var setPass = canonPass();
+    var calcPass = !!(st && st.pass);
+    var touched = !!(st && st.touched);
+    var calcTxt = "계산기 설정(난이도·인원·주 가정 · 패스 " + (calcPass ? "ON ×3" : "OFF ×1") + ")";
+    var setTxt = "캐릭터 실제 기록(등록 레벨 · 이번 주 스케줄러 격파 · 설정 패스 " + (setPass ? "ON ×3" : "OFF ×1") + ")";
+    var s = "· 근거 — 이 화면의 해방 날짜·주차 표는 <b>" + calcTxt + "</b> 기준입니다.<br>" +
+      "· 현황판 「예상 해방」은 <b>" + setTxt + "</b> 으로 계산합니다 — " +
+      (touched
+        ? "계산기를 건드린 뒤에는 <b>두 날짜가 달라도 정상</b>입니다. 계산기 설정은 현황판·설정에 반영되지 않습니다."
+        : "아직 계산기를 건드리지 않아 같은 기록 기준입니다 — 보스 체크·패스가 다르면 그때 달라집니다.");
+    if (touched) {
+      s += "<br>· 계산기를 건드리면 계산기는 <b>체크한 보스만</b> 근거로 삼고(스케줄러 기록은 더 보지 않음) " +
+        "시작일·단계도 계산기 값을 씁니다 — 현황판은 계속 캐릭터 기록을 봅니다.";
+    }
+    if (touched && calcPass !== setPass) {
+      s += "<br>· <b>계산기 패스가 설정 패스와 다릅니다</b> — 패스를 같은 쪽으로 맞추면 현황판과 같은 조건에서 비교됩니다.";
+    }
+    return s;
+  }
+  C5._libBasisNote = libBasisNote;
   /* 해방 상태를 바꾼 뒤 다시 그리기 — 계산기 상자(과 위쪽 합계)
      · 「미격파」를 누르면 계산기 안 숫자·주차 표·위쪽 합계가 **그 자리에서** 바뀌고,
        툴팁은 닫히지 않는다(_libOpenId). */
@@ -2348,7 +2404,8 @@
     }
     h.push('<div class="c5c-grid">');
     /* 해방 상단 합계 — 패스 상태를 숫자 옆에 같이 적는다 (P0 · 2026-12-17 v124)
-       · 패스 ON이면 주간 7종 1,410 / 검은 마법사 1,800 / 합계 3,210, OFF이면 470 / 600 / 1,070
+       · 숫자는 지금 고른 난이도·인원의 값이고, 옆의 (패스 ON ×3 / OFF ×1) 라벨과 항상 같은 배율이다(v127)
+       · 전원 하드·1인 기준 참고값은 패스 ON 1,410 / 1,800 / 3,210 · 없음 470 / 600 / 1,070 (v127 syncLibTopTexts)
        · 전에는 주간·월간만 적고 합계가 없어, 상단 요약과 계산기가 다른 숫자처럼 보였다 */
     var passLbl = (res.mult === 3 ? '패스 ON ×3' : '패스 OFF ×1');
     h.push('<div class="c5c-kv"><span>주간 격파 합</span><b>' + comma(res.weeklyGain) + '</b></div>');
@@ -2361,7 +2418,11 @@
     h.push('</div>');
     h.push('<div class="c5c-note" style="margin-top:2px">· <b>주간 격파 합</b> = 지금 켜 둔 난이도·인원으로 <b>1주에 받는 계획값</b>(위 자동 보유와 다른 값 — 미격파는 계획만 0으로 바꿉니다)<br>' +
       '· 상단 합계: <b>주간 7종 ' + comma(res.weeklyGain) + ' / 검은 마법사 ' + comma(res.monthlyGain) + ' / 합계 ' + comma(num(res.weeklyGain, 0) + num(res.monthlyGain, 0)) + ' (' + passLbl + ' 기준)</b>' +
-      (res.mult === 3 ? ' — 패스 ON이면 이 합계가 그대로 1주 흔적이 됩니다(해방 일정 표의 주간 행과 같은 값)' : ' — 패스 ON이면 3배(주간 1,410 · 검은 마법사 1,800 · 합계 3,210)가 됩니다') + '</div>');
+      (res.mult === 3 ? ' — 패스 ON이면 이 합계가 그대로 1주 흔적이 됩니다(해방 일정 표의 주간 행과 같은 값)' :
+        ' — 패스 ON이면 3배(주간 ' + comma(num(res.weeklyGain, 0) * 3) + ' · 검은 마법사 ' + comma(num(res.monthlyGain, 0) * 3) +
+        ' · 합계 ' + comma((num(res.weeklyGain, 0) + num(res.monthlyGain, 0)) * 3) + ')가 됩니다 — 지금 고른 난이도·인원 기준') + '</div>');
+    /* 현황판 「예상 해방」(libEta) 과 이 계산기의 기준 차이를 화면에 적는다 (v127 · 2026-12-17) */
+    h.push('<div class="c5c-note" data-c5lib-basis="1">' + libBasisNote(api, st) + '</div>');
     h.push('</div>');
 
     /* 주차별 누적 */

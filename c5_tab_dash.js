@@ -1196,7 +1196,7 @@
       + (manualOnly
         ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로만 계산 중이에요. 장비·심볼·보스 기록은 <b>닉네임을 등록</b>하면 채워져요<br>· <b>환산·헥사·보스컷</b>은 등록 후 <b>실제 장착 장비 + 내실</b>로 계산해서 여기 보이는 추정과 다를 수 있어요</div>'
         : (generalWorld
-          ? '<div class="c5d-snote c5d-snote-off">' + esc(d0.world || "일반 월드") + ' 캐릭터는 <b>챌린저스 시즌 대상이 아니에요</b> — 챌린저스 티어·시즌 점수는 <b>0점(계산하지 않음)</b>으로 둬요.<br>· 가이드·해방 계산기는 그대로 쓸 수 있어요</div>'
+          ? '<div class="c5d-snote c5d-snote-off">' + esc(d0.world || "일반 월드") + ' 캐릭터는 <b>챌린저스 시즌 대상이 아니에요</b> — 챌린저스 티어·시즌 점수는 <b>계산하지 않아요</b>.<br>· 가이드·해방 계산기는 그대로 쓸 수 있어요</div>'
           : '<div class="c5d-snote">환산에 쓴 장비: <b>' + esc(specPresetLabel() || (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중")) + '</b>'
             + (typeof preset.farm_lines === "number" ? " · 사냥 줄 " + preset.farm_lines + "개" : "")
             + ' · 전투력은 <b>지금 접속한 장비</b> 기준이라 보스 세팅과 다를 수 있어요'
@@ -1249,7 +1249,7 @@
     var cur = c.tier ? c.tier.n : 0;
     var t = cur ? tierByNo(cur) : null;
     var g = c.generalWorld === true;      /* 일반 월드 — 챌섭 시즌 밖 (#82491) */
-    var h = '<div class="c5d-card c5d-scard">'
+    var head = '<div class="c5d-card c5d-scard">'
       + '<div class="c5d-sh"><span class="c5d-shi">' + tierBadgeSmall(B, cur) + '</span>'
       + '<b>챌린저스 티어</b>'
       + '<span class="c5d-st ' + (t ? "pre" : "none") + '">'
@@ -1257,20 +1257,28 @@
       + (g ? '<span class="c5d-pass">시즌 대상 아님</span>'
         : '<span class="c5d-pass' + (c.hilde ? " on" : "") + '">' + (c.hilde ? "힐데 " + esc(HILDE_KR[c.hilde] || c.hilde) : "힐데 안 잡음") + '</span>')
       + (c.tierManual ? '<span class="c5d-manchip" data-c5dtier="0" role="button" tabindex="0" title="수동 티어 보정 해제">수동 ✕</span>' : "")
-      + '</div>'
-      + '<div class="c5d-big"><b>' + (g ? "0" : (c.has ? comma(pts) : "—")) + '</b><i>/150,000</i>'
-      + '<span class="c5d-pc">' + pct(g ? 0 : pts, MAX_POINT) + '%</span></div>'
-      + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + pct(g ? 0 : pts, MAX_POINT) + '%"></i>';
+      + '</div>';
+    /* 47차 (v127 P1) — 일반 월드에서는 «점수 0 / 150,000» «레벨 점수·보스 점수» 칸 자체를 그리지 않는다.
+       (안내만 0점이라고 해 두고 바로 옆에 시즌 점수·티어 목표·주간 예상 점수가 남아 있던 모순 제거) */
+    if (g) {
+      return head
+        + '<div class="c5d-big c5d-big-off"><b>—</b><i>시즌 점수 없음</i></div>'
+        + '<div class="c5d-pbf"><b>일반 월드 — 시즌 점수 없음</b>'
+        + ' <span class="c5d-sub2">(티어 목표와 주간 예상 점수는 표시하지 않습니다.)</span>'
+        + '<span class="c5d-warn">챌린저스 캐릭터를 등록하면 레벨·보스 점수가 자동으로 계산돼요</span>'
+        + '</div></div>';
+    }
+    var h = head
+      + '<div class="c5d-big"><b>' + (c.has ? comma(pts) : "—") + '</b><i>/150,000</i>'
+      + '<span class="c5d-pc">' + pct(pts, MAX_POINT) + '%</span></div>'
+      + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + pct(pts, MAX_POINT) + '%"></i>';
     for (var i = 0; i < TIERS.length; i++) {
       if (!TIERS[i].point || TIERS[i].point >= MAX_POINT) continue;
       h += '<span class="c5d-tick" style="left:' + pct(TIERS[i].point, MAX_POINT) + '%"></span>';
     }
     h += '</div>';
     h += '<div class="c5d-pbf">';
-    if (g) {
-      h += '<b>일반 월드 캐릭터</b>라 챌린저스 시즌 점수·티어를 매기지 않았어요';
-      h += '<span class="c5d-warn">챌린저스 캐릭터를 등록하면 레벨·보스 점수가 자동으로 계산돼요</span>';
-    } else if (!c.has) {
+    if (!c.has) {
       h += "닉네임을 등록하면 <b>레벨 점수</b>와 <b>보스 점수</b>가 자동으로 더해져요";
     } else {
       h += (t ? '현재 <b class="red">' + esc(t.name) + '</b>' : "아직 브론즈 전")
@@ -1376,7 +1384,7 @@
       if (L.weeks) h += ' · ' + (L.estimated ? '약 ' : '') + '<b>' + L.weeks + '주</b>';
       if (L.end) h += ' · 예상 <b>' + esc(L.end) + '</b>';
       h += '<span class="c5d-sub2">' + (L.pass ? "제네시스 패스로 흔적 3배" : "패스 없이 1배")
-        + ' · 이번 주 예상 <b>' + comma(L.weekly) + '</b>'
+        + ' · 이번 주 예상 흔적 <b>' + comma(L.weekly) + '</b>'
         + (L.manual ? ' · 보유 흔적 직접 입력' : (c.has ? ' · 이번 주 기록으로 계산' : ' · 불러오기 전 예상'))
         + (c.has && !L.weapon ? ' · 제네시스 무기 없음' : '') + '</span>';
       if (L.manual) h += '<span class="c5d-note2">해방 계산기에서 입력한 <b>보유 흔적</b>을 그대로 쓰고 있어요</span>';
@@ -1780,7 +1788,7 @@
     if (c && c.generalWorld === true) {
       return section("🧭", "일반 월드 캐릭터", "챌린저스 시즌 대상 아님",
         '<div class="c5d-note">이 캐릭터는 <b>' + esc((B.data && B.data.world) || "일반 월드") + '</b> 소속이라 <b>챌린저스 시즌5 전용 STEP</b>(테라 블링크·시즌 루트·보약 SP 계획)을 보여 주지 않아요.'
-        + '<br>· 티어·시즌 점수는 <b>0점(계산하지 않음)</b>으로 둡니다'
+        + '<br>· 티어·시즌 점수는 <b>계산하지 않습니다</b> — 티어 목표·주간 예상 점수도 표시하지 않아요'
         + '<br>· <b>육성·아이템 루트</b>와 <b>직업정보</b>, <b>해방 계산기</b>는 어느 월드에서나 그대로 쓸 수 있어요</div>',
         "c5d-gwsec");
     }
@@ -3007,8 +3015,8 @@
             : "6차 전직 후 열린 첫 번째 스킬 코어를 6분(360초)마다 사용해요." },
         { step: "4", title: "어센트 · 주력기 반복 (240초)",
           desc: s6Cores[1]
-            ? "두 번째 6차 스킬 코어(" + s6Cores[1].name + " Lv." + hxInt(s6Cores[1].level) + ") — 4분(240초) 쿨마다 시드링과 함께."
-            : "어센트 스킬은 4분(240초) 쿨 — 남은 버프 시간 동안 주력기와 5차 극딜 스킬을 이어 쳐요." }];
+            ? "두 번째 6차 스킬 코어(" + s6Cores[1].name + " Lv." + hxInt(s6Cores[1].level) + ") — 6분 오리진 극딜에 맞춰 시드링과 함께."
+            : "어센트 스킬은 4분(240초) 쿨 — 6분 오리진 극딜에 맞춰 쓰고 ③ 2분 극딜에서는 빼요." }];
     }
     var stepList = [];
     for (j = 0; j < rawSteps.length; j++) {
@@ -3085,8 +3093,8 @@
       /* 42차 — 안내문이 한 덩어리로 길게 붙어 잘려 보이던 것을 두 줄로 나눠 그대로 보이게 */
       + '<div class="c5d-note c5d-seqnote">'
       + '<div class="c5d-nl">· ①은 1키로 발동하는 극딜 시퀀스예요 — 시드링(링 액티베이션)이 포함되어 1키로 함께 켜지고, 오리진·어센트 등 6차 스킬은 ②·③에서 이어서 사용해요.</div>'
-      + '<div class="c5d-nl">· ②는 ① 시퀀스 발동 직후 시드링 15초 안에 바인드 → 오리진 → 어센트(쿨 온 시)를 몰아넣는 순서예요.</div>'
-      + '<div class="c5d-nl">· 오리진은 6분(360초) · 어센트는 4분(240초) 쿨이라 ③ 2분 극딜에서는 빼고, 어센트는 4분(4분·8분·12분…)마다 쿨이 돌아올 때 씁니다.</div>'
+      + '<div class="c5d-nl">· ②는 ① 시퀀스 발동 직후 시드링 15초 안에 바인드 → 오리진 → 어센트(6분 오리진 극딜에 맞춰 사용)를 몰아넣는 순서예요.</div>'
+      + '<div class="c5d-nl">· 어센트(240초)는 6분 오리진 극딜에 맞춰 홀드하거나(4분 시점 미사용), 쿨마다 돌릴 땐 4·8·12분 주기로 씁니다. ③ 2분 극딜에서는 뺍니다.</div>'
       + '</div>';
 
     /* ① 극딜 시퀀스 — 42차 단일 출처(seqGroups) 우선, 없으면 내 5차 스킬 중 공용 버프 */
@@ -3162,7 +3170,7 @@
     sqH += '<ul class="c5d-ul">'
       + "<li><b>극딜 시퀀스</b>는 ①을 1키로 발동 — 시드링(링 액티베이션)이 함께 켜지고, 시작할 때 한 번, <b>6분·2분 극딜 중간에 한 번 더</b> 눌러요.</li>"
       + "<li><b>오리진</b>은 <b>6분(360초)</b> 쿨 — 2분 극딜에서는 오리진을 빼고 돌려요.</li>"
-      + "<li><b>어센트</b>는 <b>4분(240초)</b> 쿨 — 2분 극딜 두 번에 한 번(② 6분 오리진 극딜)에 넣고 ③에서는 빼요.</li>"
+      + "<li><b>어센트</b>는 <b>4분(240초)</b> 쿨 — <b>6분 오리진 극딜에 맞춰 사용 · ③ 2분 극딜 미사용</b>. 쿨마다 돌릴 땐 4·8·12분 주기로 써요.</li>"
       + "<li><b>바인드</b>" + (bindSkill ? "(" + esc(bindSkill.name) + ")" : "(직업 바인드 · 에르다 노바)") + "로 패턴을 끊고, <b>시드링 15초</b> 안에 오리진·어센트를 몰아쳐요.</li>"
       + "<li><b>시드링</b> — ① 시퀀스에 시드링(리스트레인트 링)이 포함돼 1키로 함께 켜져요. 별도 단계는 없어요. 그 15초 안에 바인드 → 오리진 → 어센트를 넣어요.</li>"
       + "<li><b>1분 극딜</b>은 쿨이 짧은 5차 스킬로 6분·2분 사이를 메워요.</li>"
@@ -5235,6 +5243,7 @@
     /* 목표·패스 변경 버튼 — 3px 패딩·10px 글자로 22px 높이던 것 */
     ".c5d-prefbtn{min-height:36px;padding:7px 11px !important;font-size:12px !important;border-radius:9px !important}",
     "@media (pointer:coarse){.c5d-prefbtn{min-height:44px}}",
+    "@media (max-width:640px){.c5d-prefbtn{min-height:44px}}",
     /* 플로팅 버튼과 겹치지 않게 — 맨 아래 여백(모바일) */
     "@media (max-width:460px),(pointer:coarse){.c5d{padding-bottom:8px}}",
     /* 46차 (v126) — 남은 7~9.5px 보조 글자의 모바일 하한(시인성) · 터치 타깃 */
@@ -5248,8 +5257,13 @@
     "html body .c5d-sixc,html body .c5d-tbsel,html body .c5d .badge,html body .c5d .badge.auto,",
     "html body .c5d-ccu,html body .c5d-ccl{font-size:10px !important;line-height:1.4}",
     "html body .c5d-snote,html body .c5d-lkn,html body .c5d-note2{font-size:11px !important}",
-    "html body .c5d-lchip,html body .c5d-jobre,html body .c5d-manchip,html body .c5d-tb{min-height:40px}",
-    "}"
+    "html body .c5d-lchip{min-height:40px}",
+    /* 47차 (v127 P1) — 누를 수 있는 칩은 44px. v126 에서 .c5d-tb(티어 사다리)까지 40px 로 내려갔던 것을 되돌린다 */
+    "html body .c5d-jobre,html body .c5d-manchip,html body .c5d-tb{min-height:44px}",
+    "}",
+    /* 47차 (v127 P1) — 일반 월드 티어 카드: 점수가 아니라 «시즌 점수 없음»임을 읽히게 */
+    ".c5d-big-off b{font-size:17px;color:#9aa4b8}",
+    ".c5d-big-off i{font-size:11.5px;color:#aab3c5;white-space:normal}"
   ].join("");
 
   function ensureStyle(doc) {

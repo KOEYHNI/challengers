@@ -644,7 +644,7 @@
     7:  [["시즌5 <b>다이아몬드</b> 훈장 교환권", "e:🏅"], ["플라즈마 하트 모듈", "r:plasma_module"], ["카르마 화이트 에디셔널 큐브 30개", "r:white_adic_placeholder"]],
     8:  [["시즌5 <b>마스터</b> 훈장 교환권", "e:🏅"], ["메멘토 방어구 18성권 ×3", "r:starforce_18_memento"], ["카르마 블랙 큐브 · 화이트 에디셔널 큐브 30개", "r:karma_black_cube"],
          ["250레벨 달성 비약", "r:level_250_potion"], ["직업 변경 세트", "r:job_change_set"]],
-    9:  [["시즌5 <b>그랜드마스터</b> 훈장 교환권", "e:🏅"], ["솔 야누스 스킬 강화권 (20~30레벨)", "r:sol_janus"]],
+    9:  [["시즌5 <b>그랜드마스터</b> 훈장 교환권", "e:🏅"], ["솔 야누스 스킬 강화권 (20레벨)", "r:sol_janus"]],
     10: [["시즌5 <b>챌린저</b> 훈장 교환권", "e:🏅"], ["시즌5 챌린저 가구 교환권", "e:🏠"], ["HEXA 스탯 메인 8레벨 강화권", "r:hexa_stat"]],
     11: [["시즌5 <b>슈퍼챌린저</b> 훈장 교환권", "e:🏅"], ["시즌5 슈퍼챌린저 가구 교환권", "e:🏠"], ["HEXA 스탯 메인 8레벨 강화권(랭킹)", "r:hexa_stat"]]
   };
@@ -1145,8 +1145,8 @@
           m: "먼저: 블랙 → 화이트 에디 → 솔 에르다 → 조각 170개분<br>불꽃 300개·사우나 30장은 <b>남는 코인으로</b>" },
         { id: "a_g4_2", lab: "다이아 티어", item: "플라즈마 하트 모듈",
           use: "페어리 하트 업그레이드", icon: "r:plasma_module", src: "tier", srcName: "다이아" },
-        { id: "a_g6_4", lab: "그랜드마스터", item: "솔 야누스 스킬 강화권 (20~30레벨)",
-          use: "챌섭 6차 스킬 · 사용 전 레벨에 따라 20~30레벨로 강화", icon: "r:sol_janus", src: "tier", srcName: "그랜드마스터" }
+        { id: "a_g6_4", lab: "그랜드마스터", item: "솔 야누스 스킬 강화권 (20레벨)",
+          use: "챌섭 6차 스킬 · 공식 이름은 <b>20레벨</b> 강화권 · 사용 전 레벨 0~29에 따라 결과 20~30레벨", icon: "r:sol_janus", src: "tier", srcName: "그랜드마스터" }
       ]
     },
     {
@@ -1802,14 +1802,19 @@
     var gw = !!gwNameOf(ctx);
     var libDone = !!(lb && lb.done);
     var inner = "";
-    /* 상단 합계 — 계산기 상단 요약(syncLibTopTexts·c5_calc)과 같은 조건 표기 (v126)
-       · 주간·월간 숫자는 «패스 ON ×3 기준» 한 기준만 담아 둔 값이므로 기준을 라벨에 박는다
-       · 패스 없음(×1) 합계를 다른 줄로 같이 보여 두 조건을 한눈에 보게 한다 */
+    /* 상단 합계 — 계산기 상단 요약(syncLibTopTexts·c5_calc)과 같은 조건 표기 (v126 · v127)
+       · 라벨의 닻 문자열(「주간 보스 7종」·「검은 마법사」·「주간+월간」)은 syncLibTopTexts 가 행을
+         찾아 숫자·조건 라벨을 갈아 끼우는 키라서 반드시 그대로 둔다
+       · v127: 패스 OFF(일반 월드·계산기 토글 OFF)인데 「패스 ON ×3 기준」으로 보이던 정적 라벨을
+         지금 조건(passOn)으로 갈라 적는다 — 현재 조건이 오해되지 않게, 반대 조건은 참고 줄로 내린다 */
+    var passOn = gw ? false : libPassOn(null);
+    var passTag = passOn ? "패스 ON ×3 기준" : "패스 없음 ×1 기준";
     inner += kv([
-      ["주간 보스 7종 (매주 · 패스 ON ×3 기준)", "1,410"],
-      ["검은 마법사 (월간 · 패스 ON ×3 기준)", "1,800"],
-      ["주간+월간 합계 (패스 ON ×3 기준)", "3,210"],
-      ["패스 없음(×1) 합계", "주간 470 · 검은 마법사 600 · 합계 1,070"],
+      ["주간 보스 7종 (매주 · " + passTag + ")", passOn ? "1,410" : "470"],
+      ["검은 마법사 (월간 · " + passTag + ")", passOn ? "1,800" : "600"],
+      ["주간+월간 합계 (" + passTag + ")", passOn ? "3,210" : "1,070"],
+      [passOn ? "패스 없음(×1) 합계" : "패스 ON ×3 기준 합계",
+        passOn ? "주간 470 · 검은 마법사 600 · 합계 1,070" : "주간 1,410 · 검은 마법사 1,800 · 합계 3,210"],
       ["퀘스트 누적 요구", "6,500"]
     ]);
     inner += '<div class="c5r-scroll-x"><div class="c5r-tabchips">'
@@ -1839,11 +1844,17 @@
       ? "흔적 = <b>인원으로 나눈 뒤 내림</b> → <b>패스 없음 ×1</b> (일반 월드 · 제네시스 패스·PLUS 없음)<br>"
         + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
         + "· 파티 최대: 스우 2인 · 나머지 6인"
-      : "흔적 = <b>인원으로 나눈 뒤 내림</b> → 패스 <b>×3</b> (3/17까지)<br>"
-        + "· 패스 없음(×1): 주간 470 · 검은 마법사 600 · 합계 1,070<br>"
-        + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
-        + "· 파티 최대: 스우 2인 · 나머지 6인<br>"
-        + "· 패스 상세는 위 <b>💳 패스 가격·종료</b> 아코디언");
+      : passOn
+        ? "흔적 = <b>인원으로 나눈 뒤 내림</b> → 패스 <b>×3</b> (3/17 23:59까지)<br>"
+          + "· 패스 없음(×1): 주간 470 · 검은 마법사 600 · 합계 1,070<br>"
+          + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
+          + "· 파티 최대: 스우 2인 · 나머지 6인<br>"
+          + "· 패스 상세는 위 <b>💳 패스 가격·종료</b> 아코디언"
+        : "흔적 = <b>인원으로 나눈 뒤 내림</b> → 패스 <b>없음 ×1</b> (계산기에서 패스를 켜면 ×3)<br>"
+          + "· 패스 ON(×3): 주간 1,410 · 검은 마법사 1,800 · 합계 3,210<br>"
+          + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
+          + "· 파티 최대: 스우 2인 · 나머지 6인<br>"
+          + "· 패스 상세는 위 <b>💳 패스 가격·종료</b> 아코디언");
     return h;
   }
 
@@ -3422,7 +3433,61 @@
         }
       }
     }
+    /* 「이 구간 완료」를 «풀면» 하위 체크도 함께 푼다 (v127)
+       · 전에는 헤더만 꺼졌는데, 바로 뒤 syncCounters 가 «하위가 다 차 있으니» 헤더를 다시 켜 버려
+         체크를 해제할 수 없었다(4/4 완료 상태에서 해제 불가) — 해제 의도를 하위까지 내려야 실제로 풀린다
+       · 자동 판정(data-c5r-auto) 줄은 사용자 체크가 아니므로 그대로 둔다 */
+    if (!t.checked && t.getAttribute("aria-label") === "이 구간 완료") {
+      var boxOff = null;
+      try { boxOff = t.closest ? t.closest(".tlstep") : null; } catch (eO) { boxOff = null; }
+      if (boxOff) {
+        var offRows = boxOff.querySelectorAll(".tl-rail > .c5r-row"), r3, ck3;
+        for (r3 = 0; r3 < offRows.length; r3++) {
+          try { if (offRows[r3].closest(".tlstep") !== boxOff) continue; } catch (e1) {}
+          if (offRows[r3].getAttribute("data-c5r-auto") === "1") continue;
+          ck3 = offRows[r3].querySelector("input[data-ck]");
+          if (ck3 && ck3.checked && !ck3.disabled) {
+            ck3.checked = false;
+            setCk(ck3.getAttribute("data-ck"), false);
+            syncRow(ck3);
+          }
+        }
+        /* 택1 묶음 — 아무 갈래도 안 고른 상태로 돌아가므로 «기본 갈래»만 할 일로 남긴다
+           (고른 갈래의 skip 표시가 그대로 남으면 그 부위가 전역 진행도 분모에서 통째로 사라진다) */
+        var pids = {}, r4, pid2, pid3;
+        for (r4 = 0; r4 < offRows.length; r4++) {
+          pid2 = offRows[r4].getAttribute("data-c5r-pick");
+          if (pid2) pids[pid2] = 1;
+        }
+        for (pid3 in pids) {
+          if (!Object.prototype.hasOwnProperty.call(pids, pid3)) continue;
+          var keep2 = pickSkipId(pid3);
+          var grp = boxOff.querySelectorAll('.c5r-row[data-c5r-pick="' + pid3 + '"]'), g2, gin, gid;
+          for (g2 = 0; g2 < grp.length; g2++) {
+            gin = grp[g2].querySelector("input[data-ck]");
+            gid = gin ? gin.getAttribute("data-ck") : "";
+            if (gid && gid === keep2) { if (grp[g2].removeAttribute) grp[g2].removeAttribute("data-c5r-skip"); }
+            else if (grp[g2].setAttribute) grp[g2].setAttribute("data-c5r-skip", "1");
+          }
+        }
+        try { boxOff.classList.remove("done"); } catch (e3) {}
+      }
+    }
     syncCounters();
+    /* 상단 진행도·섹션 숫자를 그 자리에서 다시 계산한다 (v127)
+       · 위에서 하위 체크를 코드로 바꿨기 때문에 그 입력들에는 change 이벤트가 따로 돌지 않는다
+         → 여기서 한 번 호출하지 않으면 4/4 완료·해제 뒤에도 진행도가 이전 숫자로 남는다 */
+    paintTopProgress();
+  }
+
+  /* 상단 진행도(progress) 갱신 — index.html 의 paintProgress 가 정본, 없으면 CH5.progress 로 폴백
+     · index.html 인라인 스크립트는 IIFE 안이라 window.paintProgress 가 «없을 수 있다» → CH5.progress() 가
+       같은 paintProgress() 를 부르는 공식 통로(둘 다 시도해 어느 쪽이든 반영되게) */
+  function paintTopProgress() {
+    try { if (typeof root.paintProgress === "function") { root.paintProgress(); return; } } catch (e0) {}
+    try { if (root.CH5 && typeof root.CH5.progress === "function") { root.CH5.progress(); return; } } catch (e1) {}
+    try { if (typeof root.paintCounters === "function") root.paintCounters(); } catch (e2) {}
+    try { if (LAST_CTX && typeof LAST_CTX.refresh === "function") LAST_CTX.refresh(); } catch (e3) {}
   }
 
   /* 체크 행 전체가 라벨처럼 동작 — 제목·설명·여백 어디를 눌러도 체크된다(터치 타겟 44px 확보).
@@ -3489,6 +3554,9 @@
       return { boss: renderBoss(ctx), tier: renderTier(ctx), item: renderItem(ctx) };
     },
     mount: mountCalcs,
+    /* 테스트 훅 — 체크 해제 동작(onDocChange)·진행도 갱신을 DOM 없이 검증한다 (v127) */
+    __onDocChange: onDocChange,
+    __paintTopProgress: paintTopProgress,
     refresh: repaintOwn,
     repaint: repaintOwn,
     init: init,
