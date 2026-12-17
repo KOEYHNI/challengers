@@ -1494,7 +1494,7 @@
         { id: "t1_pass", t: "패스 4종 켜기", m: "<b>EXP</b> · <b>프리미엄</b> · <b>제네시스</b> · <b>PLUS</b>" },
         { id: "t1_dvaoff", t: "<b>D.Va 자폭</b> 자동 발동 끄기", m: "<b>260 전엔 꼭 끄기</b> · 경험치 증가 효과가 안 붙어요 · 하루 1회, 최대 5회까지 쌓여요", hot: true },
         { id: "t1_gift", t: "겨울·쇼케이스 선물 받기", m: "에르다 10 · 조각 300" },
-        { id: "t1_crimson", t: "크림슨 메카베리 받을 캐릭터 정하기", m: "12/31 02시까지 · 280레벨 이상만 받아요 → 12/30까지 280을 못 넘으면 <b>본섭 캐릭터</b>로" }
+        { id: "t1_crimson", t: "크림슨 메카베리 받을 캐릭터 정하기", m: "12/30 23:59까지 · 280레벨 이상만 받아요 → 12/30까지 280을 못 넘으면 <b>본섭 캐릭터</b>로 (12/31 02:00 만료)" }
       ]
     },
     {
@@ -1503,6 +1503,7 @@
       condTxt: function () { return !this.lv ? "Lv.260 달성 시" : (this.lv < 260 ? "Lv.260 달성 시" : "지금"); },
       items: [
         { id: "t2_farm2", t: "<b>블루베리 농장</b> 경험치 몰아 쓰기", m: "270~278 구간 효율 최고 · 280+도 동렙 기준 상향" },
+        { id: "t2_farm3", t: "<b>크림슨 메카베리</b> 수령", m: "280~284 전용 · 수령 12/30 23:59 · 만료 12/31 02:00" },
         { id: "a_g4_1", t: "하트 확보 → <b>페어리 하트</b>", m: "골드 티어 보상 · 상점 구매 금지" },
         { id: "a_g4_4", t: "<b>특수반지 Lv.4</b> 선택권", m: "실버 티어 · 리스트레인트 링 4레벨 / 컨티뉴어스 링 4레벨" },
         { id: "a_g3_1", t: gloss("<b>여명</b>", "여명 장신구 4부위 — 트왈마·에스텔라·가엔링·데브펜") + " 4부위 <b>17성 강화권</b>", m: "일반 챌린저스 상점 160제 17성 강화권 ×3 (+출석 1장)" },
@@ -1512,11 +1513,10 @@
       ]
     },
     {
-      id: "s3", n: "STEP 3", icon: "🔥", title: "3~4주차 해방 & 280+ (12/31~1/14)",
+      id: "s3", n: "STEP 3", icon: "🔥", title: "3~4주차 해방 & 280+ (12/31~1/20)",
       cond: function () { return openPassed() && (this.lv >= 279 || ymd(today()) >= "2026-12-31"); },
       condTxt: function () { return !this.lv ? "12/31 · Lv.280" : (this.lv < 279 && ymd(today()) < "2026-12-31" ? "Lv.280 달성 시" : "지금"); },
       items: [
-        { id: "t2_farm3", t: "<b>크림슨 메카베리</b> 수령", m: "280~284 전용 · 12/31 02시 만료" },
         { id: "t3_quest", t: "해방 퀘스트 <b>먼저 받기</b>", m: "주간 보스 돌기 전에 먼저" },
         { id: "t3_geommit", t: "주간 보스 + 검은 마법사 격파 확보", m: "1/1~1/7 해방 목표" },
         { id: "t3_hill", t: "<b>하드 힐데</b> 1인 격파", m: "그랜드마스터 조건" },
@@ -1867,6 +1867,7 @@
   ];
   var _jobPick = "";     /* 빈 값 = 조회한 내 캐릭터 직업(디폴트) */
   var _jobGrp = "";      /* 선택된 대분류 (빈 값 = 현재 직업 소속 대분류) */
+  var _jobFind = "";     /* 직업 검색어 (새로고침 뒤에도 유지) */
   var _jobPickOwner = ""; /* 직업 선택이 묶여 있는 캐릭터(이름|직업) — 다른 캐릭터로 바뀌면 초기화 */
   function groupOfJob(j) {
     var i, k, fin = finalJobOf(j).name;
@@ -1916,18 +1917,24 @@
       if (JOB_GROUPS[i].k === grp) { list = JOB_GROUPS[i].list; break; }
     }
     var h = '<div class="c5d-jpick" id="c5d-jpick">';
-    h += '<select class="c5d-jsel" data-jgrpsel="1" aria-label="직업군 선택">';
+    /* 42차 — 드롭다운에 «직업군 / 직업» 라벨을 붙이고, 직업 검색칸을 추가 */
+    h += '<div class="c5d-jrow"><label class="c5d-jlab" for="c5d-jgrp">직업군</label>';
+    h += '<select class="c5d-jsel" id="c5d-jgrp" data-jgrpsel="1" aria-label="직업군 선택">';
     for (i = 0; i < JOB_GROUPS.length; i++) {
       g = JOB_GROUPS[i].k;
       h += '<option value="' + esc(g) + '"' + (g === grp ? ' selected' : '') + '>' + esc(g) + '</option>';
     }
     h += '</select>';
-    h += '<select class="c5d-jsel c5d-jsel-job" data-jpicksel="1" aria-label="세부 직업 선택">';
+    h += '<label class="c5d-jlab" for="c5d-jseljob">직업</label>';
+    h += '<select class="c5d-jsel c5d-jsel-job" id="c5d-jseljob" data-jpicksel="1" aria-label="세부 직업 선택">';
     for (i = 0; i < list.length; i++) {
       var nm = list[i];
       h += '<option value="' + esc(nm) + '"' + (nm === curFinal ? ' selected' : '') + '>' + esc(nm) + '</option>';
     }
-    h += '</select>';
+    h += '</select></div>';
+    h += '<div class="c5d-jrow c5d-jfrow"><input class="c5d-jfind" id="c5d-jfind" type="search" autocomplete="off" '
+      + 'placeholder="직업 검색 (예: 메카닉)" aria-label="직업 검색" value="' + esc(_jobFind || "") + '"></div>';
+    h += '<div class="c5d-jhits" id="c5d-jhits">' + jobHitsHtml(_jobFind) + '</div>';
     if (_jobPick && myFinal && _jobPick !== myFinal) {
       h += '<button type="button" class="c5d-jpmy" data-jreset="1">내 직업(' + esc(myFinal) + ')</button>';
     }
@@ -1935,6 +1942,41 @@
       + (myFinal && curFinal !== myFinal ? ' <em>· 내 직업 ' + esc(myFinal) + ' 대신 보는 중</em>' : '') + '</div>';
     h += '</div>';
     return h;
+  }
+  /* 직업 검색 결과 칩 — 입력이 있을 때만 전체 직업에서 찾는다 */
+  function jobHitsHtml(q) {
+    var s0 = String(q || "").replace(/\s+/g, "");
+    if (!s0) return "";
+    var out = [], i, k, seen = {};
+    for (i = 0; i < JOB_GROUPS.length; i++) {
+      for (k = 0; k < JOB_GROUPS[i].list.length; k++) {
+        var nm = JOB_GROUPS[i].list[k];
+        if (!nm || seen[nm]) continue;
+        if (String(nm).replace(/\s+/g, "").toLowerCase().indexOf(s0.toLowerCase()) < 0) continue;
+        seen[nm] = 1;
+        out.push('<button type="button" class="c5d-jhit' + (nm === _jobPick ? " on" : "") + '" data-jpick="' + esc(nm) + '">'
+          + esc(nm) + '<em>' + esc(JOB_GROUPS[i].k) + '</em></button>');
+      }
+    }
+    if (!out.length) return '<span class="c5d-jnone">"' + esc(q) + '" 와 비슷한 직업이 없어요</span>';
+    return out.join("");
+  }
+  function jobPickSave() {
+    try {
+      var d = (_lastJobCtx && bridge(_lastJobCtx)) || null;
+      var nm0 = String((d && d.data && d.data.name) || "guest");
+      lsSet("c5d_jobpick_" + encodeURIComponent(nm0), JSON.stringify({ pick: _jobPick || "", grp: _jobGrp || "" }));
+    } catch (e) {}
+  }
+  function jobPickLoad() {
+    try {
+      var d = (_lastJobCtx && bridge(_lastJobCtx)) || null;
+      var nm0 = String((d && d.data && d.data.name) || "guest");
+      var raw = lsGet("c5d_jobpick_" + encodeURIComponent(nm0));
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      return (o && typeof o === "object") ? o : null;
+    } catch (e) { return null; }
   }
   var _lastJobCtx = null, _jpickDocBound = false;
   function bindJobPicker(ctx) {
@@ -1944,9 +1986,29 @@
     if (!doc || _jpickDocBound) return;
     _jpickDocBound = true;
     doc.addEventListener("click", function (ev) {
-      var t = ev.target && ev.target.closest ? ev.target.closest("[data-jreset]") : null;
-      if (!t || !_lastJobCtx) return;
-      _jobPick = ""; _jobGrp = ""; renderJob(_lastJobCtx);
+      var el0 = ev.target;
+      if (!el0 || !el0.closest || !_lastJobCtx) return;
+      var hit = el0.closest("[data-jpick]");
+      if (hit) {
+        _jobPick = hit.getAttribute("data-jpick") || "";
+        if (_jobPick) _jobGrp = groupOfJob(_jobPick);
+        _jobFind = "";
+        jobPickSave();
+        renderJob(_lastJobCtx);
+        return;
+      }
+      var t = el0.closest("[data-jreset]");
+      if (!t) return;
+      _jobPick = ""; _jobGrp = ""; _jobFind = "";
+      jobPickSave();
+      renderJob(_lastJobCtx);
+    });
+    doc.addEventListener("input", function (ev) {
+      var t = ev.target;
+      if (!t || !t.id || t.id !== "c5d-jfind" || !_lastJobCtx) return;
+      _jobFind = t.value || "";
+      var hits = doc.getElementById("c5d-jhits");
+      if (hits) hits.innerHTML = jobHitsHtml(_jobFind);
     });
     doc.addEventListener("change", function (ev) {
       var t = ev.target;
@@ -1958,10 +2020,14 @@
           if (JOB_GROUPS[i].k === _jobGrp) { gl = JOB_GROUPS[i].list; break; }
         }
         if (gl.length) _jobPick = gl[0];
+        _jobFind = "";
+        jobPickSave();
         renderJob(_lastJobCtx);
       } else if (t.getAttribute("data-jpicksel")) {
         _jobPick = t.value || "";
         if (_jobPick) _jobGrp = groupOfJob(_jobPick);
+        _jobFind = "";
+        jobPickSave();
         renderJob(_lastJobCtx);
       }
     });
@@ -1973,7 +2039,13 @@
     var myRaw = String((B.data && B.data.job) || "").trim();
     /* 다른 캐릭터(이름·직업)로 바뀌면 이전에 고른 직업 선택을 초기화한다 */
     var owner = String((B.data && B.data.name) || "") + "|" + myRaw;
-    if (_jobPickOwner !== owner) { _jobPick = ""; _jobGrp = ""; _jobPickOwner = owner; }
+    if (_jobPickOwner !== owner) {
+      _jobPick = ""; _jobGrp = ""; _jobPickOwner = owner;
+      /* 42차 — 새로고침해도 보던 직업을 그대로 연다(캐릭터별 저장) */
+      var jp0 = jobPickLoad();
+      if (jp0 && jp0.pick) { _jobPick = String(jp0.pick); _jobGrp = String(jp0.grp || ""); }
+      else _jobFind = "";
+    }
     var myFin = myRaw ? finalJobOf(myRaw).name : "히어로";
     var targetJob = _jobPick || myRaw || "히어로";
     var fin = finalJobOf(targetJob);
@@ -2174,9 +2246,6 @@
     if (jd && jd.remasterNote) {
       h += '<div class="c5d-note" style="border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.08);color:#fca5a5">'
         + "🔧 " + esc(jd.remasterNote) + "</div>";
-    } else if (/메카닉/.test(fin)) {
-      h += '<div class="c5d-note" style="border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.08);color:#fca5a5">'
-        + "🔧 <b>메카닉</b>은 <b>12/17(목) 본섭 리마스터</b> 반영 전 기준이에요.</div>";
     }
 
     /* ① 다음에 올릴 6차 코어 & 추천 강화 순서 — 직업탭 맨 위
@@ -2229,7 +2298,7 @@
       }
       var jx = jobHexaX(fin);
       if (!plan.length && jx) {
-        var jSteps = safe(function () { return hxSteps(jx, hxState()); }, []);
+        var jSteps = safe(function () { return hxSteps(jx, hxState("job")); }, []);
         var seenC = {}, prevL = {};
         for (j = 0; j < jSteps.length && plan.length < 6; j++) {
           var js = jSteps[j] || {};
@@ -2439,8 +2508,9 @@
         + "</div><ul>" + ul + "</ul></div>";
     }
     /* 41차 — 고급(legend)은 3줄 전부 레전드리 색, 일반(normal)은 1줄만 레전드리 + 2·3줄 유니크 */
-    var abCards = abBox("일반 어빌리티", "레전드리", abNormal, false, false)
-      + abBox("고급 어빌리티", "레전드리", abLegend, false, true)
+    /* 42차 — 등급 표기를 명확히: 일반은 1줄만 레전드리, 고급은 3줄 모두 레전드리 */
+    var abCards = abBox("일반 어빌리티", "1줄 레전드리 · 2·3줄 유니크", abNormal, false, false)
+      + abBox("고급 어빌리티", "3줄 모두 레전드리", abLegend, false, true)
       /* 40차 P0 #6 — 다른 직업을 보는 중에는 «내 어빌리티»를 섮지 않는다 */
       + (isOwn ? abBox("내 어빌리티", abLines.length ? (abMine.grade || "기록") : "기록 없음", abLines, true) : "");
     if (abCards) {
@@ -2477,6 +2547,7 @@
         items = [];
         for (i = 0; i < dkL.length; i++) items.push({ name: dkL[i].name, job: dkL[i].eff || "" });
       }
+      var baseN = items.length;
       if (ownLink.length) {
         var kept = [];
         for (i = 0; i < items.length; i++){ if (ownLink.indexOf(String((items[i] || {}).name || "")) < 0) kept.push(items[i]); }
@@ -2484,7 +2555,8 @@
       }
       if (!items.length) continue;
       lH += '<div class="c5d-lk"><div class="c5d-lkh"><b>' + esc(grp && grp.label ? grp.label : lkGroups[j].label) + "</b>"
-        + '<span class="c5d-lkn">' + items.length + "</span></div>"
+        + '<span class="c5d-lkn">' + items.length + (baseN ? "/" + baseN : "") + "</span></div>"
+        + (baseN > items.length ? '<div class="c5d-lkslot">자기 링크 <b>' + (baseN - items.length) + "칸</b>은 이 직업으로는 쓸 수 없어 비어 있어요 — 남는 칸은 다른 링크로 채우거나 비워 두세요</div>" : "")
         + '<div class="c5d-chipw">';
       for (i = 0; i < items.length; i++) {
         var li = items[i] || {};
@@ -2556,6 +2628,55 @@
       if (sN0) seqNameSet[normSkill(sN0)] = 1;
     }
 
+    /* ── 42차 · 극딜 시퀀스 단일 출처 ────────────────────────
+       ①(시퀀스 목록)과 ②③(극딜 시퀀스 단계)이 서로 다른 목록을 보여 주던 문제를 없앤다.
+       · sequences[0](6분)을 ①과 26③의 «극딜 시퀀스» 단계가 같이 쓴다
+       · 리스트레인트 링·컨티뉴어스 링은 시퀀스 «밖» 별도 스텐이 아니라 시퀀스 마지막에 들어간다(아델과 같은 방식)
+       · 1분 준극 시퀀스에는 시드링을 넣지 않는다 */
+    var RING_RX = /리스트레인트 링|컨티뉴어스 링|링 액티베이션/;
+    function ringNameOf(){
+      var txt = "";
+      try { txt = JSON.stringify([jd && jd.burst, jd && jd.sequences, jd && jd.sequence, jd && jd.miniBurst]) || ""; } catch (e) { txt = ""; }
+      return /컨티뉴어스 링/.test(txt) ? "컨티뉴어스 링" : "리스트레인트 링";
+    }
+    var myRing = ringNameOf();
+    function isOneMin(name){ return /1분|준극/.test(String(name || "")); }
+    function seqWithRing(list, name){
+      var arr = [], sx = {}, q0, nm0;
+      for (q0 = 0; q0 < (list || []).length; q0++) {
+        nm0 = jdName(list[q0]);
+        if (!nm0 || sx[normSkill(nm0)]) continue;
+        sx[normSkill(nm0)] = 1; arr.push(nm0);
+      }
+      if (!isOneMin(name) && !RING_RX.test(arr.join(" "))) arr.push(myRing);
+      return arr;
+    }
+    var seqMulti0 = (jd && Array.isArray(jd.sequences) && jd.sequences.length) ? jd.sequences : null;
+    var seqGroups = [], seqBase = [];
+    if (seqMulti0) {
+      for (j = 0; j < seqMulti0.length; j++) {
+        var g0 = seqMulti0[j] || {};
+        var gName = String(g0.name || ("극딜 시퀀스" + (j ? " " + (j + 1) : "")));
+        var gSk = seqWithRing(g0.skills || [], gName);
+        if (gSk.length) seqGroups.push({ name: gName, skills: gSk });
+        if (!seqBase.length && !isOneMin(gName)) seqBase = gSk;
+      }
+    } else if (seqNames.length) {
+      var baseSk = seqWithRing(seqNames, "");
+      if (baseSk.length) { seqGroups.push({ name: "극딜 시퀀스 (묶는 버프)", skills: baseSk }); seqBase = baseSk; }
+    }
+
+    /* 시드링만 적힌 단계는 빼고, "시드링 — 링 · 다른 스킬" 은 링만 도려낸다 (링은 시퀀스 안으로) */
+    function cleanStepTitle(t){
+      var s0 = String(t || "").trim();
+      if (!s0) return "";
+      if (/^(?:리스트레인트|컨티뉴어스) 링\s*(?:\([^)]*\))?$/.test(s0)) return "";
+      if (/^(?:시드링|링 액티베이션)\s*(?:\([^)]*\))?$/.test(s0)) return "";
+      var m0 = s0.match(/^시드링\s*[—\-:·]?\s*(?:리스트레인트|컨티뉴어스) 링\s*[·,+—\-]\s*(.+)$/);
+      if (m0 && m0[1]) return m0[1].trim();
+      return s0;
+    }
+
     /* 데이터의 극딜 단계 → 화면용 (제목·설명·시퀀스/오리진 표시) */
     var rawSteps = (jd && (jd.burst || jd.burstOrder || jd.bursts)) || [];
     if (!rawSteps.length) {
@@ -2576,14 +2697,16 @@
     var stepList = [];
     for (j = 0; j < rawSteps.length; j++) {
       var rs = rawSteps[j] || {};
-      var rT = String(rs.title || rs.t || "").trim();
+      var rT = cleanStepTitle(String(rs.title || rs.t || "").trim());
       var rD = String(rs.desc || rs.s || "").trim();
       if (!rT && !rD) continue;
+      if (!rT) continue;                    /* 시드링만 있던 단계 — 시퀀스 안으로 합쳤으니 뺀다 */
+      var isSeq = /시퀀스/.test(rT);
       stepList.push({
-        n: String(rs.step || (stepList.length + 1)),
-        t: rT || rD,
+        n: String(stepList.length + 1),
+        t: isSeq ? "극딜 시퀀스 (1키)" : rT,
         d: rD,
-        seq: /시퀀스/.test(rT),
+        seq: isSeq,
         org: /오리진|6분|360/.test(rT),
         asc: /어센트|240초/.test(rT)
       });
@@ -2608,8 +2731,12 @@
     }
     function stepChip(st) {
       var ic = "";
-      if (st.seq) ic = seqIcon(st.t);
-      else {
+      if (st.seq) {
+        /* 42차 — 칩은 ①과 «가튼 목록»을 그대로 그린다(제목 글자 파싱 X) */
+        var seqIc = "", sq0;
+        for (sq0 = 0; sq0 < seqBase.length && sq0 < 12; sq0++) seqIc += skIcon(B, seqBase[sq0]);
+        ic = seqIc || seqIcon(st.t);
+      } else {
         var pts = String(st.t || "").replace(/\([^)]*\)/g, " ").split(/[·,+—→]/);
         var icons = [], seenIc = {}, pi;
         for (pi = 0; pi < pts.length && icons.length < 6; pi++) {
@@ -2639,20 +2766,23 @@
 
     var sqH = '<div class="c5d-lab"><span class="c5d-li">⚔️</span>극딜 순서'
       + '<span class="c5d-cnt">2분 · 6분(오리진) 기준</span></div>'
-      + '<div class="c5d-note"><b>① 극딜 시퀀스</b>가 1키로 묶어 두는 <b>버프 목록</b>이고, '
-      + "②·③ 순서 안의 <b>극딜 시퀀스</b> 단계에서 그 시퀀스를 <b>한 번 더 발동</b>해요. "
-      + "오리진은 <b>6분(360초)</b> 쿨마다 함께 터뜨리고, 어센트는 <b>4분(240초)</b> 쿨이라 ②에 넣고 ③ 2분 극딜에서는 빼요. 남는 2분은 ③으로 채워요.</div>";
+      /* 42차 — 안내문이 한 덩어리로 길게 붙어 잘려 보이던 것을 두 줄로 나눠 그대로 보이게 */
+      + '<div class="c5d-note c5d-seqnote">'
+      + '<div class="c5d-nl">· ①은 1키로 묶어 두는 버프 목록이에요.</div>'
+      + '<div class="c5d-nl">· ②·③의 극딜 시퀀스 단계에서 한 번 더 발동해요.</div>'
+      + '<div class="c5d-nl">· 오리진은 6분(360초) · 어센트는 4분(240초) 쿨이라 ③ 2분 극딜에서는 둘 다 빼요.</div>'
+      + '</div>';
 
-    /* ① 극딜 시퀀스 — 다중 sequences 우선, 없으면 sequence, 없으면 내 5차 스킬 중 공용 버프 */
-    var seqMulti = (jd && Array.isArray(jd.sequences) && jd.sequences.length) ? jd.sequences : null;
-    if (seqMulti) {
-      for (var sm = 0; sm < seqMulti.length; sm++) {
-        var sqObj = seqMulti[sm] || {};
+    /* ① 극딜 시퀀스 — 42차 단일 출처(seqGroups) 우선, 없으면 내 5차 스킬 중 공용 버프 */
+    if (seqGroups.length) {
+      for (var sm = 0; sm < seqGroups.length; sm++) {
+        var sqObj = seqGroups[sm];
         var sqSk = sqObj.skills || [];
-        var smChips = "", smCnt = 0;
+        var smChips = "", smCnt = 0, seenSm = {}, smq;
         for (j = 0; j < sqSk.length; j++) {
           var smn = jdName(sqSk[j]);
-          if (!smn) continue;
+          if (!smn || seenSm[normSkill(smn)]) continue;
+          seenSm[normSkill(smn)] = 1;
           smChips += '<span class="c5d-fc">' + skIcon(B, smn) + "<b>" + esc(smn) + "</b></span>";
           smCnt++;
         }
@@ -2662,24 +2792,14 @@
       }
     } else {
       var seqChips = "", seqCnt = 0;
-      if (seqNames.length) {
-        for (j = 0; j < seqNames.length; j++) {
-          var sn = jdName(seqNames[j]);
-          if (!sn) continue;
-          seqChips += '<span class="c5d-fc">' + skIcon(B, sn) + "<b>" + esc(sn) + "</b></span>";
-          seqCnt++;
-        }
-      } else {
-        for (j = 0; j < s5.length && seqCnt < 8; j++) {
-          if (!seqRx.test(s5[j].name || "")) continue;
-          seqChips += '<span class="c5d-fc">' + skIcon(B, s5[j].name, "", s5[j].icon)
-            + "<b>" + esc(s5[j].name) + "</b></span>";
-          seqCnt++;
-        }
+      for (j = 0; j < s5.length && seqCnt < 8; j++) {
+        if (!seqRx.test(s5[j].name || "")) continue;
+        seqChips += '<span class="c5d-fc">' + skIcon(B, s5[j].name, "", s5[j].icon)
+          + "<b>" + esc(s5[j].name) + "</b></span>";
+        seqCnt++;
       }
       if (seqChips) {
-        sqH += flowGroup("① 극딜 시퀀스 (묶는 버프)",
-          seqCnt + "개" + (seqNames.length ? " · 1키" : " · 내 5차 기준"), seqChips);
+        sqH += flowGroup("① 극딜 시퀀스 (묶는 버프)", seqCnt + "개 · 내 5차 기준", seqChips);
       }
     }
 
@@ -2856,7 +2976,7 @@
         '<span class="c5d-tag">최신 패치 반영</span>')
       + '<div class="c5d-hero-basis">' + esc(meta.basis || "") + "</div>"
       + (B.data ? "" : '<div class="c5d-note">닉네임을 등록하지 않아 <b>히어로</b> 기준으로 보여줘요. 다른 직업을 등록하면 그 직업에 맞게 바뀌어요.</div>')
-      + '<div class="c5d-note">※ 메카닉처럼 <b>리마스터되는 직업</b>은 12/17(목) 본섭 업데이트 후 반영돼요.</div>';
+      + '<div class="c5d-note">※ <b>메카닉</b>은 12/17(목) 본섭 <b>1.2.422 리마스터</b>로 반영했어요 — 직업 탭에서 메카닉을 고르면 새 스킬·코강·극딜이 나옵니다.</div>';
     /* 36차 — 위에서부터: 6차 코어 → 6차 강화 순서 → 어빌리티 → 링크 → 극딜 → 5차 코강(접힘, 맨 아래)
        사용자 지시: "6차 코어/6차 강화 순서/다음에 올릴 6차 코어를 맨 위로", "5차 코강은 접어서 아래로" */
     h += heroSixthCard(B, H);        /* 다음에 올릴 6차 코어(내 코어 레벨 기준) — 맨 위 */
@@ -3016,9 +3136,18 @@
               · 어센트 기준(일반 보스/카링) · 조각값 · 코어 타입 필터 · 타일 탭
      ─────────────────────────────────────────────────────────────────────── */
   var HX_KEY = "ch5_hx";
-  var HX = null, HX_BOUND = false;
+  var HX_OBJ = { hero: null, job: null }, HX_BOUND = false;
   function hxInt(v) { var n = Number(v); return isFinite(n) ? Math.floor(n) : 0; }
   var HX_TC = { M: "마스터리 코어", S: "스킬 코어", R: "강화 코어", G: "공용 코어", X: "헥사스탯" };
+  /* 42차 — 환산 표의 「헥사스탯N 떡작」 표기를 읽기 쉽게 (코어가 아니라 스탯 강화 슬롯) */
+  function coreLabel(nm) {
+    var s0 = String(nm == null ? "" : nm);
+    if (/헥사스탯/.test(s0) && /떡작/.test(s0)) {
+      var m0 = s0.match(/헥사스탯\s*([0-9]+)/);
+      return "헥사스탯 " + (m0 ? m0[1] : "1") + " (스탯 강화)";
+    }
+    return s0;
+  }
 
   function lsSet(k, v) { try { if (root.localStorage) root.localStorage.setItem(k, v); } catch (e) {} }
   /* 35차 — 수동 티어·점수·헥사 설정은 이 기기에만 (공유 localStorage 금지) */
@@ -3026,15 +3155,18 @@
   function dvDel(k) { try { if (root.CH5 && root.CH5.devDel) { root.CH5.devDel(k); return; } } catch (e) {} lsDel(k); }
   function dvGet(k) { try { if (root.CH5 && root.CH5.devGet) { var x = root.CH5.devGet(k); if (x !== null && x !== undefined) return x; } } catch (e) {} return lsGet(k); }
 
-  function hxState() {
-    if (HX) return HX;
-    /* 35차 — 수동 티어·점수·헥사 설정은 이 기기(쿠키+IDB, dvGet)에 둔다. 새로고침 뒤에도 설정이 남는다 */
-    var raw0 = safe(function () { return dvGet(HX_KEY); }, null);
+  function hxState(scope) {
+    var sk = (scope === "job") ? "job" : "hero";
+    if (HX_OBJ[sk]) return HX_OBJ[sk];
+    /* 35차 — 수동 티어·점수·헥사 설정은 이 기기(쿠키+IDB, dvGet)에 둔다. 새로고침 뒤에도 설정이 남는다
+       42차 — 직업 탭의 6차 표는 «다른 설정 키»를 쓴다. 거기서 기본값을 눌러도 히어로 카드 설정이 바뀌지 않는다 */
+    var storeKey = (scope === "job") ? (HX_KEY + "_job") : HX_KEY;
+    var raw0 = safe(function () { return dvGet(storeKey); }, null);
     var o = null;
     try { o = raw0 ? JSON.parse(raw0) : null; } catch (e) { o = null; }
     o = (o && typeof o === "object") ? o : {};
     var ty = o.types || {};
-    HX = {
+    HX_OBJ[sk] = {
       eff: o.eff === "M" ? "M" : "P",
       start: (o.start === "reset" || o.start === "c30") ? o.start : "cur",
       opp: o.opp === "K" ? "K" : "N",
@@ -3043,10 +3175,12 @@
       types: { M: ty.M === 0 ? 0 : 1, S: ty.S === 0 ? 0 : 1, R: ty.R === 0 ? 0 : 1, G: ty.G === 0 ? 0 : 1 },
       sel: isFinite(Number(o.sel)) ? Number(o.sel) : -1
     };
-    return HX;
+    return HX_OBJ[sk];
   }
-  function hxSave() {
-    safe(function () { dvSet(HX_KEY, JSON.stringify(HX)); });
+  function hxSave(scope) {
+    var sk = (scope === "job") ? "job" : "hero";
+    var storeKey = (sk === "job") ? (HX_KEY + "_job") : HX_KEY;
+    safe(function () { if (HX_OBJ[sk]) dvSet(storeKey, JSON.stringify(HX_OBJ[sk])); });
   }
   /* 순서 문자열("코어:레벨플래그;…") → 단계 배열 */
   function hxParse(str) {
@@ -3198,7 +3332,7 @@
   function hxJobBody(B, jobName) {
     var X = jobHexaX(jobName);
     if (!X) return '<div class="c5d-note">이 직업의 6차 강화 순서 데이터를 불러오지 못했어요.</div>';
-    var st = hxState();
+    var st = hxState("job");
     var steps = hxSteps(X, st);
     var h = '<div class="c5hx-card">'
       + '<div class="c5hx-head"><b>6차 강화 순서 추천</b><span class="c5hx-fx">' + esc(jobName) + ' · 환산주스탯 기준</span>'
@@ -3206,6 +3340,7 @@
       + '<div class="c5hx-meta"><span class="c5hx-kv">직업: <b>' + esc(jobName) + '</b></span>'
       + '<span class="c5hx-kv">기준: <b>' + esc(X.standard) + '</b></span>'
       + '<span class="c5hx-kv">' + steps.length + '단계</span></div>';
+    h += '<div class="c5d-note" style="color:#8b93a6">· 이 표는 <b>조각·기운을 아끼는 순서</b>(환산주스탯 기준)예요. 위 <b>② 추천 강화 순서</b>는 직업 플레이 기준이라 1순위가 다를 수 있어요 — 강화는 ② 순서대로, 조각 계산은 이 표로 하세요.</div>';
     h += hxSeg("무엇을 아낄까", "eff", [["P", "솔 에르다 조각"], ["M", "솔 에르다 기운"]], st.eff, "솔 에르다 조각(스킬 코어) ↔ 기운(강화 코어) 중 덜 쓰는 쪽");
     h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초) 기준 — 일반 보스는 쓰고, 카링은 어센트를 쓰는 기준");
     h += hxSeg("시작 상태", "start", [["cur", "현재 강화"], ["c30", "강코 30렙"]], st.start, "지금 강화 상태 / 강화 코어 30레벨부터 시작");
@@ -3221,7 +3356,7 @@
       var my = myCoreLv(B, core.n);
       var met = (my != null && my >= s.lv);
       var cls = "c5hx-t " + t + (s.dim ? " dim" : "") + (met ? " met" : "") + (i === 0 ? " next" : "");
-      var tip = "#" + (i + 1) + " " + core.n + " Lv." + s.lv + (my != null ? " (내 " + my + ")" : "");
+      var tip = "#" + (i + 1) + " " + coreLabel(core.n) + " Lv." + s.lv + (my != null ? " (내 " + my + ")" : "");
       h += '<div class="c5hx-cell">'
         + '<div class="c5hx-twrap">'
         + (i > 0 ? '<span class="c5hx-cn"></span>' : "")
@@ -3231,7 +3366,7 @@
         + (s.plus ? '<span class="c5hx-pb">+</span>' : '')
         + (my != null ? '<span class="c5hx-my' + (met ? " ok" : "") + '">' + my + '</span>' : '')
         + '</div></div>'
-        + '<span class="c5hx-nm">' + esc(core.n || "") + '</span></div>';
+        + '<span class="c5hx-nm">' + esc(coreLabel(core.n)) + '</span></div>';
     }
     h += '</div>';
     if (!steps.length) h += '<div class="c5d-note">표시할 단계가 없어요 — 다른 기준을 골라 보세요.</div>';
@@ -3243,7 +3378,14 @@
   function jobHexaCard(B, jobName) {
     var X = jobHexaX(jobName);
     if (!X) return "";
-    var st = hxState();
+    /* 42차 — 리마스터로 HEXA 코어 구성이 바뀜 직업은 옛 조각·기운 표를 보여 주지 않는다.
+       (c5_jobs_hexa.js 는 이 트랙 수정 범위 밖이다 — 대신 위 ①② 순서를 쓰라고 안내) */
+    var jdx = jobEntry(jobName);
+    if (jdx && jdx.hexaStale) {
+      return '<div class="c5d-note" style="border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.06)">🔧 <b>'
+        + esc(jobName) + '</b>는 리마스터로 6차 코어 구성이 바뀌어, 조각·기운 효율표는 새 구성 기준으로 다시 만드는 중이에요 — 위 <b>①·② 순서</b>를 그대로 쓰세요.</div>';
+    }
+    var st = hxState("job");
     var n = safe(function () { return hxSteps(X, st).length; }, 0);
     return '<details class="c5d-det c5hx-fold c5hxj-fold">'
       + '<summary><div class="c5hx-sum1"><span class="c5d-li">🔥</span><b>6차 강화 순서 추천 (' + esc(jobName) + ')</b>'
@@ -3282,6 +3424,30 @@
     var nm = normSkill(coreName);
     if (!nm) return null;
     if (map[nm] != null) return map[nm];
+    /* 42차 — 리마스터 뒤처럼 여러 코어가 묶인 이름("로봇 팩토리 : RM1 VI · 플랭커 : B-27 VI")은
+       구분자 · / 로 나눠 «각 파트»로도 맞춘다. 예전에는 구분자가 다르면 매칭이 빗나가
+       이미 30레벨인 코어를 Lv.0으로 보고 다시 추천했다(이미 올린 코어 재추천). */
+    var parts = String(coreName == null ? "" : coreName).split(/[\/·,+]/), pp = [], qi;
+    for (qi = 0; qi < parts.length; qi++) {
+      var pk = String(parts[qi] || "").replace(/\s+/g, "").replace(/VI$/i, "").toLowerCase();
+      if (pk.length >= 3) pp.push(pk);
+    }
+    if (pp.length) {
+      var best = null;
+      for (var k0 in map) {
+        if (!Object.prototype.hasOwnProperty.call(map, k0)) continue;
+        var kk0 = String(k0).replace(/\s+/g, "").replace(/VI$/i, "").toLowerCase();
+        if (!kk0) continue;
+        for (qi = 0; qi < pp.length; qi++) {
+          if (kk0 === pp[qi] || kk0.indexOf(pp[qi]) >= 0 || pp[qi].indexOf(kk0) >= 0) {
+            var lv0 = map[k0];
+            if (best == null || lv0 > best) best = lv0;
+            break;
+          }
+        }
+      }
+      if (best != null) return best;
+    }
     for (var k in map) {
       if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
       if (k && (k.indexOf(nm) >= 0 || nm.indexOf(k) >= 0)) return map[k];
@@ -3482,7 +3648,10 @@
         }
         return;
       }
-      var st = hxState(), k = el.getAttribute("data-hx"), v = el.getAttribute("data-v");
+      /* 42차 — 조작한 카드(히어로 / 직업 탭)의 설정만 바뀌게 범위를 나눈다 */
+      var inJob = !!(el.closest && el.closest("#c5hxj-wrap, .c5hxj-fold"));
+      var scope = inJob ? "job" : "hero";
+      var st = hxState(scope), k = el.getAttribute("data-hx"), v = el.getAttribute("data-v");
       if (k === "eff" || k === "start" || k === "opp") { st[k] = v; st.sel = -1; }
       else if (k === "mode") { st.mode = v === "stack" ? "stack" : "spec"; }
       else if (k === "type") {
@@ -3500,14 +3669,14 @@
         var idx = hxInt(el.getAttribute("data-i"));
         st.sel = (st.sel === idx) ? -1 : idx;
       }
-      hxSave();
+      hxSave(scope);
       if (e.preventDefault) e.preventDefault();
-      hxRepaint(B);
+      hxRepaint(B, scope);
       var target = (k === "tile" && st.sel >= 0) ? doc.getElementById("c5hx-sel") : null;
       try { if (target && target.scrollIntoView) target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (err) {}
     }, false);
   }
-  function hxRepaint(B) {
+  function hxRepaint(B, scope) {
     var doc = (B && B.doc) || ((typeof document !== "undefined") ? document : null);
     if (!doc) return;
     var Bc = null;
@@ -3515,23 +3684,28 @@
     if (!Bc) Bc = B;
     if (!Bc.doc) Bc.doc = doc;
     var H = (B && B.HERO) || (Bc && Bc.HERO) || null;
-    var wrap = doc.getElementById("c5hx-wrap");
-    if (wrap && H) wrap.innerHTML = safe(function () { return hxBody(Bc, H); }, "");
-    var six = doc.getElementById("c5hx-six");
-    if (six && H) six.innerHTML = safe(function () { return heroSixthInner(Bc, H); }, "");
-    var cnt = doc.getElementById("c5hx-cnt");
-    if (cnt && H) {
-      var X = H.hexaScouter || {}, n = safe(function () { return hxSteps(X, hxState()).length; }, 0);
-      if (n) cnt.innerHTML = n + "단계";
+    /* 42차 — 누른 카드만 다시 그린다(다른 카드 설정을 바꾸지 않는다) */
+    if (scope !== "job") {
+      var wrap = doc.getElementById("c5hx-wrap");
+      if (wrap && H) wrap.innerHTML = safe(function () { return hxBody(Bc, H); }, "");
+      var six = doc.getElementById("c5hx-six");
+      if (six && H) six.innerHTML = safe(function () { return heroSixthInner(Bc, H); }, "");
+      var cnt = doc.getElementById("c5hx-cnt");
+      if (cnt && H) {
+        var X = H.hexaScouter || {}, n = safe(function () { return hxSteps(X, hxState()).length; }, 0);
+        if (n) cnt.innerHTML = n + "단계";
+      }
     }
-    var jw = doc.getElementById("c5hxj-wrap");
-    if (jw) {
-      var jn = jw.getAttribute("data-job") || "";
-      jw.innerHTML = safe(function () { return hxJobBody(Bc, jn); }, "");
-      var jc = doc.getElementById("c5hxj-cnt");
-      if (jc) {
-        var jx = jobHexaX(jn), jn2 = jx ? safe(function () { return hxSteps(jx, hxState()).length; }, 0) : 0;
-        if (jn2) jc.innerHTML = jn2 + "단계";
+    if (scope !== "hero") {
+      var jw = doc.getElementById("c5hxj-wrap");
+      if (jw) {
+        var jn = jw.getAttribute("data-job") || "";
+        jw.innerHTML = safe(function () { return hxJobBody(Bc, jn); }, "");
+        var jc = doc.getElementById("c5hxj-cnt");
+        if (jc) {
+          var jx = jobHexaX(jn), jn2 = jx ? safe(function () { return hxSteps(jx, hxState("job")).length; }, 0) : 0;
+          if (jn2) jc.innerHTML = jn2 + "단계";
+        }
       }
     }
   }
@@ -3547,15 +3721,19 @@
       + '<div class="c5d-sixs">';
     var i, picks = 0, myAny = myLvKey(B) ? Object.keys(myCoreMap(B)).length > 0 : false;
     var seenCore = {};                                      /* 같은 코어가 여러 단계로 반복되지 않게 */
-    for (i = 0; i < steps.length && picks < 6; i++) {
-      var s = steps[i], core = hxCore(X, s.c), c = costs[i];
-      if (s.dim || c.done || c.from === s.lv) continue;   /* 본인 스펙 구간 안쪽 · 이미 끝난 단계 제외 */
-      var my = myCoreLv(B, core.n);
-      if (my != null && my >= s.lv) continue;              /* 35차 — 내 코어가 이미 넘은 단계는 건너뛴다 */
-      var ckKey = normSkill(core.n) || String(s.c);
-      if (seenCore[ckKey]) continue;                       /* 40차 — 6순위는 «코어 6개» */
-      seenCore[ckKey] = 1;
-      var u = hxIcon(B, core), nm = String(core.n || "");
+    /* 42차 — «내 스펙 구간만 보기»로 단계가 6개가 안 되면, 구간 밖(흐림) 단계에서 채워
+       6순위를 비우지 않는다(예전에는 2개만 남아 카드가 비어 보였다) */
+    function pickStep(i2, allowDim) {
+      var s2 = steps[i2], core2 = hxCore(X, s2.c), c2 = costs[i2];
+      if (!allowDim && s2.dim) return;
+      if (c2.done || c2.from === s2.lv) return;
+      var my2 = myCoreLv(B, core2.n);
+      if (my2 != null && my2 >= s2.lv) return;
+      var ck2 = normSkill(core2.n) || String(s2.c);
+      if (seenCore[ck2]) return;
+      seenCore[ck2] = 1;
+      var my = my2, core = core2, c = c2, s = s2;
+      var u = hxIcon(B, core), nm = coreLabel(String(core.n || ""));
       var foot = c.has
         ? "조각 <b>" + comma(c.piece) + "</b>" + (c.sole ? " · 기운 <b>" + comma(c.sole) + "</b>" : "")
         : (SIX_TC[core.t] || "코어");
@@ -3570,6 +3748,9 @@
         + '</div>';
       picks++;
     }
+    /* 1차 — 내 스펙 구간 안쪽 우선, 2차 — 모자라면 구간 밖에서 채움 */
+    for (i = 0; i < steps.length && picks < 6; i++) pickStep(i, false);
+    for (i = 0; i < steps.length && picks < 6; i++) pickStep(i, true);
     if (!picks) h += '<div class="c5d-note c5d-sixnone">지금은 더 강화할 단계가 없어요.</div>';
     h += '</div>'
       + '<div class="c5d-note">· 환산주스탯 계산기(히어로)에서 <b>' + (st.eff === "P" ? "솔 에르다 조각" : "솔 에르다 기운") + '</b>을 아끼는 순서로 매긴 1~6순위<br>'
@@ -3712,10 +3893,12 @@
   function heroBurstCard(B) {
     var body = '<div class="c5d-lab"><span class="c5d-li">⚔️</span>히어로 극딜 순서'
       + '<span class="c5d-cnt">극딜 시퀀스 → 6분 · 2분 · 1분</span></div>'
-      + '<div class="c5d-note"><b>① 극딜 시퀀스</b>가 1키로 묶어 두는 <b>버프 목록</b>이고, '
-      + '<b>②·③ 순서 안의 <span style="color:#ffd0d0">극딜 시퀀스</span> 단계</b>에서 그 시퀀스를 <b>한 번 더 발동</b>해요. '
-      + '먼저 <b>버프를 한 번에</b> 깔고 → <b>소드 일루전</b> → 다시 <b>극딜 시퀀스</b> 순서로 몰아쳐요. '
-      + '6분마다 <b>오리진</b>을 함께 터뜨리고, 남는 시간은 2분·1분 극딜로 채워요.</div>';
+      + '<div class="c5d-note c5d-seqnote">'
+      + '<div class="c5d-nl">· ①은 1키로 묶어 두는 버프 목록이에요.</div>'
+      + '<div class="c5d-nl">· ②·③의 극딜 시퀀스 단계에서 한 번 더 발동해요.</div>'
+      + '<div class="c5d-nl">· 버프를 한 번에 깔고 → 소드 일루전 → 다시 극딜 시퀀스 순서로 몰아쳐요.</div>'
+      + '<div class="c5d-nl">· 6분마다 오리진을 함께 터뜨리고, 남는 시간은 2분·1분 극딜로 채워요.</div>'
+      + '</div>';
     for (var i = 0; i < BURST_GROUPS.length; i++) {
       var g = BURST_GROUPS[i], flow = "";
       for (var j = 0; j < g.steps.length; j++) flow += burstChip(B, g.steps[j]);
@@ -4156,7 +4339,7 @@
     "white-space:nowrap;margin-left:auto}",
     ".c5d-hero-basis{font-size:11px;color:#9aa2b4;line-height:1.5;margin:0 2px 8px}",
     ".c5d-jpick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#12141a;border:1px solid #242733;border-radius:10px;padding:10px;margin:2px 0 12px}",
-    ".c5d-jsel{flex:1 1 0;min-width:92px;background:#181b24;border:1px solid #2f3444;border-radius:7px;color:#eef1f7;font-family:inherit;font-size:13px;font-weight:700;padding:7px 10px;min-height:36px;cursor:pointer}",
+    ".c5d-jsel{flex:1 1 0;min-width:92px;background:#181b24;border:1px solid #2f3444;border-radius:7px;color:#eef1f7;font-family:inherit;font-size:13px;font-weight:700;padding:7px 10px;min-height:44px;cursor:pointer}",
     ".c5d-jsel-job{flex:1.6 1 0;min-width:130px}",
     ".c5d-jsel:focus{outline:none;border-color:#da2727}",
     ".c5d-jprow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;align-items:center}",
@@ -4229,7 +4412,11 @@
     ".c5d-sqbody{min-width:0}",
     ".c5d-sqbody b{display:block;font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:#e9ebf2;line-height:1.35;overflow-wrap:anywhere}",
     ".c5d-sqbody em{display:block;font-style:normal;font-size:10px;color:#8b93a6;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}",
-    ".c5d-note{font-size:9.5px;color:#7c8398;line-height:1.5;margin-top:6px}",
+    ".c5d-note{font-size:10.5px;color:#8b93a6;line-height:1.5;margin-top:6px}",
+    /* 42차 — 극딜 안내문은 줄 단위로 나눠 잘리지 않게(①·②·③ 안내) */
+    ".c5d-seqnote{display:block;overflow:visible}",
+    ".c5d-seqnote .c5d-nl{display:block;font-size:10px;line-height:1.55;color:#98a0b3;word-break:keep-all}",
+    ".c5d-seqnote .c5d-nl + .c5d-nl{margin-top:2px}",
     ".c5d-ul{list-style:none;margin:7px 0 0;padding:0}",
     ".c5d-ul li{position:relative;font-size:9.5px;color:#8b93a6;line-height:1.5;padding:3px 0 3px 10px}",
     ".c5d-ul li::before{content:'';position:absolute;left:0;top:9px;width:3px;height:3px;border-radius:50%;",
@@ -4293,12 +4480,15 @@
     ".c5d-seqh b{font-size:10.5px;font-weight:800;color:#ffc2c2}",
     ".c5d-seqh span{font-family:'JetBrains Mono',monospace;font-size:8.5px;color:#6b7385;margin-left:auto}",
     ".c5d-flow{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center}",
-    ".c5d-fc{display:inline-flex;align-items:center;gap:3px;position:relative;font-size:9.5px;line-height:1;padding:4px 6px;border-radius:6px;",
-    "background:#171a21;border:1px solid #2f3341;color:#dfe4ee;white-space:nowrap}",
+    ".c5d-fc{display:inline-flex;align-items:center;gap:3px;position:relative;font-size:10.5px;line-height:1.15;padding:4px 6px;border-radius:6px;",
+    "background:#171a21;border:1px solid #2f3341;color:#dfe4ee;white-space:nowrap;max-width:100%;min-width:0}",
     ".c5d-fc::after{content:'→';position:absolute;right:-10px;top:50%;transform:translateY(-50%);",
     "font-size:8px;color:#4b5162;line-height:1}",
     ".c5d-fc:last-child::after{content:''}",
     ".c5d-fc .c5d-ski{margin:0}",
+    /* 42차 — 단계 제목이 길어도 카드 밖으로 넘치지 않게 줄바꿈 */
+    ".c5d-fc.wrap{flex-wrap:wrap;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}",
+    ".c5d-fc.wrap b{white-space:normal;font-weight:700;min-width:0}",
     ".c5d-ftag{font-style:normal;font-size:8px;font-weight:700;color:#fda4af;background:rgba(239,68,68,.12);",
     "border:1px solid rgba(239,68,68,.28);border-radius:4px;padding:1px 4px;margin-left:1px;white-space:nowrap}",
     ".c5d-srcs{font-size:8.5px;color:#5c6478;line-height:1.6;margin:8px 2px 0}",
@@ -4404,7 +4594,7 @@
     ".c5d-sixi{display:flex;align-items:center;justify-content:center;margin:6px 0 4px;min-width:0}",
     ".c5d-sixi .c5d-ski{width:28px;height:28px;margin:0;border-radius:6px;font-size:11px}",
     ".c5d-sixn{font-size:9.5px;font-weight:800;letter-spacing:-.02em;line-height:1.25;text-align:center;color:#e6e9f2;",
-    "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;",
+    "display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;",
     "word-break:keep-all;overflow-wrap:anywhere;min-height:2.5em;min-width:0}",
     ".c5d-sixc{margin-top:auto;padding-top:5px;border-top:1px solid #1d2029;font-size:8px;color:#9aa2b4;",
     "text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;",
@@ -4511,6 +4701,23 @@
     ".c5d-jpcur em{font-style:normal;color:#8b93a6;font-size:9.5px}",
     ".c5d-jpck{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:800;color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border:1px solid #22c55e;border-radius:99px;padding:2px 6px;line-height:1}",
     "@media (max-width:430px){.c5d-jpick{flex-direction:column}.c5d-jsel,.c5d-jsel-job{flex:1 1 auto;width:100%}}",
+    /* 42차 — 직업군/직업 라벨 + 직업 검색 */
+    ".c5d-jrow{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 100%}",
+    ".c5d-jlab{flex:none;font-size:10px;font-weight:800;color:#98a0b3;letter-spacing:-.02em;white-space:nowrap;min-width:34px}",
+    ".c5d-jfrow{margin-top:2px}",
+    ".c5d-jfind{flex:1 1 auto;min-width:0;min-height:44px;padding:7px 10px;border-radius:8px;border:1px solid #2f3444;background:#181b24;color:#eef1f7;font-family:inherit;font-size:16px;line-height:1.2}",
+    ".c5d-jfind::placeholder{color:#6f778a;font-size:12.5px}",
+    ".c5d-jfind:focus{outline:none;border-color:#da2727}",
+    ".c5d-jhits{display:flex;flex-wrap:wrap;gap:5px;flex:1 1 100%;min-width:0}",
+    ".c5d-jhits:empty{display:none}",
+    ".c5d-jhit{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11.5px;font-weight:800;color:#dbe1ee;",
+    "background:#1b1e27;border:1px solid #333949;border-radius:99px;padding:8px 12px;min-height:40px;cursor:pointer}",
+    ".c5d-jhit em{font-style:normal;font-size:9px;font-weight:700;color:#8b93a6}",
+    ".c5d-jhit.on{background:rgba(225,29,72,.2);border-color:#e11d48;color:#fecdd3}",
+    ".c5d-jnone{font-size:10.5px;color:#8b93a6}",
+    "@media (max-width:359px){.c5d-jpick{min-width:0;max-width:100%}.c5d-jrow{flex-wrap:wrap;flex:1 1 100%;min-width:0;max-width:100%}.c5d-jlab{flex:1 1 100%;min-width:0}.c5d-jsel,.c5d-jsel-job{flex:1 1 100%;min-width:0;max-width:100%;width:100%}}",
+    ".c5d-lkslot{font-size:9.5px;color:#8b93a6;line-height:1.45;margin:-1px 0 6px;word-break:keep-all}",
+    ".c5d-lkslot b{color:#ffc2c2}",
     /* 코어·링크·코어 타일 — 긴 이름은 1줄 … 말줄임, 탭하면 전체 펼침 */
     ".c5d-card,.c5d-hcard,.c5d-note{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}",
     ".c5d-six{min-width:0;overflow:hidden}",
@@ -4798,7 +5005,7 @@
     for (i = 0; i < plans.length; i++) tgtAll.push(plans[i].d.emo + " " + potWeekText(plans[i], showWk));
     body += '<div class="c5d-potwk">' + (open ? "1주차 목표" : (over ? "8주 마감" : "이번 주 목표"))
       + ' : <b>' + esc(tgtAll.join(" / ")) + '</b>'
-      + (open ? ' · 12/17(목) 0시에 첫 <b>25P</b>가 들어와요' : ' · 주 ' + SP_PER_WEEK + 'P')
+      + (open ? ' · 12/17(목) 09:00 오픈 후 사냥으로 첫 <b>25P</b> 획득' : ' · 주 ' + SP_PER_WEEK + 'P (사냥 획득)')
       + '</div>';
     /* 실제 레벨 vs 계획 */
     if (hit) {

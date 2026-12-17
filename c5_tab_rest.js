@@ -26,14 +26,23 @@
  *          기간 라벨 3종 통일: 육성 12/17 점검 후~2027-03-18 점검 전 · 이벤트 적립 12/17~2027-03-17 23:59 ·
  *          서플라이 수령 12/17~2027-03-24 23:59 (3/18 0시부터 일반 월드에서만)
  *
+ * ■ 1.2.422(2026-12-17 09:00 본섭) 반영
+ *   · 공식 링크를 목록 URL 대신 업데이트 819/818/817 · 이벤트 개별 /News/Event/Ongoing/{id} 직링크로 교체
+ *   · 메이린(노멀) 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 260+
+ *   · 결정석 계산기 제거에 맞춰 '결정석 수익 계산기' 잔여 문구와 '0/0 · 한도 소진' 오표시 제거
+ *   · 크림슨 수령 마감 12/30 23:59 · 만료 12/31 02:00 · 지난 마감은 D-0 대신 '마감' 칩
+ *   · 상급 코인샵 합계 기준(1~4순위 170 · 시즌 최대 620 · 남는 450) 정정 · 주차 칩 클릭 이동
+ *
  * ■ 이 파일이 지키는 것
  *   · index.html · app.py · 다른 c5_*.js 는 건드리지 않는다. 이 파일 하나로 3~5번 탭이 완성된다.
+ *   · 캐시 버전 = 소스 URL?v= (index.html 이 관리) — 이 파일은 VERSION 만 올린다
+ *
  *   · 아이콘은 C5_ICONS(data URI)를 CSS 배경으로 한 번만 주입한다 — innerHTML 은 가볍게,
  *     다시 그려도 이미지 문자열을 매번 파싱하지 않는다.
  *   · 계산기는 C5_CALC 를 그대로 쓴다(#calc-lib · #calc-meso · #calc-cw 에 스스로 붙는다).
  *     · 제네시스 해방 계산기: 보유 흔적 자동(disabled) + [수정]/[자동 복귀] + 패스·보스·인원
  *     · 챌섭 포인트 시뮬레이터: 빠른 설정(7만/11만/15만) + 레벨·보스 미션
- *     · 주간 결정석 수익: 보스별 난이도·인원 → 내 몫
+ *     · 주간 결정석: 계산기 없음(제거) — 위 TOP 6 시세 표만 보여 준다
  *   · 체크는 index.html 과 같은 localStorage 키(ch5_ck_…)를 쓴다 — 예전 체크가 그대로 살아난다.
  *     (아이템 로드맵도 예전 a_* · c_* 체크 id 를 그대로 쓰고, STEP 헤더 체크만 i_stepN 으로 새로 둔다.)
  *   · 테마: 검빨 다크. 주황 계열 색상은 한 곳도 쓰지 않는다(빨강·장미·회색만).
@@ -47,7 +56,7 @@
   "use strict";
   if (!root) return;
 
-  var VERSION = "1.1.0";
+  var VERSION = "1.2.0";
   var DOC = root.document || null;
   var A = "assets/";                    /* 로컬 보스 PNG 폴백 경로 */
   var LS_PREFIX = "ch5_";               /* index.html 과 같은 접두사 */
@@ -935,7 +944,7 @@
       bosses: [["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"], ["윌", "하드"],
                ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"], ["검은 마법사", "하드"]],
       note: "주간 보스 7종 <b>1,410</b>(주) + 하드 검은 마법사 <b>1,800</b>(월간) — 두 흔적은 주기가 달라서 한 주에 둘 다 격파한 경우에만 <b>3,210</b>입니다 · "
-        + "12/30 전 280이면 크림슨을 챌섭에서 받는다"
+        + "12/30 23:59 전 280이면 크림슨을 챌섭에서 받는다"
     },
     {
       id: "w3", n: "3주차", date: "12/31~01/06", lv: "해방 주간",
@@ -1029,13 +1038,13 @@
       key: "w2", from: "2026-12-24", to: "2026-12-30", days: "2주차 12/24~30",
       period: "12/24(목)~12/30(수) · 2주차",
       icon: "🌱", title: "2주차 · 여명 17성 · 잠재 작업 · 크림슨",
-      sub: "여명 17성 4부위 · 유니크 잠재 주문서/에디셔널 잠재 주문서 · 코인샵 구매 · 12/30 전 280이면 크림슨 수령",
+      sub: "여명 17성 4부위 · 유니크 잠재 주문서/에디셔널 잠재 주문서 · 코인샵 구매 · 12/30 23:59 전 280이면 크림슨 수령",
       rows: [
         { t: "🎯 목 12/24 — <b>10,000마리 → 17성·잠재 투입</b>",
           m: "17성권 3장 → 여명 3부위 · 주문서·큐브도 같은 날<br>4번째 여명은 <b>출석 17성권 시점</b>에 따라", cls: "hot" },
         { t: "🪙 이 주 구매 — <b>코인샵</b>",
           m: "Day 1 칸 🪙에서 그 주 몫만 · 17성권·브론즈 에디 큐브는 <b>월드 이동 불가</b>" },
-        { id: "a_g6_3", lab: "12/31 02시 마감", item: "크림슨 메카베리 농장",
+        { id: "a_g6_3", lab: "12/31 02:00 만료", item: "크림슨 메카베리 농장",
           use: "280 전용 · <b>12/30 전 280</b>이면 챌섭, 아니면 본섭", icon: "r:mecha_berry_farm", src: "ev", srcName: "쇼케이스 선물", auto: "lv280" },
         { id: "a_g3_1", lab: "스타포스", item: "160제 <b>17성권 ×3</b>",
           use: "여명 3부위 17성 (4번째는 출석권 시점)", icon: "r:starforce_17", src: "shop", srcName: "일반 챌섭샵", auto: "dawn17" },
@@ -1092,8 +1101,8 @@
           m: "해방 전엔 무기·보조 <b>최소 투자</b> → 해방 후 무기에 몰아넣기<br>"
           + "· 순서: 유니크 에디 주문서 → 블랙 → 화이트 에디 → 심연 불꽃<br>"
           + "· 대적자 코인: <b>2/4까지 7,000개</b> · 총 <b>10,500개</b>는 2/18 벨로나까지", cls: "hot" },
-        { id: "t2_farm3", lab: "280~284", item: "크림슨 메카베리 수령",
-          use: "<b>12/31 02시 만료</b> · 280~284 전용", icon: "r:mecha_berry_farm", src: "ev", srcName: "쇼케이스", auto: "lv280" },
+        { id: "t2_farm3", lab: "수령 12/30 23:59", item: "크림슨 메카베리 수령",
+          use: "<b>12/31 02:00 만료</b> · 280~284 전용 · 12/30 23:59까지 280", icon: "r:mecha_berry_farm", src: "ev", srcName: "쇼케이스", auto: "lv280" },
         { id: "a_g1_1", lab: "윗잠 등급", item: "200제 카르마 레전드리 잠재 주문서 100%",
           use: "<b>제네시스 무기</b> 윗잠", icon: "r:karma_legendary_scroll", src: "tier", srcName: "사파이어", auto: "gen" },
         { id: "a_g1_5", lab: "아래잠 등급", item: "200제 에디셔널 유니크 잠재 주문서 100%",
@@ -1308,17 +1317,27 @@
     }
   ];
 
-  /* 공식 링크 — 2026-12-17 전수 재점검
-     · 예전 `gift`/`sauna`/`astra` 의 `News/Notice/1506xx` 는 존재하지 않는 공지 번호라
-       넥슨 오류 페이지로 떨어졌다(직접 확인) → 항상 열리는 공식 목록으로 교체.
-     · 시즌5 '사막에 눈이 내리면' 페이지는 12/17(목) 점검 후 이벤트 목록 맨 위에 열린다. */
+  /* 공식 링크 — 2026-12-17 1.2.422 본섭 직링크(전부 직접 열어 확인)
+     · 목록 URL 대신 업데이트 본문·이벤트 본문으로 바로 보낸다.
+     · 이벤트 id는 12/17 진행 중 이벤트 목록의 실제 링크에서 확인. */
+  function evUrl(id) { return "https://maplestory.nexon.com/News/Event/Ongoing/" + id; }
   var LINKS = {
-    notice: "https://maplestory.nexon.com/News/Notice",
-    event: "https://maplestory.nexon.com/News/Event",
-    update: "https://maplestory.nexon.com/News/Update",
-    gift: "https://maplestory.nexon.com/News/Notice",
-    sauna: "https://maplestory.nexon.com/News/Notice",
-    astra: "https://maplestory.nexon.com/News/Notice"
+    updEvent: "https://maplestory.nexon.com/news/update/819",
+    updContent: "https://maplestory.nexon.com/news/update/818",
+    updMechanic: "https://maplestory.nexon.com/news/update/817",
+    notice: "https://maplestory.nexon.com/News/Notice/All/150611",
+    noticeSelection: "https://maplestory.nexon.com/News/Notice/All/150613",
+    event: evUrl(1449),
+    hilde: evUrl(1447),
+    goldrich: evUrl(1430),
+    sauna: evUrl(1428),
+    christmas: evUrl(1427),
+    whiteArks: evUrl(1436),
+    snowRush: evUrl(1434),
+    tradeShop: evUrl(1433),
+    dvaSignal: evUrl(1439),
+    dvaMeka: evUrl(1438),
+    warmup: evUrl(1437)
   };
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -1343,7 +1362,9 @@
     h += '<div class="c5r-big">'
       + '<div class="n"><b>' + int(s.weekly_clears, 0) + "</b><span>/ " + int(s.weekly_limit, 0) + "</span></div>"
       + '<div class="m">이번 주 결정석'
-      + (left ? " · <b>" + left + "칸 남음</b>" : " · <b>한도 소진</b>")
+      + (int(s.weekly_limit, 0)
+          ? (left ? " · <b>" + left + "칸 남음</b>" : " · <b>이번 주 12칸 모두 사용</b>")
+          : " · <b>스케줄러에 등록된 주간 보스가 없어요</b>")
       + (s.date ? " · " + esc(s.date) + " 기준" : "") + "</div>"
       + "</div>"
       + bar(pct, left ? "" : "full");
@@ -1372,7 +1393,7 @@
     }
     if (d && d.liberation && d.liberation.auto_traces) {
       h += note("이번 주 격파분 자동 흔적 <b>" + comma(d.liberation.auto_traces) + "</b> ("
-        + esc(d.liberation.auto_basis || "1인 가정") + ") · 아래 해방 계산기에 자동 반영");
+        + esc(d.liberation.auto_basis || "1인 격파 기준") + ") · 아래 해방 계산기에 자동 반영");
     }
     return h;
   }
@@ -1505,7 +1526,7 @@
         + hitN + "종). 선명한 행부터 잡으면 됩니다.") + h;
     }
     h += note("<b>아이템 버닝 PLUS 10단계</b> = 방어구 22성까지 · 힐데는 <b>1인 격파</b>만 인정됩니다. "
-      + "점수는 위 시뮬레이터(4번 탭)에서 내 보스 미션을 고르면 그대로 다시 계산됩니다.");
+      + "점수는 <b>4번 탭(🏆 티어·계산기)</b>의 시뮬레이터에서 내 보스 미션을 고르면 그대로 다시 계산됩니다.");
     return h;
   }
 
@@ -1762,15 +1783,11 @@
       }
       h += "</div>";
     }
-    h += '<div class="c5r-mount" id="calc-meso" data-calc="meso">'
-      + "<b>결정석 수익 계산기</b> — 잡은 보스 · 난이도 · 인원을 고르면 <b>내 몫 합계</b>가 나옵니다."
-      + '<span class="hint">계산 모듈을 못 찾았어요 — 새로고침하면 붙습니다.</span>'
-      + "</div>";
     h += '<div class="c5r-tags"><span class="lb">대적자 코인샵 한도</span>'
       + chip("심연의 환생의 불꽃 <b>25</b>") + chip("블랙 큐브 <b>25</b>") + chip("화이트 에디셔널 큐브 <b>50</b>") + "</div>";
     h += warn("⚠️ <b>아스트라 보조무기</b>에는 대적자 코인샵 <b>사용 불가</b> — "
-      + '<a href="' + LINKS.notice + '" target="_blank" rel="noopener">공지 목록에서 “12/17 사양 변경·복구 안내” 찾기 ↗</a>');
-    h += note("결정석은 <b>캐릭터당 주 12개</b>, 메이플ID당 주 90개까지 팔 수 있습니다. "
+      + '<a href="' + LINKS.notice + '" target="_blank" rel="noopener">12/17 아스트라 보조무기 사양 변경·복구 사전 안내 ↗</a>');
+    h += note("위 <b>TOP 6</b>은 1인 · 최고 난이도 판매가 기준입니다. 결정석은 <b>캐릭터당 주 12개</b>, 메이플ID당 주 90개까지 팔 수 있고, "
       + "파티로 잡으면 <b>판매가 ÷ 인원(내림)</b>이 내 몫입니다.");
     return h;
   }
@@ -1778,16 +1795,26 @@
   function linkBody(kind) {
     if (kind === "boss") {
       return '<div class="c5r-links">'
-        + extLink(LINKS.notice, "12/17 아스트라 보조무기 사양 변경 및 복구 사전 안내", "공지 목록")
-        + extLink(LINKS.notice, "12/17 챌린저스 월드 VIP 사우나 & MVP 리조트 이용 안내", "공지 목록")
-        + extLink(LINKS.notice, "메이플스토리 공지사항 전체", "공지")
+        + extLink(LINKS.notice, "12/17 아스트라 보조무기 사양 변경 및 복구 사전 안내", "공지 직링크")
+        + extLink(LINKS.updContent, "1.2.422 컨텐츠·개선 — 해방 미션 장비 제한 삭제 · 일퀘 심볼 30개", "업데이트")
+        + extLink(LINKS.updEvent, "1.2.422 이벤트 — 메이린 재오픈 · 제네시스 패스 · VIP 사우나", "업데이트")
+        + extLink(LINKS.hilde, "시즌 보스 힐데 격파 이벤트", "이벤트")
+        + extLink(LINKS.sauna, "VIP 사우나", "이벤트")
         + "</div>";
     }
     return '<div class="c5r-links">'
-      + extLink(LINKS.event, "겨울 이벤트 '사막에 눈이 내리면' · D.Va 이벤트", "이벤트 목록")
-      + extLink(LINKS.notice, "SELECTION 쇼케이스 선물지급 안내 등 공지", "공지 목록")
-      + extLink(LINKS.notice, "메이플스토리 공지사항 전체", "공지")
-      + "</div>";
+      + extLink(LINKS.event, "[챌린저스 월드] 챌린저스 월드 시즌 5", "이벤트")
+      + extLink(LINKS.goldrich, "골드리치의 비밀금고 (12/17~1/20 · 숨은 미션: 금고 손잡이 100번)", "이벤트")
+      + extLink(LINKS.whiteArks, "화이트 아르크스 출석 · 스페셜 드링크", "이벤트")
+      + extLink(LINKS.snowRush, "아르크스 스노우 러시", "이벤트")
+      + extLink(LINKS.tradeShop, "교역 주화 상점 & 아르크스의 보안관", "이벤트")
+      + extLink(LINKS.christmas, "크리스마스를 기다리며 (12/17~12/30)", "이벤트")
+      + extLink(LINKS.updEvent, "1.2.422 업데이트 안내 (이벤트)", "업데이트")
+      + extLink(LINKS.updContent, "1.2.422 업데이트 안내 (컨텐츠·개선)", "업데이트")
+      + extLink(LINKS.noticeSelection, "SELECTION 쇼케이스 선물지급 안내", "공지 직링크")
+      + "</div>"
+      + '<div class="c5r-note" style="margin-top:6px;line-height:1.7">· 1.2.422 — <b>메이린(노멀)</b> 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 260+<br>'
+      + '· <b>메카닉 리마스터</b>는 <a href="' + LINKS.updMechanic + '" target="_blank" rel="noopener" style="color:#ffc2c2">1.2.422 메카닉 리마스터 ↗</a>에서 확인</div>';
   }
 
   function renderBoss(ctx) {
@@ -1998,10 +2025,10 @@
     }
     h += '<div class="c5r-note" style="line-height:1.8">'
       + '· 전 티어 공통: <b>심볼 페인팅</b> + <b>시즌5 ○○ 훈장 교환권</b><br>'
-      + '· 영구 칭호: 브론즈 <b>도전자 훈장</b>(보공 +5%) · 골드 <b>도전자 칭호</b>(올스탯+20 · 공마+10 · 보공+10%)<br>'
-      + '· <b>챌린저</b>: 150,000점 + 힐데 <b>익스트림</b> 1인 + 챌1~3 <b>1000위~</b> / 챌4 <b>51위~</b><br>'
+      + '· 영구: 브론즈 <b>도전자 훈장</b>(보공 +5%) · 골드 <b>도전자 칭호</b>(올스탯 +20 · 공마 +10 · 보공 +10%)<br>'
+      + '· <b>챌린저</b>: 150,000점 + 힐데 <b>익스트림</b> 1인 / 랭킹 챌1~3 <b>1,000위~</b> · 챌4 <b>51위~</b><br>'
       + '· <b>슈퍼챌린저</b>: 위 조건 + 챌1~3 <b>1~999위</b> / 챌4 <b>1~50위</b><br>'
-      + '· 리프: <b>1/21 · 2/18 · 3/18</b> (종료 3/31 23:59)'
+      + '· 리프: <b>1차 사전 1/21~2/17 · 2차 사전 2/18~3/17 · 종료 3/18~3/31 23:59</b>'
       + '</div>';
     return h;
   }
@@ -2062,9 +2089,10 @@
     ".c5i-wk{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;",
     "padding:2px 0 6px;min-width:0;scrollbar-width:none}",
     ".c5i-wk::-webkit-scrollbar{display:none}",
-    ".c5i-wk span{flex:none;font-size:9.5px;line-height:1;font-weight:700;color:#6b7385;background:#12141a;",
+    ".c5i-wk span,.c5i-wk button{flex:none;font-size:9.5px;line-height:1;font-weight:700;color:#6b7385;background:#12141a;",
     "border:1px solid #242835;border-radius:999px;padding:4px 7px;white-space:nowrap}",
-    ".c5i-wk span.on{color:#1a0507;background:linear-gradient(180deg,#fecdd3,#ef4444);border-color:#ef4444}",
+    ".c5i-wk button{cursor:pointer;font-family:inherit}",
+    ".c5i-wk span.on,.c5i-wk button.on{color:#1a0507;background:linear-gradient(180deg,#fecdd3,#ef4444);border-color:#ef4444}",
     /* 검빨만 — 지금 단계 · 지금 배지 · 체크 · CLEAR 배지 · 진행 카운터 */
     '[data-c5r-tab="item"] .tlstep.now{border-color:' + RB + ".52);background:" + RB + ".055)}",
     '[data-c5r-tab="item"] .nowtag{color:#1a0507;background:linear-gradient(180deg,#fecdd3,#ef4444)}',
@@ -2485,7 +2513,7 @@
   function routineHtml() {
     return '<div class="c5i-run">'
       + "<div><i>1</i><span><b>목요일 0시 초기화</b> — 주간 보스 · 코인 · 이벤트 주간 상한이 한꺼번에 열립니다.</span></div>"
-      + "<div><i>2</i><span><b>레벨 범위 몬스터 10,000마리</b> — 그날 한 번에(약 1시간). 이 한 번으로 <b>보약(스페셜 드링크) 재료 2,000마리 × 5회</b>와 <b>교역 주화 · 보안관 뱃지 주간 상한</b>이 찹니다. 화이트 아르크스 출석(주 5회)은 접속만 하면 됩니다.</span></div>"
+      + "<div><i>2</i><span><b>레벨 범위 몬스터 10,000마리</b> — 그날 한 번에(약 1시간). 이 한 번으로 <b>보약(스페셜 드링크) 재료 2,000마리 × 5회</b>(사냥으로만 획득)와 <b>교역 주화 · 보안관 뱃지 주간 상한</b>이 찹니다. 화이트 아르크스 출석(주 5회)은 접속만 하면 됩니다.</span></div>"
       + "<div><i>3</i><span><b>같은 날 바로 수령·구매</b> — 주간 보상 확인 → 아래 🪙 코인샵 구매 → 강화권 · 주문서 · 큐브를 그날 바로 쓰기.</span></div>"
       + "<div><i>4</i><span><b>스노우 러시만 예외</b> — 주 3만 마리가 조건이라 1만 페이스로는 모자랍니다. 증기 엔진을 여는 주에만 3만 마리로 채우세요(보상 3배).</span></div>"
       + "</div>"
@@ -2585,7 +2613,7 @@
       + '<summary><div class="tl-hd">'
       + '<span class="tl-ic">⏰</span>'
       + '<span class="tl-l"><span class="tl-l1"><b class="tl-t">' + title + "</b>"
-      + '<span class="pill lv">D-0</span>'
+      + (past ? '<span class="c5r-chip dim">마감</span>' : '<span class="pill lv">D-0</span>')
       + (past ? "" : (on ? "" : '<span class="nowtag">오늘</span>'))
       + "</span>"
       + '<span class="tl-h2">일반 월드(본섭)에서 받아서 챌섭 캐릭터에 쓸 수 있게 챙겨 두세요</span></span>'
@@ -2629,7 +2657,7 @@
     else if (ss.k === "soon" && idx === nowIdx) tag = '<span class="c5r-chip wait">' + esc(ddayLabel("soon", ss.n)) + "</span>";
     else if (past) tag = '<span class="c5r-chip dim">마감</span>';
     if (opt.reach) tag += '<span class="c5r-chip must">🎯 목표 도달 시점</span>';
-    return '<details class="tlstep' + (ss.k === "now" ? " now" : "") + ((past || manual) ? " done" : "") + '"' + (open ? " open" : "") + ">"
+    return '<details id="i_step' + (idx + 1) + '" class="tlstep' + (ss.k === "now" ? " now" : "") + ((past || manual) ? " done" : "") + '"' + (open ? " open" : "") + ">"
       + '<summary><div class="tl-hd">'
       + '<span class="tl-ic">' + dat.icon + "</span>"
       + '<span class="tl-l"><span class="tl-l1">'
@@ -2658,7 +2686,10 @@
     var reach = goalReachIdx(G.key), foldFrom = goalFoldFrom(G.key);
     h += '<div class="c5i-wk">';
     for (i = 0; i < STEPS.length; i++) {
-      h += '<span' + (i === now ? ' class="on"' : "") + ">" + esc(STEPS[i].days) + "</span>";
+      h += '<button type="button" class="c5i-wkb' + (i === now ? ' on' : '') + '" data-c5i-step="' + (i + 1) + '"'
+        + ' aria-label="일정 STEP ' + (i + 1) + ' · ' + esc(STEPS[i].days) + '로 이동"'
+        + ' onclick="var d=document.getElementById(\'i_step' + (i + 1) + '\');if(d){d.open=true;d.scrollIntoView({block:\'start\',behavior:\'smooth\'});}return false;">'
+        + esc(STEPS[i].days) + "</button>";
     }
     h += "</div>";
     var over = [];
@@ -2696,7 +2727,7 @@
       if (grp.key === "normal" && CM.coin) {
         line += " — 앱 계산 기준 <b>시즌 최대 일반 코인 " + comma(CM.coin) + "</b>의 약 " + Math.round(tot / CM.coin * 100) + "%입니다.";
       } else if (grp.key === "advanced" && CM.advanced) {
-        line += " — 앱 계산 기준 <b>시즌 최대 상급 코인 " + comma(CM.advanced) + "</b>과 같은 금액이라, 위 <b>1→4순위를 다 사면 상급 코인은 남지 않습니다</b>.";
+        line += " — 우선순위 <b>1~4위 합계 170개</b>. 시즌 최대 <b>" + comma(CM.advanced) + "</b> 중 <b>" + comma(Math.max(0, CM.advanced - 170)) + "개가 남고</b>, 심연의 환생의 불꽃 300 + VIP 사우나 150까지 사면 <b>딱 맞습니다</b>.";
       } else {
         line += " — <b>주간 상한은 매주 목요일 0시에 다시 차오르니</b>, 한 주에 전부 살 필요는 없습니다.";
       }
@@ -2765,10 +2796,7 @@
       + "</div>";
     h += '<div class="c5i-basis">'
       + '<span class="brow">📌 <b>기준</b> · 이벤트 풀참 · 일퀘 · 주간 보스 · 에픽 던전 · 목요일 사냥 1만 마리</span>'
-      + '<span class="brow">🎯 <b>목표</b> · ' + esc(goalText(G)) + '</span>'
-      + '<span class="brow">🎫 <b>패스</b> · ' + esc(passTxt) + '</span>'
-      + '<span class="brow">🔓 <b>해방</b> · ' + goalLibText(G) + '</span>'
-      + (G.prof && G.prof.gate ? '<span class="brow">⚔️ <b>게이트</b> · ' + esc(G.prof.gate.txt || "") + '</span>' : '')
+      + '<span class="brow">🎯 <b>' + esc(goalText(G)) + '</b> · 패스 ' + esc(passTxt) + ' · ' + goalLibText(G) + '</span>'
       /* 기간·리프·서플라이 마감은 육성 탭(📌 마감 캘린더) 한 곳에만 — 여기서는 반복하지 않는다 */
       + '</div>';
     h += '<details class="c5i-pass">'
@@ -2776,7 +2804,7 @@
       + '<div class="c5i-pgrid">'
       + '<div class="c5i-pcard"><b>EXP 패스 · 19,800캐시</b><span>판매 종료 3/17 23:50 · 260+<br>일몹뎀 +200% · 추경 +20% · 프리미엄보다 먼저 <b>사용</b></span></div>'
       + '<div class="c5i-pcard"><b>프리미엄 패스 · 19,800캐시</b><span>판매 종료 3/17 23:50 · 260+<br>EXP 패스를 <b>사용</b>한 뒤 추가 보상</span></div>'
-      + '<div class="c5i-pcard"><b>제네시스 패스 · 30,000캐시</b><span>판매 종료 3/16 23:59 · 효과 종료 3/17 23:59 · 255+<br>어둠의 흔적 3배 · 해방 1/1(금)</span></div>'
+      + '<div class="c5i-pcard"><b>제네시스 패스 · 30,000캐시</b><span>판매 종료 3/16 23:59 · 효과 종료 3/17 23:59 · 255+<br>어둠의 흔적 3배 · 해방 ' + dateKoLabel(libEta(G.p)) + '</span></div>'
       + '<div class="c5i-pcard"><b>제네시스 PLUS · 30,000캐시</b><span>판매 종료 3/17 23:50 · 해방 완료 후<br>프리미엄 리워드 티켓 · 주간 보스 <b>파티 격파 가능</b></span></div>'
       + '</div></details>';
     h += goalGuideHtml(G);
@@ -2790,6 +2818,8 @@
         + "· 이 탭 <b>일정 STEP 1~7</b> / 2번 탭 <b>레벨 STEP 1~7</b>")
       + note("<b>🎯 " + esc(goalText(G)) + "</b> 기준 — <b>목표 필수</b>는 그대로 · <b>목표 밖</b>은 목표 올릴 때만<br>"
         + "각 칸 머리의 <b>🎯 이번 주 강화 목표</b>가 그 주 장비 기준입니다.")
+      + note("<b>1.2.422 본섭</b> — 메이린(노멀) 보스 <b>Lv.235</b>(270→235)·HP -92.4%·데스 5→10 · 입장은 <b>260+</b><br>"
+        + "· 해방 미션(반 레온·아카이럼·매그너스) <b>무기·보조 외 장비 착용 제한 삭제</b> · 아르크스·오디움·도원경 <b>일퀘 심볼 30개</b>")
       + "</div></section>";
     h += sec("🔗", "이벤트 · 공지", "모바일 바로가기", linkBody("item"));
     return '<div class="c5r" data-c5r-tab="item">' + h + "</div>";
