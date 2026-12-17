@@ -212,16 +212,34 @@
    *  CONV_A 는 렌 앵커(다꺼 사이트 환산 96,809)로 재적합했고 직업계수는 36차에서 전면 재산출했다. */
   const CONV_A = 87110.86184, CONV_B = 0.2634, CONV_B_MULT = 0.4763;
   const CONV_CURVE_X0 = 5.4, CONV_CURVE_B = 0.33, CONV_CURVE_G = -0.04, CONV_CURVE_HALF = 1.6;
+  /* 저스펙 보정(57차, v137): dx < -1.6(스공 44.7M 미만)에서 지수를 0.458로 고정하면
+   *  전투력 1,382만(내히로) 환산이 29,755, 62만(히어로딸렘, 실제 514)이 ~8,700으로 2~17배 과대 추정됨.
+   *  dx >= -1.6(고스펙·다꺼)은 100% 그대로 두고, dx < -1.6 만 연속·미분연속 2차식(C_LOW=0.16, 기울기 상한 1.0)으로 연결한다. */
+  const CONV_LOW_C = 0.19, CONV_LOW_BMAX = 1.35;
+  const CONV_LOW_B0 = CONV_CURVE_B - 2 * CONV_CURVE_G * CONV_CURVE_HALF; // 0.458
+  const CONV_LOW_I0 = -CONV_CURVE_B * CONV_CURVE_HALF + CONV_CURVE_G * CONV_CURVE_HALF * CONV_CURVE_HALF; // -0.6304
+  const CONV_LOW_DCAP = (CONV_LOW_BMAX - CONV_LOW_B0) / (2 * CONV_LOW_C); // 1.69375
   /** 스공(스탯공격력) 크기에 따른 국소 지수 b(x) */
   function convExpAt(sa) {
     const dx = Math.log(Math.max(1e-9, U.num(sa) / 1e6)) - CONV_CURVE_X0;
-    return CONV_CURVE_B + 2 * CONV_CURVE_G * Math.min(CONV_CURVE_HALF, Math.max(-CONV_CURVE_HALF, dx));
+    if (dx < -CONV_CURVE_HALF) {
+      const d = -CONV_CURVE_HALF - dx;
+      return Math.min(CONV_LOW_BMAX, CONV_LOW_B0 + 2 * CONV_LOW_C * d);
+    }
+    return CONV_CURVE_B + 2 * CONV_CURVE_G * Math.min(CONV_CURVE_HALF, dx);
   }
   /** exp(∫ b dx) — 기준점 대비 스공 배율. CONV_A 가 상수를 흡수한다. */
   function convScaleAt(sa) {
     const dx = Math.log(Math.max(1e-9, U.num(sa) / 1e6)) - CONV_CURVE_X0;
-    const ad = Math.abs(dx), H = CONV_CURVE_HALF;
-    const I = CONV_CURVE_B * dx + CONV_CURVE_G * (ad <= H ? dx * dx : (2 * H * ad - H * H));
+    if (dx < -CONV_CURVE_HALF) {
+      const d = -CONV_CURVE_HALF - dx;
+      const dI = d <= CONV_LOW_DCAP
+        ? (CONV_LOW_B0 * d + CONV_LOW_C * d * d)
+        : (CONV_LOW_B0 * CONV_LOW_DCAP + CONV_LOW_C * CONV_LOW_DCAP * CONV_LOW_DCAP + CONV_LOW_BMAX * (d - CONV_LOW_DCAP));
+      return Math.exp(CONV_LOW_I0 - dI);
+    }
+    const H = CONV_CURVE_HALF;
+    const I = CONV_CURVE_B * dx + CONV_CURVE_G * (dx <= H ? dx * dx : (2 * H * dx - H * H));
     return Math.exp(I);
   }
   /** 스공 → 환산 (곡선 + 직업계수). 수동 계산기 화면이 같은 식을 쓰도록 내보낸다. */
@@ -555,20 +573,23 @@
   });
 
   // 일일·주간 컨텐츠 경험치 기본값 (% of 레벨업 요구 경험치)
+  //  56차 (v137 P1) — 에픽 던전은 «주간» 컨텐츠다(공식: 캐릭터 1회 · 넥슨ID 당 주 2종).
+  //   전에는 일일 목록에 1회(3.0%)와 주간 목록에 2회(3.0%)가 같이 있어 같은 던전을
+  //   일일+주간으로 두 번 세었고, 일일 표에 «에픽 던전 1회»가 남아 매일 하는 것처럼 보였다.
+  //   → 주간 목록 한 줄(캐릭터 1회)로 합치고, 넥슨ID 2종은 note 로만 적는다.
   const CONTENT_EXP = {
     daily: [
       { key: 'hunt', name: '사냥', auto: true, pct: 0, note: '시간당' },
       { key: 'dailyQuest', name: '일일퀘스트', pct: 0.6, count: 1, note: '그란디스 6개' },
       { key: 'monsterPark', name: '몬스터파크', pct: 1.2, count: 2 },
       { key: 'extremePark', name: '익스트림 몬스터파크', pct: 2.2, count: 1 },
-      { key: 'epicDungeon', name: '에픽 던전', pct: 3.0, count: 1 },
       { key: 'sauna', name: '사우나/리조트', pct: 0.5, count: 1, note: '12시간' },
       { key: 'consume', name: '소비아이템', pct: 0, count: 0 }
     ],
     weekly: [
       { key: 'weeklyQuest', name: '주간퀘스트', pct: 0.5, count: 1, note: '3종 합' },
       { key: 'mpe', name: '몬스터파크 익스트림(주간)', pct: 2.2, count: 7 },
-      { key: 'epicWeekly', name: '에픽 던전(주간)', pct: 3.0, count: 2 }
+      { key: 'epicDungeon', name: '에픽 던전', pct: 3.0, count: 1, note: '캐릭터 1회 · 넥슨ID 주 2종' }
     ]
   };
   const EXP_ITEM = [
@@ -621,6 +642,7 @@
     party: { members: [], boss: '하드 유피테르', size: 3 },
     optLevel: { hyper: 15, union: 0, linkExtra: 0, bookExtra: 0 },
     huntOpt: { zone: '카르시온' },
+    /* epic — 에픽 던전 «주간» 횟수(캐릭터 1회). levelSim 에서 7로 나눠 일할로 더한다(v137) */
     exp: { level: 293, rate: 80.74, hours: 2, quest: 6, park: 2, epic: 1, weekly: 3, expire: 0, sauna: 0, coupon: 0, burning: 0 },
     lib: {},
     income: {},
@@ -1190,6 +1212,8 @@
     });
     const ck = HEXA_CLS_K[clsKey];
     loss *= (ck == null ? 1 : ck);
+    /* 미개방 6차 코어 보정(57차, v137): API 코어 수가 12개 미만(갓 260 등)이면 빠진 코어분 기본 손실을 더한다(고스펙 12+ 불변). */
+    if (list.length < 12) loss += (12 - list.length) * 0.045;
     return Math.max(0.5, Math.min(1, 1 - loss));
   }
 
@@ -2084,7 +2108,7 @@
       { name: '사냥', pct: huntPctPerHour * U.num(c.hours) },
       { name: '일일퀘스트', pct: U.num(c.quest) * 0.6 },
       { name: '몬스터파크', pct: U.num(c.park) * 1.2 },
-      { name: '에픽 던전', pct: U.num(c.epic) * 3.0 },
+      { name: '에픽 던전(주 1회 일할)', pct: U.num(c.epic) * 3.0 / 7 },
       { name: '사우나/리조트', pct: U.num(c.sauna) * 0.5 },
       { name: '소비아이템', pct: U.num(c.coupon) },
       { name: '주간(일할)', pct: U.num(c.weekly) * 0.5 / 7 }

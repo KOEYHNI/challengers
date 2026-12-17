@@ -219,7 +219,8 @@ var C5_JANUS_CSS =
   + ".c5j-hit .c5j-ic{font-size:.92em;line-height:1;opacity:.95}"
   + ".c5j-title{text-decoration:underline;text-decoration-style:dotted;text-decoration-thickness:1px;"
   + "text-underline-offset:4px;text-decoration-color:rgba(239,68,68,.45)}"
-  + ".c5j-pop{position:fixed;z-index:1300;left:0;top:0;width:356px;max-width:calc(100vw - 18px);"
+  + ".c5j-pop{position:fixed;z-index:1300;left:0;top:0;width:calc(100vw - 18px);max-width:660px;"
+  + "max-height:calc(100vh - 14px);overflow-y:auto;"
   + "background:#12141b;border:1px solid rgba(239,68,68,.45);border-radius:14px;padding:9px 9px 8px;"
   + "box-shadow:0 16px 42px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04);color:#eef1f7;"
   + "-webkit-tap-highlight-color:transparent}"
@@ -242,7 +243,12 @@ var C5_JANUS_CSS =
   + "border-bottom:1px solid rgba(239,68,68,.45)}"
   + ".c5j-pop.c5j-below .c5j-tail{bottom:auto;top:-6px;transform:rotate(225deg);"
   + "border-right:0;border-bottom:0;border-left:1px solid rgba(239,68,68,.45);"
-  + "border-top:1px solid rgba(239,68,68,.45)}";
+  + "border-top:1px solid rgba(239,68,68,.45)}"
+  /* v137 — 데스크톱에서도 폭 356px 로 고정돼 지도·범례가 짜게 보임(QA P1)
+     · 기본(좁은 화면): 화면 폭 - 18px, max-width 660px
+     · 620px 이상: 540~660px(clamp — 기본 규칙보다 좁아지지 않게 하한 540)
+     · 세로로 긴 팝업은 화면 높이 안에서 스크롤한다(지도가 잘려 보이지 않게) */
+  + "@media (min-width:620px){.c5j-pop{width:clamp(540px,62vw,660px)}}";
 
 var C5_JANUS = (function () {
   var pop = null, host = null;
@@ -265,7 +271,7 @@ var C5_JANUS = (function () {
     var r = host.getBoundingClientRect();
     var vw = root.innerWidth || (d.documentElement && d.documentElement.clientWidth) || 360;
     var vh = root.innerHeight || (d.documentElement && d.documentElement.clientHeight) || 640;
-    var w = pop.offsetWidth || Math.min(356, vw - 18);
+    var w = pop.offsetWidth || Math.min(660, vw - 18);
     var h = pop.offsetHeight || 260;
     var gap = 12, pad = 7;
     var cx = r.left + r.width / 2;
@@ -577,6 +583,9 @@ var GRAN = [
     alts: ["최하층 통로 6 (330)", "최상층 통로 2 (400)", "최상층 통로 4 (400)"],
     memo: "Lv.280~284 구간 · <b>사우나 패스분 2장(무료)~14장(EXP 패스)은 282·284</b> · 코인샵 30장은 코인 계획 뒤 남을 때만(합계 최대 44장) · 284 비약 → 285", gwMemo: "Lv.280~284 구간 · 아르테리아 어센틱포스 330~400" },
   { lo: 285, hi: 999, rew: [], grants: "", min: "1업 70~90소재+", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", force: "어센틱 430", janus: 1,
+    /* v137 — 285+ 카르시온은 사용자 지시(260~284 사냥터만 배치도 제공)로 의도적으로 빼 둔 구간이다.
+       침묵하지 않고 카드에 «285+ 구간 제외»를 적어 285+에도 배치도가 빠진 이유를 밝힌다 */
+    janusExcl: "285+ 구간 제외 (챌섭 260~284 사냥터만 제공)",
     sym: "카르시온", emo: "🪸",
     alts: ["거대 산호 군락 2 (430)", "어둠이 내리는 나무줄기 3 (460)", "숨이 멎어드는 동굴 4 (500)"],
     memo: "285레벨 미션·그랜드마스터 구간", gwMemo: "카르시온 어센틱포스 430~500 · 일퀘로 포스 따라가기" }
@@ -1215,6 +1224,8 @@ function toolsBlock(ctx) {
   body += "</div>"
     /* 지금 구간 카드 — 일반 월드면 gwMemo를 쓰고, 내부 데이터라 그대로 넣는다(<b> 태그) */
     + (((gw ? (s.gwMemo || "") : s.memo)) ? '<div class="ir-s" style="margin-top:7px">' + (gw ? (s.gwMemo || "") : s.memo) + "</div>" : "")
+    /* v137 — 카르시온(285+)은 배치도를 뺀 구간 — 왜 눌러도 배치도가 없는지 카드에 적는다 */
+    + (s.janusExcl ? '<div class="ir-s" style="margin-top:5px;padding:5px 8px;border:1px dashed rgba(239,68,68,.35);border-radius:7px;color:#fecaca">🗺️ <b>' + esc(s.janusExcl) + "</b> — 3야누스+파운틴 배치도는 260~284 구간에만 있습니다.</div>" : "")
     + (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 구간으로 자동으로 바뀝니다.</div>')
     + "</div>";
   }
@@ -1272,7 +1283,7 @@ function toolsBlock(ctx) {
       isOff: lv < 260,
       st: lv < 260 ? "OFF" : "ON",
       stCls: lv < 260 ? "off" : "on",
-      sum: "워밍업 챌린지 등으로 총 20개 획득 · 100초간 고경험치 불꽃 몬스터 소환",
+      sum: "워밍업 챌린지 미션 6종으로 총 40개 획득 · 100초간 고경험치 불꽃 몬스터 소환",
       note: vipNote,
       link: EV.warmup,
       linkLbl: "워밍업 챌린지"
@@ -1714,6 +1725,8 @@ function granRow(ctx, g, idx, now, opt) {
        esc() 로 감싸면 <b>270·272·274 사냥 블록</b> 같은 태그가 글자로 보인다(#P0 문구) */
     + '<div class="ir-s" style="margin-top:4px">' + ((opt.gw && g.gwMemo) ? g.gwMemo : g.memo)
     + (!opt.gw && g.days ? " · <b>하루 1시간 사냥 기준 " + esc(g.days) + "</b>" : "") + "</div>"
+    /* v137 — 285+ 카르시온 배치도 제외 안내 */
+    + (g.janusExcl ? '<div class="ir-s" style="margin-top:4px;padding:5px 8px;border:1px dashed rgba(239,68,68,.35);border-radius:7px;color:#fecaca">🗺️ <b>' + esc(g.janusExcl) + "</b> — 3야누스+파운틴 배치도는 260~284 구간에만 있습니다.</div>" : "")
     + "</div>";
   if (g.grants && !opt.noRew) {
     h += '<div style="margin:7px 0 0 35px;font-size:10px;color:#aeb6c8;line-height:1.5"><b style="color:#ffd7d7">이 구간 레벨 보상</b> · ' + esc(g.grants) + "</div>";
@@ -1730,7 +1743,7 @@ function granRow(ctx, g, idx, now, opt) {
 /* ── 6차 전직(아케인스톤 100억) 안내 ─────────────────────────────────── */
 var SIXTH_DOPE = [
   { label: "경험치 4배 쿠폰", group: "buffs", key: "경쿠3배", emo: "🎟️", note: "워밍업 챌린지 보상분" },
-  { label: "VIP 부스터 1~2개", group: "rewards", key: "vip_booster", emo: "⚡", note: "총 20개 · 주차 보상으로 분할" },
+  { label: "VIP 부스터 1~2개", group: "rewards", key: "vip_booster", emo: "⚡", note: "워밍업 6미션 합계 40개 · 미션별로 나뉘어 지급" },
   { label: "익스트림 골드", group: "buffs", key: "익스골드" },
   { label: "경험치 뿌리기 / MVP", group: "buffs", key: "mvp" },
   { label: "룬", group: "buffs", key: "룬", emo: "🔮" },
@@ -1758,7 +1771,22 @@ function sixthStepBody(ctx) {
     + "</div>";
   var steps = [
     { n: "1", t: "받을 것 먼저 챙기기 — <b>워밍업 챌린지</b>",
-      d: "<b>4배 쿠폰·VIP 부스터는 총량과 받는 시점이 다릅니다</b> — 총량은 <b>VIP 부스터 20개</b>(+ 워밍업 챌린지 주차 보상 쿠폰·부스터)인데, 생성·5차·250 보상분은 바로 들어오고 <b>나머지는 워밍업 챌린지 주차 보상</b>으로 시즌 내내 나눠서 들어옵니다(미수령분은 3/17 23:59 소멸). 그래서 260에 한꺼번에 다 있는 게 아니라, <b>받은 만큼만</b> 270·272·274 블록에 쓰면 됩니다." },
+      d: "<b>4배 쿠폰·VIP 부스터는 총량과 받는 시점이 다릅니다</b> — 총량은 <b>VIP 부스터 40개 · 4배 쿠폰 8장 · 심볼 600개</b>인데, 생성·5차·250·6차 보상분은 달성 즉시 들어오고, 보스 미션분은 격파 뒤에 들어옵니다(미수령분은 3/17 23:59 소멸). 그래서 260에 한꺼번에 다 있는 게 아니라, <b>받은 만큼만</b> 270·272·274 블록에 쓰면 됩니다."
+        /* v137 — 공홈 1.2.422 · 워밍업 챌린지(1437) 미션 6종·보상표를 그대로 옮겨 적는다(QA P1)
+           · 참여 대상: «12/17 점검 후 생성 캐릭터»(제로는 챕터 2 완료) · 보상 수령 내역은 메이플ID 내 모든 캐릭터 공유
+           · 보스 미션은 연습 모드도 인정(‘전체 페이즈 연습’ 선택 시) */
+        + '<details style="margin-top:6px;border:1px solid #262934;border-radius:8px;background:#12141a">'
+        + '<summary style="cursor:pointer;padding:6px 8px;font-size:10.5px;font-weight:800;color:#ffd7d7">📋 미션 6종 · 보상표 (공식 1.2.422)</summary>'
+        + '<div style="padding:2px 8px 8px;font-size:10px;line-height:1.6;color:#aeb6c8">'
+        + '<b style="color:#eef1f7">① 캐릭터 최초 생성 완료</b> — 4배 쿠폰 2 · VIP 버프(경험치) 10 · 스페셜 명예의 훈장 50 · 달콤한 정령(30일) 1<br>'
+        + '<b style="color:#eef1f7">② 5차 전직 완료</b> — 4배 쿠폰 2 · 경험의 코어 젬스톤 20 · 선택 아케인심볼 교환권 500 · VIP 부스터 10<br>'
+        + '<b style="color:#eef1f7">③ 250레벨 달성</b> — 4배 쿠폰 2 · VIP 부스터 10 · 이벤트 링 3종 선택권 1 + 전용 레전드리 잠재 스크롤 100% 1 + 전용 골드 큐브 50<br>'
+        + '<b style="color:#eef1f7">④ 6차 전직 완료</b> — 4배 쿠폰 2 · 선택 심볼 교환권 100 · VIP 사우나 이용권 2 · 솔 에르다/솔 에르다 조각 선택권 5<br>'
+        + '<b style="color:#eef1f7">⑤ 벨룸(카오스) 1인 격파</b> — VIP 부스터 20 · 카르마 검은 환생의 불꽃 50 · 유니크 엠블렘/보조무기 상자 1<br>'
+        + '<b style="color:#eef1f7">⑥ 루시드(이지) 1인 격파</b> — VIP 사우나 이용권 2 · 카르마 유니크 잠재능력부여 스크롤 100% 1 · 카르마 에디셔널 에픽 잠재능력부여 스크롤 100% 1<br>'
+        + '<b style="color:#ffd7d7">전미션 완료</b> — 은빛 일러스트 의뢰 티켓 1 · 난생 처음 세트 1 · 우리의 단풍나무 의자 1(영구)<br>'
+        + '<span style="color:#8b93a5">· 합계: 4배 쿠폰 8 · VIP 부스터 40 · 심볼 600(아케인 500 + 선택 100) · 250 보상 이벤트 링 · 보스 미션은 연습 모드(전체 페이즈)도 인정 · 미션 달성 후 [완료하기]를 눌러 수령</span>'
+        + '</div></details>' },
     { n: "2", t: "<b>Borderless</b> 선행퀘(건너뛰기) → <b>[6차] 통합된 차원</b> 수락",
       d: "그다음 소비 창에서 <b>아케인스톤을 더블클릭해 활성화</b>하세요. <b>활성화하지 않으면 사냥 경험치가 스톤에 쌓이지 않습니다.</b>" },
     { n: "3", t: "리멘 <b>세계가 끝나는 곳 1-9</b>에서 100억 채우기",
@@ -1875,7 +1903,7 @@ function arkNode(ctx, i) {
     body += trow("255 전까지 <b>일일 퀘스트 · 몬스터파크 7판 아껴 두기</b>",
       "255 이후 리멘에서 몰아 써서 260을 마무리합니다 · 낮은 레벨에 미리 쓰면 같은 판에 얻는 양이 적습니다.", { cls: "hot", done: ch && lv >= 255 });
     body += trow("<b>4배 쿠폰 · VIP 부스터</b>는 260 전까지 보관",
-      "생성·5차·250 보상분은 바로 들어오고, <b>나머지는 워밍업 챌린지 주차 보상</b>으로 나눠 들어옵니다(부스터 총 20개 · 미수령분 3/17 23:59 소멸 · 워밍업은 <b>12/17 점검 후 생성 캐릭터만</b>).<br>"
+      "생성·5차·250 보상분은 바로 들어오고, <b>나머지는 워밍업 챌린지 주차 보상</b>으로 나눠 들어옵니다(워밍업 부스터 총 40개 · 미수령분 3/17 23:59 소멸 · 워밍업은 <b>12/17 점검 후 생성 캐릭터만</b>).<br>"
       + "260 6차 전직(아케인스톤 100억)에 필요한 <b>최소한만</b> 쓰고, 남은 쿠폰·도핑은 <b>270·272·274</b> 구간에 쓰세요.", { done: ch && lv >= 260 });
     body += trow("🔮 <b>챌린저스 아티팩트</b> — 주간 공훈 20개 + 메소샵 교환권 10개",
       "주간 미션 1개당 <b>공훈 2개</b> → 주 최대 <b>20개</b> · 아티팩트 화면의 메소샵에서 <b>도전자의 공훈 교환권 주 10개 · 개당 1,000만 메소</b>(목요일 0시 초기화). 공훈은 아티팩트 강화 재화라 <b>매주 빠짐없이</b> 챙기세요. " + linkTag(EV.artifact, "챌린저스 아티팩트", ""), { cls: "hot" });
@@ -1945,9 +1973,10 @@ function node260(ctx) {
     "마을 <b>릴리</b> 대화 지정(계정당 1캐릭 · 변경 불가) · <b>사냥 흔적 소급 X</b>(보스만 소급) · 250개당 광산권 1장(주 4장) " + linkTag(EV.hexa, "HEXA 버닝", ""), { cls: "hot" });
   body += trow("<b>솔 야누스 지원 30레벨</b> (챌섭 전용 · 명의당 1캐릭 · 종료/리프 시 소멸) — 1.2.422 · ~2027-03-17 23:59",
     icxBox(ctx, "buffs", "솔야누스", "🕳️", 18, 6)
-    + " 6차 직후 바로 받아 장착 (미수령 시 사냥 내내 손해)<br>"
-    + "· <b>260+ &amp; [6차] 새로운 힘 완료</b> · <b>명의당 1캐릭</b>(지정 후 변경 불가) · 솔 야누스가 <b>30레벨 미만</b>인 캐릭만 참여<br>"
-    + "· 지원 중에는 <b>직접 강화 불가</b> · 챌섭 운영 기간에만 적용되고 <b>리프하거나 이벤트가 끝나면 원래 레벨로 복귀</b>", { cls: "hot", done: ch && st.hexa > 0 });
+    + " 아이템 지급이 아니라 <b>내 솔 야누스 스킬 레벨을 30레벨로 바꿔 주는 지원</b>입니다 — 6차 직후 바로 참여하세요<br>"
+    + "· <b>260+ &amp; [6차] 새로운 힘 완료</b> · <b>명의당 1캐릭 · 지정 후 변경 불가</b>(캐릭을 삭제해도 다른 캐릭으로 재참여 불가) · 솔 야누스가 <b>30레벨 미만</b>인 캐릭만 참여<br>"
+    + "· <b>지원 기간 중에는 내 솔 야누스 스킬 강화 불가</b>(그랜드마스터 강화권 포함) · 챌섭 운영 기간 동안 챌섭에서만 적용<br>"
+    + "· <b>월드 리프 시 지원이 복귀(회수)</b>되어 <b>원래 레벨로 복귀</b>합니다 — 이벤트가 끝날 때도 같습니다", { cls: "hot", done: ch && st.hexa > 0 });
   /* v128 — 티어 보상 «솔 야누스 스킬 강화권 (20레벨)» 과 1.2.422 «솔 야누스 지원 30레벨» 을 별도 줄로 분리 */
   body += trow("🎖️ <b>그랜드마스터 티어 보상</b> — <b>솔 야누스 스킬 강화권 (20레벨)</b>",
     "그랜드마스터(110,000점 + 하드 힐데 1인) 보상 · 260+ &amp; [6차] 새로운 힘 완료 · <b>솔 야누스 스킬 레벨 30</b> 캐릭은 사용 불가<br>"
@@ -1980,7 +2009,7 @@ function node260(ctx) {
   var f = farmNums();
   body += '<div class="snote" style="margin-top:6px">♨️ <b>VIP 사우나(' + n3(f.saunaIn) + '장) · 상급 EXP(' + n3(f.expIn) + '점)는 260~269 구간에서 쓰지 말고 아껴 두세요</b> (상급 EXP 270·272·274 사냥 블록, VIP 사우나 282·284 병목).</div>';
 
-  body += subHead("12/17~12/23 · 1주차 보스", "목요일 초기화 · 경험치 쿠폰 블록과 분리");
+  body += subHead("12/17(목)~12/23(수) · 1주차 보스", "목요일 초기화 · 경험치 쿠폰 블록과 분리");
   body += trow("1주차 <b>주간 보스 7종</b> 격파 (스·데·루·윌·더·진·듄)",
     "하드 스·데·루·윌·진·듄 + 카더스크 → 흔적 <b>1,410</b>(패스 3배) · <b>해방 퀘스트 먼저 수락 필수</b>", { cls: "hot", done: st.geomAll });
 
@@ -2008,7 +2037,7 @@ function node270(ctx) {
 
   body += trow("⚔️ <b>아이템 버닝 6·7단계</b> (Lv.270+)",
     "6단계: <b>데미안(하드)</b> 1인(문장 2,500) → 신·망·장 <b>20성</b> · 7단계: <b>진 힐라(노멀)</b> 1인(문장 3,250) → 모·상·하·어 <b>20성</b>", { cls: "hot", done: ch && lv >= 275 });
-  body += subHead("12/24~12/30 · 2주차 보스 · 에픽 · 마감", "목요일 초기화 · 쿠폰 블록과 분리 · 주 1,410 + 월 1,800(패스 기준)");
+  body += subHead("12/24(목)~12/30(수) · 2주차 보스 · 에픽 · 마감", "목요일 초기화 · 쿠폰 블록과 분리 · 주 1,410 + 월 1,800(패스 기준)");
   body += trow("에픽 던전 <b>앵글러 컴퍼니</b> (270+ · 주 1회)",
     "270을 달성한 주의 목~수 사이(그 주에 280을 찍으면 280 이후 악몽선경)에 입장하세요.", { done: ch && lv >= 280 });
   body += trow("<b>워밍업 챌린지</b> 주차 보상 수령 (<b>12/17~3/17 23:59</b>)",
@@ -2059,7 +2088,7 @@ function node280(ctx) {
 
   body += trow("⚔️ <b>아이템 버닝 10단계 (완성)</b> — <b>힐데(노멀)</b> 1인 격파 (Lv.280+)",
     "도전의 문장 6,500 보유 → <b>도전자 방어구 전체 22성</b> 완성 (연습 모드 인정)", { cls: "hot", done: ch && lv >= 285 });
-  body += subHead("12/31~01/13 · 3~4주차 보스 · 에픽 · 해방", "목요일 초기화 · 쿠폰 블록과 분리 · 해방 목표 " + li.label);
+  body += subHead("12/31(목)~01/13(수) · 3~4주차 보스 · 에픽 · 해방", "목요일 초기화 · 쿠폰 블록과 분리 · 해방 목표 " + li.label);
   body += trow("에픽 던전 <b>악몽선경</b> (280+ · 주 1회)",
     "매주 <b>목~수</b> 중 가장 높은 레벨에 입장", { done: ch && lv >= 285 });
   body += trow("주간 보스 7종 + 검은 마법사 → <b>제네시스 해방</b>",
@@ -2370,7 +2399,7 @@ function render(ctx) {
 }
 
 root.C5_TAB_ROAD = {
-  version: "2.5.1",   /* v131: 솔 야누스 30(3야누스+파운틴) 사냥터 교체 · 공식 1.2.422 문구 정정 */
+  version: "2.5.2",   /* v137: 야누스 배치도 팝업 폭(540~660px) · 카르시온 285+ 제외 안내 · 워밍업 6미션 표 · 솔 야누스 지원 조건 */
   render: render,
   html: render,
   /* 디버그·재사용용 */

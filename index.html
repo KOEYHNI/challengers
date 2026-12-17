@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=136" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=136">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=136">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=136">
+<link rel="icon" href="favicon.ico?v=137" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=137">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=137">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=137">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -957,7 +957,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
   <header class="hero">
     <div class="hhead">
-      <h1><img class="hlogo" src="assets/challengers-logo.png?v=136" alt="챌린저스 월드">챌린저스 가이드</h1>
+      <h1><img class="hlogo" src="assets/challengers-logo.png?v=137" alt="챌린저스 월드">챌린저스 가이드</h1>
       <div class="hact">
         <span class="dday" id="dday">D-1</span>
         <button class="calbtn" id="calbtn" type="button" data-cal-open="1" aria-label="시즌 캘린더" title="시즌 캘린더"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17"/><path d="M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg></button>
@@ -1042,28 +1042,28 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=136" defer></script>
-<script src="c5_item_icons.js?v=136" defer></script>
-<script src="c5_skill_icons.js?v=136" defer></script>
-<script src="c5_calc.js?v=136" defer></script>
-<script src="c5_hero.js?v=136" defer></script>
+<script src="c5_icons.js?v=137" defer></script>
+<script src="c5_item_icons.js?v=137" defer></script>
+<script src="c5_skill_icons.js?v=137" defer></script>
+<script src="c5_calc.js?v=137" defer></script>
+<script src="c5_hero.js?v=137" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=136" defer></script>
-<script src="c5_jobs_p2.js?v=136" defer></script>
-<script src="c5_jobs_p3.js?v=136" defer></script>
-<script src="c5_jobs_hexa.js?v=136" defer></script>
+<script src="c5_jobs_data.js?v=137" defer></script>
+<script src="c5_jobs_p2.js?v=137" defer></script>
+<script src="c5_jobs_p3.js?v=137" defer></script>
+<script src="c5_jobs_hexa.js?v=137" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=136" defer></script>
-<script src="class_coef_extra.js?v=136" defer></script>
-<script src="core.js?v=136" defer></script>
-<script src="c5_spec.js?v=136" defer></script>
+<script src="job_cuts_extra.js?v=137" defer></script>
+<script src="class_coef_extra.js?v=137" defer></script>
+<script src="core.js?v=137" defer></script>
+<script src="c5_spec.js?v=137" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=136" defer></script>
-<script src="c5_tab_dash.js?v=136" defer></script>
-<script src="c5_gh_nexon.js?v=136" defer></script>
-<script src="c5_tab_road.js?v=136" defer></script>
-<script src="c5_janus_imgs.js?v=136" defer></script>
-<script src="c5_tab_rest.js?v=136" defer></script>
+<script src="c5_goal.js?v=137" defer></script>
+<script src="c5_tab_dash.js?v=137" defer></script>
+<script src="c5_gh_nexon.js?v=137" defer></script>
+<script src="c5_tab_road.js?v=137" defer></script>
+<script src="c5_janus_imgs.js?v=137" defer></script>
+<script src="c5_tab_rest.js?v=137" defer></script>
 <script>
 (function(){
 "use strict";
@@ -1479,7 +1479,9 @@ function snapFields(d){
     items: d.items || [], symbols: d.symbols || {}, hexa: d.hexa || null,
     ability: d.ability || null, scheduler: d.scheduler || null, liberation: d.liberation || null,
     date: d.date || "", source: d.source || "snapshot",
-    manual: d.manual === true, manualOnly: d.manualOnly === true, apiLevel: d.apiLevel || 0 };
+    manual: d.manual === true, manualOnly: d.manualOnly === true, apiLevel: d.apiLevel || 0,
+    /* 57차 (v137) — 0차 스킬(챌린저스 버프) 티어 감지도 백업에 남긴다(새로고침 직후 배지 유지) */
+    cw_buff_tier: d.cw_buff_tier || null };
 }
 function writeCharSnapshot(d){
   try {
@@ -1759,14 +1761,21 @@ function refineLib(base, pass){
   o.liberation = lo;
   return o;
 }
+var _D_IN = false;
 function D(){
   var base = mergeManual((state.data && state.data.ok) ? state.data : null);
   if (!base) return base;
   var pass = libPass();
   if (_DC.out && _DC.src === base && _DC.pass === pass && _DC.ver === _REFINE_VER) return _DC.out;
-  var out = refineLib(base, pass);
-  _DC = { src: base, pass: pass, ver: _REFINE_VER, out: out };
-  return out;
+  if (_D_IN) return base;
+  _D_IN = true;
+  try {
+    var out = refineLib(base, pass);
+    _DC = { src: base, pass: pass, ver: _REFINE_VER, out: out };
+    return out;
+  } finally {
+    _D_IN = false;
+  }
 }
 /* 해방 예상일 — 계산기와 현황판이 같이 쓰는 단일 계산 (P0 #1)
    · 이번 주 격파 = 계산기에서 체크한 보스, 나머지 주간 보스는 최고 난이도로 도는 것으로 본다
@@ -2345,7 +2354,8 @@ function scoreInfo(){
   var d = D();
   var out = { has: false, name: (d && d.name) || state.name || "", level: 0, exp: 0,
     levelPoint: 0, bossPoint: 0, point: 0, tier: 0, tierName: "", blocked: null,
-    manualPoint: false, manualTier: 0, generalWorld: false, challengersWorld: true };
+    manualPoint: false, manualTier: 0, generalWorld: false, challengersWorld: true,
+    tierShown: 0, tierShownName: "", tierAuto: 0, tierAutoName: "", tierFixedDown: false, tiers: [] };
   var C = window.C5_CALC;
   var DASH = window.C5_TAB_DASH;
   if (!d || !d.ok) return out;
@@ -2356,7 +2366,16 @@ function scoreInfo(){
   out.generalWorld = !!world && world.indexOf("챌린저스") < 0 && d.manualOnly !== true;
   out.challengersWorld = !out.generalWorld;
   if (out.generalWorld){
-    out.manualTier = 0;
+    /* 56차 (v137 P1) — 일반 월드 조회를 시도/실패해도 «저장된 수동 점수·고정 티어»는 지우지 않는다.
+       시즌 점수 계산에는 쓰지 않지만, 값이 살아 있음을 알려 챌린저스 캐릭터로 돌아오면 그대로 보인다. */
+    try {
+      if (DASH && typeof DASH.tierManualNo === "function") out.manualTier = DASH.tierManualNo(out.name) || 0;
+      if (DASH && typeof DASH.pointManualInfo === "function"){
+        var gm = DASH.pointManualInfo(out.name);
+        if (gm && typeof gm.pt === 'number') { out.manualPoint = true; out.pointManualBase = Math.round(gm.pt); }
+      }
+    } catch (eGm0) {}
+    out.gwManualKept = !!(out.manualTier || out.manualPoint);
     return out;
   }
   var sel = scoreBossSel(C, d);
@@ -2417,14 +2436,31 @@ function scoreInfo(){
        현황판·사다리는 수동 티어를 자기 자리(직접 고른 티어)에서 따로 얹어 쓴다. */
   out.tierAuto = _tg0.n; out.tierAutoName = _tg0.name;
   out.tierShown = _tg0.n; out.tierShownName = _tg0.name;
-  /* 수동 티어 — 게임 화면의 실제 티어 보정 (더 높을 때만) */
+  /* 56차 (v137 P1) — 티어 경계 표를 «한 출처(점수)»로 같이 돌려준다.
+     · reached = 점수 >= 티어 기준점  (`>=` — 정확히 150,000점도 «점수 충족»이다)
+     · gateOk = 힐데 게이트 통과 여부(res.tiers — 엔진이 없으면 통과로 본다)
+     4탭 힐데 게이트 행이 제 계산 상태(엔진)를 따로 보다가, 정확히 150,000 인데 «점수 부족»으로
+     보이던 경계 오류를 막기 위해 화면은 이 표를 쓴다. */
+  out.tiers = [];
+  for (var _ti = 0; _ti < TIERS.length; _ti++){
+    var _T = TIERS[_ti];
+    if (!_T.point || _T.rank) continue;
+    out.tiers.push({ n: _T.n, name: _T.name, point: _T.point,
+      reached: out.point >= _T.point, gateOk: tierGateOf(res, _T.n), hilde: _T.hilde || null });
+  }
+  /* 수동 티어 — 게임 화면의 실제 티어 보정.
+     56차 (v137 P1) — «위로 올릴 때만» 적용하던 것을 양방향으로 바꿨다.
+     · 계산보다 낮은 티어로 내려 고정해도 현재 티어는 그 값이다(게임 화면의 실제 티어).
+     · 옮다 고정이면 tierFixedDown = true → 화면은 «점수 기준은 X» 를 따로 적는다. */
   try {
     if (DASH && typeof DASH.tierManualNo === 'function'){
       var mt = DASH.tierManualNo(out.name) || 0;
       out.manualTier = mt;
-      if (mt && (!out.tierShown || out.tierShown < mt)){
+      if (mt && mt >= 1 && mt <= TIERS.length){
         out.tierShown = mt;
-        for (var z = 0; z < TIERS.length; z++) if (TIERS[z].n === mt) out.tierShownName = TIERS[z].name;
+        out.tierShownName = TIERS[mt - 1].name;
+        out.tierFixedDown = !!(_tg0.n && mt < _tg0.n);
+        out.tierLifted = !!(_tg0.n && mt > _tg0.n);
       }
     }
   } catch (e) {}
@@ -2432,8 +2468,10 @@ function scoreInfo(){
 }
 function cwTotal(){ return scoreInfo().point; }
 function tierNow(){ return scoreInfo().tier; }
+/* 56차 (v137 P1) — 화면에 «현재 티어»로 보여 줄 값: 수동 고정(올림·내림 모두)을 반영한다 */
+function tierShownNow(){ var s = scoreInfo(); return s.tierShown || s.tier || 0; }
 function tierStrip(){
-  var cur = tierNow(), h = '<div class="tstrip">';
+  var cur = tierShownNow(), h = '<div class="tstrip">';
   for (var i = 0; i < TIERS.length; i++){
     var t = TIERS[i];
     var cls = "tb" + (cur === t.n ? " cur" : (cur > t.n ? " on" : ""));
@@ -3145,13 +3183,42 @@ function c5ctx(){
     refresh: function(){ paintProgress(); }
   };
 }
+/* 56차 (v137 P1) — 4탭 힐데 게이트 행의 «점수 부족» 오표기 교정
+   · 4탭 현황판은 합계 점수를 CH5.score() 것으로 쓰면서, 힐데 게이트 행은 계산기 엔진이
+     자기 상태(계산기 레벨·보스)로 매긴 reached 를 썼다. 그래서 «내 점수»를 정확히 150,000 으로
+     넣으면 합계는 150,000 인데 챌린저 행은 «점수 부족»으로 남았다(경계 `>` 오류).
+   · 점수 판정 단일 출처(CH5.score().tiers — `점수 >= 기준점`)로 행 클래스·칩만 다시 맞춘다.
+     마크업 구조는 그대로 두고 표시만 바로잡는다. */
+function fixTierGateHtml(html){
+  try {
+    if (!html || String(html).indexOf('c5r-gate') < 0) return html;
+    var sc = scoreInfo();
+    if (!sc || !sc.has || sc.generalWorld || !sc.tiers || !sc.tiers.length) return html;
+    var byName = {}, i;
+    for (i = 0; i < sc.tiers.length; i++) byName[sc.tiers[i].name] = sc.tiers[i];
+    var parts = String(html).split('class="c5r-gate');
+    for (var k = 1; k < parts.length; k++){
+      var seg = parts[k];
+      var nm = (seg.match(/class="c5r-t">([^<]*)</) || [])[1] || "";
+      var T = byName[String(nm).split("·")[0].trim()];
+      if (!T) continue;
+      var rowCls = T.gateOk ? "ok" : (T.reached ? "lock" : "off");
+      var chipCls = T.gateOk ? "ok" : (T.reached ? "warn" : "dim");
+      var chipTxt = T.gateOk ? "통과" : (T.reached ? "힐데 미격파" : "점수 부족");
+      parts[k] = seg.replace(/^[ ]*[a-z]+"/, ' ' + rowCls + '"')
+        .replace(/<span class="c5r-chip [a-z]+">(통과|힐데 미격파|점수 부족)<\/span>/,
+                 '<span class="c5r-chip ' + chipCls + '">' + chipTxt + '</span>');
+    }
+    return parts.join('class="c5r-gate');
+  } catch (e) { return html; }
+}
 function tabHtml(n, c){
   try {
     if (n === 1 && window.C5_TAB_DASH && window.C5_TAB_DASH.render) return window.C5_TAB_DASH.render(c);
     if (n === 2 && window.C5_TAB_ROAD && window.C5_TAB_ROAD.render) return window.C5_TAB_ROAD.render(c);
     if (window.C5_TAB_REST){
       if (n === 3 && window.C5_TAB_REST.renderBoss) return window.C5_TAB_REST.renderBoss(c);
-      if (n === 4 && window.C5_TAB_REST.renderTier) return window.C5_TAB_REST.renderTier(c);
+      if (n === 4 && window.C5_TAB_REST.renderTier) return fixTierGateHtml(window.C5_TAB_REST.renderTier(c));
       if (n === 5 && window.C5_TAB_REST.renderItem) return window.C5_TAB_REST.renderItem(c);
     }
     if (n === 6 && window.C5_TAB_DASH && window.C5_TAB_DASH.renderJob) return window.C5_TAB_DASH.renderJob(c);
@@ -3562,8 +3629,87 @@ function polishWatch(){
     mo.observe(app, { childList: true, subtree: true });
   } catch (e) {}
 }
+/* ══════════════════════════════════════════════════════════════════════
+   56차 (v137 P0) — 초기화가 끝나기 전의 «티어 빠른 설정(프리셋)» 조작·저장 차단
+   · 부팅 직후(비동기 API 조회·기기 복원이 아직 안 끝난 상태)에 계산기 프리셋을 누르면
+     캐릭터 기록이 비어 있는 상태로 계산기 상태가 저장되고, 그 저장값이 화면(수동 레벨·직업·
+     진행도)과 섞여 사용자가 넣은 값을 덮어썼다.
+   · calcInitReady() 가 false 인 동안
+       ① 프리셋·초기화 버튼 클릭을 막고 안내만 띄운다
+       ② 계산기 저장 키(c5c_cw_v1) 쓰기를 건너뛴다
+   · 기기에 저장된 캐릭터가 없으면 기다릴 것이 없으므로 바로 준비 완료로 본다(수동입력 사용자는 막히지 않는다).
+   ══════════════════════════════════════════════════════════════════════ */
+function calcInitReady(){
+  try {
+    if (state.loading) return false;                       /* API 조회 중 */
+    var last = "";
+    try { last = (typeof savedCharName === "function") ? String(savedCharName() || "") : ""; } catch (eL) { last = ""; }
+    if (last && !state.data && !state.err) return false;    /* 저장된 캐릭터 복원 전 */
+    if (state.pending) return false;                        /* 조회 예약 */
+    return true;
+  } catch (e) { return true; }
+}
+var CALC_LOCK_NOTE = "캐릭터 정보를 불러오는 중이에요 — 끝난 뒤에 티어 빠른 설정을 눌러 주세요";
+function calcLockToast(){
+  try { setHint(CALC_LOCK_NOTE); } catch (e) {}
+}
+function wrapCalcBoxClick(box){
+  if (!box || typeof box.onclick !== "function") return;
+  var orig = box.onclick;
+  box.__c5InitHooked = true;
+  box.onclick = function(ev){
+    var t = ev && ev.target;
+    var btn = (t && t.closest) ? t.closest('[data-a="preset"]') : null;
+    if (btn && !calcInitReady()){
+      try { if (ev.preventDefault) ev.preventDefault(); } catch (eP) {}
+      calcLockToast();
+      return;
+    }
+    return orig.apply(this, arguments);
+  };
+}
+function hookCalcBoxes(){
+  var box = null;
+  try { box = document.getElementById("calc-cw"); } catch (e) { box = null; }
+  if (box){ box.__c5InitHooked = false; wrapCalcBoxClick(box); }
+  try {
+    var list = document.querySelectorAll ? document.querySelectorAll('[data-calc="cw"]') : [];
+    for (var j = 0; list && j < list.length; j++){
+      if (!list[j] || list[j] === box) continue;
+      list[j].__c5InitHooked = false;
+      wrapCalcBoxClick(list[j]);
+    }
+  } catch (e2) {}
+}
+function guardCalcMount(){
+  var C = window.C5_CALC;
+  if (!C || typeof C.mount !== "function") return false;
+  if (!C.__c5InitGuard){
+    var origMount = C.mount;
+    C.mount = function(api){
+      var r = origMount.apply(this, arguments);
+      try { hookCalcBoxes(); } catch (e) {}
+      return r;
+    };
+    C.__c5InitGuard = true;
+  }
+  try { hookCalcBoxes(); } catch (e0) {}
+  /* 저장 차단 — 준비 전에는 계산기 상태를 기기에 쓰지 않는다 */
+  try {
+    if (typeof C._write === "function" && !C.__c5WriteGuard){
+      var origWrite = C._write;
+      C._write = function(k, v){
+        if (!calcInitReady() && String(k).indexOf("c5c_cw") === 0) return false;
+        return origWrite.apply(this, arguments);
+      };
+      C.__c5WriteGuard = true;
+    }
+  } catch (e3) {}
+  return true;
+}
 function mountCalcs(){
   try {
+    try { guardCalcMount(); } catch (eG) {}
     var c = c5ctx();
     if (window.C5_TAB_REST && typeof window.C5_TAB_REST.mount === "function"){
       window.C5_TAB_REST.mount(c);
@@ -5146,6 +5292,24 @@ function restoreHintNow(s){
   if (b) b.className = s.cls;
   _HINT_KIND = s.kind || "";
 }
+/* 56차 (v137 P1) — 등록 모달 [취소] 시 «앞 캐릭터»를 어느 저장소에서든 찾아낸다.
+   · 쿠키 name 이 비어 있어도(예전 버전은 nick 만 저장) nick · localStorage 포인터 · 조회 전 state.name 으로 복원
+   · 이번에 시도한 닉네임(cancN)은 앞 캐릭터로 쓰지 않는다 */
+function setupPrevName(p, cancN){
+  var cand = [], i, v;
+  try { cand.push(p && p.devName); } catch (e0) {}
+  try { cand.push(p && p.devNick); } catch (e1) {}
+  try { var pp = ptrLsRead(); if (pp && pp.name) cand.push(pp.name); } catch (e2) {}
+  try { if (p && p.st && p.st.name) cand.push(p.st.name); } catch (e3) {}
+  try { if (state && state.name) cand.push(state.name); } catch (e4) {}
+  var skip = String(cancN || "");
+  for (i = 0; i < cand.length; i++){
+    v = String(cand[i] == null ? "" : cand[i]).trim();
+    if (!v || v === skip) continue;
+    return v;
+  }
+  return "";
+}
 function cancelSetupRestore(){
   if (!setupRestore) return false;
   var p = setupRestore;
@@ -5166,8 +5330,13 @@ function cancelSetupRestore(){
   restoreLsAll(p.ls);
   try {
     /* 포인터는 «새 시각»으로 다시 박는다 — 기기 백업(IndexedDB)이 더 새 값으로 보이면
-       취소한 캐릭터가 새로고침 뒤 되살아난다(52차 v131). 앞 캐릭터가 있으면 그쪽으로. */
-    if (p.devName) setActiveChar(p.devName);
+       취소한 캐릭터가 새로고침 뒤 되살아난다(52차 v131). 앞 캐릭터가 있으면 그쪽으로.
+       56차 (v137 P1) — 앞 캐릭터 판정을 «쿠키 name» 하나에만 기대지 않는다.
+       · 예전 버전은 nick 만 남은 경우가 있어, name 이 비어 있으면 «앞 캐릭터 없음»으로 읽혀
+         포인터·스냅샷을 지우고 → 새로고침하면 기존 등록이 사라졌다.
+       · name → nick → localStorage 포인터 → 조회 전 state.name 순서로 찾아, 하나라도 있으면 그것으로 복원한다. */
+    var prevName = setupPrevName(p, cancN);
+    if (prevName) setActiveChar(prevName);
     else {
       /* 앞 캐릭터가 없던 등록 취소 — 쿠키·기기 백업·ch5c_active_v1·스냅샷을 함께 지운다(52차 v131) */
       clearCharPointer();
@@ -5175,6 +5344,8 @@ function cancelSetupRestore(){
     }
     if (p.snap) LS.set(SNAP_KEY, p.snap); else LS.del(SNAP_KEY);
   } catch (e) {}
+  setupPendingName = "";
+  setupAlreadyQueried = false;
   setupPurge = null;
   try { _MERGE = { a: null, m: 0, nm: "", out: null }; _DC = { src: null, pass: null, ver: -1, out: null }; _PREFS_C = { key: "", val: null }; _REFINE_VER++; } catch (e2) {}
   try { maccDraftReset(); } catch (eD1) {}
@@ -5918,6 +6089,7 @@ function boot(){
   try { patchBossGateLv(); } catch (eP) {}
   try { captureFullSpecHook(); } catch (eSP) {}
   try { patchSvgIconsWithXmlns(); } catch (eI) {}
+  try { guardCalcMount(); } catch (eCG) {}
   var saved = SS.get(S + 'tab');
   state.tab = (saved && saved >= "1" && saved <= "6") ? saved : '1';
   state.potion = LS.get(P + 'potion') || 'hunt';
@@ -6248,6 +6420,15 @@ function openCalendar(dateStr, opener){
   if (calMonthIndex(CAL_VIEW.y, CAL_VIEW.m) < 0) { CAL_VIEW.y = 2026; CAL_VIEW.m = 12; }
   calPaint();
   el.hidden = false;
+  /* v137 P1 — 열었을 때 포커스를 모달 안으로 (트랩이 의미를 가지려면 시작점이 필요하다) */
+  try {
+    var a1 = document.activeElement, inside = false;
+    try { inside = !!(a1 && el.contains && el.contains(a1)); } catch (eI) { inside = false; }
+    if (!inside){
+      var f0 = calFocusables(el);
+      if (f0.length){ try { f0[0].focus({ preventScroll: true }); } catch (eF1) { try { f0[0].focus(); } catch (eF2) {} } }
+    }
+  } catch (eF0) {}
   try { syncModalScrollLock(); } catch (e) {}
   return el;
 }
@@ -6271,6 +6452,57 @@ function closeCalendar(){
   CAL_OPENER = null;
   try { syncModalScrollLock(); } catch (e) {}
 }
+/* 56차 (v137 P1) — 시즌 캘린더 모달 포커스 트랩 (Tab / Shift+Tab)
+   · 전에는 모달이 열려 있어도 Tab 이 배경(탭 버튼·닉네임 입력란)으로 빠져나가
+     모달을 띄운 채 다른 화면을 건드리게 됐다.
+   · 모달 안의 «보이는» 포커스 가능 요소 사이에서만 순환하고, 밖에 포커스가 있으면 첫 칸(역방향은 마지막)으로 돌려온다. */
+var CAL_FOCUS_SEL = 'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function calFocusables(el){
+  var out = [], i, list;
+  if (!el || !el.querySelectorAll) return out;
+  try { list = el.querySelectorAll(CAL_FOCUS_SEL); } catch (e) { list = null; }
+  for (i = 0; list && i < list.length; i++){
+    var n = list[i];
+    if (!n) continue;
+    if (n.hidden) continue;
+    try { if (n.getAttribute && n.getAttribute("aria-hidden") === "true") continue; } catch (e2) {}
+    try { if (n.closest && n.closest('[hidden]')) continue; } catch (e3) {}
+    out.push(n);
+  }
+  return out;
+}
+function calTrapTab(ev){
+  var el = null;
+  try { el = document.getElementById("c5-cal"); } catch (e) { el = null; }
+  if (!el || el.hidden !== false) return false;
+  var list = calFocusables(el);
+  if (!list.length){ try { ev.preventDefault(); } catch (e0) {} return true; }
+  var first = list[0], last = list[list.length - 1];
+  var a = null;
+  try { a = document.activeElement; } catch (e1) { a = null; }
+  var idx = -1, i;
+  for (i = 0; i < list.length; i++) if (list[i] === a) { idx = i; break; }
+  var back = !!(ev && ev.shiftKey);
+  if (idx < 0){
+    /* 포커스가 모달 밖/없음 → 첫 칸(Shift+Tab 은 마지막 칸)으로 데려온다 */
+    try { ev.preventDefault(); } catch (e2) {}
+    try { (back ? last : first).focus(); } catch (e3) {}
+    return true;
+  }
+  if (back && idx === 0){ try { ev.preventDefault(); } catch (e4) {} try { last.focus(); } catch (e5) {} return true; }
+  if (!back && idx === list.length - 1){ try { ev.preventDefault(); } catch (e6) {} try { first.focus(); } catch (e7) {} return true; }
+  return false;
+}
+/* 모달 밖에서 Tab 이 눌려도(포커스가 body 등) 모달 안으로 되돌린다 — 보조 리스너 */
+document.addEventListener("keydown", function (ev) {
+  if (!ev) return;
+  var k = ev.key || "";
+  if (k !== "Tab" && ev.keyCode !== 9) return;
+  var el = null;
+  try { el = document.getElementById("c5-cal"); } catch (e) { el = null; }
+  if (!el || el.hidden !== false) return;
+  try { calTrapTab(ev); } catch (e2) {}
+});
 /* .ics 생성 — 시간은 한국 시간(KST)을 UTC Z 표기로 바꿔 넣는다 (VTIMEZONE 없이 동작) */
 function calIcsEsc(s){
   return String(s == null ? "" : s)
@@ -6397,6 +6629,7 @@ window.CH5 = {
   levelPoints: levelPoints,
   cwTotal: cwTotal,
   tierNow: tierNow,
+  tierShownNow: tierShownNow,          /* v137 — 수동 고정(올림·내림)을 반영한 표시 티어 */
   tiers: TIERS,
   bossId: bossId,
   bossIcon: bossIconImg,
@@ -6406,6 +6639,11 @@ window.CH5 = {
   /* 단일 출처 — 점수·티어·패스·해방 (P0 #1 · #2 · #9) */
   score: scoreInfo,
   tierNow: function(){ return scoreInfo().tier; },
+  tierShownNow: function(){ return scoreInfo().tierShown; },
+  calcInitReady: calcInitReady,        /* v137 P0 — 초기화 전 프리셋 차단 판정 */
+  calcLockNote: function(){ return CALC_LOCK_NOTE; },
+  calTrapTab: calTrapTab,              /* v137 P1 — 캘린더 모달 Tab 포커스 트랩 */
+  calFocusables: calFocusables,
   libPass: libPass,
   libPassForChar: libPassForChar,   /* v133 — 이 캐릭터에 실제로 성립하는 제네시스 패스(일반 월드 Lv.255 미만 ×1) */
   openPassed: openPassed,
@@ -6936,6 +7174,9 @@ if (window.CH5) {
   window.CH5.prefs = readPrefs;
   window.CH5.goals = CH5_GOALS;
   window.CH5.openSetup = openSetupModal;
+  window.CH5.cancelSetupRestore = cancelSetupRestore;   /* v137 — 등록 모달 [취소] (테스트·모달 공용) */
+  window.CH5.registerNick = registerNick;              /* v137 — 등록 흐름(테스트용) */
+  window.CH5.savedCharName = savedCharName;            /* v137 — 기기에 저장된 등록 캐릭터 */
   window.CH5.openOnboard = openOnboard;
   window.CH5.onboarded = onboarded;
   window.CH5.maintWindowText = maintWindowText;

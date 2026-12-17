@@ -653,6 +653,37 @@
     if (!P[k]) k = "gm285";
     return k;
   }
+  /* ── 장비 추천 칩 분기 (v137 · 2026-12-18 뮤즈 v136 점검 P1) ────────────────
+     증상: 장비 추천 1~3순위가 «도전자 8부위 그대로» 같은 챌린저스 전용 문구였다.
+       · 일반 월드 캐릭터에게는 도전자 장비가 없는 계정이라 그대로 틀린 추천이었고
+       · 장비를 아직 조회하지 않은(미착용) 상태에서도 «그대로» 라고 단정했다.
+     처치: 일반 월드 = 일반 월드 기준 칩, 미착용 = «확인 전» 칩 + 도전자 문구 제거.
+           등록·조회로 장비가 들어오면 원래 목표별 칩으로 돌아간다. */
+  var GW_EQ = [
+    "내 착용 장비 기준 — 17~18성 유니크 중심(일반 월드)",
+    "여명·칠흑·22성은 목표·예산에 맞춰 선택",
+    "제네시스 해방은 Lv.255+ 패스 구매 후 해방 계산기로"
+  ];
+  function hasGearData() {
+    try {
+      var s = root.CH5 && root.CH5.state;
+      var d = s && s.data;
+      if (!d || d.manualOnly === true) return false;
+      var items = (d.items && d.items.length) ? d.items : ((d.equip && d.equip.items) || []);
+      for (var i = 0; i < items.length; i++) if (items[i] && (items[i].name || items[i].item_name)) return true;
+    } catch (e) { return false; }
+    return false;
+  }
+  function chipsOf(list) {
+    var base = (list || []).slice(0);
+    if (gwWorld()) return GW_EQ.slice(0);
+    if (!hasGearData()) {
+      var out = ["착용 장비 확인 전 — 닉네임 등록(조회) 후 내 장비 기준으로 바뀝니다"];
+      for (var i = 0; i < base.length; i++) if (!/도전자/.test(String(base[i] || ""))) out.push(base[i]);
+      return out;
+    }
+    return base;
+  }
   function profile() {
     var k = keyOf(), base = P[k], t = TIERS[k] || TIERS.gm285, p = passOf();
     var out = { key: k };
@@ -690,6 +721,8 @@
     }
     out.pt = t.pt;
     out.tier = t.tier;
+    /* 장비 추천 칩 — 일반 월드·미착용 분기(v137) */
+    out.eq = chipsOf(base.eq);
     out.hint = HINT[k] || "";
     out.gate = base.gate || { diff: "none", cut: 0, txt: GATE_KR.none };
     out.gateLabel = GATE_KR[(out.gate && out.gate.diff) || "none"];
@@ -739,7 +772,22 @@
   /* 이 캐릭터에 쓸 수 있는 패스 설정 — 일반 월드 Lv.255 미만이면 제네시스·PLUS 만 끈다 */
   function pEff(p) {
     p = p || {};
-    var blocked = !!gwWorld() && charLvOf() > 0 && charLvOf() < PASS_BUY_LV;
+    var gw = !!gwWorld();
+    var lvNow = charLvOf();
+    /* v137 — 제네시스 패스는 월드 무관 Lv.255+ 캐릭터만 살 수 있다(공식 1.2.422).
+       전에는 챌린저스 Lv.30 캐릭터도 «패스 보유»로 아이템 루트에 떴다. */
+    var blocked = lvNow > 0 && lvNow < PASS_BUY_LV;
+    /* v137 — 일반 월드는 그 캐릭터가 실제로 가진 패스(대적자의 힘)가 기준.
+       챌린저스에서 켜 둔 설정만으로 ×3 로 보이지 않게 한다(뮤즈 v136 P1). */
+    var ownPass = null;
+    if (gw) {
+      try {
+        var d = root.CH5 && root.CH5.state && root.CH5.state.data;
+        var lb = d && d.liberation;
+        if (lb && lb.pass !== undefined && lb.pass !== null) ownPass = !!lb.pass;
+      } catch (eOwn) { ownPass = null; }
+      if (ownPass !== true) blocked = true;      /* 갖고 있다는 사실값이 없으면 기본 OFF */
+    }
     if (!blocked || (!p.genPass && !p.genPlus)) return p;
     var o = {};
     for (var f in p) if (Object.prototype.hasOwnProperty.call(p, f)) o[f] = p[f];

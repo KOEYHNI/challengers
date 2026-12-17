@@ -164,6 +164,18 @@
     var md = (p.short && p.short !== "—") ? p.short : "12/17";
     return md + " " + LIB_ASSUME_TAIL;
   }
+  /* 시작일은 시즌5 안에서만 의미가 있다 — 시즌 전 날짜(예: 지난 시즌 2026-02-17)가 저장값에 남으면
+     «이미 흔적을 다 모았다» 경우 해방 예상일이 시작일 그대로 찍혀 «2026년 2월 17일(화)» 처럼
+     지난 연도가 나왔다(2026-12-18 뮤즈 v136 점검 P1 · 트랙2). 시즌5 = 2026-12-17 ~ 2027-03-17. */
+  function libClampStart(s, fallback) {
+    var d = parseDate(s) || parseDate(fallback) || parseDate(LIB_SEASON_START);
+    if (!d) return LIB_SEASON_START;
+    var s0 = parseDate(LIB_SEASON_START), e0 = parseDate(LIB_SEASON_END);
+    if (s0 && d.getTime() < s0.getTime()) d = cloneDate(s0);
+    if (e0 && d.getTime() > e0.getTime()) d = cloneDate(e0);
+    return ymd(d);
+  }
+  C5._libClampStart = libClampStart;
   C5._libAssumeLabel = libAssumeLabel;
 
   /* 시즌5 주차 번호 — 목요일(12/17) 초기화 · 1주차 = 12/17~12/23 (육성 주차 카드와 같은 번호)
@@ -257,7 +269,9 @@
    */
   function liberationCalc(opts) {
     opts = opts || {};
-    var start = parseDate(opts.startDate) || todayLocal();
+    /* 시작일이 시즌5 밖이면 경계로 당긴다 — 지난 시즌 시작일(2026-02-17)이 남아
+       «2026년 2월 17일 해방» 처럼 지난 연도가 찍히던 문제 (v137 · 뮤즈 v136 P1) */
+    var start = parseDate(libClampStart(opts.startDate, LIB_SEASON_START)) || todayLocal();
     var stageId = opts.stage || "van-leon";   /* 기본 = 퀘스트 처음(반 레온) */
     var pass = libPassAllowed(opts.genesisPass !== false);
     var passEnd = parseDate(opts.passEndDate || GENESIS_PASS_END);
@@ -1524,15 +1538,36 @@
      처치: 일반 월드 캐릭터가 그 레벨 아래면 살 수 없으므로 ×1 로 본다.
            설정값은 지우지 않고 «읽을 때» 만 거른다 — Lv.255 를 넘기면 그대로 ON 으로 살아난다.
      · 챌린저스 캐릭터 · 레벨 미상(0)은 v131 그대로 둔다 */
+  /* 캐릭터 자체의 «대적자의 힘»(liberation.pass) — API 가 준 사실값. 모르면 null */
+  function libCharPassFlag() {
+    try {
+      var d = c5CharData();
+      var lb = d && d.liberation;
+      if (lb && lb.pass !== undefined && lb.pass !== null) return !!lb.pass;
+    } catch (e) {}
+    return null;
+  }
+  C5._libCharPassFlag = libCharPassFlag;
+  /* ── v137 (2026-12-18 뮤즈 v136 점검 P1 · 트랙2) ───────────────────────────
+     증상: «일반월드·Lv.30인데 패스 ×3·해방 계산 기본 ON이 남는다».
+       · 챌린저스 캐릭터는 레벨을 안 보고 설정 패스를 그대로 써서 Lv.30 신규 캐릭터도 ×3 로 열렸다.
+       · 일반 월드는 Lv.255 미만만 막았고, 255+ 면 챌린저스에서 켜 둔 설정(ON)을 그대로 물려받았다.
+     공식 1.2.422 의 패스 대상은 «255레벨 이상 + 반 레온 흔적 퀘스트 진행/완료 + 힘의 해방 미완료»
+     캐릭터이므로 **월드와 무관하게 255 미만은 살 수 없다**. 또 일반 월드 캐릭터는 챌린저스용
+     설정값이 아니라 **그 캐릭터가 실제로 가진 값(대적자의 힘)** 이 기준이다 — 없으면 기본 OFF(×1).
+     · 설정값은 지우지 않는다 — 토글로 직접 켜면 그대로 쓰고, 레벨이 255를 넘으면 다시 읽힌다. */
   function libPassForChar(pass) {
     if (!pass) return false;
-    var gw = "";
-    try { gw = c5GeneralWorld(); } catch (e) { gw = ""; }
-    if (!gw) return true;
     var lv = 0;
     try { lv = int(libCharLv(C5._api) || 0, 0); } catch (e2) { lv = 0; }
-    if (lv > 0 && lv < LIB_PASS_BUY_LV) return false;
-    return true;
+    if (lv > 0 && lv < LIB_PASS_BUY_LV) return false;          /* 월드 무관 — 살 수 없는 레벨 */
+    var gw = "";
+    try { gw = c5GeneralWorld(); } catch (e) { gw = ""; }
+    if (!gw) return true;                                        /* 챌린저스 — 설정/캐릭터 값 그대로 */
+    var own = libCharPassFlag();
+    if (own === true) return true;                               /* 이 캐릭터가 패스를 갖고 있다 */
+    if (own === false) return false;                             /* 갖고 있지 않다(사실값) */
+    return false;                                                /* 모름 — 일반 월드는 기본 OFF */
   }
   C5._libPassForChar = libPassForChar;
 
@@ -2265,7 +2300,7 @@
       }
     }
     return {
-      startDate: ymd(todayLocal()), stage: "van-leon",   /* 기본 = 퀘스트 처음(반 레온)부터 남은 6,500 */
+      startDate: libClampStart(ymd(todayLocal()), LIB_SEASON_START), stage: "van-leon",   /* 기본 = 퀘스트 처음(반 레온)부터 남은 6,500 */
       pass: canonPass(),
       passSrc: passFromChar ? "char" : "prefs",
       plus: canonPlus(),
@@ -2310,8 +2345,10 @@
     }
     if (!saved || typeof saved !== "object") return withWeeksMax(base);
     var st = {
-      /* 저장된 시작일이 0002-12-17 처럼 깨져 있으면 오늘로 되돌린다 (P0 · 연도 붕괴) */
-      startDate: normDateStr(saved.startDate, base.startDate),
+      /* 저장된 시작일이 0002-12-17 처럼 깨져 있으면 오늘로 되돌린다 (P0 · 연도 붕괴)
+         · 시즌5 밖(2026-12-17 이전 · 2027-03-17 이후) 값은 시즌 경계로 당긴다 — 지난 시즌 시작일이
+           남아 «2026년 …» 해방일이 찍히던 문제(v137 · 뮤즈 v136 P1) */
+      startDate: libClampStart(saved.startDate, base.startDate),
       stage: saved.stage || base.stage,
       pass: (saved.touched && typeof saved.pass === "boolean") ? saved.pass : canonPass(),
       held: (saved.editing === true && (saved.held === 0 || saved.held)) ? clamp(int(saved.held, 0), 0, LIB_TOTAL) : null,
@@ -2746,7 +2783,7 @@
     h.push('<div class="c5c">');
     /* 상단 설정 */
     h.push('<div class="c5c-row">');
-    h.push('<label class="c5c-f">시작일 <input type="date" data-k="startDate" min="2020-01-01" max="2030-12-31" value="' + esc(st.startDate) + '"></label>');
+    h.push('<label class="c5c-f">시작일 <input type="date" data-k="startDate" min="' + LIB_SEASON_START + '" max="' + LIB_SEASON_END + '" value="' + esc(st.startDate) + '"></label>');
     h.push('<label class="c5c-f">지금 단계 <select data-k="stage">');
     for (var i = 0; i < LIB_STAGES.length; i++) {
       var sg = LIB_STAGES[i];
@@ -3028,7 +3065,12 @@
           return;
         }
         box._libMsg = "";
-        st.startDate = ymd(okD);
+        /* 시즌5 밖 날짜는 경계로 당긴다 — 지난 시즌 시작일이 남아 «2026년 …» 해방일이 찍히지 않게 */
+        var clampD = libClampStart(ymd(okD), st.startDate);
+        if (clampD !== ymd(okD)) {
+          box._libMsg = '⚠️ 시작일 <b>' + esc(rawD) + '</b>은(는) 시즌5(2026-12-17 ~ 2027-03-17) 밖입니다 — <b>' + esc(clampD) + '</b>로 계산합니다.';
+        }
+        st.startDate = clampD;
       }
       else if (key === "stage") st.stage = t.value;
       else if (key === "weeks") {
@@ -3153,6 +3195,37 @@
     } catch (e3) {}
   }
   C5.syncScoreTexts = syncScoreTexts;
+  /* ── 계산기 머리글의 «기준» 라벨 — 자동(캐릭터 기록) 라벨을 수동 선택이 지우지 않는다
+     (v137 · 2026-12-18 뮤즈 v136 점검 P1 «프리셋 자동 라벨이 수동 선택에 덮임»)
+     · 예전에는 계산기를 한 번이라도 건드리면(touched) «계산기 값 적용 중» 만 남아,
+       자동으로 잡히는 «내 캐릭터 기준 Lv.281 · 이번 주 N종» 이 화면에서 사라졌다.
+     · 이제 한 줄에 **둘을 같이** 적는다 — 수동 설정(무엇을 보고 있는지) + 자동 기준(캐릭터 기록).
+     · 캐릭터 기록이 없으면 종전처럼 «목표 프리셋 기준» 안내를 쓴다. */
+  function cwBossCount(bosses) {
+    var n = 0, k;
+    for (k in (bosses || {})) {
+      if (!Object.prototype.hasOwnProperty.call(bosses, k)) continue;
+      if (bosses[k]) n++;
+    }
+    return n;
+  }
+  function cwBasisText(st) {
+    st = st || {};
+    var rl = null;
+    try { rl = C5._realCwState(); } catch (e) { rl = null; }
+    var hasAuto = !!(rl && rl.level >= 260);
+    var autoTxt = hasAuto
+      ? "자동(내 캐릭터) Lv." + comma(rl.level) + " · 이번 주 " + cwBossCount(rl.bosses) + "종"
+      : "자동 기록 없음(닉네임 미등록)";
+    if (!st.touched) {
+      return hasAuto
+        ? "내 캐릭터 기준 · " + autoTxt + " · 자유롭게 시뮬레이션"
+        : "목표 프리셋 기준 · 자유롭게 시뮬레이션 (캐릭터를 등록하면 내 레벨·보스로 채워집니다)";
+    }
+    return "수동 설정" + (st.level ? " Lv." + comma(st.level) : "") + " · 보스 " + cwBossCount(st.bosses) + "종 (" + autoTxt + " 유지)";
+  }
+  C5.cwBasisText = cwBasisText;
+  C5._cwBossCount = cwBossCount;
   /* 빠른 설정 되돌리기 배너 — 1클릭으로 덮어쓰기 직전 상태 복구 (P0 #5) */
   function showUndo(box, prev, label) {
     if (!box || !root.document) return;
@@ -3523,7 +3596,8 @@
     function afterChange() {
       try {
         var cur = C5.cwResult();
-        syncScoreTexts(cur.totalPoint, cur.tier ? cur.tier.name : "", true);
+        syncScoreTexts(cur.totalPoint, cur.tier ? cur.tier.name : "", true,
+          cwBasisText(C5._cwEffective()));
       } catch (e) {}
       try { if (api && typeof api.rerender === "function") api.rerender(); } catch (eR) {}
       try { if (C5._api && C5._api !== api && typeof C5._api.rerender === "function") C5._api.rerender(); } catch (eR2) {}
@@ -3642,11 +3716,7 @@
        · 머리글 문구: 실제 캐릭터(Lv.260+)가 있으면 '내 캐릭터 기준', 없어서 목표 프리셋을
          보여 주는 중이면 '목표 프리셋 기준' — 둘을 섮어 쓰지 않는다 */
     try {
-      var subTxt = "";
-      if (!st.touched) {
-        var rl = null; try { rl = C5._realCwState(); } catch (eRl) {}
-        if (!rl || !(rl.level >= 260)) subTxt = "목표 프리셋 기준 · 자유롭게 시뮬레이션 (캐릭터를 등록하면 내 레벨·보스로 채워집니다)";
-      }
+      var subTxt = cwBasisText(st);
       syncScoreTexts(res.totalPoint, res.tier ? res.tier.name : "", !!st.touched, subTxt);
     } catch (eS) {}
   }
@@ -5022,6 +5092,22 @@
     var st = num(chosen.star, 0);
     return (st > 0 ? st + "성 " : "") + String(chosen.name || "");
   }
+  /* 도전자(챌린저스 전용) 줄 정리 — 일반 월드는 빼고, 미착용은 효율 순위에서 뒤로(v137) */
+  function priceDropChallengerUnits(units, gwNow, hasGearNow) {
+    var out = [], i, u0;
+    for (i = 0; i < (units || []).length; i++) {
+      u0 = units[i] || {};
+      if (!/도전자/.test(String(u0.name || "") + " " + String(u0.title || ""))) { out.push(u0); continue; }
+      if (gwNow) continue;
+      if (hasGearNow) { out.push(u0); continue; }
+      u0.challengerOnly = true;
+      u0.effLow = u0.eff; u0.eff = null;
+      u0.pri = 8;
+      out.push(u0);
+    }
+    return out;
+  }
+  C5._priceDropChallenger = priceDropChallengerUnits;
   function buildPriceUnits(st, goal) {
     var d = (st && st.data) || {};
     /* v130 — 시세표와 «같은 배열»(시드링 한 줄로 합침)을 쓴다 → 같은 링의 가격이 두 곳에서 달라지지 않는다 */
@@ -5123,6 +5209,14 @@
         if (units[i].gainSrc === "calc") units[i].gainSrc = "est";
       }
     }
+    /* ★ «도전자» 장비 = 챌린저스 전용(시즌 종료 회수) — 일반 월드·미착용에서는 1~3순위에 고정 노출하지 않는다
+       (v137 · 2026-12-18 뮤즈 v136 점검 P1 «아이템 추천 1~3순위가 도전자 장비»)
+       · 일반 월드: 아예 빼고 남은 후보로 순위를 매긴다 (그 캐릭터에 사도 회수되는 장비)
+       · 미착용(장비 조회 전): 지우지는 않되 효율 순위에서 빼고 «챌린저스 전용» 칩을 붙인다 */
+    var gwNow = false;
+    try { gwNow = !!c5GeneralWorld(); } catch (eGw) { gwNow = false; }
+    var hasGearNow = !!(eqList && eqList.length);
+    units = priceDropChallengerUnits(units, gwNow, hasGearNow);
     /* 효율(억당 환산) 내림차순 — 효율을 못 내는 줄은 뒤로 */
     units.sort(function (a, b) {
       var ea = (a.eff == null) ? -1 : a.eff, eb = (b.eff == null) ? -1 : b.eff;
@@ -5185,6 +5279,7 @@
     return '<div class="c5p-row c5p-up-item">' + icoHtml + '<span class="nm" title="' + esc((u.title || u.name || "") + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값" : "")) + '">' +
       esc(u.title || u.name || "-") +
       (u.evTag ? ' <span class="c5p-tag ev">' + esc(u.evTag) + "</span>" : "") +
+      (u.challengerOnly ? ' <span class="c5p-tag no" title="챌린저스 월드 전용 — 시즌이 끝나면 회수되는 장비입니다">챌린저스 전용</span>' : "") +
       ((u.evTag || u.est) ? ' <span class="c5p-tag craft">직작</span>' : (u.kind === "item" ? ' <span class="c5p-tag buy">구매</span>' : "")) +
       (u.req ? ' <span class="c5p-tag req">필수</span>' : "") +
       (step ? ' <span class="c5p-tag step">' + step + "순위</span>" : "") +

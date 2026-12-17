@@ -373,7 +373,7 @@
       has: false, lv: 0,
       points: 0, levelPoint: 0, bossPoint: 0,
       tier: null, next: null, blocked: null, hilde: "",
-      tierManual: 0, tierFromPoint: 0, tierLifted: false,
+      tierManual: 0, tierFromPoint: 0, tierLifted: false, tierFixedDown: false, tierAutoN: 0, gwManual: null, cwBuffTier: null,
       challengersWorld: true, generalWorld: false,
       lib: { held: 0, need: 6500, remaining: 6500, weeks: 0, end: "", endDate: "", basis: "", pass: false,
              done: false, weapon: "", weekly: 0, estimated: true, base: 470, stage: null, corps: [],
@@ -412,11 +412,47 @@
     c.generalWorld = !!world && world.indexOf("챌린저스") < 0 && d.manualOnly !== true;
     c.challengersWorld = !c.generalWorld;
 
+    /* (0-1) 57차 (v137) — «0차 스킬(챌린저스 버프)» 티어 감지 — API cw_buff_tier
+     *   · 챌린저스 월드 캐릭터는 게임 안 0차 스킬 이름에 «챌린저스 실버»처럼 지금 티어가 붙는다.
+     *     (에메랄드까지는 정확한 티어, 그 위는 «챌린저스» 한 단어라 사파이어 이상으로만 읽힌다)
+     *   · 점수 계산과는 별개 근거라 계산 티어를 덮지 않는다 — 카드에 «스킬 감지»로 따로 적고,
+     *     계산 점수가 그 하한보다 낮을 때만 왜 다른지 밝힌다.
+     *   · API 에 필드가 없거나(found 없음) 일반 월드면 종전 화면 그대로. */
+    if (!c.generalWorld && d.cw_buff_tier && typeof d.cw_buff_tier === "object"){
+      var cb0 = d.cw_buff_tier;
+      if (cb0.found === true && cb0.tier){
+        var cbT = String(cb0.tier);
+        var CB_NAME = { beginner: "챌린저스 비기너", bronze: "챌린저스 브론즈", silver: "챌린저스 실버",
+          gold: "챌린저스 골드", platinum: "챌린저스 플래티넘", emerald: "챌린저스 에메랄드",
+          sapphire_plus: "챌린저스" };
+        var cbMin = num(cb0.min_point);
+        if (!cb0.min_point && cb0.min_point !== 0){
+          cbMin = { beginner: 0, bronze: 5000, silver: 10000, gold: 15000, platinum: 20000,
+            emerald: 30000, sapphire_plus: 40000 }[cbT];
+          cbMin = num(cbMin);
+        }
+        /* 하한 티어(티어표에서 cbMin 과 같은 기준점) */
+        var cbFloor = cbMin > 0 ? tierAt(cbMin) : null;
+        c.cwBuffTier = { tier: cbT, exact: cb0.exact === true,
+          name: String(cb0.name || CB_NAME[cbT] || "챌린저스"),
+          minPoint: cbMin, floor: cbFloor };
+      }
+    }
+
     /* (1) 티어 포인트 — 실제 API 클리어(scheduler.cleared) + 실제 캐릭 레벨 (계산기 시뮬레이터와 분리) */
     var res = null;
     if (c.generalWorld) {
       c.points = 0; c.levelPoint = 0; c.bossPoint = 0;
       c.tier = null; c.next = null; c.blocked = null; c.hilde = "";
+      /* 56차 (v137 P1) — 일반 월드로 조회를 시도/실패해도 «이 기기에 저장해 둔» 수동 점수·고정 티어를
+         지우지 않는다. 화면(시즌 점수)에는 쓰지 않지만, 값이 살아 있음을 카드에 한 줄로 남겨
+         챌린저스 캐릭터로 돌아왔을 때 그대로 다시 보이게 한다. */
+      var gwP = pointManualInfo(d.name), gwT = tierManualNo(d.name);
+      if (gwP || gwT){
+        c.gwManual = { pt: gwP ? num(gwP.pt) : null, tier: gwT || 0,
+          tierName: gwT ? ((tierByNo(gwT) || {}).name || "") : "",
+          at: (gwP && gwP.at) || "" };
+      }
     } else {
       if (B.CALC && B.CALC.challengers && typeof B.CALC.challengers.calc === "function") {
         res = safe(function () {
@@ -466,13 +502,20 @@
       c.tierFromPoint = c.tier ? c.tier.n : 0;
       if (manT) {
         var mt = tierByNo(manT);
-        if (mt && (!c.tier || c.tier.n < manT)) {
+        if (mt) {
           /* 54차 (v134) — 직접 고른 티어가 점수보다 위면 «다음 티어»도 그 위에서 다시 잡는다.
-             (역전: 점수 50,000 · 직접 고른 챌린저인데 «다음 마스터까지»가 뜨던 자리) */
+             (역전: 점수 50,000 · 직접 고른 챌린저인데 «다음 마스터까지»가 뜨던 자리)
+             56차 (v137 P1) — 아래로 고정(계산 점수보다 낮은 티어)도 그대로 현재 티어가 된다.
+             · 전에는 «더 높을 때만» 올려서, 게임 화면의 실제 티어가 계산보다 낮을 때
+               수동 고정을 해도 현재 티어가 계산값으로 남았다.
+             · 직접 고른 티어가 있으면 힐데 «잠김»도 그 티어 위에서만 본다(마스터 고정 + «힐데 대기» 동시 표기 제거). */
+          var autoN = c.tier ? c.tier.n : 0;
           c.tier = { n: mt.n, name: mt.name, point: mt.point, manual: true };
-          c.tierLifted = true;
+          c.tierLifted = mt.n > autoN;              /* 점수보다 위로 올려 고정 */
+          c.tierFixedDown = autoN > mt.n;           /* 점수보다 아래로 내려 고정 */
+          c.tierAutoN = autoN;
           c.next = nextTierAbove(manT, c.points);
-          c.blocked = null;                    /* 직접 올린 티어가 게이트 위라면 «잠김»은 빼고 */
+          c.blocked = null;                    /* 직접 고른 티어는 게이트(힐데)도 함께 보정한 값 — «잠김»은 빼고 */
         }
       }
       /* 점수는 넘겼는데 힐데 게이트에 막힌 티어 — «다음 티어»로 그 티어를 가리키고 이유를 붙인다.
@@ -480,6 +523,10 @@
       if (!c.tierManual && c.blocked) {
         var bt = tierByNo(c.blocked.n);
         if (bt) c.next = { n: bt.n, name: bt.name, point: bt.point, need: Math.max(0, num(bt.point) - c.points), hilde: bt.hilde || null, gated: true };
+      } else if (c.tierManual && c.blocked && num(c.blocked.n) > num(c.tierManual)) {
+        /* 직접 고른 티어보다 «위»에서 막힌 게이트는 남겨 둔다 — 다음 티어 안내가 그 자리를 가리킨다 */
+        var bt2 = tierByNo(c.blocked.n);
+        if (bt2) c.next = { n: bt2.n, name: bt2.name, point: bt2.point, need: Math.max(0, num(bt2.point) - c.points), hilde: bt2.hilde || null, gated: true };
       }
     }
 
@@ -1106,12 +1153,15 @@
         + '</div>';
     }
     var h = '<div class="c5d-tiers">';
+    /* 56차 (v137 P1) — «지금 불이 들어올 티어»(달성 표시)와 «현재 티어»(직접 고정)를 나눈다.
+       · 점수보다 낮게 고정했을 때, 점수로 이미 달성한 티어들의 불이 꺼지면 카드의 «점수 기준은 X»와 어긋난다. */
+    var achv = (c && c.tierAutoN) ? Math.max(num(c.tierAutoN), num(cur)) : num(cur);
     for (var i = 0; i < TIERS.length; i++) {
       var t = TIERS[i];
       var cls = "c5d-tb";
-      if (t.rank) cls += (cur >= 10 ? " next" : "");
+      if (t.rank) cls += (achv >= 10 ? " next" : "");
       else if (cur && t.n === cur) cls += " cur";
-      else if (cur && t.n < cur) cls += " on";
+      else if (achv && t.n <= achv) cls += " on";
       if (manN && t.n === manN) cls += " man";
       /* 55차 (v136) — 수동 티어를 고르면 «현재» 표시가 사라지고 «선택됨»만 남아, 헤더에서 지금 티어가
          어느 것인지 읽히지 않았다 → 직접 고른 티어도 «현재 · 고정»으로 적는다 */
@@ -1128,7 +1178,18 @@
         + '</span>';
     }
     h += "</div>";
-    h += '<div class="c5d-tiers-h">· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산</div>'
+    /* 56차 (v137 P1) — 수동 티어를 고정해 둔 동안에는 «지금은 계산으로 매긴 티어» 문구를 남기지 않는다.
+       (화면의 현재 티어는 직접 고른 값인데 바로 아래 안내가 «계산으로 매긴 티어»라고 말하던 모순) */
+    var hintT;
+    if (manN){
+      var autoN0 = (c && c.tierAutoN != null) ? num(c.tierAutoN) : num(c && c.tierFromPoint);
+      var autoT0 = autoN0 ? tierByNo(autoN0) : null;
+      hintT = '· 지금은 <b>직접 고른 티어</b>로 표시 · 점수로 계산한 티어는 <b>' + (autoT0 ? esc(autoT0.name) : '아직 없음') + '</b>'
+        + '<br>· 같은 아이콘을 다시 누르면 <b>자동 계산</b>으로 돌아가요';
+    } else {
+      hintT = '· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산';
+    }
+    h += '<div class="c5d-tiers-h">' + hintT + '</div>'
       + '<div class="c5d-tiers-h c5d-tiers-rank">· 랭킹 — ' + esc(RANK_NOTE) + '</div>';
     return h;
   }
@@ -1170,6 +1231,68 @@
     if (!d) return false;
     var api = num(d.apiLevel), lv = num(d.level);
     return d.manual === true && api > 0 && lv > 0 && lv !== api;
+  }
+  /* 56차 (v137 P1) — 카드 단위 «출처(수동/API/혼합)» 배지.
+     · 수동 레벨(Lv.260)과 API 기록(Lv.275)이 함께 화면에 있을 때, 어느 카드의 숫자가 무엇을
+       보고 만든 값인지 카드 머리에서 바로 읽히도록 한다.
+     · kind: 'lv'(레벨·점수) · 'sym'(심볼) · 'boss'(스케줄러) · 'lib'(해방) · 'tier'(티어 카드) */
+  function srcChip(B, kind, c){
+    var d = B && B.data;
+    if (!d) return "";
+    var manOnly = d.manualOnly === true;
+    var mix = manualLvMix(d);
+    var lv = num(d.level), api = num(d.apiLevel);
+    var o;
+    if (kind === "tier" && c && c.pointsManual){
+      o = { t: "수동 점수", k: "man", tip: "기준 점수 " + comma(c.pointBase) + "점(직접 입력) + 이후 레벨·보스 증가분으로 그린 카드예요" };
+    } else if (kind === "tier" && c && c.tierManual){
+      o = { t: mix ? "수동 티어 · 수동 Lv + API" : "수동 티어", k: "man", tip: "현재 티어는 직접 고른 값, 점수는 " + (mix ? "수동 Lv." + lv + " + API 기록" : "API 기록") + " 기준이에요" };
+    } else if (manOnly){
+      o = { t: "수동 입력", k: "man", tip: "게임 기록 없이 직접 넣은 레벨만으로 그린 카드예요" };
+    } else if (mix){
+      if (kind === "sym") o = { t: "API 기록", k: "api", tip: "심볼 수치는 API Lv." + api + " 때 게임 기록 그대로예요 — 수동 레벨로 다시 계산하지 않아요" };
+      else if (kind === "boss") o = { t: "API 기록", k: "api", tip: "이번 주 격파·결정석은 API 스케줄러 기록 그대로예요(수동 레벨과 무관)" };
+      else if (kind === "lib") o = { t: "수동 Lv + API", k: "mix", tip: "해방 흔적은 API·계산기 기록, 레벨 게이트는 화면 레벨(수동 Lv." + lv + ") 기준이에요" };
+      else o = { t: "수동 Lv + API", k: "mix", tip: "레벨·점수는 수동 Lv." + lv + ", EXP·보스 기록은 API Lv." + api + " 기록이에요" };
+    } else {
+      o = { t: "API", k: "api", tip: "API Lv." + (lv || "—") + " 기록 기준 카드예요" };
+    }
+    return '<span class="c5d-src ' + o.k + '" title="' + esc(o.tip) + '">' + esc(o.t) + '</span>';
+  }
+  /* 57차 (v137) — 0차 스킬(챌린저스 버프)로 읽은 «지금 티어» 배지
+     · 수동 티어 고정이 있으면 수동 고정이 이긴다(그때는 배지를 그리지 않는다)
+     · exact=false(사파이어 이상)는 하한만 알려 준다 */
+  function buffTierView(c){
+    var cb = c && c.cwBuffTier;
+    if (!cb || c.tierManual) return null;
+    var txt = cb.exact
+      ? ("스킬 감지: " + cb.name)
+      : ("스킬 감지: 사파이어 이상(" + comma(cb.minPoint) + "+)");
+    var nowN = c.tier ? num(c.tier.n) : 0;
+    var floorN = cb.floor ? num(cb.floor.n) : (cb.exact ? 0 : 6);
+    var above = !!floorN && nowN < floorN;      /* 계산 티어가 감지 하한보다 낮다 */
+    var memo = "";
+    if (above){
+      memo = "게임 <b>0차 스킬</b> 기준 " + (cb.exact ? "<b>" + esc(cb.name) + "</b>" : "<b>사파이어 이상</b>")
+        + (cb.minPoint > 0 ? " · 하한 <b>" + comma(cb.minPoint) + "점</b>" : "")
+        + " — 계산 점수 <b>" + comma(c.points) + "점</b>으로 매긴 티어(" + (c.tier ? esc(c.tier.name) : "없음") + ")보다 위예요";
+    } else if (!cb.exact && floorN && nowN > floorN){
+      memo = "게임 <b>0차 스킬</b> 기준 <b>사파이어 이상</b> · 계산으로 매긴 티어(" + (c.tier ? esc(c.tier.name) : "") + ")가 더 높아 계산 티어로 표시해요";
+    }
+    return { txt: txt, memo: memo, cb: cb, above: above };
+  }
+  function buffTierBadge(c){
+    var v = buffTierView(c);
+    if (!v) return "";
+    var tip = v.cb.exact
+      ? "게임 안 0차 스킬 이름으로 읽은 지금 티어(계산 점수와 별개 근거)"
+      : "게임 안 0차 스킬 이름이 «챌린저스»라 사파이어 이상으로만 읽혀요(하한 " + comma(v.cb.minPoint) + "점)";
+    return '<span class="c5d-skilltag' + (v.above ? " up" : "") + '" title="' + esc(tip) + '">' + esc(v.txt) + '</span>';
+  }
+  function buffTierLine(c){
+    var v = buffTierView(c);
+    if (!v || !v.memo) return "";
+    return '<span class="c5d-warn c5d-skillm">' + v.memo + '</span>';
   }
   /* 54차 (v134) — 이 기기에 «마지막으로 등록했던» 캐릭터 이름이 있는지.
      등록 취소 뒤에는 비어 있으므로 «지난번에 등록한 캐릭터로 시작해요»를 띄우지 않는다. */
@@ -1365,6 +1488,8 @@
       + (g ? "미참여 — 티어/점수 해당 없음" : (t ? esc(t.name) : (c.has ? "브론즈 전" : "불러오기 전"))) + '</span>'
       + (g ? ''
         : '<span class="c5d-pass' + (c.hilde ? " on" : "") + '">' + (c.hilde ? "힐데 " + esc(HILDE_KR[c.hilde] || c.hilde) : "힐데 안 잡음") + '</span>')
+      + (g ? '' : srcChip(B, 'tier', c))
+      + (g ? '' : buffTierBadge(c))
       + (c.tierManual ? '<span class="c5d-manchip" data-c5dtier="0" role="button" tabindex="0" title="수동 티어 보정 해제">수동 ✕</span>' : "")
       + '</div>';
     /* 47차 (v127 P1) — 일반 월드에서는 «점수 0 / 150,000» «레벨 점수·보스 점수» 칸 자체를 그리지 않는다.
@@ -1374,6 +1499,11 @@
         + '<div class="c5d-big c5d-big-off"><b>—</b><i>시즌 점수 없음</i></div>'
         + '<div class="c5d-pbf"><b>일반 월드 — 시즌 점수 없음</b>'
         + ' <span class="c5d-sub2">(티어 목표와 주간 예상 점수는 표시하지 않습니다.)</span>'
+        + (c.gwManual
+          ? '<span class="c5d-warn">이 기기에 저장해 둔 <b>수동 점수 ' + (c.gwManual.pt == null ? '—' : comma(c.gwManual.pt) + '점') + '</b>'
+            + (c.gwManual.tierName ? ' · <b>' + esc(c.gwManual.tierName) + '</b> 고정' : '')
+            + '은 지우지 않고 보관 중이에요 — 챌린저스 캐릭터를 다시 열면 그대로 보여요</span>'
+          : '')
         + '<span class="c5d-warn">챌린저스 캐릭터를 등록하면 레벨·보스 점수가 자동으로 계산돼요</span>'
         + '</div></div>';
     }
@@ -1391,7 +1521,18 @@
       h += "닉네임을 등록하면 <b>레벨 점수</b>와 <b>보스 점수</b>가 자동으로 더해져요";
     } else {
       var ptT0 = c.tierFromPoint ? tierByNo(c.tierFromPoint) : null;
-      if (c.tierLifted) {
+      if (c.tierFixedDown) {
+        /* 56차 (v137 P1) — 계산 점수보다 «낮은» 티어를 직접 골랐을 때.
+           · 게임 화면의 실제 티어가 계산보다 낮은 경우가 있어(API 에 챌섭 티어가 없음) 내려 고정도 정상 동작이다.
+           · 현재 티어는 «직접 고른» 값, 점수 기준은 따로 적는다. */
+        h += '현재 <b class="red">' + esc(t ? t.name : '') + '</b> <i>· 직접 내려 고정</i>'
+          + ' · 점수 <b>' + comma(pts) + '점</b> 기준은 <b>' + esc(ptT0 ? ptT0.name : '브론즈 전') + '</b>'
+          + (c.next
+            ? (c.next.gated
+              ? ' · 다음 <b>' + esc(c.next.name) + '</b> — <b>힐데(' + esc(HILDE_KR[c.next.hilde] || c.next.hilde) + ')</b> 격파 후'
+              : ' · 다음 <b>' + esc(c.next.name) + '</b>' + (num(c.next.need) > 0 ? '까지 <b class="red">' + comma(c.next.need) + '점</b>' : ' — 점수는 이미 넘음'))
+            : '');
+      } else if (c.tierLifted) {
         /* 점수보다 위 티어를 직접 골랐을 때 — «다음 티어»는 직접 고른 티어 다음부터.
            (점수 50,000 + 챌린저에서 «다음 마스터까지»가 뜨던 역전을 없앤다) */
         h += '현재 <b class="red">' + esc(t ? t.name : '') + '</b> <i>· 직접 고름</i>'
@@ -1409,11 +1550,14 @@
             : ' · 지금이 최고 티어');
       }
       if (c.tierManual) {
-        h += '<span class="c5d-warn">' + (c.tierLifted
-          ? '직접 고른 티어로 표시 중이에요 — 다음 티어와 코멘트도 직접 고른 티어 기준으로 계산해요'
-          : '직접 고른 티어예요 — 실제 티어가 더 높으면 올려 주세요') + '</span>';
+        h += '<span class="c5d-warn">' + (c.tierFixedDown
+          ? '계산 점수(<b>' + comma(pts) + '점</b>)보다 낮은 티어로 고정했어요 — 게임 화면의 실제 티어 기준으로 표시·코멘트를 계산해요'
+          : (c.tierLifted
+            ? '직접 고른 티어로 표시 중이에요 — 다음 티어와 코멘트도 직접 고른 티어 기준으로 계산해요'
+            : '직접 고른 티어예요 — 실제 티어가 더 높으면 올려 주세요')) + '</span>';
       }
       if (c.blocked && !(c.next && c.next.gated)) h += '<span class="c5d-warn">⚠️ 힐데(' + (HILDE_KR[c.blocked.hilde] || c.blocked.hilde) + ') 미격파 → ' + esc(c.blocked.name) + ' 잠김</span>';
+      h += buffTierLine(c);
     }
     h += '</div>';
 
@@ -1476,6 +1620,7 @@
       + '<div class="c5d-sh"><span class="c5d-shi">' + genesisIcon(B) + '</span>'
       + '<b>제네시스 해방</b>'
       + '<span class="c5d-st ' + stCls + '">' + status + '</span>'
+      + srcChip(B, 'lib')
       + '<span class="c5d-pass' + (L.pass ? " on" : "") + '">'
       + (L.pass ? passIcon(B) + libPassOnLabel(c) : libPassOffLabel(c))
       + '</span></div>';
@@ -1614,6 +1759,7 @@
     var arcMax = num(S.arcMax) || 120, autMax = num(S.autMax) || 66, grandMax = num(S.grandMax) || 22;
     var h = '<div class="c5d-pb">'
       + '<div class="c5d-pbh"><span class="c5d-pi">' + symHeadIcon(B) + '</span><b>장착 심볼 정보</b>'
+      + srcChip(B, 'sym')
       /* 43차 (v123 P1) — 숫자만 있으면 «전체 심볼» 합계로 읽혔다 → 아케인/어센틱/그랜드 구분을 붙인다 */
       + '<span class="c5d-pbv" title="아케인 심볼 합계">아케인 ' + (c.has ? S.arc : "—") + '<i>/' + arcMax + '</i>'
       + (c.has && S.grand > 0 ? '<em class="c5d-pbg" title="그랜드 심볼 합계"> · 그랜드 ' + S.grand + '/' + grandMax + '</em>' : '')
@@ -1753,16 +1899,26 @@
     var clears = Math.min(sc.clears, limit);
     /* 51차 (v130 P0) — «결정석 한도»(주 12칸)와 «보스 완료/등록 수»를 한 숫자에 섮지 않는다.
        · 결정석 0/12 = 격파해서 채운 결정석 칸
-       · 보스 완료 0/등록 3 = 스케줄러에 등록한 보스 중 몇 마리 잡았는가 */
+       · 보스 완료 0/등록 3 = 스케줄러에 등록한 보스 중 몇 마리 잡았는가
+       56차 (v137 P1) — 두 숫자의 출처를 하나로 적는다.
+       · 결정석 칸 = 스케줄러 weekly_boss_clear_count (최대 12칸) — 격파 수와 다를 수 있다
+       · 보스 완료 = cleared 목록 수 (힐데처럼 결정석 칸을 쓰지 않는 격파가 들어간다)
+       → 갈리면 «왜 다른지» 한 줄을 같은 카드에 적고, 칸 수를 격파 수처럼 쓰지 않는다. */
     var regL = [];
     try { regL = (B.data && B.data.scheduler && B.data.scheduler.registered_weekly) || []; } catch (eR) { regL = []; }
     var regN = regL.length, doneN = sc.cleared.length;
+    var slotGap = doneN > clears;         /* 격파는 결정석 칸보다 많다(칸을 안 쓰는 보스 포함) */
+    var slotGap2 = clears > doneN;        /* 칸 기록이 격파 목록보다 많다(API 목록 축약) */
+    var gapNote = slotGap
+      ? ' · <b>' + esc(String(doneN - clears)) + '마리</b>는 결정석 칸을 쓰지 않는 격파(힐데 등)라 «보스 완료»에만 세요'
+      : (slotGap2 ? ' · 결정석 칸은 스케줄러 집계(격파 목록보다 많을 수 있어요)' : '');
     var bossLine = (c.has && B.data && B.data.scheduler)
       ? '보스 완료 <b>' + doneN + '</b>/등록 <b>' + regN + '</b>'
       : '보스 완료 <b>—</b>';
     var h = '<div class="c5d-pb">'
       + '<div class="c5d-pbh" title="주간 결정석 한도 — 스케줄러에 등록한 보스를 잡으면 채워지는 칸(주 '
         + limit + '칸) · 별개의 「보스 완료/등록」은 아래 줄에 있어요"><span class="c5d-pi">⚔️</span><b>결정석 한도</b>'
+      + srcChip(B, 'boss')
       + '<span class="c5d-pbv">' + (c.has && B.data.scheduler ? clears : "—") + '<i>/' + limit + '</i></span></div>'
       + '<div class="c5d-pips" title="결정석 칸 ' + limit + '개 중 ' + clears + '개 채움">';
     for (var i = 0; i < limit; i++) {
@@ -1783,7 +1939,7 @@
       h += bossLine
         + ' <span class="c5d-sub2">· 결정석 <b>' + clears + '/' + limit + '</b>'
         + (sc.left ? ' · 남은 <b class="red">' + sc.left + '칸</b>' : ' · <b class="ok">이번 주 한도 다 씀</b>')
-        + (sc.date ? ' · ' + esc(sc.date) + ' 기준' : '') + '</span>'
+        + (sc.date ? ' · ' + esc(sc.date) + ' 기준' : '') + gapNote + '</span>'
         + '<br>' + names.join(' <span class="c5d-sep">·</span> ')
         + (sc.cleared.length > 8 ? ' 외 ' + (sc.cleared.length - 8) + '종' : '');
     } else {
@@ -4618,6 +4774,16 @@
     ".c5d-tb.man img{opacity:1;filter:none;outline:1px solid #f87171;border-radius:6px}",
     ".c5d-manchip{font-size:8.5px;font-weight:800;color:#ffd0d0;background:rgba(239,68,68,.14);",
     "border:1px solid rgba(239,68,68,.4);border-radius:99px;padding:2px 6px;white-space:nowrap;cursor:pointer}",
+    /* 56차 (v137 P1) — 카드 단위 출처 배지(수동·API·혼합) */
+    ".c5d-src{font-size:8.5px;font-weight:800;letter-spacing:-.01em;border-radius:99px;padding:2px 6px;",
+    "white-space:nowrap;margin-left:4px;border:1px solid #2f3542;background:#171a21;color:#aab2c5}",
+    ".c5d-src.api{color:#bfd4ff;border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.12)}",
+    ".c5d-src.man{color:#ffd0d0;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12)}",
+    ".c5d-src.mix{color:#fde68a;border-color:rgba(250,204,21,.45);background:rgba(250,204,21,.12)}",
+    /* 57차 (v137) — 0차 스킬(챌린저스 버프) 감지 티어 배지 */
+    ".c5d-skilltag{font-size:8.5px;font-weight:800;letter-spacing:-.01em;border-radius:99px;padding:2px 6px;",
+    "white-space:nowrap;margin-left:4px;border:1px solid rgba(167,139,250,.45);background:rgba(167,139,250,.14);color:#ddd6fe}",
+    ".c5d-skilltag.up{border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.14);color:#bae6fd}",
     ".c5d-man{display:flex;align-items:center;gap:5px;margin-top:8px;padding-top:8px;",
     "border-top:1px solid rgba(255,255,255,.06);min-width:0;flex-wrap:wrap}",
     ".c5d-man .lb{font-size:9px;font-weight:800;color:#8b93a6;white-space:nowrap}",

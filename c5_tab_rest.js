@@ -56,7 +56,7 @@
   "use strict";
   if (!root) return;
 
-  var VERSION = "1.3.2";   /* v131: 일반 월드 주차 카드·패스 배율·티어 표 분기·공식 1.2.422 문구 */
+  var VERSION = "1.3.3";   /* v137: 일반 월드 아이템 탭 칠흑 해당 없음 정리 · 여명 택1 배지/분모 · 시세표 제목 */
   var DOC = root.document || null;
   var A = "assets/";                    /* 로컬 보스 PNG 폴백 경로 */
   var LS_PREFIX = "ch5_";               /* index.html 과 같은 접두사 */
@@ -1035,8 +1035,10 @@
         { t: "🎯 목 12/17 리셋일 — <b>코인샵 주간 상한</b>",
           m: "주간 1만 마리로 <b>교역 주화 · 보안관 뱃지</b> 상한을 채운 뒤 아래 🪙 목록에서 바로 사세요.", cls: "hot" },
         { id: "a_warmup", lab: "즉시", item: "워밍업 챌린지 <b>6미션</b>",
-          use: "5차 · 250 · 6차 · 카벨 · 이루시 → <b>VIP 부스터 40개 · 4배 쿠폰 8장 · 심볼 600개 · 레전드리 이벤트링</b><br>"
-            + "· <b>미션 달성 후 수령 · 메이플ID당 1회 · 잔여 리프 0회 시 챌섭 수령 불가</b> · 12/17 점검 후 생성 캐릭터만",
+          use: "<b>캐릭터 생성 · 5차 · 250 · 6차 · 카오스 벨룸 1인 · 이지 루시드 1인</b> → <b>VIP 부스터 40개 · 4배 쿠폰 8장 · 심볼 600개 · 레전드리 이벤트링</b>"
+            + "<br>· 250 보상: 이벤트 링 3종 선택권 + 레전 잠재 스크롤 + 골드 큐브 50 · 카벨: 유니크 엠블렘/보조무기 상자 · 루시드: 유니크·에디 에픽 잠재 스크롤"
+            + "<br>· 전미션 완료: 은빛 일러스트 의뢰 티켓 · 난생 처음 세트 · 우리의 단풍나무 의자 · 보스 미션은 <b>연습 모드(전체 페이즈)</b>도 인정<br>"
+            + "· <b>미션 달성 후 [완료하기] 수령 · 메이플ID당 1회 · 잔여 리프 0회 시 챌섭 수령 불가</b> · 12/17 점검 후 생성 캐릭터만",
           icon: "r:item_vip_booster", src: "ev", srcName: "12/17" },
         { id: "a_eq_7set", lab: "1일차", item: "도전자 장비 <b>8부위</b>",
           use: "아이템 버닝 PLUS로 지급 — <b>세트 효과는 7세트</b>로 유지되고, 방어구는 10단계에서 22성까지 갑니다",
@@ -2778,21 +2780,26 @@
       use: "챌린저스 시즌 선물 — <b>챌섭에서 12/30 23:59까지 280</b>을 못 찍으면 <b>본섭(일반 월드) 캐릭터로 받습니다</b> · 수령 <b>12/30 23:59</b> · 보상 사용 <b>12/31 02:00</b>" },
     t2_farm3: { item: "크림슨 메카베리 수령",
       use: "<b>280레벨 이상</b> 사용(300+도 가능) · 받는 캐릭터는 명의당 1개 — 챌섭 280 실패 시 <b>본섭(일반 월드)</b>으로 받습니다 · 만료 <b>12/31 02:00</b>" },
-    a_buy_black: { use: "칠흑 눈 · <b>옥션 완작 구매</b>로 맞춥니다 (파풀마 교체)",
+    /* v137 — 칠흑 줄은 일반 월드에서 «해당 없음» 접이식으로 내려간다. 그 안에서도 구매 지시처럼 읽히지 않게 문장을 바꾼다 */
+    a_buy_black: { use: "칠흑 눈 — <b>이 탭에서는 챌린저스 전용</b>이라 일반 월드 구매 순서·체크에서 뺐습니다 (필요하면 옥션 시세만 참고)",
       opt: "18성 유니크 완작 · 추옵 <b>120급+</b> · 윗잠 <b>주스탯 21~30%</b> · 에디 <b>에픽 2줄+</b>" },
-    a_buy_black2: { use: "칠흑 반지 · <b>옥션 완작 구매</b> · 칠흑 4셋 크뎀 5% (선택)" },
-    a_buy_rucun: { use: "칠흑 얼굴장식 — <b>완작 구매</b>. 트왈마(여명)를 대체" },
-    a_buy_black3: { use: "칠흑 귀고리·벨트·펜던트 — 에스텔라·도미네이터·데브펜 자리를 교체" },
-    /* 일반 월드에는 힐데 게이트(챌린저스 티어 게이트)가 없다 → 마깃안·거공은 옥션 기준으로 (v131) */
-    a_equip_plan: { use: "<b>보조 → 여명 4부위(완작/직작 택1) → 마깃안</b>(옥션 완작 · 2/19 이후)" },
-    a_papu: { use: "이벤트 직작 <b>눈 임시템</b> → 마깃안은 <b>옥션 완작</b>으로 교체" },
+    a_buy_black2: { use: "칠흑 반지 — <b>챌린저스 전용</b> · 일반 월드 구매 체크에서 제외 (옥션 시세만 참고)" },
+    a_buy_rucun: { use: "칠흑 얼굴장식 — <b>챌린저스 전용</b> · 일반 월드 구매 체크에서 제외" },
+    a_buy_black3: { use: "칠흑 귀고리·벨트·펜던트 — <b>챌린저스 전용</b> · 일반 월드 구매 체크에서 제외" },
+    /* 일반 월드에는 힐데 게이트(챌린저스 티어 게이트)가 없다 → 마깃안·거공은 옥션 기준으로 (v131)
+       v137 — 다만 «구매 순서»에 마깃안을 남기면 위 «해당 없음» 선언과 충돌한다 → 여명까지로 끊는다 */
+    a_equip_plan: { use: "<b>보조 → 여명 4부위(완작/직작 택1)</b> — 칠흑(마깃안 등)은 일반 월드 구매 순서에서 제외" },
+    /* v137 — 파풀마는 일반 월드에도 있는 장비지만 «이벤트 직작» 지급은 챌섭 전용이다 → 획득처 라벨도 일반 월드용으로 */
+    a_papu: { use: "일반 월드에는 이벤트 지급이 없습니다 — <b>옥션·카오스 파풀라투스 드랍</b>으로 직접 맞춥니다",
+      lab: "옥션·드랍", srcName: "획득" },
   };
   /* 목표별 문구 교체(C5_GOAL.textOf) — 같은 체크 id 라도 목표마다 사는 이유가 다르다 */
   function rowText(r, G) {
     var ov = null;
     if (LAST_GW) {
       var gwv = GW_ROW_TEXT[r.id];
-      if (gwv) return { item: gwv.item || r.item, use: gwv.use || r.use, opt: gwv.opt || r.opt };
+      if (gwv) return { item: gwv.item || r.item, use: gwv.use || r.use, opt: gwv.opt || r.opt,
+        lab: gwv.lab || r.lab, srcName: gwv.srcName || r.srcName };
     } else {
       try { if (root.C5_GOAL && root.C5_GOAL.textOf) ov = root.C5_GOAL.textOf(r.id, G && G.key); } catch (e) {}
       /* 에메랄드 목표 — 여명 완작 기본 갈래도 목표 밖 문구로 통일 (v128) */
@@ -2844,9 +2851,14 @@
        본문에 그대로 남았다 (아이템 버닝·쇼케이스·챌린저 전용 칠흑·게이트 등) → 문장으로도 판정한다 */
   /* 일반 월드에서도 실제로 받는 줄 — 문장에 «챌섭»이 있어도 해당 없음으로 내리지 않는다 (v130) */
   var GW_ROW_KEEP = /^(a_g6_3|t2_farm3)$/;   /* 크림슨 메카베리(280+) — 일반 월드 수령분 */
+  /* v137 — 칠흑 구매 줄(마깃안·거공·루컨마·커포링/몽벨/고근)은 이 탭이 챌린저스 전용으로 분류한 항목이다
+     · 본문 체크로 남아 있으면 위 «칠흑 마깃안 등은 해당 없음» 선언과 정면으로 충돌한다(P0)
+     · 그래서 일반 월드에서는 «일반 월드에서 해당 없음» 접이식으로 내린다 */
+  var GW_ROW_OFF_CHIL = /^a_buy_(black|black2|black3|rucun)$/;
   function gwRowOff(r) {
     if (!r || !r.id) return false;
     if (GW_ROW_KEEP.test(String(r.id))) return false;
+    if (GW_ROW_OFF_CHIL.test(String(r.id))) return true;
     if (/^(shop|sup|tier|pass|jeok)$/.test(String(r.src || ""))) return true;
     var txt = [r.t || "", r.item || "", r.use || "", r.srcName || "", r.lab || ""].join(" ");
     return /챌린저스|챌섭|코인샵|챌섭샵|대적자 샵|티어 보상|에메랄드|사파이어|에메·사파|다이아 티어|실버 티어|골드 티어|마스터 티어|그랜드마스터|제네시스 PLUS|서플라이|종료 리프|카르마|아이템 버닝|도전자 장비|교역 주화|보안관|해방 퀘스트|쇼케이스/.test(txt);
@@ -2868,9 +2880,10 @@
        단계 제목에 그 이름을 남기면 «챌섭 일정»이 그대로 이 캐릭터 일정처럼 읽힌다 (v130) */
     w58: { title: "5~8주차 · 아케인 3부위 18성 · 겨울 보약",
       sub: "아케인 3부위 18성 · 겨울 보약(스페셜 드링크) SP 200 · 남은 강화 재료 정리" },
-    /* v131 — 힐데 게이트는 챌린저스 티어 게이트라 일반 월드 제목에 남기지 않는다 */
-    w913: { title: "9~13주차 · 칠흑·에테르넬 마무리",
-      sub: "마깃안·거공(옥션/드랍 확인 후) · 루컨마·커포링 완작 · 에테르넬 2~3부위" },
+    /* v131 — 힐데 게이트는 챌린저스 티어 게이트라 일반 월드 제목에 남기지 않는다
+       v137 — 머리에 «칠흑»을 남기면 아래에서 칠흑 줄을 «해당 없음»으로 내린 것과 충돌한다 → 제목·부제에서 뺈다 */
+    w913: { title: "9~13주차 · 에테르넬 마무리",
+      sub: "에테르넬 2~3부위 · 남은 강화 재료 정리 (칠흑은 이 탭에서 챌린저스 전용 — 구매 목록 제외)" },
     wri: { title: "3/18~3/31 · 이벤트 보상 정리",
       sub: "일반 월드 — 리프·챌린저스 전용 보상 없음 · 이벤트 보상 수령·사용 마감만" }
   };
@@ -2907,11 +2920,16 @@
     var taskSkip = opt || r.no || depSkip || pickSkip || aut || past || gwOff || soon;
     var tx = rowText(r, G);
     var dim = on || aut || past || over;
-    var waitLbl = gwOff ? "해당 없음" : (past ? "마감" : (soon ? "예정" : "진행 중"));
+    /* v137 — 택1 묶음(여명 완작/직작)의 두 줄이 같은 «진행 중»으로 보이면 지금 어느 갈래가 할 일인지 알 수 없다(QA P1)
+       · 지금 세는 갈래 = «택1 · 기본»(아무것도 안 골랐을 때) / «택1 · 선택»(그 갈래를 골랐을 때)
+       · 나머지 갈래 = «택1 · 대안» + 흐림 — 누르면 그 갈래로 바뀐다(진행도 분모는 묶음당 1칸) */
+    var pickLbl = r.pick ? (pickSkip ? "택1 · 대안" : (pickChosenId ? "택1 · 선택" : "택1 · 기본")) : "";
+    var waitLbl = gwOff ? "해당 없음" : (pickLbl || (past ? "마감" : (soon ? "예정" : "진행 중")));
     var bd = on ? '<span class="c5r-bd clr">CLEAR</span>'
       : (gwOff ? '<span class="c5r-bd ing" data-wait="해당 없음">해당 없음</span>'
         : (aut ? '<span class="c5r-bd clr">자동</span>'
-          : '<span class="c5r-bd ing' + (soon ? ' soon' : '') + '" data-wait="' + waitLbl + '">' + waitLbl + '</span>'));
+          : '<span class="c5r-bd ing' + (soon ? ' soon' : '') + '" data-wait="' + waitLbl + '"'
+            + (pickSkip ? ' style="opacity:.55"' : '') + '>' + waitLbl + '</span>'));
     return '<div class="c5r-row' + (dim ? " is-done" : "") + (past && !on ? " is-past" : "")
       + (over ? " is-over" : "") + '"'
       + (aut || past ? ' data-c5r-auto="1"' : "")
@@ -2924,13 +2942,15 @@
       + ((r.no || depSkip || opt) ? ' data-c5r-nocount="1"' : "")
       /* 전역 진행도(index.html)가 읽는 표시 — 할 일이 아닌 줄은 분모에서 뺀다 */
       + (taskSkip ? ' data-c5r-skip="1"' : "")
+      /* v137 — 택1 배지의 «지금 세는 갈래» 표시는 행에서 바로 읽을 수 있게 남긴다(테스트·재그리기용) */
+      + (r.pick ? ' data-c5r-picklbl="' + (pickSkip ? "alt" : (pickChosenId ? "chosen" : "default")) + '"' : "")
       + ' data-c5r-row="' + id + '">'
       + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + ((gwOff || soon) ? " disabled" : "") + ">"
       + '<label class="c5r-ico" for="c5rck_' + id + '">' + ic(r.icon) + "</label>"
       + '<div class="c5r-body">'
       + '<div class="c5r-t"><label for="c5rck_' + id + '">' + tx.item + "</label>"
-      + '<span class="c5r-src ' + r.src + '">' + r.srcName + "</span>"
-      + (r.lab ? '<span class="c5r-lab">' + r.lab + "</span>" : "")
+      + '<span class="c5r-src ' + r.src + '">' + (tx.srcName || r.srcName) + "</span>"
+      + (r.lab ? '<span class="c5r-lab">' + (tx.lab || r.lab) + "</span>" : "")
       /* 상급 챌섭샵·대적자 샵 줄은 «일반 월드에서 해당 없음» 접이식 안으로 들어가므로
          칩을 겹쳐 달지 않는다 — 배지(해당 없음)로 충분하다 (v125) */
       + (gwOff && /^(shop|tier|pass)$/.test(String(r.src || "")) ? '<span class="c5r-chip dim">일반 월드 해당 없음</span>' : "")
@@ -3127,6 +3147,15 @@
     var gw = !!st.gw, gwDay1 = gw && dat.key === "day1";
     var open = (idx === nowIdx) && st.ch && ss.k !== "past";   /* 시작 전이면 «다음 단계» 한 장만 펼린다 · 미조회·지난 단계는 접힘 */
     var G = goalCtx();
+    /* v137 — 택1 묶음이 있는 단계는 머리에 «택1 N묶음 · M줄 = 1칸» 칩을 달아 분모 기준을 밝힌다
+       (여명 완작/직작 두 줄이 분모에서 1칸이라는 것을 화면 어디에도 적지 않아 불명확했다 — QA P1) */
+    var pickIds = {}, pickN = 0, pickRowsN = 0, pi0;
+    for (pi0 = 0; pi0 < dat.rows.length; pi0++) {
+      var pr0 = dat.rows[pi0];
+      if (!pr0 || !pr0.pick) continue;
+      pickRowsN++;
+      if (!pickIds[pr0.pick]) { pickIds[pr0.pick] = 1; pickN++; }
+    }
     var rows = "", tot = 0, don = 0, i, r, outRows = "", outN = 0, gwRows = "", gwN = 0;
     /* 택1 묶음(여명 직작/완작)은 **묶음 전체를 1칸**으로 센다 — 두 줄을 둘 다 세면
        분모가 부풀고 "구간 완료"가 양쪽을 다 체크해 같은 부위를 두 번 산 것처럼 보였다 (v123) */
@@ -3222,7 +3251,9 @@
       + tag
       + "</span>"
       + '<span class="tl-h2">' + headSub
-      + (tot ? '<em class="c5i-n"><b>' + don + "</b>/" + tot + "</em>" : "") + "</span>"
+      + (tot ? '<em class="c5i-n"><b>' + don + "</b>/" + tot + "</em>" : "")
+      + (pickN ? '<span class="c5r-chip dim" style="margin-left:4px" title="택1 묶음은 둘 중 하나만 — 진행도에서 두 줄이 아니라 1칸으로 셀니다">택1 ' + pickN + '묶음 · ' + pickRowsN + '줄 = 1칸</span>' : "")
+      + "</span>"
       + "</span>"
       + '<span class="tl-r">'
       /* 일반 월드 Day 1 — 챌린저스 숙제가 없는 날이라 「이 구간 완료」 체크도 두지 않는다 */
@@ -3359,14 +3390,17 @@
   /* ── 목표 도달 순서·원칙 (#P0 육성·아이템 추천 전략) ──────────────────
      · 순서: 보조무기 → 여명 4부위 → (힐데 드랍 확인 후) 마깃안
      · 블랙 보조 상자(노작 · 기본 장착용) · 여명 완작 구매(기본) / 직작 택일
-     · 상급 코인: 블랙·화이트·솔 에르다·조각 170개 먼저 · 레벨 285가 장비 투자보다 먼저 */
+     · 상급 코인: 블랙·화이트·솔 에르다·조각 170개 먼저 · 레벨 285가 장비 투자보다 먼저
+     · v137 — 일반 월드 구매 순서는 «보조 → 여명 4부위»까지다. 칠흑(마깃안·루컨마·커포링·거공)은
+       이 탭이 챌린저스 전용으로 분류한 항목이라 아래 구매 순서·체크에 넣지 않는다(P0 모순 제거). */
   function itemStrategyHtml(G, gw) {
     /* 일반 월드 — 챌린저스 목표(Lv.260·285 등)를 전제한 «목표 레벨 먼저» 문구를 쓰지 않는다 (v128) */
     if (gw) {
       return '<div class="c5i-guide"><div class="gh"><span class="gt">🧭 순서·원칙</span><span class="gs">레벨이 먼저 · 장비는 그다음</span></div>'
         + '<div class="c5r-note" style="margin:2px 0 0;line-height:1.8">'
         + '· <b>레벨 먼저</b> — 사냥터·심볼은 위 레벨 구간과 일일 퀘스트 기준<br>'
-        + '· <b>보조 → 여명 4부위 → 마깃안</b> — 옥션 시세를 보고 부위별로 하나씩 (일반 월드 구매 기준)<br>'
+        + '· <b>보조 → 여명 4부위</b> — 옥션 시세를 보고 부위별로 하나씩 (일반 월드 구매 기준)<br>'
+        + '· <b>칠흑(마깃안·루컨마·커포링·거공)은 구매 순서에 넣지 않습니다</b> — 이 탭의 <b>챌린저스 전용</b> 항목이라 체크도 잠갔습니다(아래 «일반 월드에서 해당 없음»)<br>'
         + '· <b>여명 완작 구매 ↔ 직작 중 하나만</b> — 같은 부위를 두 번 사지 않습니다<br>'
         + '· 일반 월드에는 <b>코인샵·패스·티어 보상</b>이 없어 <b>옥션·직접 파밍</b>이 기준입니다'
         + '</div><div class="gfoot">장비 값·컷은 앱 추정치 · 실제는 게임·옥션에서 확인</div></div>';
@@ -3392,17 +3426,22 @@
     var gw = !!gwNameOf(ctx);
     if (gw) {
       h += '<div class="c5r-warn" style="border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.08);color:#dbeafe;margin-bottom:10px">'
-        + '🌐 <b>' + esc(wW) + '</b> 캐릭터 — <b>일반 월드 안내</b>: 아래 <b>챌린저스 월드 전용</b> 항목(도전자 장비·아이템 버닝 PLUS·챌린저스 패스·코인샵·티어 보상·서플라이·칠흑 마깃안 등)은 이 캐릭터에 해당되지 않습니다. '
-        + '다만 이 탭의 <b>레벨·장비 기준 · 사냥터 · 구매 순서(보조 → 여명 → 아케인)</b>는 <b>어느 월드에서나 그대로 참고</b>할 수 있습니다 — 같은 장비를 <b>옥션·직접 파밍</b>으로 맞추면 됩니다. '
-        + '<b>챌린저스 코인샵 구매 체크·합계는 잠갔습니다</b> — 코인·티어·패스 줄은 단계 안 «일반 월드에서 해당 없음» 접이식으로만 남깁니다.</div>';
+        + '🌐 <b>' + esc(wW) + '</b> 캐릭터 — <b>일반 월드 안내</b>: 아래 <b>챌린저스 월드 전용</b> 항목(도전자 장비·아이템 버닝 PLUS·챌린저스 패스·코인샵·티어 보상·서플라이·칠흑(마깃안·루컨마·커포링·거공))은 이 캐릭터에 해당되지 않습니다. '
+        + '이 캐릭터의 구매 순서는 <b>보조 → 여명 4부위</b>까지입니다 — 같은 장비를 <b>옥션·직접 파밍</b>으로 맞추면 됩니다. '
+        + '<b>칠흑은 구매 순서·체크에서 빼고</b> 단계 안 «일반 월드에서 해당 없음» 접이식으로만 남겼습니다. '
+        + '<b>챌린저스 코인샵 구매 체크·합계도 잠갔습니다</b> — 코인·티어·패스 줄과 같은 자리에서만 보입니다.</div>';
     }
     /* 일반 월드 여부를 단계·코인샵 렌더까지 넘긴다 — 코인샵 구매 체크·합계를 잠그기 위해 */
     st.gw = gw; st.world = wW;
     LAST_GW = gw ? wW : "";
     /* 0) 실시간 시세 연동 스펙업 효율 (#calc-price) — 아이템 탭 최상단 */
+    /* v137 — 제목은 실제로 이 자리에서 보이는 값의 기준만 적는다.
+       · «구매 순서 → 억당 효율»은 시세를 불러오기 전에는 숫자가 없어 제목만 앞서 나갔다(QA P1)
+       · 행별 라벨(노작 + 강화·잠재 기댓값 / 완작 실거래 표본 / 시세표 밖)과 같은 기준을 제목에도 쓴다 */
     h += '<section class="c5r-sec" data-c5r-price="1" style="margin-bottom:12px">'
-      + secHead("💹", "시세 스냅샷 기준 스펙업 추천", "실거래 · 구매 순서 → 억당 효율")
+      + secHead("💹", "시세 스냅샷 기준 스펙업 추천", gw ? "실거래 시세표 · 노작(클린) 기준" : "실거래 시세표 · 노작(클린) + 완작 표본")
       + '<div class="c5r-card pad">'
+      + (gw ? '<div class="c5r-note" style="margin:0 0 9px;line-height:1.7">🌐 <b>일반 월드 — 칠흑 시세표는 해당 없음</b>: 아래 시세표의 <b>칠흑</b>(마깃안·루컨마·커포링·거공·몽벨·고근 등)은 이 탭이 <b>챌린저스 전용</b>으로 분류한 항목이라 <b>이 캐릭터의 구매 순서·체크에 들어가지 않습니다</b>. 가격은 <b>참고 시세</b>로만 보고, 여명·시드링·조각처럼 교환되는 품목만 옥션 시세 그대로 쓰세요.</div>' : '')
       + '<div id="calc-price" data-price-mount="1" style="margin:0;padding:0;border:0;background:transparent">'
       + '<b>💹 스펙업 효율 · 시세 스냅샷</b>'
       + '<span class="hint">시세 모듈을 불러오면 여기에 붙습니다 — 새로고침하면 이어서 뜹니다.</span>'
@@ -3448,6 +3487,7 @@
       + '<div class="c5r-steps c5i-tl">' + timelineHtml(ctx, st) + "</div>"
       + note("· 배지 = <b>획득처</b> · <b>→</b> 뒤 = 쓰는 곳<br>"
         + "· 지난 날짜·API 확인분(<b>자동</b>)은 흐림·취소선<br>"
+        + "· <b>여명 완작/직작은 택1</b> — 두 줄이지만 진행도는 <b>1칸</b>으로 셀니다(«택1 · 기본/선택»만 할 일, «택1 · 대안»은 선택 안 한 갈래)<br>"
         + "· 이 탭 <b>일정 STEP 1~7</b> / 육성 탭 <b>레벨 STEP 1~7</b>")
       + note(gw ? "<b>🌐 일반 월드</b> 기준 — 아래 일정은 <b>레벨·장비·사냥터 참고용</b>이고, 챌린저스 전용 줄(코인샵·티어·패스)은 해당 없습니다."
         : "<b>🎯 " + esc(goalText(G)) + "</b> 기준 — <b>목표 필수</b>는 그대로 · <b>목표 밖</b>은 목표 올릴 때만<br>"
@@ -3689,6 +3729,20 @@
         var fid = finp ? finp.getAttribute("data-ck") : "";
         if (fid && fid === keepId) { if (siblings[sf].removeAttribute) siblings[sf].removeAttribute("data-c5r-skip"); }
         else if (siblings[sf].setAttribute) siblings[sf].setAttribute("data-c5r-skip", "1");
+      }
+      /* v137 — 배지도 지금 고른 갈래로 바로 바꾼다(다시 그리기 전까지 «택1 · 기본/선택/대안»이 엇갈리지 않게) */
+      var chosenNow = pickChosen(pid);
+      for (var sb = 0; sb < siblings.length; sb++) {
+        var sbd = siblings[sb].querySelector ? siblings[sb].querySelector(".c5r-bd") : null;
+        if (!sbd || !siblings[sb].getAttribute) continue;
+        var sbi = siblings[sb].querySelector("input[data-ck]");
+        var sbid = sbi ? sbi.getAttribute("data-ck") : "";
+        if (!sbid) continue;
+        var lbl = (sbid === keepId) ? (chosenNow ? "택1 · 선택" : "택1 · 기본") : "택1 · 대안";
+        if (sbd.setAttribute) sbd.setAttribute("data-wait", lbl);
+        sbd.innerHTML = lbl;
+        if (sbd.style) sbd.style.opacity = (lbl === "택1 · 대안") ? ".55" : "";
+        if (siblings[sb].setAttribute) siblings[sb].setAttribute("data-c5r-picklbl", (sbid === keepId) ? (chosenNow ? "chosen" : "default") : "alt");
       }
     }
     /* 「이 구간 완료」를 누르면 그 단계의 하위 체크도 함께 채운다
