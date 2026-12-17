@@ -1797,8 +1797,8 @@ function altsBlock(alts, dim, size, maxForce) {
   }
   h += "</div>";
   if (over.length && maxForce) {
-    h += '<div style="font-size:9.5px;color:#fda4af;margin-top:3px;line-height:1.4">⚠️ <b>포스 부족</b> — '
-      + over.join("·") + '는 지금 구간 포스 <b>' + maxForce + '</b>보다 높아 그대로는 입장이 안 됩니다. '
+    h += '<div style="font-size:9.5px;color:#fda4af;margin-top:3px;line-height:1.4">⚠️ <b>포스 부족</b> — 지금 구간 포스 <b>'
+      + maxForce + '</b>보다 높은 곳(<b>' + over.join("·") + '</b>)은 그대로는 입장이 안 됩니다. '
       + '어센틱 포스는 <b>일일 퀘스트·심볼</b>로 먼저 올린 뒤 가세요.</div>';
   }
   return h + "</div>";
