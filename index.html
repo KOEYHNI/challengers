@@ -883,6 +883,17 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
 .c5-hx-hint{display:flex;align-items:center;justify-content:center;gap:5px;margin:3px 0 4px;padding:3px 9px;border-radius:99px;
   background:#151a24;border:1px solid #2b3445;color:#b3bdd0;font-size:11.5px;font-weight:800;line-height:1.35;text-align:center}
 .c5-hx-hint.off{display:none}
+/* ════════════════════════════════════════════════════════════════
+   45차 (v125) — 남은 터치 타깃·작은 글자·플로팅 마무리
+   ════════════════════════════════════════════════════════════════ */
+/* 상단 조회·수동입력 버튼 — 높이 28px·폭 30~35px라 손가락으로 놓치기 쉬웠다 (터치 환경에서만 44px) */
+@media (pointer:coarse),(max-width:640px){
+  #go,#mbtn{min-width:44px;min-height:44px;padding:0 10px}
+  .offlinks a{min-height:44px;padding:6px 2px}
+}
+/* 9px·9.5px 보조 글자(추정·주의)는 모듈 CSS(c5_tab_dash)에서 직접 올린다 — 여기선 건드리지 않는다 */
+/* 삭제한 구분선 클래스(c5d-lkslot)는 다른 모듈이 재사용할 수 있으므로 모양만 유지 */
+.c5d-lkslot{font-size:11.5px;line-height:1.5;color:#c3cad8}
 </style>
 </head>
 <body>
@@ -981,27 +992,27 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=124" defer></script>
-<script src="c5_item_icons.js?v=124" defer></script>
-<script src="c5_skill_icons.js?v=124" defer></script>
-<script src="c5_calc.js?v=124" defer></script>
-<script src="c5_hero.js?v=124" defer></script>
+<script src="c5_icons.js?v=125" defer></script>
+<script src="c5_item_icons.js?v=125" defer></script>
+<script src="c5_skill_icons.js?v=125" defer></script>
+<script src="c5_calc.js?v=125" defer></script>
+<script src="c5_hero.js?v=125" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=124" defer></script>
-<script src="c5_jobs_p2.js?v=124" defer></script>
-<script src="c5_jobs_p3.js?v=124" defer></script>
-<script src="c5_jobs_hexa.js?v=124" defer></script>
+<script src="c5_jobs_data.js?v=125" defer></script>
+<script src="c5_jobs_p2.js?v=125" defer></script>
+<script src="c5_jobs_p3.js?v=125" defer></script>
+<script src="c5_jobs_hexa.js?v=125" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=124" defer></script>
-<script src="class_coef_extra.js?v=124" defer></script>
-<script src="core.js?v=124" defer></script>
-<script src="c5_spec.js?v=124" defer></script>
+<script src="job_cuts_extra.js?v=125" defer></script>
+<script src="class_coef_extra.js?v=125" defer></script>
+<script src="core.js?v=125" defer></script>
+<script src="c5_spec.js?v=125" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=124" defer></script>
-<script src="c5_tab_dash.js?v=124" defer></script>
-<script src="c5_gh_nexon.js?v=124" defer></script>
-<script src="c5_tab_road.js?v=124" defer></script>
-<script src="c5_tab_rest.js?v=124" defer></script>
+<script src="c5_goal.js?v=125" defer></script>
+<script src="c5_tab_dash.js?v=125" defer></script>
+<script src="c5_gh_nexon.js?v=125" defer></script>
+<script src="c5_tab_road.js?v=125" defer></script>
+<script src="c5_tab_rest.js?v=125" defer></script>
 <script>
 (function(){
 "use strict";
@@ -1120,18 +1131,39 @@ var DEV = {
     return this.idbOpen().then(function(db){
       if (!db) return {};
       return new Promise(function(res){
-        var filled = {};
+        var filled = {}, all = {};
+        function finish(){
+          /* 45차 (v125) — 활성 캐릭터 포인터는 «기기 백업이 더 새 값»이면 그쪽을 쓴다.
+             · 쿠키가 옛 닉네임으로 남아 있고(저장 실패·공유 프로필·다른 탭) 백업에는
+               방금 등록한 캐릭터가 있으면, 새로고침마다 이전 캐릭터로 돌아가던 경로를 막는다.
+             · 쿠키에 값이 «있어도» 시각이 더 새 값이면 덮는다(예전엔 비었을 때만 채웠다). */
+          try {
+            var inName = all['name'] ? String(all['name']) : "";
+            var inAt = Number(all['name_at'] || 0) || 0;
+            var ckName = String(self.get('name') || "");
+            var ckAt = Number(self.get('name_at') || 0) || 0;
+            if (inName && inName !== ckName && inAt > ckAt){
+              self.cache['name'] = inName; self.writeCookie('name', inName);
+              self.cache['nick'] = inName; self.writeCookie('nick', inName);
+              self.cache['name_at'] = String(inAt); self.writeCookie('name_at', String(inAt));
+              try { ptrLsWrite(inName); } catch (eL) {}
+              filled['name'] = inName;
+            }
+          } catch (eP) {}
+          res(filled);
+        }
         try {
           var rq = db.transaction('kv', 'readonly').objectStore('kv').openCursor();
           rq.onsuccess = function(){
             var cur = rq.result;
-            if (!cur){ res(filled); return; }
+            if (!cur){ finish(); return; }
             var k = String(cur.key), v = cur.value == null ? '' : String(cur.value);
+            if (v !== '') all[k] = v;
             if (self.get(k) === null && v !== ''){ self.cache[k] = v; self.writeCookie(k, v); filled[k] = v; }
             cur.continue();
           };
-          rq.onerror = function(){ res(filled); };
-        } catch(e){ res(filled); }
+          rq.onerror = function(){ finish(); };
+        } catch(e){ finish(); }
       });
     });
   }
@@ -1145,7 +1177,9 @@ var DEV = {
    ══════════════════════════════════════════════════════════════════════ */
 function curChar(){
   try { if (state && state.name) return String(state.name); } catch(e){}
-  try { var n = DEV.get('name') || DEV.get('nick'); return n ? String(n) : ""; } catch(e){}
+  /* 45차 (v125) — 포인터 해석(savedCharName)을 그대로 쓴다.
+     쿠키에 옛 닉네임이 남아 있어도 백업·localStorage 의 새 값으로 스코프 키를 읽는다. */
+  try { var n = savedCharName(); return n ? String(n) : ""; } catch(e2){}
   return "";
 }
 function encName(n){ return encodeURIComponent(String(n || "")).replace(/%/g, '_'); }
@@ -1392,12 +1426,54 @@ function readCharSnapshot(name){
 /* 활성 캐릭터 포인터 — ch5d_name(최신 등록) 우선, 없으면 옛 ch5d_nick.
    · 42차 트랙1 P0: boot 는 name 우선, afterRestore 는 nick 우선으로 읽어서
      두 키가 어긋난 기기(쿠키 일부만 저장된 경우)에서 새로고침하면
-     직전 캐릭터(뢰잔)로 되돌아갔다. 읽는 곳을 한 함수로 모은다. */
+     직전 캐릭터(뢰잔)로 되돌아갔다. 읽는 곳을 한 함수로 모은다.
+   · 45차 (v125) — 포인터를 «세 곳»(쿠키 ch5d_name · 기기 백업 IndexedDB · localStorage)에
+     시각과 함께 남기고, 읽을 때 «가장 나중에 적힌» 이름을 쓴다.
+     예전에는 쿠키 한 곳만 읽어서, 쿠키 저장이 실패하거나(용량·차단·공유 프로필)
+     백업에 더 새 이름이 있어도 등록한 캐릭터(개매화)가 아니라
+     이전 캐릭터(걔씰)로 새로고침마다 되돌아갔다. */
+var PTR_LS = 'ch5c_active_v1';          /* localStorage 활성 캐릭터 포인터 { name, at } */
+function ptrLsRead(){
+  try {
+    var o = JSON.parse(LS.get(PTR_LS) || 'null');
+    if (o && o.name) return { name: String(o.name), at: Number(o.at) || 0 };
+  } catch (e) {}
+  return null;
+}
+function ptrLsWrite(name){
+  try {
+    if (name) LS.set(PTR_LS, JSON.stringify({ name: String(name), at: Date.now() }));
+    else LS.del(PTR_LS);
+  } catch (e) {}
+}
+/* 등록·전환 성공 시에만 부른다 — 조회 실패(오타·점검)는 포인터를 건드리지 않는다 */
+function setActiveChar(name){
+  name = String(name || "").trim();
+  /* localStorage 먼저 — 동기 저장이라, 바로 새로고침·앱 종료돼도 «방금 등록한 캐릭터»가 남는다 */
+  ptrLsWrite(name);
+  if (name){
+    var at = String(Date.now());
+    try { DEV.set('name', name); } catch (e1) {}
+    try { DEV.set('nick', name); } catch (e2) {}
+    try { DEV.set('name_at', at); } catch (e3) {}
+  } else {
+    try { DEV.del('name'); DEV.del('nick'); DEV.del('name_at'); } catch (e4) {}
+  }
+}
 function savedCharName(){
-  var n = "";
-  try { n = String(DEV.get('name') || ""); } catch (e) { n = ""; }
-  if (!n){ try { n = String(DEV.get('nick') || ""); } catch (e2) { n = ""; } }
-  return n;
+  var ckName = "", ckAt = 0, p = null;
+  try { ckName = String(DEV.get('name') || ""); } catch (e) { ckName = ""; }
+  try { ckAt = Number(DEV.get('name_at') || 0) || 0; } catch (e2) { ckAt = 0; }
+  p = ptrLsRead();
+  /* 두 포인터가 어긋나면 «나중에 적힌» 쪽 — 예전에는 쿠키만 봐서 되돌아갔다 */
+  if (p && p.name && p.name !== ckName){
+    if (p.at > ckAt) return p.name;
+    if (ckName) return ckName;
+    return p.name;
+  }
+  if (ckName) return ckName;
+  if (p && p.name) return p.name;
+  try { return String(DEV.get('nick') || ""); } catch (e3) { return ""; }
 }
 function esc(s){
   return String(s === null || s === undefined ? "" : s)
@@ -3882,9 +3958,10 @@ function query(name, silent, opts){
       /* 조회에 성공했다 — 입력칸도 API 정식 이름으로 맞춘다(대소문자·오타 표기 차이) */
       try { restoreNickInput(String(d.name || name)); } catch (eN) {}
       /* P0 #7 — 조회에 성공한 닉네임을 기기에 "최신 등록 캐릭터"로 같이 남긴다.
-         name 은 스냅샷·설정 스코프의 기준이고, nick 은 예전 버전과의 호환용이다. */
-      DEV.set('name', name);
-      DEV.set('nick', name);
+         name 은 스냅샷·설정 스코프의 기준이고, nick 은 예전 버전과의 호환용이다.
+         45차 (v125) — 쿠키·IndexedDB·localStorage 세 곳에 시각과 함께 남겨
+         새로고침 때 «가장 최근 등록»이 이긴다(이전 캐릭터로 되돌아가지 않는다). */
+      setActiveChar(name);
       /* 43차 (v122) — 새로고침·재조회는 API 데이터 필드만 병합한다.
          사용자가 설정한 패스·목표(prefs)·수동레벨(manual_lv)·수동직업(job_man)은
          이 경로에서 절대 쓰지 않는다.
@@ -4386,6 +4463,7 @@ function snapshotCharState(){
     manual: (state.manual === undefined ? null : state.manual),
     devName: DEV.get('name'),
     devNick: DEV.get('nick'),
+    devNameAt: DEV.get('name_at'),
     snap: LS.get(SNAP_KEY),
     nickValue: ni ? String(ni.value || "") : "",
     loading: !!state.loading,
@@ -4402,8 +4480,13 @@ function cancelSetupRestore(){
   state.loading = !!p.loading;
   state.err = p.err || "";
   try {
-    if (p.devName) DEV.set('name', p.devName); else DEV.del('name');
-    if (p.devNick) DEV.set('nick', p.devNick); else DEV.del('nick');
+    /* 45차 (v125) — 취소하면 포인터도 «이전 캐릭터»로 되돌린다(세 곳 모두, 새 시각으로) */
+    if (p.devName) setActiveChar(p.devName);
+    else {
+      DEV.del('name'); DEV.del('name_at');
+      if (p.devNick) DEV.set('nick', p.devNick); else DEV.del('nick');
+      ptrLsWrite("");
+    }
     if (p.snap) LS.set(SNAP_KEY, p.snap); else LS.del(SNAP_KEY);
   } catch (e) {}
   /* 41차 — 취소한 등록이 «남겨 둔 것»까지 되돌린다.
@@ -5588,6 +5671,7 @@ window.CH5 = {
   readSnapshot: readCharSnapshot,
   writeSnapshot: writeCharSnapshot,
   savedChar: savedCharName,        /* 활성 캐릭터 포인터 — name 우선 (트랙1 P0) */
+  setActiveChar: setActiveChar,    /* 등록·전환 성공 시 포인터를 세 곳(쿠키·백업·localStorage)에 남긴다 (v125) */
   fmt: fmt,
   comma: comma,
   esc: esc,

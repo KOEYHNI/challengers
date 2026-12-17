@@ -193,12 +193,19 @@
      · 이제 c5_spec 이 실제로 계산한 프리셋(spec().eq)과 선택값(sel())을 읽어 문구를 다시 만든다. */
   function specPresetLabel() {
     var S = root.C5_SPEC, sp = SP();
-    if (!S || !sp) return "";
     var n = 0;
-    try { n = num(sp.eq) || 0; } catch (e) { n = 0; }
+    try { n = num(sp && sp.eq) || 0; } catch (e) { n = 0; }
     var sel = "auto", equipped = 0;
-    try { if (typeof S.sel === "function") sel = String(S.sel() || "auto"); } catch (e2) {}
-    try { var av = (typeof S.avail === "function") ? S.avail() : null; if (av) equipped = num(av.equipped) || 0; } catch (e3) {}
+    try { if (S && typeof S.sel === "function") sel = String(S.sel() || "auto"); } catch (e2) {}
+    try { var av = (S && typeof S.avail === "function") ? S.avail() : null; if (av) equipped = num(av.equipped) || 0; } catch (e3) {}
+    /* 45차 (v125) — 환산 계산 전이라도 «지금 골라 둔 프리셋»은 그대로 적는다.
+       전에는 sp 가 없으면 라벨이 비어 카드가 «보스용 장비 1번»(API 고정값)으로 돌아갔다. */
+    if (!sp){
+      var selN = /^[0-9]+$/.test(sel) ? num(sel) : 0;
+      if (sel === "0") return "장착 세팅 기준";
+      if (selN > 0) return (equipped && selN === equipped) ? ("지금 장착(P" + selN + ") 기준") : ("P" + selN + " 기준");
+      return "";
+    }
     if (sel === "0") return "장착 세팅 기준";
     if (!n) return equipped ? "장착 세팅 기준" : "자동 판정 기준";
     if (equipped && n === equipped) return "지금 장착(P" + n + ") 기준";
@@ -1101,7 +1108,7 @@
     else {
       /* 44차 (v124) — 환산이 실제로 계산된 장비 프리셋을 칩에도 그대로 쓴다.
          (장비 탭에서 P2 로 바꿔도 «보스용 장비 1번»이 남아 있던 고정 문구 제거) */
-      var spA = SP(), pfA = spA ? specPresetLabel() : "";
+      var pfA = specPresetLabel();
       chips += '<span class="c5d-ps" title="환산·보스컷에 쓴 장비 프리셋">'
         + (pfA ? esc(pfA) : (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중")) + '</span>';
     }
@@ -1138,7 +1145,7 @@
         ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로만 계산 중이에요. 장비·심볼·보스 기록은 <b>닉네임을 등록</b>하면 채워져요</div>'
         : (generalWorld
           ? '<div class="c5d-snote c5d-snote-off">' + esc(d0.world || "일반 월드") + ' 캐릭터는 <b>챌린저스 시즌 대상이 아니에요</b> — 챌린저스 티어·시즌 점수는 <b>0점(계산하지 않음)</b>으로 둬요.<br>· 가이드·해방 계산기는 그대로 쓸 수 있어요</div>'
-          : '<div class="c5d-snote">적용한 장비: <b>' + (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중") + '</b>'
+          : '<div class="c5d-snote">환산에 쓴 장비: <b>' + esc(specPresetLabel() || (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중")) + '</b>'
             + (typeof preset.farm_lines === "number" ? " · 사냥 줄 " + preset.farm_lines + "개" : "")
             + ' · 전투력은 <b>지금 접속한 장비</b> 기준이라 보스 세팅과 다를 수 있어요'
             + (sp0 ? '<br>· 위 <b>환산·보스컷</b>은 ' + esc(specPresetLabel() || "자동 판정") + ' 장비로 계산한 추정값 — 장비 탭에서 프리셋을 바꾸면 같이 바뀌어요' : '') + '</div>'))
@@ -2393,6 +2400,43 @@
          → ①도 ②와 «같은 순서»를 따르고, 내 코어 레벨·조각·환산만 읽어서 채운다
            (②에 없는 데이터만 짐작치로 채우고, 둘이 다를 때는 ①을 ②에 맞춘다) */
     var ho = (jd && (jd.hexaOrder || jd.hexaOrderGuide || jd.hexa)) || [];
+    /* 45차 (v125) — hexaOrder 는 «스킬 이름» 목록이라 코어 수와 다르다.
+       (예: 패스파인더 13코어인데 순서 항목은 19개 — 합쳐진 코어의 부속 스킬이 따로 들어 있다)
+       전에는 19를 «추천 순서 19개 코어»로 적어 헤더의 «6차 코어 13개»와 이질됐다.
+       → 순서는 «n단계», 그 순서가 덮는 코어 수를 따로 적어 둘을 맞춘다. */
+    function coreIdxMap(jx){
+      var map = {}, ci2, p2, parts2, cn2;
+      if (!jx || !jx.cores) return map;
+      for (ci2 = 0; ci2 < jx.cores.length; ci2++){
+        cn2 = String((jx.cores[ci2] || {}).n || "");
+        if (!cn2) continue;
+        map[normSkill(cn2)] = ci2;
+        parts2 = cn2.split("/");
+        for (p2 = 0; p2 < parts2.length; p2++){ if (normSkill(parts2[p2])) map[normSkill(parts2[p2])] = ci2; }
+      }
+      return map;
+    }
+    var hoIdx = coreIdxMap(jobHexaX(fin));    function coreMissingOf(names, idxMap, jx){
+      var out = [], hit = {}, k2, nIdx, nx;
+      if (!jx || !jx.cores) return out;
+      if (names && names.length && idxMap){
+        for (k2 = 0; k2 < names.length; k2++){
+          var nmx2 = jdName(names[k2]);
+          if (!nmx2) continue;
+          nIdx = idxMap[normSkill(nmx2)];
+          if (nIdx !== undefined) hit[nIdx] = 1;
+        }
+      }
+      for (k2 = 0; k2 < jx.cores.length; k2++){
+        if (hit[k2]) continue;
+        nx = String((jx.cores[k2] || {}).n || "");
+        if (nx) out.push(nx);
+      }
+      return out;
+    }
+    var hoIdx = coreIdxMap(jobHexaX(fin));
+    var hoJx = jobHexaX(fin);
+    var hoMiss = coreMissingOf(ho, hoIdx, hoJx);
     var planEff = [];
     if (isOwn) { try { if (S && S.hexaPlan) planEff = S.hexaPlan(40) || []; } catch (e) { planEff = []; } }
     var effMap = {};
@@ -2456,7 +2500,8 @@
       }
     }
     var nxH = '<div class="c5d-lab"><span class="c5d-li">🔥</span>다음에 올릴 6차 코어 · 강화 순서'
-      + '<span class="c5d-cnt">' + (isZeroFallback ? 'Lv.0 기준' : '내 코어 레벨 기준') + (ho.length ? " · 추천 순서 " + ho.length + "개 코어" : "") + "</span></div>";
+      + '<span class="c5d-cnt">' + (isZeroFallback ? 'Lv.0 기준' : '내 코어 레벨 기준')
+      + (ho.length ? " · 추천 순서 " + ho.length + "단계" : "") + "</span></div>";
     nxH += '<div class="c5d-sub"><b>① 다음에 올릴 6차 코어</b><em>' + (isZeroFallback ? '추천 순서 1번부터 · Lv.0 기준' : '② 추천 강화 순서와 같은 순서 · 내 코어 레벨 기준') + '</em></div>'
       + '<div class="c5d-sixs">';
     if (!plan.length) {
@@ -2512,6 +2557,14 @@
     nxH += '<div class="c5d-note">· <b>①은 아래 ② 추천 강화 순서와 같은 순서</b>로 보여 줘요<br>'
       + '· 이미 <b>30레벨</b>인 코어는 건너뛰고, 한 단계 올릴 때 드는 <b>조각·기운·환산</b>을 적었어요'
       + (ho.length ? "<br>· ②에 같은 이름이 있으면 <b>내 레벨</b>을 함께 표시해요" : "")
+      /* 45차 (v125) — «6차 코어 개수»(13개)와 «추천 순서 항목 수»(19단계)가 다른 단위라 생기던 혼란을 밝힌다.
+         · 순서 데이터가 코어 전부를 덮으면 그렇게 적고, 일부만(솔 헤카테 등)이면 그 코어만 짚는다
+         · 절반밖에 안 덮는 직업(카인·에반 등)은 코어 이름을 늘어놓지 않고 단위 차이만 알린다 */
+      + (ho.length && hoJx && hoJx.cores && hoJx.cores.length
+          ? ("<br>· 이 직업 6차 코어 <b>" + hoJx.cores.length + "개</b> · 위 <b>" + ho.length + "단계</b>는 스킬 단위라 숫자가 달라요"
+            + (hoMiss.length === 0 ? " — 이 순서가 코어 전부를 덮어요"
+              : (hoMiss.length <= 2 ? " (순서에 없는 코어: " + esc(hoMiss.join(" · ")) + ")" : "")))
+          : (ho.length ? "<br>· 순서 " + ho.length + "단계는 스킬 단위라 코어 수와 다를 수 있어요" : ""))
       + "</div>"
       + '<div class="c5d-note" style="color:#8b93a6">환산주스탯 기준을 참고한 추천이라 <b>실제 세팅·코어 비중</b>에 따라 <b>오차</b>가 있을 수 있어요<br>하이퍼 패시브는 자동 지급이라 이 순서에서 빼요</div>';
     h += '<div class="c5d-card c5d-hcard">' + nxH + "</div>";
@@ -2559,9 +2612,9 @@
       }
       var gBody = '<div class="c5hx-card" style="border:0;padding:4px 0 0;background:transparent">'
         + '<div class="c5hx-head"><b>6차 강화 순서 추천</b>'
-        + '<span class="c5hx-fx">' + (plan.length ? '내 코어 기준 · 효율 순 ' + gCnt + '개 코어' : esc(fin) + ' · 6차 전직 후 추천 ' + gCnt + '개 코어') + '</span></div>'
+        + '<span class="c5hx-fx">' + (plan.length ? '내 코어 기준 · 효율 순 ' + gCnt + '단계' : esc(fin) + ' · 6차 전직 후 추천 ' + gCnt + '단계') + '</span></div>'
         + (plan.length
-          ? '<div class="c5hx-note"><span>다음 ' + gCnt + '개 코어 합계</span>'
+          ? '<div class="c5hx-note"><span>다음 ' + gCnt + '단계 합계</span>'
             + '<em>조각 <b>' + comma(gTotP) + '</b>' + (gTotS ? ' · 기운 <b>' + comma(gTotS) + '</b>' : '')
             + (gTotG ? ' · 환산 <b>+' + comma(gTotG) + '</b>' : '') + '</em></div>'
           : '<div class="c5hx-note"><span>6차 전직 전 상태</span><em>전직(Lv.260) 후 위 순서대로 올리시면 돼요</em></div>')
@@ -2573,7 +2626,7 @@
         + '</div>';
       h += '<details class="c5d-det c5hx-fold">'
         + '<summary><div class="c5hx-sum1"><span class="c5d-li">🔥</span><b>6차 강화 순서 추천 (' + esc(fin) + ')</b>'
-        + '<em class="c5d-cnt">' + gCnt + '개 코어</em></div>'
+        + '<em class="c5d-cnt">' + gCnt + '단계</em></div>'
         + '<div class="c5hx-sum2">눌러서 코어별 단계 순서와 필요 조각·환산 상승량을 펼쳐 보세요.</div>'
         + '</summary>'
         + '<div class="c5d-detbody">' + gBody + '</div>'
@@ -2693,9 +2746,10 @@
         items = kept;
       }
       if (!items.length) continue;
-      lH += '<div class="c5d-lk"><div class="c5d-lkh"><b>' + esc(grp && grp.label ? grp.label : lkGroups[j].label) + "</b>"
+      var lkLbl = String((grp && grp.label) || lkGroups[j].label || "");
+      var ownGone = baseN - items.length;
+      lH += '<div class="c5d-lk"><div class="c5d-lkh"><b>' + esc(lkLbl) + "</b>"
         + '<span class="c5d-lkn">' + items.length + (baseN ? "/" + baseN : "") + "</span></div>"
-        + (baseN > items.length ? '<div class="c5d-lkslot">자기 링크 <b>' + (baseN - items.length) + "칸</b>은 이 직업으로는 쓸 수 없어 비어 있어요 — 남는 칸은 다른 링크로 채우거나 비워 두세요</div>" : "")
         + '<div class="c5d-chipw">';
       for (i = 0; i < items.length; i++) {
         var li = items[i] || {};
@@ -2703,7 +2757,10 @@
           + "<em>" + esc(li.job || li.eff || "") + "</em></span>";
       }
       lH += "</div>";
-      /* 링크 11/12칸 — 칸이 11칸일 때 무엇을 빼고 무엇으로 대체할지 바로 보이게 (트랙1 P1) */
+      /* 링크 칸 — «11/12» 의 이유를 한 줄로 정리한다 (v125)
+         · 전에는 「자기 링크 1칸은 비어 있어요」와 「11칸이면 맨 뒤 칸을 비워요」가
+           같이 떠서 11/12의 원인이 «성장도»인지 «자기 링크»인지 알 수 없었다.
+         · 이제 11/12 는 «자기 링크 때문에 빈 1칸», 12/12 는 «그대로 12개»로만 적는다. */
       if (items.length >= 11){
         var lLast = String((items[items.length - 1] || {}).name || "");
         /* 43차 (v122) — 대체 후보는 «목록에 없는» 링크만 고른다.
@@ -2711,6 +2768,8 @@
         var haveL = {}, alI;
         for (alI = 0; alI < items.length; alI++){ var hnm = String((items[alI] || {}).name || ""); if (hnm) haveL[hnm] = 1; }
         for (alI = 0; alI < ownLink.length; alI++) haveL[String(ownLink[alI] || "")] = 1;
+        /* 45차 (v125) — 링크 표(히어로 기준 12개)에 없는 보스용 링크도 후보에 넣는다 */
+        var EXTRA_LINKS = [{ name: "퍼미에이트", job: "루미너스", score: 64 }];
         var lPool = [], lSeen = {};
         var addAlt = function (nm, sc, note) {
           nm = String(nm == null ? "" : nm).trim();
@@ -2723,21 +2782,39 @@
           for (alI = 0; alI < dkL.length; alI++) addAlt(dkL[alI].name, dkL[alI].score, dkL[alI].eff || "");
           var otherG = LK[lkGroups[j].k === "hunting" ? "boss" : "hunting"];
           if (otherG && otherG.items) for (alI = 0; alI < otherG.items.length; alI++) addAlt(otherG.items[alI].name, 0, otherG.items[alI].job || "");
+          if (lkGroups[j].k === "boss") for (alI = 0; alI < EXTRA_LINKS.length; alI++) addAlt(EXTRA_LINKS[alI].name, EXTRA_LINKS[alI].score, EXTRA_LINKS[alI].job);
         } catch (eAlt) {}
         lPool.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
         var lAlt = [];
         for (alI = 0; alI < lPool.length && alI < 3; alI++) lAlt.push(lPool[alI].name);
         lH += '<div class="c5d-note c5d-lknote">'
-          + '· 링크 칸은 성장도에 따라 <b>11칸 → 12칸</b>이에요.'
-          + '<br>· <b>11칸</b>이면 우선순위가 가장 낮은 <b>맨 뒤 칸을 비워요</b> (이 추천에선 <b>' + esc(lLast) + '</b>). <b>12칸</b>이면 모두 넣어요.'
-          + (lAlt.length ? '<br>· 그 자리 <b>대체 후보(위 목록에 없는 링크)</b>: ' + esc(lAlt.join(" · ")) + ' — 직업·보스에 따라 바꿔 끼우기' : '')
+          + '· <b>' + esc(lkLbl) + ' ' + items.length + '/' + baseN + '</b> · '
+          + (ownGone > 0
+            ? ('자기 링크 <b>' + ownGone + '칸</b>은 비어 있습니다' + (items.length < 12
+                ? '. <b>12칸</b>이면 대체 후보 ' + (12 - items.length) + '개를 추가로 넣으세요.'
+                : ' — 11칸이면 이 ' + items.length + '개로 가득 차요.'))
+            : ('<b>12칸</b>이면 이 ' + items.length + '개를 그대로 넣고, <b>11칸</b>이면 우선순위가 가장 낮은 <b>' + esc(lLast) + '</b> 1개를 빼세요.'))
+          + (lAlt.length ? '<br>· 대체 후보(위 목록에 없는 링크): ' + esc(lAlt.join(" · ")) + ' — 직업·보스에 따라 바꾸기' : '')
           + '</div>';
       }
       lH += "</div>";
     }
-    if ((LK.notes || []).length) {
+    /* 45차 (v125) — 링크 표에 딸린 «히어로 전용» 팁(솔 헤카테·루미너스(퍼미에이트)·레테(커버넌트))을
+       무관한 직업 페이지에 그대로 붙이지 않는다. 히어로일 때만 보여 준다.
+       또 보는 직업의 «자기 링크»를 권하는 팁(에: 일리움 페이지의 「전투의 흐름도 챙겨요」)도 뺀다. */
+    var lkNotes = [];
+    for (j = 0; j < (LK.notes || []).length; j++){
+      var nt = String(LK.notes[j] || "");
+      if (!nt) continue;
+      if (/솔 헤카테|루미너스|퍼미에이트|커버넌트/.test(nt) && fin !== "히어로") continue;
+      var ownHit = false;
+      for (var oi = 0; oi < ownLink.length; oi++){ if (ownLink[oi] && nt.indexOf(ownLink[oi]) >= 0) { ownHit = true; break; } }
+      if (ownHit) continue;
+      lkNotes.push(nt);
+    }
+    if (lkNotes.length) {
       lH += '<ul class="c5d-ul">';
-      for (j = 0; j < LK.notes.length; j++) lH += "<li>" + esc(LK.notes[j]) + "</li>";
+      for (j = 0; j < lkNotes.length; j++) lH += "<li>" + esc(lkNotes[j]) + "</li>";
       lH += "</ul>";
     }
     var hyperTxt = "", hyperMainLbl = "", hyperNote = "";
@@ -4292,7 +4369,7 @@
     ".c5d-pbf b.ok{color:#86efac}",
     ".c5d-sub2{display:block;margin-top:3px;font-size:9.5px;color:var(--dim2);line-height:1.45}",
     ".c5d-note2{display:block;margin-top:3px;font-size:9px;color:#6b7385;line-height:1.45}",
-    ".c5d-warn{display:block;margin-top:4px;font-size:9.5px;color:#fca5a5}",
+    ".c5d-warn{display:block;margin-top:4px;font-size:11px;color:#fca5a5}",
     ".c5d-symrow{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;align-items:center;margin-top:6px}",
     ".c5d-symrow>span{font-size:9.5px;color:var(--dim2);white-space:nowrap}",
     ".c5d-minibar{display:block;height:5px;border-radius:99px;background:#1c1f28;overflow:hidden}",
@@ -4612,8 +4689,8 @@
     ".c5d-nlbox{display:block;overflow:visible}",
     ".c5d-nlbox .c5d-nl{display:block;font-size:10px;line-height:1.6;color:#98a0b3;word-break:keep-all}",
     ".c5d-nlbox .c5d-nl + .c5d-nl{margin-top:2px}",
-    ".c5d-lknote{font-size:9.5px;line-height:1.55}",
-    ".c5d-est{font-style:normal;font-size:8.5px;font-weight:800;color:#ffd28a;background:#241a10;",
+    ".c5d-lknote{font-size:11.5px;line-height:1.55}",
+    ".c5d-est{font-style:normal;font-size:10.5px;font-weight:800;color:#ffd28a;background:#241a10;",
     "border:1px solid rgba(251,191,36,.38);border-radius:4px;padding:0 3px;margin-left:3px;vertical-align:1px}",
     ".c5d-est2{color:#c9d1e0;background:#1a1d25;border-color:#343a49}",
     /* 실전 팁 — 번호와 문장을 나누어 줄바꿈이 자연스럽게 */

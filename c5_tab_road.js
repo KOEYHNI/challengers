@@ -538,7 +538,13 @@ function stageRow(ctx, s, idx, now) {
 /* STEP 한 덩어리 — 아코디언(#80759). 체크는 헤더 한 개로 묶고, 조회했을 때 지금 구간만 펼친다. */
 function stepWrap(ctx, icon, n, title, sub, now, body, future) {
   var id = "step" + n;
-  var done = doneFn(ctx)(id);
+  var stored = doneFn(ctx)(id);
+  /* 아직 그 구간 레벨에 닿지 않았으면 «완료»로 보지 않는다 (v125)
+     · 체크 키(step1~7)는 예전 화면·다른 레벨에서 그대로 남아 있어서, Lv.30 캐릭터에도
+       275~279·285+ 구간이 완료로 떠 «내 캐릭터 상태»와 반대로 보였다
+     · 저장값은 지우지 않는다 — 레벨이 그 구간에 닿으면 그대로 다시 완료로 보인다
+       (사용자가 미리 눌러 둔 체크를 잃지 않게). 화면·헤더 숫자만 실제 진행에 맞춘다 */
+  var done = stored && !future;
   var open = !!now && hasChar(ctx);         /* 미조회면 전부 접힘 */
   var h = '<details class="tlstep' + (now ? " now" : "") + (done ? " done" : "") + '"' + (open ? " open" : "") + '>'
     + '<summary><div class="tl-hd">'
@@ -553,9 +559,12 @@ function stepWrap(ctx, icon, n, title, sub, now, body, future) {
     + "</span>"
     + '<span class="tl-r">'
     + '<span class="tl-ck" onclick="event.stopPropagation()">'
-    + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (done ? " checked" : "")
-    + (future ? ' data-future="1"' : "")
-    + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">"
+    /* 아직 닿지 않은 구간은 data-ck 를 달지 않는다 — 섹션 머리의 n/m(진행도)이
+       저장값이 아니라 «지금 화면에서 누를 수 있는 체크»만 세도록 (v125) */
+    + (future
+      ? '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" disabled aria-label="레벨 구간 완료(예정)">'
+      : '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (done ? " checked" : "")
+        + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">")
     + "</span>"
     + '<span class="tl-arr" aria-hidden="true">▾</span>'
     + "</span>"
@@ -968,8 +977,15 @@ function toolsBlock(ctx) {
       + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">테라 블링크로 200까지</div>'
       + '<div style="font-size:11px;color:' + DIM + ';margin-top:4px">Lv.' + lv + ' 기준 · 아직 아케인리버(200~) 구간이 아닙니다</div>'
       + '</div></div>'
-      + '<div class="ir-s" style="margin-top:8px">200 전에는 <b>테라 블링크</b>가 가장 빠릅니다 — 사냥터를 고르기 전에 '
-      + '<b>하이퍼 버닝 MAX 지정 → 테라 블링크 200</b>을 먼저 끝내세요. 200을 찍으면 이 카드가 그 레벨의 아케인리버 사냥터로 바뀝니다.</div>'
+      /* 일반 월드에는 하이퍼 버닝 MAX(1+4)가 없다 — 챌섭 전용 지정 카드를 그대로 두면
+         일반 월드 캐릭터가 «없는 이벤트를 먼저 하라»는 안내를 받는다 (v125) */
+      + '<div class="ir-s" style="margin-top:8px">' + (gw
+        ? '200 전에는 <b>테라 블링크</b>가 가장 빠릅니다. 일반 월드에는 <b>하이퍼 버닝 MAX(1+4)</b>가 없으니 '
+          + '사냥·테마던전·일일 콘텐츠로 200을 찍고, 200~259는 <b>하이퍼 블링크</b>(추가 경험치 <b>+5,000%</b>)로 이어서 올리세요. '
+          + '200을 찍으면 이 카드가 그 레벨의 아케인리버 사냥터로 바뀝니다.'
+        : '200 전에는 <b>테라 블링크</b>가 가장 빠릅니다 — 사냥터를 고르기 전에 '
+          + '<b>하이퍼 버닝 MAX 지정 → 테라 블링크 200</b>을 먼저 끝내세요. 200을 찍으면 이 카드가 그 레벨의 아케인리버 사냥터로 바뀝니다.')
+      + '</div>'
       + '</div>';
   } else {
   body += '<div style="padding:13px 2px 12px">'
@@ -2010,7 +2026,7 @@ function roadmapBlock(ctx) {
     if (curLv > 200 || hasChar(ctx)) {
       if (nd.n === 1 ? curLv > 200 : curLv > nd.hi) continue;
     }
-    var html = stepWrap(ctx, nd.icon, nd.n, nd.title, nd.sub, isNow(ctx, nd.lo, nd.hi), nd.body, (hasChar(ctx) && levelOf(ctx) < nd.lo));
+    var html = stepWrap(ctx, nd.icon, nd.n, nd.title, nd.sub, isNow(ctx, nd.lo, nd.hi), nd.body, (lvKnown(ctx) && levelOf(ctx) < nd.lo));
     if (nd.lo <= goalLv) main.push(html); else over.push(html);
   }
   var body = "";
@@ -2021,6 +2037,7 @@ function roadmapBlock(ctx) {
       : '· 각 칸에는 사냥터 · 보상 · 농장/사우나/EXP · 비약 · 꼭 챙길 것을 담았습니다.<br>'
         + '· 번호는 이 탭의 <b>레벨 STEP 1~7</b>, 🎯 아이템 탭의 <b>일정 STEP 1~7</b>입니다.<br>'
         + '· 날짜·리프·서플라이는 아래 <b>📌 마감 캘린더</b> 한 곳에서 확인하세요.')
+    + (lvKnown(ctx) ? '<br>· <b>내 레벨보다 위 구간</b>은 「예정」으로 잠기고 완료로 세지 않습니다 — 레벨이 그 구간에 닿으면 다시 열립니다.' : '')
     + '</div>';
   body += gw ? '' : todayCloseBanner();
   body += gw ? '' : basisBanner(ctx);

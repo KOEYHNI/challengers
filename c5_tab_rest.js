@@ -700,10 +700,11 @@
       try { C.mount(calcApi(ctx)); } catch (e) {}
     }
   }
-  function cwCalc(ctx, over) {
+  function cwCalc(ctx, over, board) {
     var C = CALC();
     primeCalc(ctx);
-    var st = cwState(ctx);
+    var st = (board && C && typeof C._cwBoardState === "function")
+      ? (C._cwBoardState(ctx) || cwState(ctx)) : cwState(ctx);
     var opts = { level: int(st.level, 0), exp: num(st.exp, 0), bosses: st.bosses || {} };
     if (over) for (var k in over) opts[k] = over[k];
     var out = null;
@@ -1894,7 +1895,7 @@
    * 8. 4번 탭 — 🏆 티어·계산기  (맨 위 = 현황판, 계산기는 아래 접이식)
    * ═══════════════════════════════════════════════════════════════════ */
   function boardBody(ctx) {
-    var d = charData(ctx), res = cwCalc(ctx), total = res.totalPoint || 0;
+    var d = charData(ctx), res = cwCalc(ctx, null, true), total = res.totalPoint || 0;
     var tn = res.tier ? res.tier.n : 0;
     var st = root.C5 && typeof root.C5._readCwState === "function" ? root.C5._readCwState() : null;
     /* 일반 월드 캐릭터 — 시뮬레이터를 직접 만지기 전까지는 0점/미참여 안내 (#82491·#82512) */
@@ -2025,7 +2026,7 @@
   }
 
   function ladderBody(ctx) {
-    var res = cwCalc(ctx), total = res.totalPoint || 0;
+    var res = cwCalc(ctx, null, true), total = res.totalPoint || 0;
     var autoN = res.tier ? res.tier.n : 0;
     var tn = autoN;
     /* 현황판에서 직접 보정한 티어가 있으면 사다리도 그 티어를 현재로 본다 (#82512·#82522) */
@@ -2538,9 +2539,12 @@
     return m;
   })();
   function pickChosen(pid) {
-    var g = PICK_GROUP[pid] || [], i;
-    for (i = 0; i < g.length; i++) if (isCk(g[i].id)) return g[i].id;
-    return null;
+    var g = PICK_GROUP[pid] || [], i, first = null;
+    /* 둘 다 체크돼 있으면 기본 갈래를 «고른 갈래»로 본다 (v125)
+       · 예전에 두 줄이 동시에 저장돼 화면에 CLEAR 두 줄 + 헤더 1/4 처럼 어깋났다 */
+    for (i = 0; i < g.length; i++) if (isCk(g[i].id) && g[i].pickDefault) return g[i].id;
+    for (i = 0; i < g.length; i++) { if (!isCk(g[i].id)) continue; if (!first) first = g[i].id; }
+    return first;
   }
   function pickSkipId(pid) {
     /* 묶음에서 지금 ‘할 일’이 아닌 줄 — 고른 갈래(없으면 기본 갈래)만 과제로 센다 */
@@ -2549,7 +2553,7 @@
     return (chosen || def || "");
   }
   function itemCkRow(r, st, phase) {
-    var id = r.id, on = isCk(id), aut = !on && autoDone(r.auto, st);
+    var id = r.id;
     var G = goalCtx();
     var tag = goalTag(id);
     var over = (tag === "out") || overGoal(r, G), nobuy = passMissing(r, G);
@@ -2561,14 +2565,23 @@
     var pickChosenId = r.pick ? pickChosen(r.pick) : null;
     var pickSkip = !!r.pick && (pickSkipId(r.pick) || "") !== id;
     /* 일반 월드 — 코인샵·티어 보상·패스 보상 줄은 이 캐릭터에 없다(체크 금지) (P0 · v124) */
-    var gwOff = !!LAST_GW && /^(shop|tier|pass)$/.test(String(r.src || ""));
+    var gwOff = !!LAST_GW && /^(shop|sup|tier|pass|jeok)$/.test(String(r.src || ""));
+    /* 38차 — 일정 시점별 라벨: 미래 일정 「예정」 · 진행 중 「진행 중」 · 지난 일정 「마감」
+       · past 를 먼저 확정한다 — 아래 taskSkip 이 past 를 읽는데, 뒤에 선언하면
+         호이스팅으로 늘 undefined 라 «지난 줄»이 진행도에서 빠지지 않았다 (v125) */
+    var past = (phase === true || phase === "past");
+    var soon = (phase === "soon");
+    /* 일반 월드에서 해당 없는 줄은 예전에 저장된 체크가 남아 있어도 체크로 보이지 않는다 (v125)
+       · 코인샵·티어·패스 줄이 «체크된 채로 해당 없음» 으로 남아 진행도·구간 완료를 흔들었다 */
+    var on = isCk(id) && !gwOff;
+    /* 택1 묶음(여명 직작/완작)은 한쪽만 — 둘 다 저장돼 있으면 고른(없으면 기본) 갈래만 완료로 보인다 (v125) */
+    var pickLoser = !!(r.pick && pickChosenId && pickChosenId !== id);
+    if (pickLoser) on = false;
+    var aut = !on && !pickLoser && autoDone(r.auto, st);
     /* 전역 진행도에서 빼는 줄 — 할 일이 아니거나 이미 자동으로 끝난 줄
        · 자동(API 확인)·지난 마감 줄은 분모에만 남아 100%를 막고, 체크하지 않아도 숫자가 올라간다 */
     var taskSkip = opt || r.no || depSkip || pickSkip || aut || past || gwOff;
     var tx = rowText(r, G);
-    /* 38차 — 일정 시점별 라벨: 미래 일정 「예정」 · 진행 중 「진행 중」 · 지난 일정 「마감」 */
-    var past = (phase === true || phase === "past");
-    var soon = (phase === "soon");
     var dim = on || aut || past || over;
     var waitLbl = gwOff ? "해당 없음" : (past ? "마감" : (soon ? "예정" : "진행 중"));
     var bd = on ? '<span class="c5r-bd clr">CLEAR</span>'
@@ -2576,7 +2589,8 @@
         : (aut ? '<span class="c5r-bd clr">자동</span>'
           : '<span class="c5r-bd ing' + (soon ? ' soon' : '') + '" data-wait="' + waitLbl + '">' + waitLbl + '</span>'));
     return '<div class="c5r-row' + (dim ? " is-done" : "") + (past && !on ? " is-past" : "")
-      + (over ? " is-over" : "") + (aut || past ? ' data-c5r-auto="1"' : "")
+      + (over ? " is-over" : "") + '"'
+      + (aut || past ? ' data-c5r-auto="1"' : "")
       /* 진행도·「이 구간 완료」 계산용 표시 (v123)
          · optrow = '선택' 줄 — 분모에서 빠지고 구간 완료가 건드리지 않는다
          · pick  = 택1 묶음(여명 직작/완작 등) — 묶음 전체가 1칸, 한쪽만 체크
@@ -2593,7 +2607,9 @@
       + '<div class="c5r-t"><label for="c5rck_' + id + '">' + tx.item + "</label>"
       + '<span class="c5r-src ' + r.src + '">' + r.srcName + "</span>"
       + (r.lab ? '<span class="c5r-lab">' + r.lab + "</span>" : "")
-      + (gwOff ? '<span class="c5r-chip dim">일반 월드 해당 없음</span>' : "")
+      /* 상급 챌섭샵·대적자 샵 줄은 «일반 월드에서 해당 없음» 접이식 안으로 들어가므로
+         칩을 겹쳐 달지 않는다 — 배지(해당 없음)로 충분하다 (v125) */
+      + (gwOff && /^(shop|tier|pass)$/.test(String(r.src || "")) ? '<span class="c5r-chip dim">일반 월드 해당 없음</span>' : "")
       + (must && !gwOff && !(r.pick && pickSkip) ? '<span class="c5r-chip must">🎯 목표 필수</span>' : "")
       + (r.pick && r.pickDefault && !pickChosenId ? '<span class="c5r-chip ok">기본 갈래</span>' : "")
       + (r.pick && pickChosenId === id ? '<span class="c5r-chip ok">' + (r.pickDefault ? '기본 갈래 · 선택함' : '선택한 갈래') + '</span>' : "")
@@ -2778,10 +2794,12 @@
   function itemStep(dat, idx, nowIdx, st, opt) {
     opt = opt || {};
     var id = "i_step" + (idx + 1), ss = stepState(dat), past = ss.k === "past";
-    var manual = isCk(id);
+    /* 일반 월드 — 챌린저스 전용 줄(코인·티어·패스)과 Day 1 도전자 체크를 그리지 않는다 (v125) */
+    var gw = !!st.gw, gwDay1 = gw && dat.key === "day1";
+    var manual = isCk(id) && !gwDay1;
     var open = nowIdx === idx && st.ch && ss.k !== "past";   /* 미조회·지난 단계는 접힘 */
     var G = goalCtx();
-    var rows = "", tot = 0, don = 0, i, r, outRows = "", outN = 0;
+    var rows = "", tot = 0, don = 0, i, r, outRows = "", outN = 0, gwRows = "", gwN = 0;
     /* 택1 묶음(여명 직작/완작)은 **묶음 전체를 1칸**으로 센다 — 두 줄을 둘 다 세면
        분모가 부풀고 "구간 완료"가 양쪽을 다 체크해 같은 부위를 두 번 산 것처럼 보였다 (v123) */
     var seenPick = {};
@@ -2794,11 +2812,23 @@
       return false;
     }
     rows += itemGoalCut(dat.key, G);
+    if (gwDay1) {
+      /* 일반 월드 Day 1 — 도전자 장비·워밍업 챌린지·코인샵이 없는 날이다.
+         챌린저스 체크 항목을 그대로 두면 «보지도 못하는 숙제»가 남는다 */
+      rows += itemTrow({ t: "🌐 일반 월드 — 12/17(목)은 <b>이벤트 수락 대신 레벨 올리기</b>",
+        m: "일반 월드에는 <b>도전자 장비(아이템 버닝 PLUS)·워밍업 챌린지·코인샵</b>이 없습니다. 이 칸은 <b>레벨·장비 기준</b>으로만 보세요 — 200 전은 테라 블링크, 200부터는 아래 사냥터·심볼 순서입니다.", cls: "hot" }, past);
+    } else {
     for (i = 0; i < dat.rows.length; i++) {
       r = dat.rows[i];
-      if (!r.id) { rows += itemTrow(r, past); continue; }
+      if (!r.id) {
+        /* 일반 월드 — 코인샵·상급 코인 안내 문장은 해당 없음 (v125) */
+        if (gw && /코인샵|상급 코인/.test(String(r.t || ""))) continue;
+        rows += itemTrow(r, past); continue;
+      }
       /* 목표 밖(out) 줄은 본문에서 빼고 아래 접이식으로 내린다 — 상위 부위와 충돌하는 하위 직작 */
       if (goalTag(r.id) === "out") { outRows += itemCkRow(r, st, ss.k); outN++; continue; }
+      /* 일반 월드 — 코인샵·티어 보상·패스 보상 줄은 본문에서 빼고 «해당 없음» 접이식으로 내린다 */
+      if (gw && /^(shop|sup|tier|pass|jeok)$/.test(String(r.src || ""))) { gwRows += itemCkRow(r, st, ss.k); gwN++; continue; }
       var rOpt = (goalTag(r.id) === "opt");
       if (r.pick) {
         if (!seenPick[r.pick]) { seenPick[r.pick] = 1; tot++; if (pickDoneFix(r.pick)) don++; }
@@ -2810,12 +2840,18 @@
       if (isCk(r.id) || autoDone(r.auto, st) || past) don++;
       rows += itemCkRow(r, st, ss.k);
     }
+    }
     if (outN) {
       rows += '<details class="c5i-skip"><summary>🚫 이 목표에서는 사지 않는 줄 <span class="c5r-chip dim">' + outN
         + "</span><span style=\"font-size:9.5px;color:#6b7385\">목표를 올리면 본문에 나타납니다 · 눌러서 펼치기</span></summary>"
         + outRows + "</details>";
     }
-    if (dat.key === "day1") {
+    if (gwN) {
+      rows += '<details class="c5i-skip"><summary>🌐 일반 월드에서 해당 없음 — 챌린저스 전용 <span class="c5r-chip dim">' + gwN
+        + "</span><span style=\"font-size:9.5px;color:#6b7385\">코인샵·티어·패스 보상 · 눌러서 펼치기</span></summary>"
+        + gwRows + "</details>";
+    }
+    if (dat.key === "day1" && !gw) {
       rows += '<div style="margin:11px 0 3px;padding-top:10px;border-top:1px solid rgba(239,68,68,.18);font-size:11px;font-weight:800;color:#ffd7d7">🔁 매주 목요일 초기화 루틴</div>' + routineHtml();
       rows += '<div style="margin-top:9px">'
         + toggleDetails('<span class="c5r-acc-h"><b>🪙 이번 주 코인샵 · 메소 사용처</b>'
@@ -2837,21 +2873,23 @@
       + '<summary><div class="tl-hd">'
       + '<span class="tl-ic">' + dat.icon + "</span>"
       + '<span class="tl-l"><span class="tl-l1">'
-      + '<b class="tl-t">' + dat.title + "</b>"
+      + '<b class="tl-t">' + (gwDay1 ? "Day 1 · 12/17(목) — 일반 월드 시작(레벨·장비 기준)" : dat.title) + "</b>"
       + '<span class="pill lv">일정 STEP ' + (idx + 1) + "</span>"
       + tag
       + "</span>"
-      + '<span class="tl-h2">' + dat.period + " · " + dat.sub
-      + '<em class="c5i-n"><b>' + (tot ? don : 0) + "</b>/" + tot + "</em></span>"
+      + '<span class="tl-h2">' + (gwDay1 ? "일반 월드 — 도전자 장비·워밍업·코인샵 없음 · 레벨·장비 기준만" : (dat.period + " · " + dat.sub))
+      + (tot ? '<em class="c5i-n"><b>' + don + "</b>/" + tot + "</em>" : "") + "</span>"
       + "</span>"
       + '<span class="tl-r">'
-      + '<span class="tl-ck" onclick="event.stopPropagation()">'
-      + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '" data-c5r-skip="1"' + (stepOn ? " checked" : "")
-      + (ss.k === "soon" ? " disabled" : "")
-      + ' aria-label="이 구간 완료"'
-      + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">"
-      + '<label class="tl-cklab" for="ck_' + esc(id) + '">' + (ss.k === "soon" ? "예정 구간" : "이 구간 완료") + "</label>"
-      + "</span>"
+      /* 일반 월드 Day 1 — 챌린저스 숙제가 없는 날이라 「이 구간 완료」 체크도 두지 않는다 */
+      + (gwDay1 ? ""
+        : '<span class="tl-ck" onclick="event.stopPropagation()">'
+          + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '" data-c5r-skip="1"' + (stepOn ? " checked" : "")
+          + (ss.k === "soon" ? " disabled" : "")
+          + ' aria-label="이 구간 완료"'
+          + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">"
+          + '<label class="tl-cklab" for="ck_' + esc(id) + '">' + (ss.k === "soon" ? "예정 구간" : "이 구간 완료") + "</label>"
+          + "</span>")
       + '<span class="tl-arr" aria-hidden="true">▾</span>'
       + "</span></div></summary>"
       + '<div class="tlbody"><div class="tl-rail">' + rows + "</div></div></details>";
@@ -2973,15 +3011,16 @@
      · 순서: 보조무기 → 여명 4부위 → (힐데 드랍 확인 후) 마깃안
      · 블랙 보조 상자(노작 · 기본 장착용) · 여명 완작 구매(기본) / 직작 택일
      · 상급 코인: 블랙·화이트·솔 에르다·조각 170개 먼저 · 레벨 285가 장비 투자보다 먼저 */
-  function itemStrategyHtml(G) {
+  function itemStrategyHtml(G, gw) {
     var lv = (G && G.goal && G.goal.lv) || 285;
     return '<div class="c5i-guide"><div class="gh"><span class="gt">🧭 순서·원칙</span><span class="gs">레벨이 먼저 · 장비는 그다음</span></div>'
       + '<div class="c5r-note" style="margin:2px 0 0;line-height:1.8">'
       + '· <b>Lv.' + lv + ' 먼저</b> — 무기 22성·에테르넬·칠흑은 목표 레벨 이후<br>'
       + '· <b>보조 → 여명 4부위 → 마깃안</b> (마깃안은 힐데 드랍 확인 후)<br>'
       + '· <b>블랙 보조 상자 = 노작 · 기본 장착용</b> / 레전·유니크는 따로 구매·직작<br>'
-      + '· <b>여명 완작 구매(직작 생략) ↔ 직작 중 하나만</b> — 완작이 싸면 완작, 시세가 역전되면 직작(같은 부위 두 번 금지)<br>'
-      + '· <b>상급 코인: 블랙 → 화이트 → 솔 에르다 → 조각 170개분</b> → 불꽃·사우나는 남는 코인'
+      + '· <b>여명 완작 구매(직작 생략) ↔ 직작 중 하나만</b> — 완작이 싸면 완작, 시세가 역전되면 직작(같은 부위 두 번 금지)'
+      /* 상급 코인은 챌린저스 코인샵 재화 — 일반 월드에는 없다 (v125) */
+      + (gw ? '' : '<br>· <b>상급 코인: 블랙 → 화이트 → 솔 에르다 → 조각 170개분</b> → 불꽃·사우나는 남는 코인')
       + '</div><div class="gfoot">장비 값·컷은 앱 추정치 · 실제는 게임·옥션에서 확인</div></div>';
   }
 
@@ -2995,14 +3034,15 @@
     if (gw) {
       h += '<div class="c5r-warn" style="border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.08);color:#dbeafe;margin-bottom:10px">'
         + '🌐 <b>' + esc(wW) + '</b> 캐릭터 — <b>일반 월드 안내</b>: 아래 <b>챌린저스 월드 전용</b> 루트(도전자 장비·아이템 버닝 PLUS·챌린저스 패스·코인샵·티어 보상·서플라이·칠흑 마깃안 등)는 이 캐릭터에 해당되지 않습니다. '
-        + '일반 월드에서는 같은 장비를 <b>옥션·직접 파밍</b>으로 맞추고, 이 탭의 구간별 <b>레벨/장비 기준·사냥터</b>만 참고하세요.</div>';
+        + '일반 월드에서는 같은 장비를 <b>옥션·직접 파밍</b>으로 맞추고, 이 탭의 구간별 <b>레벨/장비 기준·사냥터</b>만 참고하세요. '
+        + '<b>챌린저스 코인샵 구매 체크·합계는 잠갔습니다</b> — 코인·티어·패스 줄은 단계 안 «일반 월드에서 해당 없음» 접이식으로만 남깁니다.</div>';
     }
     /* 일반 월드 여부를 단계·코인샵 렌더까지 넘긴다 — 코인샵 구매 체크·합계를 잠그기 위해 */
     st.gw = gw; st.world = wW;
     LAST_GW = gw ? wW : "";
     /* 0) 실시간 시세 연동 스펙업 효율 (#calc-price) — 아이템 탭 최상단 */
     h += '<section class="c5r-sec" data-c5r-price="1" style="margin-bottom:12px">'
-      + secHead("💹", "시세 스냅샷 기준 스펙업 추천", "실거래 · 직작 억당 효율 순")
+      + secHead("💹", "시세 스냅샷 기준 스펙업 추천", "실거래 · 구매 순서 → 억당 효율")
       + '<div class="c5r-card pad">'
       + '<div id="calc-price" data-price-mount="1" style="margin:0;padding:0;border:0;background:transparent">'
       + '<b>💹 스펙업 효율 · 시세 스냅샷</b>'
@@ -3011,8 +3051,11 @@
     var G = goalCtx();
     var passTxt = passSummary(G.p);
     h += '<div class="c5r-intro">'
-      + "<b>12/17(목) Day 1부터 목표 도달·해방까지 — 날짜 순서 그대로</b>"
-      + "<span>매주 목요일 초기화 → 레벨 범위 몬스터 10,000마리 → 그날 코인샵 구매 · 강화 투입</span>"
+      + (gw
+        ? "<b>12/17(목) Day 1부터 — 레벨·장비 구간 참고용</b>"
+          + "<span>일반 월드 — 코인샵·패스·티어 일정은 없습니다 · 사냥터·심볼·장비 기준만 보세요</span>"
+        : "<b>12/17(목) Day 1부터 목표 도달·해방까지 — 날짜 순서 그대로</b>"
+          + "<span>매주 목요일 초기화 → 레벨 범위 몬스터 10,000마리 → 그날 코인샵 구매 · 강화 투입</span>")
       + (st.ch ? "<em>Lv." + st.lv + " 기준 · 지금 구간 " + esc(STEPS[now].days) + "</em>"
         : "<em>닉네임 등록 전 — 일정은 그대로 쓸 수 있어요</em>")
       + "</div>";
@@ -3020,7 +3063,10 @@
       + '<span class="brow">📌 <b>기준</b> · 이벤트 풀참 · 일퀘 · 주간 보스 · 에픽 던전 · 목요일 사냥 1만 마리</span>'
       + '<span class="brow">' + (gw ? '🌐 <b>일반 월드 — 챌린저스 목표 없음</b> · 레벨/장비 기준만' : '🎯 <b>' + esc(goalText(G)) + '</b>') + '</span>'
       + (gw ? '' : '<span class="brow">패스 ' + esc(passTxt) + '</span>')
-      + '<span class="brow">→ ' + goalLibText(G) + '</span>'
+      /* 일반 월드에는 제네시스 패스·PLUS 가 없다 — 「최단 1/1 해방」 날짜를 그대로 보여 주면
+         없는 패스를 전제한 날짜가 이 캐릭터 계획처럼 읽힌다 (v125) */
+      + (gw ? '<span class="brow">→ 해방은 <b>일반 월드 기준</b> — 제네시스 패스·PLUS 없이 직접 진행</span>'
+        : '<span class="brow">→ ' + goalLibText(G) + '</span>')
       /* 기간·리프·서플라이 마감은 육성 탭(📌 마감 캘린더) 한 곳에만 — 여기서는 반복하지 않는다 */
       + '</div>';
     /* 패스·리워드 요약 — 챌린저스 패스 6종이라 일반 월드에는 그리지 않는다 (P0 · v124) */
@@ -3037,7 +3083,7 @@
       + '</div></details>';
     }
     h += goalGuideHtml(G, gw);
-    h += itemStrategyHtml(G);
+    h += itemStrategyHtml(G, gw);
     h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 루트</h2>'
       + '<span class="sub">12/17(목) Day 1 → 2027-03-18(목) 점검 전 육성 → 3/31(수) 23:59 종료 리프</span></div>'
       + '<div class="c5r-card pad">'

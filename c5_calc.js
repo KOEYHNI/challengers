@@ -107,7 +107,11 @@
     { id: "gloom", name: "더스크", diffs: { normal: 20, chaos: 65 }, maxParty: { normal: 6, chaos: 6 } },
     { id: "hilla", name: "진 힐라", diffs: { normal: 45, hard: 90 }, maxParty: { normal: 6, hard: 6 } },
     { id: "darknell", name: "듄켈", diffs: { normal: 25, hard: 75 }, maxParty: { normal: 6, hard: 6 } },
-    { id: "blackmage", name: "검은 마법사", cycle: "monthly", diffs: { hard: 600, extreme: 600 }, maxParty: { hard: 6, extreme: 6 } }
+    /* 검은 마법사는 **하드 한 가지** — 어둠의 흔적 600(1인)이 전부다.
+       v125(2026-12-17): 전에는 extreme:600 을 같이 두어 기본 난이도가 diffs 의 마지막 키인
+       '익스트림'이 되었고, 화면은 EXTREME 인데 수치는 하드 600 × 3배(1,800)로 라벨과 근거가
+       어긋났다. 난이도를 하나로 두면 버튼 = HARD · 수치 = 600 × 패스 배율로 같은 근거를 쓴다. */
+    { id: "blackmage", name: "검은 마법사", cycle: "monthly", diffs: { hard: 600 }, maxParty: { hard: 6 } }
   ];
 
   /* 퀘스트 진행 단계 — 단계별로 소모하는 흔적(누적 6,500) */
@@ -515,7 +519,9 @@
     "giant-monster-gloom": { normal: 245, chaos: 245 },
     "verus-hilla": { normal: 250, hard: 250 },
     "guard-captain-darknell": { normal: 255, hard: 255 },
-    meilin: { normal: 235 },
+    /* 메이린 노멀 — 보스 레벨은 235(1.2.422 270→235)지만 **입장 레벨은 260**이다.
+       전에는 보스 레벨을 그대로 입장 레벨로 써서 Lv.235부터 들어가는 것처럼 계산됐다 (v125) */
+    meilin: { normal: 260 },
     "black-mage": { hard: 255 },
     "chosen-seren": { normal: 260, hard: 260 },
     "kalos-the-guardian": { easy: 265, normal: 265 },
@@ -562,6 +568,13 @@
   /* 타일은 좁아 약칭을 쓰고, 팝오버·설명에는 정식 이름을 병기한다 */
   var CW_FULLNAME = { "가엔슬": "가디언 엔젤 슬라임(가엔슬)" };
   function cwFullName(b) { return (b && CW_FULLNAME[b.name]) || (b ? b.name : ""); }
+  /* 보스별 '입장 조건' 한 줄 — 보스 툴팁에 그대로 적는다 (v125 · 2026-12-17)
+     · 메이린: 챌린저스 월드(또는 아이템 버닝 미션) 진행 중인 캐릭터만 입장 · Lv.260
+     · 가엔슬: 노말·카오스 모두 입장 Lv.190 — 보스 레벨(285)과 다르다 */
+  var CW_BOSS_NOTE = {
+    meilin: "챌린저스 월드 또는 아이템 버닝 미션 진행 중 캐릭터만 입장",
+    "guardian-angel-slime": "노말·카오스 모두 입장 Lv.190 — 보스 레벨과 다르게 본다"
+  };
   /* 주간 · 시즌 미션 코인 최대치 — 레벨 미션 + 보스 미션 코인과 '따로' 쌓인다
      (시즌 내 주간 미션을 모두 채웠을 때의 상한 · 2026-12-17 사용자 확인값) */
   var CW_MISSION_COIN = 34900;
@@ -717,6 +730,21 @@
     }
     if (ha < hi) return '힐데 <b>' + label + ' 1인</b> 격파가 필요합니다 — 지금 선택은 <b>' + esc(CW_HILDE_LABEL[have] || have) + '</b>';
     return '힐데 <b>' + label + ' 1인</b> 격파가 확인되지 않았습니다';
+  }
+  /* 게이트가 막힌 **실제 이유 하나만** — 판정 순서(미선택 → 입장 레벨 → 난이도)와 같은 순서로 고른다
+     (v125 · 2026-12-17)
+     · 전에는 게이트 줄이 「1인 ✗ · 입장 Lv.270 · 지금 Lv.260」처럼 **미선택과 레벨 미달을 한꺼번에**
+       적어, 난이도를 안 골랐다는 사실이 레벨 경고에 묻혔다. 이제 그 티어를 막은 첫 번째 이유만 적는다. */
+  function gateWhyShort(need, have, level) {
+    need = need || "normal";
+    var hi = CW_HILDE_ORDER.indexOf(need);
+    var ha = CW_HILDE_ORDER.indexOf(have || "");
+    if (ha < 0) return "미선택";
+    var needLv = cwEnterLv("hilde", need);
+    var lv = num(level, 0);
+    if (needLv && lv > 0 && lv < needLv) return "입장 Lv." + needLv + " 미달(지금 Lv." + lv + ")";
+    if (ha < hi) return "지금 선택은 " + (CW_HILDE_LABEL[have] || have);
+    return "1인 격파 미확인";
   }
   function cwDiffIndex(boss, diff) {
     for (var i = 0; i < boss.diffs.length; i++) if (boss.diffs[i][0] === diff) return i;
@@ -1230,6 +1258,53 @@
       st.bosses[b.id] = v && cwDiffIndex(b, v) >= 0 ? v : null;
     }
     return st;
+  };
+  /* ★ 현황판("내 현재 티어") 전용 상태 — **캐릭터 기록만** 본다 (v125 · 2026-12-17)
+     · 계산기(포인트 시뮬레이터)의 빠른 설정·레벨·보스 선택은 여기에 섞이지 않는다.
+       전에는 현황판도 계산기 상태(_cwEffective)를 읽어서, 프리셋 「챌린저」를 누르면
+       현황판의 '내 현재 티어'까지 챌린저로 바뀌었다.
+     · _cwEffective() 는 계산기 본문·'지금 계산값'용(시뮬)으로 그대로 두고, 현황판만 이 함수를 쓴다
+       (c5_tab_rest.js boardBody 쪽 연결은 통합 단계에서 1줄로 붙는다).
+     · 인자 ctx: 탭 ctx({D(), data}) 또는 calcApi({data()}) 둘 다 받는다.
+     · touched:false — 캐릭터 기록이므로 c5_tab_rest 의 cwCalc 가 CH5.score()(캐릭터 점수)로
+       덮어쓸 수 있다(계산기 값이 현황판을 덮지 않게).
+     반환: { level, exp, bosses, touched:false, board:true } */
+  C5._cwBoardState = function (ctx) {
+    var d = null;
+    try {
+      if (ctx && typeof ctx.data === "function") d = ctx.data();
+      else if (ctx && ctx.data) d = ctx.data;
+      else if (ctx && typeof ctx.D === "function") d = ctx.D();
+    } catch (e) { d = null; }
+    if (!d) { try { var api = C5._api; if (api && typeof api.data === "function") d = api.data(); } catch (e2) { d = null; } }
+    if (!d) { try { if (root.CH5 && root.CH5.state && root.CH5.state.data) d = root.CH5.state.data; } catch (e3) {} }
+    var lv = 0, exp = 0;
+    try {
+      if (d && d.basic && d.basic.character_level) lv = int(d.basic.character_level, 0);
+      else if (d && d.level) lv = int(d.level, 0);
+      if (d && d.exp != null) exp = clamp(num(d.exp, 0), 0, 99.999);
+    } catch (e4) {}
+    var st = { level: lv >= 260 ? lv : 0, exp: exp, bosses: {}, touched: false, board: true };
+    /* 이번 주 스케줄러에 찍힌 실제 격파만 — 계산기 저장값(c5c_cw_v1)은 보지 않는다 */
+    var list = (d && d.scheduler && d.scheduler.cleared) || [];
+    for (var i = 0; i < list.length; i++) {
+      var parts = String(list[i]).split("|");
+      var id = cwBossIdByName(parts[0]);
+      if (!id) continue;
+      var b = cwBoss(id);
+      var key = cwDiffKeyOf(b, parts[1]);
+      if (!key) continue;
+      var prev = st.bosses[id];
+      if (!prev || cwDiffIndex(b, key) > cwDiffIndex(b, prev)) st.bosses[id] = key;
+    }
+    return st;
+  };
+  /* 현황판용 계산 결과(편의) — C5._cwBoardState 로 챌린저스 점수·티어를 계산한다 */
+  C5.cwBoardResult = function (ctx) {
+    var st = null;
+    try { st = C5._cwBoardState(ctx); } catch (e) { st = null; }
+    if (!st) return null;
+    try { return challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses }); } catch (e2) { return null; }
   };
   C5.calc = {
     liberation: liberationCalc, challengers: challengersCalc, crystals: crystalsCalc,
@@ -1981,6 +2056,52 @@
     }
     return boxes.length;
   }
+  /* 해방 계산기 위쪽 합계 칸을 지금 계산값으로 맞춘다 (v125 · 2026-12-17)
+     · c5_tab_rest.js libBody 가 계산기 **위에** 「주간 보스 7종 1,410 · 검은 마법사 1,800 ·
+       주간+월간 합계 3,210」을 고정으로 그려서, 「미격파」로 바꿔도 그 합계만 옛 값으로 남았다.
+     · 파일을 건드리지 않고 글자만 맞춘다(syncScoreTexts 와 같은 방식) */
+  function syncLibTopTexts(res) {
+    var doc = root.document;
+    if (!doc || !doc.querySelectorAll || !res) return;
+    var weekly = num(res.weeklyGain, 0), monthly = num(res.monthlyGain, 0);
+    var want = [
+      ["주간 보스 7종", comma(weekly)],
+      ["검은 마법사", comma(monthly)],
+      ["주간+월간", comma(weekly + monthly)]
+    ];
+    try {
+      var rows = doc.querySelectorAll(".c5r-kvr");
+      for (var i = 0; i < rows.length; i++) {
+        var sp = rows[i].querySelector ? rows[i].querySelector("span") : null;
+        var b = rows[i].querySelector ? rows[i].querySelector("b") : null;
+        if (!sp || !b) continue;
+        var lab = String(sp.textContent || "").replace(/\s+/g, " ").trim();
+        for (var w = 0; w < want.length; w++) {
+          if (lab.indexOf(want[w][0]) < 0) continue;
+          if (String(b.textContent || "").trim() !== want[w][1]) b.textContent = want[w][1];
+          break;
+        }
+      }
+    } catch (e) {}
+  }
+  /* 해방 상태를 바꾼 뒤 다시 그리기 — 계산기 상자(과 위쪽 합계)
+     · 「미격파」를 누르면 계산기 안 숫자·주차 표·위쪽 합계가 **그 자리에서** 바뀌고,
+       툴팁은 닫히지 않는다(_libOpenId). */
+  function libRefresh(api, openBossId, focusHeld) {
+    paintLibAll(api, openBossId);
+    /* paintLib 가 syncLibTopTexts(res) 를 부르므로 위쪽 합계는 위에서 이미 맞는다.
+       다른 탭(현황판 해방 카드·아이템 탭 상단 요약)은 탭을 다시 그릴 때 맞는다 —
+       지금 탭을 갈아입히면 열어 둔 아코디언이 접히므로 여기서는 건드리지 않는다 */
+    if (focusHeld) {
+      try {
+        var bx = libBoxes();
+        for (var j = 0; j < bx.length; j++) {
+          var inp = bx[j].querySelector ? bx[j].querySelector('[data-k="held"]') : null;
+          if (inp) { inp.disabled = false; if (inp.focus) try { inp.focus(); } catch (eF) {} if (inp.select) try { inp.select(); } catch (eS) {} }
+        }
+      } catch (e2) {}
+    }
+  }
 
   /* 검은 마법사 설정 난이도 기준 1회 흔적 — (참고용) 보유/일정 계산에는 더 이상 쓰지 않는다.
      미격파 검마를 보유에 선반영하던 파라미터다(P0 · 2026-12-17 제거). */
@@ -2068,9 +2189,11 @@
     return 0;
   };
 
+  var _libOpenId = null;   /* 마지막으로 열어 둔 보스 툴팁 — 다시 그려도 유지 (v125) */
   function paintLib(api, box, openBossId) {
-    if (openBossId === undefined) openBossId = box._openLibBoss || null;
+    if (openBossId === undefined) openBossId = (box._openLibBoss != null) ? box._openLibBoss : _libOpenId;
     box._openLibBoss = openBossId || null;
+    _libOpenId = openBossId || null;
     var rr0 = libResult(api);
     var st = rr0.st, est = rr0.est, res = rr0.res, editing = rr0.editing, autoEst = rr0.autoEst || rr0.est;
     /* ★ Lv.200 미만 — 해방 퀘스트가 없다. 저장값을 쓰지 않고 안내만 그린다 (P0 · 2026-12-17 트랙2) */
@@ -2229,6 +2352,8 @@
       '· 패스 종료 ' + GENESIS_PASS_END + ' 이후 ×1 · 파티 최대: 스우 2인, 나머지 6인</div>');
     h.push('</div>');
     box.innerHTML = h.join("");
+    /* 위쪽 합계 칸(주간 7종 · 검은 마법사 · 합계)도 지금 계산값으로 — 첫 페인트부터 (v125) */
+    try { syncLibTopTexts(res); } catch (eTop) {}
 
     if (ob) {
       try {
@@ -2268,7 +2393,7 @@
       if (a === "pass") {
         st.pass = !st.pass;
         save();
-        paintLibAll(api, openBossId);
+        libRefresh(api, openBossId);
       }
       else if (a === "libtile") {
         var bid = t.getAttribute("data-boss");
@@ -2292,13 +2417,13 @@
         var bb2 = libBoss(bid2);
         var mp2 = (bb2 && bb2.maxParty && bb2.maxParty[dv]) || (bid2 === "lotus" ? 2 : 6);
         if ((st.bosses[bid2].party || 1) > mp2) st.bosses[bid2].party = mp2;
-        save(); paintLibAll(api, bid2);
+        save(); libRefresh(api, bid2);
       }
       else if (a === "libparty") {
         var bid3 = t.getAttribute("data-boss"), pv = int(t.getAttribute("data-party"), 1) || 1;
         if (!st.bosses[bid3]) st.bosses[bid3] = { difficulty: null, party: 1, cleared: false };
         st.bosses[bid3].party = pv;
-        save(); paintLibAll(api, bid3);
+        save(); libRefresh(api, bid3);
       }
       else if (a === "libcleared") {
         var bid4 = t.getAttribute("data-boss");
@@ -2311,16 +2436,14 @@
         } else {
           st.bosses[bid4].clearedDiff = null;
         }
-        save(); paintLibAll(api, bid4);
+        save(); libRefresh(api, bid4);
       }
       else if (a === "edit-held" || a === "mode-manual") {
         /* 수동으로 바꿀 때는 지금 보이는 자동값을 채워 둔다 — 빈칸으로 바뀌어 0 이 되는 일 방지 */
         st.held = clamp(int(autoEst.traces, 0), 0, LIB_TOTAL);
-        st.editing = true; save(); paintLibAll(api, openBossId);
-        var inp = box.querySelector('[data-k="held"]');
-        if (inp) { inp.disabled = false; inp.focus(); inp.select && inp.select(); }
+        st.editing = true; save(); libRefresh(api, openBossId, true);
       }
-      else if (a === "auto-held" || a === "mode-auto") { st.held = null; st.editing = false; save(); paintLibAll(api, openBossId); }
+      else if (a === "auto-held" || a === "mode-auto") { st.held = null; st.editing = false; save(); libRefresh(api, openBossId); }
     };
     box.onchange = function (e) {
       var t = e.target, key = t.getAttribute && t.getAttribute("data-k");
@@ -2333,7 +2456,7 @@
           box._libMsg = rawD
             ? '⚠️ 시작일 <b>' + esc(rawD) + '</b>은(는) 쓸 수 없습니다 — <b>2020~2030년</b> 4자리 연도로 다시 넣어 주세요. 이전 시작일(' + esc(st.startDate) + ')로 계산했습니다.'
             : '';
-          save(); paintLibAll(api, openBossId);
+          save(); libRefresh(api, openBossId);
           return;
         }
         box._libMsg = "";
@@ -2354,7 +2477,7 @@
       }
       else return;
       save();
-      paintLibAll(api, openBossId);
+      libRefresh(api, openBossId);
     };
   }
 
@@ -2511,7 +2634,7 @@
     ["emerald", "diamond", "master", "gm281", "gm285", "challenger", "reset"].forEach(function (k) {
       var pv = CW_PRESETS[k] || {};
       var tip = (k === "reset")
-        ? "이 계산기의 목표 레벨·보스 선택만 지웁니다 (현황판·캐릭터 기록은 그대로)"
+        ? "목표 레벨·보스 선택을 지우고 내 캐릭터 기록(현황판) 그대로 되돌립니다 — 현황판·캐릭터 기록은 바뀌지 않습니다"
         : (pv.note || "");
       h.push('<button type="button" data-a="preset" data-p="' + k + '"' +
         (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(pv.label) + '</button>');
@@ -2531,7 +2654,7 @@
         + '<br>');
     });
     h.push('· 위 조합은 <b>그 목표 레벨에서 입장할 수 있는 보스만</b> 씁니다 — 입장 레벨이 모자라면 빼고 대체 보스로 다시 계산합니다<br>'
-      + '· <b>초기화</b> = 이 계산기의 <b>목표 레벨·보스 선택만</b> 지웁니다 (현황판·캐릭터 기록·다른 탭은 그대로)</div>');
+      + '· <b>초기화</b> = 계산기의 목표 레벨·보스 선택을 지우고 <b>내 캐릭터 기록(현황판) 그대로</b>로 돌립니다 (현황판·캐릭터 기록·다른 탭은 바뀌지 않음)</div>');
     if (box._cwPresetNote) h.push('<div class="c5c-note">✔ 적용: ' + esc(box._cwPresetNote) + '</div>');
 
     /* 2. 목표 레벨 + 목표 보스 미션 (메애기 화면 구성 그대로) */
@@ -2640,7 +2763,25 @@
           esc(diffLabel(df[0])) + '<i>+' + comma(accPt) + '점</i>' +
           (dNeed ? '<em class="c5cw-dlv">Lv.' + dNeed + '</em>' : '') + '</button>');
       }
-      h.push('</div></div>');
+      h.push('</div>');
+      /* 입장 조건 한 줄 — 레벨·인원·코인·점수와 보스별 특수 조건을 같이 적는다 (v125 · 2026-12-17)
+         · 메이린: Lv.260 + '챌린저스 월드 또는 아이템 버닝 미션 진행 중 캐릭터만 입장'
+         · 가엔슬: 노말·카오스 모두 Lv.190 (전에는 선택했을 때만 레벨이 보였다) */
+      var oBits = [], oLvShow = 0, oPt = 0, oCoin = 0;
+      var oShowDiff = osel || (ob.diffs.length ? ob.diffs[0][0] : null);
+      oLvShow = cwEnterLv(ob.id, oShowDiff);
+      for (var oq = 0; oq < ob.diffs.length; oq++) {
+        oPt += ob.diffs[oq][1]; oCoin += ob.diffs[oq][2];
+        if (ob.diffs[oq][0] === oShowDiff) break;
+      }
+      if (oLvShow) oBits.push("입장 <b>Lv." + oLvShow + "</b>");
+      oBits.push("1인 격파만 인정");
+      oBits.push("코인 <b>" + comma(oCoin) + "</b>");
+      oBits.push("<b>+" + comma(oPt) + "점</b>");
+      if (CW_BOSS_NOTE[ob.id]) oBits.push("<b>" + esc(CW_BOSS_NOTE[ob.id]) + "</b>");
+      h.push('<div class="c5c-note">· <b>' + esc(cwFullName(ob)) + (oShowDiff ? " " + esc(diffLabel(oShowDiff)) : "") +
+        '</b> — ' + oBits.join(" · ") + '</div>');
+      h.push('</div>');
     }
     h.push('</div>');
 
@@ -2675,6 +2816,10 @@
 
     /* 헤드라인 — '지금 티어' + '다음 티어까지 얼마'를 한 가지 말투로 통일.
        (전에는 티어가 있으면 다음 티어를 안 적고, 없을 때만 브론즈 5,000을 하드코딩했다 — 구간마다 문구가 달랐다) */
+    /* 힐데 선택값 — 헤드라인(gateWhyText)보다 **먼저** 잡아 둔다 (v125 · 2026-12-17)
+       · 전에는 hsel 선언이 헤드라인 뒤에 있어 hoisting 으로 undefined 가 들어갔고,
+         힐데를 골라 둔 상태에서도 헤드라인이 '힐데 난이도가 미선택'이라고 적었다 */
+    var hsel = st.bosses.hilde || "";
     var nextT = res.nextTier;
     var hd = [];
     if (res.tier) {
@@ -2707,16 +2852,15 @@
 
     /* 힐데 게이트 상태 — 점수와 별개로 지금 어느 난이도까지 인정되는지 (달성 표시와 같은 기준)
        · 막힌 티어가 여러 개면 **앞에서부터 차례로** 알려 준다(중간 티어를 건너뛰지 않게) */
-    var hsel = st.bosses.hilde || "";
+    hsel = st.bosses.hilde || "";
     var gateParts = [];
     for (var gq = 0; gq < CW_TIERS.length; gq++) {
       var TG = CW_TIERS[gq];
       if (!TG.hilde) continue;
       /* 난이도 선택과 '그 난이도 입장 레벨'을 같이 본다 — Lv.260 에서는 힐데(270)부터 입장 불가 */
       var ok = cwHildeGateOk(TG.hilde, hsel, gateLvNow);
-      var hLv = cwEnterLv("hilde", TG.hilde);
       gateParts.push("· " + esc(TG.name) + "(" + comma(TG.point) + "): " + esc(diffLabel(TG.hilde)) +
-        (ok ? " 1인 ✓" : " 1인 ✗") + (hLv ? " <i style='font-style:normal;opacity:.75'>입장 Lv." + hLv + (num(gateLvNow, 0) < hLv ? " · 지금 Lv." + gateLvNow : "") + "</i>" : ""));
+        (ok ? " 1인 <b>✓</b>" : " 1인 ✗ — <b>" + esc(gateWhyShort(TG.hilde, hsel, gateLvNow)) + "</b>"));
     }
     h.push('<div class="c5cw-gate"><b>힐데 게이트</b> · 지금 ' +
       (hsel ? esc(CW_HILDE_LABEL[hsel]) + " 1인 선택" : "<b>미선택</b>") + "<br>" + gateParts.join("<br>") + '</div>');
@@ -2724,8 +2868,8 @@
       var btxt = [], bi2;
       for (bi2 = 0; bi2 < res.blockedAll.length; bi2++) {
         var bl = res.blockedAll[bi2];
-        btxt.push('<b>' + esc(bl.name) + '</b>(힐데 ' + esc(diffLabel(bl.hilde)) +
-          (bl.byLevel ? ' · Lv.' + bl.needLv + ' 입장 필요' : (hsel ? ' 1인' : ' · 미선택')) + ')');
+        btxt.push('<b>' + esc(bl.name) + '</b>(힐데 ' + esc(diffLabel(bl.hilde)) + ' · ' +
+          esc(gateWhyShort(bl.hilde, bl.have, gateLvNow)) + ')');
       }
       h.push('<div class="c5c-warn">⚠ 점수는 찼지만 게이트가 막혀 있습니다 — 순서: ' + btxt.join(' → ') +
         '. 지금 선택은 <b>' + esc(hsel ? CW_HILDE_LABEL[hsel] : '힐데 미선택') + '</b> — <b>' + esc(res.blockedAll[0].name) + '</b>부터 받을 수 없습니다.</div>');
@@ -2838,6 +2982,28 @@
         if (!p) return;
         var prev = { level: st.level, exp: st.exp, bosses: Object.assign({}, st.bosses), touched: !!st.touched, mission: st.mission };
         var had = !!(prev.level || (prev.bosses && Object.keys(prev.bosses).length));
+        /* ★ 초기화 = '내 캐릭터 기록(현황판)'으로 되돌리기 (v125 · 2026-12-17)
+           · 전에는 버튼 설명은 「현황판 그대로」인데 실제로는 Lv.0 · 보스 0개 → 0점이 되어
+             설명과 동작이 달랐다. 이제 캐릭터 레벨 + 이번 주 격파를 그대로 채우고
+             touched=false 로 두어 계산기·'지금 계산값'도 '내 캐릭터 기준'으로 돌아간다. */
+        if (pkey === "reset") {
+          var bst = null;
+          try { bst = C5._cwBoardState(api); } catch (eB) { bst = null; }
+          var blv = bst ? int(bst.level, 0) : 0;
+          st = { level: blv, exp: bst ? num(bst.exp, 0) : 0,
+            bosses: (bst && bst.bosses) ? Object.assign({}, bst.bosses) : {},
+            touched: false, mission: prev.mission };
+          var bcnt = Object.keys(st.bosses).length;
+          box._cwLvMsg = "";
+          box._cwPresetNote = blv
+            ? "초기화 — 내 캐릭터 기록(Lv." + blv + " · 이번 주 격파 " + bcnt + "종)으로 되돌렸습니다"
+            : "초기화 — 캐릭터 기록이 없어 목표 레벨·보스를 비웠습니다 (레벨을 넣어 주세요)";
+          try { C5._write(C5._KEY_CW, st); } catch (eW) {}
+          paintCw(api, box, null);
+          if (had) showUndo(box, prev, p.label);   /* 초기화도 되돌리기 한 번 */
+          afterChange(api);
+          return;
+        }
         /* 입장 레벨을 지키는 루트로 적용 — 목표 레벨로 못 들어가는 보스가 있으면 대체한다 */
         var pf = null;
         try { pf = cwPresetFor(pkey); } catch (eP) { pf = null; }
