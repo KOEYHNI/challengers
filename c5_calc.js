@@ -796,6 +796,17 @@
     }
     return out;
   }
+  /* ── 입장 레벨 미달 보스는 **체크를 걷어낸다(선택값은 기억)** (v136 · 2026-12-17 트랙2) ──────
+     증상(뮴즈 v134 P1): 목표 레벨을 Lv.260 으로 낮춰도 벨로나(입장 Lv.280)·대적자(Lv.270) 가
+       **체크(✓)된 채로 총점에서만 빠져** 남았다 — 타일에는 ✓, 합계에는 0점, 경고는 따로라
+       «체크했는데 왜 0점이지» 로 읽혔다(뮴즈·투스 합의: 레벨 미달 시 해제 또는 체크 제외).
+     처방: **체크만 걷어낸다**(선택값은 지우지 않는다).
+       · 왜 지우지 않는가 — 이 계산기는 «목표 레벨을 올렸을 때의 계획»을 세우는 도구다.
+         Lv.260 에서 잡은 벨로나 계획을 지워 버리면 Lv.280 이 되는 순간 다시 골라야 하고,
+         게이트(힐데) 사유도 «미선택»으로 둔갑해 레벨 때문에 막혔다는 사실이 사라진다
+         (track2_v125 회귀: «입장 Lv.270 미달» 이 «미선택» 이 되면 안 된다).
+       · 그래서 화면에서만 «체크 없음 + Lv.N 필요» 로 그리고, 합계에서 빠지는 이유는 아래
+         경고 줄이 «점수·코인 합계에서 뺐습니다 · 선택은 기억합니다» 로 밝힌다. */
   /* 힐데 게이트 — ① 그 난이도를 골랐고 ② 그 난이도에 입장할 레벨이어야 통과한다 (P0 · 2026-12-17 트랙2)
      전에는 난이도 선택만 봐서, Lv.260 으로 목표를 낮춰도 힐데 '익스트림 1인 ✓'가 그대로 유지되어
      실제로는 잡을 수 없는 티어를 달성 가능으로 표시했다. */
@@ -2550,7 +2561,10 @@
     paintLibAll(api, openBossId);
     /* paintLib 가 syncLibTopTexts(res) 를 부르므로 위쪽 합계는 위에서 이미 맞는다.
        다른 탭(현황판 해방 카드·아이템 탭 상단 요약)은 탭을 다시 그릴 때 맞는다 —
-       지금 탭을 갈아입히면 열어 둔 아코디언이 접히므로 여기서는 건드리지 않는다 */
+       지금 탭을 갈아입히면 열어 둔 아코디언이 접히므로 여기서는 건드리지 않는다.
+       v136 — 다만 **같은 화면 위쪽 ② 줄**만은 글자로 다시 쓴다(패스 토글·보스 체크가 ② 날짜를
+       바꾸는데 ② 는 탭을 그릴 때만 만들어져 새로고침 전까지 옛 날짜로 남았다). */
+    try { syncCharEtaLine(); } catch (eEta) {}
     if (focusHeld) {
       try {
         var bx = libBoxes();
@@ -2665,6 +2679,14 @@
         remaining: num(w.remaining, 0), mult: num(w.mult, 1), first: !!w.first });
     }
     var okDate = !!p.date;
+    /* ── «몇 주» 표기 단일 계산 (v136 · 2026-12-17 트랙2) ─────────────────
+       증상(뮤즈 v134 P1): 현황판 «예상 해방 1/1 · 4주» 와 계산기 «약 3주 · 15일 남음» 이
+         같은 날짜인데 주 수가 달랐다. 현황판은 이 함수의 `weeks`(= 주차 표 행 수 = 초기화 횟수)를
+         쓰고, 계산기는 ceil(days/7) 을 써서 15일이 4주/3주로 갈렸다.
+       처방: `weeks` = **남은 기간을 주로 센 값** ceil(days/7) 하나로 맞춘다(계산기 «약 N주» 와 같은 식).
+              주차 표 행 수(초기화 횟수)는 `periods` 로 이름을 나눠 남긴다 — 두 값은 다른 뜻이다. */
+    var dayWeeks = (r.days === null || r.days === undefined) ? rows.length
+      : (num(r.days, 0) > 0 ? Math.ceil(num(r.days, 0) / 7) : 0);
     return {
       ok: !!r.feasible, feasible: !!r.feasible, reason: r.reason || "",
       endDate: r.endDate || "", endLabel: r.endLabel || "", short: p.short, ko: p.ko,
@@ -2673,7 +2695,7 @@
       startDate: startDate, stage: st.stage || r.stage || "", pass: !!r.pass, mult: r.mult,
       held: r.heldTraces, remaining: r.remaining, days: r.days,
       weekly: (r.weeklyGain || 0) + (r.monthlyGain || 0), weeklyOnly: r.weeklyGain, monthly: r.monthlyGain,
-      weeks: rows.length, rows: rows, formula: rr.est && rr.est.formula,
+      weeks: dayWeeks, periods: rows.length, rows: rows, formula: rr.est && rr.est.formula,
       locked200: !!rr.locked200, touched: !!st.touched
     };
   }
@@ -3243,14 +3265,17 @@
         }
       }
       var impossible = !!minNeed && !!gateLvNow && num(gateLvNow, 0) < minNeed;
-      var cls = "c5cw-btile" + (sel ? " done" : "") + (isFull ? " full" : (sel ? " part" : "")) + (lockNow ? " lock" : "") + (impossible ? " lock" : "") + (openBossId === b.id ? " is-open" : "");
-      h.push('<button type="button" class="' + cls + '" data-a="bosstile" data-boss="' + b.id + '" title="' + esc(b.name + (sel ? " · " + diffLabel(sel) + " (" + (selIdx + 1) + "/" + b.diffs.length + "단계)" : " · 미선택") + (needLvNow ? " · 입장 Lv." + needLvNow : "") + (impossible ? " · 지금 Lv." + gateLvNow + " 입장 불가(최저 Lv." + minNeed + ")" : "")) + '">');
+      /* v136 — 입장 레벨 미달이면 **체크(✓)·선택 색을 걷어낸다**(선택값은 기억 — 레벨을 올리면 그대로 돌아온다) */
+      var selOn = !!sel && !lockNow;
+      var cls = "c5cw-btile" + (selOn ? " done" : "") + (selOn && isFull ? " full" : (selOn ? " part" : "")) + (lockNow ? " lock" : "") + (impossible ? " lock" : "") + (openBossId === b.id ? " is-open" : "");
+      h.push('<button type="button" class="' + cls + '" data-a="bosstile" data-boss="' + b.id + '" title="' + esc(b.name + (sel ? " · " + diffLabel(sel) + " (" + (selIdx + 1) + "/" + b.diffs.length + "단계)" : " · 미선택") + (needLvNow ? " · 입장 Lv." + needLvNow : "") + (lockNow ? " — 지금 Lv." + gateLvNow + " 에서는 체크 제외(선택은 기억 · 레벨을 올리면 복귀)" : "") + (impossible ? " · 지금 Lv." + gateLvNow + " 입장 불가(최저 Lv." + minNeed + ")" : "")) + '">');
       h.push('<div class="c5cw-bimg">' + icon(api, b.id));
       /* ✓ = 그 보스를 지금 고른 난이도로 '잡은' 상태. 전에는 최고 난이도(isFull)일 때만 ✓ 가 떠서
-         중간 난이도(예: 힐데 노멀 · 세렌 노멀)를 골라도 미달성처럼 보였다 (P1 · 2026-12-17) */
-      if (sel) {
+         중간 난이도(예: 힐데 노멀 · 세렌 노멀)를 골라도 미달성처럼 보였다 (P1 · 2026-12-17)
+         v136 — 입장 레벨 미달(lockNow)이면 ✓ 를 그리지 않는다(합계에서 빠진 보스를 «체크된 채로» 두지 않는다) */
+      if (selOn) {
         h.push('<span class="c5cw-chk">✓</span>');
-      } else if (b.diffs.length > 1) {
+      } else if (!sel && b.diffs.length > 1) {
         h.push('<span class="c5cw-dots">');
         for (var di = 0; di < b.diffs.length; di++) h.push('<i></i>');
         h.push('</span>');
@@ -3267,12 +3292,13 @@
         if (meilinLv) h.push('<span class="c5cw-blv" style="display:block;font-size:9px;color:#8b93a6;margin-top:1px">입장 Lv.' + meilinLv + '</span>');
       }
       /* 선택 난이도 + 단계(n/m) — 점(●)만으로는 어느 난이도인지 알 수 없다 (P1) */
-      if (sel) h.push('<span class="c5cw-bdif' + (isFull ? ' full' : '') + '">' + esc(diffLabel(sel)) + ' · ' + (selIdx + 1) + '/' + b.diffs.length + (lockNow ? ' · Lv.' + needLvNow + ' 필요' : '') + '</span>');
+      if (sel) h.push('<span class="c5cw-bdif' + (isFull ? ' full' : '') + (lockNow ? ' lock' : '') + '">' + esc(diffLabel(sel)) + ' · ' + (selIdx + 1) + '/' + b.diffs.length + (lockNow ? ' · Lv.' + needLvNow + ' 필요' : '') + '</span>');
       h.push('</button>');
     }
     h.push('</div>');
-    /* 입장 레벨 경고 — 목표 레벨로 들어갈 수 없는 보스는 점수에서 빼다(아래 총 획득과 일치)
-       · 게이트 레벨은 계산 결과가 쓴 값 그대로(빈 칸이면 캐릭터 레벨) — 경고와 합계가 같은 기준 */
+    /* 입장 레벨 경고 — 목표 레벨로 들어갈 수 없는 보스는 점수에서 뺐다(아래 총 획득과 일치)
+       · 게이트 레벨은 계산 결과가 쓴 값 그대로(빈 칸이면 캐릭터 레벨) — 경고와 합계가 같은 기준
+       · v136 — «체크는 걷어냈지만 선택은 기억한다» 는 사실을 같이 적는다(레벨을 올리면 그대로 복귀) */
     var gateLvNow2 = gateLvNow;
     var lockList = cwLockedFor(st.bosses, gateLvNow2);
     if (res.levelUnknown) {
@@ -3288,7 +3314,8 @@
         lockList.map(function (x) { return '<b>' + esc(x.name) + ' ' + esc(diffLabel(x.diff)) + '</b>(입장 Lv.' + x.needLv + ')'; }).join(" · ") +
         '에 입장할 수 없습니다 — <b>점수·코인 합계에서 뺐습니다</b>(아래 총 획득에 안 들어 있어요' +
         (lockPts ? ' · 뺀 점수 <b>' + comma(lockPts) + '점</b>' : '') + '). ' +
-        '<b>목표 레벨을 올리거나</b> 다른 보스로 바꾸세요.</div>');
+        '타일의 <b>✓</b> 도 지금 레벨에서는 그리지 않았습니다 — <b>고른 값은 지우지 않고 기억</b>하므로 ' +
+        '<b>목표 레벨을 올리면 그대로 다시 반영</b>됩니다(다른 보스로 바꿔도 됩니다).</div>');
     }
 
     /* 열린 보스 툴팁 */
@@ -5912,6 +5939,67 @@
   }
   C5.syncLibDateLabels = syncLibDateLabels;
 
+  /* ── ② «현재 캐릭터 기준» 줄을 계산기 패스 토글에 맞춰 그 자리에서 다시 쓴다 (v136 · 2026-12-17 트랙2)
+     증상(뮤즈 v134 P1): 계산기에서 «제네시스 패스»를 켜고 꺼도 같은 화면 위쪽 ② 줄의 날짜가
+       새로고침 전까지 옛 값으로 남았다 — 계산기 날짜(1/1)와 ② 날짜(2/18)가 한 화면에서 어깋났다.
+     원인: ② 줄은 c5_tab_rest.js weeksBody 가 **탭을 그릴 때 한 번** 만들고, 계산기 토글은
+           libRefresh 로 계산기 상자만 다시 그린다 → ② 는 다시 그려지지 않는다.
+     처치: 날짜를 만드는 함수(C5.liberation.eta)는 그대로 두고, ② 줄의 **글자만** 다시 쓴다
+           (syncLibDateLabels·syncBossTabTexts 와 같은 방식 — c5_tab_rest.js 는 건드리지 않는다).
+           문구는 c5_tab_rest.js libTimingText / gwEtaTxt 와 같은 말을 쓴다 —
+           그 문구를 바꾸면 여기 patchCharEtaNote 도 같이 바꿔야 한다(테스트가 두 글자를 대조한다). */
+  var CHAR_ETA_CARD = /^\s*·\s*위 카드\(①\)는/;
+  function patchCharEtaNote(html, pass) {
+    var h = String(html || "");
+    if (h.indexOf("현재 캐릭터") < 0) return "";            /* ② 줄이 아니면 그대로 둔다(빈 값 = 손대지 않음) */
+    var gw = !!c5GeneralWorld();
+    var parts = h.split("<br>"), rest = parts.slice(1), i, keep = [];
+    var lvM = parts[0].match(/<b>Lv\.[0-9,]+<\/b>/);
+    var lvTag = lvM ? " · " + lvM[0] : "";
+    var want = (pass === true || pass === false) ? pass : C5.libPassNow();
+    var eta = null;
+    try { eta = libEtaOf(C5._api, want); } catch (e) { eta = null; }
+    var ko = (eta && eta.endDate && eta.ko && eta.ko !== "—") ? eta.ko : "";
+    /* ① 카드 안내 줄은 패스 OFF 일 때만 참이다 — 토글에 맞춰 넣고 뺀다(다른 줄은 그대로 보존) */
+    for (i = 0; i < rest.length; i++) if (!CHAR_ETA_CARD.test(rest[i])) keep.push(rest[i]);
+    var head;
+    if (!ko) {
+      head = (gw ? "② <b>현재 캐릭터 해방 날짜</b>" : "② <b>현재 캐릭터 기준</b>") + lvTag +
+        " — 해방일 <b>계산 불가</b> — 해방 계산기에서 보스를 하나 이상 골라 주세요";
+    } else if (gw) {
+      /* 일반 월드 — c5_tab_rest.js gwEtaTxt 와 같은 말 */
+      head = "② <b>현재 캐릭터 해방 날짜</b>" + lvTag + " — 해방 예상 <b>" + ko +
+        "</b> · 제네시스 패스 <b>" + (want ? "ON ×3" : "OFF ×1") + "</b> 기준 (계산기에서 보스·인원을 바꿔 확인)";
+    } else if (!want) {
+      head = "② <b>현재 캐릭터 기준</b>" + lvTag + " — 패스 없음(흔적 1배) → 해방은 <b>" + ko +
+        "경</b> · 해방 전까지 무기·보조는 최소 투자";
+      keep.unshift("· 위 카드(①)는 <b>챌린저스 패스 ×3</b> 기준 일정이라 이 캐릭터의 패스 OFF(×1) 날짜와 다릅니다 — ①은 «패스 ON이면 이대로» 라는 기준표입니다.");
+    } else {
+      head = "② <b>현재 캐릭터 기준</b>" + lvTag + " — 패스 ON(흔적 3배) → 최단 <b>" + ko + " 해방</b>" +
+        (canonPlus() ? " · PLUS로 벨로나(2/18) 이후 에디셔널 잠재" : " · 벨로나 해방은 PLUS 필요");
+    }
+    return [head].concat(keep).join("<br>");
+  }
+  C5._patchCharEtaNote = patchCharEtaNote;   /* 테스트·다른 트랙이 같은 함수를 쓴다 */
+  function syncCharEtaLine(pass) {
+    var doc = root.document;
+    if (!doc || !doc.querySelectorAll) return 0;
+    var els = [], i, done = 0, want = (pass === true || pass === false) ? pass : C5.libPassNow();
+    try { els = doc.querySelectorAll('[data-c5r-tab="boss"] .c5r-note'); } catch (e1) { els = []; }
+    for (i = 0; i < (els ? els.length : 0); i++) {
+      var el = els[i];
+      if (!el || el.innerHTML === undefined) continue;
+      var cur = String(el.innerHTML);
+      if (cur.indexOf("②") < 0 || cur.indexOf("현재 캐릭터") < 0) continue;
+      var next = patchCharEtaNote(cur, want);
+      if (!next || next === cur) continue;
+      el.innerHTML = next;
+      done++;
+    }
+    return done;
+  }
+  C5.syncCharEtaLine = syncCharEtaLine;
+
   /* ── 일반 월드(본섭) 캐릭터의 링크 추천 문구 정정 (v134 · 2026-12-17 트랙2) ─────────
      증상(뮤즈 v133 점검): 직업 탭 링크 블록이 세계와 상관없이
        «챌린저스 서버는 본섭 유니온·링크가 연동되지 않고 … 위 링크 추천은 본섭 기준 참고용이에요»
@@ -5949,6 +6037,77 @@
   }
   C5.syncDashLinkNote = syncDashLinkNote;
   /* 직업 탭 재그리기를 따라가기 — 문장이 보일 때만 바꾸므로 일반 월드가 아니면 비용도 거의 없다 */
+  /* ── 아이템 탭 «보조무기 상자 vs 완작 구매» 정리 (v136 · 2026-12-17 트랙2) ─────────────
+     증상(뮤즈 v134 · 투스 합의): 일반 월드 캐릭터의 1주차 칸에 «완작 구매» 체크(레전드리 보조무기 =
+       블랙 보조 상자 기본 장착 전제)와 «⛔ 블랙 보조 상자는 노작» 경고가 해당 없음 표시 없이 떴다.
+       챌린저스에서도 ⛔ 줄의 «교환 불가» 가 옥션 완작까지 교환 불가로 읽혔다.
+     제약: 줄·칸·배지를 그리는 곳은 c5_tab_rest.js(이 트랙 수정 금지)라 글자·배지만 맞춘다
+           (syncBossTabTexts·syncDashLinkNote 와 같은 방식). 문구는 C5_GOAL 이 단일 출처다.
+     · 일반 월드 — 보조무기·여명 완작 줄에 «해당 없음/주차 일정 없음» 표시 + 일반 월드 대체 안내
+     · 두 세계 공통 — ⛔ 블랙 보조 상자 줄에 순서·교환 불가 대상 명시(일반 월드는 «해당 없음») */
+  function gwChipNode(doc, label) {
+    var el = doc.createElement("span");
+    el.className = "c5r-chip dim";
+    el.setAttribute("data-c5gw", "1");
+    el.textContent = label;
+    return el;
+  }
+  function syncItemSubTexts() {
+    var doc = root.document;
+    if (!doc || !doc.querySelectorAll) return 0;
+    var G = root.C5_GOAL || null;
+    if (!G || typeof G.gwItemText !== "function" || typeof G.boxWarn !== "function") return 0;
+    var gw = !!c5GeneralWorld(), done = 0, i;
+    /* 아이템 탭이 화면에 없으면(다른 탭) 바로 끝낸다 — MutationObserver 가 자주 부른다 */
+    try { if (!doc.querySelectorAll('[data-c5r-tab="item"]').length) return 0; } catch (eTab) {}
+    /* ① 보조무기·여명 완작 줄 — 일반 월드에서만 */
+    if (gw) {
+      var ids = ["a_buy_legend_sub", "a_buy_dawn", "a_buy_dawn_done"];
+      for (i = 0; i < ids.length; i++) {
+        var spec = null;
+        try { spec = G.gwItemText(ids[i]); } catch (eS) { spec = null; }
+        if (!spec) continue;
+        var rows = [];
+        try { rows = doc.querySelectorAll('[data-c5r-row="' + ids[i] + '"]'); } catch (eR) { rows = []; }
+        for (var j = 0; j < (rows ? rows.length : 0); j++) {
+          var row = rows[j];
+          if (!row || row.getAttribute && row.getAttribute("data-c5gw") === "1") continue;
+          var tt = row.querySelector ? row.querySelector(".c5r-t") : null;
+          var uu = row.querySelector ? row.querySelector(".c5r-u") : null;
+          if (!tt) continue;
+          tt.appendChild(gwChipNode(doc, spec.chip));
+          if (uu && spec.use && String(uu.innerHTML) !== spec.use) uu.innerHTML = spec.use;
+          if (row.setAttribute) row.setAttribute("data-c5gw", "1");
+          done++;
+        }
+      }
+    }
+    /* ② ⛔ 블랙 보조 상자 안내 줄 — 두 세계 공통(글자가 다르다) */
+    var warn = null;
+    try { warn = G.boxWarn(); } catch (eW) { warn = null; }
+    if (warn) {
+      var trows = [];
+      try { trows = doc.querySelectorAll(".tlrow"); } catch (eT) { trows = []; }
+      for (var k = 0; k < (trows ? trows.length : 0); k++) {
+        var tr = trows[k];
+        if (!tr || (tr.getAttribute && tr.getAttribute("data-c5gw") === "1")) continue;
+        var t1 = tr.querySelector ? tr.querySelector(".tlr-t") : null;
+        if (!t1) continue;
+        var lab = String(t1.textContent || t1.innerHTML || "");
+        if (lab.indexOf("블랙 보조 상자") < 0) continue;
+        var t2 = tr.querySelector ? tr.querySelector(".tlr-m") : null;
+        var want = warn.t + (gw && warn.chip ? ' <span class="c5r-chip dim" data-c5gw="1">' + esc(warn.chip) + "</span>" : "");
+        if (String(t1.innerHTML) !== want) t1.innerHTML = want;
+        /* 챌린저스도 ⛔ 줄 본문의 «교환 불가» 대상을 정확히 적는다 — 옥션 완작은 교환 가능 */
+        if (t2 && String(t2.innerHTML) !== warn.m) t2.innerHTML = warn.m;
+        if (tr.setAttribute) tr.setAttribute("data-c5gw", "1");
+        done++;
+      }
+    }
+    return done;
+  }
+  C5.syncItemSubTexts = syncItemSubTexts;
+
   function installDashLinkWatch() {
     var doc = root.document;
     if (!doc || !doc.body || !root.MutationObserver || doc.__c5DlWatch) return false;
@@ -5957,7 +6116,12 @@
     try {
       var mo = new root.MutationObserver(function () {
         if (tm) return;
-        tm = setTimeout(function () { tm = null; try { syncDashLinkNote(); } catch (e) {} }, 150);
+        /* 직업 탭 링크 문구 + 아이템 탭 보조무기 상자/완작 문구를 같이 따라간다 (v136) */
+        tm = setTimeout(function () {
+          tm = null;
+          try { syncDashLinkNote(); } catch (e) {}
+          try { syncItemSubTexts(); } catch (e2) {}
+        }, 150);
       });
       mo.observe(doc.body, { childList: true, subtree: true });
       return true;
@@ -5978,8 +6142,12 @@
     try { syncBossTabTexts(); } catch (eBT) {}
     /* 상단·요약 «해방 예상» 줄에 가정 문구 — 계산기와 같은 글자(v134) */
     try { syncLibDateLabels(); } catch (eLD) {}
+    /* ② «현재 캐릭터 기준» 줄을 지금 패스로 — 새로고침 없이 토글을 따라간다(v136) */
+    try { syncCharEtaLine(); } catch (eCE) {}
     /* 직업 탭 링크 추천 문구 — 일반 월드(본섭) 캐릭터에게 «본섭 기준 참고용» 이 거꾸로 나가지 않게 (v134) */
     try { syncDashLinkNote(); } catch (eDL) {}
+    /* 아이템 탭 보조무기 «상자 vs 완작» 순서·교환 불가 + 일반 월드 «해당 없음» 표시 (v136) */
+    try { syncItemSubTexts(); } catch (eIS) {}
     try { installDashLinkWatch(); } catch (eDW) {}
     /* 결정석 주간 분모 «N / 12» 통일 — 자료를 먼저 채우고, 이미 그려진 글자도 같은 값으로 (v129) */
     try { syncCrystalDenoms(api); } catch (eC) {}

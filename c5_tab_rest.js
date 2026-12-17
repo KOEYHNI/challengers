@@ -996,7 +996,9 @@
       note: "1/21 제네시스 PLUS 세렌 개방 직전 주간 — Lv.280+ 및 보약(방무·어센틱) 보강"
     },
     {
-      id: "w5", n: "PLUS 5주", date: "01/21~02/17", lv: "Lv.280~ · 파티 격파 · 최대 6인",
+      /* v136 — 이 구간은 6~9주차(4주)다. «PLUS 5주» 는 옛 명칭 잔재라 «6~9주차 · PLUS» 로 바꾼다.
+         벨로나 02/18은 v133 합의대로 마감(02/18~03/17) 카드에 그대로 둔다 */
+      id: "w5", n: "6~9주차 · PLUS", date: "01/21~02/17", lv: "Lv.280~ · 파티 격파 · 최대 6인",
       from: "2027-01-21", to: "2027-02-17",
       title: "제네시스 PLUS 주간 보스",
       bosses: [["세렌", "노말"], ["칼로스", "이지"], ["대적자", "이지"], ["카링", "이지"]],
@@ -1812,7 +1814,7 @@
         + "<br>· <b>세렌·칼로스</b>는 주간 보스 격파 확인용 칩 — <b>해방 흔적 적립 대상이 아닙니다</b>(흔적은 스우~듄켈 7종 + 검은 마법사)",
       w6: "3/17 23:59 시즌 종료 전까지 흔적 적립과 장비 스펙업만 이어갑니다 — 티어·시즌 마감 일정은 이 캐릭터에 없음"
     };
-    /* 일반 월드 카드 (v131) — 챌린저스 전용 이름(«3주차 해방»·«PLUS 5주»·«힐데 게이트»)을 카드 이름·레벨 칸·
+    /* 일반 월드 카드 (v131) — 챌린저스 전용 이름(«3주차 해방»·«6~9주차 · PLUS»·«힐데 게이트»)을 카드 이름·레벨 칸·
        제목·보스 칩에서 모두 걷어낸다. 카드는 «주간 보스 7종을 이 캐릭터의 패스 배율로 도는» 일정만 적는다 */
     var GW_N = { w5: "6~9주차", w6: "10~13주차" };
     var GW_LV = { w3: gwPass ? "해방 주간" : "흔적 1배 · 해방 직접", w5: "Lv.280+ · 스펙업", w6: gwPass ? "시즌 마감" : "해방 주간 · 시즌 마감" };
@@ -3118,9 +3120,12 @@
   function itemStep(dat, idx, nowIdx, st, opt) {
     opt = opt || {};
     var id = "i_step" + (idx + 1), ss = stepState(dat), past = ss.k === "past";
+    /* v136 — 날짜 구간이 겹치는 단계(Day 1 ⊂ 1주차)가 둘 다 «지금»으로 뜨면 어느 칸을 먼저 볼지 모른다.
+       「지금」은 stepNowIdx 가 고른 한 단계에만 달고, 같은 기간에 걸친 다른 단계는 «이번 주» 로 표시한다 */
+    var isNow = (idx === nowIdx) && ss.k === "now";
     /* 일반 월드 — 챌린저스 전용 줄(코인·티어·패스)과 Day 1 도전자 체크를 그리지 않는다 (v125) */
     var gw = !!st.gw, gwDay1 = gw && dat.key === "day1";
-    var open = nowIdx === idx && st.ch && ss.k !== "past";   /* 미조회·지난 단계는 접힘 */
+    var open = (idx === nowIdx) && st.ch && ss.k !== "past";   /* 시작 전이면 «다음 단계» 한 장만 펼린다 · 미조회·지난 단계는 접힘 */
     var G = goalCtx();
     var rows = "", tot = 0, don = 0, i, r, outRows = "", outN = 0, gwRows = "", gwN = 0;
     /* 택1 묶음(여명 직작/완작)은 **묶음 전체를 1칸**으로 센다 — 두 줄을 둘 다 세면
@@ -3181,7 +3186,8 @@
         + "</div>";
     }
     var tag = "";
-    if (ss.k === "now") tag = '<span class="nowtag">지금</span>';
+    if (isNow) tag = '<span class="nowtag">지금</span>';
+    else if (ss.k === "now") tag = '<span class="c5r-chip ok">이번 주</span>';   /* v136 — 같은 기간에 겹친 단계 */
     else if (ss.k === "soon" && idx === nowIdx) tag = '<span class="c5r-chip wait">' + esc(ddayLabel("soon", ss.n)) + "</span>";
     else if (past) tag = '<span class="c5r-chip dim">마감</span>';
     if (opt.reach) tag += '<span class="c5r-chip must">🎯 목표 도달 시점</span>';
@@ -3207,7 +3213,7 @@
     var headTitle = gwDay1 ? "Day 1 · 12/17(목) — 일반 월드 시작(레벨·장비 기준)" : (gwHead ? gwHead.title : dat.title);
     var headSub = gwDay1 ? "일반 월드 — 도전자 장비·코인샵 없음 · 레벨·장비 기준만"
       : (gwHead ? gwHead.sub : (dat.period + " · " + dat.sub));
-    return '<details id="i_step' + (idx + 1) + '" class="tlstep' + (ss.k === "now" ? " now" : "") + ((past || stepOn) ? " done" : "") + '"' + (open ? " open" : "") + ">"
+    return '<details id="i_step' + (idx + 1) + '" class="tlstep' + (isNow ? " now" : "") + ((past || stepOn) ? " done" : "") + '"' + (open ? " open" : "") + ">"
       + '<summary><div class="tl-hd">'
       + '<span class="tl-ic">' + dat.icon + "</span>"
       + '<span class="tl-l"><span class="tl-l1">'
@@ -3236,7 +3242,9 @@
   function timelineHtml(ctx, st) {
     var now = stepNowIdx(), h = d0Block(st), i;
     var G = goalCtx();
-    /* 일반 월드 — 챌린저스 목표가 없으므로 목표 도달 칩·목표 구간 접힘을 쓰지 않는다 (v128) */
+    /* 일반 월드 — 챌린저스 목표가 없으므로 목표 도달 칩·목표 구간 접힘을 쓰지 않는다 (v128)
+       · v136: 이 접힘은 «진행도»가 아니라 «이 목표에서 살 것인가» 기준이다 — 목표 레벨을 넘겼더라도
+         목표를 그대로 두면 접힘을 유지한다(v128 사양). 목표를 바꾸면 그 목표 기준으로 다시 접힌다 */
     var reach = st.gw ? -1 : goalReachIdx(G.key), foldFrom = st.gw ? -1 : goalFoldFrom(G.key);
     h += '<div class="c5i-wk">';
     for (i = 0; i < STEPS.length; i++) {

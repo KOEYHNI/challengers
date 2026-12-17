@@ -315,6 +315,21 @@
 
   /* 목표별로 문구를 바꿔야 하는 줄 (같은 체크 id, 다른 목표) */
   var TEXT = {
+    /* ── 1주차 레전드리 보조무기 — «상자 기본 장착» 과 «완작 구매» 의 순서·교환 불가 대상을 한 곳에서 (v136 · 2026-12-17 트랙2)
+       증상(뮤즈 v134 P1): «상자(노작)는 기본 장착용 · 레전·유니크는 별도 구매·직작으로 업그레이드»
+         만으로는 ① 상자를 먼저 열어 끼는 것인지 ② 완작을 사는 것인지 ③ 무엇이 교환 불가인지 알 수 없었고,
+         ⛔ 줄의 «교환 불가» 가 레전·유니크(옥션 완작)까지 교환 불가로 읽혔다.
+       처치: 순서를 ①→② 로 적고, 교환 불가 대상(상자 개봉품·카르마 직작·해방 무기)과
+             교환 가능(옥션 완작)을 명시한다. 목표(티어)와 상관없이 같은 말을 쓰므로 common 에 둔다. */
+    a_buy_legend_sub: {
+      common: {
+        item: "레전드리 <b>보조무기</b>",
+        use: "<b>순서</b> — ① <b>블랙 보조 상자(노작)</b>를 열어 <b>기본 장착</b> → ② 레전드리·유니크는 " +
+          "<b>옥션 완작 구매</b> 또는 <b>노작 + 카르마 레전드리 잠재 직작</b> 중 <b>하나만</b>" +
+          "<br>· <b>교환 불가</b> = 상자에서 나온 보조무기 · 카르마 주문서·큐브로 직접 만든 장비 · 제네시스 해방 무기 · " +
+          "<b>교환 가능</b> = 옥션에서 산 완작(되팔 수 있음)"
+      }
+    },
     /* 18성 아케인 장갑 — 장갑은 "크뎀+주스탯 1줄" 고정이 아니다 */
     a_g5_1: {
       emerald: { item: "18성 아케인 장갑", use: "목표 밖 — 도전자 장갑을 그대로 씁니다" },
@@ -764,7 +779,7 @@
     var t = TEXT[id];
     if (!t) return null;
     var k = goalKey || keyOf();
-    return t[k] || null;
+    return t[k] || t.common || null;      /* v136 — 목표와 무관한 공통 문구(보조무기 순서·교환 불가) */
   }
   /* 육성 로드맵 STEP — 각 STEP 이 다루는 시작 레벨 */
   var STEP_LV = { 1: 0, 2: 200, 3: 260, 4: 270, 5: 275, 6: 280, 7: 285 };
@@ -817,10 +832,42 @@
     return achieved ? "점수 충족 (참고)" : "점수 미달";
   }
 
+  /* ── 일반 월드(본섭) 아이템 탭 — 챌린저스 전용 체크·경고의 «해당 없음» 표시 (v136 · 2026-12-17 트랙2) ──
+     증상(뮤즈 v134 · 투스 합의): 일반 월드 캐릭터의 아이템 탭에 ① «1주차 완작 구매» 체크
+       (레전드리 보조무기 = 블랙 보조 상자 기본 장착 전제) ② «⛔ 블랙 보조 상자는 노작» 경고가
+       해당 없음 표시 없이 그대로 떴다 — 일반 월드에는 블랙 보조 상자(챌린저스 코인샵)도,
+       1주차·2주차 시즌 일정도 없다.
+     처치: 두 줄에 «일반 월드 해당 없음» 표시를 달고, 대신 무엇을 하면 되는지(옥션 완작 · 노작+직작)를 적는다.
+       · 그리는 곳은 c5_tab_rest.js(트랙2 수정 금지) → 글자·배지는 c5_calc.js syncItemSubTexts 가 맞춘다
+       · 이 표가 단일 출처다 — 문구를 바꿀 때 여기만 고치면 화면·테스트가 같이 바뀐다 */
+  var SUB_CHIP = "일반 월드 — 블랙 보조 상자 해당 없음";
+  var DAWN_CHIP = "일반 월드 — 주차 일정 없음";
+  var SUB_GW_USE = "일반 월드에는 <b>블랙 보조 상자가 없습니다</b>(챌린저스 코인샵) — ① <b>옥션에서 레전드리 보조무기 완작 구매</b>" +
+    "(교환 가능 · 되팔 수 있음) ② <b>노작을 사서 카르마 레전드리 잠재 주문서로 직접 직작</b>(교환 불가) 중 <b>하나만</b> · 둘 다 = 두 번 지출";
+  var DAWN_GW_USE = "일반 월드에는 <b>1주차·2주차 일정이 없습니다</b> — 여명 4부위는 <b>옥션 완작 구매</b> 또는 " +
+    "<b>노작 구매 → 직작</b> 중 <b>하나만</b>(같은 부위 두 번 지출 금지). 완작을 사면 17성·잠재 직작 줄은 건너뜁니다";
+  var DAWN_GW_CRAFT = "일반 월드에는 <b>1주차·2주차 일정이 없습니다</b> — 노작을 사서 17성·잠재를 직접 넣는 <b>대안 갈래</b>이고, " +
+    "<b>옥션 완작 갈래와 둘 중 하나만</b>입니다(같은 부위 두 번 지출 금지)";
+  /* ⛔ 블랙 보조 상자 안내 줄 — 챌섭은 «무엇이 교환 불가인지», 일반 월드는 «해당 없음 + 대체» */
+  var BOX_CS = { t: "⛔ <b>블랙 보조 상자는 노작</b>", chip: "",
+    m: "기본 장착용 · 상자 개봉품과 카르마 직작은 <b>교환 불가</b> · 레전·유니크는 <b>옥션 완작 구매(교환 가능)</b> 또는 직작 중 하나" };
+  var BOX_GW = { t: "⛔ <b>블랙 보조 상자</b>", chip: "일반 월드 해당 없음",
+    m: "<b>챌린저스 전용</b>(코인샵) — 일반 월드에서는 <b>옥션 완작</b> 또는 <b>노작+직작</b>으로 맞춥니다 · " +
+      "교환 불가 = 카르마 주문서·큐브로 직접 만든 장비 · 제네시스 해방 무기 / 교환 가능 = 옥션 완작" };
+  function gwItemText(id) {
+    if (id === "a_buy_legend_sub") return { chip: SUB_CHIP, use: SUB_GW_USE };
+    if (id === "a_buy_dawn_done") return { chip: DAWN_CHIP, use: DAWN_GW_USE };
+    if (id === "a_buy_dawn") return { chip: DAWN_CHIP, use: DAWN_GW_CRAFT };
+    return null;
+  }
+  function boxWarn() { return gwWorld() ? BOX_GW : BOX_CS; }
+
   root.C5_GOAL = {
     profile: profile, rowTag: rowTag, roadStep: roadStep, eqChips: eqChips,
     kindOf: kindOf, kindLabel: kindLabel, textOf: textOf, kinds: KIND_LABEL,
     guide: guide, buyStep: buyStep, guides: GUIDE,
+    /* 일반 월드 아이템 탭 «해당 없음» 표시 — c5_calc.syncItemSubTexts 가 그대로 쓴다 (v136) */
+    gwItemText: gwItemText, boxWarn: boxWarn,
     lowerRouteNote: lowerRouteNote, lowerRouteChip: lowerRouteChip,
     passOf: passOf, keyOf: keyOf, profiles: P, marks: MARK, hints: HINT,
     tiers: TIERS, tierPoints: TIER_POINTS, gateCuts: GATE_CUTS, gateKr: GATE_KR,

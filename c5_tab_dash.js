@@ -1113,7 +1113,11 @@
       else if (cur && t.n === cur) cls += " cur";
       else if (cur && t.n < cur) cls += " on";
       if (manN && t.n === manN) cls += " man";
-      var selTxt = (manN && t.n === manN) ? "선택됨" : ((cur && t.n === cur) ? "현재" : "");
+      /* 55차 (v136) — 수동 티어를 고르면 «현재» 표시가 사라지고 «선택됨»만 남아, 헤더에서 지금 티어가
+         어느 것인지 읽히지 않았다 → 직접 고른 티어도 «현재 · 고정»으로 적는다 */
+      var selTxt = (manN && t.n === manN)
+        ? ((cur && t.n === cur) ? "현재 · 고정" : "고정")
+        : ((cur && t.n === cur) ? "현재" : "");
       h += '<span class="' + cls + '"'
         + ' data-c5dtier="' + t.n + '" role="button" tabindex="0" aria-pressed="' + (cur && t.n === cur ? "true" : "false") + '"'
         + ' title="' + esc(t.name) + (t.point ? " · " + comma(t.point) + "점" : " · 랭킹 — " + RANK_NOTE)
@@ -2459,7 +2463,17 @@
     } else {
       body = renderJobGeneric(B, targetJob, fin.name);
     }
-    var html = picker + '<div class="c5d-jbody" id="c5d-jbody">' + body + '</div>';
+    /* 55차 (v136) — 캐릭터를 등록하지 않았거나 직업이 없으면 환산·스펙업 추천이 «기본 기준(STR)»으로
+       계산된다는 사실을 화면에 적어 둔다(히어로 기본값이 그대로 내 직업처럼 읽히던 자리) */
+    var assumeNote = "";
+    if (!myRaw || !B.data) {
+      assumeNote = '<div class="c5d-note" style="margin:2px 0 6px">· '
+        + (B.data ? "직업을 고르지 않아" : "캐릭터를 등록하지 않아")
+        + ' <b>환산·스펙업 추천은 기본 기준(주스탯 STR)</b>으로 계산했어요 — '
+        + (B.data ? "직업을 고르거나 수동입력에서 직업을 정하면" : "닉네임을 등록하거나 수동입력에서 직업을 정하면")
+        + " 그 직업의 주스탯으로 다시 계산해요.</div>";
+    }
+    var html = picker + assumeNote + '<div class="c5d-jbody" id="c5d-jbody">' + body + '</div>';
     var p6 = B.mount || (B.doc && B.doc.getElementById ? B.doc.getElementById("p6") : null);
     if (p6) p6.innerHTML = html;
     return html;
@@ -2655,7 +2669,41 @@
          · ②는 jd.hexaOrder(직업 추천 순서)인데, ①은 환산 효율 순(S.hexaPlan)/헥사 단계 순을 썼다
          → ①도 ②와 «같은 순서»를 따르고, 내 코어 레벨·조각·환산만 읽어서 채운다
            (②에 없는 데이터만 짐작치로 채우고, 둘이 다를 때는 ①을 ②에 맞춘다) */
-    var ho = (jd && (jd.hexaOrder || jd.hexaOrderGuide || jd.hexa)) || [];
+    var hoRaw = (jd && (jd.hexaOrder || jd.hexaOrderGuide || jd.hexa)) || [];
+    /* 55차 (v136) — ②와 아래 «6차 강화 순서» 표에서 솔 헤카테 같은 공용 코어의 자리가 어긋났다.
+       · ②는 직업 데이터의 이름 목록(hexaOrder)을 그대로 썼는데, 그 목록에는 공용 코어가
+         없거나 다른 자리에 있었다 — 표에는 있는데 ②에는 빠져 «포함 여부·순서가 다르다»는 지적.
+       · 표(단계 순서)에 있는 코어는 그 첫 등장 순서로 줄을 세우고, 직업 목록에 없는 코어는
+         표의 자리에 맞춰 넣는다 → ②·①·표가 같은 순서·같은 구성을 본다. */
+    function hoUnified(names, jx, st){
+      var base = names ? names.slice(0) : [];
+      var steps = safe(function () { return hxSteps(jx, st); }, []) || [];
+      if (!jx || !jx.cores || !steps.length) return base;
+      var first = {};
+      for (var i0 = 0; i0 < steps.length; i0++){
+        var core0 = hxCore(jx, steps[i0].c);
+        var nm0 = String((core0 && core0.n) || "");
+        if (!nm0) continue;
+        var pts0 = nm0.split("/"); pts0.push(nm0);
+        for (var q0 = 0; q0 < pts0.length; q0++){
+          var k0 = normSkill(pts0[q0]);
+          if (k0 && first[k0] == null) first[k0] = i0;
+        }
+      }
+      function posOf(name){ var k1 = normSkill(jdName(name) || String(name || "")); return first[k1] == null ? 1e9 : first[k1]; }
+      var have = {}, a0;
+      for (a0 = 0; a0 < base.length; a0++){ var kh = normSkill(jdName(base[a0]) || base[a0]); if (kh) have[kh] = 1; }
+      for (var ci0 = 0; ci0 < jx.cores.length; ci0++){
+        var cn0 = String((jx.cores[ci0] || {}).n || "");
+        if (!cn0) continue;
+        var k2 = normSkill(cn0);
+        if (!k2 || have[k2] || first[k2] == null) continue;   /* 표에도 없는 코어는 넣지 않는다 */
+        base.push(cn0); have[k2] = 1;
+      }
+      base.sort(function (x, y){ return posOf(x) - posOf(y); });
+      return base;
+    }
+    var ho = hoRaw;
     /* 45차 (v125) — hexaOrder 는 «스킬 이름» 목록이라 코어 수와 다르다.
        (예: 패스파인더 13코어인데 순서 항목은 19개 — 합쳐진 코어의 부속 스킬이 따로 들어 있다)
        전에는 19를 «추천 순서 19개 코어»로 적어 헤더의 «6차 코어 13개»와 이질됐다.
@@ -2692,13 +2740,14 @@
     }
     var hoIdx = coreIdxMap(jobHexaX(fin));
     var hoJx = jobHexaX(fin);
+    ho = hoUnified(ho, hoJx, hxState("job"));
     var hoMiss = coreMissingOf(ho, hoIdx, hoJx);
-    /* 54차 (v134) — 솔 헤카테는 모든 직업 공통 6차 «공용 코어»(generalCore2)라 직업 추천 순서(②)에 없다.
+    /* 54차 (v134) — 솔 헤카테는 모든 직업 공통 6차 «공용 코어»(식별자 general-core-2)라 직업 추천 순서(②)에 없다.
        «순서에 없는 코어»로만 적으면 빠진 것처럼 보여 공용 코어임을 함께 적는다. */
     var hoMissTxt = [];
     for (var mi = 0; mi < hoMiss.length; mi++) {
       var ms0 = String(hoMiss[mi] || "");
-      hoMissTxt.push(/솔\s*헤카테/.test(ms0) ? (ms0 + "(공용 코어 generalCore2)") : ms0);
+      hoMissTxt.push(/솔\s*헤카테/.test(ms0) ? (ms0 + " · 6차 공용 코어(전 직업 공통)") : ms0);
     }
     var planEff = [];
     if (isOwn) { try { if (S && S.hexaPlan) planEff = S.hexaPlan(40) || []; } catch (e) { planEff = []; } }
@@ -3886,7 +3935,7 @@
       + '<div class="c5hx-meta"><span class="c5hx-kv">직업: <b>' + esc(jobName) + '</b></span>'
       + '<span class="c5hx-kv">기준: <b>' + esc(X.standard) + '</b></span>'
       + '<span class="c5hx-kv">' + steps.length + '단계 (레벨업 단위)</span></div>';
-    h += '<div class="c5d-note" style="color:#8b93a6">· 이 표는 <b>조각·기운을 아끼는 순서</b>(환산주스탯 기준)예요. 위 <b>② 추천 강화 순서</b>는 직업 플레이 기준이라 1순위가 다를 수 있어요 — 강화는 ② 순서대로, 조각 계산은 이 표로 하세요.</div>';
+    h += '<div class="c5d-note" style="color:#8b93a6">· 이 표는 <b>조각·기운을 아끼는 순서</b>(환산주스탯 기준)예요. 위 <b>② 추천 강화 순서</b>도 이 표의 단계 순서를 그대로 따라요(솔 헤카테 같은 공용 코어도 같은 자리) — ②의 1~6순위 = 이 표에서 그 코어가 처음 나오는 순서예요.</div>';
     h += hxSeg("무엇을 아낄까", "eff", [["P", "솔 에르다 조각"], ["M", "솔 에르다 기운"]], st.eff, "솔 에르다 조각(스킬 코어) ↔ 기운(강화 코어) 중 덜 쓰는 쪽");
     h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초)를 쓰는 기준 — 일반 보스 · 카링 중 어느 쪽 기준으로 강화 순서를 볼지 고릅니다");
     h += hxSeg("시작 상태", "start", [["cur", "현재 강화"], ["c30", "강코 30렙"]], st.start, "지금 강화 상태 / 강화 코어 30레벨부터 시작");
@@ -5929,14 +5978,36 @@
         티어를 바꾸면 다음 paint 에서 코멘트도 바로 다시 계산된다) */
     var manTierPt = c.tierManual ? num((tierByNo(c.tierManual) || {}).point) : 0;
     var manTierName = c.tierManual ? ((tierByNo(c.tierManual) || {}).name || "") : "";
-    if (total >= target || (manTierPt && manTierPt >= target)) {
-      return { v: "완료", m: gName + " 달성" + (manTierPt >= target && total < target
-        ? " (직접 고른 티어 <b>" + esc(manTierName) + "</b> 기준 · 점수 " + comma(total) + "점)" : "") };
-    }
-    var needPts = Math.max(0, target - total);
     var needHilde = hildeNeedFor(target);
     var hildeTxt = { normal: "노멀", hard: "하드", extreme: "익스트림" }[needHilde] || "";
     var needHildeTxt = (needHilde && !hildeDone(c, needHilde)) ? " · " + hildeTxt + " 힐데 격파 필요" : "";
+    /* 55차 (v136) — «완료» 판정을 점수만으로 하지 않고 **티어 판정(c.tier)** 과 같은 기준으로 본다.
+       · 점수 150,000 이어도 힐데(익스트림) 미격파면 실제 티어는 다이아몬드인데, 코멘트만
+         «그랜드마스터 달성» 으로 나오던 모순(뮤즈 v134) → 점수는 넘었지만 게이트에서 막히면 «힐데 대기».
+       · 직접 고른 티어가 목표 이상이면 c.tier 자체가 그 티어로 올라가 있어 여기서 함께 잡힌다. */
+    var goalNo = 0;
+    for (var gi = 0; gi < TIERS.length; gi++) {
+      var TG = TIERS[gi];
+      if (TG.point && TG.point <= target && !TG.rank) goalNo = TG.n;
+    }
+    var nowNo = c.tier ? num(c.tier.n) : 0;
+    if (goalNo && nowNo >= goalNo) {
+      return { v: "완료", m: gName + " 달성"
+        + (c.tierLifted ? " (직접 고른 티어 <b>" + esc(c.tier ? c.tier.name : manTierName) + "</b> 기준 · 점수 " + comma(total) + "점)" : "") };
+    }
+    if (total >= target) {
+      /* 점수는 찼는데 게이트에서 막힌 경우 — 티어 카드와 같은 말로 적는다.
+         (1인 격파뿐 아니라 입장 레벨도 게이트라, 둘 다 «조건»으로 적어 원인을 잘못 짚지 않게) */
+      var gT = tierByNo(goalNo) || {};
+      var gateBits = [];
+      if (hildeTxt) gateBits.push(hildeTxt + " 힐데 1인 격파");
+      if (gT.lv) gateBits.push("입장 Lv." + gT.lv);
+      return { v: "힐데 대기", m: "점수 <b>" + comma(total) + "</b>점은 넘었지만 "
+        + (gateBits.length ? "<b>" + gateBits.join(" · ") + "</b> 조건을 아직 못 넘어 " : "")
+        + (c.tier ? "지금 티어는 <b>" + esc(c.tier.name) + "</b>" : "아직 티어 미달")
+        + " — 넘으면 " + gName };
+    }
+    var needPts = Math.max(0, target - total);
     /* 260 미만 — 레벨 · 보스 점수는 1회성이라 주 1,500 같은 고정값을 쓰지 않는다 */
     if (!c.lv || c.lv < 260) {
       return { v: "Lv.260 후", m: "+" + comma(needPts) + "점 · 레벨 260 달성 후 계산 (주간 미션 상한 주 " + WEEKLY_MISSION_CAP + "점)" + needHildeTxt };
@@ -6172,7 +6243,7 @@
     var showWk = open ? 1 : (over ? SP_WEEKS : wk);
     var spNow = spAvail(dayNo);
     /* 41차 — 헤더 배지가 이미 «시즌 오픈 전»을 보여 주므로 여기서는 짧게 (중복 문구 제거) */
-    var dayTag = open ? "오픈 전" : dayNo + "일차";
+    var dayTag = open ? "오픈 전" : ("시즌5 · " + dayNo + "일차");
     var todayLbl = (todayD().getMonth() + 1) + "/" + todayD().getDate();
     var items = [], i, lv = d ? num(d.level) : 0;
 
@@ -6304,23 +6375,30 @@
     items.sort(function (a, b) { return (order[a.k] || 0) - (order[b.k] || 0); });
     var warns = 0;
     for (i = 0; i < items.length; i++) if (items[i].k === "w") warns++;
+    /* 55차 (v136) — 머리 «오늘 챙길 일 N개»가 경고 개수만 세어, 아래 카드 수(경고+참고)와 달랐다.
+       → 실제로 그리는 카드 수(shown)를 센다 — 경고가 있으면 달성('g') 항목은 숨기므로 같이 뺀다 */
+    var listItems = [];
+    for (i = 0; i < items.length; i++) {
+      if (items[i].k === "g" && warns) continue;      /* 경고가 있으면 달성 항목은 숨겨 짧게 */
+      listItems.push(items[i]);
+    }
+    var shown = listItems.length;
 
     var body = '<div class="c5d-diag-h">'
-      + '<span class="c5d-diag-n">' + (warns ? "⚠️" : (items.length ? "ℹ️" : "✅")) + '</span>'
-      + '<b>' + (warns ? "오늘 챙길 일 " + warns + "개"
-        : (items.length ? "오늘 참고할 일 " + items.length + "개" : "오늘은 따로 챙길 게 없어요. 목표대로 가고 있어요"))
+      + '<span class="c5d-diag-n">' + (warns ? "⚠️" : (shown ? "ℹ️" : "✅")) + '</span>'
+      + '<b>' + (shown ? ((warns ? "오늘 챙길 일 " : "오늘 참고할 일 ") + shown + "개")
+        : "오늘은 따로 챙길 게 없어요. 목표대로 가고 있어요")
       + '</b>'
       + '<span class="c5d-diag-wk mono">' + todayLbl + " · " + dayTag + '</span></div>';
     var listHtml = '';
-    for (i = 0; i < items.length; i++) {
-      var it = items[i];
-      if (it.k === "g" && warns) continue;            /* 경고가 있으면 달성 항목은 숨겨 짧게 */
+    for (i = 0; i < listItems.length; i++) {
+      var it = listItems[i];
       listHtml += '<div class="c5d-di"><span class="c5d-did ' + it.k + '"></span>'
         + '<div class="c5d-dib"><b>' + it.t + '</b><em>' + richM(it.m) + '</em></div></div>';
     }
     body += '<div class="c5d-diag-list">' + listHtml + '</div>';
     return section("🩺", "오늘의 코멘트", todayLbl + " · " + dayTag + (open ? "" : ""),
-      etaBlock(B, c) + sunHtml + body, "c5d-diagsec", '<span class="c5d-dtag' + (warns ? " w" : " g") + '">' + (warns ? warns + "개" : (items.length ? items.length + "개" : "통과")) + '</span>');
+      etaBlock(B, c) + sunHtml + body, "c5d-diagsec", '<span class="c5d-dtag' + (warns ? " w" : " g") + '">' + (shown ? shown + "개" : "통과") + '</span>');
   }
 
   /* ── 10b. 📅 시즌 일정 캘린더 진입 카드 (38차) ──────────────────────── */

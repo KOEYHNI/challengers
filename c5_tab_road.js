@@ -736,7 +736,7 @@ function stageRow(ctx, s, idx, now) {
 }
 
 /* STEP 한 덩어리 — 아코디언(#80759). 체크는 헤더 한 개로 묶고, 조회했을 때 지금 구간만 펼친다. */
-function stepWrap(ctx, icon, n, title, sub, now, body, future) {
+function stepWrap(ctx, icon, n, title, sub, now, body, future, ro) {
   var id = "step" + n;
   var stored = doneFn(ctx)(id);
   /* 아직 그 구간 레벨에 닿지 않았으면 «완료»로 보지 않는다 (v125)
@@ -760,9 +760,10 @@ function stepWrap(ctx, icon, n, title, sub, now, body, future) {
     + '<span class="tl-r">'
     + '<span class="tl-ck" onclick="event.stopPropagation()">'
     /* 아직 닿지 않은 구간은 data-ck 를 달지 않는다 — 섹션 머리의 n/m(진행도)이
-       저장값이 아니라 «지금 화면에서 누를 수 있는 체크»만 세도록 (v125) */
-    + (future
-      ? '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" disabled aria-label="레벨 구간 완료(예정)">'
+       저장값이 아니라 «지금 화면에서 누를 수 있는 체크»만 세도록 (v125)
+       v136 — 이미 지난 구간(ro)은 본문만 보여 주는 «보기 전용»이다. 체크를 달면 진행도 분모만 늘어난다 */
+    + ((future || ro)
+      ? '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" disabled aria-label="' + (future ? "레벨 구간 완료(예정)" : "레벨 구간 완료(지난 구간 · 보기 전용)") + '">'
       : '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (done ? " checked" : "")
         + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">")
     + "</span>"
@@ -1826,7 +1827,7 @@ function nodeStart(ctx) {
       { done: false });
   }
   body += trow("이벤트 <b>4종 모두 수락</b>",
-    "워밍업 · 화이트 아르크스 · 스노우 러시 · D.Va — <b>수락 전엔 처치 수가 안 잡힙니다</b><br>"
+    "워밍업 · 화이트 아르크스 · 스노우 러시 · D.Va — <b>이벤트 목록에서 먼저 수락</b><br>"
     + "· <b>워밍업 챌린지</b>는 <b>2026-12-17(목) 점검 후 생성한 캐릭터</b>만 미션·보상 가능(그 전에 만든 캐릭터는 참여 불가) "
     + "<br>· 보상은 <b>미션 달성 후 수령</b> · <b>메이플ID당 1회</b> · <b>잔여 리프 0회 시 챌섭 수령 불가</b> "
     + linkTag(EV.warmup, "워밍업", "") + " " + linkTag(EV.whiteArks, "화이트 아르크스", "") + " "
@@ -2236,19 +2237,34 @@ function roadmapBlock(ctx) {
   var G = goalProf();
   var gw = isGeneralWorld(ctx);
   var goalLv = Number(G.lv) || 285;
-  var nodes = gw ? buildGwNodes(ctx) : buildNodes(ctx), main = [], over = [], i;
-  var overLo = 0, overHi = 0;
+  var nodes = gw ? buildGwNodes(ctx) : buildNodes(ctx), main = [], over = [], pastBands = [], i;
+  var overLo = 0, overHi = 0, pastLo = 0, pastHi = 0;
   var curLv = hasChar(ctx) ? levelOf(ctx) : (lvKnown(ctx) ? levelOf(ctx) : 0);
+  /* v136 — «지금»은 한 구간에만. 노드가 같은 레벨을 덮어도 첫 구간만 지금으로 둔다 */
+  var nowIdx = -1;
+  for (i = 0; i < nodes.length; i++) {
+    if (isNow(ctx, nodes[i].lo, nodes[i].hi)) { nowIdx = i; break; }
+  }
+  /* 목표 레벨을 이미 넘겼는가 — 넘겼으면 «지난 목표» 접힘을 만들지 않는다 */
+  var goalPassed = !gw && lvKnown(ctx) && curLv > 0 && curLv >= goalLv;
   for (i = 0; i < nodes.length; i++) {
     var nd = nodes[i];
-    /* 이미 지난 레벨 구간은 접지 않고 숨긴다(등록 캐릭터 기준) — 지금·앞으로 구간만 순서대로 */
-    if (curLv > 200 || hasChar(ctx)) {
-      if (nd.n === 1 ? curLv > 200 : curLv > nd.hi) continue;
+    /* 이미 지난 레벨 구간 — 본문을 지우지 않고 아래 «보기 전용» 접기로 내린다 (v136)
+       (전에는 그냥 continue 해서 지난 STEP 본문을 다시 볼 수 없었다) */
+    var pastBand = lvKnown(ctx) && (nd.n === 1 ? curLv > 200 : curLv > nd.hi);
+    var html = stepWrap(ctx, nd.icon, nd.n, nd.title, nd.sub, i === nowIdx, nd.body,
+      (lvKnown(ctx) && levelOf(ctx) < nd.lo), pastBand);
+    if (pastBand) {
+      pastBands.push(html);
+      if (!pastLo && !pastHi) pastLo = nd.lo;
+      pastHi = nd.hi;                       /* 끝 구간은 마지막 지난 밴드의 hi */
+      continue;
     }
-    var html = stepWrap(ctx, nd.icon, nd.n, nd.title, nd.sub, isNow(ctx, nd.lo, nd.hi), nd.body, (lvKnown(ctx) && levelOf(ctx) < nd.lo));
     /* v130 — 일반 월드에는 «챌린저스 티어 목표»가 없다 → 목표로 접지 않고 레벨 구간을 그대로 보여 준다
-       (전에는 에메랄드 목표(260) 캐릭터에서 「목표를 높이면 이 구간까지 안내합니다」가 그대로 떴다) */
-    if (nd.lo <= goalLv || gw) main.push(html);
+       (전에는 에메랄드 목표(260) 캐릭터에서 「목표를 높이면 이 구간까지 안내합니다»가 그대로 떴다)
+       v136 — 지금 구간도 목표 밖으로 접지 않는다. 전에는 Lv.285+ 캐릭터에게 «목표 이후 구간 — Lv.285+»
+       접힘만 남아 자기 구간 본문을 볼 수 없었다 */
+    if (nd.lo <= goalLv || gw || i === nowIdx) main.push(html);
     else {
       over.push(html);
       /* 접힌 첫 구간만 이름표로 — 범위의 끝(285+ = 999)이 아니라 밴드 경계를 적는다 */
@@ -2264,11 +2280,24 @@ function roadmapBlock(ctx) {
         + '· 번호는 이 탭의 <b>레벨 STEP 1~7</b>, 🎯 아이템 탭의 <b>일정 STEP 1~7</b>입니다.<br>'
         + '· 날짜·리프·서플라이는 아래 <b>📌 마감 캘린더</b> 한 곳에서 확인하세요.')
     + (lvKnown(ctx) ? '<br>· <b>내 레벨보다 위 구간</b>은 「예정」으로 잠기고 완료로 세지 않습니다 — 레벨이 그 구간에 닿으면 다시 열립니다.' : '')
+    + (goalPassed ? '<br>· ✅ 이미 <b>Lv.' + curLv + '</b> — 목표 <b>Lv.' + goalLv + (goalLv >= 285 ? '+' : '') + '</b> 구간입니다. 지난 목표로 접지 않고 지금 구간부터 그대로 보여 줍니다.' : '')
     + '</div>';
   body += gw ? '' : todayCloseBanner();
   body += gw ? '' : basisBanner(ctx);
   body += gw ? '' : calendarBlock();
   body += stripBlock(ctx);
+  /* v136 — 지난 레벨 STEP 은 지우지 않고 «보기 전용»으로 접어 둔다 (전에는 본문을 아예 볼 수 없었다)
+     · 체크(data-ck)를 달지 않아 진행도 n/m 분모는 예전과 같다 */
+  if (pastBands.length) {
+    var pastLbl = (pastLo || pastHi) ? (((pastHi < 999) ? ("Lv." + Math.max(1, pastLo) + " ~ " + pastHi) : ("Lv." + Math.max(1, pastLo) + "+"))) : "";
+    body += '<details class="tlstep" style="opacity:.8;margin-bottom:6px">'
+      + '<summary><div class="tl-hd"><span class="tl-ic">🗂️</span><span class="tl-l"><span class="tl-l1">'
+      + '<b class="tl-t">지난 구간 — ' + pastLbl + '</b>'
+      + '<span class="pill lv">' + pastBands.length + "개</span></span>"
+      + '<span class="tl-h2">이미 지나온 레벨 STEP — 눌러서 본문 다시 보기(체크·진행도에는 넣지 않습니다)</span></span>'
+      + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span></div></summary>'
+      + '<div class="tlbody"><div class="tl-rail">' + pastBands.join("") + "</div></div></details>";
+  }
   body += main.join("");
   if (over.length) {
     /* v130 — «Lv.261+» 는 목표 레벨+1 이라 260~269 구간과 걸쳤다(경계 중복).
