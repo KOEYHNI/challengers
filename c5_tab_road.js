@@ -88,6 +88,9 @@
  *     · 골드 티어 '챌린저스 월드의 도전자' 칭호: 올스탯 +20 · 최대 HP/MP +1,000 · 공마 +10 · 보공 +10% (영구)
  *     · 버닝 BEYOND MAX: Lv.260~Lv.284 +1레벨(대상 260~282) · 284 보상 하이퍼 성장의 비약(284→285 즉시)
  *     · 블루베리 농장: 260~350 미만 · 30분 · 추가 경험치 효과·멀티킬 미적용 · 285+는 284와 동일 경험치 · 입장권은 챌린저스 패스(무료 1장·EXP 24장) → 270~284 전용 아님
+ *       v140 — 30분 1회 경험치를 사용자 제공 표(260~299)로 반영. 1회 = 그 레벨 필요 경험치의
+ *         260~264 71~72% · 265~269 62~63% · 270~274 32%대 · 275~279 13~18% · 280~284 5.2~7.3% · 285~299 0.2~2.6%
+ *         → 2장이면 1업(260~269) · 4장(270~274) · 14~20장(280~284) · 39~496장(285+). «270~278이 효율 최고»는 표와 반대다.
  *     · 크림슨 메카베리 농장: 쇼케이스 선물 입장권 — 280레벨 이상 사용(300+도 가능) · 수령 12/30 23:59 · 사용 12/31 02:00까지
  *     · 챌섭 1.5배 = 챌린저스 월드 전용 상시 버프 [챌린저스 비기너](경험치 획득량 1.5배 · 전 티어 공통) — 별도 사냥 아이템 아님
  *     · 하이퍼 버닝 MAX(1+4) / 버닝 BEYOND MAX(1+1) 레벨별 수령·장착 (테섭 1.2.209, 2026-12-16)
@@ -680,8 +683,8 @@ var GRAN = [
 
 /* ── 데이터: 농장 2종 (황금 딸기는 제외 — 2026-12-16 지시 #80629) ────── */
 var FARMS = [
-  { id: "t2_farm2", name: "블루베리 농장", tag: "260~350 미만 · 30분 · 추가 경험치 효과 미적용", cls: "blue", emo: "🫐", icon: "blueberry_farm", lo: 260, hi: 350,
-    desc: "패스 <b>블루베리 농장 입장권</b>으로 입장 · 30분<br>· <b>260레벨 이상 350레벨 미만</b> 입장(제로는 챕터2) · 추가 경험치·멀티킬 <b>미적용</b><br>· 285+는 284와 같은 경험치<br>· <b>270~284 전용 아님</b> · 챌린저스 비기너(1.5배) 같은 추가 경험치 효과 미적용" },
+  { id: "t2_farm2", name: "블루베리 농장", tag: "260~350 미만 · 30분 · 1회 71%(260)~0.20%(299)", cls: "blue", emo: "🫐", icon: "blueberry_farm", lo: 260, hi: 350,
+    desc: "패스 <b>블루베리 농장 입장권</b>으로 입장 · 30분 · <b>260레벨 이상 350레벨 미만</b>(제로는 챕터2)<br>· 1회 경험치 = 그 레벨 필요 경험치의 <b>260~264 71~72% · 265~269 62~63% · 270~274 32%대 · 275~279 13~18% · 280~284 5.2~7.3% · 285~299 0.2~2.6%</b><br>· 추가 경험치·멀티킬 <b>미적용</b>(챌린저스 비기너 1.5배 포함) · 285+는 284와 같은 경험치(2,576,257,358,400) · <b>270~284 전용 아님</b>" },
   { id: "t2_farm3", name: "크림슨 메카베리 농장", tag: "280레벨 이상 사용 · 수령 12/30 23:59 · 만료 12/31 02:00", cls: "red", emo: "🍒", icon: "mecha_berry_farm", lo: 280, hi: 350,
     desc: "<b>수령 마감 12/30 23:59 · 12/31 02:00 만료</b> · <b>280레벨 이상</b> 사용 가능(300+도 가능)<br>· 12/30 23:59까지 280 못 찍으면 <b>본섭 캐릭으로 수령</b>" }
 ];
@@ -1066,11 +1069,12 @@ var EXP_BANDS = [
   { key: "semi", lo: 260, hi: 269, label: "Lv.260~269", emo: "♨️", tone: "semi",
     title: "266까지 오픈 당일 · 사우나·상급 EXP 보류",
     sauna: "아끼기", exp: "보류",
-    desc: "<b>6차 전직</b>만 끝내고, 사우나는 282·284 · 상급 EXP는 270·272·274로." },
+    desc: "<b>6차 전직</b>만 끝내고, 사우나는 282·284 · 상급 EXP는 270·272·274로.<br>"
+      + "<b>블루베리 농장은 이 구간이 가장 이득</b> — 1회가 62~72%라 <b>2장이면 1업</b>(25장이면 260에서 Lv.273)." },
   { key: "blue", lo: 270, hi: 278, label: "Lv.270~278", emo: "🫐", tone: "main",
     title: "상급 EXP 몰아쓰기 — 270·272·274",
     sauna: "아끼기", exp: "몰아쓰기",
-    desc: "블루베리 농장 = <b>260~350 미만</b> 30분(추가 경험치·멀티킬 미적용)<br>"
+    desc: "블루베리 농장 = <b>260~350 미만</b> 30분(추가 경험치·멀티킬 미적용) · <b>1회 270~274 32%대 / 275~279 13~18%</b><br>"
       + "상급 EXP는 <b>서플라이 주간 적립</b>이라 초반엔 <b>패스분 8,200점</b>뿐." },
   { key: "push", lo: 279, hi: 279, label: "Lv.279", emo: "🔥", tone: "push",
     title: "279 → 280 직전",
@@ -1652,6 +1656,115 @@ function farmBox(title, rows, note) {
     + '<div style="margin-top:3px">' + rows + "</div>"
     + (note ? '<div class="ir-s" style="margin-top:5px">' + note + "</div>" : "") + "</div>";
 }
+
+/* ── 🫐 블루베리 농장 30분 1회 경험치 (v140) ──────────────────────────
+   사용자가 2026-12-18 보낸 공식 표(레벨 / 경험치 / 경험치 배율, 260~299)를
+   DK.BLUEBERRY 로 받아 그린다. 표를 두 벌 두지 않으려고 core.js 값만 쓴다.
+   · 지금 레벨 1회 경험치·% · 몇 장이면 1업 · 25장(무료 1 + EXP 패스 24)을 다 쓰면 어디까지
+   · 6개 구간 요약 + 260~299 전체 표는 접이식
+   · 예전 «270~278 구간 효율 최고 / 279 캡 주의» 는 표와 반대였다 —
+     표에서는 260~269가 1장 62~72%로 가장 이득이고 285+는 0.2~2.6%까지 떨어진다. */
+function berryBig(n) {
+  var v = Number(n) || 0;
+  return (v / 1e12).toFixed(2) + "조";
+}
+function berryPct(v) {
+  var n = Number(v) || 0;
+  return (n >= 10 ? n.toFixed(1) : n.toFixed(2)) + "%";
+}
+function berryRangePct(a, b) {
+  var f = function (v) { return (Number(v) || 0).toFixed(1); };
+  return f(a) + "~" + f(b) + "%";
+}
+/* 농장 카드 안에서 쓰는 한 줄 — «Lv.275 1회 = … (…%) · 6장이면 1업» */
+function berryLine(lv) {
+  var B = root.DK && root.DK.BLUEBERRY;
+  if (!B) return "";
+  var r = B.at(lv);
+  if (!r) return "";
+  return "<br>· <b>Lv." + r.lv + " 1회 = " + n3(r.exp) + "(" + r.pct.toFixed(3) + "%) · " + r.tickets + "장이면 1업</b>";
+}
+function blueberryCard(ctx) {
+  var B = root.DK && root.DK.BLUEBERRY;
+  if (!B) return "";
+  var known = lvKnown(ctx), lv = levelOf(ctx), cur = B.at(lv), i, h = "";
+  var inRange = !!cur;
+  var head = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
+    + icxBox(ctx, "rewards", "blueberry_farm", "🫐", 24, 7)
+    + '<b style="font-size:11.5px;color:#ffd7d7">블루베리 농장 · 30분 1회</b>'
+    + '<span class="c5r-src">260~350 미만 · 추가 경험치·멀티킬 미적용</span></div>';
+
+  /* 1) 지금 레벨 기준 한 줄 */
+  if (!known) {
+    var b260 = B.at(260);
+    h += '<div style="margin-top:5px;font-size:11.5px;line-height:1.55;color:#eef1f7">'
+      + '<b>Lv.260 기준</b> 1회 = <b class="mono">' + n3(b260.exp) + '</b> (' + berryBig(b260.exp) + ') = <b style="color:' + RED + '">'
+      + b260.pct.toFixed(3) + '%</b> · 캐릭터를 등록하거나 레벨을 넣으면 내 레벨 기준으로 바뀝니다</div>';
+  } else if (!inRange) {
+    var b0 = B.at(260);
+    h += '<div style="margin-top:5px;font-size:11.5px;line-height:1.55;color:#eef1f7">'
+      + '지금 <b>Lv.' + lv + '</b> — <b>Lv.260부터</b> 입장합니다. 260이 되면 1회 = <b class="mono">' + n3(b0.exp)
+      + '</b> (' + berryBig(b0.exp) + ') = <b style="color:' + RED + '">' + b0.pct.toFixed(3) + '%</b></div>';
+  } else {
+    var t25 = B.withTickets(lv, B.ticketsAll);
+    var mks = [5, 10, 15, 20, 25], mk = [];
+    /* 1장당 배율이 낮아지는 280+ 에서는 «5장·10장»이 모두 같은 레벨이라 줄을 뺀다 */
+    if (cur.tickets <= 8) {
+      for (i = 0; i < mks.length; i++) {
+        var tc = B.withTickets(lv, mks[i]);
+        if (tc && tc.lv > lv) mk.push(mks[i] + "장 Lv." + tc.lv);
+      }
+    }
+    h += '<div style="margin-top:5px;font-size:12.5px;line-height:1.5;font-weight:800;color:#fff">'
+      + 'Lv.' + lv + ' 기준 1회 = <span class="mono">' + n3(cur.exp) + '</span> (' + berryBig(cur.exp) + ') = <b style="color:' + RED + '">'
+      + cur.pct.toFixed(3) + '%</b></div>'
+      + '<div class="ir-s" style="margin-top:3px;line-height:1.6">'
+      + '· <b>' + cur.tickets + '장이면 1업</b> · 25장(무료 1 + EXP 패스 24)을 지금 다 쓰면 <b>Lv.' + t25.lv + ' (' + (Math.floor(t25.pct * 10) / 10).toFixed(1) + '%)</b>'
+      + (mk.length ? '<br>· 같은 티켓으로 — ' + mk.join(" · ") : '')
+      + (cur.beyond ? '<br>· 표는 <b>Lv.299</b>까지 — 300+는 284와 같은 2,576,257,358,400 고정' : '')
+      + '</div>';
+  }
+
+  /* 2) 구간 요약 — 표의 6구간 */
+  h += '<div style="margin-top:7px;border-top:1px solid rgba(255,255,255,.06);padding-top:6px">';
+  for (i = 0; i < B.bands.length; i++) {
+    var bd = B.bands[i], isCur = inRange && lv >= bd.lo && lv <= bd.hi;
+    h += '<div style="display:flex;align-items:baseline;gap:6px;padding:1.5px 0;font-size:10px;line-height:1.45;'
+      + (isCur ? "color:#fff;font-weight:800" : "color:" + DIM) + '">'
+      + '<span class="mono" style="width:58px;flex:none;' + (isCur ? "color:" + RED : "color:" + DIM2) + '">' + bd.lo + "~" + bd.hi + '</span>'
+      + '<span class="mono" style="width:74px;flex:none;text-align:right">' + berryRangePct(bd.pmin, bd.pmax) + '</span>'
+      + '<span style="flex:1;min-width:0">' + (bd.tmin === bd.tmax ? bd.tmin + "장 = 1업" : bd.tmin + "~" + bd.tmax + "장") + '</span>'
+      + (isCur ? '<span class="nowtag" style="flex:none">지금</span>' : "")
+      + "</div>";
+  }
+  h += "</div>";
+
+  /* 3) 260~299 전체 표 — 접이식 */
+  var rows = "";
+  for (i = 0; i < B.rows.length; i++) {
+    var r = B.rows[i], on = inRange && r.lv === lv;
+    rows += '<div style="display:flex;align-items:baseline;gap:6px;padding:2px 0;border-top:1px solid rgba(255,255,255,.04);font-size:10px;'
+      + (on ? "background:rgba(239,68,68,.1);" : "") + '">'
+      + '<span class="mono" style="width:34px;flex:none;color:' + (on ? RED : DIM2) + '">' + r.lv + '</span>'
+      + '<span class="mono" style="flex:1;min-width:0;text-align:right;color:#e8ecf5">' + n3(r.exp) + '</span>'
+      + '<span class="mono" style="width:52px;flex:none;text-align:right;color:' + (on ? RED : "#ffc2c2") + '">' + r.pct.toFixed(3) + '%</span>'
+      + '</div>';
+  }
+  h += '<details style="margin-top:7px;border-top:1px solid rgba(255,255,255,.06);padding-top:6px">'
+    + '<summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:10px;color:#ffc2c2">'
+    + '<span style="font-weight:800">260~299 전체 경험치표 (40레벨)</span>'
+    + '<span style="color:' + DIM2 + '">경험치 · 배율</span>'
+    + '<span style="margin-left:auto;color:' + DIM2 + '" aria-hidden="true">▾</span></summary>'
+    + '<div style="margin-top:4px;max-height:320px;overflow:auto">' + rows + "</div></details>";
+
+  h += '<div class="ir-s" style="margin-top:6px;line-height:1.6">'
+    + '· 입장권은 챌린저스 패스 — <b>무료 1장 + EXP 패스 24장 = 최대 25장</b><br>'
+    + '· 레벨업만 보면 <b>260~269가 1장 62~72%로 가장 이득</b> — <b>285+는 284와 같은 경험치</b>라 1장이 0.2~2.6%로 떨어집니다(285에서 25장을 다 써도 64.7%, 1업도 안 됨)<br>'
+    + '· 270~284 전용이 아니고 260부터 쓸 수 있습니다</div>';
+
+  return '<div class="c5r-farmbox" style="margin:10px 0 2px">' + head
+    + '<div style="margin-top:3px">' + h + "</div></div>";
+}
 function passSourceDetails(ctx) {
   var f = farmNums(), i, s, rows = "";
   for (i = 0; i < PASS_SRC.length; i++) {
@@ -2120,7 +2233,8 @@ function node260(ctx) {
     "수요일까지 최고렙 후 입장 · 270↑ 앵글러 컴퍼니 / 270↓ 하이마운틴", { cls: "hot", done: ch && lv >= 270 });
 
   var f = farmNums();
-  body += '<div class="snote" style="margin-top:6px">♨️ <b>VIP 사우나(' + n3(f.saunaIn) + '장) · 상급 EXP(' + n3(f.expIn) + '점)는 260~269 구간에서 쓰지 말고 아껴 두세요</b> (상급 EXP 270·272·274 사냥 블록, VIP 사우나 282·284 병목).</div>';
+  body += '<div class="snote" style="margin-top:6px">♨️ <b>VIP 사우나(' + n3(f.saunaIn) + '장) · 상급 EXP(' + n3(f.expIn) + '점)는 260~269 구간에서 쓰지 말고 아껴 두세요</b> (상급 EXP 270·272·274 사냥 블록, VIP 사우나 282·284 병목).<br>'
+    + "🫐 <b>블루베리 농장 입장권은 반대</b> — 이 구간이 <b>1장 62~72%로 가장 이득</b>(2장이면 1업)이라 260~269에 바로 돌리는 게 좋습니다. 위 표 참고." + "</div>";
 
   body += subHead("12/17(목)~12/23(수) · 1주차 보스", "목요일 초기화 · 경험치 쿠폰 블록과 분리");
   body += trow("1주차 <b>주간 보스 7종</b> 격파 (스·데·루·윌·더·진·듄)",
@@ -2142,8 +2256,8 @@ function node270(ctx) {
   body += granRow(ctx, GRAN[2], 0, isNow(ctx, GRAN[2].lo, GRAN[2].hi));
   body += '<div class="snote" style="margin-top:7px"><b>오디움 포스 160~200</b> · 심볼 장착 + 버닝 BEYOND(+100)·보약으로 보충 — <b>잠긴 문 뒤 실험실 4는 200</b><br>· 1.2.422 — <b>오디움 일퀘 어센틱심볼 30개</b>(호텔 아르크스·도원경 동일)</div>';
   body += '<div class="snote" style="margin-top:6px">🧭 274 이후 착지 레벨은 <b>추정</b> · 쿠폰·도핑은 <b>270·272·274</b>에 몰아쓰기</div>';
-  body += farmBox("🫐 상급 EXP 몰아쓰기 — 270·272·274 사냥 블록 (270~278)",
-    farmRow(ctx, "blueberry_farm", "🫐", "블루베리 농장", "260~350 미만 · 30분", FARMS[0].desc)
+  body += farmBox("🫐 블루베리 · 상급 EXP — 270·272·274 사냥 블록",
+    farmRow(ctx, "blueberry_farm", "🫐", "블루베리 농장", "260~350 미만 · 30분 · 270~274는 1회 32%대", FARMS[0].desc + berryLine(lv))
     + farmRow(ctx, "superior_exp", "🧪", "상급 EXP 교환권", "270·272·274 블록에 · " + n3(f.expIn) + "점", "260부터 사용 · <b>270·272·274 사냥 블록</b>에 몰아쓰기"),
     expWeeklyNote(f) + "<br>♨️ VIP 사우나 <b>" + n3(f.saunaIn) + "장</b>은 <b>282·284</b>까지 보류<br>"
     + "⏰ <b>12/30 23:59까지 280</b> — 크림슨 메카베리(만료 12/31 02:00)을 챌섭에서 받으려면");
@@ -2188,6 +2302,7 @@ function node280(ctx) {
   body += '<div class="snote" style="margin-top:7px"><b>아르테리아 포스 400 → 카르시온 430</b> · 심볼 장착 + 보약으로 보충</div>';
   body += farmBox("🍒 크림슨 + ♨️ 사우나 282·284 몰아쓰기 (280~284)",
     farmRow(ctx, "mecha_berry_farm", "🍒", "크림슨 메카베리 농장", "수령 12/30 23:59 · 만료 12/31 02:00", FARMS[1].desc)
+    + farmRow(ctx, "blueberry_farm", "🫐", "블루베리 농장", "280~284 1회 5~7% · 285+는 2.59% 이하", FARMS[0].desc + berryLine(lv) + "<br>· <b>285를 넘기고 쓰면 손해</b> — 284와 같은 경험치라 285부터 필요 경험치만 2배씩 뜁니다")
     + farmRow(ctx, "vip_sauna", "♨️", "VIP 사우나 이용권", "패스분 282·284 · 코인샵분은 코인 여유 시", "챌섭 패스분 <b>" + n3(f.saunaPass) + "장 = " + Math.round(f.saunaPass / 2) + "시간</b> · 코인샵 30장까지 사면 <b>" + n3(f.saunaIn) + "장 = " + Math.round(f.saunaIn / 2) + "시간</b> · 1장 30분 · 경험치 <b>약 2.2배</b>")
     + farmRow(ctx, "superior_exp", "🧪", "상급 EXP 교환권", "남은 만큼", "챌섭 <b>" + n3(f.expIn) + "점</b> · 280+에서 남은 만큼"),
     "🍒 <b>크림슨 메카베리</b> — 수령 마감 <b>12/30 23:59</b> · <b>12/31 02:00</b> 만료<br>"
@@ -2442,6 +2557,9 @@ function roadmapBlock(ctx) {
   body += gw ? '' : basisBanner(ctx);
   body += gw ? '' : calendarBlock();
   body += stripBlock(ctx);
+  /* v140 — 블루베리 농장 30분 1회 경험치 (지금 레벨 1회·% + 구간 요약 + 260~299 표)
+     챌린저스 전용(패스 입장권)이라 일반 월드에는 그리지 않는다 */
+  body += gw ? "" : blueberryCard(ctx);
   /* v136 — 지난 레벨 STEP 은 지우지 않고 «보기 전용»으로 접어 둔다 (전에는 본문을 아예 볼 수 없었다)
      · 체크(data-ck)를 달지 않아 진행도 n/m 분모는 예전과 같다 */
   if (pastBands.length) {
@@ -2531,9 +2649,8 @@ function render(ctx) {
 }
 
 root.C5_TAB_ROAD = {
-  version: "2.5.3",   /* v138: 야누스 팝업 CSS 선주입·상단 안전 여백·범례 · 대체 사냥터 3칸 그리드 ·
-                         워밍업 «[완료하기]» 통일 · 육성 제목/STEP 일치 · 260 순서(6차→솔야누스→HEXA) ·
-                         사냥 시간 «(총 …소재)» 제거 */
+  version: "2.6.0",   /* v140: 블루베리 농장 30분 1회 경험치 표(260~299) 반영 — 지금 레벨 1회·%
+                         + 6구간 요약 + 접이식 전체 표 · «270~278 효율 최고» 정정 */
   render: render,
   html: render,
   /* 디버그·재사용용 */

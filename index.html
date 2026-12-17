@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=139" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=139">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=139">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=139">
+<link rel="icon" href="favicon.ico?v=140" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=140">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=140">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=140">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -957,7 +957,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
   <header class="hero">
     <div class="hhead">
-      <h1><img class="hlogo" src="assets/challengers-logo.png?v=139" alt="챌린저스 월드">챌린저스 가이드</h1>
+      <h1><img class="hlogo" src="assets/challengers-logo.png?v=140" alt="챌린저스 월드">챌린저스 가이드</h1>
       <div class="hact">
         <span class="dday" id="dday">D-1</span>
         <button class="calbtn" id="calbtn" type="button" data-cal-open="1" aria-label="시즌 캘린더" title="시즌 캘린더"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17"/><path d="M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg></button>
@@ -1042,28 +1042,28 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=139" defer></script>
-<script src="c5_item_icons.js?v=139" defer></script>
-<script src="c5_skill_icons.js?v=139" defer></script>
-<script src="c5_calc.js?v=139" defer></script>
-<script src="c5_hero.js?v=139" defer></script>
+<script src="c5_icons.js?v=140" defer></script>
+<script src="c5_item_icons.js?v=140" defer></script>
+<script src="c5_skill_icons.js?v=140" defer></script>
+<script src="c5_calc.js?v=140" defer></script>
+<script src="c5_hero.js?v=140" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=139" defer></script>
-<script src="c5_jobs_p2.js?v=139" defer></script>
-<script src="c5_jobs_p3.js?v=139" defer></script>
-<script src="c5_jobs_hexa.js?v=139" defer></script>
+<script src="c5_jobs_data.js?v=140" defer></script>
+<script src="c5_jobs_p2.js?v=140" defer></script>
+<script src="c5_jobs_p3.js?v=140" defer></script>
+<script src="c5_jobs_hexa.js?v=140" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=139" defer></script>
-<script src="class_coef_extra.js?v=139" defer></script>
-<script src="core.js?v=139" defer></script>
-<script src="c5_spec.js?v=139" defer></script>
+<script src="job_cuts_extra.js?v=140" defer></script>
+<script src="class_coef_extra.js?v=140" defer></script>
+<script src="core.js?v=140" defer></script>
+<script src="c5_spec.js?v=140" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=139" defer></script>
-<script src="c5_tab_dash.js?v=139" defer></script>
-<script src="c5_gh_nexon.js?v=139" defer></script>
-<script src="c5_tab_road.js?v=139" defer></script>
-<script src="c5_janus_imgs.js?v=139" defer></script>
-<script src="c5_tab_rest.js?v=139" defer></script>
+<script src="c5_goal.js?v=140" defer></script>
+<script src="c5_tab_dash.js?v=140" defer></script>
+<script src="c5_gh_nexon.js?v=140" defer></script>
+<script src="c5_tab_road.js?v=140" defer></script>
+<script src="c5_janus_imgs.js?v=140" defer></script>
+<script src="c5_tab_rest.js?v=140" defer></script>
 <script>
 (function(){
 "use strict";
@@ -2148,7 +2148,7 @@ var STEPS = [
     cond:function(){ return lvl() >= 260 && lvl() <= 278; },
     condTxt:function(){ return !lvl() ? "260 달성 시" : (lvl() < 260 ? "Lv.260 달성 시" : (lvl() > 278 ? "구간 지남" : "지금")); },
     items:[
-      {id:"t2_farm2", t:"<b>블루베리 농장</b> 몰아쓰기", m:"270~278 구간 · 279 캡 주의"},
+      {id:"t2_farm2", t:"<b>블루베리 농장</b> 입장권 돌리기", m:"260~269 1회 62~72% · 2장이면 1업 · 270~274 32%대"},
       {id:"a_g4_1", t:"하트 확보 → <b>페어리 하트</b>", m:"골드 티어 보상 · 상점 구매 금지"},
       {id:"a_g4_4", t:"<b>특수반지 Lv.4</b> 선택권", m:"실버 티어 · 리레4 / 컨티4"},
       {id:"a_g3_1", t:"여명 4부위 <b>17성권</b>", m:"일반 챌섭샵 160제 17성권 ×3 (+출석 1장)"},
@@ -2535,10 +2535,10 @@ function todoActions(){
     out.push(["gold","카루타 · 스데미 주간","1주차 260~270 구간"]);
     out.push(["ice","260 사냥터에서 270까지","하이퍼 블링크 유지"]);
   } else if (lv <= 278){
-    out.push(["gold","블루베리 농장 몰아쓰기 적기","270~278 · 279 캡 주의"]);
+    out.push(["gold","블루베리 농장 입장권 적기","260~269 · 1장 62~72% · 2장=1업"]);
     out.push(["em","루윌 · 진힐라 주간","2주차 270~275"]);
   } else if (lv === 279){
-    out.push(["red","279 캡 주의","농장 경험치 낭비 금지 · 280 먼저"]);
+    out.push(["gold","블루베리 농장","1장 13.1% · 280부터 2.45조(7.3%)"]);
     out.push(["gold","280 찍고 크림슨으로","280~284 전용"]);
   } else if (lv <= 284){
     out.push(["gold","크림슨 메카베리 농장 적기","12/31 02시 만료"]);
@@ -2755,7 +2755,7 @@ function p2(){
 
   h += sec('🗓️','주차별 루트','12/17 → 02/18',
       qrow('t1_w1','<span class="mono">12/17~12/23</span> · 1주차','260~270 · 카루타 · 스데미')
-    + qrow('t1_w2','<span class="mono">12/24~12/30</span> · 2주차','270~275 · 블루베리 농장 몰아쓰기 · 루윌 · 진힐라')
+    + qrow('t1_w2','<span class="mono">12/24~12/30</span> · 2주차','270~275 · 블루베리 1장 32%대 · 루윌 · 진힐라')
     + qrow('t1_w34','<span class="mono">12/31~01/14</span> · 3~4주차','280+ · 검밑솔 · 제네시스 해방'));
 
   h += sec('🔓','제네시스 PLUS 5주','01/21~02/18 · 이지 이상 파티 가능',
@@ -2898,19 +2898,19 @@ function p3(){
   h += sec('🏝️','255 리멘','몬파 · 일퀘',
       qrow('t2_remen','리멘 <b>몬파 + 일퀘</b>','40~50분 컷 · Lv.255부터 병행'));
 
-  var blue = lv >= 270 && lv <= 278;
+  var blue = lv >= 260 && lv <= 269;
   var crim = lv >= 280 && lv <= 284;
   h += sec('🌾','농장 3종','레벨 구간 지켜서',
       '<div class="farm' + (blue ? ' now' : '') + '"><div class="fh"><span>🍓</span><b>황금 딸기 농장</b><span class="fl">200 이전</span></div>'
     + '<div class="fd">부캐 · 메가버닝용. <b>하이퍼버닝 캐릭은 스킵</b></div></div>'
-    + '<div class="farm' + (blue ? ' now' : '') + '"><div class="fh"><span>🫐</span><b>블루베리 농장</b><span class="fl blue">270~278</span>'
+    + '<div class="farm' + (blue ? ' now' : '') + '"><div class="fh"><span>🫐</span><b>블루베리 농장</b><span class="fl blue">260~350</span>'
     + (blue ? '<span class="nowtag">지금 적기</span>' : '') + '</div>'
-    + '<div class="fd">이 구간에 <b>몰아쓰기</b> · 279에서 캡 주의</div></div>'
+    + '<div class="fd">30분 1회가 <b>260~269 62~72%</b>(2장=1업) · 270~274 32%대 · 285+ 2.59% 이하</div></div>'
     + '<div class="farm' + (crim ? ' now' : '') + '"><div class="fh"><span>🍒</span><b>크림슨 메카베리 농장</b><span class="fl red">280~284</span>'
     + (crim ? '<span class="nowtag">지금 적기</span>' : '') + '</div>'
     + '<div class="fd"><b>12/31 02시 만료</b> · 280~284 전용</div></div>'
     + qrow('t2_farm1','황금 딸기 수령','부캐 · 메가버닝용')
-    + qrow('t2_farm2','블루베리 농장 확보','270~278 구간 몰아쓰기')
+    + qrow('t2_farm2','블루베리 농장 확보','260부터 · 260~269가 2장=1업')
     + qrow('t2_farm3','크림슨 수령 캐릭 확정','12/30 전 280 여부로 결정'));
   return h;
 }
@@ -3033,7 +3033,7 @@ var ALLOC = {
     ["a_g2_5","아래잠 등급","winter","화이트 아르크스 출석","유니크 에디잠 100%",""],
     ["a_g2_6","아래잠 등급","shop","일반 챌섭샵","에디 에잠","대체 수단"],
     ["a_g2_8","아래잠 옵션","shop","일반 챌섭샵","브론즈 에디 큐브",""],
-    ["a_g6_2","270~278","pass","EXP·무료 패스","블루베리 농장","몰아쓰기"]
+    ["a_g6_2","260~269","pass","EXP·무료 패스","블루베리 농장","2장=1업 (260~269)"]
   ],
   s3:[
     ["a_g1_1","윗잠 등급","tier","사파이어","200제 카르마 레잠 100%","그대로 사용"],

@@ -608,6 +608,8 @@
    * 2. 레벨 경험치 표 (환산주스탯 레벨 시뮬레이터 값으로 보정)
    *    근거: Lv.280 1.43% · Lv.285 0.60% · Lv.290 0.24% 실측 + 넥슨 API character_exp
    *    → 290 미만 1.242배/레벨, 290 이상 1.10배/레벨
+   *    · 이 곡선은 200~259 구간에만 쓴다 — 260~300은 아래 2-1의 실측 표가 덮어쓴다(1.242 곡선은
+   *      260~279에서 실제 필요 경험치보다 1.4~3.9배 낮았다)
    * =======================================================*/
   const EXP_290 = 2.945e14;
   const EXP_TABLE = {};
@@ -619,12 +621,103 @@
     }
   })();
 
+  /* ---------------------------------------------------------
+   * 2-1. Lv.260~300 레벨업 필요 경험치 — 2026-12-18 사용자 제공 표로 교체
+   *   근거: 사용자가 보낸 «블루베리 농장 · 경험치 · 경험치 배율» 표(260~299).
+   *         표의 «경험치 배율»은 그 레벨의 레벨업 필요 경험치 대비 %다.
+   *         표값 ÷ 배율로 필요 경험치를 역산하면 260 = 1,731,920,000,000 에서
+   *           ×1.01(261~264) · ×1.30(265) · ×1.01(266~269) · ×2.22(270) · ×1.01(271~274) ·
+   *           ×2.02(275) · ×1.10(276~279) · ×2.02(280) · ×1.10(281~284) · ×2.02(285) ·
+   *           ×1.10(286~289) · ×2.02(290) · ×1.10(291~294) · ×2.02(295) · ×1.10(296~299)
+   *         로 떨어지고, 이 필요 경험치로 배율을 다시 계산하면 40레벨 전부 표와
+   *         ±0.0005%p 안에서 일치한다(표 소수 셋째 자리 반올림 오차).
+   *   · 300은 표 범위 밖이라 위 «5레벨마다 ×2.02» 주기를 그대로 적용한 외삽값이다.
+   *   · 기존 1.242 곡선(290 앵커)은 260에서 3.9배, 270에서 1.4배 낮아 260~279 배율을
+   *     크게 틀리게 했다(블루베리 1회가 260에서 «270%»처럼 보임) → 260~300을 실측값으로 대체.
+   *     290만 보면 1.242 곡선 2.945e14 vs 실측 2.9431e14 (0.07% 차이)로 거의 같다.
+   * -------------------------------------------------------*/
+  (function fixExp260() {
+    const STEP = { 265: 1.30, 270: 2.22, 275: 2.02, 280: 2.02, 285: 2.02, 290: 2.02, 295: 2.02, 300: 2.02 };
+    let prev = 1731920000000;                 /* Lv.260 필요 경험치 — 표에서 역산한 값 */
+    for (let lv = 260; lv <= 300; lv++) {
+      if (lv > 260) prev = Math.round(prev * (STEP[lv] || (lv <= 274 ? 1.01 : 1.10)));
+      EXP_TABLE[lv] = prev;
+    }
+  })();
+
   function expNeed(level) {
     const lv = U.clamp(Math.round(level), 200, 349);
     const sc = global.SCOUTER_CONTENT && global.SCOUTER_CONTENT.levelExp;
     if (sc && sc[lv]) return sc[lv];
     return EXP_TABLE[Math.min(lv, 300)] || 0;
   }
+
+  /* ---------------------------------------------------------
+   * 2-2. 블루베리 농장 — 30분 1회 경험치 (Lv.260~299)
+   *   · 값은 사용자가 보낸 공식 표를 그대로 옮겼다(경험치 · 경험치 배율).
+   *   · 285부터는 경험치가 284와 같은 2,576,257,358,400 으로 고정된다(입장은 350 미만까지).
+   *   · 추가 경험치 효과·멀티킬은 적용되지 않는다(챌린저스 비기너 1.5배 포함).
+   *   · 입장권: 무료 패스 1장 + EXP 패스 24장 = 최대 25장.
+   * -------------------------------------------------------*/
+  const BERRY_EXP = [
+    1229908600800, 1247606712000, 1265333335200, 1283184698400, 1303289935200,
+    1466211067200, 1486344103200, 1506554121600, 1529380828800, 1549822507200,
+    1742950677600, 1768697013600, 1791718315200, 1814895007200, 1841095396800,
+    2069275507200, 2095358284800, 2124863928000, 2151221846400, 2180965564800,
+    2449200045600, 2482621099200, 2512454630400, 2546128728000, 2576257358400,
+    2576257358400, 2576257358400, 2576257358400, 2576257358400, 2576257358400,
+    2576257358400, 2576257358400, 2576257358400, 2576257358400, 2576257358400,
+    2576257358400, 2576257358400, 2576257358400, 2576257358400, 2576257358400
+  ];
+  const BERRY_PCT = [
+    71.014, 71.323, 71.620, 71.911, 72.315,
+    62.581, 62.812, 63.036, 63.357, 63.568,
+    32.203, 32.355, 32.451, 32.546, 32.689,
+    18.188, 16.743, 15.435, 14.206, 13.093,
+    7.279, 6.708, 6.171, 5.685, 5.230,
+    2.589, 2.354, 2.140, 1.945, 1.768,
+    0.875, 0.796, 0.723, 0.658, 0.598,
+    0.296, 0.269, 0.245, 0.222, 0.202
+  ];
+  const BLUEBERRY = (function () {
+    const LO = 260, HI = 299, BANDS = [[260, 264], [265, 269], [270, 274], [275, 279], [280, 284], [285, 299]];
+    const rows = [], byLv = {};
+    for (let i = 0; i < BERRY_EXP.length; i++) {
+      const lv = LO + i, pct = BERRY_PCT[i];
+      const row = { lv, exp: BERRY_EXP[i], pct, need: EXP_TABLE[lv], tickets: Math.ceil(100 / pct) };
+      rows.push(row); byLv[lv] = row;
+    }
+    /* 그 레벨의 1회 정보 — 260 미만은 null(입장 불가), 300+는 경험치 고정·필요 경험치만 외삽 */
+    function at(level) {
+      const lv = U.int(level);
+      if (!lv || lv < LO) return null;
+      if (lv <= HI) return byLv[lv];
+      const need = expNeed(lv), exp = BERRY_EXP[BERRY_EXP.length - 1];
+      return { lv, exp, pct: need ? (exp / need) * 100 : 0, need, tickets: need ? Math.ceil(need / exp) : 0, beyond: true };
+    }
+    /* 입장권 n장을 그 레벨에서 다 썼을 때 도달 레벨·남는 % (경험치는 다음 레벨로 이월) */
+    function withTickets(level, tickets) {
+      const start = U.int(level), n = Math.max(0, U.int(tickets));
+      if (!start || start < LO) return null;
+      let lv = Math.min(start, HI + 1), acc = 0, i = 0;
+      for (; i < n && lv < 300; i++) {
+        acc += at(lv).exp;
+        while (acc >= expNeed(lv) && lv < 300) { acc -= expNeed(lv); lv += 1; }
+      }
+      const need = expNeed(lv) || 1;
+      return { lv, pct: (acc / need) * 100, spent: i, left: Math.max(0, n - i) };
+    }
+    const bands = BANDS.map(function (b) {
+      let pmin = Infinity, pmax = 0, tmin = Infinity, tmax = 0;
+      for (let lv = b[0]; lv <= b[1]; lv++) {
+        const r = byLv[lv]; if (!r) continue;
+        pmin = Math.min(pmin, r.pct); pmax = Math.max(pmax, r.pct);
+        tmin = Math.min(tmin, r.tickets); tmax = Math.max(tmax, r.tickets);
+      }
+      return { lo: b[0], hi: b[1], pmin, pmax, tmin, tmax };
+    });
+    return { lo: LO, hi: HI, rows, at, withTickets, bands: bands, ticketsFree: 1, ticketsPass: 24, ticketsAll: 25 };
+  })();
 
   /* =========================================================
    * 3. 상태
@@ -3187,7 +3280,7 @@
     JOB_EXTRA, partyReqOf, partyKOf, coreSum,
     CUBE_COST, CUBE_RATE_UP, ABILITY_COST, ABILITY_GRADE_UP, HYPER_POINT_PER_LV, CLASS_COEF, CLASS_STAT, mainStatPair, CONV_A, CONV_B, CONV_B_MULT,
     convOf, convExpAt, convScaleAt, ringConvMult,
-    EXP_TABLE, expNeed, hexaRatio, hexaCoreRows, HEXA_TABLES, spec, radar, bossCutRows, partyCalc, sfExpect,
+    EXP_TABLE, expNeed, BLUEBERRY, hexaRatio, hexaCoreRows, HEXA_TABLES, spec, radar, bossCutRows, partyCalc, sfExpect,
     optimizeHyper, optimizeUnion, damageIndex, applyHyper, applyUnion,
     sfBaseCost, sfGain, sfStepCost, sfRange, sfRates, sfTryCost, SF_EVENT, cubeExpect, abilityExpect,
     expOf, levelSim, huntExpPerHour, championInfo, legacyView, hexaCP, HEXA_CP_K, HEXA_CP_K_AVG, HEXA_POWER_MODEL: (typeof window !== 'undefined' && window.HEXA_POWER_MODEL) || null,
