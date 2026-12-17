@@ -1557,13 +1557,22 @@
         + '<span class="c5d-warn">챌린저스 캐릭터를 등록하면 레벨·보스 점수가 자동으로 계산돼요</span>'
         + '</div></div>';
     }
+    /* ★ 분모는 «지금 목표 티어 점수» — 늘 /150,000 으로 고정하지 않는다 (P1 · 2026-12-18 뮤즈 v138)
+       증상: 목표를 그랜드마스터(110,000)로 둬도 맨 위 게이지가 «10,200 /150,000» 이라
+         목표가 챌린저(150,000)인 것처럼 읽혔고, 바로 아래 목표 카드의 «10,200 / 110,000» 과
+         분모가 서로 달랐다. 처치: 게이지 분모·눈금·퍼센트를 goalInfo().pt 로 맞추고,
+         어느 목표 기준인지 «목표 그랜드마스터 110,000점» 으로 적는다(목표가 챌린저면 150,000 그대로). */
+    var giTop = goalInfo(B);
+    var denom = Math.max(1000, Math.min(MAX_POINT, num(giTop.pt) || MAX_POINT));
     var h = head
-      + '<div class="c5d-big"><b>' + (c.has ? comma(pts) : "—") + '</b><i>/150,000</i>'
-      + '<span class="c5d-pc">' + (c.has ? pct(pts, MAX_POINT) + '%' : '—') + '</span></div>'
-      + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + pct(pts, MAX_POINT) + '%"></i>';
+      + '<div class="c5d-big"><b>' + (c.has ? comma(pts) : "—") + '</b><i>/' + comma(denom) + '</i>'
+      + '<span class="c5d-pc">' + (c.has ? pct(pts, denom) + '%' : '—') + '</span></div>'
+      + '<div class="c5d-sub2" style="margin:-2px 0 5px">목표 <b>' + esc(giTop.name) + " " + comma(denom) + '점</b> 기준'
+      + (denom < MAX_POINT ? " · 최고 티어 챌린저는 <b>150,000점</b>" : "") + '</div>'
+      + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + pct(pts, denom) + '%"></i>';
     for (var i = 0; i < TIERS.length; i++) {
-      if (!TIERS[i].point || TIERS[i].point >= MAX_POINT) continue;
-      h += '<span class="c5d-tick" style="left:' + pct(TIERS[i].point, MAX_POINT) + '%"></span>';
+      if (!TIERS[i].point || TIERS[i].point >= denom) continue;
+      h += '<span class="c5d-tick" style="left:' + pct(TIERS[i].point, denom) + '%"></span>';
     }
     h += '</div>';
     h += '<div class="c5d-pbf">';
@@ -3710,12 +3719,29 @@
     var V = (B.HERO && B.HERO.vMatrix) || {};
     var common = (V.commonCoreOrder && V.commonCoreOrder.items) || [];
     var vH = "";
-    if (tri.length) {
+    /* ★ ①과 ②에 같은 스킬이 두 번 나오지 않게 (P1 · 2026-12-18 뮤즈 v138 «직업중복»)
+       증상: v138 은 레테·섀도어 두 직업만 손으로 고쳤는데, 데이터를 전수로 보니 8개 직업이
+         (블래스터·배틀메이지·제논·아델·칼리·아크·라라·호영) ① 트라이노드와 ② 5차 스킬 코어에
+         같은 스킬을 같이 가지고 있었다.
+       처치: 두 목록에 같이 있으면 ②(5차 스킬 코어)만 보여 준다 — 같은 이름은 둘 중 하나다.
+         데이터는 그대로 두고 그리는 곳에서 걸러, 다른 화면·테스트의 목록은 유지한다. */
+    var vskSet = {};
+    for (j = 0; j < vsk.length; j++) {
+      var nmv = String(vsk[j] || "").replace(/\s+/g, "");
+      if (nmv) vskSet[nmv] = 1;
+    }
+    var triShow = [];
+    for (j = 0; j < tri.length; j++) {
+      var tN = jdName(tri[j]);
+      if (!tN) continue;
+      if (vskSet[String(tN).replace(/\s+/g, "")]) continue;
+      triShow.push(tN);
+    }
+    if (triShow.length) {
       vH += '<div class="c5d-sub"><b class="req">① 트라이노드 필수 스킬</b><em>같은 스킬 3개 묶음 · 3중첩 목표</em></div>'
         + '<div class="c5d-chipw c5d-chipw-core">';
-      for (j = 0; j < tri.length; j++) {
-        var triN = jdName(tri[j]);
-        if (!triN) continue;
+      for (j = 0; j < triShow.length; j++) {
+        var triN = triShow[j];
         vH += '<span class="c5d-core req"><i>' + (j + 1) + "</i>" + skIcon(B, triN)
           + '<span class="c5d-cname" title="' + esc(triN) + '">' + esc(triN) + '</span></span>';
       }
@@ -5893,7 +5919,10 @@
     var s = new Date(SP_START[0], SP_START[1], SP_START[2]);
     s.setDate(s.getDate() + (w - 1) * 7);
     var e = new Date(s.getTime());
-    e.setDate(e.getDate() + (w === SP_WEEKS ? 13 : 6));
+    /* v139 (뮤즈 v138 P1) — 8주차만 +13일이라 «2/4~2/17 (14일)» 로 적혔다.
+       계획은 8주 × 25개(드링크별 200개)라 8주차는 7일(2/4~2/10)이고,
+       이벤트가 2/17까지라 9주차(2/11~2/17)가 한 주 더 있다 — 아래 안내 줄에 따로 적는다. */
+    e.setDate(e.getDate() + 6);
     return (s.getMonth() + 1) + "/" + s.getDate() + "~" + (e.getMonth() + 1) + "/" + e.getDate();
   }
   function planFor(rows) {
@@ -6026,7 +6055,10 @@
         + '<span class="c5d-potk">' + esc(p.d.kind) + '</span></div>'
         + '<div class="c5d-potbig mono">6·6·5·3·2</div>'
         + '<div class="c5d-pottgt">이번 주 목표 → <b>' + esc(potWeekText(p, showWk)) + '</b></div>'
-        + '<div class="c5d-potcum">지금까지 ' + esc(open ? stateText(p.d.rows, zeros(p.d.rows)) : stateText(p.d.rows, wrow.lv)) + '</div>'
+        /* v139 (뮤즈 v138 P1) — 게임 기록이 없는데 «지금까지 보스 데미지 4»처럼 계획값을 실제 기록처럼 적었다.
+           기록이 있으면 «지금까지», 없으면 «계획상»으로 나눠 적는다. */
+        + '<div class="c5d-potcum">' + (hit ? "지금까지 " : (open ? "" : "계획상 "))
+        + esc(open ? stateText(p.d.rows, zeros(p.d.rows)) : stateText(p.d.rows, wrow.lv)) + '</div>'
         + '</div>';
     }
     body += '</div>';
@@ -6070,13 +6102,16 @@
       + '<div class="c5d-nl">· 한 레벨에 드는 재료는 <b>1·3·7·14·20·25개</b> (누적 1·4·11·25·45·70)예요.</div>'
       + '<div class="c5d-nl">· <b>주 25개면 한 능력치를 4레벨</b>까지 올릴 수 있어요.</div>'
       + '<div class="c5d-nl">· 남는 재료는 다음 주로 넘어가고, 8주가 끝나면 <b>6·6·5·3·2 = 200개</b>가 딱 맞아요.</div>'
+      + '<div class="c5d-nl">· 이벤트는 <b>2/17 23:59</b>까지라 <b>9주차(2/11~2/17)</b>가 한 주 더 있어요 — 계획(드링크별 200개)은 8주에 끝나고 9주차는 <b>놓친 주를 메우는 여유분</b>입니다.</div>'
       + '</div>'
       + '<div class="c5d-note">260레벨 전에는 어센틱 심볼과 그란디스 일일 퀘스트가 없으니 <b>선인장(보스 데미지·방어율 무시)</b>부터 찍으세요. '
       + '대추야자는 <b>몬스터 파크 6Lv</b>를 먼저 올리면 주간 미션 6회와 같이 쓸 수 있어요. '
       + '재료는 <b>레벨 범위 몬스터 2,000마리</b>마다 [완료하기] 1회 = <b>선인장 5 + 대추야자 5</b> · 주 5회(주 10,000마리) · 최대 40회 = 드링크마다 200개예요.</div>';
 
+    /* v139 (뮤즈 v138 P1) — 위 순서와 주차 계획(SP_BLOCKS)이 달랐다.
+       계획은 보스 데미지 4 → (다음 주) 방어율 무시 4 → 보스 데미지 5·6 → 방어율 무시 5·6 → … 순으로 올린다. */
     body += localRow(B, { id: "r_pot_cactus", t: "선인장 드링크 <b>6·6·5·3·2</b> 완료",
-      m: "보스 데미지6 → 방어율 무시6 → 공격력·마력5 → 올스탯3 → 경험치2" })
+      m: "보스 데미지4 → 방어율 무시4 → 보스 데미지6 → 방어율 무시6 → 공격력·마력5 → 올스탯3 → 경험치2" })
       + localRow(B, { id: "r_pot_date", t: "대추야자 드링크 <b>6·6·5·3·2</b> 완료",
         m: "몬스터 파크6 → 어센틱 심볼6 → 그란디스 일일 퀘스트5 → 솔 에르다3 → 아케인 심볼2" });
 

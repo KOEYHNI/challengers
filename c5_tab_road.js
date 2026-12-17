@@ -665,10 +665,10 @@ var GRAN = [
     sym: "도원경", emo: "🌅",
     alts: ["빛이 약한 여름 4 (260)", "색깔이 옅은 가을 3 (280)", "참혹한 흔적의 겨울 2 (300)"],
     memo: "상급 EXP 남으면 여기서 · 사우나는 282·284까지", gwMemo: "도원경 어센틱포스 260~300 · 일퀘 심볼 위주" },
-  { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "1업 30~36소재", days: "크림슨 메카베리를 함께 쓰면 2~4주차(추정)", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", force: "어센틱 360", janus: 1,
+  { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "1업 30~36소재", days: "280은 12/30 23:59까지(크림슨 수령 마감) — 사냥·일퀘·농장을 합치면 2주차 안(추정)", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", force: "어센틱 360", janus: 1,
     sym: "아르테리아", emo: "🏗️",
     alts: ["최하층 통로 6 (330)", "최상층 통로 2 (400)", "최상층 통로 4 (400)"],
-    memo: "Lv.280~284 구간 · <b>사우나 패스분 2장(무료)~14장(EXP 패스)은 282·284</b> · 코인샵 30장은 코인 계획 뒤 남을 때만(합계 최대 44장) · 284 비약 → 285", gwMemo: "Lv.280~284 구간 · 아르테리아 어센틱포스 330~400" },
+    memo: "Lv.280~284 구간 · <b>사우나 패스분 2장(무료)~14장(EXP 패스)은 282·284</b> · 코인샵 30장은 코인 계획 뒤 남을 때만(합계 최대 44장) · 284 비약 → 285<br>· <b>크림슨 메카베리 수령은 12/30 23:59</b> (12/31 02:00 만료) — 280을 못 넘으면 챌섭에서는 받지 못하고 <b>본섭 캐릭터로 수령</b>합니다", gwMemo: "Lv.280~284 구간 · 아르테리아 어센틱포스 330~400" },
   { lo: 285, hi: 999, rew: [], grants: "", min: "1업 70~90소재+", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", force: "어센틱 430", janus: 1,
     /* v137 — 285+ 카르시온은 사용자 지시(260~284 사냥터만 배치도 제공)로 의도적으로 빼 둔 구간이다.
        침묵하지 않고 카드에 «285+ 구간 제외»를 적어 285+에도 배치도가 빠진 이유를 밝힌다 */
@@ -819,7 +819,7 @@ function stageRow(ctx, s, idx, now) {
     + (s.force ? '<div class="rlv" style="text-align:left;font-weight:500;margin-top:1px">' + esc(s.force) + "</div>" : "")
     + "";
   if (s.alts && s.alts.length) {
-    h += altsBlock(s.alts, !!s.janus);
+    h += altsBlock(s.alts, !!s.janus, null, forceNum(s.force));
   }
   if (s.memo) h += '<div class="ir-s" style="margin-top:4px">' + s.memo + "</div>";
   h += "</div></div>";
@@ -1298,8 +1298,9 @@ function toolsBlock(ctx) {
     + (s.janus ? " · 🌿 3야누스+파운틴" : "")
     + (known ? " · Lv." + lv + " 기준" : " · 기본 200 기준") + "</div>"
     + "</div></div>"
-    /* v138 — 대체 사냥터를 같은 폭 그리드로 (하나만 다음 줄로 떨어지던 문제) */
-    + altsBlock(s.alts, !!s.janus, 10.5)
+    /* v138 — 대체 사냥터를 같은 폭 그리드로 (하나만 다음 줄로 떨어지던 문제)
+       v139 — 지금 구간 포스보다 높은 대체 사냥터는 «포스 부족» 안내를 붙인다 */
+    + altsBlock(s.alts, !!s.janus, 10.5, forceNum(s.force))
     /* 지금 구간 카드 — 일반 월드면 gwMemo를 쓰고, 내부 데이터라 그대로 넣는다(<b> 태그) */
     + (((gw ? (s.gwMemo || "") : s.memo)) ? '<div class="ir-s" style="margin-top:7px">' + (gw ? (s.gwMemo || "") : s.memo) + "</div>" : "")
     /* v137 — 카르시온(285+)은 배치도를 뺀 구간 — 왜 눌러도 배치도가 없는지 카드에 적는다 */
@@ -1757,7 +1758,7 @@ function stageRow(ctx, s, idx, now, opt) {
     + (s.force ? '<div class="rlv" style="text-align:left;font-weight:500;margin-top:1px">' + esc(s.force) + "</div>" : "")
     + "";
   if (s.alts && s.alts.length) {
-    h += altsBlock(s.alts, !!s.janus);
+    h += altsBlock(s.alts, !!s.janus, null, forceNum(s.force));
   }
   if (s.memo) h += '<div class="ir-s" style="margin-top:4px">' + s.memo + "</div>";
   h += "</div></div>";
@@ -1772,18 +1773,35 @@ function stageRow(ctx, s, idx, now, opt) {
 
 /* ── 대체 사냥터 목록 — 라벨은 위 줄, 칩은 같은 폭 그리드 (v138)
    전에는 flex-wrap 이라 3개 중 1개만 다음 줄로 떨어져 어색했다. */
-function altsBlock(alts, dim, size) {
+function forceNum(s) {
+  /* «어센틱 260» → 260 · «색깔이 옅은 가을 3 (280)» → 280(괄호 안 우선 — 맵 이름의 숫자를 집지 않게) */
+  var t = String(s || "");
+  var m = t.match(/\((\d+)\)/) || t.match(/(\d+)/);
+  return m ? Number(m[1]) : 0;
+}
+function altsBlock(alts, dim, size, maxForce) {
   if (!alts || !alts.length) return "";
   var fs = size || 10;
   var cols = Math.min(3, alts.length), h = '<div style="margin-top:6px">'
     + '<div style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때</div>'
     + '<div style="display:grid;grid-template-columns:repeat(' + cols + ',minmax(0,1fr));gap:4px;margin-top:3px">';
+  var over = [];
   for (var i = 0; i < alts.length; i++) {
+    /* v139 (뮤즈 v138 P1) — 대체 사냥터의 ( ) 안 숫자는 어센틱 포스 요구치다.
+       지금 구간 포스보다 높은 곳은 «대체»로 적어 두면 그냥 갈 수 있는 곳처럼 읽힌다 → 아래에 포스 부족 안내를 붙인다. */
+    var need = forceNum(alts[i]);
+    if (maxForce && need && need > maxForce) over.push(need);
     h += mapChip(alts[i], "display:inline-flex;align-items:center;justify-content:center;width:100%;"
       + "min-height:0;height:auto;font-size:" + fs + "px;line-height:1.25;padding:4px 5px;font-weight:600;"
       + "color:#cfd6e6;text-align:center;white-space:normal;word-break:keep-all", dim);
   }
-  return h + "</div></div>";
+  h += "</div>";
+  if (over.length && maxForce) {
+    h += '<div style="font-size:9.5px;color:#fda4af;margin-top:3px;line-height:1.4">⚠️ <b>포스 부족</b> — '
+      + over.join("·") + '는 지금 구간 포스 <b>' + maxForce + '</b>보다 높아 그대로는 입장이 안 됩니다. '
+      + '어센틱 포스는 <b>일일 퀘스트·심볼</b>로 먼저 올린 뒤 가세요.</div>';
+  }
+  return h + "</div>";
 }
 
 /* ── 그란디스 사냥터 한 칸 (수령 보상 + 구간 지급 포함) ─────────────── */
@@ -1805,7 +1823,7 @@ function granRow(ctx, g, idx, now, opt) {
        대체 사냥터 3개는 같은 폭 3칸 그리드로 놓아 «하나만 다음 줄» 이 사라지게 했다 */
     + '<div style="font-size:13px;font-weight:700;line-height:1.35">' + mapTitle(g.main) + "</div>"
     + (g.mob ? '<div class="rlv" style="text-align:left;font-weight:500;margin-top:2px">' + esc(g.mob) + "</div>" : "")
-    + altsBlock(g.alts, g.janus)
+    + altsBlock(g.alts, g.janus, null, forceNum(g.force))
     /* g.memo 는 이 파일이 직접 쓴 문자열(내부 데이터)이라 그대로 넣는다 —
        esc() 로 감싸면 <b>270·272·274 사냥 블록</b> 같은 태그가 글자로 보인다(#P0 문구) */
     + '<div class="ir-s" style="margin-top:4px">' + ((opt.gw && g.gwMemo) ? g.gwMemo : g.memo)
@@ -1858,7 +1876,7 @@ function sixthStepBody(ctx) {
     { n: "1", t: "받을 것 먼저 챙기기 — <b>워밍업 챌린지</b>",
       /* v138 — 출처(공식 1.2.422 워밍업 챌린지)와 수령 시점을 분리. «달성 즉시 지급» 처럼 읽히던
          문구를 공식대로 «미션 달성 후 [완료하기]로 수령» 으로 통일했다(QA P1) */
-      d: "<b>총량과 받는 시점을 나눠 보세요</b> — 총량은 <b>공식 1.2.422 워밍업 챌린지</b> 기준 <b>4배 쿠폰 8장 · VIP 부스터 40개 · 심볼 600개</b>입니다. <b>모든 미션 보상은 자동 지급이 아니라, 미션 달성 후 이벤트 창에서 [완료하기]를 눌러 수령</b>합니다(보스 미션도 격파 후 [완료하기]). 생성·5차·250·6차는 그 단계를 밟은 직후에, 벨룸(카오스)·루시드(이지)는 격파한 뒤에 받을 수 있어 260에 한꺼번에 다 있는 게 아닙니다 → <b>받은 만큼만</b> 270·272·274 블록에 쓰세요. 미수령분은 3/17 23:59 소멸합니다."
+      d: "<b>총량과 받는 시점을 나눠 보세요</b> — 총량은 <b>공식 1.2.422 워밍업 챌린지</b> 기준 <b>4배 쿠폰 8장 · VIP 부스터 40개 · 심볼 600개</b>입니다. <b>모든 미션 보상은 자동 지급이 아니라, 미션 달성 후 이벤트 창에서 [완료하기]를 눌러 수령</b>합니다(보스 미션도 격파 후 [완료하기]). 생성·5차·250·6차는 그 단계를 밟은 직후에, 벨룸(카오스)·루시드(이지)는 격파한 뒤에 받을 수 있어 260에 한꺼번에 다 있는 게 아닙니다 → <b>받은 만큼만</b> 270·272·274 블록에 쓰세요. <b>미수령분(이벤트 창에 남은 보상)은 3/17 23:59에 소멸</b>하고, <b>[완료하기]로 이미 받은 4배 쿠폰·VIP 부스터는 3/18 02:00까지 사용</b>해야 합니다(대부분의 이벤트 보상 사용 마감)."
         /* v137 — 공홈 1.2.422 · 워밍업 챌린지(1437) 미션 6종·보상표를 그대로 옮겨 적는다(QA P1)
            · 참여 대상: «12/17 점검 후 생성 캐릭터»(제로는 챕터 2 완료) · 보상 수령 내역은 메이플ID 내 모든 캐릭터 공유
            · 보스 미션은 연습 모드도 인정(‘전체 페이즈 연습’ 선택 시) */
@@ -1990,7 +2008,7 @@ function arkNode(ctx, i) {
     body += trow("255 전까지 <b>일일 퀘스트 · 몬스터파크 7판 아껴 두기</b>",
       "255 이후 리멘에서 몰아 써서 260을 마무리합니다 · 낮은 레벨에 미리 쓰면 같은 판에 얻는 양이 적습니다.", { cls: "hot", done: ch && lv >= 255 });
     body += trow("<b>4배 쿠폰 · VIP 부스터</b>는 260 전까지 보관",
-      "워밍업 챌린지 보상은 <b>미션 달성 후 [완료하기]로 수령</b>합니다 — 생성·5차·250·6차 미션분은 그 단계를 밟은 직후에, 벨룸(카오스)·루시드(이지) 미션분은 격파 뒤에 받습니다(워밍업 부스터 총 40개 · 미수령분 3/17 23:59 소멸 · 워밍업은 <b>12/17 점검 후 생성 캐릭터만</b>). 하이퍼 버닝 MAX의 레벨 보상(생성·200·250 …)은 워밍업과 <b>별개 이벤트</b>이니 합쳐서 세지 마세요.<br>"
+      "워밍업 챌린지 보상은 <b>미션 달성 후 [완료하기]로 수령</b>합니다 — 생성·5차·250·6차 미션분은 그 단계를 밟은 직후에, 벨룸(카오스)·루시드(이지) 미션분은 격파 뒤에 받습니다(워밍업 부스터 총 40개 · <b>미수령분은 3/17 23:59 소멸</b>, 받은 쿠폰·부스터는 <b>3/18 02:00까지 사용</b> · 워밍업은 <b>12/17 점검 후 생성 캐릭터만</b>). 하이퍼 버닝 MAX의 레벨 보상(생성·200·250 …)은 워밍업과 <b>별개 이벤트</b>이니 합쳐서 세지 마세요.<br>"
       + "260 6차 전직(아케인스톤 100억)에 필요한 <b>최소한만</b> 쓰고, 남은 쿠폰·도핑은 <b>270·272·274</b> 구간에 쓰세요.", { done: ch && lv >= 260 });
     body += trow("🔮 <b>챌린저스 아티팩트</b> — 주간 공훈 20개 + 메소샵 교환권 10개",
       "주간 미션 1개당 <b>공훈 2개</b> → 주 최대 <b>20개</b> · 아티팩트 화면의 메소샵에서 <b>도전자의 공훈 교환권 주 10개 · 개당 1,000만 메소</b>(목요일 0시 초기화). 공훈은 아티팩트 강화 재화라 <b>매주 빠짐없이</b> 챙기세요. " + linkTag(EV.artifact, "챌린저스 아티팩트", ""), { cls: "hot" });
@@ -2304,7 +2322,7 @@ var CAL = [
   { d: "2027-02-18", hm: "", t: "<b>2차 사전 리프</b> 시작 ~ 03-17 23:59 · 제네시스 PLUS 벨로나" },
   { d: "2027-03-16", hm: "23:59", t: "<b>제네시스 패스 판매 종료</b>(효과는 03-17 23:59까지)" },
   { d: "2027-03-17", hm: "23:50", t: "<b>챌린저스 패스 · PLUS 리워드 티켓 판매 종료</b>" },
-  { d: "2027-03-17", hm: "23:59", t: "<b>워밍업 챌린지 종료</b>(12/17~3/17) — 4배 쿠폰·부스터·솔 에르다 미수령분 소멸" },
+  { d: "2027-03-17", hm: "23:59", t: "<b>워밍업 챌린지 종료</b>(12/17~3/17) — <b>미수령분</b>(4배 쿠폰·부스터·솔 에르다) 소멸 · 이미 받은 쿠폰·부스터는 <b>3/18 02:00</b>까지 사용" },
   { d: "2027-03-17", hm: "23:59", plus: true, t: "<b>이벤트 적립 마감</b> · <b>챌린저스 직업 변경 세트</b> · 제네시스 PLUS 프리미엄 리워드 티켓 사용 마감" },
   { d: "2027-03-18", hm: "02:00", t: "<b>특수 스킬 반지 선택권(3·4레벨)</b> · 챌린저스 패스 보상 · 대부분의 이벤트 보상 사용 마감" },
   { d: "2027-03-18", hm: "", t: "<b>육성 종료 · 종료 리프 시작</b>(3/18 점검 후 시작 ~ 3/31 23:59)" },

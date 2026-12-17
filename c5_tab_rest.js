@@ -1237,7 +1237,7 @@
           use: "칠흑 귀고리·벨트·펜던트 — 에스텔라·도미네이터·데브펜 자리를 교체 (챌린저 전용)",
           opt: "22성 완작 · 추옵 <b>110급+(몽벨·고근)</b> · 윗잠 <b>주스탯 27~30%</b> · 에디 <b>에픽 2줄~유니크</b>",
           icon: "r:item_commander_ear", src: "buy", srcName: "옥션" },
-        { id: "a_buy_eternal", lab: "구매", item: "에테르넬 <b>2~3부위</b>",
+        { id: "a_buy_eternal", lab: "구매", item: "에테르넬 <b>모자·상의·하의 중 2~3부위</b>",
           use: "모자·상의·하의(카루타 자리) — 22성 완작 구매, 제네시스 무기와 4세트",
           opt: "22성 완작 · 추옵 <b>120급+</b> · 모자 <b>쿨감 -2초+주스탯</b>(또는 30%) · 상/하의 <b>27~30%</b> · 에디 <b>공/마 2줄</b>",
           icon: "r:item_eternal_hat", src: "buy", srcName: "옥션" },
@@ -1889,7 +1889,18 @@
       : "🗓️ <b>① 챌린저스 패스 기준 일정</b>(흔적 ×3) — <b>섹션 제목의 기준</b>이고 아래 카드가 이 기준입니다. 패스 ON이면 아래 주차 그대로, 패스 OFF면 ×1로 뒤로 밀립니다."
         + "<br>· 카드 전제: <b>패스 풀매수 + 12/17 이미 Lv.260 도달 및 전원 격파 가정 + 아이템 버닝 + 연습 모드</b>"
         + "<br>· <b>「이번 주」·「다음」</b> 칩은 캐릭터 레벨이 아니라 <b>시즌 달력(목요일 초기화)</b> 기준입니다");
-    h += note("② <b>" + (gw ? "현재 캐릭터 해방 날짜" : "현재 캐릭터 기준") + "</b>" + (lvNow > 0 ? " · <b>Lv." + lvNow + "</b>" : "") + " — " + myEta
+    /* v139 (뮤즈 v138 P1) — 닉네임 미등록·수동 입력만이면 «내 캐릭터»가 없다 — ② 는 가정값이다.
+       판단은 이 화면이 이미 쓰는 데이터(charData·ctx.state.name)로 한다. */
+    var noChar2 = (function () {
+      var dd = null;
+      try { dd = charData(ctx); } catch (e0) { dd = null; }
+      if (!dd || typeof dd === "function" || dd.manualOnly === true) return true;
+      var nm2 = "";
+      try { nm2 = String((ctx && ctx.state && ctx.state.name) || dd.name || ""); } catch (e1) { nm2 = ""; }
+      return !nm2;
+    })();
+    var basisLbl2 = noChar2 ? "가정 기준(미등록 시 참고값)" : "현재 캐릭터 기준";
+    h += note("② <b>" + (gw ? "현재 캐릭터 해방 날짜" : basisLbl2) + "</b>" + (lvNow > 0 ? " · <b>Lv." + lvNow + "</b>" : "") + " — " + myEta
       + ((!gw && !libPassSet(pPref))
         ? "<br>· 위 카드(①)는 <b>챌린저스 패스 ×3</b> 기준 일정이라 이 캐릭터의 패스 OFF(×1) 날짜와 다릅니다 — ①은 «패스 ON이면 이대로» 라는 기준표입니다."
         : "")

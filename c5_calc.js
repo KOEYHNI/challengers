@@ -271,7 +271,15 @@
     opts = opts || {};
     /* 시작일이 시즌5 밖이면 경계로 당긴다 — 지난 시즌 시작일(2026-02-17)이 남아
        «2026년 2월 17일 해방» 처럼 지난 연도가 찍히던 문제 (v137 · 뮤즈 v136 P1) */
-    var start = parseDate(libClampStart(opts.startDate, LIB_SEASON_START)) || todayLocal();
+    var start0 = parseDate(libClampStart(opts.startDate, LIB_SEASON_START)) || todayLocal();
+    /* ★ 예상 해방일은 «오늘»보다 앞설 수 없다 (P0 · 2026-12-18 뮤즈 v138)
+       증상: 흔적 1,950/6,500(잔여 4,550)처럼 아직 수 주가 남았는데 예상 해방일이 «12/17(목)»
+         (시즌 시작일 = 이미 지난 날)로 찍혔다. 저장된 시작일이 어제·지난주면 그 날짜에
+         첫 주 적립이 붙어 «지난 날짜»가 결과로 나왔다.
+       처치: 시작일이 오늘보다 앞서면 «오늘»부터 다시 센다 — 과거 날짜는 결과로 나오지 않고,
+         남은 일수·주 수도 오늘 기준으로 센다(음수 없음). */
+    var today0 = todayLocal();
+    var start = (start0.getTime() < today0.getTime()) ? cloneDate(today0) : start0;
     var stageId = opts.stage || "van-leon";   /* 기본 = 퀘스트 처음(반 레온) */
     var pass = libPassAllowed(opts.genesisPass !== false);
     var passEnd = parseDate(opts.passEndDate || GENESIS_PASS_END);
@@ -286,6 +294,18 @@
     if (autoHeld && typeof C5._libAutoHeld === "function") held = Math.max(0, int(C5._libAutoHeld(pass), 0));
     var stageNeed = libStageNeed(stageId);            /* 그 단계 하나가 요구하는 양 */
     var stageTotal = libRemainingTotal(stageId);       /* 그 단계부터 끝까지 남은 누적 */
+    /* ★ 보유 흔적이 «지금 단계부터 끝까지»보다 많으면 단계를 앞으로 당긴다 (P0 · 2026-12-18)
+       증상: 저장된 단계가 진 힐라(1,000)인데 보유 흔적이 1,950이면 6,500 중 4,550이 남았는데도
+         남은 흔적 0 = «이번 단계 완료»로 계산돼 해방일이 시작일(과거)로 나왔다.
+       처치: 흔적은 쌓인 보유량이므로, 그 양이면 이미 지나온 단계를 건너뛰어 실제 진행 단계를
+         다시 잡는다(반 레온 → … → 흔적이 남아 있는 단계). 6,500 이상이면 완전 완료. */
+    if (held >= stageTotal) {
+      for (var si = 0; si < LIB_STAGES.length; si++) {
+        var totI = libRemainingTotal(LIB_STAGES[si].id);
+        if (held < totI) { stageId = LIB_STAGES[si].id; stageNeed = libStageNeed(stageId); stageTotal = totI; break; }
+      }
+      if (held >= LIB_TOTAL) stageTotal = LIB_TOTAL;
+    }
     var remaining = Math.max(0, stageTotal - held);
 
     var sel = opts.bosses || {};
@@ -2608,16 +2628,21 @@
       ? ("계산기 패스 기준 일정(계산기 " + calcPassTxt + ")")
       : (calcPass ? "챌린저스 패스 기준 일정(계산기 패스 ON ×3)"
         : "계산기 설정 기준 일정(계산기 패스 OFF ×1)");
-    var charLabel = "현재 캐릭터 기준 일정(" + setBasis + ")" +
+    /* v139 — 화면의 ①·② 는 «주차 카드»(① 패스 기준 / ② 해방 날짜) 몫이다.
+       계산기 안에서 같은 번호를 쓰면 두 ②가 서로 다른 뜻이 되므로, 여기서는 이름만 쓴다.
+       미등록이면 «현재 캐릭터»가 아니라 가정값이므로 라벨도 그렇게 적는다. */
+    var noCharC = false;
+    try { noCharC = libNoChar(api || C5._api); } catch (eNc) { noCharC = false; }
+    var charLabel = (noCharC ? "가정 기준 일정(미등록 시 참고값 · " + setBasis + ")" : "현재 캐릭터 기준 일정(" + setBasis + ")") +
       (livePass === setPass ? "" : " — 화면 위 ② 줄은 계산기 " + liveTxt + " 기준");
     var calcEta = null, charEta = null;
     try { calcEta = libEtaOf(api || C5._api); } catch (eCE) { calcEta = null; }
     try { charEta = libSetPassEta(api || C5._api); } catch (eChE) { charEta = null; }
     var calcDate = (calcEta && calcEta.endDate) ? (calcEta.endLabel || calcEta.endDate) : "—";
     var charDate = (charEta && charEta.endDate) ? (charEta.endLabel || charEta.endDate) : "—";
-    var s = "· <b>일정 두 기준</b> — ① <b>" + calcLabel + "</b> <b>" + esc(calcDate) + "</b> · ② <b>" + charLabel + "</b> <b>" + esc(charDate) + "</b>" +
+    var s = "· <b>일정 두 기준</b> — <b>" + calcLabel + "</b> <b>" + esc(calcDate) + "</b> · <b>" + charLabel + "</b> <b>" + esc(charDate) + "</b>" +
       (calcDate !== charDate
-        ? "<br>· ②는 <b>계산기에 넣은 난이도·인원·주 가정은 그대로</b> 두고 <b>패스만 " + (gw ? "이 캐릭터 값" : "설정값") + "</b>으로 맞춘 값입니다 — 패스를 같은 쪽으로 맞추면 두 날짜가 같아집니다."
+        ? "<br>· 설정 패스 기준은 <b>계산기에 넣은 난이도·인원·주 가정은 그대로</b> 두고 <b>패스만 " + (gw ? "이 캐릭터 값" : "설정값") + "</b>으로 맞춘 값입니다 — 패스를 같은 쪽으로 맞추면 두 날짜가 같아집니다."
         : (calcDate === "—" && charDate === "—"
           ? " — 지금은 두 기준 모두 일정을 계산할 수 없습니다(레벨·격파 기록을 확인해 주세요)."
           : " — 지금은 두 기준의 날짜가 같습니다.")) + "<br>" +
@@ -5505,8 +5530,10 @@
     if (isScroll) h.push('<div class="c5p-scroll-fade" data-pk="fade">▾ 아래로 스크롤해서 더 보기</div>');
     h.push("</div>");
     if (itemUnits.length > reveal) {
-      h.push('<button type="button" class="c5p-more" data-pk="more">더보기 (+' +
-        Math.min(5, itemUnits.length - reveal) + "개) · " + itemUnits.length + "개 중 " + reveal + "개 표시</button>");
+      /* v139 (뮤즈 v138 P1) — «더보기 (6)» 처럼 괄호 숫자만 있으면 몇 개가 남았는지·전부인지 읽히지 않았다.
+         누르면 전체가 보인다는 뜻으로 «전체 N개 보기» 로 적는다. */
+      h.push('<button type="button" class="c5p-more" data-pk="more">전체 ' +
+        itemUnits.length + "개 보기" + (reveal > 5 ? " (지금 " + reveal + "개 표시 중)" : "") + "</button>");
     }
     h.push('<button type="button" class="c5p-more" style="margin-top:4px;color:#94a3b8;border-style:solid;border-color:#262a36" data-pk="close">✕ 닫기</button>');
     /* 무료 시드링 — 실버(1만점) 티어 보상 '특수반지 Lv.4 선택권'. 구매 추천에서 뺐다(P0)
@@ -5692,7 +5719,8 @@
       if (more) more.onclick = function (e) {
         if (e && e.preventDefault) e.preventDefault();
         if (listEl && !PRICE._fiveH && listEl.offsetHeight > 120) PRICE._fiveH = listEl.offsetHeight;
-        PRICE.reveal = Math.max(5, num(PRICE.reveal, 5)) + 5;
+        /* v139 — 버튼이 «전체 N개 보기»이므로 한 번 누르면 전부 보여 준다(+5씩 늘리지 않음) */
+        PRICE.reveal = 9999;
         var adv = box.querySelector('[data-pk="advice"]');
         if (adv) { adv.innerHTML = renderPriceAdviceHtml(PRICE, priceGoalProfile()); bindAdvice(); }
       };
@@ -6119,6 +6147,24 @@
            (syncLibDateLabels·syncBossTabTexts 와 같은 방식 — c5_tab_rest.js 는 건드리지 않는다).
            문구는 c5_tab_rest.js libTimingText / gwEtaTxt 와 같은 말을 쓴다 —
            그 문구를 바꾸면 여기 patchCharEtaNote 도 같이 바꿔야 한다(테스트가 두 글자를 대조한다). */
+  /* ★ 닉네임 미등록 — «② 현재 캐릭터 기준» 이라고 적을 수 없다 (P1 · 2026-12-18 뮤즈 v138)
+     증상: 캐릭터를 등록하지 않았거나 수동 입력만 한 상태에서도 ② 줄이 «현재 캐릭터 기준» 이라
+       적혀, 주간 보스 최고 난이도로 만든 «참고값»이 내 캐릭터 기록처럼 읽혔다.
+     처치: 미등록(닉네임 없음 · manualOnly · found=false)이면 «② 가정 기준(미등록 시 참고값)». */
+  function libNoChar(api) {
+    var d = null;
+    try { d = api && typeof api.data === "function" ? api.data() : null; } catch (e) { d = null; }
+    if (!d) { try { d = C5._api && typeof C5._api.data === "function" ? C5._api.data() : null; } catch (e2) { d = null; } }
+    var nm = "";
+    try { nm = String((root.CH5 && root.CH5.state && root.CH5.state.name) || ""); } catch (e3) { nm = ""; }
+    if (d && d.manualOnly === true) return true;
+    if (d && d.found === false) return true;
+    if (nm) return false;                    /* 닉네임이 등록돼 있으면 «내 캐릭터»다(응답 전이어도) */
+    /* ★ d 가 함수인 경우가 있다(화면 API 스텁) — 함수의 name("D")을 캐릭터 이름으로 읽지 않는다 */
+    if (d && typeof d.name === "string" && d.name && d.found === true) return false;
+    return true;
+  }
+  C5._libNoChar = libNoChar;
   var CHAR_ETA_CARD = /^\s*·\s*위 카드\(①\)는/;
   function patchCharEtaNote(html, pass) {
     var h = String(html || "");
@@ -6133,20 +6179,23 @@
     var ko = (eta && eta.endDate && eta.ko && eta.ko !== "—") ? eta.ko : "";
     /* ① 카드 안내 줄은 패스 OFF 일 때만 참이다 — 토글에 맞춰 넣고 뺀다(다른 줄은 그대로 보존) */
     for (i = 0; i < rest.length; i++) if (!CHAR_ETA_CARD.test(rest[i])) keep.push(rest[i]);
-    var head;
+    /* v139 — ② 라벨은 «이미 그려진 글자»를 이어받는다. 렌더(c5_tab_rest)와 이 패치가 서로 다른
+       근거(등록 여부)를 보면 패스 토글만으로 라벨이 바뀌어 보인다 — 미등록이면 «가정 기준». */
+    var wasAssumed = h.indexOf("가정 기준") >= 0;
+    var head, basisLbl = wasAssumed ? "가정 기준(미등록 시 참고값)" : "현재 캐릭터 기준";
     if (!ko) {
-      head = (gw ? "② <b>현재 캐릭터 해방 날짜</b>" : "② <b>현재 캐릭터 기준</b>") + lvTag +
+      head = (gw ? "② <b>현재 캐릭터 해방 날짜</b>" : "② <b>" + basisLbl + "</b>") + lvTag +
         " — 해방일 <b>계산 불가</b> — 해방 계산기에서 보스를 하나 이상 골라 주세요";
     } else if (gw) {
       /* 일반 월드 — c5_tab_rest.js gwEtaTxt 와 같은 말 */
       head = "② <b>현재 캐릭터 해방 날짜</b>" + lvTag + " — 해방 예상 <b>" + ko +
         "</b> · 제네시스 패스 <b>" + (want ? "ON ×3" : "OFF ×1") + "</b> 기준 (계산기에서 보스·인원을 바꿔 확인)";
     } else if (!want) {
-      head = "② <b>현재 캐릭터 기준</b>" + lvTag + " — 패스 없음(흔적 1배) → 해방은 <b>" + ko +
+      head = "② <b>" + basisLbl + "</b>" + lvTag + " — 패스 없음(흔적 1배) → 해방은 <b>" + ko +
         "경</b> · 해방 전까지 무기·보조는 최소 투자";
       keep.unshift("· 위 카드(①)는 <b>챌린저스 패스 ×3</b> 기준 일정이라 이 캐릭터의 패스 OFF(×1) 날짜와 다릅니다 — ①은 «패스 ON이면 이대로» 라는 기준표입니다.");
     } else {
-      head = "② <b>현재 캐릭터 기준</b>" + lvTag + " — 패스 ON(흔적 3배) → 최단 <b>" + ko + " 해방</b>" +
+      head = "② <b>" + basisLbl + "</b>" + lvTag + " — 패스 ON(흔적 3배) → 최단 <b>" + ko + " 해방</b>" +
         (canonPlus() ? " · PLUS로 벨로나(2/18) 이후 에디셔널 잠재" : " · 벨로나 해방은 PLUS 필요");
     }
     return [head].concat(keep).join("<br>");
