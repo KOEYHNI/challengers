@@ -237,15 +237,16 @@
     { id: "lucid", name: "루시드", need: 1000 },
     { id: "hilla", name: "진 힐라", need: 1000 }
   ];
+  /* 43차 (v122) — gateLv = 공식 「보스별 주요 보상」 표 기준 «입장 레벨», bossLv = 보스 몬스터 레벨(둘을 분리해서 표기) */
   var LIB_CORPS = [
-    { name: "스우", lv: 210, diff: "hard" },
-    { name: "데미안", lv: 210, diff: "hard" },
-    { name: "루시드", lv: 230, diff: "hard" },
-    { name: "윌", lv: 235, diff: "hard" },
-    { name: "더스크", lv: 255, diff: "chaos" },
-    { name: "진 힐라", lv: 250, diff: "hard" },
-    { name: "듄켈", lv: 265, diff: "hard" },
-    { name: "검은 마법사", lv: 255, diff: "hard", monthly: true }
+    { name: "스우", gateLv: 190, bossLv: 210, diff: "hard" },
+    { name: "데미안", gateLv: 190, bossLv: 210, diff: "hard" },
+    { name: "루시드", gateLv: 220, bossLv: 230, diff: "hard" },
+    { name: "윌", gateLv: 235, bossLv: 235, diff: "hard" },
+    { name: "더스크", gateLv: 245, bossLv: 255, diff: "chaos" },
+    { name: "진 힐라", gateLv: 250, bossLv: 250, diff: "hard" },
+    { name: "듄켈", gateLv: 255, bossLv: 265, diff: "hard" },
+    { name: "검은 마법사", gateLv: 255, bossLv: 255, diff: "hard", monthly: true }
   ];
   /* 1인 기준 흔적(패스 적용 전) — C5_CALC 이 없을 때 쓸 최소 표 */
   var LIB_TRACE_FB = {
@@ -428,6 +429,7 @@
 
   /* 해방 계산기(B5번 탭)에 저장된 상태 — 지금 단계 · 직접 입력한 보유 흔적 */
   function applySavedLib(B, c) {
+    if ((c.level || 0) > 0 && c.level < 200) return;
     var saved = (B.CALC && typeof B.CALC._read === "function" && B.CALC._KEY_LIB) ? B.CALC._read(B.CALC._KEY_LIB, null) : lsJSON("c5c_lib_v1");
     if (!saved || typeof saved !== "object") return;
     if (typeof saved.held === "number" && saved.held >= 0 && saved.held <= 6500) {
@@ -511,8 +513,8 @@
       var diff = (cl && cl.diff) ? cl.diff : (C.diff || defaultDiff(C.name));
       var gain = (cl && cl.gain) ? cl.gain : perBossTrace(B, C.name, diff, mult);
       out.push({
-        name: C.name, lv: C.lv, diff: diff, gain: gain, monthly: !!C.monthly,
-        cleared: !!cl, locked: !!lv && lv < C.lv,
+        name: C.name, lv: C.gateLv, gateLv: C.gateLv, bossLv: C.bossLv, diff: diff, gain: gain, monthly: !!C.monthly,
+        cleared: !!cl, locked: !!lv && lv < C.gateLv,
         portrait: bossPortrait(B, C.name)
       });
     }
@@ -1081,7 +1083,7 @@
     return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font-size:10.5px">'
       + '<span style="color:#fca5a5;font-weight:700">🎯 목표 Lv.' + (g.lv || 285) + ' · ' + esc(g.name || "그랜드마스터") + '</span>'
       + '<span style="color:#8f96a6">· ' + (tags.length ? esc(tags.join(" · ")) : "패스 없음") + '</span>'
-      + '<button type="button" onclick="window.CH5&&window.CH5.openSetup&&window.CH5.openSetup()" '
+      + '<button type="button" class="c5d-prefbtn" onclick="window.CH5&&window.CH5.openSetup&&window.CH5.openSetup()" '
       + 'style="margin-left:auto;background:#1b1d26;border:1px solid #303545;color:#dce2ef;border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer">목표·패스 변경</button>'
       + '</div>';
   }
@@ -1252,10 +1254,11 @@
       var q = L.corps[k];
       var cls = "c5d-cp2" + (q.cleared ? " done" : "") + (q.locked && !q.cleared ? " lock" : "");
       h += '<span class="' + cls + '" title="' + esc(q.name + " · " + (DIFF_KR[q.diff] || q.diff)
-        + " " + comma(q.gain) + " 흔적" + (q.monthly ? " (월간)" : "")) + '">'
+        + " " + comma(q.gain) + " 흔적" + (q.monthly ? " (월간)" : "")
+        + " · 보스 Lv." + q.bossLv + " · 입장 Lv." + q.gateLv) + '">'
         + (q.portrait ? '<img src="' + q.portrait + '" alt="" loading="lazy">' : '')
         + '<span class="c5d-cp2n">' + esc(q.name) + (q.monthly ? '<i class="c5d-mon">월간</i>' : '') + '</span>'
-        + '<span class="c5d-cp2s">' + (q.locked && !q.cleared ? 'Lv.' + q.lv
+        + '<span class="c5d-cp2s">' + (q.locked && !q.cleared ? '입장 Lv.' + q.gateLv
           : (q.cleared ? '✓ ' : '') + esc(DIFF_KR[q.diff] || q.diff) + ' ' + comma(q.gain)) + '</span>'
         + '</span>';
     }
@@ -1532,7 +1535,14 @@
       condTxt: function () { return !this.lv ? "12/31 · Lv.280" : (this.lv < 279 && ymd(today()) < "2026-12-31" ? "Lv.280 달성 시" : "지금"); },
       items: [
         { id: "t3_quest", t: "해방 퀘스트 <b>먼저 받기</b>", m: "주간 보스 돌기 전에 먼저" },
-        { id: "t3_geommit", t: "주간 보스 + 검은 마법사 격파 확보", m: "1/1~1/7 해방 목표" },
+        { id: "t3_geommit", t: "주간 보스 + 검은 마법사 격파 확보",
+          /* 43차 (v122) — 해방 1/1 은 «패스 있음»일 때만. 패스 없음이면 2/18경(흔적 1배) */
+          m: function (B) {
+            var pr = null;
+            try { pr = (B && typeof B.prefs === "function") ? B.prefs() : null; } catch (e) {}
+            if (pr && pr.genPass) return "1/1~1/7 해방 목표 · 제네시스 패스(흔적 3배)";
+            return "패스 없음(흔적 1배) 기준 2/18경 해방 목표 — 패스를 켜면 1/1~1/7";
+          } },
         { id: "t3_hill", t: "<b>하드 힐데</b> 1인 격파", m: "그랜드마스터 조건" },
         { id: "a_g1_1", t: "제네시스 무기 <b>윗잠 등급</b>", m: "사파이어 티어의 200제 카르마 레전드리 잠재 주문서 100%" },
         { id: "a_g1_5", t: "제네시스 무기 <b>에디셔널 유니크</b>", m: "사파이어 티어의 200제 에디셔널 유니크 주문서 100%" }
@@ -1692,6 +1702,9 @@
     var done = stepDone(it.id);
     if (B.ids) B.ids.push(it.id);
     var cbId = "c5dck_" + it.id;
+    /* 43차 (v122) — 항목 설명은 패스 설정에 따라 달라질 수 있다(m 함수 허용) */
+    var mtxt = "";
+    try { mtxt = (typeof it.m === "function") ? String(it.m(B) || "") : (it.m || ""); } catch (eM) { mtxt = ""; }
     /* 40차 P0 #7 — 체크 행 전체가 누르는 영역(label) */
     return '<label class="crow' + (done ? " done" : "") + (it.hot ? " hot" : "") + '" for="' + cbId + '">'
       + '<input class="chk" type="checkbox" id="' + cbId + '" data-ck="' + it.id + '"' + (done ? " checked" : "") + '>'
@@ -1699,7 +1712,7 @@
       + '<span class="bd" data-bd="' + it.id + '">'
       + (done ? '<span class="badge clr">완료</span>' : '<span class="badge ing">할 일</span>')
       + '</span></div>'
-      + (it.m ? '<div class="cm">' + it.m + '</div>' : '')
+      + (mtxt ? '<div class="cm">' + mtxt + '</div>' : '')
       + '</div></label>';
   }
 
@@ -2342,7 +2355,7 @@
       }
     }
     var nxH = '<div class="c5d-lab"><span class="c5d-li">🔥</span>다음에 올릴 6차 코어 · 강화 순서'
-      + '<span class="c5d-cnt">' + (isZeroFallback ? 'Lv.0 기준' : '내 코어 레벨 기준') + (ho.length ? " · 추천 " + ho.length + "단계" : "") + "</span></div>";
+      + '<span class="c5d-cnt">' + (isZeroFallback ? 'Lv.0 기준' : '내 코어 레벨 기준') + (ho.length ? " · 추천 순서 " + ho.length + "개 코어" : "") + "</span></div>";
     nxH += '<div class="c5d-sub"><b>① 다음에 올릴 6차 코어</b><em>' + (isZeroFallback ? '추천 순서 1번부터 · Lv.0 기준' : '② 추천 강화 순서와 같은 순서 · 내 코어 레벨 기준') + '</em></div>'
       + '<div class="c5d-sixs">';
     if (!plan.length) {
@@ -2445,9 +2458,9 @@
       }
       var gBody = '<div class="c5hx-card" style="border:0;padding:4px 0 0;background:transparent">'
         + '<div class="c5hx-head"><b>6차 강화 순서 추천</b>'
-        + '<span class="c5hx-fx">' + (plan.length ? '내 코어 기준 · 효율 순 ' + gCnt + '단계' : esc(fin) + ' · 6차 전직 후 추천 ' + gCnt + '단계') + '</span></div>'
+        + '<span class="c5hx-fx">' + (plan.length ? '내 코어 기준 · 효율 순 ' + gCnt + '개 코어' : esc(fin) + ' · 6차 전직 후 추천 ' + gCnt + '개 코어') + '</span></div>'
         + (plan.length
-          ? '<div class="c5hx-note"><span>다음 ' + gCnt + '단계 합계</span>'
+          ? '<div class="c5hx-note"><span>다음 ' + gCnt + '개 코어 합계</span>'
             + '<em>조각 <b>' + comma(gTotP) + '</b>' + (gTotS ? ' · 기운 <b>' + comma(gTotS) + '</b>' : '')
             + (gTotG ? ' · 환산 <b>+' + comma(gTotG) + '</b>' : '') + '</em></div>'
           : '<div class="c5hx-note"><span>6차 전직 전 상태</span><em>전직(Lv.260) 후 위 순서대로 올리시면 돼요</em></div>')
@@ -2459,7 +2472,7 @@
         + '</div>';
       h += '<details class="c5d-det c5hx-fold">'
         + '<summary><div class="c5hx-sum1"><span class="c5d-li">🔥</span><b>6차 강화 순서 추천 (' + esc(fin) + ')</b>'
-        + '<em class="c5d-cnt">' + gCnt + '단계</em></div>'
+        + '<em class="c5d-cnt">' + gCnt + '개 코어</em></div>'
         + '<div class="c5hx-sum2">눌러서 코어별 단계 순서와 필요 조각·환산 상승량을 펼쳐 보세요.</div>'
         + '</summary>'
         + '<div class="c5d-detbody">' + gBody + '</div>'
@@ -2592,15 +2605,31 @@
       /* 링크 11/12칸 — 칸이 11칸일 때 무엇을 빼고 무엇으로 대체할지 바로 보이게 (트랙1 P1) */
       if (items.length >= 11){
         var lLast = String((items[items.length - 1] || {}).name || "");
-        var lAlt = [], ai;
-        for (ai = Math.max(0, items.length - 3); ai < items.length - 1; ai++){
-          var an = String((items[ai] || {}).name || "");
-          if (an) lAlt.push(an);
-        }
+        /* 43차 (v122) — 대체 후보는 «목록에 없는» 링크만 고른다.
+           예전에는 같은 목록의 앞 항목을 후보로 내 이미 들어 있는 링크를 다시 제시했다. */
+        var haveL = {}, alI;
+        for (alI = 0; alI < items.length; alI++){ var hnm = String((items[alI] || {}).name || ""); if (hnm) haveL[hnm] = 1; }
+        for (alI = 0; alI < ownLink.length; alI++) haveL[String(ownLink[alI] || "")] = 1;
+        var lPool = [], lSeen = {};
+        var addAlt = function (nm, sc, note) {
+          nm = String(nm == null ? "" : nm).trim();
+          if (!nm || haveL[nm] || lSeen[nm]) return;
+          lSeen[nm] = 1;
+          lPool.push({ name: nm, score: num(sc) || 0, note: String(note || "") });
+        };
+        try {
+          var dkL = DK.LINK_SKILLS || [];
+          for (alI = 0; alI < dkL.length; alI++) addAlt(dkL[alI].name, dkL[alI].score, dkL[alI].eff || "");
+          var otherG = LK[lkGroups[j].k === "hunting" ? "boss" : "hunting"];
+          if (otherG && otherG.items) for (alI = 0; alI < otherG.items.length; alI++) addAlt(otherG.items[alI].name, 0, otherG.items[alI].job || "");
+        } catch (eAlt) {}
+        lPool.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+        var lAlt = [];
+        for (alI = 0; alI < lPool.length && alI < 3; alI++) lAlt.push(lPool[alI].name);
         lH += '<div class="c5d-note c5d-lknote">'
           + '· 링크 칸은 성장도에 따라 <b>11칸 → 12칸</b>이에요.'
           + '<br>· <b>11칸</b>이면 우선순위가 가장 낮은 <b>맨 뒤 칸을 비워요</b> (이 추천에선 <b>' + esc(lLast) + '</b>). <b>12칸</b>이면 모두 넣어요.'
-          + (lAlt.length ? '<br>· 그 자리 <b>대체 후보</b>: ' + esc(lAlt.join(" · ")) + ' — 직업·보스에 따라 바꿔 끼우기' : '')
+          + (lAlt.length ? '<br>· 그 자리 <b>대체 후보(위 목록에 없는 링크)</b>: ' + esc(lAlt.join(" · ")) + ' — 직업·보스에 따라 바꿔 끼우기' : '')
           + '</div>';
       }
       lH += "</div>";
@@ -2610,37 +2639,50 @@
       for (j = 0; j < LK.notes.length; j++) lH += "<li>" + esc(LK.notes[j]) + "</li>";
       lH += "</ul>";
     }
-    var hyperTxt = "", hyperMainLbl = "";
+    var hyperTxt = "", hyperMainLbl = "", hyperNote = "";
     try {
-      if (sp && DK.optimizeHyper) {
-        var base0 = { main: sp.main, sub: sp.sub, atk: sp.atk, cd: sp.totalCd, boss: sp.boss, dmg: sp.dmg,
-          ignore: sp.ignore, criRate: sp.criRate, fd: sp.fd,
-          mainPct: (sp.pot && sp.pot.mainPct) || 0, atkPct: (sp.pot && sp.pot.atkPct) || 0 };
-        var oh = DK.optimizeHyper(base0, 200);
-        if (oh && oh.alloc) {
-          var names = [];
-          /* optimizeHyper 는 주스탯을 str 키·부스탯을 dex 키로 돌려준다 → 직업의 실제 주스탯/부스탯 이름으로 바꿔 표시 */
-          var mainLbl = (pair && pair[0]) || (jd && jd.mainStat) || "주스탯";
-          var subLbl = (pair && pair[1]) || "";
-          if (!subLbl) {
-            var ms0 = String(mainLbl).split("/")[0];
-            subLbl = ms0 === "STR" ? "DEX" : ms0 === "DEX" ? "STR" : ms0 === "INT" ? "LUK" : ms0 === "LUK" ? "DEX" : ms0 === "HP" ? "STR" : "부스탯";
+      /* 43차 (v122) — «내 스펙 기준» 배분은 DK.spec() 원본 스펙(window.C5_SPEC_FULL)으로 계산한다.
+         예전에는 c5_spec.spec() 요약에 없는 main·atk 등을 넣어 undefined 로 돌아
+         제목은 «내 스펙 기준»인데 결과가 스펙과 무관한 값(또는 «닉네임 등록» 안내)이었다. */
+      var fs0 = null;
+      try { fs0 = window.C5_SPEC_FULL || null; } catch (eF) { fs0 = null; }
+      if (fs0 && sp && (num(fs0.estHexa) !== num(sp.hexa) || num(fs0.estConvert) !== num(sp.conv))) fs0 = null;   /* 다른 선택·이전 캐릭터의 스펙 */
+      if (isOwn && fs0 && DK.optimizeHyper) {
+        var fnum = function (v) { return (typeof v === "number" && isFinite(v)) ? v : num(v); };
+        var base0 = { main: fnum(fs0.main), sub: fnum(fs0.sub), atk: fnum(fs0.atk), cd: fnum(fs0.totalCd), boss: fnum(fs0.boss),
+          dmg: fnum(fs0.dmg), ignore: fnum(fs0.ignore), criRate: fnum(fs0.criRate), fd: fnum(fs0.fd) };
+        if (base0.main > 0 && base0.atk > 0 && base0.ignore > 0) {
+          var oh = DK.optimizeHyper(base0, 200);
+          if (oh && oh.alloc) {
+            var names = [];
+            /* optimizeHyper 는 주스탯을 str 키·부스탯을 dex 키로 돌려준다 → 직업의 실제 주스탯/부스탯 이름으로 바꿔 표시 */
+            var mainLbl = (pair && pair[0]) || (jd && jd.mainStat) || "주스탯";
+            var subLbl = (pair && pair[1]) || "";
+            if (!subLbl) {
+              var ms0 = String(mainLbl).split("/")[0];
+              subLbl = ms0 === "STR" ? "DEX" : ms0 === "DEX" ? "STR" : ms0 === "INT" ? "LUK" : ms0 === "LUK" ? "DEX" : ms0 === "HP" ? "STR" : "부스탯";
+            }
+            hyperMainLbl = String(mainLbl);
+            var HK = { str: mainLbl, dex: subLbl, atk: "공마", criRate: "크확",
+              criDmg: "크뎀", ignore: "방무", dmg: "데미지", boss: "보공" };
+            for (var hk in oh.alloc) {
+              if (!Object.prototype.hasOwnProperty.call(oh.alloc, hk)) continue;
+              if (num(oh.alloc[hk]) > 0) names.push((HK[hk] || hk) + " " + oh.alloc[hk]);
+            }
+            hyperTxt = names.join(" · ");
           }
-          hyperMainLbl = String(mainLbl);
-          var HK = { str: mainLbl, dex: subLbl, atk: "공마", criRate: "크확",
-            criDmg: "크뎀", ignore: "방무", dmg: "데미지", boss: "보공" };
-          for (var hk in oh.alloc) {
-            if (!Object.prototype.hasOwnProperty.call(oh.alloc, hk)) continue;
-            if (num(oh.alloc[hk]) > 0) names.push((HK[hk] || hk) + " " + oh.alloc[hk]);
-          }
-          hyperTxt = names.join(" · ");
         }
       }
     } catch (e) { hyperTxt = ""; }
-    lH += '<div class="c5d-note">' + (hyperTxt
-      ? "<b>하이퍼스탯 200P 배분(내 스펙 기준)</b> — " + esc(hyperTxt) + (hyperMainLbl ? ' <span style="color:#8b93a6">(주스탯 ' + esc(hyperMainLbl) + ' 기준)</span>' : '')
-      : "하이퍼스탯·유니온 배분은 내 스펙을 불러온 뒤 계산해요(닉네임 등록).")
-      + "<br>챌린저스 서버에는 유니온·링크·아티팩트가 없어요. 위 링크는 <b>본섭 기준 참고용</b>이에요.</div>";
+    if (hyperTxt) {
+      hyperNote = "<b>하이퍼스탯 200P 배분(내 스펙 기준)</b> — " + esc(hyperTxt) + (hyperMainLbl ? ' <span style="color:#8b93a6">(주스탯 ' + esc(hyperMainLbl) + ' 기준)</span>' : '');
+    } else if (isOwn) {
+      hyperNote = "<b>하이퍼스탯 200P 배분</b> — 환산 스펙(주스탯·공격력·방무 등)이 준비되면 내 스펙 기준으로 자동 계산해요.";
+    } else {
+      hyperNote = "<b>하이퍼스탯 200P 배분</b>은 <b>내 직업</b> 화면에서 내 스펙 기준으로 보여요 — 다른 직업을 보는 중이라 섞지 않았어요.";
+    }
+    lH += '<div class="c5d-note">' + hyperNote
+      + "<br>챌린저스 서버에는 유니온·링크가 없어요 — 위 링크 추천은 <b>본섭 기준 참고용</b>이에요 · 챌린저스 아티팩트(도전자의 공훈)는 별도 적용이에요.</div>";
     /* (링크 블록은 page 끝에서 붙인다 — 40차 추가 지시) */
 
     /* ⑤ 극딜 순서 — 히어로 카드(heroBurstCard)와 같은 구성·같은 밀도
@@ -2849,12 +2891,12 @@
 
     /* ③ 2분 극딜 — 오리진·어센트(240초)를 뺀 순서(오리진 단계가 없으면 오리진 자리를 하나 빼고) */
     var twoMin = [], k3;
-    for (k3 = 0; k3 < stepList.length; k3++) if (!stepList[k3].org && !stepList[k3].asc) twoMin.push(stepList[k3]);
+    for (k3 = 0; k3 < stepList.length; k3++) if (!stepList[k3].org && !stepList[k3].asc && !/^1분 준극딜/.test(stepList[k3].t)) twoMin.push(stepList[k3]);
     if (!hasOrgStep) {
       twoMin = [];
       var orgCut = -1;
-      for (k3 = 0; k3 < stepList.length; k3++) if (!stepList[k3].seq && !stepList[k3].asc) { orgCut = k3; break; }
-      for (k3 = 0; k3 < stepList.length; k3++) if (k3 !== orgCut && !stepList[k3].asc) twoMin.push(stepList[k3]);
+      for (k3 = 0; k3 < stepList.length; k3++) if (!stepList[k3].seq && !stepList[k3].asc && !/^1분 준극딜/.test(stepList[k3].t)) { orgCut = k3; break; }
+      for (k3 = 0; k3 < stepList.length; k3++) if (k3 !== orgCut && !stepList[k3].asc && !/^1분 준극딜/.test(stepList[k3].t)) twoMin.push(stepList[k3]);
     }
     if (twoMin.length) {
       sqH += flowGroup("③ 2분 극딜", (hasAscStep ? "오리진·어센트 빼고 " : "오리진 빼고 ") + twoMin.length + "단계", stepsChips(twoMin));
@@ -4914,6 +4956,26 @@
     ".c5d-stepfoot,.c5d-stageline,.c5d-syeta,.c5d-syetad,.c5d-sydays{font-size:11px;color:#a7aebd}"
   ].join("");
 
+
+  /* ── 트랙1 v122: 남은 터치 타깃 44px · 작은 회색 글자 대비/크기 (모바일 실폭 포함) ── */
+  CSS += [
+    "@media (pointer:coarse),(max-width:640px){",
+    ".c5hx-reset{width:44px;height:44px}",
+    ".c5hx-apply,.c5hx-mode,.c5hx-f,.c5hx-off,.c5d-jpmy,.c5d-jpj,.c5d-jps{min-height:44px}",
+    ".c5hx-apply,.c5hx-f,.c5hx-off,.c5hx-mode{padding:8px 10px}",
+    ".c5d-jpj{padding:8px 10px}",
+    "}",
+    /* 작은 회색 보조 글자 — 최소 11.5~12px · 색 한 단계 밝게 */
+    ".c5hx-sum2,.c5hx-kv,.c5hx-foot,.c5hx-fx,.c5d-snote,.c5d-tiers-h,.c5d-de-b,.c5d-lknote,.c5hx-selr,.c5d-gemd,.c5d-chartnote,.c5d-jnone,.c5d-jpcur,.c5d-calhint,.c5d-ss,.c5d-qc,.c5d-etal,.c5d-etam{font-size:12px;color:#aab3c5}",
+    ".c5hx-lb,.c5hx-now,.c5hx-lock,.c5d-hxr,.c5d-potlv,.c5d-sylv,.c5d-sypct,.c5d-syetad,.c5d-sydays,.c5d-calcap,.c5d-calwhen,.c5d-jlab,.c5d-calhint b{font-size:11.5px;color:#aab3c5}",
+    ".c5hx-apply,.c5hx-f{font-size:11.5px}",
+    ".c5hx-apply{padding:6px 10px}",
+    ".c5d-syeta{font-size:11px;color:#fda4af}",
+    ".c5d-snote,.c5d-gemd,.c5d-chartnote,.c5hx-no,.c5hx-selr,.c5hx-now,.c5hx-fx,.c5hx-foot,.c5d-calhint,.c5d-gemd,.c5d-chartnote{color:#a7b0c2}",
+    ".c5d-note,.c5d-hint,.c5d-sub2,.c5d-note2,.c5d-pbf,.c5d-poteff,.c5d-potwk{color:#b9c0ce}",
+    ".c5hx-sum2{color:#b0b8c8}"
+  ].join("");
+
   function ensureStyle(doc) {
     doc = doc || ((typeof document !== "undefined") ? document : null);
     if (!doc || !doc.createElement) return;
@@ -5181,9 +5243,10 @@
 
   /* ── 15. 🩺 오늘의 코멘트 보드 — 오늘 날짜·일차 기준으로 짚을 것만 (#80786 → #80807) ────
      캐릭터 카드 바로 아래(내 진행도 위). 모든 판단은 조회된 API 값 + 오늘 날짜/일차만 쓴다. */
+  /* 43차 (v122) — lv = 입장 레벨(공식 표 기준) · bossLv = 보스 몬스터 레벨 */
   var DIAG_SMART = [
-    { n: "스우", lv: 210 }, { n: "데미안", lv: 210 }, { n: "루시드", lv: 230 },
-    { n: "윌", lv: 235 }, { n: "더스크", lv: 255 }, { n: "진 힐라", lv: 250 }, { n: "듄켈", lv: 265 }
+    { n: "스우", lv: 190, bossLv: 210 }, { n: "데미안", lv: 190, bossLv: 210 }, { n: "루시드", lv: 220, bossLv: 230 },
+    { n: "윌", lv: 235, bossLv: 235 }, { n: "더스크", lv: 245, bossLv: 255 }, { n: "진 힐라", lv: 250, bossLv: 250 }, { n: "듄켈", lv: 255, bossLv: 265 }
   ];
   var DIAG_ARK = [
     { n: "소멸의 여로", lv: 200 }, { n: "츄츄 아일랜드", lv: 210 },

@@ -403,15 +403,21 @@
     var capped = raw > cap;
     var traces = Math.min(cap, raw);
     var basis = source === "none"
-      ? "이번 주 격파 기록이 없어 0으로 둡니다 (직접 입력해 주세요)"
+      ? "이번 주 격파 기록 없음 — 격파 체크·스케줄러 0건(보유 0)"
       : "이번 주 격파 " + items.length + "종 × " + party + "인" + (mult === 3 ? " × 패스 3배" : "")
-        + " = 주 " + comma(weekly) + (monthly ? " · 월간 검은 마법사 " + comma(monthly) + "(격파 확인)" : "")
+        + " = 주 " + comma(weekly) + (monthly ? " · 월간 검은 마법사 " + comma(monthly) + "(격파 확인)" : " · 월간 검은 마법사 0")
         + (weeks > 1 ? " · " + weeks + "주 가정(이번 주 포함)" : "");
-    /* 화면에 그대로 쓰는 계산식 — 자동 보유가 어떻게 나왔는지 한 줄로 (2026-12-17)
-       · '주 가정 N주'는 이번 주를 포함한 주 수다(N=1 → 이번 주만) */
-    var formula = "주간 격파 합 " + comma(weekly) + " × " + weeks + "주(이번 주 포함)"
-      + (monthly ? " + 월간 검은 마법사 " + comma(monthly) + (months > 1 ? " × " + months + "개월" : "") : "")
-      + " = " + comma(traces);
+    /* 화면에 그대로 쓰는 계산식 — 자동 보유가 어떻게 나왔는지 (P1 · 2026-12-17 트랙2 정리)
+       · 전에는 '이번 주 격파 0종 × 1인 × 패스 3배 = 주 0 · 월간 검은 마법사 1,800(격파 확인)'처럼
+         주간 0과 월간 1,800이 한 줄에 붙어, 격파 0종인데 1,800이 보유로 잡힌 것처럼 읽혔다.
+       · 이제 주간·월간을 줄을 나눠 적고, 월간은 미격파·미체크면 '0'으로 적는다.
+       · 주 가정 N주는 이번 주를 포함한 주 수다(N=1 → 이번 주만). */
+    var formula = "주간 흔적: 격파 " + items.length + "종 × " + party + "인" + (mult === 3 ? " × 패스 3배" : "")
+      + " = " + comma(weekly) + " × " + weeks + "주(이번 주 포함) = " + comma(weekly * weeks)
+      + "<br>월간 흔적: " + (monthly
+        ? "검은 마법사 " + comma(monthly) + "(패스 3배 포함) × " + months + "개월 = " + comma(monthly * months)
+        : "검은 마법사 격파 체크 없음 = 0")
+      + "<br><b>보유 흔적 = " + comma(traces) + "</b>" + (capped ? " (6,500 상한 적용)" : "");
     return { traces: traces, weekly: weekly, monthly: monthly, weeks: weeks, months: months, source: source,
       weeksNote: "이번 주 포함", basis: basis, formula: formula, assumed: true, items: items, capped: capped };
   }
@@ -666,6 +672,16 @@
     }
     return out;
   }
+  /* 힐데 게이트 — ① 그 난이도를 골랐고 ② 그 난이도에 입장할 레벨이어야 통과한다 (P0 · 2026-12-17 트랙2)
+     전에는 난이도 선택만 봐서, Lv.260 으로 목표를 낮춰도 힐데 '익스트림 1인 ✓'가 그대로 유지되어
+     실제로는 잡을 수 없는 티어를 달성 가능으로 표시했다. */
+  function cwHildeGateOk(need, have, level) {
+    if (!need) return true;
+    var hi = CW_HILDE_ORDER.indexOf(need);
+    var ha = CW_HILDE_ORDER.indexOf(have || "");
+    if (ha < 0 || ha < hi) return false;
+    return cwCanEnter("hilde", need, level);
+  }
   function cwDiffIndex(boss, diff) {
     for (var i = 0; i < boss.diffs.length; i++) if (boss.diffs[i][0] === diff) return i;
     return -1;
@@ -704,23 +720,26 @@
       }
       var p = 0, c = 0, a = 0;
       for (var j = 0; j <= idx; j++) { p += b.diffs[j][1]; c += b.diffs[j][2]; a += b.diffs[j][3]; }
-      bPoint += p; bCoin += c; bAdv += a;
       var needLv = cwEnterLv(b.id, b.diffs[idx][0]);
       var locked = !cwCanEnter(b.id, b.diffs[idx][0], level);
-      if (locked) lockRows.push({ id: b.id, name: b.name, diff: b.diffs[idx][0], needLv: needLv, level: level, point: p });
+      /* ★ 입장할 수 없는 보스는 점수·코인 합계에서 뺐다 (P0 · 2026-12-17 트랙2)
+         전에는 '점수에는 들어 있지만 실제로는 못 잡습니다'라고 경고만 하고 그대로 더해서,
+         목표 레벨을 Lv.260 으로 낮춰도 불가능한 티어가 달성 가능으로 보였다. */
+      if (locked) lockRows.push({ id: b.id, name: b.name, diff: b.diffs[idx][0], needLv: needLv, level: level, point: p, coin: c, advancedCoin: a });
+      else { bPoint += p; bCoin += c; bAdv += a; }
       rows.push({ id: b.id, name: b.name, diff: b.diffs[idx][0], point: p, coin: c, advancedCoin: a,
-        needLv: needLv, locked: locked });
+        needLv: needLv, locked: locked, counted: !locked });
     }
     var total = lvSum.point + bPoint;
-    var hildeIdx = CW_HILDE_ORDER.indexOf(sel.hilde || "");
     var tier = null, reached = [], blockedAll = [];
     for (var t = 0; t < CW_TIERS.length; t++) {
       var T = CW_TIERS[t];
       if (total < T.point) break;
       reached.push(T);
-      var gateOk = !T.hilde || (hildeIdx >= 0 && CW_HILDE_ORDER.indexOf(T.hilde) <= hildeIdx);
+      var gateOk = cwHildeGateOk(T.hilde, sel.hilde, level);
       if (gateOk) tier = T;
-      else blockedAll.push({ n: T.n, name: T.name, hilde: T.hilde, label: CW_HILDE_LABEL[T.hilde], have: sel.hilde || "" });
+      else blockedAll.push({ n: T.n, name: T.name, hilde: T.hilde, label: CW_HILDE_LABEL[T.hilde], have: sel.hilde || "",
+        needLv: cwEnterLv("hilde", T.hilde), byLevel: !cwCanEnter("hilde", T.hilde, level) });
     }
     /* 게이트 안내는 **순서대로** — 막힌 티어 중 첫 번째를 알려 준다.
        전에는 reached 의 마지막(예: 챌린저)을 알려 줘서 중간의 그랜드마스터(힐데 하드)를 건너뛰었다
@@ -744,7 +763,7 @@
       lockedBosses: lockRows,
       lockedPoint: lockRows.length ? (function () { var s = 0; for (var k2 = 0; k2 < lockRows.length; k2++) s += lockRows[k2].point; return s; })() : 0,
       tiers: CW_TIERS.map(function (T2) {
-        var gateOk = !T2.hilde || (hildeIdx >= 0 && CW_HILDE_ORDER.indexOf(T2.hilde) <= hildeIdx);
+        var gateOk = cwHildeGateOk(T2.hilde, sel.hilde, level);
         return { n: T2.n, name: T2.name, point: T2.point, reached: total >= T2.point, gateOk: gateOk,
           hilde: T2.hilde || null }; 
       }),
@@ -1022,8 +1041,9 @@
         var b = LIB_BOSSES[i];
         var cfg = (st.bosses || {})[b.id] || {};
         if (!cfg.cleared) continue;
-        var df = cfg.difficulty && b.diffs[cfg.difficulty] != null ? cfg.difficulty : null;
-        if (!df) continue;
+        /* 격파 몫은 clearedDiff 우선 — 「미격파」로 계획만 0으로 둔 보스도 보유엔 남는다 */
+        var df = cfg.clearedDiff || cfg.difficulty;
+        if (!df || b.diffs[df] == null) continue;
         cleared.push([b.name, df, libPerBoss(b, df, cfg.party, pass ? 3 : 1)]);
       }
       var out = { touched: touched, cleared: cleared, traces: est.traces, basis: est.basis, formula: est.formula,
@@ -1031,7 +1051,7 @@
         stage: st.stage, startDate: st.startDate, weeks: est.weeks,
         manualHeld: st.held, editing: !!st.editing, autoTraces: (rr.autoEst || est).traces,
         remaining: res.remaining, endDate: res.endDate || "", endLabel: res.endLabel || "",
-        days: res.days, feasible: !!res.feasible };
+        days: res.days, feasible: !!res.feasible, locked200: !!st.locked200 };
       /* 해방 예상일은 '계산기와 같은 함수(libResult)' 결과를 항상 실어 보낸다 —
          계산기를 아직 안 건드렸어도 지금 보이는 날짜와 같은 값을 돌려줘야
          현황판·해방탭·육성탭·아이템탭이 한 날짜를 본다(P0 · 2026-12-17 트랙2). */
@@ -1182,8 +1202,14 @@
       if (raw === null || raw === undefined) return false;
       var o = null;
       try { o = ownerOf(JSON.parse(raw)); } catch (e) { return true; }   /* 못 읽는 값은 예전처럼 넘긴다 */
-      return (!o || !me || o === me);
+      /* ★ 캐릭터를 아직 모를 때(me 없음) 다른 캐릭터가 찍은 값은 물려받지 않는다 (P0 · 2026-12-17 트랙2)
+         증상: Lv.30 신규 캐릭터인데 보유 흔적 1,950 · 진 힐라 · 시작일 2026-02-17 · "해방 가능"으로 열림.
+         원인: 그 캐릭터는 CH5 에 아직 이름이 없어 토큰이 비고, 공용 키(c5c_lib_v1)에 남은
+               이전 캐릭터 값(__owner 가 다른 값)을 그대로 승계했다.
+         처방: __owner 가 찍힌 값은 같은 캐릭터일 때만 쓴다. 주인 없는 옛 값(마이그레이션 대상)만 승계한다. */
+      return (!o || (!!me && o === me));
     }
+    function memOk(v) { var o = ownerOf(v); return (!o || (!!me && o === me)); }
     try {
       var s = lsRawGet(sk);
       if (s !== null && !ownerOk(s)) s = null;          /* 다른 캐릭터가 남긴 스코프 값 — 쓰지 않는다 */
@@ -1209,8 +1235,10 @@
       }
       if (s) return JSON.parse(s);
     } catch (e) {}
-    if (C5._MEM[sk] !== undefined) return C5._MEM[sk];
-    return C5._MEM[k] !== undefined ? C5._MEM[k] : dflt;
+    /* 메모리 사본도 같은 주인 규칙을 건다 — 캐릭터를 모르는 상태에서 이전 캐릭터 값을 되살리지 않게 */
+    if (C5._MEM[sk] !== undefined && memOk(C5._MEM[sk])) return C5._MEM[sk];
+    if (sk !== k && C5._MEM[k] !== undefined && memOk(C5._MEM[k])) return C5._MEM[k];
+    return dflt;
   };
   C5._write = function (k, v) {
     var sk = scopedKey(k), me = charToken();
@@ -1661,7 +1689,7 @@
       var b = LIB_BOSSES[i];
       var keys = [];
       for (var d in b.diffs) keys.push(d);
-      bosses[b.id] = { difficulty: keys[keys.length - 1], party: 1, cleared: false };
+      bosses[b.id] = { difficulty: keys[keys.length - 1], party: 1, cleared: false, clearedDiff: null };
     }
     if (lib && lib.cleared && lib.cleared.length) {
       for (var j = 0; j < lib.cleared.length; j++) {
@@ -1672,6 +1700,7 @@
         if (bb.diffs[df] == null) continue;
         bosses[bb.id].difficulty = df;
         bosses[bb.id].cleared = true;
+        bosses[bb.id].clearedDiff = df;   /* 이미 격파한 난이도 — 미격파를 눌러도 보유에 남는다 */
       }
     }
     return {
@@ -1682,9 +1711,30 @@
       held: null, weeks: 1, weeksMax: 1, touched: false, bosses: bosses
     };
   }
+  /* 이 화면이 보는 캐릭터의 레벨 — API 값만 본다.
+     (C5._charLevel 은 계산기 저장값까지 뒤지므로, 신규 캐릭터에 옛 레벨이 섞일 수 있다) */
+  function libCharLv(api) {
+    try {
+      var d = api && typeof api.data === "function" ? api.data() : null;
+      if (d && d.basic && d.basic.character_level) return int(d.basic.character_level);
+      if (d && d.level) return int(d.level);
+    } catch (e) {}
+    return 0;
+  }
   function libState(api) {
     var saved = C5._read(C5._KEY_LIB, null);
     var base = libDefaults(api);
+    /* ★ 5차 전직 전(Lv.200 미만)에는 제네시스 해방 퀘스트가 없다 (P0 · 2026-12-17 트랙2)
+       증상: Lv.30 신규 캐릭터가 보유 1,950 · 진 힐라 · 시작일 2026-02-17 · "해방 가능"으로 열렸다.
+       처방: 저장값을 아예 읽지 않고 오늘 · 반 레온 · 보유 0(자동)에서 시작한다.
+              저장값도 덮어쓰지 않아 Lv.200 을 넘기면 원래 값이 그대로 살아난다. */
+    var charLv = libCharLv(api);
+    if (charLv > 0 && charLv < 200) {
+      var low = withWeeksMax(base);
+      low.locked200 = true;
+      low.charLv = charLv;
+      return low;
+    }
     if (!saved || typeof saved !== "object") return withWeeksMax(base);
     var st = {
       /* 저장된 시작일이 0002-12-17 처럼 깨져 있으면 오늘로 되돌린다 (P0 · 연도 붕괴) */
@@ -1711,14 +1761,25 @@
       var rawD = s.difficulty;
       var locked = s.diffSet === true || rawD === "";
       var hasCleared = Object.prototype.hasOwnProperty.call(s, "cleared");
+      var saveDiff = rawD && b.diffs[rawD] != null ? rawD : null;
+      var clearedNow = hasCleared ? !!s.cleared : !!base.bosses[b.id].cleared;
+      /* ★ 격파한 난이도는 따로 보관한다 (P1 · 2026-12-17 트랙2)
+         「미격파」는 '앞으로 주간 계획을 0으로' 두는 버튼이다 — 이미 격파해 보유 흔적에 들어간
+         몫까지 지우면 안 된다. difficulty("")는 계획, clearedDiff 는 그 격파의 난이도다. */
+      var clearedDiff = null;
+      if (clearedNow) {
+        clearedDiff = (s.clearedDiff && b.diffs[s.clearedDiff] != null) ? s.clearedDiff
+          : (saveDiff || (base.bosses[b.id].difficulty || null));
+      }
       st.bosses[b.id] = {
         difficulty: locked
-          ? (rawD && b.diffs[rawD] != null ? rawD : null)
-          : (rawD && b.diffs[rawD] != null ? rawD : base.bosses[b.id].difficulty),
+          ? (saveDiff || null)
+          : (saveDiff || base.bosses[b.id].difficulty),
         party: clamp(int(s.party, 1) || base.bosses[b.id].party || 1, 1, 6),
         /* 저장에 격파 여부가 없으면 API 기본값(이번 주 스케줄러)을 상속한다 —
            예전 판본이나 옛 키가 보스만 비어 있을 때 API 격파가 통째로 사라지지 않게 */
-        cleared: hasCleared ? !!s.cleared : !!base.bosses[b.id].cleared,
+        cleared: clearedNow,
+        clearedDiff: clearedDiff,
         diffSet: locked
       };
     }
@@ -1785,8 +1846,11 @@
     var cleared = [];
     for (var ci = 0; ci < LIB_BOSSES.length; ci++) {
       var cb = LIB_BOSSES[ci], cc = (st.bosses && st.bosses[cb.id]) || {};
-      if (!cc.cleared || !cc.difficulty || cb.diffs[cc.difficulty] == null) continue;
-      cleared.push([cb.name, cc.difficulty, libPerBoss(cb, cc.difficulty, cc.party, st.pass ? 3 : 1)]);
+      /* 격파한 몫은 clearedDiff(그때 난이도)로 센다 — 「미격파」로 주간 계획만 0으로 둬도
+         이미 얻은 보유 흔적은 그대로 남는다 (P1 · 2026-12-17 트랙2) */
+      var cdf = cc.clearedDiff || cc.difficulty;
+      if (!cc.cleared || !cdf || cb.diffs[cdf] == null) continue;
+      cleared.push([cb.name, cdf, libPerBoss(cb, cdf, cc.party, st.pass ? 3 : 1)]);
     }
     /* 보유 흔적 = 실제로 격파한 것만(이번 주 격파 × 주 가정(이번 주 포함) + 월간 검마는 cleared일 때만).
        미격파 검은 마법사 1,800 선반영은 제거했다(P0 · 2026-12-17) — 이번 달 몫은 일정(libResult→liberationCalc)의
@@ -1799,6 +1863,18 @@
     var autoEst = (st.held === null) ? est : liberationEstimateTraces({ liberation: { pass: st.pass, cleared: cleared },
       scheduler: sched, genesisPass: st.pass, party: 1, weeks: st.weeks, manual: null });
     /* 이번 주에 이미 깬 보스는 시작 주 몫에서 빼야 한다 — 보유 흔적에 이미 들어 있기 때문 */
+    /* ★ Lv.200 미만 — 해방 퀘스트가 없으므로 일정도 계산하지 않는다 (P0 · 2026-12-17 트랙2)
+       다른 탭·상단 요약이 이 값을 쓰므로 여기서 한 번에 막는다(화면마다 다른 날짜가 나오지 않게). */
+    if (st.locked200) {
+      var lockRes = {
+        ok: false, feasible: false, reason: "Lv.200 미만 — 제네시스 해방 퀘스트(5차 전직) 이전입니다.",
+        stage: st.stage, stageNeed: LIB_TOTAL, stageNow: libStageNeed(st.stage), totalNeeded: LIB_TOTAL,
+        heldTraces: 0, autoHeld: true, mult: st.pass ? 3 : 1, pass: !!st.pass, passEnd: GENESIS_PASS_END,
+        startDate: st.startDate, monthlyInHeld: false, perBoss: {}, weeklyGain: 0, monthlyGain: 0,
+        remaining: LIB_TOTAL, days: null, endDate: null, endLabel: "—", weeks: []
+      };
+      return { st: st, est: est, autoEst: autoEst, res: lockRes, editing: !!st.editing, lib: lib, sched: sched, monthlyInHeld: false, locked200: true };
+    }
     var bsel = {}, bi, bb2, s2;
     for (bi = 0; bi < LIB_BOSSES.length; bi++) {
       bb2 = LIB_BOSSES[bi];
@@ -1839,6 +1915,19 @@
     box._openLibBoss = openBossId || null;
     var rr0 = libResult(api);
     var st = rr0.st, est = rr0.est, res = rr0.res, editing = rr0.editing, autoEst = rr0.autoEst || rr0.est;
+    /* ★ Lv.200 미만 — 해방 퀘스트가 없다. 저장값을 쓰지 않고 안내만 그린다 (P0 · 2026-12-17 트랙2) */
+    if (rr0.locked200) {
+      var lh = ['<div class="c5c">'];
+      lh.push('<div class="c5c-out"><div class="big">Lv.' + comma(st.charLv) + ' — 제네시스 해방 이전</div>' +
+        '<div class="sub">해방 퀘스트는 <b>5차 전직(Lv.200)</b> 이후에 열립니다. 이 캐릭터에는 아직 해방 기록이 없어' +
+        ' <b>보유 흔적 0</b> · <b>오늘 시작</b> 기준으로만 봅니다.</div></div>');
+      lh.push('<div class="c5c-note">· 시작일 <b>' + esc(st.startDate) + '</b> · 지금 단계 <b>반 레온 · 500</b> · 보유 흔적 <b>0</b><br>' +
+        '· 다른 캐릭터의 보유 흔적·시작일·단계는 이 캐릭터에 쓰지 않습니다(캐릭터별 저장).<br>' +
+        '· Lv.200 을 넘기면 이 계산기가 그 캐릭터 값으로 열리고, 그때 받은 흔적·스케줄러 격파가 자동으로 들어갑니다.</div>');
+      lh.push('</div>');
+      box.innerHTML = lh.join("");
+      return;
+    }
     var h = [];
     h.push('<div class="c5c">');
     /* 상단 설정 */
@@ -1872,7 +1961,7 @@
       (manualHeld ? " disabled" : "") + ' value="' + st.weeks + '"></label>');
     h.push('</div>');
     if (!manualHeld) {
-      h.push('<div class="c5c-note"><b>자동 보유 = ' + esc(est.formula || est.basis) + '</b><br>' +
+      h.push('<div class="c5c-note"><b>자동 보유 = ' + (est.formula || esc(est.basis)) + '</b><br>' +
         '· 주 가정 ' + st.weeks + '주 = <b>이번 주 포함</b>(1주 = 이번 주만 · 최대 ' + (st.weeksMax || 60) + '주까지 — 시작일부터 지난 주 수)' +
         ' · 월간 검은 마법사는 <b>격파 체크한 경우만</b> 보유에 넣고, 해방 일정에는 <b>매월 1회</b>씩 반영합니다' +
         (est.capped ? " · 6,500 상한 적용" : "") + '</div>');
@@ -1885,6 +1974,8 @@
     /* 보스 스케줄 — 챌섭 계산기 스타일 4×2 타일 + 클릭 팝오버 툴팁 */
     h.push('<div class="c5lib-sec">');
     h.push('<div class="c5cw-bhd"><b>주간 · 월간 흔적 보스</b><span>보스 이미지를 눌러 난이도 · 파티 인원 · 이번 주 격파 설정</span></div>');
+    h.push('<div class="c5c-note" style="margin:0 0 6px">· <b>미격파</b>는 <b>앞으로의 주간 계획만 0</b>으로 둡니다 — 이미 격파해 받은 흔적(<b>✓</b>)은 보유에 그대로 남아요.<br>' +
+      '· 격파 몫까지 빼려면 그 보스의 <b>「이번 주 격파 ✓」</b>를 한 번 더 눌러 해제하세요.</div>');
     h.push('<div class="c5lib-bgrid">');
     for (var k = 0; k < LIB_BOSSES.length; k++) {
       var b = LIB_BOSSES[k], cfg = st.bosses[b.id] || {};
@@ -1893,7 +1984,7 @@
       var cls = "c5lib-card" + (hasDiff ? " done" : "") + (openBossId === b.id ? " is-open" : "");
       h.push('<button type="button" class="' + cls + '" data-a="libtile" data-boss="' + b.id + '">');
       h.push('<div class="c5cw-bimg">' + icon(api, b.id));
-      if (cfg.cleared && hasDiff) h.push('<span class="c5lib-clrd" title="이번 주/달 이미 격파">✓</span>');
+      if (cfg.cleared) h.push('<span class="c5lib-clrd" title="' + (hasDiff ? "이번 주/달 이미 격파" : "이미 격파 — 보유 흔적에 반영(주간 계획만 미격파)") + '">✓</span>');
       if (hasDiff) h.push('<span class="c5lib-diff">' + esc(String(cfg.difficulty || "").toUpperCase()) + '</span>');
       h.push('</div>');
       h.push('<span class="c5cw-bnm">' + esc(b.name) + '</span>');
@@ -1914,7 +2005,7 @@
       var omaxp = (ob.maxParty && ob.maxParty[ocfg.difficulty]) || (ob.id === "lotus" ? 2 : 6);
       h.push('<div class="c5cw-tip open" data-lib-tip="' + ob.id + '">');
       h.push('<div class="c5cw-tiphd">' + icon(api, ob.id) + '<b>' + esc(ob.name) + '</b>');
-      h.push('<span>' + (ohas ? (esc(diffLabel(ocfg.difficulty)) + ' ' + (ocfg.party || 1) + '인 · +' + comma(ogain)) : '미격파 · +0') + '</span>');
+      h.push('<span>' + (ohas ? (esc(diffLabel(ocfg.difficulty)) + ' ' + (ocfg.party || 1) + '인 · +' + comma(ogain)) : (ocfg.cleared ? '미격파 · 격파분은 보유에 반영' : '미격파 · +0')) + '</span>');
       h.push('<button type="button" class="c5cw-tipx" data-a="closelibtip" aria-label="닫기">✕</button></div>');
       h.push('<div class="c5cw-diffs">');
       h.push('<button type="button" class="c5cw-dbtn' + (!ohas ? ' sel' : '') + '" data-a="libdiff" data-boss="' + ob.id + '" data-diff="">미격파<i>0</i></button>');
@@ -1929,8 +2020,8 @@
       for (var pi = 1; pi <= omaxp; pi++) {
         h.push('<button type="button" class="c5lib-pbtn' + ((ocfg.party || 1) === pi ? ' sel' : '') + '" data-a="libparty" data-boss="' + ob.id + '" data-party="' + pi + '">' + pi + '인</button>');
       }
-      h.push('<button type="button" class="c5lib-cbtn' + (ocfg.cleared ? ' sel' : '') + '" data-a="libcleared" data-boss="' + ob.id + '"' + (ohas ? "" : ' disabled title="미격파 상태 — 난이도를 골라야 격파를 표시할 수 있습니다"') + '>' +
-        (ob.cycle === "monthly" ? "이번 달 격파" : "이번 주 격파") + (ocfg.cleared && ohas ? " ✓" : "") + '</button>');
+      h.push('<button type="button" class="c5lib-cbtn' + (ocfg.cleared ? ' sel' : '') + '" data-a="libcleared" data-boss="' + ob.id + '"' + ((ohas || ocfg.cleared) ? "" : ' disabled title="미격파 상태 — 난이도를 골라야 격파를 표시할 수 있습니다"') + '>' +
+        (ob.cycle === "monthly" ? "이번 달 격파" : "이번 주 격파") + (ocfg.cleared ? " ✓" : "") + '</button>');
       h.push('</div></div>');
     }
     h.push('</div>');
@@ -1947,13 +2038,15 @@
       h.push('<div class="sub">' + comma(res.days) + '일 남음 · 약 ' + Math.ceil(res.days / 7) + '주</div>');
     }
     h.push('<div class="c5c-grid">');
-    h.push('<div class="c5c-kv"><span>주간 흔적(1주)</span><b>' + comma(res.weeklyGain) + '</b></div>');
+    h.push('<div class="c5c-kv"><span>주간 격파 합</span><b>' + comma(res.weeklyGain) + '</b></div>');
     h.push('<div class="c5c-kv"><span>월간 흔적(검은 마법사)</span><b>' + comma(res.monthlyGain) + '</b></div>');
     /* 라벨 혼동 수정 — '지금 단계 요구'와 '지금 단계부터 끝까지 누적'을 나눠 적는다 */
     h.push('<div class="c5c-kv"><span>지금 단계 요구</span><b>' + comma(res.stageNow) + '</b></div>');
     h.push('<div class="c5c-kv"><span>남은 누적 요구(지금 단계~끝)</span><b>' + comma(res.stageNeed) + '</b></div>');
     h.push('<div class="c5c-kv"><span>남은 필요 흔적(보유 ' + comma(res.heldTraces) + ' 차감 후)</span><b>' + comma(res.remaining) + '</b></div>');
-    h.push('</div></div>');
+    h.push('</div>');
+    h.push('<div class="c5c-note" style="margin-top:2px">· <b>주간 격파 합</b> = 지금 켜 둔 난이도·인원으로 <b>1주에 받는 계획값</b>(위 자동 보유와 다른 값 — 미격파는 계획만 0으로 바꿉니다)</div>');
+    h.push('</div>');
 
     /* 주차별 누적 */
     if (res.weeks && res.weeks.length) {
@@ -2022,9 +2115,15 @@
       else if (a === "libdiff") {
         var bid2 = t.getAttribute("data-boss"), dv = t.getAttribute("data-diff");
         if (!st.bosses[bid2]) st.bosses[bid2] = { difficulty: null, party: 1, cleared: false };
+        var prevDiff2 = st.bosses[bid2].difficulty;
         /* 미격파(dv="")도 그대로 저장한다 — 예전에는 null 로 되돌아가 API 기본 난이도가 다시 적용됐다 */
         st.bosses[bid2].difficulty = dv || "";
         st.bosses[bid2].diffSet = true;
+        /* 난이도를 다시 고르면 '격파한 난이도'도 그 난이도로 갱신한다.
+           미격파(dv="")는 앞으로의 주간 계획만 0 — 이미 격파해 받은 보유 흔적(clearedDiff)은 남긴다
+           (P1 · 2026-12-17 트랙2) */
+        if (dv) st.bosses[bid2].clearedDiff = dv;
+        else if (st.bosses[bid2].cleared && !st.bosses[bid2].clearedDiff && prevDiff2) st.bosses[bid2].clearedDiff = prevDiff2;
         var bb2 = libBoss(bid2);
         var mp2 = (bb2 && bb2.maxParty && bb2.maxParty[dv]) || (bid2 === "lotus" ? 2 : 6);
         if ((st.bosses[bid2].party || 1) > mp2) st.bosses[bid2].party = mp2;
@@ -2040,6 +2139,13 @@
         var bid4 = t.getAttribute("data-boss");
         if (!st.bosses[bid4]) st.bosses[bid4] = { difficulty: null, party: 1, cleared: false };
         st.bosses[bid4].cleared = !st.bosses[bid4].cleared;
+        /* 격파를 켜면 그 난이도를 '격파한 난이도'로 같이 적는다(보유 흔적 계산의 근거).
+           끄면 격파 몫도 빠진다 — 이 버튼은 보유 흔적을 직접 빼는 유일한 길이다 */
+        if (st.bosses[bid4].cleared) {
+          st.bosses[bid4].clearedDiff = st.bosses[bid4].difficulty || null;
+        } else {
+          st.bosses[bid4].clearedDiff = null;
+        }
         save(); paintLibAll(api, bid4);
       }
       else if (a === "edit-held" || a === "mode-manual") {
@@ -2284,12 +2390,13 @@
       h.push('</button>');
     }
     h.push('</div>');
-    /* 입장 레벨 경고 — 목표 레벨로 들어갈 수 없는 보스가 있으면 숫자보다 먼저 알린다 */
+    /* 입장 레벨 경고 — 목표 레벨로 들어갈 수 없는 보스는 점수에서 뺐다(아래 총 획득과 일치) */
     var lockList = cwLockedFor(st.bosses, st.level);
     if (lockList.length) {
       h.push('<div class="c5c-warn">⚠ Lv.' + (st.level || "—") + '에서는 ' +
         lockList.map(function (x) { return '<b>' + esc(x.name) + ' ' + esc(diffLabel(x.diff)) + '</b>(입장 Lv.' + x.needLv + ')'; }).join(" · ") +
-        '에 입장할 수 없습니다 — 점수에는 들어 있지만 실제로는 못 잡습니다. <b>목표 레벨을 올리거나</b> 다른 보스로 바꾸세요.</div>');
+        '에 입장할 수 없습니다 — <b>점수·코인 합계에서 뺐습니다</b>(아래 총 획득에 안 들어 있어요). ' +
+        '<b>목표 레벨을 올리거나</b> 다른 보스로 바꾸세요.</div>');
     }
 
     /* 열린 보스 툴팁 */
@@ -2366,23 +2473,30 @@
         hd.push('최고 티어(챌린저)입니다');
       }
     } else {
+      var gateTop = (res.blockedAll && res.blockedAll.length) ? res.blockedAll[res.blockedAll.length - 1] : null;
       hd.push('총 ' + comma(res.totalPoint) + ' 포인트');
-      hd.push('다음 ' + esc((nextT && nextT.name) || '브론즈') + '(' + comma((nextT && nextT.point) || 5000) + ')까지 <b>+' +
-        comma(Math.max(0, ((nextT && nextT.point) || 5000) - res.totalPoint)) + '점</b>');
+      if (gateTop) {
+        /* 점수는 찼는데 게이트(힐데 난이도·입장 레벨)로 잠긴 경우 — '다음 브론즈' 안내를 대신한다 */
+        hd.push('점수로는 <b>' + esc(gateTop.name) + '</b>까지 가지만 <b>힐데 게이트</b>로 잠겼어요 — 아래 게이트 안내를 보세요');
+      } else {
+        hd.push('다음 ' + esc((nextT && nextT.name) || '브론즈') + '(' + comma((nextT && nextT.point) || 5000) + ')까지 <b>+' +
+          comma(Math.max(0, ((nextT && nextT.point) || 5000) - res.totalPoint)) + '점</b>');
+      }
     }
     h.push('<div class="c5cw-headline' + (res.tier ? '' : ' none') + '">' + hd.join('<br>') + '</div>');
 
     /* 힐데 게이트 상태 — 점수와 별개로 지금 어느 난이도까지 인정되는지 (달성 표시와 같은 기준)
        · 막힌 티어가 여러 개면 **앞에서부터 차례로** 알려 준다(중간 티어를 건너뛰지 않게) */
     var hsel = st.bosses.hilde || "";
-    var hidx = CW_HILDE_ORDER.indexOf(hsel);
     var gateParts = [];
     for (var gq = 0; gq < CW_TIERS.length; gq++) {
       var TG = CW_TIERS[gq];
       if (!TG.hilde) continue;
-      var ok = hidx >= 0 && hidx >= CW_HILDE_ORDER.indexOf(TG.hilde);
+      /* 난이도 선택과 '그 난이도 입장 레벨'을 같이 본다 — Lv.260 에서는 힐데(270)부터 입장 불가 */
+      var ok = cwHildeGateOk(TG.hilde, hsel, st.level);
+      var hLv = cwEnterLv("hilde", TG.hilde);
       gateParts.push("· " + esc(TG.name) + "(" + comma(TG.point) + "): " + esc(diffLabel(TG.hilde)) +
-        (ok ? " 1인 ✓" : " 1인 ✗"));
+        (ok ? " 1인 ✓" : " 1인 ✗") + (hLv ? " <i style='font-style:normal;opacity:.75'>입장 Lv." + hLv + (num(st.level, 0) < hLv ? " · 지금 Lv." + st.level : "") + "</i>" : ""));
     }
     h.push('<div class="c5cw-gate"><b>힐데 게이트</b> · 지금 ' +
       (hsel ? esc(CW_HILDE_LABEL[hsel]) + " 1인 선택" : "<b>미선택</b>") + "<br>" + gateParts.join("<br>") + '</div>');
@@ -2390,7 +2504,8 @@
       var btxt = [], bi2;
       for (bi2 = 0; bi2 < res.blockedAll.length; bi2++) {
         var bl = res.blockedAll[bi2];
-        btxt.push('<b>' + esc(bl.name) + '</b>(힐데 ' + esc(diffLabel(bl.hilde)) + ' 1인)');
+        btxt.push('<b>' + esc(bl.name) + '</b>(힐데 ' + esc(diffLabel(bl.hilde)) +
+          (bl.byLevel ? ' · Lv.' + bl.needLv + ' 입장 필요' : ' 1인') + ')');
       }
       h.push('<div class="c5c-warn">⚠ 점수는 찼지만 게이트가 막혀 있습니다 — 순서: ' + btxt.join(' → ') +
         '. 지금 선택은 <b>' + esc(hsel ? CW_HILDE_LABEL[hsel] : '힐데 미선택') + '</b> — <b>' + esc(res.blockedAll[0].name) + '</b>부터 받을 수 없습니다.</div>');
@@ -2398,7 +2513,7 @@
     h.push('<div class="c5c-note">· 기준: <b>계산기에 켜 둔 목표·보스</b> (내 캐릭터 기록 아님)</div>');
 
     h.push('<div class="c5cw-sumbox">');
-    h.push('<div class="c5cw-sumh">총 획득</div>');
+    h.push('<div class="c5cw-sumh">총 획득 <i class="c5cw-max">최대 · 지금 선택 기준</i></div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl"><img src="assets/point.png" alt=""> 챌린저스 포인트</span><b>' + comma(res.totalPoint) + '</b></div>');
     /* 코인 = 레벨 미션 + 보스 미션 코인. 주간·시즌 미션 코인(최대 34,900)은 별도로 계산한다 */
     var missOn = st.mission !== false;
@@ -3042,19 +3157,29 @@
     for (var i = 0; i < PRICE_GROUP_ORDER.length; i++) if (PRICE_GROUP_ORDER[i] === s) return s;
     return "기타";
   }
-  /* 화면에 실제로 그려지는 줄 수(에테르넬은 종 수 — 같은 칸에 둘 이상이면 칸에 합쳐 보이지만 종은 따로 센다) */
-  function priceRenderCount(items) {
-    var n = 0, i, miss = 0;
+  /* 에테르넬 — 칸(부위×직업) 수와 매물 건수. 시세표는 한 칸에 여러 종이 들어오므로
+     '종 수'만 적으면 표(35칸)보다 큰 숫자가 나온다 (P1 · 2026-12-17 트랙2: 종수 과장) */
+  function priceEternalStats(items) {
+    var cells = {}, listings = 0, i;
     for (i = 0; i < (items || []).length; i++) {
       var it = items[i] || {};
-      var g = priceGroupKey(it.group);
-      if (g === "에테르넬") {
-        var s = priceEternalSlot(it), j = priceEternalJob(it);
-        if (!s || !j) continue;
-        n++;
-      } else n++;
+      if (priceGroupKey(it.group) !== "에테르넬") continue;
+      var s = priceEternalSlot(it), j = priceEternalJob(it);
+      if (!s || !j) continue;
+      cells[s + "/" + j] = 1;
+      listings++;
     }
-    return n;
+    return { cells: Object.keys(cells).length, listings: listings };
+  }
+  /* 화면에 실제로 그려지는 줄 수 — 에테르넬은 칸 수, 나머지는 1줄=1종 */
+  function priceRenderCount(items) {
+    var n = 0, i;
+    for (i = 0; i < (items || []).length; i++) {
+      var it = items[i] || {};
+      if (priceGroupKey(it.group) === "에테르넬") continue;
+      n++;
+    }
+    return n + priceEternalStats(items).cells;
   }
   /* 시세가 비어 있는(0원·누락) 종 수 — 요약에 '결측 n종'으로 따로 적는다 */
   function priceMissingCount(items) {
@@ -3085,10 +3210,15 @@
       var title = PRICE_GROUP_LABEL[grp] || grp;
       var body = grp === "에테르넬" ? renderEternalTableHtml(list) : renderPriceRowsHtml(list);
       var grpCnt = priceRenderCount(list);
+      var grpSub = grpCnt + "종";
+      if (grp === "에테르넬") {
+        var es = priceEternalStats(list);
+        grpSub = es.cells + "칸(부위×직업) · 매물 " + es.listings + "건";
+      }
       if (grp === "기타") {
         h.push("<details><summary>" + esc(title) + " (" + grpCnt + ")</summary>" + body + "</details>");
       } else {
-        h.push('<div class="c5p-sec" data-nm="' + esc((title + " " + list.map(function (x) { return String(x.name || ""); }).join(" ")).toLowerCase()) + '"><h4>' + esc(title) + ' <span class="c5p-sub">' + grpCnt + "종</span></h4>" + body + "</div>");
+        h.push('<div class="c5p-sec" data-nm="' + esc((title + " " + list.map(function (x) { return String(x.name || ""); }).join(" ")).toLowerCase()) + '"><h4>' + esc(title) + ' <span class="c5p-sub">' + grpSub + "</span></h4>" + body + "</div>");
       }
     }
     return h.join("");
@@ -3624,6 +3754,41 @@
     }
     return out;
   }
+  /* 샤타·미라클 후보가 0건일 때 '왜 없는지'를 실제 제외 조건으로 세어 문구로 만든다 (P1 · 2026-12-17 트랙2)
+     전에는 어떤 이유로 빠졌든 '이미 18성 이상 / 잠재 레전드리'라고 적어, 12성 미만·잠재 없음·목표 밖
+     부위처럼 문구와 다른 이유가 실제 원인일 때 모순됐다. */
+  function eventSkipReasonText(evMode, eqList, goalKey) {
+    var cap = sfGoalCap(goalKey), endgame = cap.star >= 22, counts = {}, order = [];
+    function add(label) { if (counts[label] == null) { counts[label] = 0; order.push(label); } counts[label]++; }
+    for (var i = 0; i < (eqList || []).length; i++) {
+      var eq = eqList[i] || {}, nm = String(eq.name || ""), sl = String(eq.slot || "");
+      if (!nm || !sl) continue;
+      if (evMode === "shata") {
+        if (/칭호|훈장|뱃지|포켓|엠블렘|보조무기|하트|안드로이드/.test(sl)) { add("부위 기준 밖(엠블렘·보조무기 등)"); continue; }
+        if (/제네시스|데스티니|리스트레인트|컨티뉴어스|웨폰퍼프|리스크테이커/.test(nm)) { add("강화 대상 아님(제네시스·시드링)"); continue; }
+        if (!cap.eternal && /에테르넬/.test(nm)) { add("목표 밖(에테르넬)"); continue; }
+        if (!cap.dawn && /트와일라이트|트왈마|에스텔라|가디언 엔젤|데이브레이크|여명/.test(nm)) { add("목표 밖(여명)"); continue; }
+        if (!cap.chilheuk && /마력이 깃든|루즈 컨트롤|커맨더 포스|거대한 공포|몽환의 벨트|고통의 근원|창세의 뱃지/.test(nm)) { add("목표 밖(칠흑)"); continue; }
+        var st = num(eq.star, 0);
+        var core = /에테르넬|마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원|커맨더 포스|가디언 엔젤|아케인/.test(nm);
+        if (st >= 12 && st < 18) continue;
+        if (endgame && st >= 18 && st < 22 && core) continue;
+        if (st >= 18) add("이미 18성 이상");
+        else add("12성 미만(샤타 구간 밖)");
+      } else if (evMode === "miracle") {
+        if (/칭호|훈장|뱃지|포켓|하트|안드로이드/.test(sl)) { add("부위 기준 밖"); continue; }
+        var pr = potRankOf(eq.pot);
+        if (pr > 0 && pr < 3 && /보조무기|엠블렘|장갑|반지|펜던트|얼굴장식|눈장식|귀고리|벨트|망토|상의|하의|모자|신발|어깨장식/.test(sl)) continue;
+        if (pr === 3 && /보조무기|엠블렘|장갑|눈장식|얼굴장식|반지|벨트|귀고리|펜던트/.test(sl)) continue;
+        if (pr >= 4) add("이미 레전드리(등업 불필요)");
+        else if (!pr) add("잠재 없음");
+        else add("부위 기준 밖");
+      }
+    }
+    var parts = [];
+    for (var j = 0; j < order.length; j++) parts.push(order[j] + " " + counts[order[j]] + "부위");
+    return parts.join(" · ");
+  }
   function normEquipName(s) {
     return String(s || "").replace(/^(여명의|칠흑의)\s+/, "").replace(/\s+Lv\.\d+$/, "").trim();
   }
@@ -3994,12 +4159,16 @@
         h.push('<div class="c5c-note">· <b>' + evName + '</b> 기준은 <b>내 캐릭터 장비</b>가 있어야 계산됩니다 — ' +
           '캐릭터를 등록하면 내 장비별 기대비용이 여기 나옵니다(지금은 위 목록이 평시 기준).</div>');
       } else if (P.evMode === "shata") {
+        var sWhy = eventSkipReasonText("shata", curEquippedList() || [], goalKey);
         h.push('<div class="c5c-note">· <b>' + evName + '</b> 기준으로 <b>내 장비 중 직작 후보가 없습니다</b> — ' +
-          '이미 18성 이상이거나, 목표(' + esc(String(goal && (goal.label || goal.key) || "미설정")) + ') 밖 장비(에테르넬·칠혹 등)라 제외했습니다. ' +
+          (sWhy ? '<b>' + esc(sWhy) + '</b> — ' : '') +
+          '이 조건에 걸려 제외했습니다(목표: ' + esc(String(goal && (goal.label || goal.key) || "미설정")) + '). ' +
           '위 목록은 평시 기준입니다.</div>');
       } else {
+        var mWhy = eventSkipReasonText("miracle", curEquippedList() || [], goalKey);
         h.push('<div class="c5c-note">· <b>' + evName + '</b> 기준으로 <b>내 장비 중 후보가 없습니다</b> — ' +
-          '잠재가 이미 레전드리이거나(등업 불필요) 부위가 기준 밖입니다. 위 목록은 평시 기준입니다.</div>');
+          (mWhy ? '<b>' + esc(mWhy) + '</b> — ' : '') +
+          '이 조건에 걸려 제외했습니다. 위 목록은 평시 기준입니다.</div>');
       }
     }
 
@@ -4106,7 +4275,10 @@
     var allItems = (d.items && d.items.length) ? d.items : (d.fallback || []);
     var showN = priceRenderCount(allItems);
     var missN = priceMissingCount(allItems);
-    h.push('<details class="c5p-tablewrap" data-pk="tablewrap"><summary data-pk="tablesum">📈 전체 시세표 보기 (' + showN + "종 · 노작 기준" + (missN ? " · 결측 " + missN + "종" : "") + ")</summary>" +
+    var etSt = priceEternalStats(allItems);
+    h.push('<details class="c5p-tablewrap" data-pk="tablewrap"><summary data-pk="tablesum">📈 전체 시세표 보기 (' + showN + "줄 · 노작 기준" +
+      (etSt.cells ? " · 에테르넬 " + etSt.cells + "칸/매물 " + etSt.listings + "건" : "") +
+      (missN ? " · 결측 " + missN + "종" : "") + ")</summary>" +
       renderPriceTableHtml(d) + "</details>");
     /* 결측 범례 — 그룹이 통째로 없는 경우를 알려 준다(비어 있는 것과 0억을 헷갈리지 않게) */
     try {
@@ -4245,7 +4417,10 @@
         var secs = box.querySelectorAll(".c5p-tablewrap .c5p-sec, .c5p-tablewrap details");
         var any = 0;
         for (var j = 0; j < secs.length; j++) {
-          var vis = secs[j].querySelectorAll(".c5p-row, .c5p-et tr");
+          /* ★ [data-nm] 이 있는 줄만 센다 (P1 · 2026-12-17 트랙2)
+             전에는 .c5p-et tr 로 에테르넬 표의 <머리줄>(부위/전사/…)까지 세어,
+             검색 0건인데도 '1건'으로 적히고 빈 표가 그대로 남았다. */
+          var vis = secs[j].querySelectorAll(".c5p-row[data-nm], .c5p-et tr[data-nm]");
           var cnt = 0;
           for (var k = 0; k < vis.length; k++) if (!vis[k].classList || !vis[k].classList.contains("c5p-hide")) cnt++;
           if (secs[j].classList) secs[j].classList.toggle("c5p-hide", !!v && cnt === 0);
@@ -4367,7 +4542,8 @@
     state: PRICE,
     setEvent: function (m) { PRICE.eventMode = m || ""; PRICE._fiveH = 0; },
     /* 진단용(내부) — 테스트가 착용 목록·이벤트 후보를 그대로 볼 수 있게 */
-    _debug: { equipped: curEquippedList, eventUnits: buildEventUpgradeUnits, goalCap: sfGoalCap },
+    _debug: { equipped: curEquippedList, eventUnits: buildEventUpgradeUnits, goalCap: sfGoalCap,
+      eternalStats: priceEternalStats, renderCount: priceRenderCount, skipReason: eventSkipReasonText },
     reset: function () { PRICE.data = null; PRICE.error = ""; PRICE.loading = false; PRICE.loadedAt = 0; }
   };
 

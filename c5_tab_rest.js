@@ -56,7 +56,7 @@
   "use strict";
   if (!root) return;
 
-  var VERSION = "1.2.0";
+  var VERSION = "1.3.0";
   var DOC = root.document || null;
   var A = "assets/";                    /* 로컬 보스 PNG 폴백 경로 */
   var LS_PREFIX = "ch5_";               /* index.html 과 같은 접두사 */
@@ -952,7 +952,7 @@
       title: "주간 보스 7종 + 검은 마법사 → 제네시스 해방",
       bosses: [["검은 마법사", "하드"], ["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"],
                ["윌", "하드"], ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"]],
-      note: "1주차부터 주간 보스 7종을 돌렸으면 <b>최단 1/1(금)~1/7(목) 해방</b> · "
+      note: "1주차부터 주간 보스 7종을 돌렸으면 <b>{{LIB}}</b> · "
         + "해방 전까지는 무기·보조에 <b>최소 투자</b>"
     },
     {
@@ -1020,16 +1020,20 @@
           use: "상자(노작)는 <b>기본 장착용</b> · 레전·유니크는 <b>별도 구매·직작으로 업그레이드</b>",
           opt: "윗잠 <b>레전드리 2줄 유효</b>(보공·공격력·방무 중) · 에디 <b>에픽 공/마 6%</b>",
           icon: "r:item_sub_weapon", src: "buy", srcName: "옥션" },
-        { id: "a_buy_dawn", lab: "구매", item: "여명 <b>4부위</b> (노작 구매 → 2주차 직작)",
-          use: "노작 4부위 구매 → 2주차 17성권 3장·잠재 직작 · <b>완작 구매를 고르면 2주차 여명 직작 줄은 건너뜁니다</b>",
+        { id: "a_buy_dawn", lab: "택1 · 직작", item: "여명 <b>4부위</b> — <b>직작 갈래</b>(노작 구매 → 2주차 강화)",
+          use: "노작 4부위만 사고 2주차에 17성권 3장·잠재를 직접 넣는 갈래 · <b>아래 완작 갈래와 둘 중 하나만</b> 체크하세요",
           opt: "노작 추옵 <b>주스탯 80~100급+(올스탯 5%+)</b> · 2주차 직작 윗잠 <b>15%+</b> / 에디 <b>에픽 2줄</b>",
           icon: "r:item_ga_ring", src: "buy", srcName: "옥션", auto: "dawn3" },
+        { id: "a_buy_dawn_done", lab: "택1 · 완작", item: "여명 <b>4부위</b> — <b>완작 갈래</b>(옥션 완작 구매)",
+          use: "완작을 사면 <b>1주차 노작 구매·2주차 여명 17성/잠재 줄을 전부 건너뜁니다</b>(같은 부위 두 번 지출 금지) · 직작 갈래와 택1",
+          opt: "17성 이상 · 윗잠 <b>주스탯 15%+</b> · 에디 <b>에픽 2줄+</b> · 추옵 <b>100급+</b>",
+          icon: "r:item_ga_ring", src: "buy", srcName: "옥션" },
         { id: "a_g5_1", lab: "구매", item: "18성 <b>아케인 장갑</b>",
           use: "크뎀 1줄 + 주스탯 1줄 · 도전자 장갑만 빼도 7세트는 유지됩니다",
           opt: "추옵 <b>100~120급+</b> · 윗잠 <b>크뎀 1줄 + 주스탯 2줄</b>(또는 쌍크뎀) · 에디 <b>공/마 2줄</b>",
           icon: "r:item_arcane_glove", src: "buy", srcName: "옥션", auto: "arcGlove" },
         { id: "a_equip_plan", lab: "1일차", item: "장비 구매 순서",
-          use: "<b>보조 → 여명 4부위 → 마깃안</b>(힐데 드랍 확인 후)", icon: "r:starforce_17", src: "buy", srcName: "기획" },
+          use: "<b>보조 → 여명 4부위(완작/직작 택1) → 마깃안</b>(힐데 게이트 2/19~ 드랍 확인 후)", icon: "r:starforce_17", src: "buy", srcName: "기획" },
         { t: "⛔ <b>블랙 보조 상자는 노작</b>",
           m: "기본 장착용 · 레전·유니크는 별도 구매·직작 · <b>교환 불가</b>" }
       ]
@@ -1040,6 +1044,12 @@
       icon: "🌱", title: "2주차 · 여명 17성 · 잠재 작업 · 크림슨",
       sub: "여명 17성 4부위 · 유니크 잠재 주문서/에디셔널 잠재 주문서 · 코인샵 구매 · 12/30 23:59 전 280이면 크림슨 수령",
       rows: [
+        { t: "🎄 <b>크리스마스를 기다리며</b> (12/17 09:00~12/30 23:59)",
+          m: "받은 보상은 <b>12/31 02:00</b>까지 사용·정리 · 12/30 23:59 이후에는 수령 불가", cls: "hot" },
+        { t: "🏆 <b>챌린저스 길드 아레나</b> — 주간 대항전 시작(12/24~2027-02-03)",
+          m: "주간 정산분은 [주간 보상 받기]로 <b>3/17 23:59</b>까지 · 토너먼트·승부 예측은 <b>2/4~2/14</b>(챌1~3월드) · 참여 캐릭터 지정 <b>1/29 23:50</b> 마감(명의당 1캐릭)" },
+        { t: "✂️ <b>여명 완작 갈래면 이 단계는 전부 생략</b>",
+          m: "1주차에서 <b>완작</b>을 골랐으면 아래 여명 17성·잠재·주문서·큐브 줄은 건너뜁니다(같은 부위 두 번 지출 금지)" },
         { t: "🎯 목 12/24 — <b>10,000마리 → 17성·잠재 투입</b>",
           m: "17성권 3장 → 여명 3부위 · 주문서·큐브도 같은 날<br>4번째 여명은 <b>출석 17성권 시점</b>에 따라", cls: "hot" },
         { t: "🪙 이 주 구매 — <b>코인샵</b>",
@@ -1077,7 +1087,7 @@
         { id: "a_g2_8", lab: "아래잠 옵션", item: "브론즈 에디셔널 큐브",
           use: "보조무기 아래잠 옵션", icon: "r:karma_bronze_adic_cube", src: "shop", srcName: "일반 챌섭샵" },
         { id: "a_papu", lab: "이벤트 직작", item: "파풀라투스 마크(파풀마)",
-          use: "이벤트 직작 <b>눈 임시템</b> → 그랜드마스터에 마깃안",
+          use: "이벤트 직작 <b>눈 임시템</b> → 힐데 게이트(2/19~) 드랍 확인 후 마깃안",
           icon: "r:item_papu_mark", src: "ev", srcName: "이벤트 직작" },
         { id: "a_g4_4", lab: "실버 티어", item: "특수반지 Lv.4 선택권",
           use: "실버 1만점 → <b>리스트레인트 4 / 컨티뉴어스 4</b>", icon: "r:item_restraint_ring", src: "tier", srcName: "실버", auto: "ring4" },
@@ -1193,7 +1203,7 @@
         { id: "a_g4_5", lab: "펫장비", item: "프리미엄 펫 공격력 주문서 ×10",
           use: "펫장비 공격력", icon: "r:karma_unique_scroll", src: "shop", srcName: "일반 챌섭샵" },
         { t: "🎖️ 티어 보상 회수 요약",
-          m: "· 브론즈~다이아: 하트·특수반지·플라즈마 → 무기 작업 뒤<br>· 에메~사파: 200제 레전 잠재 → 무기·보조<br>· 마스터: 메멘토 18성권 → 아케인 3부위<br>· 티어 보상(카르마 잠재·큐브·강화권·심연 불꽃)은 <b>3/31 23:59</b>까지 사용 — 영구 보상(솔 에르다 조각·심볼 페인팅·페어리 하트·도전자 훈장/칭호) 제외<br>· 특수 스킬 반지 선택권(3·4레벨)은 <b>3/18 02:00</b> · 직업 변경 세트는 <b>3/17 23:59</b>까지" }
+          m: "· 브론즈~다이아: 하트·특수반지·플라즈마 → 무기 작업 뒤<br>· 에메~사파: 200제 레전 잠재 → 무기·보조<br>· 마스터: 메멘토 18성권 → 아케인 3부위<br>· <b>티어 보상 수령은 3/25 점검 전</b>까지(이벤트 리스트) · 받은 카르마 잠재·큐브·강화권·심연 불꽃은 <b>3/31 23:59</b>까지 사용 — 영구 보상(솔 에르다 조각·심볼 페인팅·페어리 하트·도전자 훈장/칭호) 제외<br>· 특수 스킬 반지 선택권(3·4레벨)은 <b>3/18 02:00</b> · 직업 변경 세트는 <b>3/17 23:59</b>까지" }
       ]
     },
     {
@@ -1341,6 +1351,7 @@
     notice: "https://maplestory.nexon.com/News/Notice/All/150611",
     noticeSelection: "https://maplestory.nexon.com/News/Notice/All/150613",
     event: evUrl(1449),
+    arena: evUrl(1448),
     hilde: evUrl(1447),
     goldrich: evUrl(1430),
     sauna: evUrl(1428),
@@ -1728,7 +1739,7 @@
           + cutPct(w.bosses[j][0], w.bosses[j][1]) + "</span>";
       }
       h += "</div>"
-        + (w.note ? '<div class="wnote">' + w.note + "</div>" : "")
+        + (w.note ? '<div class="wnote">' + w.note.replace("{{LIB}}", libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null)) + "</div>" : "")
         + "</div>";
     }
     h += checkRow("b_week_route", '<div class="c5r-t">주차별 보스 루트 확정</div>'
@@ -1759,7 +1770,7 @@
     inner += checkRow("t3_quest", '<div class="c5r-t">해방 퀘스트 선행 수락</div>'
       + '<div class="c5r-u">주간 보스 7종 돌기 <b>전에</b> 수락해야 흔적이 쌓인다</div>', badge(isCk("t3_quest")), { icon: ic("e:🔓") });
     inner += checkRow("t3_geommit", '<div class="c5r-t">주간 보스 7종 + 검은 마법사 주간 확보</div>'
-      + '<div class="c5r-u">1/1(금)~1/7(목) 해방 목표 · 검은 마법사 없이도 1/14</div>', badge(isCk("t3_geommit")), { icon: ic("e:⚔️") });
+      + '<div class="c5r-u">' + libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null) + '</div>', badge(isCk("t3_geommit")), { icon: ic("e:⚔️") });
     /* 37차 — 이미 해방을 마친 캐릭터는 계산기를 접어 둔다(새 캐릭 계산할 때만 열면 된다) */
     if (libDone) {
       h += note("이 캐릭터는 <b>해방을 마쳤습니다</b> — 아래 계산기에서 새 캐릭터 해방 일정을 따로 계산해 볼 수 있습니다.");
@@ -1822,13 +1833,14 @@
       + extLink(LINKS.whiteArks, "화이트 아르크스 출석 · 스페셜 드링크", "이벤트")
       + extLink(LINKS.snowRush, "아르크스 스노우 러시", "이벤트")
       + extLink(LINKS.tradeShop, "교역 주화 상점 & 아르크스의 보안관", "이벤트")
-      + extLink(LINKS.christmas, "크리스마스를 기다리며 (12/17~12/30)", "이벤트")
+      + extLink(LINKS.christmas, "크리스마스를 기다리며 (12/17~12/30 · 보상 사용 12/31 02:00)", "이벤트")
+      + extLink(LINKS.arena, "챌린저스 길드 아레나 (주간 12/24~2/3 · 토너먼트 2/4~2/14 · 집결의 종 3/17)", "이벤트")
       + extLink(LINKS.updEvent, "1.2.422 업데이트 안내 (이벤트)", "업데이트")
       + extLink(LINKS.updContent, "1.2.422 업데이트 안내 (컨텐츠·개선)", "업데이트")
       + extLink(LINKS.noticeSelection, "SELECTION 쇼케이스 선물지급 안내", "공지 직링크")
       + "</div>"
       + '<div class="c5r-note" style="margin-top:6px;line-height:1.7">· 1.2.422 — <b>메이린(노멀)</b> 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 260+<br>'
-      + '· <b>메카닉 리마스터</b>는 <a href="' + LINKS.updMechanic + '" target="_blank" rel="noopener" style="color:#ffc2c2">1.2.422 메카닉 리마스터 ↗</a>에서 확인</div>';
+      + '· <b>메카닉 리마스터</b>(1.2.422) 반영 — 신규 스킬 7종·삭제 7종·코강 재편을 <b>48직업 극딜 시퀀스·헥사 순서</b>에 반영했습니다. 메카닉은 <a href="' + LINKS.updMechanic + '" target="_blank" rel="noopener" style="color:#ffc2c2">1.2.422 메카닉 리마스터 ↗</a>와 함께 확인하세요.</div>';
   }
 
   function renderBoss(ctx) {
@@ -2737,27 +2749,37 @@
     var waitLbl = phase === "past" ? "마감" : (phase === "soon" ? "예정" : "진행 중");
     var CM = coinMax();
     /* 코인 총량 — 탭·계산기 표기 기준을 맞혀 맨 위에 한 번 적는다 */
-    h += note("💰 <b>코인 총량(앱 계산 기준)</b> — 일반 코인 <b>" + comma(CM.coin) + "</b>(레벨+보스) + 주간·시즌 미션 <b>" + comma(CM.missionCoin) + "</b> · 상급 코인 <b>" + comma(CM.advanced) + "</b> · 교역 주화 주 5,000(8주 40,000) · 보안관 뱃지는 등급별 별도 적립<br>"
+    h += note("💰 <b>코인 총량(앱 계산 기준)</b> — 일반 코인 <b>" + comma(CM.coin) + "</b>(레벨+보스) + 주간·시즌 미션 최대 <b>" + comma(CM.missionCoin) + "</b> · 상급 코인 <b>" + comma(CM.advanced) + "</b> · 교역 주화 주 5,000(8주 40,000) · 보안관 뱃지는 등급별 별도 적립<br>"
       + "· 교역/보안관/일반 코인은 서로 다른 재화라 상급 코인 합계에는 섞지 않았습니다.");
     /* 그룹별 합계 · 상한 대비 문구 */
     function totalLine(grp) {
       var tot = shopGroupTotal(grp), blank = 0, pick = shopGroupPickN(grp), q;
       for (q = 0; q < grp.rows.length; q++) if (!String(grp.rows[q].price || "").trim()) blank++;
       var u = grp.unit || "코인";
+      var G = goalCtx(), gkey = (G && G.key) || "gm285";
       var excl = [];
       if (pick) excl.push("택1 " + pick + "줄");
       if (blank) excl.push("가격 미공개 " + blank + "줄");
       if (!tot) return excl.length ? note("💰 이 그룹은 <b>" + excl.join(" · ") + "</b>이라 합계를 내지 않았습니다.") : "";
       var line = "💰 이 그룹 <b>1회분 합계 = " + comma(tot) + " " + u + "</b>"
-        + (excl.length ? " (" + excl.join(" · ") + " 제외)" : "");
+        + (excl.length ? " (" + excl.join(" · ") + " 제외)" : "")
+        + " · <b>합계 기준</b>은 목록에 적힌 <b>개당 가격 × 수량</b>을 한 번씩 사는 금액이고, <b>시즌 내내 반복 구매하는 총액이 아닙니다</b>.";
       if (grp.key === "normal" && CM.coin) {
         line += " — 앱 계산 기준 <b>시즌 최대 일반 코인 " + comma(CM.coin) + "</b>(레벨+보스)의 약 " + Math.round(tot / CM.coin * 100) + "%입니다.";
+        if (tot > CM.coin) {
+          line += "<br>⚠️ <b>일반 코인 부족</b> — 이 목록을 전부 사려면 " + comma(tot - CM.coin) + "코인이 모자랍니다. 위 <b>사지 말 것</b>·대량 구매 금지 줄을 먼저 덜어내세요.";
+        } else if (gkey === "emerald" || gkey === "sapphire" || gkey === "diamond") {
+          line += "<br>⚠️ <b>일반 코인 배분 경고</b> — 시즌 최대치는 전 티어·전 보스를 다 돌렸을 때 기준입니다. 목표가 " + (gkey === "emerald" ? "에메랄드" : (gkey === "sapphire" ? "사파이어" : "다이아몬드")) + "면 실제로 모으는 일반 코인이 이보다 적어, 이 합계를 다 쓰지 못할 수 있으니 17성권·조각 같은 큰 줄부터 확인하세요.";
+        }
       } else if (grp.key === "advanced" && CM.advanced) {
         line += " — 우선순위 <b>1~4위 합계 170개</b>(시즌 전체 1회분 기준 · 교역/보안관/일반 코인 제외). 시즌 최대 <b>" + comma(CM.advanced) + "</b> 중 <b>" + comma(Math.max(0, CM.advanced - 170)) + "개가 남고</b>, 심연의 환생의 불꽃 300 + VIP 사우나 150까지 사면 <b>딱 맞습니다</b>.";
+        if (gkey === "emerald") {
+          line += "<br>※ <b>에메랄드 루트에서는 상급 코인 0이라 이 계획을 쓸 수 없어요</b> — 상급 코인은 상위 레벨·보스 미션에서 쌓입니다.";
+        }
       } else {
         line += " — <b>주간 상한은 매주 목요일 0시에 다시 차오르니</b>, 한 주에 전부 살 필요는 없습니다.";
       }
-      return note(line + " 값은 <b>개당 가격 × 수량</b> 기준이고, 주간 상한을 넘게 살 수는 없습니다.");
+      return note(line);
     }
     for (i = 0; i < SHOP.length; i++) {
       g = SHOP[i]; rows = ""; cnt = 0; don = 0;
@@ -2993,6 +3015,22 @@
         if ((ck && ck.checked) || rr.getAttribute("data-c5r-auto") === "1") bt++;
       }
       if (at) em.innerHTML = "<b>" + bt + "</b>/" + at;
+      /* 구간 완료 체크 ↔ 하위 진행도 동기화 (v122):
+         · 하위 항목을 모두 체크하면 구간 체크가 자동으로 켜지고
+         · 하위를 하나라도 풀면 구간 체크도 풀린다 */
+      var hd = s.querySelector('.tl-r input[aria-label="이 구간 완료"]');
+      if (hd && at) {
+        var allDone = (bt === at);
+        if (allDone && !hd.checked) {
+          hd.checked = true;
+          try { setCk(hd.getAttribute("data-ck"), true); } catch (e3) {}
+          try { s.classList.add("done"); } catch (e4) {}
+        } else if (!allDone && hd.checked) {
+          hd.checked = false;
+          try { setCk(hd.getAttribute("data-ck"), false); } catch (e5) {}
+          try { s.classList.remove("done"); } catch (e6) {}
+        }
+      }
     }
     /* 필수 구매 접이식 — 그룹 헤더의 n/m */
     var accs = tab.querySelectorAll(".c5r-acc"), k, ai;
@@ -3013,6 +3051,23 @@
     if (!id) return;
     setCk(id, !!t.checked);
     syncRow(t);
+    /* 「이 구간 완료」를 누르면 그 단계의 하위 체크도 함께 채운다 (v122) */
+    if (t.checked && t.getAttribute("aria-label") === "이 구간 완료") {
+      var box = null;
+      try { box = t.closest ? t.closest(".tlstep") : null; } catch (e0) { box = null; }
+      if (box) {
+        var rows = box.querySelectorAll(".tl-rail > .c5r-row"), r2, ck2;
+        for (r2 = 0; r2 < rows.length; r2++) {
+          try { if (rows[r2].closest(".tlstep") !== box) continue; } catch (e1) {}
+          ck2 = rows[r2].querySelector("input[data-ck]");
+          if (ck2 && !ck2.checked && !ck2.disabled) {
+            ck2.checked = true;
+            setCk(ck2.getAttribute("data-ck"), true);
+            syncRow(ck2);
+          }
+        }
+      }
+    }
     syncCounters();
   }
 

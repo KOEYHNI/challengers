@@ -450,7 +450,72 @@
    *   · 목표 레벨 확보가 장비 추가 투자보다 먼저
    *   order[].re = 시세표 이름 매칭용 정규식 · order[].sub = 같은 단계 안 순서('2-1순위')
    *   긴 설명은 goal 노트 한 곳에만 두고, 단계 항목은 한 줄로 끊는다(2026-12-17 경량화) */
-  var COIN_NOTE = "· 상급 코인(1회분 · 시즌 누적 최대 <b>620개</b> 기준): 우선순위 1~4 합계 <b>170개</b> → 남는 <b>450개</b>로 심연의 환생의 불꽃 300 + VIP 사우나 150까지. 레벨·보스 코인과 주간·시즌 미션 코인(최대 34,900)은 별도이고, 교역 주화·보안관 배지·일반 코인은 이 합계에 없습니다<br>· 코인샵에서 <b>1회만 살 수 있는 상품(택1)</b>과 <b>가격이 공개되지 않은 상품</b>은 이 합계에서 빠집니다 — 코인 총량을 셀 때 같은 기준입니다";
+  /* ── 코인 계획 문구 (P0/P1 · 2026-12-17 트랙2) ───────────────────────
+     증상: ① 에메랄드 루트(상급 코인 0)인데도 상급 코인 620 지출 계획(1~4순위 170 · 불꽃 300 · 사우나 150)을
+             그대로 보여 줘서 쓸 수 없는 계획이었다.
+           ② 일반 코인 지출 49,170 vs 획득 46,900(에메랄드)처럼 모자라는데도 경고가 없었다.
+     처방: 목표(루트)마다 실제 계산기 값(C5_CALC.challengers.calc)으로 상급 코인·일반 코인을 내고,
+           못 쓰는 계획·모자라는 코인을 문구로 밝힌다. 계산기를 못 쓰면 예전 620 기준 문구로 돌아간다. */
+  var COIN_SLOT = "__COIN_PLAN__";
+  /* 일반 챌린저스 샵 1회분 합계 — c5_tab_rest.js SHOP(일반 샵) 행 기준
+     · 17성권 3,000×3 = 9,000 · 프리미엄 악공 1,000×10 = 10,000 · 펫공 1,000×10 = 10,000
+     · 조각 40×500 = 20,000 · 브론즈 에디 큐브 20 · 에디셔널 잠재 주문서 150 = 합 49,170
+     · 메멘토 실버/골드(50 / 100)처럼 택1인 줄과 가격 미공개 줄은 이 합계에서 뺀다 */
+  var NORMAL_SHOP_PLAN = 49170;
+  var ADV_CORE = 170;      /* 상급 1~4순위: 블랙 20 + 화이트 40 + 솔 에르다 90 + 조각 20 */
+  var ADV_MAX = 620, ADV_FLAME = 300, ADV_SAUNA = 150;
+  function commaK(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function routeCoins(key) {
+    try {
+      var CC = root.C5_CALC && root.C5_CALC.challengers;
+      if (!CC || typeof CC.presetFor !== "function" || typeof CC.calc !== "function") return null;
+      var pf = CC.presetFor(key);
+      if (!pf) return null;
+      var r = CC.calc({ level: pf.level, bosses: pf.bosses });
+      var coin = Number(r.totalCoin) || 0, mission = Number(r.missionCoin) || 0;
+      return { level: pf.level, coin: coin, mission: mission, total: coin + mission,
+        adv: Number(r.totalAdvancedCoin) || 0 };
+    } catch (e) { return null; }
+  }
+  function coinNoteFor(key) {
+    var c = routeCoins(key);
+    var out = [];
+    if (!c) {
+      return "· 상급 코인(시즌 누적 최대 <b>620개</b> 기준): 우선순위 1~4 합계 <b>170개</b> → 남는 <b>450개</b>로 심연의 환생의 불꽃 300 + VIP 사우나 150<br>" +
+        "· 레벨·보스 코인과 주간·시즌 미션 코인(최대 34,900)은 별도이고, 교역 주화·보안관 배지·일반 코인은 이 합계에 없습니다";
+    }
+    if (!c.adv) {
+      out.push("· <b>상급 코인 0</b> — Lv." + c.level + " 루트는 검은 마법사 이상 보스 미션을 안 잡아 상급 코인을 못 벌어요. " +
+        "<b>※ 에메랄드 루트에서는 상급 코인 0이라 1~4순위 170개 · 불꽃 300 · 사우나 150 지출 계획(시즌 최대 620 기준)을 쓸 수 없어요.</b> 일반 코인으로 사는 것만 세우세요(상급 코인은 검은 마법사·세렌 이상 보스 미션에서 나옵니다).");
+    } else {
+      var s = "· 상급 코인 <b>" + commaK(c.adv) + "개</b> (Lv." + c.level + " 루트 · 시즌 최대 " + ADV_MAX + ")";
+      var rest = c.adv - ADV_CORE;
+      if (rest < 0) {
+        s += " — 우선순위 1~4(<b>" + ADV_CORE + "개</b>)조차 모자랍니다. 블랙 20 → 화이트 40 → 솔 에르다 90 → 조각 20 순서로 <b>" + commaK(c.adv) + "개</b>까지";
+      } else if (!rest) {
+        s += " → 1~4순위 <b>" + ADV_CORE + "개</b>로 정확히 다 씁니다(불꽃·사우나는 코인 남는 만큼만)";
+      } else {
+        var flame = Math.min(ADV_FLAME, rest);
+        var saunaCoins = Math.max(0, rest - flame);
+        var sauna = Math.min(ADV_SAUNA / 5, Math.floor(saunaCoins / 5));
+        s += " → 1~4순위 <b>" + ADV_CORE + "개</b>, 남는 <b>" + commaK(rest) + "개</b>로 심연의 불꽃 <b>" + flame + "개</b>" +
+          (rest > ADV_FLAME ? " + VIP 사우나 <b>" + sauna + "장</b>" : "");
+      }
+      out.push(s);
+    }
+    /* 일반 코인 — 지출(일반 샵 1회분) vs 획득(레벨+보스 + 주간·시즌 미션 최대) */
+    var inc = "(레벨+보스 " + commaK(c.coin) + " + 주간·시즌 미션 <b>최대</b> " + commaK(c.mission) + ")";
+    if (c.total < NORMAL_SHOP_PLAN) {
+      out.push("· <b>일반 코인 부족</b> — 일반 샵 1회분 <b>" + commaK(NORMAL_SHOP_PLAN) + "</b> vs 획득 <b>" + commaK(c.total) + "</b>" + inc +
+        " → <b>" + commaK(NORMAL_SHOP_PLAN - c.total) + " 부족</b> · 17성권 1장(3,000)을 다음 주 목요일 리셋 뒤로 미루면 맞습니다");
+    } else {
+      out.push("· 일반 코인 — 일반 샵 1회분 <b>" + commaK(NORMAL_SHOP_PLAN) + "</b> vs 획득 <b>" + commaK(c.total) + "</b>" + inc +
+        " → <b>" + commaK(c.total - NORMAL_SHOP_PLAN) + " 여유</b>");
+    }
+    out.push("· 코인샵에서 <b>1회만 살 수 있는 상품(택1)</b>과 <b>가격이 공개되지 않은 상품</b>은 이 합계에서 빠집니다 — 코인 총량을 셀 때 같은 기준입니다");
+    return out.join("<br>");
+  }
+  var COIN_NOTE = COIN_SLOT;   /* 목표별 문구는 guide() 에서 coinNoteFor(그 목표) 로 바꿔 넣는다 */
   var LV_FIRST = "· 레벨: 목표 레벨 확보가 장비 투자보다 먼저";
   var SUB_BOX = "블랙 보조 상자 = <b>노작</b> · 완작 구매와 직작(카르마 레전 잠재)은 <b>하나만</b>";
   var DAWN_NOTE = "· 여명: <b>노작 구매 → 직작</b> 한 갈래만 (완작 구매를 고르면 직작 항목은 빼기 — 둘 다 = 두 번 지출)";
@@ -641,10 +706,20 @@
     return { show: !over, over: over, lv: lv };
   }
   function eqChips() { return profile().eq || []; }
-  /* 구매 순서·전략 — 목표별 GUIDE (없으면 gm285) */
+  /* 구매 순서·전략 — 목표별 GUIDE (없으면 gm285)
+     · notes 의 COIN_NOTE 자리는 그 목표의 실제 코인 계산값으로 바꿔서 넘긴다(정적 표는 건드리지 않게 얕은 복사) */
   function guide(k) {
     var key = k || keyOf();
-    return GUIDE[key] || GUIDE.gm285;
+    var eff = GUIDE[key] ? key : "gm285";
+    var g = GUIDE[eff];
+    if (!g || !g.notes) return g;
+    var has = false, i;
+    for (i = 0; i < g.notes.length; i++) if (g.notes[i] === COIN_SLOT) { has = true; break; }
+    if (!has) return g;
+    var o = {}, f;
+    for (f in g) if (Object.prototype.hasOwnProperty.call(g, f)) o[f] = g[f];
+    o.notes = g.notes.map(function (x) { return x === COIN_SLOT ? coinNoteFor(eff) : x; });
+    return o;
   }
   /* 아이템 이름 → 구매 단계 번호(1부터). 해당 없으면 0
      · order[].sub 가 있으면 '2-1' 처럼 갈래 번호를 붙인다(여명 4부위가 모두 '2순위'로 보이지 않게) */
