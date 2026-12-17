@@ -1787,6 +1787,12 @@
        상단 ② 해방 날짜(패스 ON이면 ×3)와 카드가 서로 다른 일정처럼 읽힌다 */
     var gwPass = gw ? libPassOn(pPref) : false;
     var gwWk = gwPass ? { wk: "1,410", bm: "1,800", both: "3,210" } : { wk: "470", bm: "600", both: "1,070" };
+    /* v133 — 일반 월드 카드 날짜를 «목요일 초기화» 경계에 맞춘다.
+       6~9주차 01/21~02/17 · 10~13주차 02/18~03/17 (전에는 02/18·02/19 로 하루씩 겹쳤다) */
+    var GW_WK = {
+      w5: { date: "01/21~02/17", from: "2027-01-21", to: "2027-02-17" },
+      w6: { date: "02/18~03/17", from: "2027-02-18", to: "2027-03-17" }
+    };
     var GW_NOTE = {
       w1: "주간 보스 7종을 돌려 흔적 <b>" + gwWk.wk + "</b>(주) 확보 — 일반 월드 " + (gwPass ? "<b>패스 ×3</b>" : "<b>흔적 ×1</b>") + " 기준. "
         + "해방 퀘스트를 <b>먼저 수락</b>해야 흔적이 쌓인다",
@@ -1797,22 +1803,39 @@
         : "1주차부터 주간 보스 7종을 돌렸으면 해방은 <b>흔적 ×1</b> — 흔적 1배로 직접 모읍니다 · 해방 전까지는 무기·보조에 <b>최소 투자</b>",
       w4: "해방 직후 <b>제네시스 무기 · 보조 직작</b>이 첫 우선순위 (일반 월드는 본인 페이스에 맞춰 진행)",
       w4b: "그란디스 보스 준비 — Lv.280+ 및 보약(방무·어센틱) 보강 · 해방 무기/보조 완성",
-      w5: "주간 보스 7종은 일반 월드도 그대로 — 흔적 <b>" + gwWk.wk + "</b>(주) · 검은 마법사 <b>" + gwWk.bm + "</b>(월간)을 직접 적립 · 레벨·장비 스펙업 구간",
+      w5: "주간 보스 7종은 일반 월드도 그대로 — 흔적 <b>" + gwWk.wk + "</b>(주) · 검은 마법사 <b>" + gwWk.bm + "</b>(월간)을 직접 적립 · 레벨·장비 스펙업 구간"
+        + "<br>· <b>세렌·칼로스</b>는 주간 보스 격파 확인용 칩 — <b>해방 흔적 적립 대상이 아닙니다</b>(흔적은 스우~듄켈 7종 + 검은 마법사)",
       w6: "3/17 23:59 시즌 종료 전까지 흔적 적립과 장비 스펙업만 이어갑니다 — 티어·시즌 마감 일정은 이 캐릭터에 없음"
     };
     /* 일반 월드 카드 (v131) — 챌린저스 전용 이름(«3주차 해방»·«PLUS 5주»·«힐데 게이트»)을 카드 이름·레벨 칸·
        제목·보스 칩에서 모두 걷어낸다. 카드는 «주간 보스 7종을 이 캐릭터의 패스 배율로 도는» 일정만 적는다 */
     var GW_N = { w5: "6~9주차", w6: "10~13주차" };
-    var GW_LV = { w3: gwPass ? "해방 주간" : "흔적 1배 · 해방 직접", w5: "Lv.280+ · 스펙업", w6: "시즌 마감" };
+    var GW_LV = { w3: gwPass ? "해방 주간" : "흔적 1배 · 해방 직접", w5: "Lv.280+ · 스펙업", w6: gwPass ? "시즌 마감" : "해방 주간 · 시즌 마감" };
+    /* ② 현재 캐릭터 해방 날짜와 카드가 같은 값 하나를 본다 — 여기서 한 번만 계산해 아래에서 같이 쓴다 */
+    var gwEtaDate = libEta(pPref);
+    var gwEtaShort = (gwEtaDate && gwEtaDate <= "2027-03-17") ? dateKoLabel(gwEtaDate).replace(/\([^)]*\)$/, "") : "";
     var GW_TITLE = {
       w5: "그란디스 주간 보스 · 레벨·장비 스펙업",
       w6: "스펙업 마무리 · 3/17 23:59 시즌 종료"
     };
     if (!gwPass) GW_TITLE.w3 = "주간 보스 7종 + 검은 마법사 (해방은 흔적 1배로 직접)";
-    /* 일반 월드 카드에는 힐데 게이트(챌린저스 티어 게이트)와 제네시스 PLUS 주차 미션을 넣지 않는다 → 주간 보스 7종 칩만 남긴다 */
+    /* v133 (P0) — 제네시스 패스 OFF(×1)면 4주차 종료 누적이 최대 3,080(주간 470×4 + 검은 마법사 600×2)으로
+       퀘스트 요구 6,500에 못 미친다 → 4·5주차 카드에서 «해방 후 직작»·«해방 무기/보조 완성»을 걷어내고,
+       해방 이정표를 10~13주차 카드로 옮긴다. 패스 ON ×3(4주차 9,240 ≥ 6,500)일 때만 4주차 해방 표현을 둔다. */
+    var GW_X1 = {
+      w4: { lv: "해방 전", title: "해방 전 — 주간 보스 7종 · 흔적 적립",
+        note: "패스 OFF(×1)면 4주차까지 누적이 <b>최대 3,080</b>(주간 470×4 + 검은 마법사 600×2)이라 퀘스트 요구 <b>6,500</b>에 못 미칩니다 — 해방은 그 뒤(② 해방 예상 <b>" + (gwEtaShort || "3/1") + "</b>) · 무기·보조 투자는 <b>해방 후</b>에" },
+      w4b: { lv: "해방 전", title: "그란디스 보스 준비 · 해방 전 스펙업",
+        note: "1/21 세렌 개방 직전 주간 — Lv.280+ 및 보약(방무·어센틱) 보강 · 아직 <b>해방 전</b>이라 무기·보조는 최소 투자(② 해방 예상 <b>" + (gwEtaShort || "3/1") + "</b>)" }
+    };
+    /* 해방 이정표는 10~13주차 카드에만 — 예상일이 이 구간(2/18~3/17)에 안 들어오면 날짜를 제목에 박지 않는다 */
+    var etaInW6 = !gwEtaDate || (gwEtaDate >= "2027-02-18" && gwEtaDate <= "2027-03-17");
+    if (!gwPass) GW_TITLE.w6 = (etaInW6 ? (gwEtaShort || "3/1") + " " : "") + "제네시스 해방 · 스펙업 마무리";
+    /* 일반 월드 카드에는 힐데 게이트(챌린저스 티어 게이트)와 제네시스 PLUS 주차 미션을 넣지 않는다 → 주간 보스 7종 칩만 남긴다
+       v133 — 6~9주차 제목이 «그란디스 주간 보스»이므로 세렌·칼로스 칩을 함께 둔다(흔적 적립 대상이 아님은 note 에 적는다) */
     var GW_BOSSES = {
       w5: [["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"], ["윌", "하드"],
-           ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"]],
+           ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"], ["세렌", "노말"], ["칼로스", "이지"]],
       w6: [["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"], ["윌", "하드"],
            ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"]]
     };
@@ -1824,16 +1847,18 @@
     var lowLv = lvNow > 0 && lvNow < 260;
     /* 일반 월드 ② 해방 날짜 — 챌섭 문구(«최단 1/1», «벨로나는 PLUS 필요»)를 그대로 쓰면
        일반 월드에 없는 일정처럼 읽힌다 → 이 캐릭터의 패스 배율과 날짜만 적는다 (v131) */
-    var gwEtaDate = libEta(pPref);
     var gwEtaTxt = gwEtaDate
       ? "해방 예상 <b>" + dateKoLabel(gwEtaDate) + "</b> · 제네시스 패스 <b>" + (gwPass ? "ON ×3" : "OFF ×1") + "</b> 기준 (계산기에서 보스·인원을 바꿔 확인)"
       : "해방일 <b>계산 불가</b> — 해방 계산기에서 보스를 하나 이상 골라 주세요";
     var myEta = gw ? gwEtaTxt : libTimingText(pPref);
     h += note(gw
-      ? "🗓️ <b>① 현재 캐릭터 기준 일정</b> — 일반 월드에는 <b>챌린저스 패스가 없습니다</b>(무료·EXP·프리미엄). 아래 주차는 <b>챌린저스 패스 기준(×3)</b> 일정이 아니라 <b>이 캐릭터가 흔적을 모으는 일정</b>이고, 흔적은 이 캐릭터의 <b>제네시스 패스 " + (gwPass ? "ON ×3" : "OFF ×1") + "</b> 기준입니다."
-        + "<br>· 제네시스 패스는 <b>Lv.255+</b> 해방 진행 캐릭터만 구매할 수 있습니다" + (lvNow > 0 && lvNow < 255 ? " — 지금 <b>Lv." + lvNow + "</b>" : "")
+      ? "🗓️ <b>① 현재 캐릭터 기준 일정</b> — 일반 월드에는 <b>챌린저스 패스가 없습니다</b>(무료·EXP·프리미엄 · 챌린저스 월드 전용). 아래 주차는 <b>챌린저스 패스 기준(×3)</b> 일정이 아니라 <b>이 캐릭터가 흔적을 모으는 일정</b>이고, 흔적은 이 캐릭터의 <b>제네시스 패스 " + (gwPass ? "ON ×3" : "OFF ×1") + "</b> 기준입니다."
+        + "<br>· <b>챌린저스 패스</b>는 일반 월드에서 <b>살 수 없습니다</b> — 무료·EXP·프리미엄 모두 챌린저스 월드 전용"
+        + "<br>· <b>제네시스 패스</b>는 일반 월드에서도 <b>Lv.255+</b> 해방 진행 캐릭터면 구매할 수 있습니다(30,000캐시)" + (lvNow > 0 && lvNow < 255 ? " — 지금 <b>Lv." + lvNow + "</b>" : "")
+        + "<br>· <b>「이번 주」·「다음」</b> 칩은 캐릭터 레벨이 아니라 <b>시즌 달력(목요일 초기화)</b> 기준입니다"
       : "🗓️ <b>① 챌린저스 패스 기준 일정</b>(흔적 ×3) — <b>섹션 제목의 기준</b>이고 아래 카드가 이 기준입니다. 패스 ON이면 아래 주차 그대로, 패스 OFF면 ×1로 뒤로 밀립니다."
-        + "<br>· 카드 전제: <b>패스 풀매수 + Lv.260 시작 + 아이템 버닝 + 연습 모드</b>");
+        + "<br>· 카드 전제: <b>패스 풀매수 + Lv.260 시작 + 아이템 버닝 + 연습 모드</b>"
+        + "<br>· <b>「이번 주」·「다음」</b> 칩은 캐릭터 레벨이 아니라 <b>시즌 달력(목요일 초기화)</b> 기준입니다");
     h += note("② <b>" + (gw ? "현재 캐릭터 해방 날짜" : "현재 캐릭터 기준") + "</b>" + (lvNow > 0 ? " · <b>Lv." + lvNow + "</b>" : "") + " — " + myEta
       + (lowLv
         ? (gw
@@ -1842,7 +1867,11 @@
         : ""));
     for (var i = 0; i < WEEKS.length; i++) {
       var w = WEEKS[i];
-      var st = t < w.from ? "next" : (t > w.to ? "past" : "now");
+      /* 일반 월드는 6~9주차· 10~13주차 날짜를 목요일 초기화 경계로 쓴다 (v133) */
+      var wFrom = (gw && GW_WK[w.id]) ? GW_WK[w.id].from : w.from;
+      var wTo = (gw && GW_WK[w.id]) ? GW_WK[w.id].to : w.to;
+      var dateTxt = (gw && GW_WK[w.id]) ? GW_WK[w.id].date : w.date;
+      var st = t < wFrom ? "next" : (t > wTo ? "past" : "now");
       var badgeChip = "";
       if (st === "now") badgeChip = '<span class="c5r-chip ok">이번 주</span>';
       else if (st === "past") badgeChip = '<span class="c5r-chip dim">지남</span>';
@@ -1851,13 +1880,34 @@
       var titleTxt = gw && GW_TITLE[w.id] ? GW_TITLE[w.id] : w.title;
       var nameTxt = gw && GW_N[w.id] ? GW_N[w.id] : w.n;
       var bossList = (gw && GW_BOSSES[w.id]) ? GW_BOSSES[w.id] : w.bosses;
+      /* v133 (P0) — 흔적 ×1이면 4·5주차 카드의 «해방 완료» 표현을 걷어낸다 (패스 ON ×3일 때만 4주차 해방) */
+      var x1 = (!gwPass && gw && GW_X1[w.id]) ? GW_X1[w.id] : null;
+      if (x1) {
+        if (x1.lv) lvTxt = x1.lv;
+        if (x1.title) titleTxt = x1.title;
+      }
       /* 카드마다 기준 이름표 — 어떤 기준의 카드인지 카드 안에서 다시 밝힌다 (v130) */
       var basisChip = '<span class="c5r-chip dim" title="이 카드의 기준">' + (gw ? (gwPass ? "패스 ×3" : "흔적 ×1") : "패스 ×3") + "</span>";
-      var lvNeedChip = lowLv ? '<span class="c5r-chip wait" title="이 구간 레벨부터 해당">Lv.260+</span>' : "";
+      /* 카드 머리 «Lv.N+» 배지 — 카드 부제의 구간 레벨을 그대로 쓴다 (전에는 전부 Lv.260+ 였다) */
+      var lvM = String(lvTxt).match(/Lv\.\s*(\d{3})/);
+      var needLv = lvM ? Number(lvM[1]) : (w.id === "w4b" ? 280 : 260);
+      var lvNeedChip = lowLv ? '<span class="c5r-chip wait" title="이 구간 레벨부터 해당">Lv.' + needLv + '+</span>' : "";
+      var noteTxt = "";
+      if (gw) {
+        noteTxt = (x1 && x1.note) ? x1.note : (GW_NOTE[w.id] || "");
+        /* v133 — 해방 이정표를 10~13주차 카드로 옮긴다 (①·②와 같은 해방 예상일 하나만 쓴다) */
+        if (w.id === "w6" && !gwPass) {
+          noteTxt = (etaInW6
+            ? "🎯 <b>이 구간이 해방 주간</b> — ②의 <b>해방 예상 " + (gwEtaShort || "3/1") + "</b>이 이 카드(10~13주차) 안에 들어옵니다 · 4주차 3,080에서 이어 <b>6,500</b> 도달 → 해방 뒤 무기·보조 직작 시작<br>"
+            : "🎯 <b>해방 이정표</b> — ②의 <b>해방 예상 " + (gwEtaShort || "3/1") + "</b> · 4주차 3,080에서 이어 <b>6,500</b> 도달 → 해방 뒤 무기·보조 직작 시작<br>") + noteTxt;
+        }
+      } else if (w.note) {
+        noteTxt = w.note.replace("{{LIB}}", libTimingText(pPref));
+      }
       h += '<div class="c5r-week ' + st + '">'
         + '<div class="wh"><span class="n">' + nameTxt + "</span>"
-        + '<span class="d mono">' + w.date + "</span>"
-        + '<span class="lv">' + (lowLv ? "260 도달 후 · " : "") + lvTxt + "</span>"
+        + '<span class="d mono">' + dateTxt + "</span>"
+        + '<span class="lv">' + (lowLv ? "Lv." + needLv + " 도달 후 · " : "") + lvTxt + "</span>"
         + badgeChip + basisChip + lvNeedChip
         + "</div>"
         + '<div class="wt">' + titleTxt + "</div>"
@@ -1868,7 +1918,7 @@
           + cutPct(bossList[j][0], bossList[j][1]) + "</span>";
       }
       h += "</div>"
-        + (w.note ? '<div class="wnote">' + (gw ? (GW_NOTE[w.id] || "") : w.note.replace("{{LIB}}", libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null))) + "</div>" : "")
+        + (noteTxt ? '<div class="wnote">' + noteTxt + "</div>" : "")
         + "</div>";
     }
     h += checkRow("b_week_route", '<div class="c5r-t">주차별 보스 루트 확정</div>'

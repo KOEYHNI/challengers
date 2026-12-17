@@ -54,6 +54,18 @@
       return w;
     } catch (e) { return ""; }
   }
+  /* 캐릭터 레벨 — 일반 월드에서 유료 패스(제네시스·PLUS)를 살 수 있는지 판단할 때만 본다 (v133) */
+  var PASS_BUY_LV = 255;
+  function charLvOf() {
+    try {
+      var s = root.CH5 && root.CH5.state;
+      var d = s && s.data;
+      if (!d) return 0;
+      if (d.basic && d.basic.character_level) return Number(d.basic.character_level) || 0;
+      if (d.level) return Number(d.level) || 0;
+    } catch (e) { return 0; }
+    return 0;
+  }
 
   /* 시즌5 챌린저스 월드 공식 티어 표 (2026-12-17 공개 기준) */
   var TIER_POINTS = {
@@ -696,14 +708,29 @@
       return o;
     })();
     out.label = out.goal.label || (t.tier + " · Lv." + base.lv);
-    out.pass = passSummary(p);
     /* 39차 — 패스 4종은 설정값 하나만 본다(기본 OFF). 예전에는 "명시적으로 false가 아니면 ON"이라
-       구매하지 않은 패스도 아이템 루트에 보상처럼 떴다 (P0 #1) */
-    out.genPass = p.genPass === true;
-    out.genPlus = p.genPlus === true;
-    out.expPass = p.expPass === true;
-    out.premPass = p.premPass === true;
+       구매하지 않은 패스도 아이템 루트에 보상처럼 떴다 (P0 #1)
+       v133 — 일반 월드 캐릭터가 Lv.255 미만이면 제네시스 패스·PLUS 는 살 수 없다.
+              챌린저스에서 켜 둔 설정값이 남아 있어도 이 캐릭터의 패스로 쓰지 않는다(기준 분리). */
+    var pe = pEff(p);
+    out.pass = passSummary(pe);
+    out.genPass = pe.genPass === true;
+    out.genPlus = pe.genPlus === true;
+    out.expPass = pe.expPass === true;
+    out.premPass = pe.premPass === true;
+    out.passLvBlocked = !!(out.generalWorld && charLvOf() > 0 && charLvOf() < PASS_BUY_LV);
     return out;
+  }
+  /* 이 캐릭터에 쓸 수 있는 패스 설정 — 일반 월드 Lv.255 미만이면 제네시스·PLUS 만 끈다 */
+  function pEff(p) {
+    p = p || {};
+    var blocked = !!gwWorld() && charLvOf() > 0 && charLvOf() < PASS_BUY_LV;
+    if (!blocked || (!p.genPass && !p.genPlus)) return p;
+    var o = {};
+    for (var f in p) if (Object.prototype.hasOwnProperty.call(p, f)) o[f] = p[f];
+    o.genPass = false; o.genPlus = false;
+    o.genesisPass = false; o.genesisPlus = false;
+    return o;
   }
   function passSummary(p) {
     if (!p) return "무과금";

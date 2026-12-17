@@ -1431,6 +1431,25 @@
   C5._libPassBuyNote = libPassBuyNote;   
   C5._libPassAllowed = libPassAllowed;
   C5._libPassLabel = libPassLabel;
+  /* ── 이 캐릭터에 실제로 성립하는 제네시스 패스 (v133 · 2026-12-17) ─────────────
+     v131 은 «일반 월드도 패스가 있다»(공식 1.2.422 · 월드 제한 없음)를 반영해 월드와 무관하게
+     설정값을 그대로 썼다. 그런데 일반 월드에서 패스를 살 수 있는 것은 **Lv.255+ 해방 진행 캐릭터**뿐이라,
+     챌린저스에서 켜 둔 설정(ON ×3)이 Lv.30~254 일반 월드 캐릭터의 해방 계산기·기준 문구에 그대로
+     섞여 «설정 패스 ON ×3» 으로 보였다(뮤즈 v131 점검 P1 — 일반 월드 Lv.30 캐릭터).
+     처치: 일반 월드 캐릭터가 그 레벨 아래면 살 수 없으므로 ×1 로 본다.
+           설정값은 지우지 않고 «읽을 때» 만 거른다 — Lv.255 를 넘기면 그대로 ON 으로 살아난다.
+     · 챌린저스 캐릭터 · 레벨 미상(0)은 v131 그대로 둔다 */
+  function libPassForChar(pass) {
+    if (!pass) return false;
+    var gw = "";
+    try { gw = c5GeneralWorld(); } catch (e) { gw = ""; }
+    if (!gw) return true;
+    var lv = 0;
+    try { lv = int(libCharLv(C5._api) || 0, 0); } catch (e2) { lv = 0; }
+    if (lv > 0 && lv < LIB_PASS_BUY_LV) return false;
+    return true;
+  }
+  C5._libPassForChar = libPassForChar;
 
   /* ── 패스 ON/OFF 단일 출처 (P0 · 2026-12-17 v124) ────────────────────────
      증상: 패스 ON인데 상단 요약은 "최단 2027-03-11", 계산기는 1/14, 현황판은 4/8 — 화면마다 달랐다.
@@ -2124,11 +2143,13 @@
     return {};
   }
   /* 제네시스 패스(흔적 3배) 단일 출처 — 현황판과 정확히 같은 규칙(캐릭터 API OR 설정)
-     · 일반 월드에서도 패스는 있다(공식 1.2.422: 월드 제한 없음) — 세계 판정으로 막지 않는다 (v131) */
+     · 일반 월드에서도 패스는 있다(공식 1.2.422: 월드 제한 없음) — 세계 판정으로 막지 않는다 (v131)
+     · 다만 일반 월드에서 산 패스는 Lv.255+ 해방 진행 캐릭터만 가능하므로, 그 아래 레벨이면
+       설정값이 남아 있어도 ×1 로 읽는다 (v133 · libPassForChar) */
   function canonPass() {
-    try { if (root.CH5 && typeof root.CH5.libPass === "function") return !!root.CH5.libPass(); } catch (e) {}
+    try { if (root.CH5 && typeof root.CH5.libPass === "function") return libPassForChar(!!root.CH5.libPass()); } catch (e) {}
     var pf = prefsOf();
-    return pf.genPass === true;
+    return libPassForChar(pf.genPass === true);
   }
   function canonPlus() {
     var pf = prefsOf();
@@ -2169,11 +2190,20 @@
   /* 이 화면이 보는 캐릭터의 레벨 — API 값만 본다.
      (C5._charLevel 은 계산기 저장값까지 뒤지므로, 신규 캐릭터에 옛 레벨이 섞일 수 있다) */
   function libCharLv(api) {
+    var d = null;
     try {
-      var d = api && typeof api.data === "function" ? api.data() : null;
+      d = api && typeof api.data === "function" ? api.data() : null;
       if (d && d.basic && d.basic.character_level) return int(d.basic.character_level);
       if (d && d.level) return int(d.level);
     } catch (e) {}
+    /* api 를 안 넘기는 호출(다른 탭·기준 문구)에서도 같은 캐릭터 레벨을 본다 (v133) */
+    if (!d) {
+      try {
+        d = c5CharData();
+        if (d && d.basic && d.basic.character_level) return int(d.basic.character_level);
+        if (d && d.level) return int(d.level);
+      } catch (e2) {}
+    }
     return 0;
   }
   function libState(api) {
@@ -2380,19 +2410,33 @@
     var setPass = canonPass();
     var calcPass = !!(st && st.pass);
     var touched = !!(st && st.touched);
-    /* v131 — 일반 월드도 패스가 있으므로 월드별 문구 분기를 두지 않는다(캐릭터/설정 패스 그대로) */
+    /* v131 — 일반 월드도 패스가 있으므로 «계산»은 월드와 무관하게 캐릭터·설정 패스를 따른다.
+       v133 — 다만 «표기»는 월드에 맞춘다. 일반 월드 캐릭터에게 «설정 패스 ON ×3»·«챌린저스 패스 기준»은
+              챌린저스 설정이 섞인 말로 읽혔다(뮤즈 v131 점검 P1 · 일반 월드 Lv.30 캐릭터).
+              · 일반 월드 = «이 캐릭터 제네시스 패스 ON ×3 / OFF ×1», 살 수 없는 레벨(<255)이면 그 사실을 적는다
+              · 챌린저스 = 지금까지의 «설정 패스 …» 그대로 */
     var gw = !!c5GeneralWorld();
     var calcPassTxt = "패스 " + (calcPass ? "ON ×3" : "OFF ×1");
     var setPassTxt = "패스 " + (setPass ? "ON ×3" : "OFF ×1");
+    var gwLv = 0;
+    try { gwLv = int(libCharLv(api || C5._api) || 0, 0); } catch (eLv) { gwLv = 0; }
+    var passUnbuyable = !!(gw && gwLv > 0 && gwLv < LIB_PASS_BUY_LV);
+    var setBasis = gw
+      ? (passUnbuyable
+        ? "일반 월드 · 제네시스 패스 ×1 · Lv." + LIB_PASS_BUY_LV + "+ 구매 가능(지금 Lv." + comma(gwLv) + ")"
+        : "이 캐릭터 제네시스 " + setPassTxt)
+      : "설정 " + setPassTxt;
     var calcTxt = "계산기 설정(난이도·인원·주 가정 · " + calcPassTxt + ")";
-    var setTxt = "캐릭터 실제 기록(등록 레벨 · 이번 주 스케줄러 격파 · 설정 " + setPassTxt + ")";
+    var setTxt = "캐릭터 실제 기록(등록 레벨 · 이번 주 스케줄러 격파 · " + setBasis + ")";
     /* ★ 두 일정을 이름표와 날짜로 나눠 적는다 (v129 · 2026-12-17 뮤즈 v128 점검 P1)
        · ① 챌린저스 패스 기준 일정 = 이 계산기(시뮬 설정 · 계산기 패스)로 낸 날짜
        · ② 현재 캐릭터 기준 일정 = 계산기 설정(난이도·인원·주 가정)은 그대로 두고 «패스만 설정값»으로 맞춘 날짜
        전에는 두 날짜가 한 줄에 섞여 «지금 보는 날짜가 무슨 기준인지» 알 수 없었다. */
-    var calcLabel = calcPass ? "챌린저스 패스 기준 일정(계산기 패스 ON ×3)"
-      : "계산기 설정 기준 일정(계산기 패스 OFF ×1)";
-    var charLabel = "현재 캐릭터 기준 일정(설정 " + setPassTxt + ")";
+    var calcLabel = gw
+      ? ("계산기 패스 기준 일정(계산기 " + calcPassTxt + ")")
+      : (calcPass ? "챌린저스 패스 기준 일정(계산기 패스 ON ×3)"
+        : "계산기 설정 기준 일정(계산기 패스 OFF ×1)");
+    var charLabel = "현재 캐릭터 기준 일정(" + setBasis + ")";
     var calcEta = null, charEta = null;
     try { calcEta = libEtaOf(api || C5._api); } catch (eCE) { calcEta = null; }
     try { charEta = libSetPassEta(api || C5._api); } catch (eChE) { charEta = null; }
@@ -2400,7 +2444,7 @@
     var charDate = (charEta && charEta.endDate) ? (charEta.endLabel || charEta.endDate) : "—";
     var s = "· <b>일정 두 기준</b> — ① <b>" + calcLabel + "</b> <b>" + esc(calcDate) + "</b> · ② <b>" + charLabel + "</b> <b>" + esc(charDate) + "</b>" +
       (calcDate !== charDate
-        ? "<br>· ②는 <b>계산기에 넣은 난이도·인원·주 가정은 그대로</b> 두고 <b>패스만 설정값</b>으로 맞춘 값입니다 — 패스를 같은 쪽으로 맞추면 두 날짜가 같아집니다."
+        ? "<br>· ②는 <b>계산기에 넣은 난이도·인원·주 가정은 그대로</b> 두고 <b>패스만 " + (gw ? "이 캐릭터 값" : "설정값") + "</b>으로 맞춘 값입니다 — 패스를 같은 쪽으로 맞추면 두 날짜가 같아집니다."
         : (calcDate === "—" && charDate === "—"
           ? " — 지금은 두 기준 모두 일정을 계산할 수 없습니다(레벨·격파 기록을 확인해 주세요)."
           : " — 지금은 두 기준의 날짜가 같습니다.")) + "<br>" +
@@ -2410,14 +2454,17 @@
         ? "계산기를 건드린 뒤에는 <b>두 날짜가 달라도 정상</b>입니다. 계산기 설정은 현황판·설정에 반영되지 않습니다."
         : "아직 계산기를 건드리지 않아 같은 기록 기준입니다 — 보스 체크·패스가 다르면 그때 달라집니다.");
     if (gw) {
-      s += "<br>· <b>일반 월드</b> — 제네시스 패스는 <b>Lv.255+</b> 해방 진행 캐릭터면 일반 월드에서도 구매할 수 있습니다(30,000넥스케시·명의당 1회). 샀다면 계산기 패스를 <b>ON</b>으로 두세요 — 흔적이 ×3로 계산됩니다.";
+      s += "<br>· <b>일반 월드</b> — 제네시스 패스는 <b>Lv." + LIB_PASS_BUY_LV + "+</b> 해방 진행 캐릭터면 일반 월드에서도 구매할 수 있습니다(30,000넥스케시·명의당 1회). 샀다면 계산기 패스를 <b>ON</b>으로 두세요 — 흔적이 ×3로 계산됩니다.";
+      if (passUnbuyable) {
+        s += " <b>지금 Lv." + comma(gwLv) + "</b>이라 아직 살 수 없으므로 이 캐릭터 기준은 <b>×1</b> 입니다(챌린저스 설정의 패스 ON은 쓰지 않습니다).";
+      }
     }
     if (touched) {
       s += "<br>· 계산기를 건드리면 계산기는 <b>체크한 보스만</b> 근거로 삼고(스케줄러 기록은 더 보지 않음) " +
         "시작일·단계도 계산기 값을 씁니다 — 현황판은 계속 캐릭터 기록을 봅니다.";
     }
     if (touched && calcPass !== setPass) {
-      s += "<br>· <b>계산기 패스가 설정 패스와 다릅니다</b> — 패스를 같은 쪽으로 맞추면 현황판과 같은 조건에서 비교됩니다.";
+      s += "<br>· <b>계산기 패스가 " + (gw ? "이 캐릭터 패스" : "설정 패스") + "와 다릅니다</b> — 패스를 같은 쪽으로 맞추면 현황판과 같은 조건에서 비교됩니다.";
     }
     return s;
   }
@@ -2593,7 +2640,7 @@
     h.push('</div>');
     h.push('<div class="c5c-note">계산기 전용 설정 — 현황판·설정은 바뀌지 않음<br>· 지금 ' +
       (st.pass ? "<b>패스 ON(3배)</b>" : "<b>패스 OFF(1배)</b>") +
-      (gwChar ? " — <b>일반 월드</b>에서도 패스를 샀다면 ON으로 두세요(×3 계산)" : "") +
+      (gwChar ? " — <b>일반 월드</b> · 이 캐릭터가 제네시스 패스를 샀다면 ON으로 두세요(×3 계산)" : "") +
       ' · 시작일은 <b>2020~2030년</b>만 받습니다' +
       (libPassBuyNote() ? '<br>· ' + libPassBuyNote() : '') + '</div>');
     if (box._libMsg) h.push('<div class="c5c-warn">' + box._libMsg + '</div>');
@@ -2742,6 +2789,8 @@
     box.innerHTML = h.join("");
     /* 위쪽 합계 칸(주간 7종 · 검은 마법사 · 합계)도 지금 계산값으로 — 첫 페인트부터 (v125) */
     try { syncLibTopTexts(res); } catch (eTop) {}
+    /* 보스·해방 탭 문구 정리 — 계산기를 다시 그릴 때도 같이 (v133) */
+    try { syncBossTabTexts(); } catch (eBT) {}
 
     if (ob) {
       try {
@@ -5627,6 +5676,56 @@
   }
   C5.gwGuardView = gwGuardView;
 
+  /* ── 보스·해방 탭 문구 정리 (v133 · 2026-12-17 트랙2 항목 1·2) ──────────────────
+     그리는 곳은 c5_tab_rest.js(이 트랙 수정 금지)라서 syncScoreTexts · syncLibTopTexts 와
+     같은 «글자만 맞추는» 방식으로 고친다.
+     ① 일반 월드 모순 안내 — «챌린저스 점수·코인·힐데 게이트 조건은 이 캐릭터에 해당하지 않아
+        표시하지 않습니다» 라고 적어 놓고 바로 아래에 그랜드마스터 110,000점·보스별 가산점·
+        합계 118,400점 참고표를 그대로 그려 앞뒤가 모순됐다(뮤즈 v131 점검 P1).
+        → «이 캐릭터의 달성 여부는 표시하지 않으며, 아래 점수는 참고 수치입니다» 로 바꿔
+          «표시하지 않는 것은 이 캐릭터의 달성 여부»이고 «아래 표는 참고 수치»라고 분명히 한다.
+     ② 해방 계산기 체크 «주간 보스 7종 + 검은 마법사 주간 확보» — 검은 마법사는 월간 보스
+        (매월 1일 초기화)이므로 «월간 확보» 로 바로잡는다(두 세계 공통).
+     이미 고쳐진 화면(통합 단계에서 원본이 바뀐 경우)은 한 글자도 건드리지 않는다. */
+  var BOSS_NOTE_OLD = "챌린저스 점수·코인·힐데 게이트 조건은 이 캐릭터에 해당하지 않아 표시하지 않습니다";
+  var BOSS_NOTE_NEW = "이 캐릭터의 달성 여부는 표시하지 않으며, 아래 점수는 참고 수치입니다";
+  var BOSS_NOTE_RE = /챌린저스 점수[^<]{0,60}표시하지 않습니다/;
+  var GEOM_TITLE_OLD = "주간 보스 7종 + 검은 마법사 주간 확보";
+  var GEOM_TITLE_NEW = "주간 보스 7종 + 검은 마법사 월간 확보";
+  function bossTabSwap(el, oldTxt, newTxt, re) {
+    if (!el || el.innerHTML === undefined) return false;
+    var html = String(el.innerHTML), out = html;
+    if (html.indexOf(newTxt) >= 0) return false;          /* 이미 고쳐져 있다 */
+    if (oldTxt && html.indexOf(oldTxt) >= 0) out = html.split(oldTxt).join(newTxt);
+    else if (re) out = html.replace(re, newTxt);
+    if (out === html) return false;
+    el.innerHTML = out;
+    return true;
+  }
+  function syncBossTabTexts() {
+    var doc = root.document;
+    if (!doc || !doc.querySelectorAll) return 0;
+    var done = 0, i, els;
+    /* ① 일반 월드 — «보스 조합 참고» 안내(모순 문구) */
+    if (c5GeneralWorld()) {
+      try {
+        els = doc.querySelectorAll('[data-c5r-tab="boss"] .c5r-note');
+        for (i = 0; i < (els ? els.length : 0); i++) {
+          if (bossTabSwap(els[i], BOSS_NOTE_OLD, BOSS_NOTE_NEW, BOSS_NOTE_RE)) done++;
+        }
+      } catch (e1) {}
+    }
+    /* ② 검은 마법사 = 월간 — 세계와 무관 */
+    try {
+      els = doc.querySelectorAll('[data-c5r-row="t3_geommit"] .c5r-t');
+      for (i = 0; i < (els ? els.length : 0); i++) {
+        if (bossTabSwap(els[i], GEOM_TITLE_OLD, GEOM_TITLE_NEW, null)) done++;
+      }
+    } catch (e2) {}
+    return done;
+  }
+  C5.syncBossTabTexts = syncBossTabTexts;
+
   C5.mount = function (api) {
     C5._api = api || null;
     installScoreHook();    /* CH5.score 안전망(계산기를 만졌을 때만 계산값) */
@@ -5636,6 +5735,8 @@
     try { normalizeLibSave(); } catch (eN) {}
     /* 일반 월드 뷰 가드 — 티어 점수표·코인샵·힐데 게이트 잔존 차단 (v131) */
     try { gwGuardView(); } catch (eG) {}
+    /* 보스·해방 탭 문구 정리 — 일반 월드 모순 안내 · 검은 마법사 «월간» (v133) */
+    try { syncBossTabTexts(); } catch (eBT) {}
     /* 결정석 주간 분모 «N / 12» 통일 — 자료를 먼저 채우고, 이미 그려진 글자도 같은 값으로 (v129) */
     try { syncCrystalDenoms(api); } catch (eC) {}
     /* 보스 완료/등록은 결정석 칸과 다른 숫자 — 따로 한 줄로 적는다 (v130) */
