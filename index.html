@@ -1033,27 +1033,27 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=127" defer></script>
-<script src="c5_item_icons.js?v=127" defer></script>
-<script src="c5_skill_icons.js?v=127" defer></script>
-<script src="c5_calc.js?v=127" defer></script>
-<script src="c5_hero.js?v=127" defer></script>
+<script src="c5_icons.js?v=128" defer></script>
+<script src="c5_item_icons.js?v=128" defer></script>
+<script src="c5_skill_icons.js?v=128" defer></script>
+<script src="c5_calc.js?v=128" defer></script>
+<script src="c5_hero.js?v=128" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=127" defer></script>
-<script src="c5_jobs_p2.js?v=127" defer></script>
-<script src="c5_jobs_p3.js?v=127" defer></script>
-<script src="c5_jobs_hexa.js?v=127" defer></script>
+<script src="c5_jobs_data.js?v=128" defer></script>
+<script src="c5_jobs_p2.js?v=128" defer></script>
+<script src="c5_jobs_p3.js?v=128" defer></script>
+<script src="c5_jobs_hexa.js?v=128" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=127" defer></script>
-<script src="class_coef_extra.js?v=127" defer></script>
-<script src="core.js?v=127" defer></script>
-<script src="c5_spec.js?v=127" defer></script>
+<script src="job_cuts_extra.js?v=128" defer></script>
+<script src="class_coef_extra.js?v=128" defer></script>
+<script src="core.js?v=128" defer></script>
+<script src="c5_spec.js?v=128" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=127" defer></script>
-<script src="c5_tab_dash.js?v=127" defer></script>
-<script src="c5_gh_nexon.js?v=127" defer></script>
-<script src="c5_tab_road.js?v=127" defer></script>
-<script src="c5_tab_rest.js?v=127" defer></script>
+<script src="c5_goal.js?v=128" defer></script>
+<script src="c5_tab_dash.js?v=128" defer></script>
+<script src="c5_gh_nexon.js?v=128" defer></script>
+<script src="c5_tab_road.js?v=128" defer></script>
+<script src="c5_tab_rest.js?v=128" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3592,14 +3592,46 @@ var _HINT_KIND = "";
 /* 47차 (v127 P1) — «수동 Lv.X 적용 중» 배너를 닫을 수 있게 한다.
    · 닫은 레벨 값을 기억해 두고, 같은 레벨인 동안은 다시 띄우지 않는다(육성·아이템 탭 포함)
    · 레벨을 바꿔 다시 적용하면 새 안내이므로 다시 보인다 */
-var _MN_BANNER_OFF = "";
+var _MN_BANNER_OFF = "", _MN_BANNER_KEY = "";
+/* 48차 (v128 P1) — 닫은 배너는 «새로고침 뒤에도» 기억한다.
+   · v127 은 메모리 변수만 봐서, «수동 Lv.X 적용 중» 배너를 닫고 새로고침하면 그대로 다시 떴다.
+   · 키는 캐릭터별(P + 'mnb@' + 이름토큰) — 한 캐릭터에서 닫은 레벨이 다른 캐릭터에 번지지 않는다.
+   · sessionStorage 1차 + localStorage 2차(둘 다 막혀도 메모리 값으로 계속 동작). */
+function mnbKey(){
+  var n = "";
+  try { n = curChar(); } catch (e) { n = ""; }
+  return n ? (P + "mnb@" + encName(n)) : (P + "mnb");
+}
+function mnbRead(k){
+  var v = "";
+  try { v = SS.get(k) || ""; } catch (e0) { v = ""; }
+  if (!v) { try { v = LS.get(k) || ""; } catch (e1) { v = ""; } }
+  return v || "";
+}
+/* 지금 «닫힌» 수동 레벨 — 메모리 → sessionStorage → localStorage 순으로 읽는다.
+   캐릭터(키)가 바뀌면 메모리 값을 버리고 그 캐릭터 키를 다시 읽는다(다른 캐릭터에 안 번지게) */
+function mnBannerOffLv(){
+  var k = mnbKey();
+  if (!_MN_BANNER_OFF || _MN_BANNER_KEY !== k){
+    _MN_BANNER_OFF = mnbRead(k);
+    _MN_BANNER_KEY = k;
+  }
+  return _MN_BANNER_OFF;
+}
+function mnBannerOffSet(lv){
+  var v = String(lv == null ? "" : lv), k = mnbKey();
+  _MN_BANNER_OFF = v;
+  _MN_BANNER_KEY = k;
+  try { SS.set(k, v); } catch (e0) {}
+  try { LS.set(k, v); } catch (e1) {}
+}
 function shintMsgEl(){
   return document.getElementById('shintm') || document.getElementById('shint');
 }
 function setHint(msg, kind){
   kind = kind || "";
   var manual = (kind === "manual");
-  if (manual && _MN_BANNER_OFF && _MN_BANNER_OFF === String(manualLv() || "")){
+  if (manual && mnBannerOffLv() && mnBannerOffLv() === String(manualLv() || "")){
     msg = ""; manual = false; kind = "";        /* 이미 닫은 안내 — 같은 레벨이면 다시 띄우지 않는다 */
   }
   var el = shintMsgEl();
@@ -3612,7 +3644,7 @@ function setHint(msg, kind){
 }
 /* 배너 «닫기» — 헤더 안내를 지우고, 같은 수동 레벨에서는 다시 그리지 않는다 */
 function dismissHint(){
-  if (_HINT_KIND === "manual") _MN_BANNER_OFF = String(manualLv() || "");
+  if (_HINT_KIND === "manual") mnBannerOffSet(manualLv());   /* 메모리 + session/localStorage */
   setHint("");
 }
 /* ══════════════════════════════════════════════════════════════════

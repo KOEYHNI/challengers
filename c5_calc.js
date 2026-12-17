@@ -205,7 +205,7 @@
     opts = opts || {};
     var start = parseDate(opts.startDate) || todayLocal();
     var stageId = opts.stage || "van-leon";   /* 기본 = 퀘스트 처음(반 레온) */
-    var pass = opts.genesisPass !== false;
+    var pass = libPassAllowed(opts.genesisPass !== false);
     var passEnd = parseDate(opts.passEndDate || GENESIS_PASS_END);
     var mult0 = pass ? 3 : 1;
     /* 패스 종료일을 지난 시작일은 처음부터 1배 — 전에는 시작 주(firstWeek)만 무조건 3배여서
@@ -215,7 +215,7 @@
     /* 보유 흔적을 안 넘기면(다른 탭의 예상일 계산 등) 자동 추정값으로 채운다 —
        0으로 계산해 해방일이 뒤로 밀리는 것을 막는다(화면 간 날짜 불일치) */
     var autoHeld = (opts.heldTraces === undefined || opts.heldTraces === null || opts.heldTraces === "");
-    if (autoHeld && typeof C5._libAutoHeld === "function") held = Math.max(0, int(C5._libAutoHeld(opts.genesisPass), 0));
+    if (autoHeld && typeof C5._libAutoHeld === "function") held = Math.max(0, int(C5._libAutoHeld(pass), 0));
     var stageNeed = libStageNeed(stageId);            /* 그 단계 하나가 요구하는 양 */
     var stageTotal = libRemainingTotal(stageId);       /* 그 단계부터 끝까지 남은 누적 */
     var remaining = Math.max(0, stageTotal - held);
@@ -355,9 +355,9 @@
     }
     var lib = opts.liberation || null;
     var sched = opts.scheduler || null;
-    var pass = opts.genesisPass !== false && !(lib && lib.pass === false);
+    var pass = libPassAllowed(opts.genesisPass !== false) && !(lib && lib.pass === false);
     var mult = pass ? 3 : 1;
-    if (lib && lib.pass === true) mult = 3;
+    if (pass && lib && lib.pass === true) mult = 3;
     var party = clamp(int(opts.party, 1) || 1, 1, 6);
 
     var items = [], weekly = 0, monthly = 0, source = "none";
@@ -370,6 +370,8 @@
         var b = libBossByName(rec[0]);
         if (!b) continue;
         var g = int(rec[2], 0);
+        /* 일반 월드는 app.py 가 준 값이 3배로 굳어 있어도 다시 ×1 로 센다(v128) */
+        if (c5GeneralWorld()) g = 0;
         /* 인원을 바꿔 계산하고 싶을 때를 위해 1인 기준값도 같이 보관 */
         var one = libPerBoss(b, normDiff(rec[1]), 1, mult);
         var val = party === 1 ? (g || one) : libPerBoss(b, normDiff(rec[1]), party, mult);
@@ -1210,6 +1212,21 @@
   }
   C5.isGeneralWorld = function () { return !!c5GeneralWorld(); };
   C5.generalWorld = c5GeneralWorld;
+  /* ── 일반 월드의 제네시스 패스 — «해당없음 ×1» 단일 규칙 (v128 · 2026-12-17) ─────
+     증상: 일반 월드 캐릭터인데 해방 계산기·현황판이 패스 ON ×3으로 계산해
+           '무기 해방 12/31' 같은 챌섭 날짜가 떴다.
+     원인: 설정(온보딩)의 genPass·계산기 저장 패스가 일반 월드에도 그대로 들어갔고,
+           index.html libEta 가 그 패스(true)로 다시 calc() 를 돌렸다.
+     처방: 일반 월드는 배율 계산의 **모든 길목**에서 ×1 로 못 박는다 —
+           canonPass · libState 저장값 · libResult passForce · liberationCalc · estimateTraces.
+           화면 문구도 «패스 OFF» 가 아니라 «패스 해당없음 ×1» 로 적는다(일반 월드에는 끌 패스가 없다). */
+  function libPassAllowed(pass) { return c5GeneralWorld() ? false : !!pass; }
+  function libPassLabel(passOn) {
+    if (c5GeneralWorld()) return "패스 해당없음 ×1";
+    return passOn ? "패스 ON ×3" : "패스 OFF ×1";
+  }
+  C5._libPassAllowed = libPassAllowed;
+  C5._libPassLabel = libPassLabel;
 
   /* ── 패스 ON/OFF 단일 출처 (P0 · 2026-12-17 v124) ────────────────────────
      증상: 패스 ON인데 상단 요약은 "최단 2027-03-11", 계산기는 1/14, 현황판은 4/8 — 화면마다 달랐다.
@@ -1218,6 +1235,8 @@
      처방: libState() 가 쓰는 값과 **같은 순서**(계산기를 건드렸으면 그 토글 → 아니면 설정)를
            C5.libPassNow() 하나로 내보내고, 상단 요약도 이 값을 쓴다. */
   C5.libPassNow = function () {
+    /* 일반 월드는 제네시스 패스가 없다 — 저장값·설정값과 무관하게 언제나 ×1 (v128) */
+    if (c5GeneralWorld()) return false;
     try {
       var saved = C5._read(C5._KEY_LIB, null);
       if (saved && saved.touched && typeof saved.pass === "boolean") return !!saved.pass;
@@ -1904,6 +1923,8 @@
   }
   /* 제네시스 패스(흔적 3배) 단일 출처 — 현황판과 정확히 같은 규칙(캐릭터 API OR 설정) */
   function canonPass() {
+    /* 일반 월드 — 설정 genPass 가 켜져 있어도 제네시스 패스는 해당없음(×1) (v128) */
+    if (c5GeneralWorld()) return false;
     try { if (root.CH5 && typeof root.CH5.libPass === "function") return !!root.CH5.libPass(); } catch (e) {}
     var pf = prefsOf();
     return pf.genPass === true;
@@ -1957,6 +1978,10 @@
   function libState(api) {
     var saved = C5._read(C5._KEY_LIB, null);
     var base = libDefaults(api);
+    /* 일반 월드 — 패스 «해당없음 ×1» 로 고정한다(설정·저장값과 무관 · v128) */
+    var gw = !!c5GeneralWorld();
+    base.generalWorld = gw;
+    if (gw) { base.pass = false; base.passSrc = "none"; }
     /* ★ 5차 전직 전(Lv.200 미만)에는 제네시스 해방 퀘스트가 없다 (P0 · 2026-12-17 트랙2)
        증상: Lv.30 신규 캐릭터가 보유 1,950 · 진 힐라 · 시작일 2026-02-17 · "해방 가능"으로 열렸다.
        처방: 저장값을 아예 읽지 않고 오늘 · 반 레온 · 보유 0(자동)에서 시작한다.
@@ -1973,13 +1998,14 @@
       /* 저장된 시작일이 0002-12-17 처럼 깨져 있으면 오늘로 되돌린다 (P0 · 연도 붕괴) */
       startDate: normDateStr(saved.startDate, base.startDate),
       stage: saved.stage || base.stage,
-      pass: (saved.touched && typeof saved.pass === "boolean") ? saved.pass : canonPass(),
+      pass: gw ? false : ((saved.touched && typeof saved.pass === "boolean") ? saved.pass : canonPass()),
       held: (saved.editing === true && (saved.held === 0 || saved.held)) ? clamp(int(saved.held, 0), 0, LIB_TOTAL) : null,
       weeks: saved.weeks ? clamp(int(saved.weeks, 1), 1, 60) : 1,
       editing: !!saved.editing,
       passSrc: base.passSrc,
       plus: base.plus,
       touched: !!saved.touched,
+      generalWorld: gw,
       bosses: {}
     };
     /* 수동 모드인데 값이 비어 있으면(예전 저장값) 자동으로 돌려 둔다 — 모드만 켜져 조용히 0 이 되는 것 방지 */
@@ -2088,7 +2114,8 @@
        · 이제 세 줄 모두 «지금 계산기에서 고른 조건» 의 값과 조건을 같은 말로 적는다 —
          라벨과 값이 어느 상태에서도 같은 패스 배율을 가리킨다. */
     var passOn = (mult === 3);
-    var passLbl = passOn ? "패스 ON ×3" : "패스 OFF ×1";
+    var gwNow = !!c5GeneralWorld();
+    var passLbl = libPassLabel(passOn);
     var subStyle = "font-style:normal;font-size:9px;color:#8b93a6";
     var want = [
       ["주간 보스 7종", comma(weekly),
@@ -2115,10 +2142,23 @@
           break;
         }
       }
+      /* 일반 월드 — 「패스 ON ×3 기준 합계」 보조 줄은 의미가 없어 접는다 (v128 · 2026-12-17)
+         · c5_tab_rest.libBody 의 4번째 합계 줄(passOn=false 일 때 「패스 ON ×3 기준 합계」)이
+           런타임 동기화 앵커 3줄 밖이라 ×3 숫자가 그대로 남았다.
+         · c5_tab_rest 를 고치지 않고, 글자로 찾아 그 줄만 숨긴다(다른 화면·챌섭은 그대로). */
+      if (gwNow) {
+        for (var hi = 0; hi < rows.length; hi++) {
+          var hsp = rows[hi].querySelector ? rows[hi].querySelector("span") : null;
+          var hlab = hsp ? String(hsp.textContent || "").replace(/\s+/g, " ").trim() : "";
+          if (hlab.indexOf("패스 ON ×3 기준 합계") < 0 && hlab.indexOf("패스 없음(×1) 합계") < 0) continue;
+          if (rows[hi].style) rows[hi].style.display = "none";
+        }
+      }
     } catch (e) {}
     /* 패스 조건 줄 — 합계 칸 바로 아래에 **한 요소**로 두고(삽입 1회), 그 안을 두 줄로 나눈다
        ① 현재 선택 기준 — 화면의 세 값과 같은 조건(passLbl)을 그대로 적는다(브리프 문구)
-       ② 전원 하드 기준 참고 — 계산기 설정과 무관한 고정 기준(1인) · 패스 ON/OFF 두 값
+       ② 전체 하드 기준 참고 — 계산기 설정과 무관한 고정 기준(1인) · 패스 ON/OFF 두 값
+       · 일반 월드는 「패스 해당없음 ×1」 한 값만 적는다(v128)
        · c5_tab_rest.js 는 건드리지 않고 글자만 맞추는 방식(syncScoreTexts 와 같다) */
     try {
       if (kvBox && kvBox.parentNode) {
@@ -2132,10 +2172,15 @@
         var ref = libAllHardRef();
         var curLine = "현재 선택 기준 <b>(" + passLbl + ")</b> · 주간 <b>" + comma(weekly) +
           "</b> / 검은 마법사 <b>" + comma(monthly) + "</b> / 합계 <b>" + comma(total) + "</b>";
-        var refLine = "전원 하드 기준 참고(1인) — 주간 7종 <b>" + comma(ref.weekly * 3) + "</b> / 검은 마법사 <b>" +
-          comma(ref.monthly * 3) + "</b> / 합계 <b>" + comma((ref.weekly + ref.monthly) * 3) + "</b> (패스 ON ×3 기준) · 패스 없음: 주간 <b>" +
-          comma(ref.weekly) + "</b> / 검은 마법사 <b>" + comma(ref.monthly) + "</b> / 합계 <b>" +
-          comma(ref.weekly + ref.monthly) + "</b>";
+        /* ② 전체 하드 기준 — 계산기 설정과 무관한 고정 기준(1인).
+           · 일반 월드는 패스가 «해당없음» 이라 ×3 값을 병기하지 않는다(문구 통일 · v128) */
+        var refLine = gwNow
+          ? ("전체 하드 기준 참고(1인 · 계산기 설정과 무관) — 주간 7종 <b>" + comma(ref.weekly) + "</b> / 검은 마법사 <b>" +
+            comma(ref.monthly) + "</b> / 합계 <b>" + comma(ref.weekly + ref.monthly) + "</b> (패스 해당없음 ×1 기준)")
+          : ("전체 하드 기준 참고(1인 · 계산기 설정과 무관) — 주간 7종 <b>" + comma(ref.weekly * 3) + "</b> / 검은 마법사 <b>" +
+            comma(ref.monthly * 3) + "</b> / 합계 <b>" + comma((ref.weekly + ref.monthly) * 3) + "</b> (패스 ON ×3 기준) · 패스 없음: 주간 <b>" +
+            comma(ref.weekly) + "</b> / 검은 마법사 <b>" + comma(ref.monthly) + "</b> / 합계 <b>" +
+            comma(ref.weekly + ref.monthly) + "</b>");
         var wantNote = '<div data-c5lib-cur="1">' + curLine + '</div><div data-c5lib-hardref="1">' + refLine + '</div>';
         if (String(noteEl.innerHTML || "") !== wantNote) noteEl.innerHTML = wantNote;
       }
@@ -2151,18 +2196,25 @@
     var setPass = canonPass();
     var calcPass = !!(st && st.pass);
     var touched = !!(st && st.touched);
-    var calcTxt = "계산기 설정(난이도·인원·주 가정 · 패스 " + (calcPass ? "ON ×3" : "OFF ×1") + ")";
-    var setTxt = "캐릭터 실제 기록(등록 레벨 · 이번 주 스케줄러 격파 · 설정 패스 " + (setPass ? "ON ×3" : "OFF ×1") + ")";
+    /* 일반 월드는 «패스 해당없음 ×1» 한 문구로 통일 (v128) */
+    var gw = !!c5GeneralWorld();
+    var calcPassTxt = gw ? "패스 해당없음 ×1" : ("패스 " + (calcPass ? "ON ×3" : "OFF ×1"));
+    var setPassTxt = gw ? "패스 해당없음 ×1" : ("패스 " + (setPass ? "ON ×3" : "OFF ×1"));
+    var calcTxt = "계산기 설정(난이도·인원·주 가정 · " + calcPassTxt + ")";
+    var setTxt = "캐릭터 실제 기록(등록 레벨 · 이번 주 스케줄러 격파 · 설정 " + setPassTxt + ")";
     var s = "· 근거 — 이 화면의 해방 날짜·주차 표는 <b>" + calcTxt + "</b> 기준입니다.<br>" +
       "· 현황판 「예상 해방」은 <b>" + setTxt + "</b> 으로 계산합니다 — " +
       (touched
         ? "계산기를 건드린 뒤에는 <b>두 날짜가 달라도 정상</b>입니다. 계산기 설정은 현황판·설정에 반영되지 않습니다."
         : "아직 계산기를 건드리지 않아 같은 기록 기준입니다 — 보스 체크·패스가 다르면 그때 달라집니다.");
+    if (gw) {
+      s += "<br>· <b>일반 월드</b> — 제네시스 패스는 챌린저스 시즌 상품이라 <b>해당없음(×1)</b> 기준으로만 계산합니다.";
+    }
     if (touched) {
       s += "<br>· 계산기를 건드리면 계산기는 <b>체크한 보스만</b> 근거로 삼고(스케줄러 기록은 더 보지 않음) " +
         "시작일·단계도 계산기 값을 씁니다 — 현황판은 계속 캐릭터 기록을 봅니다.";
     }
-    if (touched && calcPass !== setPass) {
+    if (touched && !gw && calcPass !== setPass) {
       s += "<br>· <b>계산기 패스가 설정 패스와 다릅니다</b> — 패스를 같은 쪽으로 맞추면 현황판과 같은 조건에서 비교됩니다.";
     }
     return s;
@@ -2202,6 +2254,8 @@
     var st = libState(api);
     var touched = !!st.touched;
     if (!touched && (passForce === true || passForce === false)) st.pass = passForce;
+    /* 일반 월드는 어느 경로로 불러도 ×1 — 다른 탭이 passForce=true 를 넘겨도 무시한다(v128) */
+    if (st.generalWorld) st.pass = false;
     var lib = api && api.liberation ? api.liberation() : null;
     var sched = api && api.scheduler ? api.scheduler() : null;
     /* 자동 흔적 = '지금 체크된 이번 주 격파' 보스 (API 기록을 체크로 거른 것과 같은 뜻).
@@ -2304,10 +2358,15 @@
       h.push('<option value="' + sg.id + '"' + (sg.id === st.stage ? " selected" : "") + '>' + esc(sg.name) + " · " + comma(sg.need) + '</option>');
     }
     h.push('</select></label>');
-    h.push('<button type="button" data-a="pass" class="' + (st.pass ? "on" : "") + '">제네시스 패스 ' + (st.pass ? "ON · 3배" : "OFF") + '</button>');
+    /* 패스 버튼 — 일반 월드는 끌 패스가 없다(해당없음 ×1 고정 · v128) */
+    var gwChar = !!st.generalWorld;
+    h.push('<button type="button" data-a="pass" class="' + (st.pass ? "on" : "") + '"' +
+      (gwChar ? ' disabled title="일반 월드 — 제네시스 패스는 챌린저스 시즌 상품이라 해당없음(×1)입니다"' : '') + '>' +
+      (gwChar ? '패스 해당없음 · ×1' : ('제네시스 패스 ' + (st.pass ? "ON · 3배" : "OFF"))) + '</button>');
     h.push('</div>');
     h.push('<div class="c5c-note">계산기 전용 설정 — 현황판·설정은 바뀌지 않음<br>· 지금 ' +
-      (st.pass ? "<b>패스 ON(3배)</b>" : "<b>패스 OFF(1배)</b>") + ' · 시작일은 <b>2020~2030년</b>만 받습니다</div>');
+      (gwChar ? "<b>패스 해당없음(×1)</b> — 일반 월드에는 제네시스 패스가 없습니다"
+        : (st.pass ? "<b>패스 ON(3배)</b>" : "<b>패스 OFF(1배)</b>")) + ' · 시작일은 <b>2020~2030년</b>만 받습니다</div>');
     if (box._libMsg) h.push('<div class="c5c-warn">' + box._libMsg + '</div>');
 
     /* 보유 흔적 — 자동/수동 두 모드를 명확히 나눈다 (P0 · 2026-12-17)
@@ -2407,7 +2466,7 @@
        · 숫자는 지금 고른 난이도·인원의 값이고, 옆의 (패스 ON ×3 / OFF ×1) 라벨과 항상 같은 배율이다(v127)
        · 전원 하드·1인 기준 참고값은 패스 ON 1,410 / 1,800 / 3,210 · 없음 470 / 600 / 1,070 (v127 syncLibTopTexts)
        · 전에는 주간·월간만 적고 합계가 없어, 상단 요약과 계산기가 다른 숫자처럼 보였다 */
-    var passLbl = (res.mult === 3 ? '패스 ON ×3' : '패스 OFF ×1');
+    var passLbl = libPassLabel(res.mult === 3);
     h.push('<div class="c5c-kv"><span>주간 격파 합</span><b>' + comma(res.weeklyGain) + '</b></div>');
     h.push('<div class="c5c-kv"><span>검은 마법사(월간)</span><b>' + comma(res.monthlyGain) + '</b></div>');
     h.push('<div class="c5c-kv"><span>합계 (' + passLbl + ' 기준)</span><b>' + comma(num(res.weeklyGain, 0) + num(res.monthlyGain, 0)) + '</b></div>');
@@ -2418,9 +2477,10 @@
     h.push('</div>');
     h.push('<div class="c5c-note" style="margin-top:2px">· <b>주간 격파 합</b> = 지금 켜 둔 난이도·인원으로 <b>1주에 받는 계획값</b>(위 자동 보유와 다른 값 — 미격파는 계획만 0으로 바꿉니다)<br>' +
       '· 상단 합계: <b>주간 7종 ' + comma(res.weeklyGain) + ' / 검은 마법사 ' + comma(res.monthlyGain) + ' / 합계 ' + comma(num(res.weeklyGain, 0) + num(res.monthlyGain, 0)) + ' (' + passLbl + ' 기준)</b>' +
-      (res.mult === 3 ? ' — 패스 ON이면 이 합계가 그대로 1주 흔적이 됩니다(해방 일정 표의 주간 행과 같은 값)' :
-        ' — 패스 ON이면 3배(주간 ' + comma(num(res.weeklyGain, 0) * 3) + ' · 검은 마법사 ' + comma(num(res.monthlyGain, 0) * 3) +
-        ' · 합계 ' + comma((num(res.weeklyGain, 0) + num(res.monthlyGain, 0)) * 3) + ')가 됩니다 — 지금 고른 난이도·인원 기준') + '</div>');
+      (res.mult === 3 ? ' — 패스 ON이면 이 합계가 그대로 1주 흔적이 됩니다(해방 일정 표의 주간 행과 같은 값)'
+        : (st.generalWorld ? ' — 일반 월드는 제네시스 패스가 없어(해당없음 ×1) 이 합계가 그대로 1주 흔적이 됩니다'
+          : ' — 패스 ON이면 3배(주간 ' + comma(num(res.weeklyGain, 0) * 3) + ' · 검은 마법사 ' + comma(num(res.monthlyGain, 0) * 3) +
+            ' · 합계 ' + comma((num(res.weeklyGain, 0) + num(res.monthlyGain, 0)) * 3) + ')가 됩니다 — 지금 고른 난이도·인원 기준')) + '</div>');
     /* 현황판 「예상 해방」(libEta) 과 이 계산기의 기준 차이를 화면에 적는다 (v127 · 2026-12-17) */
     h.push('<div class="c5c-note" data-c5lib-basis="1">' + libBasisNote(api, st) + '</div>');
     h.push('</div>');
@@ -2438,7 +2498,7 @@
     h.push('<div class="c5c-note">· 주차 표의 <b>누적</b> = 보유 흔적 + 그 주까지 획득분<br>· 퀘스트 단계: 반 레온 500 · 아카이럼 500 · 매그너스 500 · 스우 1,000 · 데미안 1,000 · ' +
       '윌 1,000 · 루시드 1,000 · 진 힐라 1,000 = <b>6,500</b><br>' +
       '· 초기화: 주간 목요일 0시 · 월간(검은 마법사) 매월 1일 0시<br>' +
-      '· 패스 종료 ' + GENESIS_PASS_END + ' 이후 ×1 · 파티 최대: 스우 2인, 나머지 6인</div>');
+      '· 패스 ' + (st.generalWorld ? '해당없음 ×1 (일반 월드 · 제네시스 패스 없음)' : '종료 ' + GENESIS_PASS_END + ' 이후 ×1') + ' · 파티 최대: 스우 2인, 나머지 6인</div>');
     h.push('</div>');
     box.innerHTML = h.join("");
     /* 위쪽 합계 칸(주간 7종 · 검은 마법사 · 합계)도 지금 계산값으로 — 첫 페인트부터 (v125) */
@@ -2480,6 +2540,7 @@
       }
       var a = t.getAttribute("data-a");
       if (a === "pass") {
+        if (st.generalWorld) return;   /* 일반 월드 — 패스 해당없음 ×1 고정(v128) */
         st.pass = !st.pass;
         save();
         libRefresh(api, openBossId);
@@ -3574,12 +3635,28 @@
     "칠흑": "칠흑",
     "여명": "여명",
     "광휘": "광휘",
-    "시드링": "시드링"
+    "시드링": "시드링 링 리레 컨티"
   };
-  /* 검색용 텍스트 — 이름 + 별칭. 공백을 빼고 비교한다(행 쪽도 같이 정리해서 비교) */
-  function priceSearchText(name) {
+  /* 묶음 이름 통칭 — 그룹 라벨이 아이템 이름에 없어도 그 이름으로 검색된다 (v128 · 2026-12-17)
+     증상: 시세표에서 「시드링」을 검색하면 0건 — 그 묶음의 아이템 이름이 '리스트레인트 링'·'컨티뉴어스 링'이라
+           이름·별칭 어느 쪽에도 '시드링' 이 없었다.
+     처방: 행의 검색 텍스트에 그 아이템이 속한 **묶음 이름과 통칭**을 같이 넣는다. */
+  var PRICE_GROUP_ALIAS = {
+    "시드링": "시드링 링 리레 컨티 웨폰퍼프 리스크테이커",
+    "칠흑": "칠흑",
+    "여명": "여명",
+    "에테르넬": "에테르넬 에테",
+    "조각·재화": "조각 재화 강화"
+  };
+  /* 검색용 텍스트 — 이름 + 별칭 + 묶음 이름. 공백을 빼고 비교한다(행 쪽도 같이 정리해서 비교) */
+  function priceSearchText(name, group) {
     var s = String(name || "").toLowerCase();
     var out = [s];
+    var g = String(group || "").trim().toLowerCase();
+    if (g) {
+      out.push(g);
+      if (Object.prototype.hasOwnProperty.call(PRICE_GROUP_ALIAS, g)) out.push(PRICE_GROUP_ALIAS[g]);
+    }
     for (var k in PRICE_ALIAS) {
       if (!Object.prototype.hasOwnProperty.call(PRICE_ALIAS, k)) continue;
       if (s.indexOf(String(k).toLowerCase()) >= 0) out.push(String(PRICE_ALIAS[k]).toLowerCase());
@@ -3596,15 +3673,25 @@
       note: "옥션 매물이 없어 시세표에 없습니다 — 레전드리·유니크 보조는 따로 구매·직작" },
     { name: "제네시스 무기(해방)", alias: "해방무기 제네무기 제네시스",
       detail: "교불 · 해방 후 직작",
-      note: "거래 불가라 시세가 없습니다 — 직작 기대비용은 스타포스·잠재 기댓값으로만 계산" }
+      note: "거래 불가라 시세가 없습니다 — 직작 기대비용은 스타포스·잠재 기댓값으로만 계산" },
+    /* 시세표에 없는 검색어가 0건으로 끝나지 않게 — 어디서 보면 되는지 알려 주는 줄 (v128)
+       · 「결정석」은 아이템 시세표가 아니라 보스별 조정가(주간 결정석 수익 계산기)다.
+       · 「테라」는 장비가 아니라 육성 이벤트(테라 블링크·하이퍼 버닝)다. */
+    { name: "보스 결정석 (주간 결정석 판매)", alias: "결정석 보스결정석 주간결정석 결정 결정석가격 보스결정",
+      detail: "아이템 시세 아님 · 보스별 조정가",
+      note: "결정석은 아이템 시세표가 아니라 보스별 판매가입니다 — 「주간 보스 결정석 수익」 계산기에서 확인하세요" },
+    { name: "테라 블링크 · 하이퍼 버닝 · 스타포스", alias: "테라 테라블링크 테라버닝 하이퍼버닝 하버 버닝 스타포스 강화 육성",
+      detail: "이벤트·강화 — 아이템 시세 아님",
+      note: "테라·하이퍼 버닝은 육성 이벤트, 스타포스는 강화 기댓값입니다 — 강화 비용은 위 ✨ 추천받기의 샤타포스 기준 후보에서 계산합니다" }
   ];
   function renderOfftableRowsHtml() {
-    var h = ['<div class="c5p-sec c5p-offsec" data-offsec="1" data-nm="' +
+    var h = ['<div class="c5p-sec c5p-offsec c5p-hide" data-offsec="1" data-nm="' +
       esc(PRICE_OFFTABLE.map(function (x) { return x.name + " " + x.alias; }).join(" ").toLowerCase()) +
       '"><h4>시세표 밖 <span class="c5p-sub">가격 없음 · 검색할 때만 보입니다</span></h4>'];
     for (var i = 0; i < PRICE_OFFTABLE.length; i++) {
       var o = PRICE_OFFTABLE[i];
-      h.push('<div class="c5p-row c5p-offtable" data-offtable="1" data-nm="' +
+      /* 기본 표에서는 접어 둔다 — 검색어가 이 줄과 맞을 때 핸들러가 c5p-hide 를 푼다(v128) */
+      h.push('<div class="c5p-row c5p-offtable c5p-hide" data-offtable="1" data-nm="' +
         esc((o.name + " " + o.alias).toLowerCase()) + '"><span class="nm" title="' + esc(o.name + " · " + o.detail) + '">' +
         esc(o.name) + ' <span class="c5p-sub">' + esc(o.detail) + "</span><br><span class=\"c5p-sub\">" + esc(o.note) + "</span></span>" +
         '<span class="pr">시세표 밖</span><span class="df"></span></div>');
@@ -3617,7 +3704,7 @@
     for (var i = 0; i < items.length; i++) {
       var it = items[i] || {};
       var detail = it.detail ? ' <span class="c5p-sub">' + esc(it.detail) + "</span>" : "";
-      h.push('<div class="c5p-row" data-nm="' + esc(priceSearchText(it.name)) + '"><span class="nm" title="' + esc(it.name + (it.category ? " · " + it.category : "")) + '">' +
+      h.push('<div class="c5p-row" data-nm="' + esc(priceSearchText(it.name, it.group)) + '"><span class="nm" title="' + esc(it.name + (it.category ? " · " + it.category : "")) + '">' +
         esc(it.name) + detail + "</span>" +
         '<span class="pr">' + esc(priceDisplayOf(it)) + "</span>" +
         '<span class="df ' + priceDiffClass(it) + '">' + esc(priceDiffText(it)) + "</span></div>");
@@ -3643,7 +3730,7 @@
       var rowNames = [slot];
       for (var cc = 0; cc < PRICE_ET_JOB.length; cc++) {
         var ees = map[slot + "/" + PRICE_ET_JOB[cc]] || [];
-        for (var ek = 0; ek < ees.length; ek++) if (ees[ek] && ees[ek].name) rowNames.push(priceSearchText(String(ees[ek].name) + " " + PRICE_ET_JOB[cc]));
+        for (var ek = 0; ek < ees.length; ek++) if (ees[ek] && ees[ek].name) rowNames.push(priceSearchText(String(ees[ek].name) + " " + PRICE_ET_JOB[cc], "에테르넬"));
       }
       h.push('<tr data-nm="' + esc(rowNames.join(" ").toLowerCase()) + '"><td>' + slot + "</td>");
       for (var c = 0; c < PRICE_ET_JOB.length; c++) {
@@ -4817,8 +4904,8 @@
     if (gwName) h.push('<div class="c5c-note">· 시세는 <b>본 서버 옥션</b> 기준 스냅샷입니다 — 일반 월드 장비 구매 판단에 그대로 쓰세요.</div>');
     /* 시세표 검색 — 접힌 표 바깥에 둔다(검색하면 표를 자동으로 펼침). 0건이면 바로 아래에 안내 */
     h.push('<div class="c5p-searchwrap">');
-    h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="시세표 검색 · 아이템 이름/별칭 (예: 마깃안 · 가엔링 · 여명 · 에테르넬)" autocomplete="off">');
-    h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b>·<b>여명</b>·<b>블랙 보조</b>·<b>에테르넬</b>)으로 다시 검색해 보세요. 별칭 표에 없는 이름은 <b>전체 시세표</b>에서 직접 찾아보세요.</div>');
+    h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="시세표 검색 · 아이템 이름/별칭 (예: 마깃안 · 시드링 · 결정석 · 테라 · 에테르넬)" autocomplete="off">');
+    h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b>·<b>여명</b>·<b>시드링</b>·<b>결정석</b>·<b>테라</b>·<b>에테르넬</b>)으로 다시 검색해 보세요. 별칭 표에 없는 이름은 <b>전체 시세표</b>에서 직접 찾아보세요.</div>');
     h.push('</div>');
     var allItems = (d.items && d.items.length) ? d.items : (d.fallback || []);
     var showN = priceRenderCount(allItems);
@@ -5092,6 +5179,7 @@
     buildAdvice: function (opt) { return buildPriceAdvice(opt); },
     buildSpec: function (items) { return buildPriceSpec(items || []); },
     role: priceRole,
+    searchText: priceSearchText,   /* 검색 텍스트(이름+별칭+묶음) — 테스트·다른 화면이 같은 규칙을 쓴다 */
     state: PRICE,
     setEvent: function (m) { PRICE.eventMode = m || ""; PRICE._fiveH = 0; },
     /* 진단용(내부) — 테스트가 착용 목록·이벤트 후보를 그대로 볼 수 있게 */

@@ -22,7 +22,7 @@
  *        · 지난 날짜·API 확인분은 흐림·취소선, 강조색은 검빨만 (#81287)
  *        · 맨 위 「📌 기준」 배너 · 목표를 넘는 구간은 「목표 이후 구간」으로 접어 둔다
  *        · 테섭 1.2.209 기준: 육성 2026-12-17(목) 점검 후~2027-03-18(목) 점검 전 · 1차 사전 리프 1/21~2/17 ·
- *          2차 사전 리프 2/18~3/17 · 종료 리프 3/18~3/31 23:59
+ *          2차 사전 리프 2/18~3/17 · 종료 리프 3/18 점검 후 시작 ~ 3/31 23:59
  *          기간 라벨 3종 통일: 육성 12/17 점검 후~2027-03-18 점검 전 · 이벤트 적립 12/17~2027-03-17 23:59 ·
  *          서플라이 수령 12/17~2027-03-24 23:59 (3/18 0시부터 일반 월드에서만)
  *
@@ -110,7 +110,26 @@
     del: function (k) { try { if (root.localStorage) root.localStorage.removeItem(k); } catch (e) {} }
   };
   function isCk(id) { return LS.get(LS_PREFIX + "ck_" + id) === "1"; }
-  function setCk(id, on) { if (on) LS.set(LS_PREFIX + "ck_" + id, "1"); else LS.del(LS_PREFIX + "ck_" + id); }
+  /* v128 — 캐릭터 스코프 체크 키 거울 (index.html ckMirror 와 같은 인코딩)
+     · index.html 의 progress()·ck() 는 현재 캐릭터가 있으면 «스코프 키(ch5_ck_<이름>__<id>)» 를 읽는다.
+     · 그런데 이 모듈은 늘 공용 키(ch5_ck_<id>)만 읽고 썼다 → 구간 완료를 풀어 하위 체크를 코드로 지우면
+       공용 키만 지워지고 스코프 키는 "1" 로 남아, 새로고침(paint → ckMirrorSync) 때 그대로 되살아났다.
+     · 그래서 프로그램으로 바꾸는 체크(하위·택1 등)는 두 키를 함께 맞춘다.
+       (사용자가 직접 누른 입력은 index.html onChange 가 스코프 키를 쓰므로 그쪽에 맡긴다 — 되돌리기 표시 유지) */
+  function ckScopePre() {
+    try {
+      var n = root.CH5 && typeof root.CH5.curChar === "function" ? root.CH5.curChar() : "";
+      if (n) return LS_PREFIX + "ck_" + encodeURIComponent(String(n)).replace(/%/g, "_") + "__";
+    } catch (e) {}
+    return "";
+  }
+  function setCkSelf(id, on) { if (on) LS.set(LS_PREFIX + "ck_" + id, "1"); else LS.del(LS_PREFIX + "ck_" + id); }
+  function setCk(id, on) {
+    setCkSelf(id, on);
+    var sp = ckScopePre();
+    if (!sp) return;
+    if (on) LS.set(sp + id, "1"); else LS.del(sp + id);
+  }
 
   /* ═══════════════════════════════════════════════════════════════════
    * 1. 아이콘 — C5_ICONS 를 CSS 클래스로 한 번만 주입
@@ -991,7 +1010,7 @@
       title: "힐데 게이트 · 서플라이 · 2차 사전 리프",
       bosses: [["힐데", "노말"], ["힐데", "하드"], ["힐데", "익스트림"]],
       note: "마스터 노멀 · 그랜드마스터 <b>하드 1인</b> · 챌린저 <b>익스트림 1인</b><br>"
-        + "· 2차 사전 리프 2/18~3/17 · 종료 리프 3/18~3/31 23:59"
+        + "· 2차 사전 리프 2/18~3/17 · 종료 리프 3/18 점검 후 시작 ~ 3/31 23:59"
     }
   ];
 
@@ -1146,7 +1165,10 @@
         { id: "a_g4_2", lab: "다이아 티어", item: "플라즈마 하트 모듈",
           use: "페어리 하트 업그레이드", icon: "r:plasma_module", src: "tier", srcName: "다이아" },
         { id: "a_g6_4", lab: "그랜드마스터", item: "솔 야누스 스킬 강화권 (20레벨)",
-          use: "챌섭 6차 스킬 · 공식 이름은 <b>20레벨</b> 강화권 · 사용 전 레벨 0~29에 따라 결과 20~30레벨", icon: "r:sol_janus", src: "tier", srcName: "그랜드마스터" }
+          use: "그랜드마스터 티어 보상 · 챌섭 6차 스킬 · 공식 이름은 <b>20레벨</b> 강화권 · 사용 전 레벨 0~29에 따라 결과 20~30레벨 · 솔 야누스 스킬 레벨 30 캐릭은 사용 불가", icon: "r:sol_janus", src: "tier", srcName: "그랜드마스터" },
+        /* v128 — 티어 보상(20레벨 강화권)과 별개인 1.2.422 「솔 야누스 스킬 지원」 30레벨 줄을 따로 둔다 */
+        { id: "a_sol30", lab: "1.2.422 지원", item: "솔 야누스 지원 <b>30레벨</b> (챌섭 전용 · 명의당 1캐릭 · 종료/리프 시 소멸)",
+          use: "260+ &amp; [6차] 새로운 힘 완료 · 명의당 1캐릭 고정(변경 불가) · 30레벨 미만만 · 6차 직후 바로 받기 · 지원 중 직접 강화 불가 · 리프하거나 이벤트가 끝나면 원래 레벨로 복귀 · ~2027-03-17 23:59", icon: "r:sol_janus", src: "ev", srcName: "1.2.422" }
       ]
     },
     {
@@ -1219,13 +1241,13 @@
       ]
     },
     {
-      key: "wri", from: "2027-03-18", to: "2027-03-31", days: "종료 리프 3/18~3/31",
-      period: "3/18(목)~3/31(수) 23:59 · 종료 리프",
+      key: "wri", from: "2027-03-18", to: "2027-03-31", days: "종료 리프 3/18 점검 후~3/31",
+      period: "3/18(목) 점검 후 ~ 3/31(수) 23:59 · 종료 리프",
       icon: "📦", title: "종료 리프 & 서플라이 회수 · 사용 마감",
-      sub: "서플라이 수령 ~3/24 23:59 · 종료 리프 3/18~3/31 23:59 · 카르마 아이템 정리",
+      sub: "서플라이 수령 ~3/24 23:59 · 종료 리프 3/18 점검 후 시작 ~ 3/31 23:59 · 카르마 아이템 정리",
       rows: [
         { t: "📦 이 주는 <b>목요일 사냥도 없습니다</b>",
-          m: "3/18 점검 전까지가 육성 · 이후는 리프 기간(주간 초기화 없음) → <b>수령·정리만</b>" },
+          m: "3/18 점검 전까지가 육성 · <b>종료 리프는 3/18 점검 후 시작 ~ 3/31 23:59</b>(주간 초기화 없음) → <b>수령·정리만</b>" },
         { id: "t6_supply", lab: "~3/24", item: "챌린저스 서플라이 보상 수령",
           use: "<b>일반 월드에서</b>(3/18 0시부터) · 경험치 93,600 · 조각 520 · 기운 3,120",
           icon: "r:sol_erda_piece", src: "ev", srcName: "시즌 종료", auto: "supply" },
@@ -1750,10 +1772,10 @@
     /* 일반 월드 — 제네시스 패스(흔적 3배)·PLUS·리프가 없다 → 패스 기준 수치와 해방 날짜를 그대로 보여 주지 않는다 (v126) */
     var gw = !!gwNameOf(ctx);
     var GW_NOTE = {
-      w1: "주간 보스 7종을 돌려 흔적 <b>470</b>(주) 확보 — 일반 월드(패스 없음 ×1) 기준. "
+      w1: "주간 보스 7종을 돌려 흔적 <b>470</b>(주) 확보 — 일반 월드(패스 해당없음 ×1) 기준. "
         + "해방 퀘스트를 <b>먼저 수락</b>해야 흔적이 쌓인다",
       w2: "주간 보스 7종 <b>470</b>(주) + 하드 검은 마법사 <b>600</b>(월간) — 두 흔적은 주기가 달라서 한 주에 둘 다 격파한 경우에만 <b>1,070</b>입니다",
-      w3: "1주차부터 주간 보스 7종을 돌렸으면 해방은 <b>일반 월드 기준(패스 없음 ×1)</b> — 흔적 1배로 직접 모읍니다 · "
+      w3: "1주차부터 주간 보스 7종을 돌렸으면 해방은 <b>일반 월드 기준(패스 해당없음 ×1)</b> — 흔적 1배로 직접 모읍니다 · "
         + "해방 전까지는 무기·보조에 <b>최소 투자</b>",
       w4: "해방 직후 <b>제네시스 무기 · 보조 직작</b>이 첫 우선순위 (일반 월드는 본인 페이스에 맞춰 진행)",
       w4b: "그란디스 보스 준비 — Lv.280+ 및 보약(방무·어센틱) 보강 · 해방 무기/보조 완성",
@@ -1830,7 +1852,7 @@
     inner += checkRow("t3_quest", '<div class="c5r-t">해방 퀘스트 선행 수락</div>'
       + '<div class="c5r-u">주간 보스 7종 돌기 <b>전에</b> 수락해야 흔적이 쌓인다</div>', badge(isCk("t3_quest")), { icon: ic("e:🔓") });
     inner += checkRow("t3_geommit", '<div class="c5r-t">주간 보스 7종 + 검은 마법사 주간 확보</div>'
-      + '<div class="c5r-u">' + (gw ? "일반 월드(패스 없음 ×1) — 흔적 1배로 직접 모아 해방 · 제네시스 패스·PLUS 없음"
+      + '<div class="c5r-u">' + (gw ? "일반 월드(패스 해당없음 ×1) — 흔적 1배로 직접 모아 해방 · 제네시스 패스·PLUS 없음"
         : libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null)) + '</div>', badge(isCk("t3_geommit")), { icon: ic("e:⚔️") });
     /* 37차 — 이미 해방을 마친 캐릭터는 계산기를 접어 둔다(새 캐릭 계산할 때만 열면 된다) */
     if (libDone) {
@@ -1841,7 +1863,7 @@
       h += inner;
     }
     h += note(gw
-      ? "흔적 = <b>인원으로 나눈 뒤 내림</b> → <b>패스 없음 ×1</b> (일반 월드 · 제네시스 패스·PLUS 없음)<br>"
+      ? "흔적 = <b>인원으로 나눈 뒤 내림</b> → <b>패스 해당없음 ×1</b> (일반 월드 · 제네시스 패스·PLUS 없음)<br>"
         + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
         + "· 파티 최대: 스우 2인 · 나머지 6인"
       : passOn
@@ -1911,7 +1933,7 @@
       + extLink(LINKS.updContent, "1.2.422 업데이트 안내 (컨텐츠·개선)", "업데이트")
       + extLink(LINKS.noticeSelection, "SELECTION 쇼케이스 선물지급 안내", "공지 직링크")
       + "</div>"
-      + '<div class="c5r-note" style="margin-top:6px;line-height:1.7">· 1.2.422 — <b>메이린(노멀)</b> 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 260+<br>'
+      + '<div class="c5r-note" style="margin-top:6px;line-height:1.7">· 1.2.422 — <b>메이린(노멀)</b> 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 <b>챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가) · 주간 보스 제한 밖·1인 전용<br>'
       + '· <b>메카닉 리마스터</b>(1.2.422) 반영 — 신규 스킬 7종·삭제 7종·코강 재편을 <b>48직업 극딜 시퀀스·헥사 순서</b>에 반영했습니다. 메카닉은 <a href="' + LINKS.updMechanic + '" target="_blank" rel="noopener" style="color:#ffc2c2">1.2.422 메카닉 리마스터 ↗</a>와 함께 확인하세요.</div>';
   }
 
@@ -2123,7 +2145,7 @@
         + '<div class="rws">' + rwh + "</div>";
     }
     h += '<div class="c5r-note" style="line-height:1.8">'
-      + '· 전 티어 공통: <b>심볼 페인팅</b> + <b>시즌5 ○○ 훈장 교환권</b><br>'
+      + '· 전 티어 공통 보상(<b>심볼 페인팅</b>·<b>시즌5 훈장 교환권</b>)은 <b>위 표에 포함됨</b><br>'
       + '· 영구: 브론즈 <b>도전자 훈장</b>(보공 +5%) · 골드 <b>도전자 칭호</b>(올스탯 +20 · 공마 +10 · 보공 +10%)<br>'
       + '· <b>챌린저</b><br>'
       + '&nbsp;&nbsp;→ 150,000점 + 힐데 <b>익스트림</b> 1인<br>'
@@ -2131,7 +2153,7 @@
       + '· <b>슈퍼챌린저</b><br>'
       + '&nbsp;&nbsp;→ 챌린저 조건 + 챌1~3 <b>1~999위</b> / 챌4 <b>1~50위</b><br>'
       + '&nbsp;&nbsp;→ 1~10위는 <b>1st~10th 슈퍼챌린저 훈장</b><br>'
-      + '· 리프: <b>1차 사전 1/21~2/17 · 2차 사전 2/18~3/17 · 종료 3/18~3/31 23:59</b> (101레벨+ · 5캐릭 · 도착 월드 고정)'
+      + '· 리프: <b>1차 사전 1/21~2/17 · 2차 사전 2/18~3/17 · 종료 3/18 점검 후 시작 ~ 3/31 23:59</b> (101레벨+ · 5캐릭 · 도착 월드 고정)'
       + '</div>';
     return h;
   }
@@ -2351,6 +2373,17 @@
     return null;
   }
   function goalTag(id) {
+    /* v128 — 일반 월드 캐릭터에는 챌린저스 목표(에메랄드·Lv.285 등)가 없다
+       → 목표 필수 / 목표 밖 / 목표 접힘을 적용하지 않는다 (챌섭 전제 안내 제거) */
+    if (LAST_GW) return "";
+    var gkey = "";
+    try {
+      var pf = root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null;
+      gkey = (pf && pf.goal) || "";
+    } catch (eP) {}
+    /* 에메랄드 목표(여명 목표 밖) — 기본 갈래 «완작» 줄(a_buy_dawn_done)까지 목표 밖으로
+       (전에는 직작 줄만 out 이라 완작 기본 줄이 할 일로 남아 «여명 목표 밖»과 «여명 필수»가 동시에 보였다 · v128) */
+    if (gkey === "emerald" && (id === "a_buy_dawn" || id === "a_buy_dawn_done")) return "out";
     try { if (root.C5_GOAL && root.C5_GOAL.rowTag) return root.C5_GOAL.rowTag(id); } catch (e) {}
     return "";
   }
@@ -2559,7 +2592,11 @@
   /* 목표별 문구 교체(C5_GOAL.textOf) — 같은 체크 id 라도 목표마다 사는 이유가 다르다 */
   function rowText(r, G) {
     var ov = null;
-    try { if (root.C5_GOAL && root.C5_GOAL.textOf) ov = root.C5_GOAL.textOf(r.id, G && G.key); } catch (e) {}
+    if (!LAST_GW) {
+      try { if (root.C5_GOAL && root.C5_GOAL.textOf) ov = root.C5_GOAL.textOf(r.id, G && G.key); } catch (e) {}
+      /* 에메랄드 목표 — 여명 완작 기본 갈래도 목표 밖 문구로 통일 (v128) */
+      if (G && G.key === "emerald" && r.id === "a_buy_dawn_done") ov = { item: "여명 4부위 — <b>완작 갈래</b>", use: "목표 밖 — 여명은 사지 않습니다" };
+    }
     return { item: (ov && ov.item) || r.item, use: (ov && ov.use) || r.use };
   }
   function kindChip(id, src) {
@@ -2722,7 +2759,7 @@
     if (gw) {
       /* 일반 월드 — 챌린저스 전용 '구매 필수' 목록은 권하지 않는다 (P1 · 2026-12-17 v123) */
       return '<div class="c5r-warn" style="border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.07);color:#dbeafe">'
-        + '🌐 <b>일반 월드 캐릭터</b> — 이 목표의 <b>구매 필수(완작·직작·코인샵)</b> 목록은 <b>챌린저스 전용</b>이라 표시하지 않습니다. '
+        + '🌐 <b>일반 월드 캐릭터</b> — <b>챌린저스 월드 목표</b>의 <b>구매 필수(완작·직작·코인샵)</b> 목록은 이 캐릭터에 해당되지 않아 표시하지 않습니다. '
         + '일반 월드에서는 <b>옥션 시세</b>(위 스펙업 추천)와 <b>사냥터·레벨 기준</b>만 참고하세요.</div>';
     }
     var h = '<div class="c5i-guide">';
@@ -2838,7 +2875,7 @@
   }
   /* 이 목표에서 더 안 보는 구간(날짜) — 마감/리프 칸은 목표와 상관없이 항상 보인다 */
   function goalFoldFrom(key) {
-    if (key === "emerald") return 3;                 /* w34 부터 접음 */
+    if (key === "emerald") return 2;                 /* w2(여명 17성)부터 접음 — 260 목표는 w1에서 도달 (v128) */
     if (key === "diamond") return 5;                 /* 힐데(2/19~)만 접음 */
     return -1;                                        /* 마스터 이상 — 끝까지 본다 */
   }
@@ -2862,7 +2899,9 @@
       + (past ? '<span class="c5r-chip dim">마감</span>' : '<span class="pill lv">D-0</span>')
       + (past ? "" : (on ? "" : '<span class="nowtag">오늘</span>'))
       + "</span>"
-      + '<span class="tl-h2">일반 월드(본섭)에서 받아서 챌섭 캐릭터에 쓸 수 있게 챙겨 두세요</span></span>'
+      + '<span class="tl-h2">' + (LAST_GW
+        ? "일반 월드(본섭) 캐릭터도 받는 즉시 선물"
+        : "일반 월드(본섭)에서 받아서 챌섭 캐릭터에 쓸 수 있게 챙겨 두세요") + "</span></span>"
       + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span>'
       + "</div></summary>"
       + '<div class="tlbody"><div class="tl-rail">' + row + "</div></div></details>";
@@ -2981,10 +3020,11 @@
   function timelineHtml(ctx, st) {
     var now = stepNowIdx(), h = d0Block(st), i;
     var G = goalCtx();
-    var reach = goalReachIdx(G.key), foldFrom = goalFoldFrom(G.key);
+    /* 일반 월드 — 챌린저스 목표가 없으므로 목표 도달 칩·목표 구간 접힘을 쓰지 않는다 (v128) */
+    var reach = st.gw ? -1 : goalReachIdx(G.key), foldFrom = st.gw ? -1 : goalFoldFrom(G.key);
     h += '<div class="c5i-wk">';
     for (i = 0; i < STEPS.length; i++) {
-      /* 일반 월드 — «종료 리프 3/18~3/31» 칩은 챌린저스 일정이라 보상 정리로 바꿔 보여 준다 */
+      /* 일반 월드 — «종료 리프 3/18 점검 후~3/31» 칩은 챌린저스 일정이라 보상 정리로 바꿔 보여 준다 */
       var chipLbl = (st.gw && STEPS[i].key === "wri") ? "보상 정리 3/18~3/31" : STEPS[i].days;
       h += '<button type="button" class="c5i-wkb' + (i === now ? ' on' : '') + '" data-c5i-step="' + (i + 1) + '"'
         + ' aria-label="일정 STEP ' + (i + 1) + ' · ' + esc(chipLbl) + '로 이동"'
@@ -3097,6 +3137,16 @@
      · 블랙 보조 상자(노작 · 기본 장착용) · 여명 완작 구매(기본) / 직작 택일
      · 상급 코인: 블랙·화이트·솔 에르다·조각 170개 먼저 · 레벨 285가 장비 투자보다 먼저 */
   function itemStrategyHtml(G, gw) {
+    /* 일반 월드 — 챌린저스 목표(Lv.260·285 등)를 전제한 «목표 레벨 먼저» 문구를 쓰지 않는다 (v128) */
+    if (gw) {
+      return '<div class="c5i-guide"><div class="gh"><span class="gt">🧭 순서·원칙</span><span class="gs">레벨이 먼저 · 장비는 그다음</span></div>'
+        + '<div class="c5r-note" style="margin:2px 0 0;line-height:1.8">'
+        + '· <b>레벨 먼저</b> — 사냥터·심볼은 위 레벨 구간과 일일 퀘스트 기준<br>'
+        + '· <b>보조 → 여명 4부위 → 마깃안</b> — 옥션 시세를 보고 부위별로 하나씩 (일반 월드 구매 기준)<br>'
+        + '· <b>여명 완작 구매 ↔ 직작 중 하나만</b> — 같은 부위를 두 번 사지 않습니다<br>'
+        + '· 일반 월드에는 <b>코인샵·패스·티어 보상</b>이 없어 <b>옥션·직접 파밍</b>이 기준입니다'
+        + '</div><div class="gfoot">장비 값·컷은 앱 추정치 · 실제는 게임·옥션에서 확인</div></div>';
+    }
     var lv = (G && G.goal && G.goal.lv) || 285;
     return '<div class="c5i-guide"><div class="gh"><span class="gt">🧭 순서·원칙</span><span class="gs">레벨이 먼저 · 장비는 그다음</span></div>'
       + '<div class="c5r-note" style="margin:2px 0 0;line-height:1.8">'
@@ -3171,7 +3221,7 @@
     h += itemStrategyHtml(G, gw);
     h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 루트</h2>'
       + '<span class="sub">' + (gw ? "12/17(목) Day 1 → 3/31(수) · 일반 월드 레벨·장비 기준"
-        : "12/17(목) Day 1 → 2027-03-18(목) 점검 전 육성 → 3/31(수) 23:59 종료 리프") + '</span></div>'
+        : "12/17(목) Day 1 → 2027-03-18(목) 점검 전 육성 → 종료 리프 3/18 점검 후 시작 ~ 3/31(수) 23:59") + '</span></div>'
       + '<div class="c5r-card pad">'
       + '<div class="c5r-steps c5i-tl">' + timelineHtml(ctx, st) + "</div>"
       + note("· 배지 = <b>획득처</b> · <b>→</b> 뒤 = 쓰는 곳<br>"
@@ -3180,7 +3230,7 @@
       + note(gw ? "<b>🌐 일반 월드</b> 기준 — 아래 일정은 <b>레벨·장비·사냥터 참고용</b>이고, 챌린저스 전용 줄(코인샵·티어·패스)은 해당 없습니다."
         : "<b>🎯 " + esc(goalText(G)) + "</b> 기준 — <b>목표 필수</b>는 그대로 · <b>목표 밖</b>은 목표 올릴 때만<br>"
         + "각 칸 머리의 <b>🎯 이번 주 강화 목표</b>가 그 주 장비 기준입니다.")
-      + note("<b>1.2.422 본섭</b> — 메이린(노멀) 보스 <b>Lv.235</b>(270→235)·HP -92.4%·데스 5→10 · 입장은 <b>260+</b><br>"
+      + note("<b>1.2.422 본섭</b> — 메이린(노멀) 보스 <b>Lv.235</b>(270→235)·HP -92.4%·데스 5→10 · <b>입장은 챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가)<br>"
         + "· 해방 미션(반 레온·아카이럼·매그너스) <b>무기·보조 외 장비 착용 제한 삭제</b> · 아르크스·오디움·도원경 <b>일퀘 심볼 30개</b>")
       + "</div></section>";
     h += sec("🔗", "이벤트 · 공지", "모바일 바로가기", linkBody("item"));
@@ -3376,7 +3426,9 @@
     if (!t || !t.getAttribute) return;
     var id = t.getAttribute("data-ck");
     if (!id) return;
-    setCk(id, !!t.checked);
+    /* 직접 누른 입력은 공용 키만 — 스코프 키는 index.html onChange 가 쓴다(되돌리기 표시 유지).
+       아래에서 코드로 바꾸는 하위·택1 체크는 setCk 로 스코프 키까지 함께 맞춘다 (v128) */
+    setCkSelf(id, !!t.checked);
     syncRow(t);
     /* 택1 묶음은 한쪽만 — 여명 직작/완작을 둘 다 체크해 같은 부위를 두 번 사는 일을 막는다 (v123) */
     var pickRow = null;
@@ -3438,6 +3490,8 @@
          체크를 해제할 수 없었다(4/4 완료 상태에서 해제 불가) — 해제 의도를 하위까지 내려야 실제로 풀린다
        · 자동 판정(data-c5r-auto) 줄은 사용자 체크가 아니므로 그대로 둔다 */
     if (!t.checked && t.getAttribute("aria-label") === "이 구간 완료") {
+      /* v128 — 해제 상태를 공용·스코프 두 키에 바로 저장(setCk) — 새로고침 뒤 「구간 완료」로 되살아나지 않게 */
+      setCk(t.getAttribute("data-ck"), false);
       var boxOff = null;
       try { boxOff = t.closest ? t.closest(".tlstep") : null; } catch (eO) { boxOff = null; }
       if (boxOff) {

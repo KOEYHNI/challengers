@@ -1345,7 +1345,8 @@
       + '<b>제네시스 해방</b>'
       + '<span class="c5d-st ' + stCls + '">' + status + '</span>'
       + '<span class="c5d-pass' + (L.pass ? " on" : "") + '">'
-      + (L.pass ? passIcon(B) + (c.has ? "제네시스 패스 적용" : "제네시스 패스 기준") : "패스 미적용")
+      + (L.pass ? passIcon(B) + (c.has ? "제네시스 패스 적용 ×3" : "제네시스 패스 기준 ×3")
+        : (c.generalWorld ? "패스 해당없음 ×1" : "패스 없음 ×1"))
       + '</span></div>';
     if (gateLock) {
       return h + '<div class="c5d-big"><b>Lv.255</b><i>해금</i><span class="c5d-pc">Lv.' + c.lv + '</span></div>'
@@ -1382,11 +1383,16 @@
     } else {
       h += '남은 <b class="red">' + comma(L.remaining) + '</b>';
       if (L.weeks) h += ' · ' + (L.estimated ? '약 ' : '') + '<b>' + L.weeks + '주</b>';
+      /* 48차 (v128 P1) — 해방«날짜»는 달력 일정이 아니라 «예상»이다. 끝난 것(done)만 단정하고
+         나머지는 항상 «예상»을 붙인다(일반 월드·저레벨에서 현재 일정처럼 읽히던 문제). */
       if (L.end) h += ' · 예상 <b>' + esc(L.end) + '</b>';
-      h += '<span class="c5d-sub2">' + (L.pass ? "제네시스 패스로 흔적 3배" : "패스 없이 1배")
+      h += '<span class="c5d-sub2">' + (L.pass ? "제네시스 패스로 흔적 3배(×3)"
+          : (c.generalWorld ? "패스 해당없음 ×1" : "패스 없음 ×1"))
         + ' · 이번 주 예상 흔적 <b>' + comma(L.weekly) + '</b>'
         + (L.manual ? ' · 보유 흔적 직접 입력' : (c.has ? ' · 이번 주 기록으로 계산' : ' · 불러오기 전 예상'))
         + (c.has && !L.weapon ? ' · 제네시스 무기 없음' : '') + '</span>';
+      /* 일반 월드 — 보유 흔적을 게임에서 읽어 오지 못하므로 «주차·날짜»를 확정 일정으로 쓰지 않는다 */
+      if (c.generalWorld) h += '<span class="c5d-note2">일반 월드 — 해방 계산기의 <b>보유 흔적</b>에 실제 값을 넣으면 주차·날짜가 그 값으로 다시 계산됩니다</span>';
       if (L.manual) h += '<span class="c5d-note2">해방 계산기에서 입력한 <b>보유 흔적</b>을 그대로 쓰고 있어요</span>';
       else if (L.estimated) {
         h += '<span class="c5d-note2">'
@@ -2140,7 +2146,7 @@
     }
     h += '</select></div>';
     h += '<div class="c5d-jrow c5d-jfrow"><input class="c5d-jfind" id="c5d-jfind" type="search" autocomplete="off" '
-      + 'placeholder="직업 검색 (예: 메카닉)" aria-label="직업 검색" value="' + esc(_jobFind || "") + '"></div>';
+      + 'placeholder="직업 검색 (예: 메카닉 · 듀블)" aria-label="직업 검색" value="' + esc(_jobFind || "") + '"></div>';
     h += '<div class="c5d-jhits" id="c5d-jhits">' + jobHitsHtml(_jobFind) + '</div>';
     if (_jobPick && myFinal && _jobPick !== myFinal) {
       h += '<button type="button" class="c5d-jpmy" data-jreset="1">내 직업(' + esc(myFinal) + ')</button>';
@@ -2151,21 +2157,34 @@
     return h;
   }
   /* 직업 검색 결과 칩 — 입력이 있을 때만 전체 직업에서 찾는다 */
+  /* 48차 (v128 P1) — 줄임말·하위 전직명으로도 찾는다(예: 듀블 → 듀얼블레이더).
+     · 별칭 표는 c5_jobs_data.js 의 C5_JOB_ALIAS 를 그대로 읽는 aliasTable() 을 쓴다 → 데이터와 자동 동기화
+     · 별칭 키가 검색어를 «포함»하면 그 별칭의 최종 직업을 후보로 올린다 */
+  function aliasJobHits(s0) {
+    var al = aliasTable(), hit = {}, k, q = String(s0 || "").toLowerCase();
+    if (!q) return hit;
+    for (k in al) {
+      if (!Object.prototype.hasOwnProperty.call(al, k)) continue;
+      if (String(k).toLowerCase().indexOf(q) >= 0) hit[normJob(al[k])] = 1;
+    }
+    return hit;
+  }
   function jobHitsHtml(q) {
     var s0 = String(q || "").replace(/\s+/g, "");
     if (!s0) return "";
-    var out = [], i, k, seen = {};
+    var out = [], i, k, seen = {}, ql = s0.toLowerCase(), byAlias = aliasJobHits(s0);
     for (i = 0; i < JOB_GROUPS.length; i++) {
       for (k = 0; k < JOB_GROUPS[i].list.length; k++) {
         var nm = JOB_GROUPS[i].list[k];
         if (!nm || seen[nm]) continue;
-        if (String(nm).replace(/\s+/g, "").toLowerCase().indexOf(s0.toLowerCase()) < 0) continue;
+        var nameHit = String(nm).replace(/\s+/g, "").toLowerCase().indexOf(ql) >= 0;
+        if (!nameHit && !byAlias[normJob(nm)]) continue;
         seen[nm] = 1;
         out.push('<button type="button" class="c5d-jhit' + (nm === _jobPick ? " on" : "") + '" data-jpick="' + esc(nm) + '">'
           + esc(nm) + '<em>' + esc(JOB_GROUPS[i].k) + '</em></button>');
       }
     }
-    if (!out.length) return '<span class="c5d-jnone">"' + esc(q) + '" 와 비슷한 직업이 없어요</span>';
+    if (!out.length) return '<span class="c5d-jnone">"' + esc(q) + '" 와 비슷한 직업이 없어요 — 줄임말(듀블·나로)로도 찾아보세요</span>';
     return out.join("");
   }
   function jobPickSave() {
@@ -5720,7 +5739,7 @@
     if (!B.data) {
       return '<div class="c5d-eta">'
         + cell("Lv." + goal.lv, etaMd(etaGoalLv(200, 0, goal.lv)), "오픈런 기준")
-        + cell("무기 해방", c.lib.pass ? "1/1~1/14" : "2월~", c.lib.pass ? "패스 3배 · 주간 보스" : "패스 없음 · 1배")
+        + cell("무기 해방", c.lib.pass ? "1/1~1/14" : "2월~", c.lib.pass ? "패스 ON ×3 · 주간 보스" : "패스 없음 ×1 · 주간 보스")
         + cell(goal.name, "~1월 중순", comma(goal.pt) + "점")
         + '</div>';
     }
@@ -5728,10 +5747,22 @@
     /* ── 일반 월드 — 챌린저스 시즌 목표(Lv.285·그랜드마스터)·주간 미션 계획은 쓰지 않는다 (v124 P0)
        · 안내 문구만 «시즌 점수는 안 쓴다»고 해 놓고 바로 옆에 Lv.285 목표·패스 3배가 남아 있던 모순 제거 */
     if (c.generalWorld) {
+      /* 48차 (v128 P1) — 일반 월드·저레벨에 «해방 날짜»가 이미 잡힌 일정처럼 보이지 않게 한다.
+         · Lv.255 미만 : 퀘스트 해금 전이므로 날짜 자체를 쓰지 않는다(v127 은 2/18 같은 날짜를 같이 띄웠다)
+         · Lv.255 이상 : 보유 흔적을 게임에서 읽지 못하므로 「예상」을 붙여 추정임을 밝힌다
+         · 패스는 일반 월드에서 쓸 수 없다 → 「패스 해당없음 ×1」로 통일(v127 의 「패스 없이 1배」) */
+      var gwVal, gwMemo;
+      if (c.lib.done) { gwVal = "완료"; gwMemo = (c.lib.weapon ? "해방 완료" : "해방 완료"); }
+      else if (lv < 255) { gwVal = "Lv.255 해금"; gwMemo = "지금 Lv." + lv + " · 해방 퀘스트 전"; }
+      else {
+        gwVal = "예상 " + libEtaShort(c);
+        gwMemo = (c.lib.manual
+            ? "흔적 " + comma(c.lib.held) + "/6,500 · 직접 입력"
+            : (c.lib.auto > 0 ? "이번 주 격파 " + comma(c.lib.auto) + " 기준 추정" : "보유 흔적 미확인"))
+          + " · 패스 해당없음 ×1";
+      }
       return '<div class="c5d-eta gw">'
-        + cell("무기 해방", (c.lib.done ? "완료" : libEtaShort(c)),
-          c.lib.done ? (c.lib.weapon ? "해방 완료" : "해방 완료")
-            : (lv < 255 ? "Lv.255 해금 · 지금 Lv." + lv : "흔적 " + comma(c.lib.held) + "/6,500 · 패스 없이 1배"))
+        + cell("무기 해방", gwVal, gwMemo)
         + '<div class="c5d-etac c5d-etac-note"><span class="c5d-etal">챌린저스 목표</span>'
         + '<b class="c5d-etav">—</b><em class="c5d-etam">일반 월드 캐릭터 — 시즌 점수·주간 미션 계획은 쓰지 않아요</em></div>'
         + '</div>';
@@ -5744,8 +5775,8 @@
     /* 2) 해방 — Lv.255 미만이면 퀘스트 해금 전이므로 1/14·0/6,500 같은 예상치를 띄우지 않는다 */
     if (c.lib.done) out.push(cell("무기 해방", "완료", c.lib.weapon ? "해방 완료" : "패스/무기 확인"));
     else if (lv < 255) out.push(cell("무기 해방", "Lv.255 해금", "지금 Lv." + lv + " · 해방 퀘스트 전"));
-    else out.push(cell("무기 해방", libEtaShort(c),
-      "흔적 " + comma(c.lib.held) + "/6,500" + (c.lib.pass ? " · 패스 3배" : " · 1배")));
+    else out.push(cell("무기 해방", "예상 " + libEtaShort(c),
+      "흔적 " + comma(c.lib.held) + "/6,500" + (c.lib.pass ? " · 패스 적용 ×3" : " · 패스 없음 ×1")));
     /* 3) 목표 티어 */
     var gm = etaGoalTierTxt(B, c, goal);
     out.push(cell(goal.name, gm.v, gm.m));
@@ -5920,16 +5951,21 @@
     } else if (!sc || !sc.cleared) {
       items.push({ k: "i", t: "보스 격파 기록을 못 받았어요", m: "게임 스케줄러가 비어 있어요 — 주간 보스는 직접 확인해 주세요" });
     } else {
-      var miss = [];
+      var miss = [], elig = [];
       for (i = 0; i < DIAG_SMART.length; i++) {
         var bs = DIAG_SMART[i];
         if (lv < bs.lv) continue;                       /* 레벨 미달 보스는 제외 */
+        elig.push(bs);
         if (!diagBossCleared(sc, bs.n)) miss.push(bs.n);
       }
+      /* 48차 (v128 P1) — 일반 월드·저레벨에 «Lv.260~270 주간보스 7종»이 이번 주 일정처럼 보이던 문제.
+         · 입장 레벨 미달보스는 이미 빠져 있고, 입장 가능한 보스가 0마리면 «격파 완료»로 단정하지 않는다
+         · 일반 월드는 해방 주간 세트가 아니라 «내 레벨로 입장 가능한 보스» 기준임을 같이 적는다 */
       if (miss.length) {
         items.push({ k: "w", t: "이번 주 아직 안 잡은 주간 보스 <b>" + miss.length + "마리</b>",
-          m: miss.join(" · ") + " — 목요일 0시에 초기화되니 그 전에 잡아야 흔적·결정석을 챙겨요" });
-      } else if (DIAG_SMART.length) {
+          m: miss.join(" · ") + " — 목요일 0시에 초기화되니 그 전에 잡아야 흔적·결정석을 챙겨요"
+            + (gw ? " · 일반 월드 · Lv." + lv + " 입장 가능 기준" : "") });
+      } else if (elig.length) {
         items.push({ k: "g", t: "이번 주 주간 보스 격파 완료", m: "기록 " + (sc.cleared || []).length + "건 · 주간 " + num(sc.weekly_clears) + "/" + num(sc.weekly_limit || 12) });
       }
     }
@@ -6151,7 +6187,11 @@
     applyPointManual: applyPointManual,
     clearPointManual: clearPointManual,
     pointManualInfo: pointManualInfo,
-    refreshStepCounts: refreshStepCounts
+    refreshStepCounts: refreshStepCounts,
+    /* 48차 (v128 P1) — 직업 검색(줄임말·하위 전직명 별칭 포함) 결과를 테스트가 직접 확인할 수 있게 노출.
+       화면은 jobPickerHtml→jobHitsHtml 경로로 같은 함수를 쓴다(런타임 영향 없음) */
+    jobHits: jobHitsHtml,
+    jobAliasHits: aliasJobHits
   };
 
   /* 긴 스킬명 탭 시 전체 펼침 토글 */
