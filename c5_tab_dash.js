@@ -66,6 +66,11 @@
     var s = (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
     return s;
   }
+  /* 데이터 기준일 "2026-12-17" → "12/17" (없거나 형식이 다르면 빈 문자열) */
+  function shortDate(s) {
+    var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (Number(m[2]) + "/" + Number(m[3])) : "";
+  }
   function fmtBig(n) {
     n = num(n);
     if (n >= 100000000) {
@@ -429,14 +434,21 @@
 
   /* 해방 계산기(B5번 탭)에 저장된 상태 — 지금 단계 · 직접 입력한 보유 흔적 */
   function applySavedLib(B, c) {
-    if ((c.level || 0) > 0 && c.level < 200) return;
+    /* 43차 (v123) — 계산기 저장값은 «이 캐릭터» 것만 쓴다.
+       · Lv.200 미만(해방 퀘스트 전)은 계산기 저장값을 읽지 않는다
+       · 저장값에 다른 캐릭터 이름이 적혀 있으면 무시(이전 캐릭터 흔적·단계 승계 차단) */
+    if (num(c.lv) > 0 && num(c.lv) < 200) return;
     var saved = (B.CALC && typeof B.CALC._read === "function" && B.CALC._KEY_LIB) ? B.CALC._read(B.CALC._KEY_LIB, null) : lsJSON("c5c_lib_v1");
     if (!saved || typeof saved !== "object") return;
+    var curNm = String((B.data && B.data.name) || "");
+    var ownNm = String(saved.name || saved.__owner || "");
+    if (ownNm && curNm && ownNm !== curNm) return;
     if (typeof saved.held === "number" && saved.held >= 0 && saved.held <= 6500) {
       c.lib.held = Math.round(saved.held);
       c.lib.manual = true;
     }
-    if (saved.pass === true) c.lib.pass = true;
+    /* 패스는 설정(prefs) 하나만 본다 — 예전에는 계산기 저장값의 pass=true 가
+       설정에서 끈 패스를 다시 켜서 상단 요약이 「패스 3배」로 남았다. */
     if (saved.stage) {
       var cuts = stageCuts(B);
       for (var i = 0; i < cuts.length; i++) if (cuts[i].id === saved.stage) c.lib.stage = cuts[i];
@@ -506,12 +518,21 @@
       }
     }
     var lv = d ? num(d.level) : 0;
+    var apiPass = !!(d && d.liberation && d.liberation.pass === true);   /* API(대적자의 힘) 감지 — 흔적 계산 배율의 기준 */
     var out = [];
     for (i = 0; i < LIB_CORPS.length; i++) {
       var C = LIB_CORPS[i];
       var cl = cleared[normName(C.name)] || null;
       var diff = (cl && cl.diff) ? cl.diff : (C.diff || defaultDiff(C.name));
-      var gain = (cl && cl.gain) ? cl.gain : perBossTrace(B, C.name, diff, mult);
+      /* 43차 (v123 P1) — 흔적 값은 「지금 설정한 패스」 배율 하나로 통일한다.
+         예전에는 격파한 보스는 API가 계산한 값(cl.gain — 그 시점 대적자의 힘 유무 기준)을 그대로 쓰고,
+         미격파 보스는 설정 배율로 계산해서, 같은 카드에서 익스트림 검은 마법사 600(1배)과
+         스우 하드 150(3배)이 섞여 보였습니다. */
+      var calcGain = perBossTrace(B, C.name, diff, mult);
+      var gain;
+      if (calcGain > 0) gain = calcGain;
+      else if (cl && cl.gain) gain = Math.round(num(cl.gain) * (mult / (apiPass ? 3 : 1)));
+      else gain = 0;
       out.push({
         name: C.name, lv: C.gateLv, gateLv: C.gateLv, bossLv: C.bossLv, diff: diff, gain: gain, monthly: !!C.monthly,
         cleared: !!cl, locked: !!lv && lv < C.gateLv,
@@ -587,6 +608,13 @@
         c.lib.weeks = eta.weeks || 0;
         c.lib.end = eta.endLabel;
         c.lib.weekly = eta.weekly || 0;
+        /* 43차 (v123 P1) — 날짜(libEta)와 카드의 흔적 숫자가 다른 기준을 쓰지 않게
+           해방 흔적도 libEta 가 쓴 값으로 맞춘다(현황판 ↔ 계산기 수치 통일) */
+        if (typeof eta.held === "number" && eta.held >= 0) {
+          c.lib.held = Math.max(0, Math.min(6500, Math.round(eta.held)));
+          c.lib.remaining = Math.max(0, 6500 - c.lib.held);
+        }
+        if (eta.basis) c.lib.basis = eta.basis;
         c.lib.estimated = false;
         return;
       }
@@ -923,7 +951,16 @@
   function tierStrip(B, cur, c) {
     var manN = tierManualNo(B && B.data && B.data.name);
     var gw = !!(c && c.generalWorld === true);
-    var h = '<div class="c5d-tiers' + (gw ? " c5d-tiers-off" : "") + '">';
+    /* 43차 (v123 P0) — 일반 월드 캐릭터에는 챌린저스 티어 «사다리»를 그리지 않는다.
+       (예전에는 「티어를 매기지 않아요」 안내 아래에 브론즈~챌린저 10개 아이콘이 그대로 남아
+        등록하면 바로 티어가 계산되는 것처럼 보였다.) */
+    if (gw) {
+      return '<div class="c5d-tiers c5d-tiers-off" role="note">'
+        + '<div class="c5d-tiers-h"><b>일반 월드 · 챌린저스 미참여 캐릭터</b> — 티어 사다리·시즌 점수는 쓰지 않아요<br>'
+        + '· 챌린저스 캐릭터를 등록하면 브론즈~챌린저 티어가 여기에 표시됩니다</div>'
+        + '</div>';
+    }
+    var h = '<div class="c5d-tiers">';
     for (var i = 0; i < TIERS.length; i++) {
       var t = TIERS[i];
       var cls = "c5d-tb";
@@ -933,21 +970,17 @@
       if (manN && t.n === manN) cls += " man";
       var selTxt = (manN && t.n === manN) ? "선택됨" : ((cur && t.n === cur) ? "현재" : "");
       h += '<span class="' + cls + '"'
-        + (gw ? "" : ' data-c5dtier="' + t.n + '" role="button" tabindex="0" aria-pressed="' + (cur && t.n === cur ? "true" : "false") + '"')
+        + ' data-c5dtier="' + t.n + '" role="button" tabindex="0" aria-pressed="' + (cur && t.n === cur ? "true" : "false") + '"'
         + ' title="' + esc(t.name) + (t.point ? " · " + comma(t.point) + "점" : " · 랭킹 — " + RANK_NOTE)
-        + (gw ? "" : " · 누르면 내 실제 티어로 바꿔요") + '">'
+        + " · 누르면 내 실제 티어로 바꿔요" + '">'
         + tierImg(B, t.key)
         + '<em>' + esc(t.short || t.name) + '</em>'
         + (selTxt ? '<i class="c5d-tbsel">' + selTxt + '</i>' : '')
         + '</span>';
     }
     h += "</div>";
-    if (!gw) {
-      h += '<div class="c5d-tiers-h">· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산</div>'
-        + '<div class="c5d-tiers-h c5d-tiers-rank">· 랭킹 — ' + esc(RANK_NOTE) + '</div>';
-    } else {
-      h += '<div class="c5d-tiers-h"><b>일반 월드 · 챌린저스 미참여 캐릭터라 티어를 매기지 않아요</b></div>';
-    }
+    h += '<div class="c5d-tiers-h">· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산</div>'
+      + '<div class="c5d-tiers-h c5d-tiers-rank">· 랭킹 — ' + esc(RANK_NOTE) + '</div>';
     return h;
   }
 
@@ -1026,7 +1059,13 @@
     var chips = "";
     chips += '<span class="c5d-lv">Lv.' + (d0.level ? esc(d0.level) : "—") + '</span>';
     if (typeof d0.exp !== "undefined") chips += '<span class="c5d-cp">EXP <b>' + esc(fixExp(d0.exp)) + '%</b></span>';
-    if (d0.combat) chips += '<span class="c5d-cp">전투력 <b>' + esc(B.fmt(d0.combat)) + '</b><i> · 최근 접속</i></span>';
+    if (d0.combat) {
+      /* 43차 (v123 P1) — 「· 최근 접속」 라벨만 있고 날짜가 비어 있던 칸.
+         오픈 API에는 «최근 접속일» 필드가 없으므로, 실제로 받은 <b>데이터 기준일</b>을 명시한다. */
+      var seenTxt = shortDate(d0.date || "");
+      chips += '<span class="c5d-cp">전투력 <b>' + esc(B.fmt(d0.combat)) + '</b>'
+        + (seenTxt ? '<i> · ' + esc(seenTxt) + ' 기준</i>' : '') + '</span>';
+    }
     if (generalWorld) chips += '<span class="c5d-ps c5d-ps-off">일반 월드 · 챌린저스 미참여</span>';
     if (jobPicked) chips += '<span class="c5d-ps c5d-ps-job" title="수동입력에서 직접 고른 직업 — 직업정보·극딜은 이 직업 기준">직업정보 기준 <b>' + esc(jobEff) + '</b>'
       + ' <button type="button" class="c5d-jobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아갑니다">API 직업으로</button></span>';
@@ -1037,8 +1076,15 @@
     var sp0 = SP();
     if (sp0 && !manualOnly) {
       chips += '<span class="c5d-cp">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp0.conv) + '</b><i class="c5d-est">추정</i></span>';
-      chips += '<span class="c5d-cp">' + gloss("헥사", "헥사환산 — 6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp0.hexa) + '</b><i class="c5d-est">추정</i></span>'
-        + '<span class="c5d-cp">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>추정</b></span>';
+      chips += '<span class="c5d-cp">' + gloss("헥사", "헥사환산 — 6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp0.hexa) + '</b><i class="c5d-est">추정</i></span>';
+      /* 43차 (v123 P1) — 「보스컷 추정」처럼 값 없이 라벨만 보이던 칸: 실제 보스컷 또는 명확한 안내 */
+      var nb0 = spa("nextBoss");
+      if (nb0 && nb0.best) {
+        chips += '<span class="c5d-cp">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>'
+          + esc(nb0.best.name) + ' ' + esc(diffKr(nb0.best.diff)) + '</b>까지</span>';
+      } else {
+        chips += '<span class="c5d-cp">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>계산 전</b><i> · 보스·해방 탭</i></span>';
+      }
     }
     if (d0.scheduler && c.sc.limit) chips += '<span class="c5d-cp">이번 주 보스 <b>' + c.sc.clears + '/' + c.sc.limit + '</b></span>';
 
@@ -1322,7 +1368,10 @@
     var arcMax = num(S.arcMax) || 120, autMax = num(S.autMax) || 66, grandMax = num(S.grandMax) || 22;
     var h = '<div class="c5d-pb">'
       + '<div class="c5d-pbh"><span class="c5d-pi">' + symHeadIcon(B) + '</span><b>장착 심볼 정보</b>'
-      + '<span class="c5d-pbv">' + (c.has ? S.arc : "—") + '<i>/' + arcMax + '</i></span></div>'
+      /* 43차 (v123 P1) — 숫자만 있으면 «전체 심볼» 합계로 읽혔다 → 아케인/어센틱/그랜드 구분을 붙인다 */
+      + '<span class="c5d-pbv" title="아케인 심볼 합계">아케인 ' + (c.has ? S.arc : "—") + '<i>/' + arcMax + '</i>'
+      + (c.has && S.grand > 0 ? '<em class="c5d-pbg" title="그랜드 심볼 합계"> · 그랜드 ' + S.grand + '/' + grandMax + '</em>' : '')
+      + '</span></div>'
       + symTiles(B, c)
       + '<div class="c5d-pbf">';
     if (!c.has) {
@@ -4976,6 +5025,32 @@
     ".c5hx-sum2{color:#b0b8c8}"
   ].join("");
 
+  /* ── 트랙1 v123: 티어 사다리 터치 타깃·가로 스크롤 힌트·남은 작은 글자 · 플로팅 겹침 ── */
+  CSS += [
+    /* 티어 사다리 — 10개를 한 줄에 우겨 30px 안팎이던 터치 영역을 44px로.
+       좁은 화면에서는 5+5 두 줄로 접어 모든 티어가 보이게 하고, 넓은 화면은 한 줄 유지 */
+    ".c5d-tiers{flex-wrap:wrap;gap:2px 3px;justify-content:flex-start;align-items:stretch}",
+    ".c5d-tb{flex:0 0 calc(20% - 3px);min-height:44px;justify-content:center;padding:4px 0}",
+    "@media(min-width:560px){.c5d-tiers{flex-wrap:nowrap;justify-content:space-between}",
+    ".c5d-tb{flex:1 1 0;min-width:0;min-height:44px}}",
+    /* 가로 스크롤 표 — 넘치는 표에만 «↔ 옆으로 넘겨 보세요»를 붙인다(index.html JS가 .c5-hxw/.c5-hx-hint 생성) */
+    ".c5-hxw{position:relative;max-width:100%;min-width:0}",
+    ".c5-hx-hint{display:flex;align-items:center;gap:0;justify-content:flex-end;margin:5px 2px 0;",
+    "font-size:11.5px;font-weight:700;color:#b4bbc9;line-height:1.4}",
+    ".c5-hx-hint.off{display:none}",
+    /* 남은 작은 보조 글자 — 9~10px 대는 11.5px로, 회색은 한 단계 더 밝게 */
+    ".c5d-osa,.c5d-cnt,.c5d-potk,.c5d-pill,.c5d-man .lb,.c5d-ava-tag,.c5d-grade,.c5d-manchip{font-size:11px}",
+    ".c5d-osa,.c5d-mannt i{color:#8b93a6}",
+    ".c5d-cp i,.c5d-snote,.c5d-tiers-h,.c5d-syeta,.c5d-syetad,.c5d-sydays{color:#b0b8c8}",
+    ".c5d-sypct,.c5d-sylv{color:#c3cad8}",
+    ".c5d-pbg{font-style:normal;font-size:11px;color:#c3cad8;white-space:nowrap}",
+    /* 목표·패스 변경 버튼 — 3px 패딩·10px 글자로 22px 높이던 것 */
+    ".c5d-prefbtn{min-height:36px;padding:7px 11px !important;font-size:12px !important;border-radius:9px !important}",
+    "@media (pointer:coarse){.c5d-prefbtn{min-height:44px}}",
+    /* 플로팅 버튼과 겹치지 않게 — 맨 아래 여백(모바일) */
+    "@media (max-width:460px),(pointer:coarse){.c5d{padding-bottom:8px}}"
+  ].join("");
+
   function ensureStyle(doc) {
     doc = doc || ((typeof document !== "undefined") ? document : null);
     if (!doc || !doc.createElement) return;
@@ -5767,7 +5842,8 @@
       + safe(function () { return charCard(B, c); })
       + safe(function () { return diagBoard(B, c); })
       + '</div>';
-    h += safe(function () { return calendarRow(); });
+    /* 43차 (v123 P0) — 일반 월드 캐릭터에는 챌린저스 시즌 일정(주간 초기화·시즌 이벤트) 카드를 붙이지 않는다 */
+    if (!(c && c.generalWorld === true)) h += safe(function () { return calendarRow(); });
     h += safe(function () { return progressSection(B, c); });
     h += safe(function () { return stepsSection(B, c); });
     /* 일반 월드 — 챌린저스 시즌 전용 보약 SP 계획 카드는 STEP 안내 바로 아래에도 두지 않는다 (트랙1 P0) */

@@ -681,6 +681,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .mchip2 .mchk{display:inline-block;width:11px;text-align:center;margin-right:3px;font-size:9.5px;opacity:0}
 .mchip2.on .mchk{opacity:1;color:#fecaca}
 .macc-phint{margin-top:6px;font-size:9.5px;color:#7e8699;line-height:1.45}
+.macc-gw{display:block;font-size:12px;color:#aab3c5;line-height:1.45;padding:2px 0}
 @media (pointer:coarse){.mchip2{min-height:38px}}
 /* 📅 시즌 일정 캘린더 (38차) */
 .calbtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:0;padding:0;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:12px;border:1px solid rgba(239,68,68,.42);background:#1b1216;color:#ffd0d0;font-size:10px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -801,15 +802,15 @@ input[type=number]{font-variant-numeric:tabular-nums}
   html body .crow, html body .c5r-row, html body .arow{min-height:44px}
   html body .chk{width:26px;height:26px}
   html body [data-c5dtier], html body .c5d-manchip, html body [data-c5spec-retry],
-  html body [data-c5spec-ps], html body .c5d-sun-go{min-height:38px}
+  html body [data-c5spec-ps], html body .c5d-sun-go{min-height:44px;min-width:44px}
   /* 4) 플로팅 뒤로가기·TOP 버튼 — 모바일에서는 오른쪽 한 줄로 쌓아 본문 양쪽을 동시에 가리지 않게 */
-  html body #uxBackBtn, html body #uxTopBtn{width:42px;height:42px;border-radius:12px;left:auto;right:10px}
-  html body #uxBackBtn{bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+  html body #uxBackBtn, html body #uxTopBtn{width:44px;height:44px;border-radius:12px;left:auto;right:10px}
+  html body #uxBackBtn{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   html body #uxTopBtn{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
   html body #uxBackBtn.dim, html body #uxTopBtn.dim{opacity:.3}
 }
 @media (pointer:coarse){
-  html body #uxBackBtn, html body #uxTopBtn{width:42px;height:42px;left:auto;right:10px}
+  html body #uxBackBtn, html body #uxTopBtn{width:44px;height:44px;left:auto;right:10px}
 }
 
 /* ════════════════════════════════════════════════════════════════
@@ -953,6 +954,8 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <div class="offlinks" aria-label="메이플스토리 공식 링크">
     <a href="https://maplestory.nexon.com/News/Event/Ongoing/1449" target="_blank" rel="noopener">챌린저스 시즌5 이벤트 ↗</a>
     <a href="https://maplestory.nexon.com/news/update/819" target="_blank" rel="noopener">1.2.422 업데이트 안내 ↗</a>
+    <a href="https://maplestory.nexon.com/news/update/818" target="_blank" rel="noopener">1.2.421 업데이트 안내 ↗</a>
+    <a href="https://maplestory.nexon.com/news/update/817" target="_blank" rel="noopener">1.2.420 업데이트 안내 ↗</a>
   </div>
   <div class="credit" id="c5credit">
     <div class="cr-line"></div>
@@ -964,27 +967,27 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=122" defer></script>
-<script src="c5_item_icons.js?v=122" defer></script>
-<script src="c5_skill_icons.js?v=122" defer></script>
-<script src="c5_calc.js?v=122" defer></script>
-<script src="c5_hero.js?v=122" defer></script>
+<script src="c5_icons.js?v=123" defer></script>
+<script src="c5_item_icons.js?v=123" defer></script>
+<script src="c5_skill_icons.js?v=123" defer></script>
+<script src="c5_calc.js?v=123" defer></script>
+<script src="c5_hero.js?v=123" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=122" defer></script>
-<script src="c5_jobs_p2.js?v=122" defer></script>
-<script src="c5_jobs_p3.js?v=122" defer></script>
-<script src="c5_jobs_hexa.js?v=122" defer></script>
+<script src="c5_jobs_data.js?v=123" defer></script>
+<script src="c5_jobs_p2.js?v=123" defer></script>
+<script src="c5_jobs_p3.js?v=123" defer></script>
+<script src="c5_jobs_hexa.js?v=123" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=122" defer></script>
-<script src="class_coef_extra.js?v=122" defer></script>
-<script src="core.js?v=122" defer></script>
-<script src="c5_spec.js?v=122" defer></script>
+<script src="job_cuts_extra.js?v=123" defer></script>
+<script src="class_coef_extra.js?v=123" defer></script>
+<script src="core.js?v=123" defer></script>
+<script src="c5_spec.js?v=123" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=122" defer></script>
-<script src="c5_tab_dash.js?v=122" defer></script>
-<script src="c5_gh_nexon.js?v=122" defer></script>
-<script src="c5_tab_road.js?v=122" defer></script>
-<script src="c5_tab_rest.js?v=122" defer></script>
+<script src="c5_goal.js?v=123" defer></script>
+<script src="c5_tab_dash.js?v=123" defer></script>
+<script src="c5_gh_nexon.js?v=123" defer></script>
+<script src="c5_tab_road.js?v=123" defer></script>
+<script src="c5_tab_rest.js?v=123" defer></script>
 <script>
 (function(){
 "use strict";
@@ -1161,17 +1164,33 @@ function ckMirror(id, on){
     if (on) LS.set(P + 'ck_' + id, '1'); else LS.del(P + 'ck_' + id);
   } catch (e) {}
 }
-function ckMirrorSync(){
+function ckMirrorSync(force){
   try {
     var pre = P + 'ck_', n = curChar(), i, keys, sp, src = [], k;
     /* 이름이 없으면(수동입력만·미등록) 공용 키가 곰 저장소다 — 지우면 손님 체크가 사라진다 */
     if (!n) return;
+    var ownKey = P + 'ck_owner', tok = encName(n);
+    /* 43차 (v123 P0) — 다른 모듈(육성·아이템 탭)은 «공용 키»에 체크를 직접 쓴다.
+       · 지금 화면이 같은 캐릭터(ck_owner == 이 캐릭터)라면 그 공용 체크는 «이 캐릭터»가 방금 한 것 →
+         지우기 전에 캐릭터 스코프 키로 접어 둔다(체크 유실 차단)
+       · 캐릭터를 막 바꿨거나(force) 소유자가 다르면 접지 않는다 → 이전 캐릭터 체크 승계 차단 */
+    if (!force && LS.get(ownKey) === tok) {
+      keys = ckMirrorKeys(pre, false);
+      for (i = 0; i < keys.length; i++){
+        if (LS.get(keys[i]) !== '1') continue;
+        var cid = keys[i].slice(pre.length);
+        if (!cid || cid.indexOf('__') >= 0) continue;
+        var sk = pre + tok + '__' + cid;
+        if (LS.get(sk) !== '1') LS.set(sk, '1');
+      }
+    }
     keys = ckMirrorKeys(pre, false);            /* 공용 키 전부 삭제 → 이 캐릭터 값만 다시 깔다 */
     for (i = 0; i < keys.length; i++) LS.del(keys[i]);
-    sp = pre + encName(n) + '__';
+    sp = pre + tok + '__';
     keys = ckMirrorKeys(sp, true);
     for (i = 0; i < keys.length; i++){ k = keys[i]; if (LS.get(k) === '1') src.push(k.slice(sp.length)); }
     for (i = 0; i < src.length; i++) LS.set(pre + src[i], '1');
+    LS.set(ownKey, tok);                        /* 이 거울이 누구 것인지 표시 */
   } catch (e) {}
 }
 /* 예전 공용 체크·메모를 "지금 쓰는 캐릭터"에게 한 번만 넘긴다 */
@@ -3815,7 +3834,7 @@ function query(name, silent, opts){
       if (opts.seed) { try { seedCharPrefs(name, d); } catch (eS) {} }
       try { takeManualLv(); takeLegacyPc(); } catch (e0) {}
       try { migrateChecksTo(name); } catch (e1) {}
-      try { ckMirrorSync(); } catch (eCk2) {}      /* 다른 탭 모듈이 보는 공용 체크 키를 이 캐릭터 값으로 */
+      try { ckMirrorSync(name !== prevNameQ); } catch (eCk2) {}      /* 다른 탭 모듈이 보는 공용 체크 키를 이 캐릭터 값으로 (캐릭터가 바뀌었으면 접지 않음) */
       try { writeCharSnapshot(d); } catch (e2) {}
       /* 수동 레벨 — 저장된 값이 «정수 1~300» 일 때만 읽는다.
          · 같은 캐릭터 새로고침이면 지금 유효한 수동 레벨을 유지하고,
@@ -3829,6 +3848,7 @@ function query(name, silent, opts){
       } catch (e3) {}
       _MERGE = { a: null, m: 0, nm: "", out: null };
       _PREFS_C = { key: "", val: null };
+      try { maccDraftReset(); } catch (eD0) {}   /* 초안(패스·목표·직업)도 이 캐릭터 값에서 새로 시작 — 전 캐릭터 칩 승계 차단 */
       _REFINE_VER++;
       LS.del(P + 'nick');               /* 옛 공유 키 정리 */
       try { syncMaccPrefs(); } catch (e5) {}   /* 캐릭터가 바뀌면 설정 칩도 이 캐릭터 값으로 */
@@ -4193,7 +4213,7 @@ function applyManual(keepOpen){
      칸에 남은 값 그대로 안내하고 저장을 막는다. 소수(260.5)도 정수만 저장된다고 안내. */
   if (raw && /[^0-9]/.test(raw)){
     setManualNote(/\./.test(raw)
-      ? '레벨은 <b>정수 1~300</b>만 넣을 수 있어요 — <b>소수(.)</b>는 저장되지 않아요.'
+      ? '레벨은 <b>정수 1~300</b>만 넣을 수 있어요 — <b>소수(.)</b>는 저장되지 않아요. <b>260.5 → 260</b>처럼 정수로 다시 넣어 주세요.'
       : '레벨은 <b>1~300</b> 사이 숫자만 넣을 수 있어요 — <b>음수(-)나 글자</b>는 저장되지 않아요.', true);
     state.mlvBad = true;
     return -1;
@@ -4240,14 +4260,20 @@ function applyManualAll(closeAfter){
   var emptyLv = _MANUAL_EMPTY;
   var ch = false;
   try { ch = applyMaccDraft(); } catch (e2) { ch = false; }
+  /* 43차 (v123 P1) — 저장에 성공했으면 남아 있던 경고·미저장 문구를 지우고
+     «저장됨» 상태로 다시 쓴다(예전에는 저장 후에도 「저장하지 않은 변경…」·소수 오류 문구가 남았다). */
+  var savedNote = manualLv() ? ('✅ 저장했어요 — 화면은 <b>수동 Lv.' + manualLv() + '</b> 기준이에요')
+    : '✅ 저장했어요 — 레벨은 API 값을 그대로 쓰고 있어요';
+  var prNow = readPrefs();
+  var hintNow = document.getElementById('mprefs-hint');
+  if (hintNow) hintNow.innerHTML = savedNote + ' · 패스 <b>' + esc(passText(prNow) || '무과금') + '</b> · 목표 <b>'
+    + esc((CH5_GOALS[prNow.goal] || {}).label || prNow.goal) + '</b>';
   if (closeAfter){
     state.manualOpen = false;
     state.mlvDirty = false;
     state.mlvBad = false;
     maccDraftReset();
     try { syncMaccPrefs(); } catch (e3) {}
-    var hint2 = document.getElementById('mprefs-hint');
-    if (hint2) hint2.innerHTML = '💡 구매하거나 구매 예정인 패스를 고르세요 · <b>적용</b>은 저장하고 창을 열어 두고, <b>완료</b>는 저장하고 닫아요';
     syncManualUI();
     try { syncModalScrollLock(); } catch (e4) {}
     if (emptyLv){
@@ -4337,10 +4363,13 @@ function cancelSetupRestore(){
   } catch (ep) {}
   setupPurge = null;
   try { _MERGE = { a: null, m: 0, nm: "", out: null }; _DC = { src: null, pass: null, ver: -1, out: null }; _PREFS_C = { key: "", val: null }; _REFINE_VER++; } catch (e2) {}
+  try { maccDraftReset(); } catch (eD1) {}
   try { syncManualUI(); } catch (e3) {}
   try { syncMaccPrefs(); } catch (e4) {}
-  try { ckMirrorSync(); } catch (eCk3) {}          /* 공용 체크 키도 이전 캐릭터 값으로 되돌린다 */
+  try { ckMirrorSync(true); } catch (eCk3) {}          /* 공용 체크 키도 이전 캐릭터 값으로 되돌린다(취소한 캐릭터 체크는 접지 않음) */
   try { restoreNickInput(p.name); if (!p.name && p.nickValue) { var ni = document.getElementById('nick'); if (ni) ni.value = p.nickValue; } } catch (e5) {}
+  /* 43차 (v123) — 취소한 등록의 환산·보스컷(스펙)이 화면에 남지 않게 이전 캐릭터 것으로 다시 채운다 */
+  try { loadSpec(p.name || ""); } catch (eSp) {}
   /* 토스트에는 «이전 닉네임»을 쓰지 않는다 (취소한 사람 이름이 등록된 것처럼 읽힘) */
   setHint("등록을 취소했어요 — <b>" + (p.name ? "이전 캐릭터 그대로" : "캐릭터를 바꾸지 않았어요") + "</b>" + (p.name ? "예요" : ""));
   try { paint(); } catch (e6) {}
@@ -4409,8 +4438,22 @@ function syncMaccPrefs(){
   if (typeof CH5_PASS_DEFS === "undefined" || typeof CH5_GOAL_KEYS === "undefined" || typeof CH5_GOALS !== "object") return;
   var p = maccDraftGet();
   var a = document.getElementById('mprefs-pass'), b = document.getElementById('mprefs-goal');
-  if (a) a.innerHTML = maccPassChips(p);
-  if (b) b.innerHTML = maccGoalChips(p);
+  /* 43차 (v123 P0) — 일반 월드 캐릭터에는 챌린저스 전용 «패스 4종 · 목표 티어» 칩을 보여 주지 않는다.
+     (레벨·직업만으로 가이드·해방 계산기를 돌린다) */
+  var gw = false;
+  try {
+    var gwW = String((state.data && state.data.world) || "");
+    gw = !!gwW && gwW.indexOf("챌린저스") < 0 && state.data.manualOnly !== true;
+  } catch (eGw) { gw = false; }
+  if (gw) {
+    if (a) a.innerHTML = '<span class="macc-gw">일반 월드 — 챌린저스 패스는 쓰지 않아요</span>';
+    if (b) b.innerHTML = '<span class="macc-gw">목표 티어 대신 <b>레벨</b>만 넣어 계산해요</span>';
+    try { var hgw = document.getElementById('mprefs-hint');
+      if (hgw) hgw.innerHTML = '일반 월드 캐릭터 — 레벨·직업만 저장해요 · 챌린저스 패스·목표 티어는 쓰지 않아요'; } catch (eHgw) {}
+  } else {
+    if (a) a.innerHTML = maccPassChips(p);
+    if (b) b.innerHTML = maccGoalChips(p);
+  }
   try { syncMaccJob(); } catch (e) {}
 }
 /* 직업 수동 선택 — API 조회가 안 되거나 직업이 바뀌었을 때 직접 고른다 (41차 P1)
@@ -4618,7 +4661,7 @@ function bind(){
       if (/[^0-9]/.test(v0)){
         state.mlvBad = true;
         setManualNote(/\./.test(v0)
-          ? '레벨은 <b>정수 1~300</b>만 넣을 수 있어요 — <b>소수(.)</b>는 저장되지 않아요. 예: 260.5 → 260'
+          ? '레벨은 <b>정수 1~300</b>만 넣을 수 있어요 — <b>소수(.)</b>는 저장되지 않아요. <b>260.5 → 260</b>처럼 정수로 다시 넣어 주세요'
           : '레벨은 <b>1~300</b> 사이 숫자만 넣을 수 있어요 — <b>음수(-)·글자</b>는 저장되지 않아요.', true);
       } else if (state.mlvBad){
         state.mlvBad = false;
@@ -5734,12 +5777,13 @@ function savePrefs(p) {
     }
   } catch (e) {}
   _PREFS_C = { key: "", val: null };
-  try { if (typeof syncMaccPrefs === "function") syncMaccPrefs(); } catch (e2) {}
+  try { if (typeof maccDraftReset === "function") maccDraftReset(); } catch (eDr) {}   /* 초안도 지금 저장값에서 다시 */
+  try { if (typeof syncMaccPrefs === "function") syncMaccPrefs(); } catch (e2) {}   /* 다른 탭·계산기의 패스 변경이 설정 칩에 즉시 반영 */
 }
 /* 40차 P0 #1 — 캐릭터를 처음 등록할 때 그 캐릭터의 설정을 한 번만 씨앗으로 깔아 둔다.
    · 쿠키의 온보딩 공용 설정(ch5_prefs_v1)이 있으면 그 캐릭터 설정으로 옮기고 공용 값은 지운다
      → 다음에 등록하는 캐릭터는 그 값을 물려받지 않는다(캐릭터별 완전 격리)
-   · 공용 값도 없으면 «기본값 + API 가 감지한 제네시스 패스» 로 시작한다
+   · 이 기기의 첫 캐릭터가 아니면 공용 값은 옛 흔적으로 보고 쓰지 않는다(새 캐릭터는 패스 OFF · 기본 목표)
      → 이후에는 설정 값이 패스의 유일한 출처다(끄면 모든 탭 OFF/1배) */
 function seedCharPrefs(name, d){
   try{
@@ -5747,14 +5791,24 @@ function seedCharPrefs(name, d){
     if (!name) return;
     var m = prefsMap(), key = encName(name);
     if (m[key]) return;                          /* 이미 이 캐릭터 설정이 있으면 그대로 */
-    var glob = null;
-    try { var raw = DEV.get(PREFS_KEY); glob = raw ? JSON.parse(raw) : null; } catch (e) { glob = null; }
+    /* 43차 (v123 P0) — 온보딩 공용 값(ch5_prefs_v1)은 «이 기기의 첫 캐릭터»에만 쓴다.
+       이미 등록한 캐릭터가 하나라도 있으면 그 공용 값은 옛 흔적이다.
+       (예전에는 공용 값이 남아 있으면 새 캐릭터·전환 캐릭터가 패스 4종 켜짐을 그대로 물려받아
+        등록 모달의 「선택하지 않은 패스는 기본으로 꺼져 있어요」 안내와 어긋났다.) */
+    var glob = null, hasPrev = false, kk;
+    for (kk in m) { if (Object.prototype.hasOwnProperty.call(m, kk)) { hasPrev = true; break; } }
+    if (!hasPrev) {
+      try { var raw = DEV.get(PREFS_KEY); glob = raw ? JSON.parse(raw) : null; } catch (e) { glob = null; }
+    }
+    /* 새 캐릭터의 패스는 «기본 OFF»가 원칙 — API 가 잡은 대적자의 힘은 자동으로 켜지 않고
+       등록 모달의 안내 문구로만 알려 준다(설정 값은 사용자 선택 하나로 유지). */
     var p = normPrefs(glob || null);
-    if (!glob && d && d.liberation && d.liberation.pass === true) p.genPass = true;
     m[key] = compactPrefs(p);
     writePrefsMap(m);
-    if (glob) DEV.del(PREFS_KEY);                /* 공용 값은 이 캐릭터로 옮겼다 — 남겨 두면 다음 캐릭터가 물려받는다 */
+    /* 공용 값은 어느 경우든 지운다 — 남겨 두면 다음 캐릭터가 물려받는다 */
+    try { if (DEV.get(PREFS_KEY) !== null) DEV.del(PREFS_KEY); } catch (eG) {}
     _PREFS_C = { key: "", val: null };
+    try { if (typeof maccDraftReset === "function") maccDraftReset(); } catch (eD) {}
     try { if (typeof syncMaccPrefs === "function") syncMaccPrefs(); } catch (e2) {}
   } catch (e) {}
 }
@@ -5785,6 +5839,23 @@ function ensureSetupModal() {
     if (x) { el.hidden = true; cancelSetupRestore(); return; }
     var kh = ev.target.closest ? ev.target.closest("[data-keyhelp]") : null;
     if (kh) { openKeyHelp(); return; }
+    /* 일반 월드 설정 팝업 — 패스·목표 대신 레벨·직업(수동입력) 창을 연다 (v123 P0) */
+    var om = ev.target.closest ? ev.target.closest("[data-open-manual]") : null;
+    if (om) {
+      el.hidden = true;
+      setupPendingName = "";
+      setupRestore = null;            /* 등록은 이미 끝났다 — 이 창을 닫아도 이전 캐릭터로 되돌리지 않는다 */
+      state.manualOpen = true;
+      state.mlvDirty = false;
+      try { maccDraftReset(); } catch (eOm1) {}
+      try { syncManualUI(); } catch (eOm2) {}
+      try { syncMaccPrefs(); } catch (eOm3) {}
+      try { syncModalScrollLock(); } catch (eOm4) {}
+      var mi0 = document.getElementById("mlv");
+      if (mi0 && mi0.focus) { try { mi0.focus(); if (mi0.select) mi0.select(); } catch (eOm5) {} }
+      try { window.scrollTo(0, 0); } catch (eOm6) {}
+      return;
+    }
     var ch = ev.target.closest ? ev.target.closest("[data-pass],[data-goal]") : null;
     if (ch) {
       if (ch.hasAttribute("data-pass")) {
@@ -5834,15 +5905,44 @@ function openSetupModal(pendingName, opts) {
   if (!setupPendingName) setupRestore = null;
   setupAlreadyQueried = !!(opts && opts.registered);
   var p = readPrefs();
+  /* 43차 (v123 P0) — 새로 등록하는 캐릭터는 «이 캐릭터의 저장값»이 있을 때만 그 값을 보여 준다.
+     저장값이 없으면 이전 캐릭터/온보딩 값이 아니라 기본값(패스 4종 OFF · 기본 목표)에서 시작한다. */
+  if (setupPendingName) {
+    try {
+      var pm = prefsMap();
+      if (!pm[encName(setupPendingName)]) p = normPrefs(null);
+    } catch (eP0) {}
+  }
   var el = ensureSetupModal();
   var title = setupPendingName ? ("🍁 " + setupPendingName + " 등록 설정") : "🎯 목표 · 구매 패스 설정";
   var btnTxt = setupPendingName ? (setupAlreadyQueried ? "설정 적용하고 시작" : "설정 적용하고 등록") : "저장하고 반영";
+  /* 43차 (v123 P0) — 일반 월드 캐릭터는 챌린저스 전용 패스·목표 티어를 쓰지 않는다.
+     (현황판·설정에 티어 사다리·패스 선택이 남아 있던 누수 차단) */
+  var gw = false, gld = null;
+  try {
+    if (state && state.data && (!setupPendingName || String(state.name || "") === setupPendingName)) gld = state.data;
+    var gwWorld = String((gld && gld.world) || "");
+    gw = !!gwWorld && gwWorld.indexOf("챌린저스") < 0 && gld.manualOnly !== true;
+  } catch (eGw) { gw = false; }
   var passDefs = CH5_PASS_DEFS;
   var goalKeys = CH5_GOAL_KEYS;
   var h = '<div class="c5m-box">'
     + '<div class="c5m-hd"><span class="c5m-t">' + esc(title) + '</span>'
-    + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
-    + '<div class="c5m-sec"><div class="c5m-lbl">패스 선택 <span>구매하거나 구매 예정인 패스를 선택하세요 · 복수 선택 가능</span></div><div class="c5m-chips">';
+    + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>';
+  if (gw) {
+    h += '<div class="c5m-sec"><div class="c5m-warnbox" style="background:rgba(255,255,255,.04)">'
+      + '<b>일반 월드 캐릭터예요</b> — 챌린저스 시즌5 전용 <b>패스 4종</b>과 <b>목표 티어</b>는 쓰지 않습니다.\n'
+      + '이 캐릭터는 레벨·직업만 넣어 가이드·해방 계산기를 보면 돼요.'
+      + '</div>'
+      + '<div class="c5m-note2" style="margin-top:6px">· 육성·아이템 루트와 직업정보, 해방 계산기는 어느 월드에서나 그대로 쓸 수 있어요</div>'
+      + '</div>'
+      + '<div class="c5m-ft"><button type="button" class="c5m-cancel">취소</button>'
+      + '<button type="button" class="c5m-ok" data-open-manual="1">레벨 · 직업 설정 열기</button></div></div>';
+    el.innerHTML = h;
+    el.hidden = false;
+    return;
+  }
+  h += '<div class="c5m-sec"><div class="c5m-lbl">패스 선택 <span>구매하거나 구매 예정인 패스를 선택하세요 · 복수 선택 가능</span></div><div class="c5m-chips">';
   for (var i = 0; i < passDefs.length; i++) {
     var pd = passDefs[i];
     h += '<button type="button" data-pass="' + pd.k + '" class="c5m-chip' + (p[pd.k] ? ' on' : '') + '">'
@@ -5855,8 +5955,18 @@ function openSetupModal(pendingName, opts) {
     h += '<button type="button" data-goal="' + g.key + '" class="c5m-chip' + (p.goal === g.key ? ' on' : '') + '">'
       + '<b>' + esc(g.label) + '</b><small>' + comma(g.pt) + '점</small></button>';
   }
-  h += '</div></div>'
-    + '<div class="c5m-sec" hidden><div class="c5m-lbl">넥슨 Open API 키 <span>선택 · 미입력 시 기본 키</span></div>'
+  h += '</div></div>';
+  /* 새 캐릭터 — 게임 기록에 대적자의 힘(제네시스 패스)이 보이면 «직접 켜 달라»고 알려 준다
+     (패스 칩은 기본 OFF — 자동으로 켜지 않는다) */
+  if (setupPendingName && !p.genPass) {
+    try {
+      var dd0 = (state && state.data && String(state.name || "") === setupPendingName) ? state.data : null;
+      if (dd0 && dd0.liberation && dd0.liberation.pass === true) {
+        h += '<div class="c5m-note2" style="margin:2px 0 0">ℹ️ 게임 기록에 <b>대적자의 힘</b>이 잡혔어요 — 제네시스 패스를 구매했다면 <b>제네시스 패스</b> 칩을 직접 켜 주세요(해방 흔적 3배).</div>';
+      }
+    } catch (eNote) {}
+  }
+  h += '<div class="c5m-sec" hidden><div class="c5m-lbl">넥슨 Open API 키 <span>선택 · 미입력 시 기본 키</span></div>'
     + '<div class="keyrow"><input id="c5-skey" type="password" placeholder="넥슨 Open API 키 (선택)" autocomplete="new-password" spellcheck="false" value="'
     + esc(apiKey()) + '"><button type="button" class="keyhelp" data-keyhelp="1">발급·등록 방법 ?</button></div>'
     + '<div class="keynote">키를 넣으면 <b>내 키로 직접 조회</b>합니다 · 이 기기에만 저장 · openapi.nexon.com 무료 발급</div></div>'

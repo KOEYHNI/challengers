@@ -982,7 +982,8 @@ function toolsBlock(ctx) {
     body += '<span class="map" style="font-size:11.5px;padding:3px 7px">' + esc(s.alts[i]) + "</span>";
   }
   body += "</div>"
-    + (s.memo ? '<div class="ir-s" style="margin-top:7px">' + esc(s.memo) + "</div>" : "")
+    /* 지금 구간 카드 — 일반 월드면 gwMemo를 쓰고, 내부 데이터라 그대로 넣는다(<b> 태그) */
+    + (((gw ? (s.gwMemo || "") : s.memo)) ? '<div class="ir-s" style="margin-top:7px">' + (gw ? (s.gwMemo || "") : s.memo) + "</div>" : "")
     + (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 구간으로 자동으로 바뀝니다.</div>')
     + "</div>";
   }

@@ -468,27 +468,35 @@
   function routeCoins(key) {
     try {
       var CC = root.C5_CALC && root.C5_CALC.challengers;
-      if (!CC || typeof CC.presetFor !== "function" || typeof CC.calc !== "function") return null;
+      if (!CC) return null;
+      /* v123 — 코인 획득은 계산기 한 곳(coinPlan)에서 나온 값을 쓴다.
+         추천(코인 계획)·코인샵·계산기 세 화면의 숫자가 같은 규칙을 타게 하기 위함 */
+      if (typeof CC.coinPlan === "function") {
+        var cp = CC.coinPlan(key);
+        if (cp) return { level: cp.level, coin: cp.coin, mission: cp.mission, total: cp.all, adv: cp.adv, advMax: cp.advMax || ADV_MAX };
+      }
+      if (typeof CC.presetFor !== "function" || typeof CC.calc !== "function") return null;
       var pf = CC.presetFor(key);
       if (!pf) return null;
       var r = CC.calc({ level: pf.level, bosses: pf.bosses });
       var coin = Number(r.totalCoin) || 0, mission = Number(r.missionCoin) || 0;
       return { level: pf.level, coin: coin, mission: mission, total: coin + mission,
-        adv: Number(r.totalAdvancedCoin) || 0 };
+        adv: Number(r.totalAdvancedCoin) || 0, advMax: ADV_MAX };
     } catch (e) { return null; }
   }
   function coinNoteFor(key) {
     var c = routeCoins(key);
     var out = [];
     if (!c) {
-      return "· 상급 코인(시즌 누적 최대 <b>620개</b> 기준): 우선순위 1~4 합계 <b>170개</b> → 남는 <b>450개</b>로 심연의 환생의 불꽃 300 + VIP 사우나 150<br>" +
-        "· 레벨·보스 코인과 주간·시즌 미션 코인(최대 34,900)은 별도이고, 교역 주화·보안관 배지·일반 코인은 이 합계에 없습니다";
+      return "· 일반 코인 획득 <b>81,100</b> = 레벨+보스 <b>46,200</b> + 주간·시즌 미션 최대 <b>34,900</b> (Lv.285 루트 기준)<br>" +
+        "· 상급 코인은 <b>루트별 획득</b>이 먼저입니다 — 시즌 상한 <b>620</b>은 전 보스 미션을 다 잡았을 때의 이론값이고, Lv.285 루트 250 · 챌린저 루트 460입니다<br>" +
+        "· 교역 주화·보안관 배지·일반 코인은 서로 다른 재화라 이 합계에 없습니다";
     }
     if (!c.adv) {
-      out.push("· <b>상급 코인 0</b> — Lv." + c.level + " 루트는 검은 마법사 이상 보스 미션을 안 잡아 상급 코인을 못 벌어요. " +
-        "<b>※ 에메랄드 루트에서는 상급 코인 0이라 1~4순위 170개 · 불꽃 300 · 사우나 150 지출 계획(시즌 최대 620 기준)을 쓸 수 없어요.</b> 일반 코인으로 사는 것만 세우세요(상급 코인은 검은 마법사·세렌 이상 보스 미션에서 나옵니다).");
+      out.push("· <b>상급 코인 획득 0</b> — Lv." + c.level + " 루트는 검은 마법사 이상 보스 미션을 안 잡아 상급 코인을 못 벌어요. " +
+        "<b>※ 에메랄드 루트에서는 상급 코인 0이라 1~4순위 170개 · 불꽃 300 · 사우나 150 지출 계획(시즌 상한 620 기준)을 쓸 수 없어요.</b> 일반 코인으로 사는 것만 세우세요(상급 코인은 검은 마법사·세렌 이상 보스 미션에서 나옵니다).");
     } else {
-      var s = "· 상급 코인 <b>" + commaK(c.adv) + "개</b> (Lv." + c.level + " 루트 · 시즌 최대 " + ADV_MAX + ")";
+      var s = "· 상급 코인 <b>획득 " + commaK(c.adv) + "개</b> (Lv." + c.level + " 루트 · 시즌 상한 " + ADV_MAX + "은 전 보스 이론값)";
       var rest = c.adv - ADV_CORE;
       if (rest < 0) {
         s += " — 우선순위 1~4(<b>" + ADV_CORE + "개</b>)조차 모자랍니다. 블랙 20 → 화이트 40 → 솔 에르다 90 → 조각 20 순서로 <b>" + commaK(c.adv) + "개</b>까지";
@@ -504,13 +512,13 @@
       out.push(s);
     }
     /* 일반 코인 — 지출(일반 샵 1회분) vs 획득(레벨+보스 + 주간·시즌 미션 최대) */
-    var inc = "(레벨+보스 " + commaK(c.coin) + " + 주간·시즌 미션 <b>최대</b> " + commaK(c.mission) + ")";
+    var inc = " = 레벨+보스 <b>" + commaK(c.coin) + "</b> + 주간·시즌 미션 최대 <b>" + commaK(c.mission) + "</b>";
     if (c.total < NORMAL_SHOP_PLAN) {
-      out.push("· <b>일반 코인 부족</b> — 일반 샵 1회분 <b>" + commaK(NORMAL_SHOP_PLAN) + "</b> vs 획득 <b>" + commaK(c.total) + "</b>" + inc +
+      out.push("· <b>일반 코인 부족</b> — 일반 샵 1회분 <b>" + commaK(NORMAL_SHOP_PLAN) + "</b> vs 일반 코인 획득 <b>" + commaK(c.total) + "</b>" + inc +
         " → <b>" + commaK(NORMAL_SHOP_PLAN - c.total) + " 부족</b> · 17성권 1장(3,000)을 다음 주 목요일 리셋 뒤로 미루면 맞습니다");
     } else {
-      out.push("· 일반 코인 — 일반 샵 1회분 <b>" + commaK(NORMAL_SHOP_PLAN) + "</b> vs 획득 <b>" + commaK(c.total) + "</b>" + inc +
-        " → <b>" + commaK(c.total - NORMAL_SHOP_PLAN) + " 여유</b>");
+      out.push("· 일반 코인 획득 <b>" + commaK(c.total) + "</b>" + inc +
+        " → 일반 샵 1회분 <b>" + commaK(NORMAL_SHOP_PLAN) + "</b>을 사고도 <b>" + commaK(c.total - NORMAL_SHOP_PLAN) + " 여유</b>");
     }
     out.push("· 코인샵에서 <b>1회만 살 수 있는 상품(택1)</b>과 <b>가격이 공개되지 않은 상품</b>은 이 합계에서 빠집니다 — 코인 총량을 셀 때 같은 기준입니다");
     return out.join("<br>");
@@ -521,10 +529,14 @@
   var DAWN_NOTE = "· 여명: <b>노작 구매 → 직작</b> 한 갈래만 (완작 구매를 고르면 직작 항목은 빼기 — 둘 다 = 두 번 지출)";
   var RING_NOTE = "· 시드링: <b>실버 1만점 특수반지 Lv.4 선택권</b>으로 무료 — 사지 않습니다(두 번째 링만 구매)";
   var DAWN = [
-    { n: 2, sub: 1, t: "여명 얼굴 — 트왈마", re: /트왈마|트와일라이트/ },
-    { n: 2, sub: 2, t: "여명 귀고리 — 에스텔라", re: /에스텔라/ },
-    { n: 2, sub: 3, t: "여명 반지 — 가엔링", re: /가디언 엔젤 링|가엔링/ },
-    { n: 2, sub: 4, t: "여명 펜던트 — 데브펜", re: /데이브레이크|데브펜/ }
+    /* 여명 기본 갈래 = **노작 구매 → 직작**(v123 정리)
+       · 완작 구매는 같은 부위를 두 번 지출하는 대안 갈래라 '택1'로만 쓴다.
+       · 4부위 모두 같은 규칙이라 1순위(얼굴) 카드에 한 번만 적는다. */
+    { n: 2, sub: 1, t: "여명 얼굴 — 트왈마", re: /트왈마|트와일라이트/,
+      d: "여명 4부위 기본 갈래 = <b>노작 구매 → 17성·잠재 직작</b>. 완작을 사면 직작 줄(2주차)을 건너뜀 — 둘 다 = 두 번 지출." },
+    { n: 2, sub: 2, t: "여명 귀고리 — 에스텔라", re: /에스텔라/, d: "트왈마와 같은 갈래(노작 → 직작)." },
+    { n: 2, sub: 3, t: "여명 반지 — 가엔링", re: /가디언 엔젤 링|가엔링/, d: "트왈마와 같은 갈래(노작 → 직작)." },
+    { n: 2, sub: 4, t: "여명 펜던트 — 데브펜", re: /데이브레이크|데브펜/, d: "트왈마와 같은 갈래(노작 → 직작)." }
   ];
   var GUIDE = {
     emerald: {
@@ -546,7 +558,7 @@
         { n: 1, t: "레전드리 보조무기", re: /보조무기/, d: SUB_BOX },
         DAWN[0], DAWN[1], DAWN[2], DAWN[3],
         { n: 3, t: "시드링 Lv.4 (실버 선택권·무료)", re: /리스트레인트|컨티뉴어스/, d: "실버 1만점 특수반지 Lv.4 선택권으로 무료 — 리레·컨티 중 하나를 받습니다(두 번째 링만 구매)." },
-        { n: 4, t: "파풀라투스 마크 17~18성 (임시)", re: /파풀라투스/, d: "마깃안 전 임시 — 이벤트 직작." }
+        { n: 4, t: "파풀라투스 마크 17~18성 (임시)", re: /파풀라투스/, d: "마깃안 전 임시 눈장식 — 이벤트 직작. <b>사지 않고 재료만</b> 넣는 갈래이고, 그마에서 마깃안으로 교체됩니다." }
       ],
       notes: [DAWN_NOTE, "· 마깃안: 마스터 목표에서는 <b>안 삼</b> — 그마부터(18성 유니크, 힐데 게이트 2/19~ 격파 후 드랍·시세 확인)", "· 게이트: Lv.282 + 노멀 힐데 1인 = 71,400", RING_NOTE, COIN_NOTE]
     },
@@ -555,7 +567,8 @@
         { n: 1, t: "레전드리 보조무기", re: /보조무기/, d: SUB_BOX },
         DAWN[0], DAWN[1], DAWN[2], DAWN[3],
         { n: 3, t: "마력이 깃든 안대 (마깃안) 18성 유닉", re: /마력이 깃든/, d: "힐데 드랍·시세 확인 후 · 22성은 챌린저부터." },
-        { n: 4, t: "시드링 Lv.4 (실버 선택권·무료)", re: /리스트레인트|컨티뉴어스/, d: "실버 1만점 특수반지 Lv.4 선택권으로 무료 — 리레·컨티 중 하나(두 번째 링만 구매)." }
+        { n: 4, t: "시드링 Lv.4 (실버 선택권·무료)", re: /리스트레인트|컨티뉴어스/, d: "실버 1만점 특수반지 Lv.4 선택권으로 무료 — 리레·컨티 중 하나(두 번째 링만 구매)." },
+        { n: 5, t: "(선택) 아케인 18성 장갑", re: /아케인/, d: "도전자 22성(버닝 10단계)과 같은 부위 — 둘 중 하나만. 살 거면 크뎀 1줄 + 주스탯 1줄." }
       ],
       notes: [DAWN_NOTE, "· 파풀마: 마깃안 교체 대상 — 18성 투자 금지", "· 마깃안: <b>18성 유니크</b>(22성 완작은 챌린저부터) · 힐데 하드(게이트 2/19~) 격파 후 드랍·시세 확인", "· 레벨: Lv.285 먼저(+2,000점)", RING_NOTE, COIN_NOTE]
     },
@@ -575,8 +588,8 @@
         { n: 2, sub: 1, t: "여명 반지 — 가엔링", re: /가디언 엔젤 링|가엔링/, d: "트왈마·에스텔라 직작 금지." },
         { n: 2, sub: 2, t: "여명 펜던트 — 데브펜", re: /데이브레이크|데브펜/ },
         { n: 3, t: "마깃안 · 루컨마 · 커포링 (칠흑)", re: /마력이 깃든|루즈 컨트롤|커맨더 포스/, d: "힐데 드랍·시세 확인 후 한 부위씩." },
-        { n: 4, t: "22성 · 에테르넬 (시드링은 실버 선택권)", re: /에테르넬|리스트레인트|컨티뉴어스/, d: "22성은 완작이 보통 유리 · 시드링은 실버 선택권으로 무료." },
-        { n: 5, t: "제네시스 무기 22성 (해방 후 직작)", re: /제네시스/, d: "교불 — 해방 뒤 직접 강화." }
+        { n: 4, t: "22성 · 에테르넬 (시드링은 실버 선택권)", re: /에테르넬|리스트레인트|컨티뉴어스/, d: "22성은 완작이 보통 유리 · 시드링은 실버 선택권으로 무료. 장갑·신발·망토 중 먼저 올릴 1~2부위만 골라 잡기." },
+        { n: 5, t: "제네시스 무기 22성 (해방 후 직작)", re: /제네시스/, d: "교불 — 해방 뒤 직접 강화. 레전 3줄·에디 유니크 2줄이 목표이고, 22성은 완작 매물이 없어 직작뿐." }
       ],
       notes: [LV_FIRST, "· 시드링: 실버 선택권으로 무료 · 마깃안은 18~22성 완작(익스 힐데 후)", COIN_NOTE]
     }
@@ -738,6 +751,6 @@
     passOf: passOf, keyOf: keyOf, profiles: P, marks: MARK, hints: HINT,
     tiers: TIERS, tierPoints: TIER_POINTS, gateCuts: GATE_CUTS, gateKr: GATE_KR,
     maintenance: MAINT,
-    version: "1.3.2"
+    version: "1.3.3"
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

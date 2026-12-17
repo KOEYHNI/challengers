@@ -46,7 +46,7 @@
   "use strict";
 
   var C5 = {};
-  var VERSION = "1.0.0";
+  var VERSION = "1.1.0";
 
   /* ── 공통 유틸 ────────────────────────────────────────────────────────── */
   function num(v, d) { var n = Number(v); return isFinite(n) ? n : (d == null ? 0 : d); }
@@ -538,7 +538,26 @@
   function cwCanEnter(id, diff, level) {
     var need = cwEnterLv(id, diff);
     if (!need || !(level > 0)) return true;
-    return level >= need;
+    return level >= need;   /* 하한 경계 포함(정확히 그 레벨에 입장 가능) */
+  }
+  /* 게이트 판정에 쓸 레벨 — 목표 레벨이 비어 있으면 캐릭터 레벨로 보정한다 (v123 · 2026-12-17)
+     · 전에는 level 0/모름이면 cwCanEnter 가 전부 통과시켜, 레벨 칸을 비우거나 초기화한 뒤
+       Lv.270·275·280 보스(대적자·카링·벨로나)가 총점에 그대로 들어갔다 (P1 · 초기화 후 Lv.0 계산 방지) */
+  function cwGateLevel(level) {
+    var n = int(level, 0);
+    if (n > 0) return { level: n, unknown: false };
+    var cl = 0;
+    try { cl = C5._charLevel ? int(C5._charLevel(), 0) : 0; } catch (e) { cl = 0; }
+    if (!cl) {
+      /* mount 전(_api 없음)에도 캐릭터 레벨을 볼 수 있게 CH5 상태를 직접 본다 */
+      try {
+        var d = root.CH5 && root.CH5.state ? root.CH5.state.data : null;
+        if (d && d.basic && d.basic.character_level) cl = int(d.basic.character_level, 0);
+        else if (d && d.level) cl = int(d.level, 0);
+      } catch (e2) { cl = 0; }
+    }
+    if (cl > 0) return { level: cl, unknown: false, fromChar: true };
+    return { level: 0, unknown: true };
   }
   /* 타일은 좁아 약칭을 쓰고, 팝오버·설명에는 정식 이름을 병기한다 */
   var CW_FULLNAME = { "가엔슬": "가디언 엔젤 슬라임(가엔슬)" };
@@ -546,6 +565,8 @@
   /* 주간 · 시즌 미션 코인 최대치 — 레벨 미션 + 보스 미션 코인과 '따로' 쌓인다
      (시즌 내 주간 미션을 모두 채웠을 때의 상한 · 2026-12-17 사용자 확인값) */
   var CW_MISSION_COIN = 34900;
+  /* 상급 코인 시즌 상한(이론값) — 모든 보스 미션을 최고 난이도로 다 잡았을 때. 루트별 획득과 구분해서 쓴다 */
+  var CW_ADV_MAX = 620;
   var CW_SUPER = { name: "슈퍼챌린저", note: "챌린저스1~3 월드 999위, 챌린저스4 월드 50위까지 랭킹으로 부여(점수 아님)" };
 
   /* 빠른 설정 — 메애기 시즌5 계산기 프리셋 그대로 + 목표 티어별 최소 비용 루트(37차)
@@ -706,6 +727,8 @@
   function challengersCalc(opts) {
     opts = opts || {};
     var level = clamp(int(opts.level, 0), 0, 295);
+    var gl = cwGateLevel(level);
+    var gateLv = gl.level;   /* 입장 게이트를 볼 레벨 — 비어 있으면 캐릭터 레벨 */
     var exp = clamp(num(opts.exp, 0), 0, 99.999);
     var lvSum = level < 260 ? { point: 0, coin: 0 } : cwLevelSum(level, exp);
     var sel = opts.bosses || {};
@@ -721,11 +744,11 @@
       var p = 0, c = 0, a = 0;
       for (var j = 0; j <= idx; j++) { p += b.diffs[j][1]; c += b.diffs[j][2]; a += b.diffs[j][3]; }
       var needLv = cwEnterLv(b.id, b.diffs[idx][0]);
-      var locked = !cwCanEnter(b.id, b.diffs[idx][0], level);
+      var locked = !cwCanEnter(b.id, b.diffs[idx][0], gateLv);
       /* ★ 입장할 수 없는 보스는 점수·코인 합계에서 뺐다 (P0 · 2026-12-17 트랙2)
          전에는 '점수에는 들어 있지만 실제로는 못 잡습니다'라고 경고만 하고 그대로 더해서,
          목표 레벨을 Lv.260 으로 낮춰도 불가능한 티어가 달성 가능으로 보였다. */
-      if (locked) lockRows.push({ id: b.id, name: b.name, diff: b.diffs[idx][0], needLv: needLv, level: level, point: p, coin: c, advancedCoin: a });
+      if (locked) lockRows.push({ id: b.id, name: b.name, diff: b.diffs[idx][0], needLv: needLv, level: gateLv, point: p, coin: c, advancedCoin: a });
       else { bPoint += p; bCoin += c; bAdv += a; }
       rows.push({ id: b.id, name: b.name, diff: b.diffs[idx][0], point: p, coin: c, advancedCoin: a,
         needLv: needLv, locked: locked, counted: !locked });
@@ -736,17 +759,26 @@
       var T = CW_TIERS[t];
       if (total < T.point) break;
       reached.push(T);
-      var gateOk = cwHildeGateOk(T.hilde, sel.hilde, level);
+      var gateOk = cwHildeGateOk(T.hilde, sel.hilde, gateLv);
       if (gateOk) tier = T;
       else blockedAll.push({ n: T.n, name: T.name, hilde: T.hilde, label: CW_HILDE_LABEL[T.hilde], have: sel.hilde || "",
-        needLv: cwEnterLv("hilde", T.hilde), byLevel: !cwCanEnter("hilde", T.hilde, level) });
+        point: T.point, needLv: cwEnterLv("hilde", T.hilde), byLevel: !cwCanEnter("hilde", T.hilde, gateLv) });
     }
     /* 게이트 안내는 **순서대로** — 막힌 티어 중 첫 번째를 알려 준다.
        전에는 reached 의 마지막(예: 챌린저)을 알려 줘서 중간의 그랜드마스터(힐데 하드)를 건너뛰었다
        (P1 · 2026-12-17 트랙2). blockedAll 은 전체 목록(순차 안내용). */
     var blocked = blockedAll.length ? blockedAll[0] : null;
+    /* ★ 다음 티어 안내가 잠긴 티어를 건너뛰지 않게 (P1 · 2026-12-17 트랙2)
+       전에는 tier 가 null 이면 무조건 브론즈를 '다음 티어'로 적어, 그랜드마스터 게이트에서 막혔는데
+       화면은 '다음 브론즈까지 +N점'이라고 했다. 이제 막힌 첫 티어를 그대로 쓴다. */
     var nextTier = null;
-    if (tier) {
+    if (blockedAll.length) {
+      /* 막힌 티어가 있으면 그것이 '진짜 다음'이다 — 점수만 채운 상위 티어를 가리키면
+         마스터(힐데 노멀)에서 막혔는데 다음은 그랜드마스터라고 적히는 모순이 생긴다 */
+      var bo = blockedAll[0];
+      nextTier = { n: bo.n, name: bo.name, point: bo.point, hilde: bo.hilde || null, blocked: true,
+        need: Math.max(0, (bo.point || 0) - total) };
+    } else if (tier) {
       for (var q = 0; q < CW_TIERS.length; q++) if (CW_TIERS[q].point > total) { nextTier = CW_TIERS[q]; break; }
     } else {
       nextTier = CW_TIERS[0];
@@ -755,20 +787,24 @@
       level: lvSum, boss: { point: bPoint, coin: bCoin, advancedCoin: bAdv },
       totalPoint: total, totalCoin: lvSum.coin + bCoin, totalAdvancedCoin: bAdv,
       missionCoin: CW_MISSION_COIN, totalCoinAll: lvSum.coin + bCoin + CW_MISSION_COIN,
+      gateLevel: gateLv, levelUnknown: !!gl.unknown, gateLevelFromChar: !!gl.fromChar,
       tier: tier ? { n: tier.n, name: tier.name, point: tier.point } : null,
       nextTier: nextTier ? { n: nextTier.n, name: nextTier.name, point: nextTier.point,
-        need: Math.max(0, nextTier.point - total), hilde: nextTier.hilde || null } : null,
+        need: nextTier.need != null ? nextTier.need : Math.max(0, nextTier.point - total),
+        hilde: nextTier.hilde || null, blocked: !!nextTier.blocked } : null,
       blocked: blocked,
       blockedAll: blockedAll,
       lockedBosses: lockRows,
       lockedPoint: lockRows.length ? (function () { var s = 0; for (var k2 = 0; k2 < lockRows.length; k2++) s += lockRows[k2].point; return s; })() : 0,
       tiers: CW_TIERS.map(function (T2) {
-        var gateOk = cwHildeGateOk(T2.hilde, sel.hilde, level);
+        var gateOk = cwHildeGateOk(T2.hilde, sel.hilde, gateLv);
         return { n: T2.n, name: T2.name, point: T2.point, reached: total >= T2.point, gateOk: gateOk,
           hilde: T2.hilde || null }; 
       }),
       bossRows: rows,
-      max: { level: 51900, boss: 159700, coin: 36000 + 51000, advanced: 620, missionCoin: CW_MISSION_COIN }
+      /* max 는 '이론 최대'(전 레벨·전 보스 난이도) — 화면의 획득 표기는 coinPlan(루트별)을 쓴다.
+         v123: 예전 coin(87,000)을 '획득'처럼 쓰던 자리가 총량 불일치의 원인이었다 */
+      max: { level: 51900, boss: 159700, coin: 46200, coinTheoretical: 36000 + 51000, advanced: 250, advancedTheoretical: CW_ADV_MAX, missionCoin: CW_MISSION_COIN }
     };
   }
 
@@ -1067,7 +1103,26 @@
   C5.challengers = {
     BOSSES: CW_BOSSES, TIERS: CW_TIERS, LEVEL_ROWS: LEVEL_ROWS, PRESETS: CW_PRESETS,
     SUPER: CW_SUPER, calc: challengersCalc, levelPoints: levelPoints, levelSum: cwLevelSum,
-    boss: cwBoss, MISSION_COIN: CW_MISSION_COIN,
+    boss: cwBoss, MISSION_COIN: CW_MISSION_COIN, ADV_MAX: CW_ADV_MAX,
+    /* 루트별 코인 획득 요약 — 추천(코인 계획)과 코인샵이 같은 숫자를 쓰게 하는 한 곳 (v123)
+       · 일반 코인 획득 = 레벨+보스 coin + 주간·시즌 미션 최대
+       · 상급 코인 = 그 루트에서 실제로 버는 값 (620은 전 보스 이론값) */
+    coinPlan: function (key) {
+      var k = String(key || "gm285");
+      try {
+        var pf = cwPresetFor(k);
+        if (pf) {
+          var r = challengersCalc({ level: pf.level, exp: pf.exp || 0, bosses: pf.bosses });
+          var coin = num(r.totalCoin, 0), mission = num(r.missionCoin, 0);
+          return { key: k, level: pf.level, coin: coin, mission: mission, all: coin + mission,
+            adv: num(r.totalAdvancedCoin, 0), advMax: CW_ADV_MAX, points: num(r.totalPoint, 0),
+            tier: (r.tier && r.tier.name) || "" };
+        }
+      } catch (e) {}
+      /* 계산 엔진을 못 쓰는 환경 — Lv.285(285+그마) 루트 값으로 맞춘다(예전 87,000 대신) */
+      return { key: k, level: 285, coin: 46200, mission: CW_MISSION_COIN, all: 46200 + CW_MISSION_COIN,
+        adv: 250, advMax: CW_ADV_MAX, points: 118400, tier: "그랜드마스터", fallback: true };
+    },
     /* 입장 레벨 — 티어 루트가 입장할 수 없는 보스를 넣지 않도록 (2026-12-17 트랙2) */
     BOSS_LV: CW_BOSS_LV, enterLv: cwEnterLv, canEnter: cwCanEnter, lockedFor: cwLockedFor,
     presetFor: cwPresetFor, presetTarget: CW_PRESET_TARGET, hildeOrder: CW_HILDE_ORDER, hildeLabel: CW_HILDE_LABEL
@@ -1196,53 +1251,88 @@
      처방: 저장값에 __owner(캐릭터 토큰)를 찍고, 다른 주인의 값은 읽지 않는다.
            또 스코프 키에 쓸 때 공용 키도 같은 값으로 맞춰 둔다(현황판이 그 키를 읽기 때문). */
   function ownerOf(v) { return (v && typeof v === "object" && typeof v.__owner === "string") ? v.__owner : null; }
+  /* ── 주인 판정 (v123 · 2026-12-17 트랙2 P0) ───────────────────────────────
+     증상: "다른 캐릭터의 보유 흔적·시작일·단계는 이 캐릭터에 쓰지 않습니다"라고 안내하면서
+           실제로는 Lv.30 새 캐릭터에 이전 캐릭터의 보유 1,950 · 진 힐라 · 시작일 2026-02-17 이 그대로 떴다.
+     원인: v122 의 ownerOk 는 **주인 표시가 없는 값(__owner 없음/"")** 을 '예전 공용 값(마이그레이션 대상)'으로 보고
+           먼저 읽는 캐릭터에게 그대로 넘겼다. 그래서 옛 판본이 공용 키(c5c_lib_v1)에 남긴 값이
+           새 캐릭터(닉네임이 없거나 방금 등록)에 그대로 스며들었다.
+           캐릭터 스코프 키(c5c_lib_v1@이름)에 __owner 없이 저장된 옛 값도 같은 길로 새어 나갔다.
+     처방: 세 갈래로 못 박는다.
+           ① 키 자체가 캐릭터를 가리키는 스코프 키  → 그 키는 이 캐릭터의 것 (주인 표시가 없어도 사용)
+           ② 공용 키(c5c_lib_v1) → __owner 가 **지금 캐릭터와 같을 때만** 사용. 주인 없는 옛 값은 승계하지 않는다
+           ③ 캐릭터 토큰이 없는 상태(미등록·조회 전) → 저장값을 아예 읽지 않는다(세션 메모리만)
+     · 값마다 __sess(페이지 세션)를 찍어, 같은 화면 안에서도 다른 캐릭터가 쓴 메모리 사본을 구분한다. */
+  C5._SESS = (function () { try { return "s" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); } catch (e) { return "s0"; } })();
+  function readOwnerRaw(raw) {
+    try { var o = JSON.parse(raw); return { ok: true, owner: ownerOf(o), obj: o }; } catch (e) { return { ok: false, owner: null, obj: null }; }
+  }
   C5._read = function (k, dflt) {
     var sk = scopedKey(k), me = charToken();
-    function ownerOk(raw) {
+    /* ① 스코프 키 — 키에 캐릭터 토큰이 박혀 있으므로 주인 표시가 없어도 이 캐릭터의 값이다.
+       주인 표시가 있는데 다른 캐릭터면 쓰지 않는다(토큰이 겹치는 예외 방어). */
+    function scopedOk(raw) {
       if (raw === null || raw === undefined) return false;
-      var o = null;
-      try { o = ownerOf(JSON.parse(raw)); } catch (e) { return true; }   /* 못 읽는 값은 예전처럼 넘긴다 */
-      /* ★ 캐릭터를 아직 모를 때(me 없음) 다른 캐릭터가 찍은 값은 물려받지 않는다 (P0 · 2026-12-17 트랙2)
-         증상: Lv.30 신규 캐릭터인데 보유 흔적 1,950 · 진 힐라 · 시작일 2026-02-17 · "해방 가능"으로 열림.
-         원인: 그 캐릭터는 CH5 에 아직 이름이 없어 토큰이 비고, 공용 키(c5c_lib_v1)에 남은
-               이전 캐릭터 값(__owner 가 다른 값)을 그대로 승계했다.
-         처방: __owner 가 찍힌 값은 같은 캐릭터일 때만 쓴다. 주인 없는 옛 값(마이그레이션 대상)만 승계한다. */
-      return (!o || (!!me && o === me));
+      var r = readOwnerRaw(raw);
+      if (!r.ok) return true;                       /* 못 읽는 값은 예전처럼 넘긴다 */
+      var o = r.owner;
+      if (o === null) return true;                  /* 옛 판본이 스코프 키에 찍은 값 — 키가 주인이다 */
+      if (!o) return false;                         /* 주인 없는 값 — 다른 캐릭터가 쓴 것일 수 있다 */
+      return !!me && o === me;
     }
-    function memOk(v) { var o = ownerOf(v); return (!o || (!!me && o === me)); }
+    /* ② 공용 키 — 같은 캐릭터가 찍은 값만. 주인 없는 옛 값은 절대 승계하지 않는다 */
+    function sharedOk(raw) {
+      if (raw === null || raw === undefined) return false;
+      var r = readOwnerRaw(raw);
+      if (!r.ok) return false;
+      return !!me && !!r.owner && r.owner === me;
+    }
+    function memOk(v) {
+      if (!v || typeof v !== "object") return false;
+      var o = ownerOf(v);
+      if (o === null) return true;                  /* 스코프 메모리: 키가 주인 */
+      if (o === me) return true;
+      return false;
+    }
+    /* ③ 캐릭터를 모르면(미등록·조회 전) 저장소를 읽지 않는다 — 이전 캐릭터 값이 스며들 마지막 구멍 */
+    if (!me) {
+      var mv = C5._MEM[sk];
+      if (mv !== undefined && mv && typeof mv === "object" && mv.__sess === C5._SESS && !ownerOf(mv)) return mv;
+      return dflt;
+    }
     try {
       var s = lsRawGet(sk);
-      if (s !== null && !ownerOk(s)) s = null;          /* 다른 캐릭터가 남긴 스코프 값 — 쓰지 않는다 */
-      if (s === null && sk !== k) {
-        /* 캐릭터 스코프 값이 없고 옛 공용 값만 있으면 이 캐릭터가 넘겨받는다(주인이 같거나 없을 때만) */
+      if (s !== null && !scopedOk(s)) s = null;      /* 다른 캐릭터가 남긴 스코프 값 — 쓰지 않는다 */
+      if (s === null) {
+        /* 스코프 값이 없으면 공용 키를 본다 — 주인이 같은 값일 때만(옛 판본의 주인 없는 값은 승계 금지) */
         var g = lsRawGet(k);
-        if (g !== null && !ownerOk(g)) {
-          /* 다른 캐릭터가 남긴 공용 키 — 현황판이 이 키를 읽으므로 지워 둔다 */
-          try { root.localStorage.removeItem(k); } catch (eG) {}
-          g = null;
-        }
-        if (g !== null && ownerOk(g)) {
-          s = g;
-          if (!ownerOf(JSON.parse(g)) || !me) {
-            try {
-              var obj = JSON.parse(g);
-              if (obj && typeof obj === "object" && me) { obj.__owner = me; s = JSON.stringify(obj); }
-              root.localStorage.setItem(sk, s);
-              if (!me) root.localStorage.removeItem(k);
-            } catch (e1) {}
+        if (g !== null) {
+          if (sharedOk(g)) {
+            try { root.localStorage.setItem(sk, g); } catch (e1) {}   /* 이 캐릭터 스코프로 옮겨 둔다 */
+            s = g;
+          } else {
+            /* 주인이 다르거나 주인 없는 옛 값 — 지운다. 현황판(c5_tab_dash)이 이 키를 읽기 때문 */
+            try { root.localStorage.removeItem(k); } catch (eG) {}
           }
         }
       }
       if (s) return JSON.parse(s);
     } catch (e) {}
-    /* 메모리 사본도 같은 주인 규칙을 건다 — 캐릭터를 모르는 상태에서 이전 캐릭터 값을 되살리지 않게 */
     if (C5._MEM[sk] !== undefined && memOk(C5._MEM[sk])) return C5._MEM[sk];
-    if (sk !== k && C5._MEM[k] !== undefined && memOk(C5._MEM[k])) return C5._MEM[k];
     return dflt;
   };
   C5._write = function (k, v) {
     var sk = scopedKey(k), me = charToken();
-    if (v && typeof v === "object") { try { v.__owner = me || ""; } catch (e0) {} }
+    if (v && typeof v === "object") {
+      try { v.__owner = me || ""; } catch (e0) {}
+      try { v.__sess = C5._SESS; } catch (e0b) {}   /* 같은 화면 안에서 캐릭터가 바뀌었는지 구분 */
+    }
+    if (!me) {
+      /* 캐릭터 미등록 — 세션 메모리에만(다른 캐릭터로 새지 않게). 화면 갱신은 그대로 */
+      C5._MEM[sk] = v;
+      try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (e0c) {}
+      return;
+    }
     C5._MEM[sk] = v;                       /* localStorage 를 못 쓰는 환경에서도 동작 */
     try {
       if (root.localStorage) {
@@ -1257,6 +1347,8 @@
     try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (e2) {}
   };
   C5._MEM = {};
+  /* 캐릭터 토큰이 잡혔는지 — 미등록(닉네임 없음)이면 저장값을 쓰지 않으므로 화면에 그 사실을 밝힌다 */
+  C5._hasChar = function () { return !!charToken(); };
   C5._charLevel = function () {
     try {
       var api = C5._api;
@@ -1393,6 +1485,9 @@
     ".c5cw-lvtxt b{display:block;font-size:12px;color:#f2f4fa}",
     ".c5cw-lvtxt span{font-size:10px;color:#8e95a8}",
     ".c5cw-lvinp{width:88px;padding:6px 10px;border-radius:99px;background:#161923;border:1px solid #2c3140;color:#fff;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:800;text-align:center}",
+    /* placeholder '260~295'가 88px에서 '260~29'로 잘리던 문제 — 글자 크기·여백을 줄여 끝까지 보이게 (P1) */
+    ".c5cw-lvinp::placeholder{font-size:11px;font-weight:700;letter-spacing:-.2px;color:#7b8296;opacity:1}",
+    ".c5cw-lvinp::-webkit-input-placeholder{font-size:11px;font-weight:700;letter-spacing:-.2px;color:#7b8296}",
     ".c5cw-bhd{text-align:center;margin-bottom:8px}",
     ".c5cw-bhd b{display:block;font-size:12.5px;color:#f3f5fa}",
     ".c5cw-bhd span{font-size:10px;color:#8a92a6}",
@@ -1500,6 +1595,11 @@
     ".c5p-sec{border:1px solid #23262f;border-radius:9px;padding:8px 10px;margin-top:7px;background:#12141a}",
     ".c5p-sec h4{margin:0 0 4px;font-size:12.5px;color:#ffc2c2;font-weight:700}",
     ".c5p-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid #1c1f28;font-size:12px;flex-wrap:wrap}",
+    /* 시세표 밖 안내줄 — 검색했을 때만 나타난다 */
+    ".c5p-offtable{opacity:.92}",
+    ".c5p-offtable .pr{color:#94a3b8;font-weight:800;white-space:nowrap}",
+    ".c5p-offtable .nm{line-height:1.5}",
+    ".c5p-off-sec h4{color:#94a3b8}",
     ".c5p-sec .c5p-row:first-of-type{border-top:0}",
     ".c5p-row .nm{flex:1 1 110px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfd4e0}",
     ".c5p-row .pr{font-variant-numeric:tabular-nums;font-weight:700;color:#ffd0d0;white-space:nowrap;text-align:right}",
@@ -2321,6 +2421,8 @@
   function paintCw(api, box, openBossId) {
     var st = cwState(api);
     var res = challengersCalc(st);
+    /* 입장 게이트 기준 레벨 — 계산 결과가 쓴 값(빈 칸이면 캐릭터 레벨) 을 화면에서도 그대로 쓴다 */
+    var gateLvNow = (res.gateLevel != null) ? res.gateLevel : st.level;
     var h = [];
     h.push('<div class="c5c">');
 
@@ -2356,7 +2458,9 @@
     h.push('<div class="c5cw-sec">');
     h.push('<div class="c5cw-lvwrap">');
     h.push('<div class="c5cw-lvtxt"><b>목표 레벨</b><span>Lv.260 ~ 295</span></div>');
-    h.push('<input type="number" class="c5cw-lvinp" data-k="level" min="260" max="295" step="1" placeholder="260~295" value="' + (st.level || "") + '">');
+    h.push('<input type="number" class="c5cw-lvinp" data-k="level" min="260" max="295" step="1" placeholder="260~295" value="' + (st.level || "") + '"' +
+      /* 숫자 입력칸은 포커스 상태에서 휠을 굴리면 값이 바뀌다 — 스크롤하려다 레벨이 바뀌는 사고 방지 (P1) */
+      ' onwheel="this.blur();return false;" onfocus="this.dataset.old=this.value" onblur="if(this.dataset.old!==undefined){delete this.dataset.old;}">');
     h.push('</div>');
     /* 레벨 입력이 범위를 벗어나 잘린 경우 그 사실을 보여 준다(조용히 바꾸지 않는다) */
     if (box._cwLvMsg) h.push('<div class="c5c-warn">' + box._cwLvMsg + '</div>');
@@ -2369,33 +2473,44 @@
       var isFull = selIdx >= 0 && selIdx === b.diffs.length - 1;
       /* 입장 레벨 — 지금 목표 레벨로 들어갈 수 없는 보스는 잠금 표시(점수는 그대로 계산) */
       var needLvNow = sel ? cwEnterLv(b.id, sel) : 0;
-      var lockNow = !!sel && !cwCanEnter(b.id, sel, st.level);
+      var lockNow = !!sel && !cwCanEnter(b.id, sel, gateLvNow);
       var cls = "c5cw-btile" + (sel ? " done" : "") + (isFull ? " full" : (sel ? " part" : "")) + (lockNow ? " lock" : "") + (openBossId === b.id ? " is-open" : "");
       h.push('<button type="button" class="' + cls + '" data-a="bosstile" data-boss="' + b.id + '" title="' + esc(b.name + (sel ? " · " + diffLabel(sel) + " (" + (selIdx + 1) + "/" + b.diffs.length + "단계)" : " · 미달성") + (needLvNow ? " · 입장 Lv." + needLvNow : "")) + '">');
       h.push('<div class="c5cw-bimg">' + icon(api, b.id));
-      if (isFull) {
+      /* ✓ = 그 보스를 지금 고른 난이도로 '잡은' 상태. 전에는 최고 난이도(isFull)일 때만 ✓ 가 떠서
+         중간 난이도(예: 힐데 노멀 · 세렌 노멀)를 골라도 미달성처럼 보였다 (P1 · 2026-12-17) */
+      if (sel) {
         h.push('<span class="c5cw-chk">✓</span>');
       } else if (b.diffs.length > 1) {
         h.push('<span class="c5cw-dots">');
-        for (var di = 0; di < b.diffs.length; di++) {
-          h.push('<i' + (selIdx >= di ? ' class="on"' : '') + '></i>');
-        }
+        for (var di = 0; di < b.diffs.length; di++) h.push('<i></i>');
         h.push('</span>');
       }
       if (lockNow) h.push('<span class="c5cw-lock2">Lv.' + needLvNow + '</span>');
       h.push('</div>');
       h.push('<span class="c5cw-bnm">' + esc(b.name) + '</span>');
-      /* 부분 난이도도 글자로 보이게 — 점(●)만으로는 어느 난이도인지 알 수 없다 (P1) */
-      if (sel) h.push('<span class="c5cw-bdif' + (isFull ? ' full' : '') + '">' + esc(diffLabel(sel)) + (lockNow ? ' · Lv.' + needLvNow + ' 필요' : '') + '</span>');
+      /* 선택 난이도 + 단계(n/m) — 점(●)만으로는 어느 난이도인지 알 수 없다 (P1) */
+      if (sel) h.push('<span class="c5cw-bdif' + (isFull ? ' full' : '') + '">' + esc(diffLabel(sel)) + ' · ' + (selIdx + 1) + '/' + b.diffs.length + (lockNow ? ' · Lv.' + needLvNow + ' 필요' : '') + '</span>');
       h.push('</button>');
     }
     h.push('</div>');
-    /* 입장 레벨 경고 — 목표 레벨로 들어갈 수 없는 보스는 점수에서 뺐다(아래 총 획득과 일치) */
-    var lockList = cwLockedFor(st.bosses, st.level);
+    /* 입장 레벨 경고 — 목표 레벨로 들어갈 수 없는 보스는 점수에서 빼다(아래 총 획득과 일치)
+       · 게이트 레벨은 계산 결과가 쓴 값 그대로(빈 칸이면 캐릭터 레벨) — 경고와 합계가 같은 기준 */
+    var gateLvNow2 = gateLvNow;
+    var lockList = cwLockedFor(st.bosses, gateLvNow2);
+    if (res.levelUnknown) {
+      h.push('<div class="c5c-warn">⚠ <b>목표 레벨이 비어 있습니다</b> — 레벨을 넣어야 <b>입장 레벨 게이트</b>(대적자 270 · 카링 275 · 벨로나 280 · 힐데 270/280/285)를 계산할 수 있어요. 지금은 레벨 미션 0점으로만 계산했습니다.</div>');
+    }
     if (lockList.length) {
-      h.push('<div class="c5c-warn">⚠ Lv.' + (st.level || "—") + '에서는 ' +
+      var lockPts = 0;
+      for (var lq = 0; lq < lockList.length; lq++) {
+        var lr = res.lockedBosses || [];
+        for (var lr2 = 0; lr2 < lr.length; lr2++) if (lr[lr2].id === lockList[lq].id) lockPts += num(lr[lr2].point, 0);
+      }
+      h.push('<div class="c5c-warn">⚠ Lv.' + (gateLvNow || "—") + '에서는 ' +
         lockList.map(function (x) { return '<b>' + esc(x.name) + ' ' + esc(diffLabel(x.diff)) + '</b>(입장 Lv.' + x.needLv + ')'; }).join(" · ") +
-        '에 입장할 수 없습니다 — <b>점수·코인 합계에서 뺐습니다</b>(아래 총 획득에 안 들어 있어요). ' +
+        '에 입장할 수 없습니다 — <b>점수·코인 합계에서 뺐습니다</b>(아래 총 획득에 안 들어 있어요' +
+        (lockPts ? ' · 뺀 점수 <b>' + comma(lockPts) + '점</b>' : '') + '). ' +
         '<b>목표 레벨을 올리거나</b> 다른 보스로 바꾸세요.</div>');
     }
 
@@ -2420,10 +2535,10 @@
         var df = ob.diffs[d];
         accPt += df[1];
         var dNeed = cwEnterLv(ob.id, df[0]);
-        var dLock = !!dNeed && !cwCanEnter(ob.id, df[0], st.level);
+        var dLock = !!dNeed && !cwCanEnter(ob.id, df[0], gateLvNow);
         var dCls = "c5cw-dbtn" + (d === oselIdx ? " sel" : (oselIdx >= 0 && d < oselIdx ? " sub" : "")) + (dLock ? " lock" : "");
         h.push('<button type="button" class="' + dCls + '" data-a="bossdiff" data-boss="' + ob.id + '" data-diff="' + df[0] + '" title="' +
-          esc(diffLabel(df[0]) + (dNeed ? " · 입장 Lv." + dNeed + (dLock ? " (지금 Lv." + st.level + ")" : "") : "")) + '">' +
+          esc(diffLabel(df[0]) + (dNeed ? " · 입장 Lv." + dNeed + (dLock ? " (지금 Lv." + gateLvNow + ")" : "") : "")) + '">' +
           esc(diffLabel(df[0])) + '<i>+' + comma(accPt) + '점</i>' +
           (dNeed ? '<em class="c5cw-dlv">Lv.' + dNeed + '</em>' : '') + '</button>');
       }
@@ -2466,7 +2581,11 @@
     var hd = [];
     if (res.tier) {
       hd.push('총 ' + comma(res.totalPoint) + ' 포인트로 <b>' + esc(res.tier.name) + '</b> 티어 달성 가능');
-      if (nextT) {
+      if (nextT && nextT.blocked) {
+        /* 다음 티어는 점수가 아니라 게이트에서 막힌 경우 — '+0점'이 아니라 이유를 적는다 */
+        hd.push('다음 <b>' + esc(nextT.name) + '</b>(' + comma(nextT.point) + ')은 <b>힐데 게이트</b>에서 막혀 있어요 — ' +
+          esc(CW_HILDE_LABEL[nextT.hilde] || '') + ' 1인 필요');
+      } else if (nextT) {
         hd.push('다음 ' + esc(nextT.name) + '(' + comma(nextT.point) + ')까지 <b>+' + comma(nextT.need) + '점</b>' +
           (nextT.hilde ? ' · ' + esc(CW_HILDE_LABEL[nextT.hilde] || '') + ' 1인 필요' : ''));
       } else {
@@ -2475,7 +2594,10 @@
     } else {
       var gateTop = (res.blockedAll && res.blockedAll.length) ? res.blockedAll[res.blockedAll.length - 1] : null;
       hd.push('총 ' + comma(res.totalPoint) + ' 포인트');
-      if (gateTop) {
+      if (res.levelUnknown) {
+        /* 레벨을 안 넣으면 입장 게이트를 못 봐서 '다음 브론즈'가 의미 없다 */
+        hd.push('<b>목표 레벨을 먼저 넣어 주세요</b> — Lv.260~295를 입력하면 입장 게이트까지 계산합니다');
+      } else if (gateTop) {
         /* 점수는 찼는데 게이트(힐데 난이도·입장 레벨)로 잠긴 경우 — '다음 브론즈' 안내를 대신한다 */
         hd.push('점수로는 <b>' + esc(gateTop.name) + '</b>까지 가지만 <b>힐데 게이트</b>로 잠겼어요 — 아래 게이트 안내를 보세요');
       } else {
@@ -2493,10 +2615,10 @@
       var TG = CW_TIERS[gq];
       if (!TG.hilde) continue;
       /* 난이도 선택과 '그 난이도 입장 레벨'을 같이 본다 — Lv.260 에서는 힐데(270)부터 입장 불가 */
-      var ok = cwHildeGateOk(TG.hilde, hsel, st.level);
+      var ok = cwHildeGateOk(TG.hilde, hsel, gateLvNow);
       var hLv = cwEnterLv("hilde", TG.hilde);
       gateParts.push("· " + esc(TG.name) + "(" + comma(TG.point) + "): " + esc(diffLabel(TG.hilde)) +
-        (ok ? " 1인 ✓" : " 1인 ✗") + (hLv ? " <i style='font-style:normal;opacity:.75'>입장 Lv." + hLv + (num(st.level, 0) < hLv ? " · 지금 Lv." + st.level : "") + "</i>" : ""));
+        (ok ? " 1인 ✓" : " 1인 ✗") + (hLv ? " <i style='font-style:normal;opacity:.75'>입장 Lv." + hLv + (num(gateLvNow, 0) < hLv ? " · 지금 Lv." + gateLvNow : "") + "</i>" : ""));
     }
     h.push('<div class="c5cw-gate"><b>힐데 게이트</b> · 지금 ' +
       (hsel ? esc(CW_HILDE_LABEL[hsel]) + " 1인 선택" : "<b>미선택</b>") + "<br>" + gateParts.join("<br>") + '</div>');
@@ -2510,7 +2632,8 @@
       h.push('<div class="c5c-warn">⚠ 점수는 찼지만 게이트가 막혀 있습니다 — 순서: ' + btxt.join(' → ') +
         '. 지금 선택은 <b>' + esc(hsel ? CW_HILDE_LABEL[hsel] : '힐데 미선택') + '</b> — <b>' + esc(res.blockedAll[0].name) + '</b>부터 받을 수 없습니다.</div>');
     }
-    h.push('<div class="c5c-note">· 기준: <b>계산기에 켜 둔 목표·보스</b> (내 캐릭터 기록 아님)</div>');
+    h.push('<div class="c5c-note">· 기준: <b>계산기에 켜 둔 목표·보스</b> (내 캐릭터 기록 아님)' +
+      (C5._hasChar && C5._hasChar() ? '' : '<br>· <b>닉네임을 등록하기 전</b>에는 이 계산기 설정을 저장하지 않습니다(다른 캐릭터로 새지 않게) — 지금 화면에서만 유지됩니다') + '</div>');
 
     h.push('<div class="c5cw-sumbox">');
     h.push('<div class="c5cw-sumh">총 획득 <i class="c5cw-max">최대 · 지금 선택 기준</i></div>');
@@ -2523,10 +2646,14 @@
     h.push('<div class="c5cw-sumopt"><label><input type="checkbox" data-a="mission"' + (missOn ? " checked" : "") + '> 합계에 포함</label>' +
       '<span class="c5cw-sumtot">코인 합계 <b>' + comma(res.totalCoin + (missOn ? mission : 0)) + '</b></span></div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl"><img src="assets/advanced-coin.png" alt=""> 상급 챌린저스 코인</span><b>' + comma(res.totalAdvancedCoin) + '</b></div>');
-    /* 코인 총량의 범위를 분명히 — 탭마다 숫자가 달라 보이던 문제의 문구 쪽 해결 */
-    h.push('<div class="c5c-note" style="margin:2px 0 0">· <b>코인 총량</b> = 레벨 미션 + 보스 미션 + 주간·시즌 미션(최대 ' + comma(mission) + ')<br>' +
+    /* 코인 총량의 범위를 분명히 — 탭마다 숫자가 달라 보이던 문제의 문구 쪽 해결
+       v123 · "일반 코인 획득 81,100 · 레벨+보스 46,200 · 주간·시즌 미션 최대 34,900" 한 줄로 통일 */
+    var coinAcq = num(res.totalCoin, 0) + (missOn ? mission : 0);
+    h.push('<div class="c5c-note" style="margin:2px 0 0">· <b>일반 코인 획득 ' + comma(coinAcq) + '</b> = 레벨+보스 <b>' + comma(res.totalCoin) + '</b>' +
+      (missOn ? ' + 주간·시즌 미션 최대 <b>' + comma(mission) + '</b>' : ' (주간·시즌 미션 미포함)') + '<br>' +
+      '· 상급 코인 <b>' + comma(res.totalAdvancedCoin) + '개</b>(지금 선택 기준) — 시즌 상한 <b>620</b>은 전 보스 미션을 다 잡았을 때의 이론값입니다<br>' +
       '· 코인샵에서 <b>1회만 살 수 있는 상품(택1)</b>과 <b>가격이 공개되지 않은 상품</b>은 이 합계에서 빼고 계산합니다<br>' +
-      '· 레벨·보스 코인은 격파/레벨 달성분이라 미리 받을 수 있는 값이고, 주간·시즌 미션 코인은 <b>시즌 동안 다 채웠을 때의 최대치</b>입니다</div>');
+      '· 레벨·보스 코인은 격파/레벨 달성분이고, 주간·시즌 미션 코인은 <b>시즌 동안 다 채웠을 때의 최대치</b>입니다</div>');
     h.push('<div class="c5cw-sumh" style="margin-top:8px">획득 포인트 출처</div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl">레벨 미션</span><b>' + comma(res.level.point) + '</b></div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl">보스 미션</span><b>' + comma(res.boss.point) + '</b></div>');
@@ -2581,12 +2708,15 @@
       raw = String(raw == null ? "" : raw).trim();
       var n = raw === "" ? 0 : int(raw, 0);
       /* 조용히 잘라 버리면 사용자는 왜 숫자가 바뀌었는지 모른다 → 안내를 남긴다 */
-      if (raw === "") box._cwLvMsg = "목표 레벨을 비워 두면 레벨 미션 <b>0점</b>으로 계산합니다.";
+      if (raw === "") box._cwLvMsg = "목표 레벨을 비우면 레벨 미션 <b>0점</b>이고 <b>입장 게이트를 계산하지 않습니다</b> — Lv.260~295를 넣어 주세요.";
       else if (!isFinite(Number(raw))) box._cwLvMsg = "숫자만 넣을 수 있습니다 — 입력값을 <b>Lv." + n + "</b>으로 맞췄습니다.";
-      else if (n < 260) box._cwLvMsg = "Lv.260 미만은 레벨 미션 점수가 <b>0점</b>입니다(입력 " + n + ").";
+      /* 하한도 상한과 같게 잘라 준다 — 전에는 295는 295로 잘라 내면서 250은 그대로 두어
+         같은 범위 밖 값이 서로 다르게 처리됐다 (P1 · 2026-12-17) */
+      else if (n > 0 && n < 260) box._cwLvMsg = "Lv.260 미만은 레벨 미션이 <b>0점</b>이라 계산하지 않습니다 — 입력값을 <b>Lv.260</b>으로 맞췄습니다.";
       else if (n > 295) box._cwLvMsg = "레벨은 <b>295까지만</b> 계산합니다 — 입력값을 Lv.295로 맞췄습니다.";
       else box._cwLvMsg = "";
       st.level = clamp(n, 0, 295);
+      if (n > 0 && n < 260) st.level = 260;
       box._cwPresetNote = "";
       save(); paintCw(api, box, openBossId);
       afterChange(api);
@@ -3046,11 +3176,11 @@
      · 예: 마깃안 → 마력이 깃든 안대 · 가엔링 → 가디언 엔젤 링 / 여명의 가디언 엔젤 링 */
   var PRICE_ALIAS = {
     "마력이 깃든 안대": "마깃안 안대",
-    "가디언 엔젤 링": "가엔링 가엔",
+    "가디언 엔젤 링": "가엔링 가엔 여명",
     "여명의 가디언 엔젤 링": "여명 가엔링",
-    "트와일라이트 마크": "트왈마",
-    "에스텔라 이어링": "에스텔라",
-    "데이브레이크 펜던트": "데브펜",
+    "트와일라이트 마크": "트왈마 여명",
+    "에스텔라 이어링": "에스텔라 여명",
+    "데이브레이크 펜던트": "데브펜 여명",
     "루즈 컨트롤 머신 마크": "루컨마 루컨",
     "커맨더 포스 이어링": "커포링 커포",
     "몽환의 벨트": "몽벨",
@@ -3092,6 +3222,32 @@
       if (s.indexOf(String(k).toLowerCase()) >= 0) out.push(String(PRICE_ALIAS[k]).toLowerCase());
     }
     return out.join(" ").replace(/\s+/g, " ");
+  }
+  /* 시세표 밖 안내줄 — 경매장에 매물이 없어 시세표에 없는 '앱이 권하는 아이템'
+     · 전에는 "블랙 보조"를 검색하면 0건에 '별칭으로 다시 찾아 보세요'만 떴다(앱이 직접 권하는 템인데).
+     · 이제 검색했을 때만 나타나는 줄로 "시세표 밖(교환 불가) — 레전 보조는 따로 구매·직작"을 보여 준다.
+     · 가격을 지어내지 않는다: 가격칸은 '시세표 밖'. */
+  var PRICE_OFFTABLE = [
+    { name: "블랙 보조무기 상자", alias: "블랙보조 블랙 보조무기상자 보조무기 서브웨폰",
+      detail: "노작 · 교환 불가(챌린저스 생성 보상)",
+      note: "옥션 매물이 없어 시세표에 없습니다 — 레전드리·유니크 보조는 따로 구매·직작" },
+    { name: "제네시스 무기(해방)", alias: "해방무기 제네무기 제네시스",
+      detail: "교불 · 해방 후 직작",
+      note: "거래 불가라 시세가 없습니다 — 직작 기대비용은 스타포스·잠재 기댓값으로만 계산" }
+  ];
+  function renderOfftableRowsHtml() {
+    var h = ['<div class="c5p-sec c5p-offsec" data-offsec="1" data-nm="' +
+      esc(PRICE_OFFTABLE.map(function (x) { return x.name + " " + x.alias; }).join(" ").toLowerCase()) +
+      '"><h4>시세표 밖 <span class="c5p-sub">가격 없음 · 검색할 때만 보입니다</span></h4>'];
+    for (var i = 0; i < PRICE_OFFTABLE.length; i++) {
+      var o = PRICE_OFFTABLE[i];
+      h.push('<div class="c5p-row c5p-offtable" data-offtable="1" data-nm="' +
+        esc((o.name + " " + o.alias).toLowerCase()) + '"><span class="nm" title="' + esc(o.name + " · " + o.detail) + '">' +
+        esc(o.name) + ' <span class="c5p-sub">' + esc(o.detail) + "</span><br><span class=\"c5p-sub\">" + esc(o.note) + "</span></span>" +
+        '<span class="pr">시세표 밖</span><span class="df"></span></div>');
+    }
+    h.push("</div>");
+    return h.join("");
   }
   function renderPriceRowsHtml(items) {
     var h = [];
@@ -3221,6 +3377,8 @@
         h.push('<div class="c5p-sec" data-nm="' + esc((title + " " + list.map(function (x) { return String(x.name || ""); }).join(" ")).toLowerCase()) + '"><h4>' + esc(title) + ' <span class="c5p-sub">' + grpSub + "</span></h4>" + body + "</div>");
       }
     }
+    /* 시세표 밖 안내줄 — 검색했을 때만 보인다(검색 핸들러가 빈 검색어에서 숨김) */
+    h.push(renderOfftableRowsHtml());
     return h.join("");
   }
 
@@ -3656,7 +3814,7 @@
           out.push({
             kind: "item", group: "ev", evTag: "⭐ 샤타",
             title: nm + " " + st + "→18성 직작",
-            name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
+            name: nm, item: { name: nm }, icon: ico, label: "직작 기대비용(이벤트 적용)",
             eok: cost18, est: true, gain: gain18, gainSrc: "est",
             eff: gain18 / cost18, pri: 1, aff: null,
             subNote: "내 착용 " + st + "성 → 샤타 18성 직작 기대비용 (스타포스 계산기 공식) · " + st + "→18성 상승분"
@@ -3667,7 +3825,7 @@
             out.push({
               kind: "item", group: "ev", evTag: "⭐ 샤타",
               title: nm + " " + st + "→21성 직작",
-              name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
+              name: nm, item: { name: nm }, icon: ico, label: "직작 기대비용(이벤트 적용)",
               eok: cost21a, est: true, gain: gain21a, gainSrc: "est",
               eff: gain21a / cost21a, pri: 2, aff: null,
               subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (스타포스 계산기 공식) · " + st + "→21성 상승분"
@@ -3680,7 +3838,7 @@
             out.push({
               kind: "item", group: "ev", evTag: "⭐ 샤타",
               title: nm + " " + st + "→21성 직작",
-              name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
+              name: nm, item: { name: nm }, icon: ico, label: "직작 기대비용(이벤트 적용)",
               eok: cost21, est: true, gain: gain21, gainSrc: "est",
               eff: gain21 / cost21, pri: 2, aff: null,
               subNote: "내 착용 " + st + "성 → 샤타 21성 직작 기대비용 (스타포스 계산기 공식) · " + st + "→21성 상승분"
@@ -3691,7 +3849,7 @@
           out.push({
             kind: "item", group: "ev", evTag: "⭐ 샤타",
             title: nm + " " + st + "→22성 직작",
-            name: nm, item: { name: nm }, icon: ico, label: "파방·흔적복구 최적",
+            name: nm, item: { name: nm }, icon: ico, label: "직작 기대비용(이벤트 적용)",
             eok: cost22, est: true, gain: gain22, gainSrc: "est",
             eff: gain22 / cost22, pri: 2, aff: null,
             subNote: "내 착용 " + st + "성 → 샤타 22성 직작 기대비용 (스타포스 계산기 공식) · " + st + "→22성 상승분(" + (22 - st) + "성분)"
@@ -3773,8 +3931,8 @@
         var core = /에테르넬|마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원|커맨더 포스|가디언 엔젤|아케인/.test(nm);
         if (st >= 12 && st < 18) continue;
         if (endgame && st >= 18 && st < 22 && core) continue;
-        if (st >= 18) add("이미 18성 이상");
-        else add("12성 미만(샤타 구간 밖)");
+        if (st >= 12) add("이미 18성 이상(직작 이득 없음)");
+        else add("12성 미만(직작 이득이 적어 후보에서 뺌)");
       } else if (evMode === "miracle") {
         if (/칭호|훈장|뱃지|포켓|하트|안드로이드/.test(sl)) { add("부위 기준 밖"); continue; }
         var pr = potRankOf(eq.pot);
@@ -4241,6 +4399,14 @@
       + '<button type="button" class="c5p-evb' + (curEv === "shata" ? " on" : "") + '" data-pk-ev="shata">⭐ 샤타포스</button>'
       + '<button type="button" class="c5p-evb' + (curEv === "miracle" ? " on" : "") + '" data-pk-ev="miracle">🎲 미라클</button>'
       + "</div>");
+    /* 이벤트 기준 설명 — '어느 방향으로 계산했는지'를 먼저 밝힌다 (P1 · 2026-12-17 v123)
+       전에는 토글만 있고 방향이 없어, 샤타를 고르면 완작 구매 줄과 섭여 왜 숫자가 다른지,
+       미라클을 고르면 이미 레전드리인 부위가 왜 빠졌는지 알 수 없었다. */
+    if (curEv === "shata") {
+      h.push('<div class="c5c-note">· <b>⭐ 샤타포스 기준</b> — 추천에서 <b>⭐ 샤타</b> 표시가 붙은 줄(<b>내 장비를 직작</b>으로 올릴 때)은 샤타 비용·파괴율로 계산했습니다. 나머지 <b>완작 구매</b> 줄은 평시 시세 그대로이니 둘 중 하나만 고르세요(18성 미만 → 18성, 챌린저 목표만 21·22성까지).</div>');
+    } else if (curEv === "miracle") {
+      h.push('<div class="c5c-note">· <b>🎲 미라클 기준</b> — 추천에서 <b>🎲 미라클</b> 표시가 붙은 줄은 잠재 <b>등업</b>(에픽 → 유니크 → 레전드리) 방향으로 미라클 확률을 적용했습니다. 이미 레전드리인 부위는 등업 대상이 아니라 그 줄이 빠지고, <b>완작 구매</b> 줄은 평시 시세 그대로입니다.</div>');
+    }
 
     var d = st.data;
     if (d.ok === false) h.push('<div class="c5c-warn">' + esc(d.error || "시세를 불러오지 못했어요.") + "</div>");
@@ -4270,7 +4436,7 @@
     /* 시세표 검색 — 접힌 표 바깥에 둔다(검색하면 표를 자동으로 펼침). 0건이면 바로 아래에 안내 */
     h.push('<div class="c5p-searchwrap">');
     h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="시세표 검색 · 아이템 이름/별칭 (예: 마깃안 · 가엔링 · 여명 · 에테르넬)" autocomplete="off">');
-    h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b>·<b>에테르넬</b>)으로 다시 검색해 보세요. 별칭 표에 없는 이름은 <b>전체 시세표</b>에서 직접 찾아보세요.</div>');
+    h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b>·<b>여명</b>·<b>블랙 보조</b>·<b>에테르넬</b>)으로 다시 검색해 보세요. 별칭 표에 없는 이름은 <b>전체 시세표</b>에서 직접 찾아보세요.</div>');
     h.push('</div>');
     var allItems = (d.items && d.items.length) ? d.items : (d.fallback || []);
     var showN = priceRenderCount(allItems);
@@ -4411,7 +4577,9 @@
         var rows = box.querySelectorAll(".c5p-tablewrap [data-nm]");
         for (var i = 0; i < rows.length; i++) {
           var nm = String(rows[i].getAttribute("data-nm") || "").toLowerCase().replace(/\s+/g, "");
-          var hide = !!v && nm.indexOf(v) < 0;
+          var isOff = rows[i].getAttribute("data-offtable") === "1";
+          /* 시세표 밖 안내줄은 검색어가 있을 때만 — 기본 표를 어지럽히지 않게 */
+          var hide = isOff ? (!v || nm.indexOf(v) < 0) : (!!v && nm.indexOf(v) < 0);
           if (rows[i].classList) rows[i].classList.toggle("c5p-hide", hide);
         }
         var secs = box.querySelectorAll(".c5p-tablewrap .c5p-sec, .c5p-tablewrap details");
@@ -4423,7 +4591,10 @@
           var vis = secs[j].querySelectorAll(".c5p-row[data-nm], .c5p-et tr[data-nm]");
           var cnt = 0;
           for (var k = 0; k < vis.length; k++) if (!vis[k].classList || !vis[k].classList.contains("c5p-hide")) cnt++;
-          if (secs[j].classList) secs[j].classList.toggle("c5p-hide", !!v && cnt === 0);
+          /* 시세표 밖 묶음은 검색어가 있을 때만 — 기본 표에서는 머리말까지 숨긴다 */
+          var offSec = false;
+          try { offSec = secs[j].getAttribute && secs[j].getAttribute("data-offsec") === "1"; } catch (eOS) {}
+          if (secs[j].classList) secs[j].classList.toggle("c5p-hide", offSec ? (!v || cnt === 0) : (!!v && cnt === 0));
           if (!v || cnt > 0) any += cnt;
         }
         var nores = box.querySelector('[data-pk="nores"]');

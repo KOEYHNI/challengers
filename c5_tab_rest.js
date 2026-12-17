@@ -56,7 +56,7 @@
   "use strict";
   if (!root) return;
 
-  var VERSION = "1.3.0";
+  var VERSION = "1.3.1";
   var DOC = root.document || null;
   var A = "assets/";                    /* 로컬 보스 PNG 폴백 경로 */
   var LS_PREFIX = "ch5_";               /* index.html 과 같은 접두사 */
@@ -771,7 +771,8 @@
       tiers: TIERS.filter(function (t) { return t.point != null; }).map(function (t) {
         return { n: t.n, name: t.name, point: t.point, reached: total >= t.point, gateOk: false, hilde: t.hilde || null };
       }),
-      bossRows: [], max: { level: 51900, boss: 159700, coin: 87000, advanced: 620 }
+      /* 계산 엔진을 못 쓸 때의 폴백 — 화면 표기는 coinPlan(루트별) 기준값과 맞춘다 (v123) */
+      bossRows: [], max: { level: 51900, boss: 159700, coin: 46200, advanced: 250, missionCoin: 34900 }
     };
   }
   function presets() {
@@ -899,8 +900,10 @@
   function checkRow(id, bodyHtml, rightHtml, opt) {
     opt = opt || {};
     var on = isCk(id);
-    return '<div class="c5r-row' + (on ? " is-done" : "") + (opt.icon ? "" : " no-ico") + (opt.cls ? " " + opt.cls : "") + '" data-c5r-row="' + id + '">'
-      + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + ">"
+    return '<div class="c5r-row' + (on ? " is-done" : "") + (opt.icon ? "" : " no-ico") + (opt.cls ? " " + opt.cls : "") + '" data-c5r-row="' + id + '"'
+      /* 마감 일정 줄은 진행도 분모에서 뺀다(다 채울 수 없는 분모 → 100% 불가 구조) (v123) */
+      + (opt.past ? ' data-c5r-auto="1"' : "") + ">"
+      + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + (opt.disabled ? " disabled" : "") + ">"
       + (opt.icon ? '<label class="c5r-ico" for="c5rck_' + id + '">' + opt.icon + "</label>" : "")
       + '<div class="c5r-body">' + bodyHtml + "</div>"
       + (rightHtml ? '<div class="c5r-right">' + rightHtml + "</div>" : "")
@@ -965,6 +968,14 @@
         + "해방 직후 <b>제네시스 무기 · 보조 직작</b>이 첫 순위"
     },
     {
+      id: "w4b", n: "5주차", date: "01/14~01/20", lv: "레벨 · 스펙업",
+      from: "2027-01-14", to: "2027-01-20",
+      title: "그란디스 보스 준비 · 해방 무기/보조 완성",
+      bosses: [["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"],
+               ["윌", "하드"], ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"]],
+      note: "1/21 제네시스 PLUS 세렌 개방 직전 주간 — Lv.280+ 및 보약(방무·어센틱) 보강"
+    },
+    {
       id: "w5", n: "PLUS 5주", date: "01/21~02/18", lv: "파티 격파 가능 · 최대 6인",
       from: "2027-01-21", to: "2027-02-18",
       title: "제네시스 PLUS 주간 보스",
@@ -1020,11 +1031,11 @@
           use: "상자(노작)는 <b>기본 장착용</b> · 레전·유니크는 <b>별도 구매·직작으로 업그레이드</b>",
           opt: "윗잠 <b>레전드리 2줄 유효</b>(보공·공격력·방무 중) · 에디 <b>에픽 공/마 6%</b>",
           icon: "r:item_sub_weapon", src: "buy", srcName: "옥션" },
-        { id: "a_buy_dawn", lab: "택1 · 직작", item: "여명 <b>4부위</b> — <b>직작 갈래</b>(노작 구매 → 2주차 강화)",
-          use: "노작 4부위만 사고 2주차에 17성권 3장·잠재를 직접 넣는 갈래 · <b>아래 완작 갈래와 둘 중 하나만</b> 체크하세요",
+        { id: "a_buy_dawn", lab: "택1 · 직작", pick: "dawn", pickDefault: true, item: "여명 <b>4부위</b> — <b>직작 갈래</b>(노작 구매 → 2주차 강화)",
+          use: "<b>기본 갈래</b> — 노작 4부위만 사고 2주차에 17성권 3장·잠재를 직접 넣습니다 · <b>아래 완작 갈래와 둘 중 하나만</b> 체크하세요",
           opt: "노작 추옵 <b>주스탯 80~100급+(올스탯 5%+)</b> · 2주차 직작 윗잠 <b>15%+</b> / 에디 <b>에픽 2줄</b>",
           icon: "r:item_ga_ring", src: "buy", srcName: "옥션", auto: "dawn3" },
-        { id: "a_buy_dawn_done", lab: "택1 · 완작", item: "여명 <b>4부위</b> — <b>완작 갈래</b>(옥션 완작 구매)",
+        { id: "a_buy_dawn_done", lab: "택1 · 완작", pick: "dawn", item: "여명 <b>4부위</b> — <b>완작 갈래</b>(옥션 완작 구매)",
           use: "완작을 사면 <b>1주차 노작 구매·2주차 여명 17성/잠재 줄을 전부 건너뜁니다</b>(같은 부위 두 번 지출 금지) · 직작 갈래와 택1",
           opt: "17성 이상 · 윗잠 <b>주스탯 15%+</b> · 에디 <b>에픽 2줄+</b> · 추옵 <b>100급+</b>",
           icon: "r:item_ga_ring", src: "buy", srcName: "옥션" },
@@ -1056,21 +1067,21 @@
           m: "Day 1 칸 🪙에서 그 주 몫만 · 17성권·브론즈 에디 큐브는 <b>월드 이동 불가</b>" },
         { id: "a_g6_3", lab: "12/31 02:00 만료", item: "크림슨 메카베리 농장",
           use: "280 전용 · <b>12/30 전 280</b>이면 챌섭, 아니면 본섭", icon: "r:mecha_berry_farm", src: "ev", srcName: "쇼케이스 선물", auto: "lv280" },
-        { id: "a_g3_1", lab: "스타포스", item: "160제 <b>17성권 ×3</b>",
+        { id: "a_g3_1", dep: "dawn-craft", lab: "스타포스", item: "160제 <b>17성권 ×3</b>",
           use: "여명 3부위 17성 (4번째는 출석권 시점) · <b>여명 완작 구매 시 생략</b>", icon: "r:starforce_17", src: "shop", srcName: "일반 챌섭샵", auto: "dawn17" },
-        { id: "a_g3_2", lab: "출석", item: "17성권 ×1",
+        { id: "a_g3_2", dep: "dawn-craft", lab: "출석", item: "17성권 ×1",
           use: "남은 여명 1부위 (<b>시점에 따라 2주차 아님</b>)", icon: "r:starforce_17", src: "winter", srcName: "출석" },
-        { id: "a_g3_3", lab: "주문서", item: "카르마 놀라운 긍지의 주문서 100%",
+        { id: "a_g3_3", dep: "dawn-craft", lab: "주문서", item: "카르마 놀라운 긍지의 주문서 100%",
           use: "여명 첫 줄 <b>공격력 +6</b>", icon: "r:karma_unique_scroll", src: "winter", srcName: "교역 주화" },
-        { id: "a_g3_4", lab: "주문서", item: "프리미엄 악공 ×10",
+        { id: "a_g3_4", dep: "dawn-craft", lab: "주문서", item: "프리미엄 악공 ×10",
           use: "여명 장신구 주문서", icon: "r:karma_adic_unique_scroll", src: "shop", srcName: "일반 챌섭샵" },
-        { id: "a_g3_5", lab: "윗잠 등급", item: "카르마 유니크 잠재 주문서 100%",
+        { id: "a_g3_5", dep: "dawn-craft", lab: "윗잠 등급", item: "카르마 유니크 잠재 주문서 100%",
           use: "여명 윗잠 등급", icon: "r:karma_unique_scroll", src: "winter", srcName: "출석·교역", auto: "dawnPot" },
-        { id: "a_g3_6", lab: "윗잠 옵션", item: "카르마 명장의 큐브",
+        { id: "a_g3_6", dep: "dawn-craft", lab: "윗잠 옵션", item: "카르마 명장의 큐브",
           use: "여명 윗잠 옵션 (남은 블랙 큐브로 대체 가능)", icon: "r:cube_meister", src: "shop", srcName: "일반 챌섭샵" },
-        { id: "a_g3_7", lab: "아래잠", item: "에디셔널 잠재 주문서 100%",
+        { id: "a_g3_7", dep: "dawn-craft", lab: "아래잠", item: "에디셔널 잠재 주문서 100%",
           use: "여명 아래잠 등급", icon: "r:karma_adic_unique_scroll", src: "shop", srcName: "일반 챌섭샵" },
-        { id: "a_g3_8", lab: "아래잠 옵션", item: "브론즈 에디셔널 큐브 <b>필요 수량만</b>",
+        { id: "a_g3_8", dep: "dawn-craft", lab: "아래잠 옵션", item: "브론즈 에디셔널 큐브 <b>필요 수량만</b>",
           use: "여명 아래잠 에픽 2줄 · ⚠️ <b>필요한 만큼만</b>", icon: "r:karma_bronze_adic_cube", src: "shop", srcName: "일반 챌섭샵" },
         { id: "a_g2_1", lab: "윗잠 등급", item: "200제 카르마 레전드리 잠재 주문서 100%",
           use: "보조무기 · 미트라 엠블렘", icon: "r:karma_legendary_scroll", src: "tier", srcName: "에메랄드", auto: "legSub" },
@@ -1093,7 +1104,7 @@
           use: "실버 1만점 → <b>리스트레인트 4 / 컨티뉴어스 4</b>", icon: "r:item_restraint_ring", src: "tier", srcName: "실버", auto: "ring4" },
         { id: "a_g4_1", lab: "골드 티어", item: "페어리 하트",
           use: "골드 1.5만점 · <b>상점에서 사지 말 것</b>", icon: "r:fairy_heart", src: "tier", srcName: "골드", auto: "heart" },
-        { id: "a_g4_3", lab: "주의", item: "하트 · 모듈 구매 금지",
+        { id: "a_g4_3", lab: "주의", no: true, item: "하트 · 모듈 구매 금지",
           use: "티어 보상과 겹칩니다 — 교역 주화·보안관 골드에서 사면 낭비", icon: "r:plasma_module", src: "buy", srcName: "상점" },
         { t: "💍 <b>마이스터링</b>은 여명 다음",
           m: "여명 17성·유니크 잠재 끝난 뒤 제작 · 남는 주문서가 있어도 <b>여명 먼저</b>" },
@@ -1275,10 +1286,21 @@
     for (i = 0; i < (g.rows || []).length; i++) if (shopRowIsPick(g.rows[i])) n++;
     return n;
   }
-  /* 앱 계산 기준 시즌 최대 코인(계산 엔진과 같은 상수) — "주간·시즌 상한 대비" 표기에만 쓴다 */
+  /* 앱 계산 기준 코인 획득 — 계산기 엔진(challengers.coinPlan)의 **지금 목표 루트** 값을 쓴다.
+     · v122 까지는 이론상 최대치(max.coin = 87,000 / 상급 620)를 '획득'처럼 적어,
+       추천(46,200·81,100)·계산기·코인샵이 서로 다른 숫자를 보였다 (P0 · 2026-12-17 v123).
+     · 이제 세 화면 모두 같은 숫자: 일반 코인 획득 = 레벨+보스 + 주간·시즌 미션 최대. */
   function coinMax() {
-    var m = fallbackResult({ level: 0 }).max || {};
-    return { coin: int(m.coin, 87000), advanced: int(m.advanced, 620), missionCoin: int(m.missionCoin, 34900) };
+    var G = goalCtx(), key = (G && G.key) || "gm285";
+    var C = CALC();
+    if (C && C.challengers && typeof C.challengers.coinPlan === "function") {
+      try {
+        var cp = C.challengers.coinPlan(key);
+        if (cp) return { coin: int(cp.coin, 46200), advanced: int(cp.adv, 250), advMax: int(cp.advMax, 620),
+          missionCoin: int(cp.mission, 34900), all: int(cp.all, 81100), level: int(cp.level, 285), key: key };
+      } catch (eCp) {}
+    }
+    return { coin: 46200, advanced: 250, advMax: 620, missionCoin: 34900, all: 81100, level: 285, key: key };
   }
 
   /* 필수 구매 — 그룹마다 접이식(.c5r-acc) 한 칸. rows: { name, price, use, icon, id } */
@@ -2472,6 +2494,9 @@
     var tag = goalTag(id);
     var over = (tag === "out") || overGoal(r, G), nobuy = passMissing(r, G);
     var must = (tag === "must"), opt = (tag === "opt");
+    /* 여명 갈래 의존 줄 — 완작 갈래를 고르면 직작 줄(17성·잠재·큐브)은 사지 않는다 (v123)
+       · 기본 갈래 = 직작이므로 아무것도 안 고른 상태에서는 그대로 센다 */
+    var depSkip = (r.dep === "dawn-craft") && isCk("a_buy_dawn_done");
     var tx = rowText(r, G);
     /* 38차 — 일정 시점별 라벨: 미래 일정 「예정」 · 진행 중 「진행 중」 · 지난 일정 「마감」 */
     var past = (phase === true || phase === "past");
@@ -2482,7 +2507,14 @@
       : (aut ? '<span class="c5r-bd clr">자동</span>'
         : '<span class="c5r-bd ing' + (soon ? ' soon' : '') + '" data-wait="' + waitLbl + '">' + waitLbl + '</span>');
     return '<div class="c5r-row' + (dim ? " is-done" : "") + (past && !on ? " is-past" : "")
-      + (over ? " is-over" : "") + (aut || past ? ' data-c5r-auto="1"' : "") + ' data-c5r-row="' + id + '">'
+      + (over ? " is-over" : "") + (aut || past ? ' data-c5r-auto="1"' : "")
+      /* 진행도·「이 구간 완료」 계산용 표시 (v123)
+         · optrow = '선택' 줄 — 분모에서 빠지고 구간 완료가 건드리지 않는다
+         · pick  = 택1 묶음(여명 직작/완작 등) — 묶음 전체가 1칸, 한쪽만 체크
+         · nocount = 구매 금지 안내 줄 — 진행도 분모에서 뺀다 */
+      + (opt ? ' data-c5r-optrow="1"' : "") + (r.pick ? ' data-c5r-pick="' + esc(r.pick) + '"' : "")
+      + (r.pickDefault ? ' data-c5r-pickdef="1"' : "") + ((r.no || depSkip) ? ' data-c5r-nocount="1"' : "")
+      + ' data-c5r-row="' + id + '">'
       + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + ">"
       + '<label class="c5r-ico" for="c5rck_' + id + '">' + ic(r.icon) + "</label>"
       + '<div class="c5r-body">'
@@ -2490,7 +2522,10 @@
       + '<span class="c5r-src ' + r.src + '">' + r.srcName + "</span>"
       + (r.lab ? '<span class="c5r-lab">' + r.lab + "</span>" : "")
       + (must ? '<span class="c5r-chip must">🎯 목표 필수</span>' : "")
+      + (r.pickDefault ? '<span class="c5r-chip ok">기본 갈래</span>' : "")
       + (opt ? '<span class="c5r-chip opt">선택</span>' : "")
+      + (r.no ? '<span class="c5r-chip dim">사지 않음</span>' : "")
+      + (depSkip ? '<span class="c5r-chip dim">완작 갈래 선택 → 생략</span>' : "")
       + (over ? '<span class="c5r-chip over">목표 밖</span>' : "")
       + (nobuy ? '<span class="c5r-chip nobuy">미구매 패스</span>' : "")
       + (over ? "" : kindChip(id, r.src))
@@ -2510,10 +2545,16 @@
     for (i = 0; i < (arr || []).length; i++) h += '<span class="ch' + (cls ? " " + cls : "") + '" style="margin:2px 4px 2px 0">' + arr[i] + "</span>";
     return h || '<span class="ch">—</span>';
   }
-  function goalGuideHtml(G) {
+  function goalGuideHtml(G, gw) {
     var pf = G && G.prof;
     if (!pf || !pf.plan) return "";
     var pl = pf.plan || {}, gate = pf.gate || {};
+    if (gw) {
+      /* 일반 월드 — 챌린저스 전용 '구매 필수' 목록은 권하지 않는다 (P1 · 2026-12-17 v123) */
+      return '<div class="c5r-warn" style="border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.07);color:#dbeafe">'
+        + '🌐 <b>일반 월드 캐릭터</b> — 이 목표의 <b>구매 필수(완작·직작·코인샵)</b> 목록은 <b>챌린저스 전용</b>이라 표시하지 않습니다. '
+        + '일반 월드에서는 <b>옥션 시세</b>(위 스펙업 추천)와 <b>사냥터·레벨 기준</b>만 참고하세요.</div>';
+    }
     var h = '<div class="c5i-guide">';
     h += '<div class="gh"><span class="gt">🎯 ' + esc(pf.label || "") + ' 최소 비용 세팅</span>'
       + '<span class="gs">' + esc(gate.txt || "") + " · 목표 <b>" + comma(pf.pt) + "</b>점</span></div>";
@@ -2661,12 +2702,30 @@
     var open = nowIdx === idx && st.ch && ss.k !== "past";   /* 미조회·지난 단계는 접힘 */
     var G = goalCtx();
     var rows = "", tot = 0, don = 0, i, r, outRows = "", outN = 0;
+    /* 택1 묶음(여명 직작/완작)은 **묶음 전체를 1칸**으로 센다 — 두 줄을 둘 다 세면
+       분모가 부풀고 "구간 완료"가 양쪽을 다 체크해 같은 부위를 두 번 산 것처럼 보였다 (v123) */
+    var seenPick = {};
+    function pickDoneFix(pid) {
+      for (var qi = 0; qi < dat.rows.length; qi++) {
+        var qr = dat.rows[qi];
+        if (!qr || qr.pick !== pid || !qr.id) continue;
+        if (isCk(qr.id) || autoDone(qr.auto, st) || past) return true;
+      }
+      return false;
+    }
     rows += itemGoalCut(dat.key, G);
     for (i = 0; i < dat.rows.length; i++) {
       r = dat.rows[i];
       if (!r.id) { rows += itemTrow(r, past); continue; }
       /* 목표 밖(out) 줄은 본문에서 빼고 아래 접이식으로 내린다 — 상위 부위와 충돌하는 하위 직작 */
       if (goalTag(r.id) === "out") { outRows += itemCkRow(r, st, ss.k); outN++; continue; }
+      var rOpt = (goalTag(r.id) === "opt");
+      if (r.pick) {
+        if (!seenPick[r.pick]) { seenPick[r.pick] = 1; tot++; if (pickDoneFix(r.pick)) don++; }
+        rows += itemCkRow(r, st, ss.k);
+        continue;
+      }
+      if (rOpt || r.no || ((r.dep === "dawn-craft") && isCk("a_buy_dawn_done"))) { rows += itemCkRow(r, st, ss.k); continue; }   /* 선택·구매금지·갈래 생략 줄은 진행도에서 제외 */
       tot++;
       if (isCk(r.id) || autoDone(r.auto, st) || past) don++;
       rows += itemCkRow(r, st, ss.k);
@@ -2680,7 +2739,7 @@
       rows += '<div style="margin:11px 0 3px;padding-top:10px;border-top:1px solid rgba(239,68,68,.18);font-size:11px;font-weight:800;color:#ffd7d7">🔁 매주 목요일 초기화 루틴</div>' + routineHtml();
       rows += '<div style="margin-top:9px">'
         + toggleDetails('<span class="c5r-acc-h"><b>🪙 이번 주 코인샵 · 메소 사용처</b>'
-          + '<span class="tot c5r-tgl"></span></span>', shopHtml(ss.k), false)
+          + '<span class="tot c5r-tgl"></span></span>', shopHtml(ss.k, st), false)
         + "</div>";
     }
     var tag = "";
@@ -2744,12 +2803,24 @@
 
 
   /* ── 필수 구매 — 그룹마다 접이식(기본 닫힘, 공통 꺽쇠) ──────────── */
-  function shopHtml(phase) {
+  function shopHtml(phase, ist) {
     var h = "", i, j, g, r, on, rows, cnt, don;
+    var gw = !!(ist && ist.gw);   /* 일반 월드 캐릭터 — 챌린저스 코인샵은 해당 없음 */
     var waitLbl = phase === "past" ? "마감" : (phase === "soon" ? "예정" : "진행 중");
     var CM = coinMax();
-    /* 코인 총량 — 탭·계산기 표기 기준을 맞혀 맨 위에 한 번 적는다 */
-    h += note("💰 <b>코인 총량(앱 계산 기준)</b> — 일반 코인 <b>" + comma(CM.coin) + "</b>(레벨+보스) + 주간·시즌 미션 최대 <b>" + comma(CM.missionCoin) + "</b> · 상급 코인 <b>" + comma(CM.advanced) + "</b> · 교역 주화 주 5,000(8주 40,000) · 보안관 뱃지는 등급별 별도 적립<br>"
+    if (gw) {
+      /* 일반 월드 — 코인샵 구매 체크를 끄고 수치를 보여 주지 않는다 (P1 · 2026-12-17 v123)
+         · 전에는 일반 월드 캐릭터에도 챌린저스 코인샵 체크·합계가 그대로 떠서
+           보지도 못하는 상점을 구매 목록처럼 보여 줬다 */
+      return warn("🌐 <b>" + esc(String((ist && ist.world) || "일반 월드")) + " 캐릭터</b> — 아래 챌린저스 코인샵(교역 주화·보안관 뱃지·상급 코인)은 <b>이 캐릭터에 해당되지 않습니다</b>. "
+        + "구매 체크·합계는 잠갔습니다. 일반 월드에서는 같은 장비를 <b>옥션·직접 파밍</b>으로 맞추세요.");
+    }
+    /* 코인 총량 — 추천·계산기와 같은 숫자·같은 문장으로 맨 위에 한 번 적는다
+       (일반 코인 획득 81,100 = 레벨+보스 46,200 + 주간·시즌 미션 최대 34,900) */
+    h += note("💰 <b>코인 총량(앱 계산 기준)</b> — Lv." + CM.level + " 루트 일반 코인 <b>획득 " + comma(CM.all) + "</b>"
+      + " = 레벨+보스 <b>" + comma(CM.coin) + "</b> + 주간·시즌 미션 최대 <b>" + comma(CM.missionCoin) + "</b>"
+      + " · 상급 코인 <b>획득 " + comma(CM.advanced) + "개</b>(시즌 상한 " + comma(CM.advMax) + "은 전 보스 이론값)"
+      + " · 교역 주화 주 5,000(8주 40,000) · 보안관 뱃지는 등급별 별도 적립<br>"
       + "· 교역/보안관/일반 코인은 서로 다른 재화라 상급 코인 합계에는 섞지 않았습니다.");
     /* 그룹별 합계 · 상한 대비 문구 */
     function totalLine(grp) {
@@ -2765,17 +2836,24 @@
         + (excl.length ? " (" + excl.join(" · ") + " 제외)" : "")
         + " · <b>합계 기준</b>은 목록에 적힌 <b>개당 가격 × 수량</b>을 한 번씩 사는 금액이고, <b>시즌 내내 반복 구매하는 총액이 아닙니다</b>.";
       if (grp.key === "normal" && CM.coin) {
-        line += " — 앱 계산 기준 <b>시즌 최대 일반 코인 " + comma(CM.coin) + "</b>(레벨+보스)의 약 " + Math.round(tot / CM.coin * 100) + "%입니다.";
-        if (tot > CM.coin) {
-          line += "<br>⚠️ <b>일반 코인 부족</b> — 이 목록을 전부 사려면 " + comma(tot - CM.coin) + "코인이 모자랍니다. 위 <b>사지 말 것</b>·대량 구매 금지 줄을 먼저 덜어내세요.";
+        line += " — Lv." + CM.level + " 루트 <b>일반 코인 획득 " + comma(CM.all) + "</b>(레벨+보스 " + comma(CM.coin) + " + 주간·시즌 미션 최대 " + comma(CM.missionCoin) + ")의 약 " + Math.round(tot / CM.all * 100) + "%입니다.";
+        if (tot > CM.all) {
+          line += "<br>⚠️ <b>일반 코인 부족</b> — 이 목록을 전부 사려면 " + comma(tot - CM.all) + "코인이 모자랍니다. 위 <b>사지 말 것</b>·대량 구매 금지 줄을 먼저 덜어내세요.";
         } else if (gkey === "emerald" || gkey === "sapphire" || gkey === "diamond") {
-          line += "<br>⚠️ <b>일반 코인 배분 경고</b> — 시즌 최대치는 전 티어·전 보스를 다 돌렸을 때 기준입니다. 목표가 " + (gkey === "emerald" ? "에메랄드" : (gkey === "sapphire" ? "사파이어" : "다이아몬드")) + "면 실제로 모으는 일반 코인이 이보다 적어, 이 합계를 다 쓰지 못할 수 있으니 17성권·조각 같은 큰 줄부터 확인하세요.";
+          line += "<br>⚠️ <b>일반 코인 배분 경고</b> — 목표가 " + (gkey === "emerald" ? "에메랄드" : (gkey === "sapphire" ? "사파이어" : "다이아몬드")) + "면 이 루트로 버는 일반 코인(" + comma(CM.all) + ")이 시즌 후반 루트보다 적어, 이 합계를 다 쓰지 못할 수 있으니 17성권·조각 같은 큰 줄부터 확인하세요.";
         }
       } else if (grp.key === "advanced" && CM.advanced) {
-        line += " — 우선순위 <b>1~4위 합계 170개</b>(시즌 전체 1회분 기준 · 교역/보안관/일반 코인 제외). 시즌 최대 <b>" + comma(CM.advanced) + "</b> 중 <b>" + comma(Math.max(0, CM.advanced - 170)) + "개가 남고</b>, 심연의 환생의 불꽃 300 + VIP 사우나 150까지 사면 <b>딱 맞습니다</b>.";
+        var advRest = CM.advanced - 170;
+        line += " — 우선순위 <b>1~4위 합계 170개</b>(시즌 전체 1회분 · 교역/보안관/일반 코인 제외). Lv." + CM.level + " 루트 <b>상급 코인 획득 " + comma(CM.advanced) + "개</b> 중 170개를 쓰면 <b>" +
+          (advRest >= 0 ? comma(advRest) + "개가 남습니다" : comma(-advRest) + "개 모자랍니다") + "</b>." +
+          (advRest >= 300 ? " 남는 300개로 심연의 환생의 불꽃 300개까지 딱 맞습니다." : (advRest > 0 ? " 남는 " + comma(advRest) + "개로 심연의 불꽃 " + Math.min(300, advRest) + "개까지." : "")) +
+          " 시즌 상한 <b>" + comma(CM.advMax) + "개</b>는 전 보스 미션(익스트림 포함)을 다 잡았을 때의 이론값이고, 챌린저 루트가 <b>460개</b>입니다.";
         if (gkey === "emerald") {
-          line += "<br>※ <b>에메랄드 루트에서는 상급 코인 0이라 이 계획을 쓸 수 없어요</b> — 상급 코인은 상위 레벨·보스 미션에서 쌓입니다.";
+          line += "<br>※ <b>에메랄드 루트에서는 상급 코인 0이라 이 계획을 쓸 수 없어요</b> — 상급 코인은 검은 마법사·세렌 이상 보스 미션에서 쌓입니다.";
         }
+      } else if (grp.key === "advanced") {
+        line += " — <b>상급 코인 획득 0개</b>라 이 그룹은 사지 않습니다." +
+          (gkey === "emerald" ? "<br>※ <b>에메랄드 루트에서는 상급 코인 0이라 이 계획을 쓸 수 없어요</b> — 상급 코인은 검은 마법사·세렌 이상 보스 미션에서 쌓습니다." : "");
       } else {
         line += " — <b>주간 상한은 매주 목요일 0시에 다시 차오르니</b>, 한 주에 전부 살 필요는 없습니다.";
       }
@@ -2784,12 +2862,12 @@
     for (i = 0; i < SHOP.length; i++) {
       g = SHOP[i]; rows = ""; cnt = 0; don = 0;
       for (j = 0; j < g.rows.length; j++) {
-        r = g.rows[j]; on = isCk(r.id); cnt++; if (on) don++;
+        r = g.rows[j]; on = isCk(r.id); if (phase !== "past") { cnt++; if (on) don++; }
         rows += checkRow(r.id,
           '<div class="c5r-t"><label for="c5rck_' + r.id + '">' + r.name + "</label>"
           + (r.price ? '<span class="c5r-price mono">' + shopPriceText(r, g) + "</span>" : "") + "</div>"
           + (r.use ? '<div class="c5r-u"><b>→</b> ' + r.use + "</div>" : ""),
-          badge(on, waitLbl), { icon: ic(r.icon) });
+          badge(on, waitLbl), { icon: ic(r.icon), past: phase === "past", disabled: gw });
       }
       h += toggleDetails(
         '<span class="c5r-acc-h"><b>' + g.icon + " " + g.title + "</b>"
@@ -2834,6 +2912,8 @@
         + '🌐 <b>' + esc(wW) + '</b> 캐릭터 — <b>일반 월드 안내</b>: 아래 <b>챌린저스 월드 전용</b> 루트(도전자 장비·아이템 버닝 PLUS·챌린저스 패스·코인샵·티어 보상·서플라이·칠흑 마깃안 등)는 이 캐릭터에 해당되지 않습니다. '
         + '일반 월드에서는 같은 장비를 <b>옥션·직접 파밍</b>으로 맞추고, 이 탭의 구간별 <b>레벨/장비 기준·사냥터</b>만 참고하세요.</div>';
     }
+    /* 일반 월드 여부를 단계·코인샵 렌더까지 넘긴다 — 코인샵 구매 체크·합계를 잠그기 위해 */
+    st.gw = gw; st.world = wW;
     /* 0) 실시간 시세 연동 스펙업 효율 (#calc-price) — 아이템 탭 최상단 */
     h += '<section class="c5r-sec" data-c5r-price="1" style="margin-bottom:12px">'
       + secHead("💹", "시세 스냅샷 기준 스펙업 추천", "실거래 · 직작 억당 효율 순")
@@ -2867,7 +2947,7 @@
       + '<div class="c5i-pcard"><b>주간 성장 패스 · 10,000 메플포인트</b><span>놓친 주간 성장 미션 1회 완료(코인 1,500)<br>지난주 미완료분만 · 시즌 중 <b>최대 12회</b></span></div>'
       + '<div class="c5i-pcard"><b>아티팩트 패스 · 1,000 메플포인트</b><span>도전자의 공훈 <b>2개</b>(1개당 1,000P)<br>챌린저스 아티팩트 전용 — <b>유니온 아티팩트와 다름</b></span></div>'
       + '</div></details>';
-    h += goalGuideHtml(G);
+    h += goalGuideHtml(G, gw);
     h += itemStrategyHtml(G);
     h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 루트</h2>'
       + '<span class="sub">12/17(목) Day 1 → 2027-03-18(목) 점검 전 육성 → 3/31(수) 23:59 종료 리프</span></div>'
@@ -3004,12 +3084,29 @@
       em = s.querySelector(".c5i-n");
       if (!em) continue;
       try { if (em.closest(".tlstep") !== s) continue; } catch (e) {}
-      /* 이 단계의 .tl-rail 바로 아래 줄만 — 안에 접혀 있는 코인샵·다른 접힘 단계 입력값은 빼고 센다 */
-      var rows = s.querySelectorAll(".tl-rail > .c5r-row"), q2, rr, at = 0, bt = 0;
+      /* 이 단계의 .tl-rail 바로 아래 줄만 — 안에 접혀 있는 코인샵·다른 접힘 단계 입력값은 빼고 센다
+         · v123: 선택(optrow)·구매 금지(nocount) 줄은 분모에서 빠지고, 택1 묶음은 1칸으로 센다
+           → 분모에 사지 않는 줄이 들어가 영원히 100%가 안 되던 구조를 고쳤다 */
+      var rows = s.querySelectorAll(".tl-rail > .c5r-row"), q2, rr, at = 0, bt = 0, sp = {};
       for (q2 = 0; q2 < rows.length; q2++) {
         rr = rows[q2];
         try { if (rr.closest(".tlstep") !== s) continue; } catch (e) {}
         if (inSkip(rr)) continue;
+        if (rr.getAttribute("data-c5r-nocount") === "1") continue;
+        if (rr.getAttribute("data-c5r-optrow") === "1") continue;
+        var pid = rr.getAttribute("data-c5r-pick");
+        if (pid) {
+          if (sp[pid]) continue;
+          sp[pid] = 1;
+          at++;
+          var prens = s.querySelectorAll('.c5r-row[data-c5r-pick="' + pid + '"]'), anyOn = false;
+          for (var pq = 0; pq < prens.length; pq++) {
+            var pck = prens[pq].querySelector("input[data-ck]");
+            if ((pck && pck.checked) || prens[pq].getAttribute("data-c5r-auto") === "1") { anyOn = true; break; }
+          }
+          if (anyOn) bt++;
+          continue;
+        }
         at++;
         var ck = rr.querySelector("input[data-ck]");
         if ((ck && ck.checked) || rr.getAttribute("data-c5r-auto") === "1") bt++;
@@ -3032,15 +3129,23 @@
         }
       }
     }
-    /* 필수 구매 접이식 — 그룹 헤더의 n/m */
+    /* 필수 구매 접이식 — 그룹 헤더의 n/m (마감한 줄은 세지 않는다: 다 채울 수 없는 분모 방지) */
     var accs = tab.querySelectorAll(".c5r-acc"), k, ai;
     for (k = 0; k < accs.length; k++) {
       ai = accs[k].querySelector(".c5r-acc-h i");
       if (!ai) continue;
-      a = accs[k].querySelectorAll("input[data-ck]");
-      if (!a.length) continue;
-      b = accs[k].querySelectorAll("input[data-ck]:checked");
-      ai.textContent = b.length + "/" + a.length;
+      a = 0; b = 0;
+      var ainp = accs[k].querySelectorAll("input[data-ck]");
+      for (var aj = 0; aj < ainp.length; aj++) {
+        var prow = null;
+        try { prow = ainp[aj].closest ? ainp[aj].closest(".c5r-row") : null; } catch (eP) { prow = null; }
+        if (prow && (prow.getAttribute("data-c5r-auto") === "1" || prow.classList && prow.classList.contains("is-past"))) continue;
+        if (ainp[aj].disabled) continue;
+        a++;
+        if (ainp[aj].checked) b++;
+      }
+      if (!a) continue;
+      ai.textContent = b + "/" + a;
     }
   }
 
@@ -3051,14 +3156,43 @@
     if (!id) return;
     setCk(id, !!t.checked);
     syncRow(t);
-    /* 「이 구간 완료」를 누르면 그 단계의 하위 체크도 함께 채운다 (v122) */
+    /* 택1 묶음은 한쪽만 — 여명 직작/완작을 둘 다 체크해 같은 부위를 두 번 사는 일을 막는다 (v123) */
+    var pickRow = null;
+    try { pickRow = t.closest ? t.closest(".c5r-row[data-c5r-pick]") : null; } catch (ePk) { pickRow = null; }
+    if (pickRow) {
+      var pid = pickRow.getAttribute("data-c5r-pick");
+      var step = null;
+      try { step = pickRow.closest(".tlstep"); } catch (eSt) { step = null; }
+      var siblings = (step || DOC).querySelectorAll('.c5r-row[data-c5r-pick="' + pid + '"]');
+      for (var si2 = 0; si2 < siblings.length; si2++) {
+        if (siblings[si2] === pickRow) continue;
+        var sck = siblings[si2].querySelector("input[data-ck]");
+        if (sck && sck.checked) { sck.checked = false; setCk(sck.getAttribute("data-ck"), false); syncRow(sck); }
+      }
+    }
+    /* 「이 구간 완료」를 누르면 그 단계의 하위 체크도 함께 채운다
+       · v123: 선택(optrow)·구매 금지(nocount) 줄은 건드리지 않고, 택1 묶음은 **기본 갈래만** 체크한다 */
     if (t.checked && t.getAttribute("aria-label") === "이 구간 완료") {
       var box = null;
       try { box = t.closest ? t.closest(".tlstep") : null; } catch (e0) { box = null; }
       if (box) {
-        var rows = box.querySelectorAll(".tl-rail > .c5r-row"), r2, ck2;
+        var rows = box.querySelectorAll(".tl-rail > .c5r-row"), r2, ck2, donePick = {};
         for (r2 = 0; r2 < rows.length; r2++) {
           try { if (rows[r2].closest(".tlstep") !== box) continue; } catch (e1) {}
+          if (rows[r2].getAttribute("data-c5r-nocount") === "1") continue;
+          if (rows[r2].getAttribute("data-c5r-optrow") === "1") continue;
+          var pdi = rows[r2].getAttribute("data-c5r-pick");
+          if (pdi) {
+            if (donePick[pdi]) continue;
+            if (rows[r2].getAttribute("data-c5r-pickdef") !== "1") continue;   /* 기본 갈래만 */
+            var already = box.querySelectorAll('.c5r-row[data-c5r-pick="' + pdi + '"]'), have = false;
+            for (var ha = 0; ha < already.length; ha++) {
+              var hck = already[ha].querySelector("input[data-ck]");
+              if (hck && hck.checked) { have = true; break; }
+            }
+            donePick[pdi] = 1;
+            if (have) continue;
+          }
           ck2 = rows[r2].querySelector("input[data-ck]");
           if (ck2 && !ck2.checked && !ck2.disabled) {
             ck2.checked = true;
