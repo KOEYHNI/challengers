@@ -428,7 +428,7 @@
 
   /* 해방 계산기(B5번 탭)에 저장된 상태 — 지금 단계 · 직접 입력한 보유 흔적 */
   function applySavedLib(B, c) {
-    var saved = lsJSON("c5c_lib_v1");
+    var saved = (B.CALC && typeof B.CALC._read === "function" && B.CALC._KEY_LIB) ? B.CALC._read(B.CALC._KEY_LIB, null) : lsJSON("c5c_lib_v1");
     if (!saved || typeof saved !== "object") return;
     if (typeof saved.held === "number" && saved.held >= 0 && saved.held <= 6500) {
       c.lib.held = Math.round(saved.held);
@@ -675,7 +675,7 @@
       if (!T.point || T.rank) continue;
       if (pts < T.point) break;
       if (!T.hilde || gateOkOf(res, T.n)) tier = { n: T.n, name: T.name, point: T.point };
-      else blocked = { name: T.name, hilde: T.hilde, label: HILDE_KR[T.hilde] };
+      else if (!blocked) blocked = { name: T.name, hilde: T.hilde, label: HILDE_KR[T.hilde] };
     }
     for (i = 0; i < TIERS.length; i++) {
       T = TIERS[i];
@@ -914,6 +914,9 @@
       + sectionHead(icon, title, sub, right)
       + '<div class="c5d-card' + (cardCls ? " " + cardCls : "") + '">' + body + '</div></section>';
   }
+  /* 랭킹 표기 — 월드군별로 나뉘는 기준 (트랙1 P1)
+     챌1~3과 챌4는 슈퍼챌린저·챌린저 경계가 달라서 한 줄로 뭉쳐 쓰면 틀린다. */
+  var RANK_NOTE = "챌린저스 1~3월드: 슈퍼챌린저 1~999위, 챌린저 1,000위~ · 챌린저스 4월드: 슈퍼챌린저 1~50위, 챌린저 51위~";
   /* 11단계 티어 뱃지 줄 — 슈퍼챌린저까지 전부 C5_ICONS */
   function tierStrip(B, cur, c) {
     var manN = tierManualNo(B && B.data && B.data.name);
@@ -929,7 +932,7 @@
       var selTxt = (manN && t.n === manN) ? "선택됨" : ((cur && t.n === cur) ? "현재" : "");
       h += '<span class="' + cls + '"'
         + (gw ? "" : ' data-c5dtier="' + t.n + '" role="button" tabindex="0" aria-pressed="' + (cur && t.n === cur ? "true" : "false") + '"')
-        + ' title="' + esc(t.name) + (t.point ? " · " + comma(t.point) + "점" : " · 랭킹")
+        + ' title="' + esc(t.name) + (t.point ? " · " + comma(t.point) + "점" : " · 랭킹 — " + RANK_NOTE)
         + (gw ? "" : " · 누르면 내 실제 티어로 바꿔요") + '">'
         + tierImg(B, t.key)
         + '<em>' + esc(t.short || t.name) + '</em>'
@@ -938,7 +941,8 @@
     }
     h += "</div>";
     if (!gw) {
-      h += '<div class="c5d-tiers-h">· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산</div>';
+      h += '<div class="c5d-tiers-h">· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산</div>'
+        + '<div class="c5d-tiers-h c5d-tiers-rank">· 랭킹 — ' + esc(RANK_NOTE) + '</div>';
     } else {
       h += '<div class="c5d-tiers-h"><b>일반 월드 · 챌린저스 미참여 캐릭터라 티어를 매기지 않아요</b></div>';
     }
@@ -2885,8 +2889,7 @@
       + "<li><b>오리진</b>은 <b>6분(360초)</b> 쿨 — 2분 극딜에서는 오리진을 빼고 돌려요.</li>"
       + "<li><b>어센트</b>는 <b>4분(240초)</b> 쿨 — 2분 극딜 두 번에 한 번(② 6분 오리진 극딜)에 넣고 ③에서는 빼요.</li>"
       + "<li><b>바인드</b>" + (bindSkill ? "(" + esc(bindSkill.name) + ")" : "(직업 바인드 · 에르다 노바)") + "로 패턴을 끊고, <b>시드링 15초</b> 안에 오리진·어센트를 몰아쳐요.</li>"
-      + "<li><b>시드링</b>은 " + (seedRing ? "<b>" + esc(seedRing) + "</b> 보유 — ① 시퀀스에 포함된 <b>링 액티베이션</b>으로 1키에 함께 켜지니, 그 15초 안에 바인드 → 오리진 → 어센트를 넣어요."
-        : "미보유 — 보유하면 <b>리스트레인트 링</b>을 ① 시퀀스에 넣어 1키로 함께 켜고, 15초 안에 바인드 → 오리진을 넣어요.") + "</li>"
+      + "<li><b>시드링</b> — ① 시퀀스에 시드링(리스트레인트 링)이 포함돼 1키로 함께 켜져요. 별도 단계는 없어요. 그 15초 안에 바인드 → 오리진 → 어센트를 넣어요.</li>"
       + "<li><b>1분 극딜</b>은 쿨이 짧은 5차 스킬로 6분·2분 사이를 메워요.</li>"
       + "<li>직업 고유 극딜 버프·설치기(도깨비·소환수 등)도 <b>시퀀스</b>에 묶어 두면 1키로 시작할 수 있어요.</li>"
       + "</ul>";
@@ -4887,6 +4890,30 @@
     "}"
   ].join("");
 
+  /* ── 트랙1 P1 마무리: 터치 타깃 44px · 가로 넘침 · 작은 회색 글자 (v121) ── */
+  CSS += [
+    /* 터치 타깃 — 티어 스트립·칩·스텝 행·달력 이동 같은 손가락 대상 */
+    "@media (pointer:coarse){",
+    ".c5d-tb,.c5d-ktag,.c5d-manchip,[data-c5spec-ps],[data-c5dtier],.c5d-calgo,.c5d-calbtn,.c5d-det>summary,.c5d-step>summary,.c5d .crow{min-height:44px}",
+    ".c5d-tb{padding:6px 2px}",
+    ".c5d-manbtn,.c5hx-b{min-height:44px}",
+    ".c5d-ul li{padding-top:5px;padding-bottom:5px}",
+    "}",
+    /* 가로 넘침 — 표·칩줄·시퀀스는 카드 안에서만 흐르고 넘치면 스크롤 */
+    ".c5d-flow,.c5d-chipw,.c5d-chipw-core,.c5d-ul,.c5d-note{max-width:100%;min-width:0;overflow-wrap:anywhere}",
+    ".c5d-seq .c5d-flow{flex-wrap:wrap;row-gap:4px}",
+    ".c5d-cfw{max-width:100%}",
+    ".c5d-tiers-rank{font-size:11px;line-height:1.55;color:#a7aebd;word-break:keep-all;overflow-wrap:anywhere}",
+    /* 플로팅 뒤로가기·TOP 버튼이 마지막 줄을 가리지 않게 모바일에서만 바닥 여백 */
+    "@media (max-width:460px),(pointer:coarse){",
+    "#p1,#p4,#p5{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}",
+    "}",
+    /* 작은 회색 글자 — 대비·크기 보정(10px 미만 메타는 11px, 회색은 한 단계 밝게) */
+    ".c5d-lkslot,.c5d-ksub,.c5d-potcum,.c5d-potwc em,.c5d-potwl span,.c5d-potrnm em,.c5d-potrv em,.c5d-mannt,.c5hx-fx,.c5d-sixc{font-size:11px;color:#a7aebd}",
+    ".c5d-note,.c5d-sub2,.c5d-note2,.c5d-pbf,.c5d-poteff,.c5d-potwk{color:#b4bbc9}",
+    ".c5d-stepfoot,.c5d-stageline,.c5d-syeta,.c5d-syetad,.c5d-sydays{font-size:11px;color:#a7aebd}"
+  ].join("");
+
   function ensureStyle(doc) {
     doc = doc || ((typeof document !== "undefined") ? document : null);
     if (!doc || !doc.createElement) return;
@@ -4958,13 +4985,13 @@
     var t = todayD(), s = new Date(SP_START[0], SP_START[1], SP_START[2]);
     var diff = Math.floor((t.getTime() - s.getTime()) / 86400000);
     if (diff < 0) return 0;
-    return Math.floor(diff / 7) + 1;
+    return Math.min(SP_WEEKS, Math.floor(diff / 7) + 1);
   }
   function weekRange(w) {
     var s = new Date(SP_START[0], SP_START[1], SP_START[2]);
     s.setDate(s.getDate() + (w - 1) * 7);
     var e = new Date(s.getTime());
-    e.setDate(e.getDate() + 6);
+    e.setDate(e.getDate() + (w === SP_WEEKS ? 13 : 6));
     return (s.getMonth() + 1) + "/" + s.getDate() + "~" + (e.getMonth() + 1) + "/" + e.getDate();
   }
   function planFor(rows) {
@@ -5051,17 +5078,21 @@
         + '<div class="c5d-potbar"><i style="width:' + Math.min(100, Math.max(2, Math.round(100 * lv / mx))) + '%"></i></div>';
     } else {
       var spNow = open ? 0 : Math.min(wk, SP_WEEKS) * SP_PER_WEEK;
+      var tgtShort = [];
+      for (i = 0; i < plans.length; i++) tgtShort.push(potWeekText(plans[i], showWk));
       body += '<div class="c5d-potrow"><span class="c5d-potbd">계획</span>'
         + '<b class="c5d-potnm">' + (open ? "아직 시작 전 · 1주차(12/17~) 시작 예정"
           : (over ? "8주 종료 · 200P 마감" : "이번 주 " + wk + "주차 · " + weekRange(wk))) + '</b>'
         + '<span class="c5d-potlv mono">누적 ' + comma(spNow) + ' / ' + comma(SP_PER_WEEK * SP_WEEKS) + ' SP</span></div>'
         + '<div class="c5d-potbar"><i style="width:' + Math.max(2, Math.round(100 * spNow / (SP_PER_WEEK * SP_WEEKS))) + '%"></i></div>'
-        + '<div class="c5d-poteff">아직 보약 스킬 기록이 없어요. 캐릭터를 등록하면 <b>내 보약 레벨과 효과</b>가 여기에 나와요.</div>';
+        /* 트랙1 P1 — 문구 형식 통일: 「기록 없음 — 아래는 N주차 계획값입니다. 이번 주 목표: … · 계획 누적 N/200」 */
+        + '<div class="c5d-poteff"><b>기록 없음</b> — 아래는 <b>' + showWk + '주차 계획값</b>입니다. 이번 주 목표: <b>'
+        + esc(tgtShort.join(" · ")) + '</b> · 계획 누적 <b>' + comma(spNow) + '/' + comma(SP_PER_WEEK * SP_WEEKS) + '</b></div>';
     }
-    /* 이번 주 목표 줄 */
+    /* 이번 주 목표 줄 — 기록이 없을 때는 위 「기록 없음 — …」 줄에 이미 들어 있으니 중복하지 않는다 */
     var tgtAll = [];
     for (i = 0; i < plans.length; i++) tgtAll.push(plans[i].d.emo + " " + potWeekText(plans[i], showWk));
-    body += '<div class="c5d-potwk">' + (open ? "1주차 목표" : (over ? "8주 마감" : "이번 주 목표"))
+    if (hit) body += '<div class="c5d-potwk">' + (open ? "1주차 목표" : (over ? "8주 마감" : "이번 주 목표"))
       + ' : <b>' + esc(tgtAll.join(" / ")) + '</b>'
       + (open ? ' · 12/17(목) 09:00 오픈 후 사냥으로 첫 <b>25P</b> 획득' : ' · 주 ' + SP_PER_WEEK + 'P (사냥 획득)')
       + '</div>';
@@ -5596,9 +5627,35 @@
     return q.length >= 3 ? (Number(q[1]) + "/" + Number(q[2])) : String(s || "");
   }
   function calendarNextEvent(evs) {
-    var t = ymd(today());
-    for (var i = 0; i < evs.length; i++) if (String(evs[i].date || "") >= t) return evs[i];
+    /* 트랙1 P1 — «지난 일정»이 다음 일정으로 뜨지 않게 날짜+시각으로 비교한다.
+       예전에는 날짜(YYYY-MM-DD)만 비교해서 12/17 09:00 오픈이 13시가 넘어도
+       「다음 일정 — 12/17 09:00」으로 남아 있었다. */
+    var now = new Date();
+    function p2(n) { return n < 10 ? "0" + n : String(n); }
+    var nowStamp = now.getFullYear() + "-" + p2(now.getMonth() + 1) + "-" + p2(now.getDate()) + " " + p2(now.getHours()) + ":" + p2(now.getMinutes());
+    for (var i = 0; i < evs.length; i++) {
+      var e = evs[i] || {};
+      var stamp = String(e.date || "") + " " + (e.time ? String(e.time) : "99:99");
+      if (stamp >= nowStamp) return e;
+    }
     return null;
+  }
+  function calDowLabel(ds) {
+    var q = String(ds || "").split("-");
+    if (q.length < 3) return "";
+    var d = new Date(Number(q[0]), Number(q[1]) - 1, Number(q[2]));
+    return ["일", "월", "화", "수", "목", "금", "토"][d.getDay()] || "";
+  }
+  /* 시즌 국면 — 카드 문구를 «현재 날짜» 기준으로 (트랙1 P1) */
+  function seasonPhase() {
+    try {
+      var t = new Date().getTime();          /* 날짜가 아니라 «지금 시각» 기준 — 오픈 09:00 경계 */
+      var open = new Date(2026, 11, 17, 9, 0).getTime();
+      var end = new Date(2027, 2, 18, 0, 0).getTime();
+      if (t < open) return "시즌5 오픈 전";
+      if (t >= end) return "시즌5 종료";
+      return "시즌5 진행 중";
+    } catch (e) { return "시즌5 일정"; }
   }
   function calendarRow() {
     var evs = [];
@@ -5617,12 +5674,20 @@
       ];
     }
     var next = calendarNextEvent(evs);
-    var nextTxt = next ? (esc(calMdLabel(next.date) + (next.time ? " " + next.time : "")) + " · " + esc(next.title || ""))
-      : "시즌 일정을 한눈에";
+    var shortTitle = function (e) { return String((e && e.title) || "").split("·")[0].trim(); };
+    var whenTxt = "";
+    if (next) {
+      var dow = calDowLabel(next.date);
+      var tm = (next.time && next.time !== "00:00") ? " " + next.time : "";
+      whenTxt = seasonPhase() + " — 다음 일정은 <b>" + esc(calMdLabel(next.date) + (dow ? "(" + dow + ")" : "")) + "</b> " + esc(shortTitle(next)) + (tm ? " · " + esc(tm) : "");
+    } else {
+      whenTxt = seasonPhase() + " — 다음 일정은 아직 없어요";
+    }
+    var nextTxt = whenTxt;
     var on = "if(window.openSeasonCalendar){window.openSeasonCalendar();}else{var b=document.getElementById('calbtn');if(b)b.click();}";
     var body = '<div class="c5d-calrow">'
       + '<div class="c5d-calb"><span class="c5d-caldt">시즌 5 일정</span>'
-      + '<span class="c5d-calnm">다음 일정 — ' + nextTxt + '</span></div>'
+      + '<span class="c5d-calnm">' + nextTxt + '</span></div>'
       + '<button type="button" class="c5d-calgo" onclick="' + esc(on) + '" aria-label="시즌 캘린더 열기">📅 시즌 캘린더</button>'
       + '</div>';
     return '<section class="c5d-sec c5d-calsec">' + body + '</section>';
@@ -5642,7 +5707,8 @@
     h += safe(function () { return calendarRow(); });
     h += safe(function () { return progressSection(B, c); });
     h += safe(function () { return stepsSection(B, c); });
-    h += safe(function () { return potionSection(B); });
+    /* 일반 월드 — 챌린저스 시즌 전용 보약 SP 계획 카드는 STEP 안내 바로 아래에도 두지 않는다 (트랙1 P0) */
+    if (!(c && c.generalWorld === true)) h += safe(function () { return potionSection(B); });
     h += safe(function () { return '<div class="c5d-card c5d-hcard" style="margin-top:8px">' + glossaryCard() + '</div>'; });
     h += '<div class="c5d-foot">직업별 세팅과 6차 강화는 <b>⚔️ 직업정보</b> 탭에 모아 뒀어요.<br>'
       + '체크한 것은 항목마다 저장돼서 탭을 옮겨도 그대로 남아요.</div>';

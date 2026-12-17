@@ -862,9 +862,9 @@ input[type=number]{font-variant-numeric:tabular-nums}
         <div class="macc-row">
           <input class="mlv" id="mlv" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1~300" aria-label="레벨 직접 입력" autocomplete="off">
           <button class="mapply" id="mapply" type="button" title="레벨·패스·목표·직업을 모두 저장하고 창은 열어 둡니다">적용</button>
-          <button class="mclear" id="mclear" type="button" disabled title="수동 레벨을 지우고 API 레벨로 돌아갑니다">해제</button>
+          <button class="mclear" id="mclear" type="button" disabled title="수동 레벨만 지우고 API 레벨로 돌아갑니다 — 패스·목표 설정은 그대로예요" aria-label="수동 레벨만 해제">레벨 해제</button>
         </div>
-        <div class="mnote" id="mnote">레벨을 넣고 <b>적용</b>하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. <b>Enter</b>도 적용이에요. API 점검 중에도 쓸 수 있어요.</div>
+        <div class="mnote" id="mnote">레벨을 넣고 <b>적용</b>하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. <b>Enter</b>는 레벨만 적용해요. API 점검 중에도 쓸 수 있어요.</div>
       </div>
       <div class="macc-prefs" id="mprefs" aria-label="패스 · 목표 설정" style="margin-top:4px">
         <div class="macc-prow"><span class="macc-pl">패스 선택</span><div class="macc-pchips" id="mprefs-pass"></div></div>
@@ -907,27 +907,27 @@ input[type=number]{font-variant-numeric:tabular-nums}
   </div>
 </div>
 
-<script src="c5_icons.js?v=120" defer></script>
-<script src="c5_item_icons.js?v=120" defer></script>
-<script src="c5_skill_icons.js?v=120" defer></script>
-<script src="c5_calc.js?v=120" defer></script>
-<script src="c5_hero.js?v=120" defer></script>
+<script src="c5_icons.js?v=121" defer></script>
+<script src="c5_item_icons.js?v=121" defer></script>
+<script src="c5_skill_icons.js?v=121" defer></script>
+<script src="c5_calc.js?v=121" defer></script>
+<script src="c5_hero.js?v=121" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=120" defer></script>
-<script src="c5_jobs_p2.js?v=120" defer></script>
-<script src="c5_jobs_p3.js?v=120" defer></script>
-<script src="c5_jobs_hexa.js?v=120" defer></script>
+<script src="c5_jobs_data.js?v=121" defer></script>
+<script src="c5_jobs_p2.js?v=121" defer></script>
+<script src="c5_jobs_p3.js?v=121" defer></script>
+<script src="c5_jobs_hexa.js?v=121" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=120" defer></script>
-<script src="class_coef_extra.js?v=120" defer></script>
-<script src="core.js?v=120" defer></script>
-<script src="c5_spec.js?v=120" defer></script>
+<script src="job_cuts_extra.js?v=121" defer></script>
+<script src="class_coef_extra.js?v=121" defer></script>
+<script src="core.js?v=121" defer></script>
+<script src="c5_spec.js?v=121" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=120" defer></script>
-<script src="c5_tab_dash.js?v=120" defer></script>
-<script src="c5_gh_nexon.js?v=120" defer></script>
-<script src="c5_tab_road.js?v=120" defer></script>
-<script src="c5_tab_rest.js?v=120" defer></script>
+<script src="c5_goal.js?v=121" defer></script>
+<script src="c5_tab_dash.js?v=121" defer></script>
+<script src="c5_gh_nexon.js?v=121" defer></script>
+<script src="c5_tab_road.js?v=121" defer></script>
+<script src="c5_tab_rest.js?v=121" defer></script>
 <script>
 (function(){
 "use strict";
@@ -937,7 +937,7 @@ var S = "ch5_";          /* sessionStorage prefix */
 var CACHE_VER = "ch5-v5";  /* 이 화면 버전 — 캐릭터 캐시 키에 붙인다 (6탭 통합) */
 var IDS = [];
 var state = { data: null, loading: false, err: "", tab: "1", name: "", potion: "hunt",
-              manual: null, manualOpen: false, mlvDirty: false, pending: "" };
+              manual: null, manualOpen: false, mlvDirty: false, mlvBad: false, pending: "" };
 
 var LS = {
   get: function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
@@ -1204,6 +1204,29 @@ function takeManualLv(){
    · 표시에 필요한 필드만 작게 저장하고, 이름이 다르면 절대 쓰지 않는다
    ══════════════════════════════════════════════════════════════════════ */
 var SNAP_KEY = 'ch5c_last_v1';
+/* 42차 — 등록한 캐릭터 «목록» 스냅샷 (트랙1 P0)
+   · 예전에는 마지막 한 명만(ch5c_last_v1) 남겨서, 캐릭터를 바꿨다 돌아오면
+     이전 캐릭터 스냅샷이 사라져 API 가 늦거나 실패할 때 빈 화면이 됐다.
+   · 이제 이름별로 최근 SNAP_MAX명을 남기고, 활성 캐릭터는 DEV ch5d_name 이 가리킨다. */
+var SNAP_MAP_KEY = 'ch5c_chars_v2';
+var SNAP_MAX = 6;
+function snapMap(){
+  try { var raw = LS.get(SNAP_MAP_KEY); var o = raw ? JSON.parse(raw) : null; return (o && typeof o === 'object' && !o.length) ? o : {}; } catch (e) { return {}; }
+}
+function writeSnapMap(m){
+  /* 쿠키가 아니라 localStorage — 넘치면 오래된 것부터 버리고 다시 시도한다 */
+  try { LS.set(SNAP_MAP_KEY, JSON.stringify(m || {})); return; } catch (e) {}
+  try {
+    var keys = [], k;
+    for (k in m) if (Object.prototype.hasOwnProperty.call(m, k)) keys.push({ k: k, at: Number((m[k] || {}).at) || 0 });
+    keys.sort(function (a, b) { return a.at - b.at; });
+    while (keys.length > 1){
+      delete m[keys.shift().k];
+      try { LS.set(SNAP_MAP_KEY, JSON.stringify(m)); return; } catch (e2) {}
+    }
+  } catch (e3) {}
+}
+function snapToken(name){ try { return encName(name); } catch (e) { return String(name || ""); } }
 function snapFields(d){
   if (!d) return null;
   return { ok: true, name: d.name || "", world: d.world || "", job: d.job || "",
@@ -1215,16 +1238,47 @@ function snapFields(d){
     manual: d.manual === true, manualOnly: d.manualOnly === true, apiLevel: d.apiLevel || 0 };
 }
 function writeCharSnapshot(d){
-  try { if (d && d.ok && d.name) LS.set(SNAP_KEY, JSON.stringify({ at: Date.now(), data: snapFields(d) })); } catch (e) {}
+  try {
+    if (!d || !d.ok || !d.name) return;
+    /* 예전 단일 키를 먼저 — 용량이 빠듯해도 «마지막 캐릭터»는 반드시 남긴다 */
+    LS.set(SNAP_KEY, JSON.stringify({ at: Date.now(), data: snapFields(d) }));
+    var tok = snapToken(d.name);
+    var m = snapMap();
+    m[tok] = { at: Date.now(), name: String(d.name || ""), data: snapFields(d) };
+    /* 최근 SNAP_MAX명만 남긴다 */
+    var keys = [], k;
+    for (k in m) if (Object.prototype.hasOwnProperty.call(m, k)) keys.push({ k: k, at: Number((m[k] || {}).at) || 0 });
+    if (keys.length > SNAP_MAX){
+      keys.sort(function (a, b) { return a.at - b.at; });
+      while (keys.length > SNAP_MAX) delete m[keys.shift().k];
+    }
+    writeSnapMap(m);
+  } catch (e) {}
 }
 function readCharSnapshot(name){
+  var want = String(name || "");
+  if (!want) return null;
+  try {
+    var m = snapMap(), hit = m[snapToken(want)];
+    if (hit && hit.data && String(hit.data.name || "") === want) return hit.data;
+  } catch (e0) {}
   try {
     var raw = LS.get(SNAP_KEY);
     if (!raw) return null;
     var j = JSON.parse(raw);
-    if (!j || !j.data || String(j.data.name || "") !== String(name || "")) return null;
+    if (!j || !j.data || String(j.data.name || "") !== want) return null;
     return j.data;
   } catch (e) { return null; }
+}
+/* 활성 캐릭터 포인터 — ch5d_name(최신 등록) 우선, 없으면 옛 ch5d_nick.
+   · 42차 트랙1 P0: boot 는 name 우선, afterRestore 는 nick 우선으로 읽어서
+     두 키가 어긋난 기기(쿠키 일부만 저장된 경우)에서 새로고침하면
+     직전 캐릭터(뢰잔)로 되돌아갔다. 읽는 곳을 한 함수로 모은다. */
+function savedCharName(){
+  var n = "";
+  try { n = String(DEV.get('name') || ""); } catch (e) { n = ""; }
+  if (!n){ try { n = String(DEV.get('nick') || ""); } catch (e2) { n = ""; } }
+  return n;
 }
 function esc(s){
   return String(s === null || s === undefined ? "" : s)
@@ -2040,7 +2094,7 @@ function charCard(){
     + (d.combat ? '<span class="wcp mono">전투력 ' + fmt(d.combat) + ' <i>· 최근 접속</i></span>' : '')
     + (p.no || p.fallback ? '<span class="wcp mono">' + presetTag() + '</span>' : '')
     + ((d.hexa && d.hexa.cores) ? '<span class="wcp mono">6차 ' + d.hexa.cores + '코어 · ' + d.hexa.level_sum + '</span>' : '')
-    + (d.scheduler ? '<span class="wcp mono">결정석 ' + d.scheduler.weekly_clears + '/' + d.scheduler.weekly_limit + '<i>이번 주</i></span>' : '')
+    + (d.scheduler ? '<span class="wcp mono">결정석 ' + d.scheduler.weekly_clears + '/' + (d.scheduler.weekly_limit || 12) + '<i>이번 주</i></span>' : '')
     + (jobPicked ? '<span class="wcp mono jobman">직업정보 기준 <b>' + esc(jobEff) + '</b>'
         + ' <button type="button" class="wjobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아갑니다">API 직업으로</button></span>' : '')
     + '</div></div></div>'
@@ -2771,6 +2825,15 @@ function progIdsSave(a){
 }
 function progress(){
   var els, seen = {}, known = progIdsLoad(), knownMap = {}, i, j, id, added = false, cleaned = false;
+  /* 일반 월드 캐릭터 — 챌린저스 시즌 전용 보약 카드를 안 그리므로, 그 두 줄(r_pot_*)이
+     예전 화면(챌린저스 시절·카드가 보이던 버전)에서 합집합에 남아 있으면 분모만 부풀고
+     체크할 수 없게 된다 → 이 캐릭터의 합집합에서는 지운다. (트랙1 P0) */
+  var gw = false;
+  try {
+    var d0 = D();
+    var w0 = String((d0 && d0.world) || "");
+    gw = !!w0 && w0.indexOf("챌린저스") < 0 && d0.manualOnly !== true;
+  } catch (eGw) { gw = false; }
   /* (1) 저장된 합집합 청소 — 빈 키 · 중복 · 자동 판정 키는 버린다 */
   var kept = [];
   for (j = 0; j < known.length; j++){
@@ -2781,6 +2844,7 @@ function progress(){
       if (id && isAuto(id)) clearAutoCk(id);
       continue;
     }
+    if (gw && id.indexOf("r_pot_") === 0) { cleaned = true; continue; }   /* 일반 월드 — 보약 줄 제외 */
     knownMap[id] = 1; kept.push(id);
   }
   known = kept;
@@ -3947,12 +4011,13 @@ function syncManualUI(){
              : 'API 값이 없어 수동 값만 씁니다.'));
   } else {
     setManualNote('레벨을 넣고 <b>적용</b>하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀝니다. '
-      + '<b>Enter</b>도 적용이고, 창은 <b>완료</b>를 눌러야 닫혀요. API 점검 중에도 쓸 수 있어요.');
+      + '<b>Enter</b>는 <b>레벨만</b> 적용하고(창은 열어 둠), 패스·목표는 <b>적용</b>·<b>완료</b>로 저장해요. API 점검 중에도 쓸 수 있어요.');
   }
 }
 function toggleManual(){
   state.manualOpen = !state.manualOpen;
   state.mlvDirty = false;
+  if (state.manualOpen) state.mlvBad = false;
   maccDraftReset();                 /* 열 때마다 지금 저장된 값에서 다시 시작 */
   if (state.manualOpen){
     var inp = document.getElementById('mlv');
@@ -3970,6 +4035,14 @@ function applyManual(keepOpen){
   /* 조회 중에는 캐릭터 컨텍스트를 바꾸지 않는다 — 새 닉네임 조회가 끝난 뒤 저장 */
   if (state.loading){ setManualNote('조회 중이에요 — 조회가 끝난 뒤에 저장해 주세요.', true); return -1; }
   var raw = String(inp ? inp.value : "").replace(/\s+/g, "");
+  /* 트랙1 P1 — 음수·문자를 «조용히» 숫자로 바꾸지 않는다(-5 → 5 금지).
+     칸에 남은 값 그대로 안내하고 저장을 막는다. */
+  if (raw && /[^0-9]/.test(raw)){
+    setManualNote('레벨은 <b>1~300</b> 사이 숫자만 넣을 수 있어요 — <b>음수(-)나 글자</b>는 저장되지 않아요.', true);
+    state.mlvBad = true;
+    return -1;
+  }
+  state.mlvBad = false;
   /* 42차 — 손대지 않은 미리 채움값(API 레벨)을 그대로 수동 레벨로 저장하지 않는다.
      (예전엔 [완료]만 눌러도 API 레벨이 수동 값으로 굳어 다음 갱신이 막혔다) */
   if (!state.mlvDirty && !manualLv()) return 0;
@@ -4022,17 +4095,22 @@ function applyManualAll(closeAfter){
   }
   return true;
 }
-function clearManual(){
+function clearManual(keepOpen){
   if (state.loading){ setManualNote('조회 중이에요 — 조회가 끝난 뒤에 해제할 수 있어요.', true); return -1; }
   state.manual = null;
-  state.manualOpen = false;
+  /* 해제 범위 = «수동 레벨» 하나뿐이다. 패스·목표(초안)는 건드리지 않고,
+     모달을 열어 둔 채로 레벨만 지운다(버튼이 모달 안에 있으니 창을 닫지 않는다). */
+  if (keepOpen !== true) state.manualOpen = false;
   pcDelRaw('manual_lv');
+  var inp = document.getElementById('mlv');
+  if (inp){ inp.value = apiLevel() ? String(apiLevel()) : ""; }
+  try { if (typeof syncMaccPrefs === 'function') syncMaccPrefs(); } catch (eP) {}
   syncManualUI();
   paint();
   paintDday();
   var api = apiLevel();
-  setHint(api ? ('수동 레벨 해제 — API <b>Lv.' + api + '</b> 기준으로 돌아왔어요')
-    : '수동 레벨을 지웠어요. 닉네임을 등록하면 API 레벨로 채워집니다.');
+  setHint(api ? ('수동 레벨만 해제했어요 — API <b>Lv.' + api + '</b> 기준으로 돌아왔어요 · 패스·목표 설정은 그대로예요')
+    : '수동 레벨을 지웠어요 — 패스·목표 설정은 그대로예요. 닉네임을 등록하면 API 레벨로 채워집니다.');
   return 0;
 }
 
@@ -4214,6 +4292,12 @@ function onMaccPrefClick(e){
   if (pb){
     var k = pb.getAttribute('data-mpass');
     if (k === 'expPass' || k === 'premPass' || k === 'genPass' || k === 'genPlus') p[k] = !p[k];
+    /* PLUS 의존성 — PLUS 는 독립 패스가 아니라 «제네시스 패스 구매 + 해방 완료» 뒤 이벤트다.
+       PLUS 만 켜면 저장값이 모순되므로 제네시스 패스를 같이 켜 준다(끄면 같이 끔). */
+    if (k === 'genPlus'){
+      if (p.genPlus && !p.genPass) p.genPass = true;
+    }
+    if (k === 'genPass' && !p.genPass) p.genPlus = false;
   } else if (gb){
     var gk = gb.getAttribute('data-mgoal');
     if (gk && CH5_GOALS[gk]) p.goal = gk;
@@ -4221,13 +4305,18 @@ function onMaccPrefClick(e){
   syncMaccPrefs();
   var hint = document.getElementById('mprefs-hint');
   if (hint) hint.innerHTML = '✅ <b>적용</b>이나 <b>완료</b>를 누르면 저장해요 · 패스 <b>' + esc(passText(p) || '무과금') + '</b> · 목표 <b>'
-    + esc((CH5_GOALS[p.goal] || {}).label || p.goal) + '</b>';
+    + esc((CH5_GOALS[p.goal] || {}).label || p.goal) + '</b>'
+    + (p.genPlus ? '<br>ℹ️ PLUS는 <b>제네시스 패스 + 해방 완료</b> 뒤 이벤트라 제네시스 패스를 함께 켰어요.' : '');
 }
 /* [완료] — 초안을 실제로 저장하고 모든 탭을 다시 그린다 */
 function applyMaccDraft(){
   var d = maccDraft, p = readPrefs(), changed = false;
   if (state.loading) return false;              /* 조회 중에는 캐릭터 컨텍스트를 바꾸지 않는다 */
   if (d){
+    /* 제네시스 해방(+) 체크 검증 — PLUS 는 제네시스 패스 없이 성립하지 않는다.
+       초안이 PLUS만 켜져 있으면 저장 전에 제네시스 패스를 같이 켠 값으로 고친다. */
+    if (d.genPlus && !d.genPass) d.genPass = true;
+    if (!d.genPass && d.genPlus) d.genPlus = false;
     changed = (!!p.expPass !== !!d.expPass) || (!!p.premPass !== !!d.premPass) || (!!p.genPass !== !!d.genPass)
       || (!!p.genPlus !== !!d.genPlus) || (p.goal !== d.goal);
     if (changed) savePrefs(d);
@@ -4286,6 +4375,7 @@ function bind(){
   function closeManualModal(){
     state.manualOpen = false;
     state.mlvDirty = false;
+    state.mlvBad = false;
     maccDraftReset();           /* 닫으면 초안은 버린다 — [완료]만 저장 (41차 P1) */
     try { syncMaccPrefs(); } catch (e) {}
     var hint = document.getElementById('mprefs-hint');
@@ -4293,6 +4383,11 @@ function bind(){
     syncManualUI();
     try { syncModalScrollLock(); } catch (e) {}
   }
+  /* Esc 로 닫을 때도 «같은 닫기»를 타게 한다 (트랙1 P1 — Esc 취소 후 요약 desync)
+     · 예전 Esc 는 el.hidden 만 바꿔서 state.manualOpen 이 true 로 남고,
+       초안도 버리지 않아 다음에 열 때 한 번 더 눌러야 열리고 지운 초안이 살아 있었다. */
+  window.CH5 = window.CH5 || {};
+  window.CH5.closeManualModal = closeManualModal;
   if (mclose && mclose.addEventListener) mclose.addEventListener('click', closeManualModal);
   if (mok && mok.addEventListener) mok.addEventListener('click', function(){
     try { applyManualAll(true); } catch (e) {}
@@ -4325,17 +4420,29 @@ function bind(){
   var ap = document.getElementById('mapply');
   if (ap && ap.addEventListener) ap.addEventListener('click', function(){ try { applyManualAll(false); } catch (e) {} });
   var cl = document.getElementById('mclear');
-  if (cl && cl.addEventListener) cl.addEventListener('click', clearManual);
+  if (cl && cl.addEventListener) cl.addEventListener('click', function(){ try { clearManual(true); } catch (e) {} });
   var mi = document.getElementById('mlv');
   if (mi && mi.addEventListener){
-    /* 숫자만 남기고 입력 허용(선행 0 포함) — type=number 는 0으로 시작하는 입력을 막았다 */
+    /* 숫자만 남기되 «음수·글자를 5 처럼 바꿔 놓지» 않는다 (트랙1 P1 — -5 → 5 무안내 변환)
+       · 예전 input 핸들러는 [^0-9] 를 지워 -5 를 5 로 바꿔 저장됐다.
+       · 이제 남은 글자를 그대로 두고 경고만 띄우며, 적용 단계에서 막는다. */
     mi.addEventListener('input', function(){
       state.mlvDirty = true;
-      var v0 = String(mi.value || "").replace(/[^0-9]/g, "").slice(0, 4);
+      var raw0 = String(mi.value || "");
+      var v0 = raw0.replace(/\s+/g, "");
+      if (v0.length > 4) v0 = v0.slice(0, 4);
       if (mi.value !== v0) mi.value = v0;
+      if (/[^0-9]/.test(v0)){
+        state.mlvBad = true;
+        setManualNote('레벨은 <b>1~300</b> 사이 숫자만 넣을 수 있어요 — <b>음수(-)·글자</b>는 저장되지 않아요.', true);
+      } else if (state.mlvBad){
+        state.mlvBad = false;
+        syncManualUI();
+      }
     });
+    /* Enter 는 «레벨만» 적용 — 창은 열어 두고, 패스·목표는 적용·완료 버튼으로만 저장한다 */
     mi.addEventListener('keydown', function(e){
-      if (e && e.key === "Enter"){ e.preventDefault(); try { applyManualAll(false); } catch (err) {} }
+      if (e && e.key === "Enter"){ e.preventDefault(); try { applyManual(true); } catch (err) {} }
     });
   }
   /* 수동입력 아코디언 안 패스 · 목표 설정 (38차 추가 지시 · 39차 P0 #4 · 40차 P0 #1)
@@ -4359,15 +4466,9 @@ function bind(){
       var hint = document.getElementById('mprefs-hint');
       if (hint) hint.innerHTML = '📝 직업 <b>' + (dd.job ? esc(dd.job) : '자동(API)') + '</b> · <b>적용</b>이나 <b>완료</b>를 누르면 저장해요';
     });
-    /* 모달 아무 곳에서나 Enter = 적용(저장하고 열어 둠). select·버튼 자체 동작은 건드리지 않는다 */
-    maccBox.addEventListener('keydown', function(ev){
-      if (!ev || ev.key !== 'Enter' || ev.defaultPrevented) return;
-      var t0 = ev.target;
-      if (t0 && t0.tagName === 'BUTTON') return;
-      if (t0 && t0.id === 'mlv') return;          /* #mlv 전용 키다운에서 처리한다 */
-      ev.preventDefault();
-      try { applyManualAll(false); } catch (err) {}
-    });
+    /* 모달 안 Enter — «전체 폼 저장»이 되지 않게 뺐다 (트랙1 P1)
+       · 예전에는 레벨 칸 밖(칩·여백)에서 Enter 를 누르면 패스·목표까지 저장됐다.
+       · 이제 저장은 적용·완료 버튼으로만 하고, Enter 는 레벨 칸 전용이다. */
   }
   /* 캐릭터별 메모 — 입력하면 자동 저장 (P0 #10) */
   var mbox = document.getElementById('memo-box');
@@ -4426,6 +4527,7 @@ function onbTempPrefs(){
   p.premPass = !!el.querySelector('[data-onpass="premPass"].on');
   p.genPass = !!el.querySelector('[data-onpass="genPass"].on');
   p.genPlus = !!el.querySelector('[data-onpass="genPlus"].on');
+  if (p.genPlus) p.genPass = true;        /* PLUS = 제네시스 패스 + 해방 완료 후 이벤트 (의존성) */
   if (on) p.goal = on.getAttribute('data-ongoal');
   if (!CH5_GOALS[p.goal]) p.goal = 'gm285';
   return p;
@@ -4629,9 +4731,9 @@ function purgeSharedDeviceKeys(){
    lv:285 로 들어 있어, 저레벨 보스에도 「Lv.285 필요」가 붙고 입장 불가로 보였다.
    (core.js 는 이번 트랙에서 수정 금지 — 로드된 표만 런타임에 바로잡는다) */
 var BOSS_GATE_FIX = {
-  "카오스 자쿰": 150, "카오스 벨룸": 180, "카오스 파풀라투스": 155,
+  "카오스 자쿰": 90, "카오스 벨룸": 180, "카오스 파풀라투스": 135,
   "카오스 블러디 퀸": 180, "카오스 피에르": 180, "카오스 반반": 180,
-  "하드 매그너스": 190, "노말 가엔슬": 255
+  "하드 매그너스": 175, "노말 가엔슬": 190
 };
 function patchBossGateLv(){
   try {
@@ -4645,10 +4747,42 @@ function patchBossGateLv(){
     }
   } catch (e) {}
 }
+/* 42차 — 아이콘 깨짐 수정 (트랙1 P1 · D.Va)
+   · c5_icons.js 의 일부 아이콘은 `data:image/svg+xml;base64,…` 인데 SVG 에 xmlns 가 없어
+     <img> 로는 그려지지 않는다(D.Va 가동 아이콘이 이래서 깨졌다).
+   · 소스 파일은 다른 트랙 것이므로 로드된 표를 런타임에 바로잡는다. */
+function patchSvgIconsWithXmlns(){
+  try {
+    var G = window.C5_ICONS;
+    if (!G || typeof G !== 'object') return;
+    var HEAD = 'data:image/svg+xml;base64,';
+    function fix(v){
+      if (typeof v !== 'string' || v.indexOf(HEAD) !== 0) return v;
+      var svg = null;
+      try { svg = atob(v.slice(HEAD.length)); } catch (e) { return v; }
+      if (!svg || svg.indexOf('<svg') < 0 || /xmlns\s*=/.test(svg)) return v;
+      svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      try { return HEAD + btoa(svg); } catch (e2) { return v; }
+    }
+    for (var grp in G){
+      if (!Object.prototype.hasOwnProperty.call(G, grp)) continue;
+      var g = G[grp];
+      if (!g || typeof g !== 'object') continue;
+      for (var k in g){
+        if (!Object.prototype.hasOwnProperty.call(g, k)) continue;
+        var it = g[k];
+        if (!it || typeof it !== 'object') continue;
+        if (typeof it.icon === 'string') it.icon = fix(it.icon);
+        if (typeof it.portrait === 'string') it.portrait = fix(it.portrait);
+      }
+    }
+  } catch (e) {}
+}
 function boot(){
   var app = document.getElementById('app');
   if (!app) return;
   try { patchBossGateLv(); } catch (eP) {}
+  try { patchSvgIconsWithXmlns(); } catch (eI) {}
   var saved = SS.get(S + 'tab');
   state.tab = (saved && saved >= "1" && saved <= "6") ? saved : '1';
   state.potion = LS.get(P + 'potion') || 'hunt';
@@ -4663,7 +4797,7 @@ function boot(){
      · 기기에 저장된 마지막 등록 닉네임(ch5d_name → ch5d_nick)을 state.name 으로 올려
        체크·메모·설정이 이 캐릭터 기준으로 읽히게 하고,
      · 지난번 스냅샷이 있으면 그 캐릭터로 즉시 그린다(API 가 늦거나 실패해도 예전 캐릭터로 되돌아가지 않는다). */
-  var lastChar0 = DEV.get('name') || DEV.get('nick') || "";
+  var lastChar0 = savedCharName();
   if (lastChar0){
     state.name = lastChar0;
     takeManualLv();
@@ -4708,20 +4842,21 @@ function boot(){
   } catch (e) { go(); }
   /* 외부 모듈이 늦게 로드되면 다시 붙인다 */
   try {
-    window.addEventListener('load', function(){ applyIcons(); paintCounters(); mountCalcs(); });
+    window.addEventListener('load', function(){ patchSvgIconsWithXmlns(); applyIcons(); paintCounters(); mountCalcs(); });
   } catch(e){}
 }
 
 /* 기기 저장소 복원 뒤 한 번 — 저장된 닉네임·수동레벨·API키를 화면에 채우고 조회한다 */
 function afterRestore(){
-  var last = DEV.get('nick') || "";   /* 기기(쿠키·IDB)에 저장된 내 닉네임만 */
-  if (!last) last = DEV.get('name') || "";   /* 39차 — 최신 등록 캐릭터 키(P0 #7) */
+  var last = savedCharName();        /* 기기(쿠키·IDB)에 저장된 내 닉네임 — name 우선(P0 #7) */
   if (last){
     state.name = last;                 /* 등록한 캐릭터로 고정 — 예전 캐릭터로 되돌아가지 않는다 */
     takeManualLv();
     takeLegacyPc();
     migrateChecksTo(last);
     try { ckMirrorSync(); } catch (eCk1) {}
+    /* 42차 — 스냅샷이 «다른 캐릭터»면 그대로 그리지 않는다 (새로고침 후 다른 캐릭터로 보이던 증상) */
+    if (state.data && String((state.data && state.data.name) || "") !== last) state.data = null;
     if (!state.data){
       var snap = readCharSnapshot(last);
       if (snap) { state.data = snap; state.restored = true; }
@@ -5096,6 +5231,8 @@ window.CH5 = {
   saveMemo: function(){ saveMemoNow(); },      /* 캐릭터별 메모 즉시 저장 */
   paintMemo: function(){ paintMemo(); },
   readSnapshot: readCharSnapshot,
+  writeSnapshot: writeCharSnapshot,
+  savedChar: savedCharName,        /* 활성 캐릭터 포인터 — name 우선 (트랙1 P0) */
   fmt: fmt,
   comma: comma,
   esc: esc,
@@ -5123,15 +5260,24 @@ document.addEventListener("keydown", function (ev) {
   var t = ev.target;
   if (!t || t.id !== "c5ptin") return;
   try { if (ev.preventDefault) ev.preventDefault(); } catch(e){}
-  var v = String(t.value || "");
+  applyPointFromInput();
+});
+/* 점수 직접 입력 — 범위 밖 값은 «경계값으로 맞췄다»고 알려 준다 (무안내 클램프 금지 · 트랙1 P1) */
+function applyPointFromInput(){
+  var pin = document.getElementById("c5ptin");
+  var pv = pin ? String(pin.value || "") : "";
+  var digits = pv.replace(/[^0-9]/g, "");
   try {
-    if (window.C5_TAB_DASH) {
-      if (v.replace(/[^0-9]/g, "") === "") window.C5_TAB_DASH.clearPointManual();
-      else window.C5_TAB_DASH.applyPointManual(v);
-      paint();
+    if (!window.C5_TAB_DASH) return;
+    if (digits === "") { window.C5_TAB_DASH.clearPointManual(); paint(); return; }
+    var n = parseInt(digits, 10);
+    window.C5_TAB_DASH.applyPointManual(pv);
+    paint();
+    if (!(n >= 0 && n <= 150000)) {
+      setHint("점수는 <b>0~150,000</b> 사이로 넣어 주세요 — 넣은 값은 <b>" + comma(Math.max(0, Math.min(150000, n || 0))) + "점</b>으로 맞춰 저장했어요");
     }
   } catch(e){}
-});
+}
 
 /* 40차 P0 #3 — STEP 아코디언(details > summary)의 머리말은 펼침/접힘만.
    · 헤더 안의 완료 체크(.tl-ck · input)를 누를 때 아코디언이 같이 접히거나,
@@ -5178,6 +5324,8 @@ document.addEventListener("keydown", function (ev) {
     if (el && el.hidden === false) {
       el.hidden = true; closed = true;
       if (el.id === "c5-setup-modal") { try { cancelSetupRestore(); } catch (e0) {} }
+      /* 수동입력 모달은 «진짜 닫기»(초안 버리기·버튼 상태 동기화)를 같이 탄다 — 트랙1 P1 */
+      if (el.id === "macc") { try { if (window.CH5 && window.CH5.closeManualModal) window.CH5.closeManualModal(); } catch (e1) {} }
       break;
     }
   }
@@ -5228,15 +5376,7 @@ document.addEventListener("click", function (ev) {
   /* 현황판 내 점수 직접 입력 — 적용 / 자동 (#82533·#82544·#82553) */
   var pg = t.closest("[data-c5ptgo]");
   if (pg) {
-    var pin = document.getElementById("c5ptin");
-    var pv = pin ? String(pin.value || "") : "";
-    try {
-      if (window.C5_TAB_DASH) {
-        if (pv.replace(/[^0-9]/g, "") === "") window.C5_TAB_DASH.clearPointManual();
-        else window.C5_TAB_DASH.applyPointManual(pv);
-        paint();
-      }
-    } catch(e){}
+    applyPointFromInput();
     return;
   }
   var pa = t.closest("[data-c5ptauto]");
@@ -5434,6 +5574,7 @@ function ensureSetupModal() {
         genPlus: !!el.querySelector('[data-pass="genPlus"].on'),
         goal: (el.querySelector("[data-goal].on") || {}).getAttribute ? el.querySelector("[data-goal].on").getAttribute("data-goal") : "gm285"
       };
+      if (np.genPlus) np.genPass = true;   /* PLUS 는 제네시스 패스 없이 성립하지 않는다 */
       try { var ki2 = el.querySelector("#c5-skey"); if (ki2) setApiKey(ki2.value); } catch (e) {}
       savePrefs(np);
       setupRestore = null;                 /* 적용했으면 이 캐릭터로 확정 (P0 #2) */
