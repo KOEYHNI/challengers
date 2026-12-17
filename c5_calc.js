@@ -46,7 +46,8 @@
   "use strict";
 
   var C5 = {};
-  var VERSION = "1.1.0";
+  /* 1.1.1 (2026-12-17) — 시드링 한 줄·한 값 · 결정석 안내 위치 · 결정석 칸/보스 완료 분리 (v130) */
+  var VERSION = "1.1.1";
 
   /* ── 공통 유틸 ────────────────────────────────────────────────────────── */
   function num(v, d) { var n = Number(v); return isFinite(n) ? n : (d == null ? 0 : d); }
@@ -994,9 +995,33 @@
   function schedLimitOf(s) { return num(s && s.weekly_limit, 0) || CRYSTAL_LIMIT; }
   /* 화면·다른 모듈이 같이 쓸 정리본 — 한도 0 은 12 로, 격파 수는 정수 0 이상 */
   function schedView(s) {
-    if (!s || typeof s !== "object") return { weekly_clears: 0, weekly_limit: CRYSTAL_LIMIT, left: CRYSTAL_LIMIT, date: "", cleared: [] };
+    if (!s || typeof s !== "object") return { weekly_clears: 0, weekly_limit: CRYSTAL_LIMIT, left: CRYSTAL_LIMIT, date: "", cleared: [], registered: [] };
     var cl = Math.max(0, int(s.weekly_clears, 0)), lim = schedLimitOf(s);
-    return { weekly_clears: cl, weekly_limit: lim, left: Math.max(0, lim - cl), date: s.date || "", cleared: s.cleared || [] };
+    return { weekly_clears: cl, weekly_limit: lim, left: Math.max(0, lim - cl), date: s.date || "", cleared: s.cleared || [],
+      registered: (s.registered_weekly && s.registered_weekly.length) ? s.registered_weekly : [] };
+  }
+  /* ── «결정석 판매 칸» 과 «보스 완료/등록» 은 센 것이 다르다 (v130 · 2026-12-17 뮤즈 v129 점검 P1) ──
+     증상: 화면마다 «결정석 0/12» 와 «보스 0/등록 수» 가 한 줄에 섞여, 0/12 를 «등록 12종 중 0종 완료»로
+           읽히는 오해가 생겼다. 결정석 칸은 «이번 주 팔 수 있는 12칸 중 쓴 칸»이고,
+           보스 숫자는 «스케줄러에 등록한 종 수» 와 «그중 완료 표시된 종 수» 다. 서로 다른 분모다.
+     처방: 두 숫자를 각각 이름표를 달아 한 곳(crystalLabels)에서만 만들게 하고,
+           화면에도 두 줄로 나눠 적는다(syncBossLines).
+     · 판매 칸 = weekly_clears / weekly_limit (게임 규칙상 한도는 항상 12)
+     · 보스 완료 = cleared 배열 길이(완료 표시된 보스 «종» 수) · 등록 = registered_weekly 길이 */
+  function crystalBossView(s) {
+    var v = schedView(s);
+    return { cleared: (v.cleared || []).length, registered: (v.registered || []).length,
+      clearedList: (v.cleared || []).slice(0), registeredList: (v.registered || []).slice(0) };
+  }
+  function crystalLabels(s) {
+    var v = schedView(s), b = crystalBossView(s);
+    return {
+      crystal: "결정석 판매 " + v.weekly_clears + " / " + v.weekly_limit + "칸"
+        + (v.left ? " · " + v.left + "칸 남음" : " · 한도 소진"),
+      boss: "보스 완료 " + b.cleared + " / 등록 " + b.registered + "종",
+      crystalShort: "결정석 칸 " + v.weekly_clears + "/" + v.weekly_limit,
+      bossShort: "보스 완료 " + b.cleared + "/등록 " + b.registered
+    };
   }
   /* API 자료의 scheduler 에 한도를 채워 넣는다 — index.html·c5_tab_rest 같은 다른 화면이
      같은 객체를 그대로 읽으므로, 여기서 한 번 채우면 다음 페인트부터 모두 «N / 12» 로 같아진다. */
@@ -1058,6 +1083,57 @@
       if (nh !== h) setHtml(els[i], nh);
     }
     return fixed;
+  }
+
+  /* 「결정석 판매 칸」 카드 바로 뒤에 «보스 완료 / 등록» 줄을 따로 붙인다 (v130)
+     · 다른 모듈 파일은 그대로 두고 줄만 더하는 방식(syncCrystalDenoms 와 같다)
+     · 같은 줄을 두 번 붙이지 않는다(data-c5-bossline) · createElement/insertBefore 가 없는 환경은 건너뛴다 */
+  function syncBossLines(api) {
+    var doc = root.document;
+    if (!doc || typeof doc.createElement !== "function") return 0;
+    var s = schedNormalize(api);
+    if (!s) return 0;
+    var v = schedView(s), L = crystalLabels(s);
+    var txt = "이번 주 <b>" + L.boss + "</b>"
+      + ' <span class="c5p-sub">— 결정석 판매 칸(' + v.weekly_clears + "/" + v.weekly_limit
+      + ")과 다른 숫자 · 스케줄러 등록 기준</span>";
+    var added = 0;
+    function addAfter(el) {
+      try {
+        if (!el || !el.parentNode || typeof el.parentNode.insertBefore !== "function") return;
+        /* 이미 붙어 있으면 글자만 새로 맞춘다 — 마운트를 반복해도 줄이 늘지 않는다 */
+        var have = null;
+        try { have = (typeof el.parentNode.querySelector === "function") ? el.parentNode.querySelector('[data-c5-bossline="1"]') : null; } catch (eH) { have = null; }
+        if (!have) { try { var nx0 = el.nextSibling; if (nx0 && nx0.getAttribute && nx0.getAttribute("data-c5-bossline") === "1") have = nx0; } catch (eN) {} }
+        if (have) { try { have.innerHTML = txt; } catch (eT) {} added++; return; }
+        var d = doc.createElement("div");
+        d.className = "c5c-note c5r-bossline";
+        if (d.setAttribute) d.setAttribute("data-c5-bossline", "1");
+        d.innerHTML = txt;
+        if (el.nextSibling) el.parentNode.insertBefore(d, el.nextSibling);
+        else if (el.parentNode.appendChild) el.parentNode.appendChild(d);
+        else el.parentNode.insertBefore(d, null);
+        added++;
+      } catch (e) {}
+    }
+    var els = doc.querySelectorAll(".c5r-big"), i;
+    for (i = 0; i < els.length; i++) addAfter(els[i]);
+    els = doc.querySelectorAll(".note");
+    for (i = 0; i < els.length; i++) {
+      var h = String((els[i] && els[i].innerHTML) || "");
+      if (h.indexOf("이번 주 결정석") < 0) continue;
+      addAfter(els[i]);
+    }
+    var els3 = doc.querySelectorAll(".c5d-diag-list"), i3;
+    for (i3 = 0; i3 < els3.length; i3++) {
+      try {
+        var dh = String((els3[i3] && els3[i3].innerHTML) || "");
+        if (dh.indexOf("기록 ") < 0) continue;
+        var dn = dh.replace(/·\s*주간\s*(\d+)\s*\/\s*(\d+)/g, "· 결정석 칸 $1/$2");
+        if (dn !== dh) { els3[i3].innerHTML = dn; added++; }
+      } catch (e3) {}
+    }
+    return added;
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -1287,8 +1363,10 @@
   C5.crystals = {
     WEEKLY: CRYSTAL_WEEKLY, MONTHLY: CRYSTAL_MONTHLY, LIMIT: CRYSTAL_LIMIT, ID_LIMIT: CRYSTAL_ID_LIMIT,
     calc: crystalsCalc, boss: crystalBoss, price: crystalPrice,
-    /* v129 — 분모 통일(0/12) 도우미: 한도는 항상 12, 화면은 schedView 하나를 본다 */
-    limitOf: schedLimitOf, view: schedView, normalize: schedNormalize, syncDenoms: syncCrystalDenoms
+    /* v129 — 분모 통일(0/12) 도우미: 한도는 항상 12, 화면은 schedView 하나를 본다
+       v130 — 판매 칸과 보스 완료/등록을 나눠 본다(bossView · labels) */
+    limitOf: schedLimitOf, view: schedView, normalize: schedNormalize, syncDenoms: syncCrystalDenoms,
+    bossView: crystalBossView, labels: crystalLabels, syncBossLines: syncBossLines
   };
   C5.symbols = {
     REGIONS: SYMBOL_REGIONS, CONST: SYMBOL_CONST,
@@ -3538,6 +3616,86 @@
     var d = it && it.dir ? it.dir : (num(it && it.diff, 0) > 0 ? "up" : (num(it && it.diff, 0) < 0 ? "down" : "flat"));
     return d === "up" ? "c5p-up" : (d === "down" ? "c5p-down" : "c5p-flat");
   }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+   * 시드링 한 줄 · 한 값 (v130 · 2026-12-17 뮤즈 v129 점검보고 트랙2 P0)
+   *   증상: 같은 링이 두 집계로 들어오면 시세표에는 두 줄(«리스트레인트 링 Lv.4» 53억 ·
+   *         «리스트레인트 링» 50억)이 뜨는데, 추천·억당 효율은 이름으로 중복을 지워 한 값만 써서
+   *         같은 화면에서 같은 링의 가격이 서로 달라 보였다.
+   *   원인: 시세 자료에 시드링이 두 경로로 들어온다 — ① 시세 티커의 «Lv.4 평균»(이름에 Lv.4 가 붙는다)
+   *         ② 링 검색의 «Lv.4 매물 중앙값»(이름에 Lv.4 가 없다). 둘은 같은 링인데 값이 다르다.
+   *   처방: 목록을 화면에 넘기기 전에 링 하나를 한 줄로 합치고, 어느 집계인지 이름표(basis)를 남긴다.
+   *         합쳐서 버린 값은 숨기지 않고 title 에 «합친 다른 집계»로 적는다 — 지어내지 않는다.
+   * ═══════════════════════════════════════════════════════════════════════ */
+  function seedRingKey(nm) {
+    var s = String(nm || "");
+    if (/리스트레인트/.test(s)) return "리스트레인트 링";
+    if (/컨티뉴어스/.test(s)) return "컨티뉴어스 링";
+    return "";
+  }
+  /* 어느 집계인가 — 이름에 «Lv.4» 가 붙은 줄은 시세 티커의 Lv.4 평균, 아니면 링 검색의 Lv.4 중앙값 */
+  function seedRingBasis(it) {
+    var nm = String((it && it.name) || "");
+    return /Lv\.?\s*4/.test(nm) ? "Lv.4 실거래 평균" : "Lv.4 매물 중앙값";
+  }
+  /* 고르는 순서 — ① 기준일이 더 최근 ② 이름에 Lv.4 를 밝힌 줄 ③ 값이 큰 쪽(낮게 잡지 않는다) */
+  function seedRingRank(it) {
+    var day = String((it && it.day) || "").replace(/[^0-9]/g, "");
+    return num(Number(day), 0) * 100 + (/Lv\.?\s*4/.test(String((it && it.name) || "")) ? 10 : 0)
+      + Math.min(9, Math.round(num(it && it.meso, 0) / 1e9));
+  }
+  function seedRingTag(it, others) {
+    var o = {}, k;
+    for (k in it) if (Object.prototype.hasOwnProperty.call(it, k)) o[k] = it[k];
+    o.seedRing = 1;
+    o.basis = seedRingBasis(it);
+    var alts = [], i, mine = o.basis + " " + priceDisplayOf(it);
+    for (i = 0; i < (others || []).length; i++) {
+      var t = seedRingBasis(others[i]) + " " + priceDisplayOf(others[i]);
+      if (t === mine) continue;                 /* 같은 집계·같은 값이면 굳이 적지 않는다 */
+      alts.push(t);
+    }
+    if (alts.length) o.altText = alts.join(" · ");
+    return o;
+  }
+  /* 같은 링을 한 줄로 — 시세표·추천·억당 효율이 모두 이 목록 하나를 본다 */
+  function priceDedupeRings(items) {
+    var list = (items || []), groups = {}, order = [], i, k;
+    for (i = 0; i < list.length; i++) {
+      k = seedRingKey(list[i] && list[i].name);
+      if (!k) { order.push({ at: i }); continue; }
+      if (!groups[k]) { groups[k] = []; order.push({ ring: k }); }
+      groups[k].push(i);
+    }
+    var out = [], used = {};
+    for (i = 0; i < order.length; i++) {
+      if (order[i].at != null) { out.push(list[order[i].at]); continue; }
+      var key = order[i].ring;
+      if (used[key]) continue;
+      used[key] = 1;
+      var idxs = groups[key], best = idxs[0], j;
+      for (j = 1; j < idxs.length; j++) if (seedRingRank(list[idxs[j]]) > seedRingRank(list[best])) best = idxs[j];
+      var others = [];
+      for (j = 0; j < idxs.length; j++) if (idxs[j] !== best) others.push(list[idxs[j]]);
+      out.push(seedRingTag(list[best], others));
+    }
+    return out;
+  }
+  /* 화면이 쓰는 아이템 목록 한 곳 — 시세표·추천·억당 효율이 같은 배열을 본다(v130) */
+  function priceItemsOf(d) {
+    var raw = (d && d.items && d.items.length) ? d.items : ((d && d.fallback) ? d.fallback : []);
+    return priceDedupeRings(raw || []);
+  }
+  /* 시드링 값 한 줄 요약 — «추천» 쪽 안내가 «시세표» 와 같은 숫자를 쓰게 하는 단일 출처 */
+  function priceRingSummary(items) {
+    var rows = [], i, it;
+    for (i = 0; i < (items || []).length; i++) {
+      it = items[i] || {};
+      if (!seedRingKey(it.name)) continue;
+      rows.push(String(it.name || "") + " " + priceDisplayOf(it) + "(" + (it.basis || seedRingBasis(it)) + ")");
+    }
+    return rows.join(" · ");
+  }
   function priceDiffText(it) {
     if (it && it.diffText) return String(it.diffText);
     if (!it || it.diff == null) return "-";
@@ -3839,11 +3997,18 @@
       detail: "교불 · 해방 후 직작",
       note: "거래 불가라 시세가 없습니다 — 직작 기대비용은 스타포스·잠재 기댓값으로만 계산" },
     /* 시세표에 없는 검색어가 0건으로 끝나지 않게 — 어디서 보면 되는지 알려 주는 줄 (v128)
-       · 「결정석」은 아이템 시세표가 아니라 보스별 조정가(주간 결정석 수익 계산기)다.
-       · 「테라」는 장비가 아니라 육성 이벤트(테라 블링크·하이퍼 버닝)다. */
-    { name: "보스 결정석 (주간 결정석 판매)", alias: "결정석 보스결정석 주간결정석 결정 결정석가격 보스결정",
-      detail: "아이템 시세 아님 · 보스별 조정가",
-      note: "결정석은 아이템 시세표가 아니라 보스별 판매가입니다 — 「주간 보스 결정석 수익」 계산기에서 확인하세요" },
+       · 「결정석」은 아이템 시세표가 아니라 보스별 조정가다.
+       · 「테라」는 장비가 아니라 육성 이벤트(테라 블링크·하이퍼 버닝)다.
+       · v130 (2026-12-17 뮤즈 v129 점검 P0): 안내가 「주간 보스 결정석 수익 계산기에서 확인」이라고 가리켰는데,
+         그 계산기는 v98(사용자 지시)에서 이미 빠졌다 → 안내를 따라가도 계산기가 없었다.
+         지금 결정석 숫자가 실제로 있는 자리로 바꿔 적는다:
+         ① 현황판 캐릭터 카드 칩 「결정석 N/12」
+         ② ③ 보스·해방 탭 「이번 주 스케줄러」 — 결정석 판매 칸 N/12 · 잡은 보스 · 등록 보스
+         ③ ③ 보스·해방 탭 「고가 결정석 TOP 6」 — 보스별 1인·최고 난이도 판매가
+         「결정석 계산기」 같은 검색어도 이 줄로 오게 별칭을 넣었다. */
+    { name: "보스 결정석 (주간 결정석 판매)", alias: "결정석 보스결정석 주간결정석 주간보스결정석 결정 결정석가격 보스결정 결정석계산기 결정석수익계산기 결정석수익 주간보스결정석수익",
+      detail: "아이템 시세 아님 · 보스별 판매가",
+      note: "결정석은 아이템 시세표가 아니라 보스별 판매가입니다 — <b>③ 보스·해방 탭</b>의 「이번 주 스케줄러」(결정석 판매 칸 N/12 · 잡은 보스 · 등록 보스)와 「<b>고가 결정석 TOP 6</b>」(보스별 1인·최고 난이도 판매가)에서 보세요. 현황판 카드의 「결정석 N/12」 칩도 같은 값입니다. <b>결정석 수익 계산기는 앱에서 빠졌습니다</b>(2026-12-17 지시) — 계산 대신 위 표에서 보스별 판매가를 보십시오" },
     { name: "테라 블링크 · 하이퍼 버닝 · 스타포스", alias: "테라 테라블링크 테라버닝 하이퍼버닝 하버 버닝 스타포스 강화 육성",
       detail: "이벤트·강화 — 아이템 시세 아님",
       note: "테라·하이퍼 버닝은 육성 이벤트, 스타포스는 강화 기댓값입니다 — 강화 비용은 위 ✨ 추천받기의 샤타포스 기준 후보에서 계산합니다" },
@@ -3864,9 +4029,11 @@
     for (var i = 0; i < PRICE_OFFTABLE.length; i++) {
       var o = PRICE_OFFTABLE[i];
       /* 기본 표에서는 접어 둔다 — 검색어가 이 줄과 맞을 때 핸들러가 c5p-hide 를 푼다(v128) */
+      /* v130 — note 는 이 파일 안의 고정 문구(우리 말)라 esc 하지 않는다.
+         전에는 esc(o.note) 라 «<b>노작(클린)</b>» 같은 강조가 &lt;b&gt; 로 글자 그대로 보였다 */
       h.push('<div class="c5p-row c5p-offtable c5p-hide" data-offtable="1" data-nm="' +
         esc((o.name + " " + o.alias).toLowerCase()) + '"><span class="nm" title="' + esc(o.name + " · " + o.detail) + '">' +
-        esc(o.name) + ' <span class="c5p-sub">' + esc(o.detail) + "</span><br><span class=\"c5p-sub\">" + esc(o.note) + "</span></span>" +
+        esc(o.name) + ' <span class="c5p-sub">' + esc(o.detail) + "</span><br><span class=\"c5p-sub\">" + String(o.note || "") + "</span></span>" +
         '<span class="pr">시세표 밖</span><span class="df"></span></div>');
     }
     h.push("</div>");
@@ -3877,7 +4044,11 @@
     for (var i = 0; i < items.length; i++) {
       var it = items[i] || {};
       var detail = it.detail ? ' <span class="c5p-sub">' + esc(it.detail) + "</span>" : "";
-      h.push('<div class="c5p-row" data-nm="' + esc(priceSearchText(it.name, it.group)) + '"><span class="nm" title="' + esc(it.name + (it.category ? " · " + it.category : "")) + '">' +
+      /* 시드링 — 같은 링을 고른 집계가 무엇인지 이름 옆에 밝힌다(v130) */
+      if (it.seedRing) detail += ' <span class="c5p-sub">' + esc(it.basis || seedRingBasis(it)) + "</span>";
+      var tip = it.name + (it.category ? " · " + it.category : "")
+        + (it.seedRing && it.altText ? " · 합친 다른 집계: " + it.altText : "");
+      h.push('<div class="c5p-row" data-nm="' + esc(priceSearchText(it.name, it.group)) + '"><span class="nm" title="' + esc(tip) + '">' +
         esc(it.name) + detail + "</span>" +
         '<span class="pr">' + esc(priceDisplayOf(it)) + "</span>" +
         '<span class="df ' + priceDiffClass(it) + '">' + esc(priceDiffText(it)) + "</span></div>");
@@ -3971,7 +4142,8 @@
   }
 
   function renderPriceTableHtml(d) {
-    var items = (d && d.items && d.items.length) ? d.items : ((d && d.fallback) ? d.fallback : []);
+    /* v130 — 같은 시드링을 한 줄로 합치고 기준(basis)을 붙인 목록을 쓴다(추천·억당 효율과 같은 배열) */
+    var items = priceItemsOf(d);
     if (!items.length) return "";
     var byGroup = {}, i;
     for (i = 0; i < items.length; i++) {
@@ -4652,7 +4824,8 @@
   }
   function buildPriceUnits(st, goal) {
     var d = (st && st.data) || {};
-    var items = (d.items && d.items.length) ? d.items : (d.fallback || []);
+    /* v130 — 시세표와 «같은 배열»(시드링 한 줄로 합침)을 쓴다 → 같은 링의 가격이 두 곳에서 달라지지 않는다 */
+    var items = priceItemsOf(d);
     var budget = Math.max(0, num(st && st.budget, 0));
     var goalKey = goal ? String(goal.key || "") : "";
     var adv = buildPriceAdvice({ budgetEok: budget, items: items, goalKey: goalKey });
@@ -4970,10 +5143,12 @@
         Math.min(5, itemUnits.length - reveal) + "개) · " + itemUnits.length + "개 중 " + reveal + "개 표시</button>");
     }
     h.push('<button type="button" class="c5p-more" style="margin-top:4px;color:#94a3b8;border-style:solid;border-color:#262a36" data-pk="close">✕ 닫기</button>');
-    /* 무료 시드링 — 실버(1만점) 티어 보상 '특수반지 Lv.4 선택권'. 구매 추천에서 뺐다(P0) */
-    h.push('<div class="c5c-note">· 시드링(리레·컨티)은 <b>실버 1만점 특수반지 Lv.4 선택권</b>으로 <b>무료</b> — 두 번째 링이 필요할 때만 구매<br>' +
-      '· 완작 표기는 <b>18성 유니크/레전드리</b>를 구분해 적었습니다 — 최종 템 세팅 표의 성수·잠재와 같은 기준<br>' +
-      '· 가격은 모두 <b>가위 30% 이하 매물 제외 · 중앙값 × 1.1(관세)</b></div>');
+    /* 무료 시드링 — 실버(1만점) 티어 보상 '특수반지 Lv.4 선택권'. 구매 추천에서 뺐다(P0)
+       · v130: «시세표 시드링 줄과 같은 숫자»를 여기에도 적는다 — 두 곳 숫자가 달라 보이던 문제 */
+    h.push('<div class="c5c-note">· 시드링(리레·컨티)은 <b>실버 1만점 특수반지 Lv.4 선택권</b>으로 <b>무료</b> — 두 번째 링이 필요할 때만 구매'
+      + (priceRingSummary(P.items) ? '<br>· 시세표 시드링 줄과 <b>같은 값</b>(Lv.4 기준·한 줄로 합침): <b>' + esc(priceRingSummary(P.items)) + '</b>' : '')
+      + '<br>· 완작 표기는 <b>18성 유니크/레전드리</b>를 구분해 적었습니다 — 최종 템 세팅 표의 성수·잠재와 같은 기준<br>'
+      + '· 가격: 완작 실거래 줄만 <b>가위 30% 이하 매물 제외 · 중앙값 × 1.1(관세)</b> · 시세표(노작)와 시드링은 <b>Lv.4 실거래가 그대로</b></div>');
     if (adv.missing.length) h.push('<div class="c5c-note">· 시세표 밖(구매·직작으로 잡음): ' + esc(adv.missing.join(" · ")) + "</div>");
     return h.join("");
   }
@@ -5080,7 +5255,7 @@
     h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="시세표 검색 · 아이템 이름/별칭 (예: 마깃안 · 시드링 · 노작 · 크림슨 · 결정석 · 에테르넬)" autocomplete="off">');
     h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b>·<b>여명</b>·<b>시드링</b>·<b>노작</b>·<b>크림슨</b>·<b>결정석</b>·<b>테라</b>·<b>에테르넬</b>)으로 다시 검색해 보세요. 별칭 표에 없는 이름은 <b>전체 시세표</b>에서 직접 찾아보세요.</div>');
     h.push('</div>');
-    var allItems = (d.items && d.items.length) ? d.items : (d.fallback || []);
+    var allItems = priceItemsOf(d);   /* v130 — 표와 같은 목록(시드링 한 줄)으로 줄 수를 센다 */
     var showN = priceRenderCount(allItems);
     var missN = priceMissingCount(allItems);
     var etSt = priceEternalStats(allItems);
@@ -5370,6 +5545,8 @@
     try { normalizeLibSave(); } catch (eN) {}
     /* 결정석 주간 분모 «N / 12» 통일 — 자료를 먼저 채우고, 이미 그려진 글자도 같은 값으로 (v129) */
     try { syncCrystalDenoms(api); } catch (eC) {}
+    /* 보스 완료/등록은 결정석 칸과 다른 숫자 — 따로 한 줄로 적는다 (v130) */
+    try { syncBossLines(api); } catch (eB) {}
     var mounted = 0, i, boxes;
     boxes = findMounts("liberation", "calc-lib");
     for (i = 0; i < boxes.length; i++) { try { paintLib(api, boxes[i]); mounted++; } catch (e) {} }

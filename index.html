@@ -1033,27 +1033,27 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=129" defer></script>
-<script src="c5_item_icons.js?v=129" defer></script>
-<script src="c5_skill_icons.js?v=129" defer></script>
-<script src="c5_calc.js?v=129" defer></script>
-<script src="c5_hero.js?v=129" defer></script>
+<script src="c5_icons.js?v=130" defer></script>
+<script src="c5_item_icons.js?v=130" defer></script>
+<script src="c5_skill_icons.js?v=130" defer></script>
+<script src="c5_calc.js?v=130" defer></script>
+<script src="c5_hero.js?v=130" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=129" defer></script>
-<script src="c5_jobs_p2.js?v=129" defer></script>
-<script src="c5_jobs_p3.js?v=129" defer></script>
-<script src="c5_jobs_hexa.js?v=129" defer></script>
+<script src="c5_jobs_data.js?v=130" defer></script>
+<script src="c5_jobs_p2.js?v=130" defer></script>
+<script src="c5_jobs_p3.js?v=130" defer></script>
+<script src="c5_jobs_hexa.js?v=130" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=129" defer></script>
-<script src="class_coef_extra.js?v=129" defer></script>
-<script src="core.js?v=129" defer></script>
-<script src="c5_spec.js?v=129" defer></script>
+<script src="job_cuts_extra.js?v=130" defer></script>
+<script src="class_coef_extra.js?v=130" defer></script>
+<script src="core.js?v=130" defer></script>
+<script src="c5_spec.js?v=130" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=129" defer></script>
-<script src="c5_tab_dash.js?v=129" defer></script>
-<script src="c5_gh_nexon.js?v=129" defer></script>
-<script src="c5_tab_road.js?v=129" defer></script>
-<script src="c5_tab_rest.js?v=129" defer></script>
+<script src="c5_goal.js?v=130" defer></script>
+<script src="c5_tab_dash.js?v=130" defer></script>
+<script src="c5_gh_nexon.js?v=130" defer></script>
+<script src="c5_tab_road.js?v=130" defer></script>
+<script src="c5_tab_rest.js?v=130" defer></script>
 <script>
 (function(){
 "use strict";
@@ -1088,14 +1088,52 @@ var DEV_COOKIE = 'ch5d_';
 var DEV_MAXAGE = 31536000;                  /* 365일 */
 var DEV = {
   cache: {}, idb: null, idbChecked: false,
+  /* 51차 (v130 P0) — document.cookie 를 «한 번만» 읽어 키→값 표로 캐시한다.
+     · 증상: 수동입력에서 레벨·직업을 [적용]하면 화면이 1분 넘게 멈췄다.
+     · 원인: 현황판 한 번 그리는 동안 DEV.get 이 23만 번 넘게 불려, 그때마다 document.cookie 를
+       읽었다(브라우저는 이 한 줄을 프로세스 밖 쿠키 저장소에 매번 물어본다 — 실측 23.6만 회 · 15.7초,
+       폰에서는 같은 횟수가 1분 이상으로 늘어난다).
+     · 해결: «그리는 동안(beginMemo~endMemo)» 만 한 번 읽은 표를 쓰고, 그 밖에서는 지금처럼
+       정확히 읽는다(다른 곳에서 쓴 쿠키도 바로 보인다). 우리가 쓴 값은 표에 바로 반영한다. */
+  _ckMap: null, _ckDepth: 0,
   cname: function(k){ return DEV_COOKIE + k; },
+  snapCookies: function(){
+    var raw = '';
+    try { raw = String(document.cookie || ''); } catch(e){ raw = ''; }
+    var map = {}, parts = raw ? raw.split(';') : [], i, p, j, kk, vv;
+    for (i = 0; i < parts.length; i++){
+      p = parts[i].replace(/^\s+/, '');
+      if (!p) continue;
+      j = p.indexOf('=');
+      if (j < 0) continue;
+      kk = p.slice(0, j).replace(/\s+$/, '');
+      vv = p.slice(j + 1);
+      try { vv = decodeURIComponent(vv); } catch(e){}
+      map[kk] = vv;
+    }
+    this._ckMap = map;
+    return map;
+  },
+  beginMemo: function(){
+    this._ckDepth = (this._ckDepth || 0) + 1;
+    if (this._ckDepth === 1) this.snapCookies();    /* 그리기 시작 — 쿠키 표는 이때 한 번만 */
+  },
+  endMemo: function(){
+    this._ckDepth = (this._ckDepth || 1) - 1;
+    if (this._ckDepth <= 0){ this._ckDepth = 0; this._ckMap = null; }
+  },
   readCookie: function(k){
+    var name = this.cname(k), v;
+    if (this._ckMap){
+      v = this._ckMap[name];
+      return (v === undefined || v === null) ? null : v;
+    }
     try {
-      var name = this.cname(k) + '=', parts = String(document.cookie || '').split(';');
+      var parts = String(document.cookie || '').split(';');
       for (var i = 0; i < parts.length; i++){
         var t = parts[i].replace(/^\s+/, '');
-        if (t.indexOf(name) === 0){
-          try { return decodeURIComponent(t.slice(name.length)); } catch(e){ return t.slice(name.length); }
+        if (t.indexOf(name + '=') === 0){
+          try { return decodeURIComponent(t.slice(name.length + 1)); } catch(e){ return t.slice(name.length + 1); }
         }
       }
     } catch(e){}
@@ -1105,9 +1143,11 @@ var DEV = {
     try {
       document.cookie = this.cname(k) + '=' + encodeURIComponent(v) + '; Path=/; Max-Age=' + DEV_MAXAGE + '; SameSite=Lax';
     } catch(e){}
+    if (this._ckMap) this._ckMap[this.cname(k)] = String(v);   /* 방금 쓴 값은 표에 바로 (다시 읽지 않게) */
   },
   delCookie: function(k){
     try { document.cookie = this.cname(k) + '=; Path=/; Max-Age=0; SameSite=Lax'; } catch(e){}
+    if (this._ckMap) delete this._ckMap[this.cname(k)];
   },
   get: function(k){
     if (Object.prototype.hasOwnProperty.call(this.cache, k)) return this.cache[k];
@@ -3281,12 +3321,19 @@ function syncModalScrollLock(){
 function paint(){
   var app = document.getElementById('app');
   if (!app) return;
-  /* 42차 — 그리기 전에 «지금 캐릭터»의 체크를 공용 키에 맞춰 둔다.
-     육성·아이템 탭 모듈이 보는 공용 키가 이전 캐릭터 값으로 남아 있으면
-     캐릭터를 바꿨을 때 그 체크가 그대로 보인다(캐릭터 간 승계). */
-  try { ckMirrorSync(); } catch (eM) {}
-  _IN_PAINT = true;
-  try { paintBody(app); } finally { _IN_PAINT = false; }
+  /* 51차 (v130 P0) — 그리는 동안은 쿠키 표를 한 번만 읽는다(DEV.beginMemo).
+     · 이 한 줄이 없으면 현황판 한 장에 document.cookie 23만 번 접근으로 화면이 멈춘다. */
+  try { DEV.beginMemo(); } catch (eM0) {}
+  try {
+    /* 42차 — 그리기 전에 «지금 캐릭터»의 체크를 공용 키에 맞춰 둔다.
+       육성·아이템 탭 모듈이 보는 공용 키가 이전 캐릭터 값으로 남아 있으면
+       캐릭터를 바꿨을 때 그 체크가 그대로 보인다(캐릭터 간 승계). */
+    try { ckMirrorSync(); } catch (eM) {}
+    _IN_PAINT = true;
+    try { paintBody(app); } finally { _IN_PAINT = false; }
+  } finally {
+    try { DEV.endMemo(); } catch (eM1) {}
+  }
 }
 function paintBody(app){
   var html = renderAll();

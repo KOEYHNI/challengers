@@ -1175,17 +1175,27 @@
       /* 43차 (v123 P1) — 「보스컷 추정」처럼 값 없이 라벨만 보이던 칸: 실제 보스컷 또는 명확한 안내.
          50차 (v129) — 「스펙 충족」과 「입장 가능」은 다른 사실이다(입장 레벨 게이트).
            칸이 좁아 접두만 보이고, 둘을 나눈 전문은 title 에 적는다. */
-      var nb0 = spa("nextBoss");
+      var nb0 = nbGate(spa("nextBoss"), c.lv);
       if (nb0 && nb0.best) {
         var bk0 = bossCutLabel(nb0.best, nb0.level);
         chips += '<span class="c5d-cp" title="보스컷 — 스펙(환산·헥사환산) 기준: ' + esc(bk0.spec) + ' · 입장 레벨: ' + esc(bk0.entry) + '">'
           + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>'
-          + esc(nb0.best.name) + ' ' + esc(diffKr(nb0.best.diff)) + '</b>까지 <i class="c5d-est2">· ' + esc(bk0.chip) + '</i></span>';
+          + esc(nb0.best.name) + ' ' + esc(diffKr(nb0.best.diff)) + '</b>' + (bk0.lvOk ? '까지' : '')
+          + ' <i class="c5d-est2">· ' + (bk0.lvOk ? '' : '🔒 ') + esc(bk0.lvOk ? bk0.chip : ('Lv.' + bk0.needLv + ' 필요')) + '</i></span>';
       } else {
         chips += '<span class="c5d-cp">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>계산 전</b><i> · 보스·해방 탭</i></span>';
       }
     }
-    if (d0.scheduler && c.sc.limit) chips += '<span class="c5d-cp">이번 주 보스 <b>' + c.sc.clears + '/' + c.sc.limit + '</b></span>';
+    if (d0.scheduler && c.sc.limit) {
+      /* 51차 (v130 P0) — «결정석 한도(주 12칸)»와 «보스 완료/등록 수»는 다른 값이다.
+         · 전에는 머리 칩이 «이번 주 보스 0/12» 라서 보스 몇 마리 잡았는지로 읽혔다.
+         · 칩은 결정석 칸만, 보스 완료/등록은 보스 카드에서 따로 적는다. */
+      var regN0 = 0;
+      try { regN0 = ((d0.scheduler && d0.scheduler.registered_weekly) || []).length; } catch (eR0) { regN0 = 0; }
+      chips += '<span class="c5d-cp" title="주간 결정석 한도 — 스케줄러에 등록한 보스를 잡으면 채워지는 칸(주 '
+        + c.sc.limit + '칸) · 보스 완료 ' + c.sc.cleared.length + '마리/등록 ' + regN0 + '마리">결정석 <b>'
+        + c.sc.clears + '/' + c.sc.limit + '</b></span>';
+    }
 
     return '<section class="c5d-sec c5d-sec-first"><div class="c5d-card c5d-charcard">'
       + '<div class="c5d-who">'
@@ -1620,10 +1630,20 @@
     var sc = c.sc;
     var limit = sc.limit || 12;
     var clears = Math.min(sc.clears, limit);
+    /* 51차 (v130 P0) — «결정석 한도»(주 12칸)와 «보스 완료/등록 수»를 한 숫자에 섮지 않는다.
+       · 결정석 0/12 = 격파해서 채운 결정석 칸
+       · 보스 완료 0/등록 3 = 스케줄러에 등록한 보스 중 몇 마리 잡았는가 */
+    var regL = [];
+    try { regL = (B.data && B.data.scheduler && B.data.scheduler.registered_weekly) || []; } catch (eR) { regL = []; }
+    var regN = regL.length, doneN = sc.cleared.length;
+    var bossLine = (c.has && B.data && B.data.scheduler)
+      ? '보스 완료 <b>' + doneN + '</b>/등록 <b>' + regN + '</b>'
+      : '보스 완료 <b>—</b>';
     var h = '<div class="c5d-pb">'
-      + '<div class="c5d-pbh"><span class="c5d-pi">⚔️</span><b>이번 주 보스</b>'
+      + '<div class="c5d-pbh" title="주간 결정석 한도 — 스케줄러에 등록한 보스를 잡으면 채워지는 칸(주 '
+        + limit + '칸) · 별개의 「보스 완료/등록」은 아래 줄에 있어요"><span class="c5d-pi">⚔️</span><b>결정석 한도</b>'
       + '<span class="c5d-pbv">' + (c.has && B.data.scheduler ? clears : "—") + '<i>/' + limit + '</i></span></div>'
-      + '<div class="c5d-pips">';
+      + '<div class="c5d-pips" title="결정석 칸 ' + limit + '개 중 ' + clears + '개 채움">';
     for (var i = 0; i < limit; i++) {
       var rec = sc.cleared[i];
       var src = rec ? bossPortrait(B, rec.name) : "";
@@ -1633,20 +1653,22 @@
     }
     h += '</div><div class="c5d-pbf">';
     if (!c.has || !B.data.scheduler) {
-      h += "게임 안 <b>스케줄러</b>에 등록한 보스를 잡으면 자동으로 채워져요 (일주일에 " + limit + "마리까지)";
+      h += bossLine + ' <span class="c5d-sub2">· 결정석 <b>0/' + limit + '</b></span> · 게임 안 <b>스케줄러</b>에 등록한 보스를 잡으면 결정석 칸이 자동으로 채워져요 (일주일에 ' + limit + '칸까지)';
     } else if (sc.cleared.length) {      var names = [];
       for (var j = 0; j < sc.cleared.length && j < 8; j++) {
         var df = sc.cleared[j].diff;
         names.push(esc(sc.cleared[j].name) + (df ? ' <span class="c5d-dim">' + esc(DIFF_KR[df] || df) + '</span>' : ""));
       }
-      h += names.join(' <span class="c5d-sep">·</span> ')
-        + (sc.cleared.length > 8 ? ' 외 ' + (sc.cleared.length - 8) + '종' : '')
-        + '<span class="c5d-sub2">' + (sc.left ? '남은 <b class="red">' + sc.left + '마리</b>' : '<b class="ok">이번 주 한도 다 씀</b>')
-        + (sc.date ? ' · ' + esc(sc.date) + ' 기준' : '') + '</span>';
+      h += bossLine
+        + ' <span class="c5d-sub2">· 결정석 <b>' + clears + '/' + limit + '</b>'
+        + (sc.left ? ' · 남은 <b class="red">' + sc.left + '칸</b>' : ' · <b class="ok">이번 주 한도 다 씀</b>')
+        + (sc.date ? ' · ' + esc(sc.date) + ' 기준' : '') + '</span>'
+        + '<br>' + names.join(' <span class="c5d-sep">·</span> ')
+        + (sc.cleared.length > 8 ? ' 외 ' + (sc.cleared.length - 8) + '종' : '');
     } else {
-      h += sc.clears
-        ? '결정석 ' + sc.clears + '칸 채움 · <b>스케줄러에 등록한 보스만</b> 이름이 보여요'
-        : '이번 주 격파 기록이 없어요 · <b>스케줄러에 등록한 보스만</b> 잡혀요';
+      h += bossLine + ' <span class="c5d-sub2">· 결정석 <b>0/' + limit + '</b>'
+        + (sc.clears ? ' (격파 ' + sc.clears + '칸)' : '') + '</span> · '
+        + '<b>스케줄러에 등록한 보스만</b> 잡혀요 — 이번 주 격파 기록이 없어요';
     }
     h += '</div></div>';
     return h;
@@ -4885,6 +4907,8 @@
     /* 44차 (v124) — 일반 월드: 목표·시즌 셀을 빼고 안내 셀 하나로 (2칸) */
     ".c5d-eta.gw{grid-template-columns:repeat(2,minmax(0,1fr))}",
     ".c5d-eta.gw .c5d-etac-note{text-align:left}",
+    /* 51차 (v130) — 일반 월드: «챌린저스 목표 —» 빈 카드 대신 전폭 한 줄 안내 */
+    ".c5d-eta.gw .c5d-etanote{grid-column:1/-1;font-size:9px;line-height:1.45;color:#6b7385;padding:1px 2px 0}",
     ".c5d-eta.gw .c5d-etam{white-space:normal;overflow:visible;text-overflow:clip}",
     ".c5d-diagsec{min-width:0}",
     ".c5d-dtag{font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:99px;background:#191c24;border:1px solid #2b2f3c;color:#8b93a6;white-space:nowrap}",
@@ -5770,10 +5794,13 @@
             : (c.lib.auto > 0 ? "이번 주 격파 " + comma(c.lib.auto) + " 기준 추정" : "보유 흔적 미확인"))
           + " · 패스 해당없음 ×1";
       }
+      /* 51차 (v130 P0) — 일반 월드에서 «챌린저스 목표 —» 빈 카드를 남기지 않는다.
+         · 전에는 해방 칸 옆에 «챌린저스 목표 / —» 카드가 그대로 붙어, 값이 없는 카드가 한 칸 차지했다
+         · 일반 월드는 시즌 점수·주간 미션을 쓰지 않으므로 숫자 카드는 그리지 않고,
+           왜 없는지 한 줄(전폭 안내)만 남긴다 */
       return '<div class="c5d-eta gw">'
         + cell("무기 해방", gwVal, gwMemo)
-        + '<div class="c5d-etac c5d-etac-note"><span class="c5d-etal">챌린저스 목표</span>'
-        + '<b class="c5d-etav">—</b><em class="c5d-etam">일반 월드 캐릭터 — 시즌 점수·주간 미션 계획은 쓰지 않아요</em></div>'
+        + '<div class="c5d-etanote">일반 월드 캐릭터 — 시즌 점수·주간 미션 계획은 쓰지 않아요</div>'
         + '</div>';
     }
     /* 1) 목표 레벨 */
@@ -5786,9 +5813,9 @@
     else if (lv < 255) out.push(cell("무기 해방", "Lv.255 해금", "지금 Lv." + lv + " · 해방 퀘스트 전"));
     else out.push(cell("무기 해방", "예상 " + libEtaShort(c),
       "흔적 " + comma(c.lib.held) + "/6,500" + (c.lib.pass ? " · 패스 적용 ×3" : " · 패스 없음 ×1")));
-    /* 3) 목표 티어 */
+    /* 3) 목표 티어 — 목표 티어를 고를 수 없는 상태(값 «—»)면 빈 카드를 만들지 않는다 (v130 P0) */
     var gm = etaGoalTierTxt(B, c, goal);
-    out.push(cell(goal.name, gm.v, gm.m));
+    if (gm && gm.v && gm.v !== "—") out.push(cell(goal.name, gm.v, gm.m));
     return '<div class="c5d-eta">' + out.join("") + '</div>';
   }
 
@@ -5874,7 +5901,7 @@
     if (!B.data || B.data.manualOnly === true) return "";
     var sp = SP();
     if (!sp) return "";
-    var nb = spa("nextBoss");
+    var nb = nbGate(spa("nextBoss"), c && c.lv);
     var h = '<div class="c5d-kvrow c5d-specrow">'
       + '<span class="c5d-kv2">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp.conv) + '</b><i class="c5d-est">추정</i></span>'
       + '<span class="c5d-kv2">' + gloss("헥사환산", "6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp.hexa) + '</b><i class="c5d-est">추정</i></span>'
@@ -5899,20 +5926,40 @@
              short: spec + " · " + (lvOk ? "입장 가능" : "Lv." + need + " 필요"),
              /* 머리 칩은 좀 좁다 — 스펙은 «보스컷 …까지»가 이미 말하니 어긋짐만 짧게 */
              chip: lvOk ? "입장 가능" : "스펙 충족 · Lv." + need + " 필요",
-             lvOk: lvOk };
+             lvOk: lvOk, needLv: need };
+  }
+  /* 51차 (v130 P0) — 수동 레벨이 입장 게이트보다 낮으면 «잡을 수 있는 최고 보스»가 아니다.
+     · 환산 엔진(C5_SPEC)은 «API 캐릭터 레벨»로 게이트를 판단해서, 수동 Lv.1 을 넣어도
+       가엔슬(Lv.190)·스우(Lv.190)가 그대로 «입장 가능»으로 남았다.
+     · 화면이 실제로 쓰는 레벨(수동 우선, c.lv = 병합 레벨)로 다시 비교해 nb.level 을 갈아 끼운다. */
+  function nbGate(nb, lv){
+    if (!nb || !nb.best) return nb;
+    var me = num(lv);
+    if (!(me > 0)) return nb;
+    var out = {}, k;
+    for (k in nb) if (Object.prototype.hasOwnProperty.call(nb, k)) out[k] = nb[k];
+    out.level = me;
+    var need = num(nb.best.lv);
+    out.lvLocked = !!(need > 0 && me < need);
+    out.needLv = out.lvLocked ? need : 0;
+    return out;
   }
   function bossCutHtml(nb, withNext){
     if (!nb || !nb.best) return "";
     var b = nb.best, L = bossCutLabel(b, nb.level), i;
+    /* 잠긴 컷(입장 레벨 미달)은 «…까지»라고 적지 않는다 — 「스펙 충족 · Lv.190 필요」만 남긴다 (v130 P0) */
     var h = '<span class="c5d-kv2">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>'
-      + esc(b.name) + ' ' + esc(diffKr(b.diff)) + '</b>까지'
+      + esc(b.name) + ' ' + esc(diffKr(b.diff)) + '</b>' + (L.lvOk ? '까지' : '')
       + ' <i class="c5d-est c5d-est2" title="스펙(환산·헥사환산) 기준: ' + esc(L.spec) + ' / 입장 레벨: ' + esc(L.entry) + '">'
       + esc(L.short) + '</i>'
       + (b.src ? ' <i class="c5d-est c5d-est2" title="공개 실측이 아닌 추정치">' + esc(b.src) + '</i>' : '') + '</span>';
     if (withNext && nb.next) {
       var nx = nb.next, nLv = num(nx.lv), me = num(nb.level);
-      var nEntry = nx.blocked === "lv" ? ("입장 Lv." + num(nx.needLv || nLv) + " 필요")
-        : (nx.blocked === "force" ? ((nx.forceKind || "") + "포스 " + num(nx.needForce) + " 필요") : "입장 가능");
+      /* v130 — «다음 컷»의 입장 레벨도 화면 레벤(수동 우선)로 다시 본다 */
+      var nLvShort = !!(nLv > 0 && me > 0 && me < nLv);
+      var nEntry = nLvShort ? ("입장 Lv." + nLv + " 필요")
+        : (nx.blocked === "lv" ? ("입장 Lv." + num(nx.needLv || nLv) + " 필요")
+        : (nx.blocked === "force" ? ((nx.forceKind || "") + "포스 " + num(nx.needForce) + " 필요") : "입장 가능"));
       h += '<span class="c5d-kv2">다음 <b>' + esc(nx.name) + ' ' + esc(diffKr(nx.diff)) + '</b> −' + comma(nb.need)
         + ' <i class="c5d-est2" title="스펙(환산) 기준 −' + comma(nb.need) + ' / 입장 레벨: ' + esc(nEntry) + '">· ' + esc(nEntry) + '</i></span>';
     } else if (withNext && nb) {
@@ -6005,7 +6052,8 @@
           m: miss.join(" · ") + " — 목요일 0시에 초기화되니 그 전에 잡아야 흔적·결정석을 챙겨요"
             + (gw ? " · 일반 월드 · Lv." + lv + " 입장 가능 기준" : "") });
       } else if (elig.length) {
-        items.push({ k: "g", t: "이번 주 주간 보스 격파 완료", m: "기록 " + (sc.cleared || []).length + "건 · 주간 " + num(sc.weekly_clears) + "/" + num(sc.weekly_limit || 12) });
+        items.push({ k: "g", t: "이번 주 주간 보스 격파 완료", m: "보스 완료 " + (sc.cleared || []).length + "/등록 "
+          + ((sc.registered_weekly || []).length) + " · 결정석(한도) " + num(sc.weekly_clears) + "/" + num(sc.weekly_limit || 12) });
       }
     }
 

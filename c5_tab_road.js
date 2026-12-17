@@ -663,7 +663,10 @@ function ensureRoadStyle() {
   } catch (e) {}
 }
 
-/* 타임라인 요약 스트립 — 지금 어디인지 */
+/* 타임라인 요약 스트립 — 지금 어디인지
+   · 레벨 밴드는 여기 한 곳이 기준: 260~269(6차) / 270~274 / 275~279 / 280~284 / 285+
+   · «261»은 밴드가 아니라 260을 이미 찍은 캐릭터가 받는 **레벨업 보상(솔 에르다)** 시작 레벨이다
+     (LV_REW '261~283' 줄) — 「260~269」 밴드와 겹쳐 읽히지 않게 밴드는 260 기준 하나만 쓴다 (v130) */
 var TL_CHIPS = [
   { n: "1", t: "생성~199", lo: 0, hi: 199 },
   { n: "2", t: "200~259", lo: 200, hi: 259 },
@@ -880,7 +883,7 @@ var LV_REW = [
   { grp: "s4", lv: "265", lb: "아르크스", items: [
     { n: "5레벨 아르크스 어센틱심볼", note: "스토리 완료 후", eq: 1 }
   ] },
-  { grp: "s4", lv: "261~283", lb: "구간", items: [
+  { grp: "s4", lv: "261~283", lb: "구간 (260 제외)", items: [
     { n: "솔 에르다", note: "홀수·지정 레벨 · 총 19개" },
     { n: "솔 에르다 조각", note: "총 460개" },
     { n: "선택 어센틱심볼", note: "281~283 · 총 400개" }
@@ -1710,7 +1713,7 @@ function node260(ctx) {
   var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", li = libInfo();
   body += '<div style="margin-top:9px" class="warnline">⚠️ 260 도달 즉시 — <b>버닝 BEYOND 지정</b> → <b>해방 퀘스트 수락</b> → <b>6차·HEXA·심볼 일퀘</b> 순서로, 사냥보다 먼저</div>';
   body += trow("<b>버닝 BEYOND MAX 즉시 지정</b> (260~284 · 1+1)",
-    "취소 불가 · <b>짝수 정렬 266→268→…→284</b> · 284 보상 비약으로 <b>→285</b> " + linkTag(EV.beyond, "버닝 BEYOND", ""), { cls: "hot", done: ch && lv >= 261 });
+    "취소 불가 · <b>짝수 정렬 266→268→…→284</b> · 284 보상 비약으로 <b>→285</b> " + linkTag(EV.beyond, "버닝 BEYOND", ""), { cls: "hot", done: ch && lv >= 260 });
   body += trow("<b>제네시스 패스</b> + <b>해방 퀘스트 먼저</b>",
     "패스 <b>30,000캐시</b>(판매 3/16 23:59) · 흔적 <b>3배</b> → 최단 <b>" + li.label + "</b> 해방<br>"
     + (li.pass ? "주간 보스 <b>잡기 전에</b> 퀘스트 수락" : "패스 없음 → 흔적 <b>1배</b>(주 470) · 해방 <b>" + li.label + "</b>")
@@ -2025,6 +2028,7 @@ function roadmapBlock(ctx) {
   var gw = isGeneralWorld(ctx);
   var goalLv = Number(G.lv) || 285;
   var nodes = gw ? buildGwNodes(ctx) : buildNodes(ctx), main = [], over = [], i;
+  var overLo = 0, overHi = 0;
   var curLv = hasChar(ctx) ? levelOf(ctx) : (lvKnown(ctx) ? levelOf(ctx) : 0);
   for (i = 0; i < nodes.length; i++) {
     var nd = nodes[i];
@@ -2033,7 +2037,14 @@ function roadmapBlock(ctx) {
       if (nd.n === 1 ? curLv > 200 : curLv > nd.hi) continue;
     }
     var html = stepWrap(ctx, nd.icon, nd.n, nd.title, nd.sub, isNow(ctx, nd.lo, nd.hi), nd.body, (lvKnown(ctx) && levelOf(ctx) < nd.lo));
-    if (nd.lo <= goalLv) main.push(html); else over.push(html);
+    /* v130 — 일반 월드에는 «챌린저스 티어 목표»가 없다 → 목표로 접지 않고 레벨 구간을 그대로 보여 준다
+       (전에는 에메랄드 목표(260) 캐릭터에서 「목표를 높이면 이 구간까지 안내합니다」가 그대로 떴다) */
+    if (nd.lo <= goalLv || gw) main.push(html);
+    else {
+      over.push(html);
+      /* 접힌 첫 구간만 이름표로 — 범위의 끝(285+ = 999)이 아니라 밴드 경계를 적는다 */
+      if (!overLo) { overLo = nd.lo; overHi = nd.hi; }
+    }
   }
   var body = "";
   body += '<div class="ir-s" style="margin:9px 0 0;line-height:1.62"><b>Lv.' + goalLv
@@ -2051,11 +2062,15 @@ function roadmapBlock(ctx) {
   body += stripBlock(ctx);
   body += main.join("");
   if (over.length) {
+    /* v130 — «Lv.261+» 는 목표 레벨+1 이라 260~269 구간과 걸쳤다(경계 중복).
+       접혀 있는 첫 레벨 구간(예: 270~274)을 그대로 적어 밴드 경계와 맞춘다 */
+    var overLbl = (overLo && overHi && overHi < 999) ? ("Lv." + overLo + " ~ " + overHi + "부터 ")
+      : (overLo ? ("Lv." + overLo + "+ ") : "");
     body += '<details class="tlstep" style="opacity:.78">'
       + '<summary><div class="tl-hd"><span class="tl-ic">🚫</span><span class="tl-l"><span class="tl-l1">'
-      + '<b class="tl-t">목표 이후 구간 — Lv.' + (goalLv + 1) + '+ (지금 목표: ' + (gw ? ("Lv." + goalLv) : esc(goalLabel(G))) + ')</b>'
+      + '<b class="tl-t">목표 이후 구간 — ' + overLbl + '(지금 목표: ' + (gw ? ("Lv." + goalLv) : esc(goalLabel(G))) + ')</b>'
       + '<span class="pill lv">접힘</span></span>'
-      + '<span class="tl-h2">목표를 높이면 이 구간까지 안내합니다 · 눌러서 펼치기</span></span>'
+      + '<span class="tl-h2">🎯 티어 목표를 높이면 이 구간까지 본문에 나옵니다 · 눌러서 펼치기</span></span>'
       + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span></div></summary>'
       + '<div class="tlbody"><div class="tl-rail">' + over.join("") + '</div></div></details>';
   }
