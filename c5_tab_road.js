@@ -163,6 +163,204 @@ function esc(s) {
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function isCk(id) { return lsGet(LS_PREFIX + "ck_" + id) === "1"; }
 
+/* ══════════════════════════════════════════════════════════════════
+   ★ 3야누스 + 파운틴 배치도 — 사냥터 이름을 누르면 «그 이름 위로» 뜨는 팝업 (v135)
+   ══════════════════════════════════════════════════════════════════
+   데이터 c5_janus_imgs.js (window.C5_JANUS_IMGS)
+     · maplebuild.kr/janus 의 「운영자 추천」 빌드를 「이미지 저장」한 결과물(2026-12-17)
+       — 지도 + 3누스 범위 3곳 + 파운틴 + 직접 사냥 구역만 잘라 담았다.
+     · 배치도가 없는 맵(카르시온 285+, 최하층 통로 6, 색깔이 옅은 가을 4)은 글자 그대로 둔다.
+   팝업은 화면을 덮는 모달이 아니다 — 누른 이름 바로 위에 카드처럼 붙고(backdrop 없음),
+   화면 좌우·상단으로 잘리지 않게 안쪽으로 밀어 넣는다. 바깥 탭 · ✕ · ESC 로 닫힌다. */
+function janusKey(name) {
+  return String(name === null || name === undefined ? "" : name)
+    .replace(/\s*\(\s*\d+\s*\)\s*$/, "")     /* 끝의 (30) — 어센틱포스 표기 */
+    .replace(/제\s+(\d)/g, "제$1")            /* «왕립 도서관 제 1구역» → «제1구역» */
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function janusRec(name) {
+  var M = null;
+  try { M = root.C5_JANUS_IMGS || null; } catch (e) { M = null; }
+  if (!M) return null;
+  return M[janusKey(name)] || null;
+}
+/* 사냥터 칩 — 배치도가 있으면 누를 수 있는 버튼(+🗺️), 없으면 지금처럼 글자 칩 */
+function mapChip(name, style, dim) {
+  var st = style || "font-size:11px;padding:2px 6px;font-weight:500;color:#cfd6e6";
+  if (!janusRec(name)) {
+    /* 260+ 구간인데 maplebuild.kr 에 3야누스 빌드가 없는 맵 — 눌러도 배치도가 없으니 점선으로 구분한다 */
+    if (dim) st += ";border-style:dashed;color:#8b93a5";
+    return '<span class="map" style="' + st + '"'
+      + (dim ? ' title="maplebuild.kr에 3야누스 배치도가 없는 맵"' : "") + ">" + esc(name) + "</span>";
+  }
+  return '<button type="button" class="map c5j-hit" style="' + st + '"'
+    + ' data-janus="' + esc(janusKey(name)) + '"'
+    + ' aria-label="' + esc(name) + ' 3야누스 배치도 보기"'
+    + ' onclick="C5_JANUS.open(event,this)">' + esc(name)
+    + '<span class="c5j-ic" aria-hidden="true">🗺️</span></button>';
+}
+/* 구간 메인 사냥터 이름 — 큰 제목 자리에 그대로 들어가도록 버튼만 감싼다 */
+function mapTitle(name) {
+  if (!janusRec(name)) return esc(name);
+  return '<button type="button" class="c5j-hit c5j-title"'
+    + ' data-janus="' + esc(janusKey(name)) + '"'
+    + ' aria-label="' + esc(name) + ' 3야누스 배치도 보기"'
+    + ' onclick="C5_JANUS.open(event,this)">' + esc(name)
+    + '<span class="c5j-ic" aria-hidden="true">🗺️</span></button>';
+}
+
+var C5_JANUS_CSS =
+  ".c5j-hit{display:inline-flex;align-items:center;gap:4px;max-width:100%;font:inherit;"
+  + "letter-spacing:inherit;text-align:left;margin:0;padding:0;border:0;background:none;"
+  + "cursor:pointer;-webkit-appearance:none;-webkit-tap-highlight-color:transparent}"
+  + ".c5j-hit.map{background:#15171f;border:1px solid #2b2f3c;border-radius:7px}"
+  + ".c5j-hit:active{opacity:.72}"
+  + ".c5j-hit .c5j-ic{font-size:.92em;line-height:1;opacity:.95}"
+  + ".c5j-title{text-decoration:underline;text-decoration-style:dotted;text-decoration-thickness:1px;"
+  + "text-underline-offset:4px;text-decoration-color:rgba(239,68,68,.45)}"
+  + ".c5j-pop{position:fixed;z-index:1300;left:0;top:0;width:356px;max-width:calc(100vw - 18px);"
+  + "background:#12141b;border:1px solid rgba(239,68,68,.45);border-radius:14px;padding:9px 9px 8px;"
+  + "box-shadow:0 16px 42px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04);color:#eef1f7;"
+  + "-webkit-tap-highlight-color:transparent}"
+  + ".c5j-pop[hidden]{display:none}"
+  + ".c5j-x{position:absolute;right:5px;top:5px;width:24px;height:24px;border-radius:50%;"
+  + "background:rgba(10,11,15,.78);border:1px solid rgba(255,255,255,.16);color:#cfd6e6;"
+  + "font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;"
+  + "cursor:pointer;padding:0;font-family:inherit}"
+  + ".c5j-hd{padding:2px 26px 6px 2px;min-width:0}"
+  + ".c5j-k{font-family:\"JetBrains Mono\",monospace;font-size:9px;letter-spacing:.14em;color:#fda4af;font-weight:700}"
+  + ".c5j-t{font-size:13.5px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.25}"
+  + ".c5j-s{font-size:10px;color:#9aa2b4;margin-top:3px;line-height:1.4}"
+  + ".c5j-img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid rgba(255,255,255,.08);background:#0b0d12}"
+  + ".c5j-lg{display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px;margin-top:6px;font-size:9.5px;"
+  + "color:#98a0b3;line-height:1.35}"
+  + ".c5j-lg b{color:#dfe4ee;font-weight:700}"
+  + ".c5j-lg a{color:#fca5a5;text-decoration:none;border-bottom:1px solid rgba(239,68,68,.35)}"
+  + ".c5j-tail{position:absolute;width:12px;height:12px;margin-left:-6px;left:50%;bottom:-6px;"
+  + "background:#12141b;transform:rotate(45deg);border-right:1px solid rgba(239,68,68,.45);"
+  + "border-bottom:1px solid rgba(239,68,68,.45)}"
+  + ".c5j-pop.c5j-below .c5j-tail{bottom:auto;top:-6px;transform:rotate(225deg);"
+  + "border-right:0;border-bottom:0;border-left:1px solid rgba(239,68,68,.45);"
+  + "border-top:1px solid rgba(239,68,68,.45)}";
+
+var C5_JANUS = (function () {
+  var pop = null, host = null;
+
+  function css() {
+    if (root.__c5jCss) return;
+    root.__c5jCss = 1;
+    var d = root.document;
+    if (!d || !d.createElement) return;
+    var st = d.createElement("style");
+    st.id = "c5j-css";
+    st.textContent = C5_JANUS_CSS;
+    (d.head || d.body).appendChild(st);
+  }
+
+  /* 누른 이름 «바로 위» — 화면 밖으로 나가면 안쪽으로 밀어 넣고, 위가 좁으면 아래로 */
+  function place() {
+    var d = root.document;
+    if (!pop || pop.hidden || !host || !host.getBoundingClientRect) return;
+    var r = host.getBoundingClientRect();
+    var vw = root.innerWidth || (d.documentElement && d.documentElement.clientWidth) || 360;
+    var vh = root.innerHeight || (d.documentElement && d.documentElement.clientHeight) || 640;
+    var w = pop.offsetWidth || Math.min(356, vw - 18);
+    var h = pop.offsetHeight || 260;
+    var gap = 12, pad = 7;
+    var cx = r.left + r.width / 2;
+    var left = cx - w / 2;
+    if (left + w > vw - pad) left = vw - pad - w;
+    if (left < pad) left = pad;
+    var below = false;
+    var top = r.top - h - gap;
+    if (top < pad) { below = true; top = r.bottom + gap; }
+    if (top + h > vh - pad) top = vh - pad - h;
+    if (top < pad) top = pad;
+    pop.style.left = Math.round(left) + "px";
+    pop.style.top = Math.round(top) + "px";
+    pop.className = "c5j-pop" + (below ? " c5j-below" : "");
+    var tail = null;
+    try { tail = pop.querySelector(".c5j-tail"); } catch (e) { tail = null; }
+    if (tail) {
+      var tx = cx - left;
+      if (tx < 16) tx = 16;
+      if (tx > w - 16) tx = w - 16;
+      tail.style.left = Math.round(tx) + "px";
+    }
+  }
+
+  function bind() {
+    if (root.__c5jBound) return;
+    root.__c5jBound = 1;
+    var d = root.document;
+    if (!d || !d.addEventListener) return;
+    /* 바깥 탭 — 팝업·누른 이름 밖을 누르면 닫는다(캡처 단계라 다른 이름 클릭도 먼저 닫힌다) */
+    d.addEventListener("click", function (e) {
+      if (!pop || pop.hidden) return;
+      var t = e && e.target;
+      if (t && (t === pop || (pop.contains && pop.contains(t)))) return;
+      if (host && (t === host || (host.contains && host.contains(t)))) return;
+      close();
+    }, true);
+    d.addEventListener("keydown", function (e) {
+      if (pop && !pop.hidden && (e.key === "Escape" || e.keyCode === 27 || e.which === 27)) close();
+    });
+    root.addEventListener("resize", place);
+    root.addEventListener("scroll", function () { if (pop && !pop.hidden) place(); }, true);
+  }
+
+  function open(ev, btn) {
+    var d = root.document;
+    if (!d || !d.body) return;
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    var key = btn && btn.getAttribute ? btn.getAttribute("data-janus") : "";
+    var M = root.C5_JANUS_IMGS || null;
+    var rec = key && M ? M[key] : null;
+    if (!rec) return;
+    if (pop && !pop.hidden && host === btn) { close(); return; }  /* 같은 이름을 다시 누르면 닫기 */
+    css();
+    bind();
+    if (!pop) {
+      pop = d.createElement("div");
+      pop.id = "c5j-pop";
+      pop.className = "c5j-pop";
+      pop.setAttribute("role", "dialog");
+      pop.setAttribute("aria-label", "3야누스 + 파운틴 배치도");
+      pop.hidden = true;
+      d.body.appendChild(pop);
+    }
+    host = btn;
+    var url = "https://maplebuild.kr/janus?m=" + encodeURIComponent(rec.m || "");
+    pop.innerHTML =
+      '<button type="button" class="c5j-x" aria-label="닫기" onclick="C5_JANUS.close()">✕</button>'
+      + '<div class="c5j-hd"><div class="c5j-k">3야누스 + 파운틴 배치도</div>'
+      + '<div class="c5j-t">' + esc(key) + "</div>"
+      + '<div class="c5j-s">' + esc(rec.reg || "") + " · 몹 Lv." + esc(rec.lv) + " · " + esc(rec.mobs)
+      + "마리 · 솔 야누스 30레벨(3개) + 파운틴</div></div>"
+      + '<img class="c5j-img" src="' + rec.src + '" alt="' + esc(key) + ' 3야누스+파운틴 배치도"'
+      + ' onload="C5_JANUS.place()">'
+      + '<div class="c5j-lg"><span>🟪 <b>①②③</b> 야누스 범위</span><span>💧 <b>파운틴</b></span>'
+      + '<span>🟥 직접 사냥</span><a href="' + esc(url) + '">원본 보기 ↗</a></div>'
+      + '<i class="c5j-tail"></i>';
+    pop.hidden = false;
+    place();
+    /* 이미지가 늦게 붙으면 팝업 높이가 커진다 — 로드 뒤·다음 프레임에서 한 번 더 자리를 잡는다 */
+    if (root.requestAnimationFrame) root.requestAnimationFrame(place);
+    if (root.setTimeout) root.setTimeout(place, 80);
+  }
+
+  function close() {
+    if (pop) pop.hidden = true;
+    host = null;
+  }
+
+  return { open: open, close: close, place: place, key: janusKey, rec: janusRec,
+           el: function () { return pop; } };
+})();
+root.C5_JANUS = C5_JANUS;
+
 function iconData(ctx, group, key) {
   if (key === "tera_blink") return "assets/tera-blink.png";
   if (key === "챌섭1.5배") return "assets/challengers-logo.png";
@@ -353,29 +551,32 @@ var ARK = [
     memo: "포스 760~880 · 255레벨부터 세계의 눈물(리멘) · 250~259는 사냥만 하면 <b>1업 25~40분</b>" }
 ];
 
-/* ── 데이터: 그란디스 6구간 (260~285+) ──────────────────────────────── */
+/* ── 데이터: 그란디스 6구간 (260~285+) ────────────────────────────────
+   v135 — 챌섭 인기 1티어(자리 꽉 차는 맵)는 alts 로 내리고, 자리 남는 3야누스 맵을 main 으로 올렸다.
+     main·alts 의 사냥터 이름을 누르면 3야누스+파운틴 배치도(c5_janus_imgs.js)가 그 이름 「위로」 뜬다.
+   min — 1소재(30분) 단위 · 「1업 / 구간 돌파」에 걸리는 사냥 시간(풀도핑·풀젠, 버닝 BEYOND 1+1 포함) */
 var GRAN = [
-  { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "15~30분", days: "오픈 당일(12/17)", region: "세르니움", main: "해변 암석 지대 3", mob: "몹 Lv.260", force: "어센틱 30", janus: 1,
+  { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "1업 3~4소재 (총 10~12소재)", days: "오픈 당일(12/17)", region: "세르니움", main: "왕립 도서관 제1구역", mob: "몹 Lv.261", force: "어센틱 30", janus: 1,
     sym: "세르니움", emo: "🏰",
-    alts: ["왕립 도서관 제1구역 (30)", "왕립 도서관 제4구역 (30)", "해변 암석 지대 4 (30)"],
+    alts: ["해변 암석 지대 3 (30)", "왕립 도서관 제4구역 (30)", "해변 암석 지대 4 (30)"],
     memo: "262부터 불타는 세르니움 · <b>짝수만</b> 뛰기(260→262→264) · 쿠폰·비약·사우나 <b>0</b> (예외: 260 아케인스톤 100억용 <b>4배 쿠폰 1장</b>만)", gwMemo: "262부터 불타는 세르니움 · <b>짝수만</b> 뛰기(260→262→264) · 어센틱포스 30부터" },
-  { lo: 266, hi: 269, rew: ["265"], grants: "266·268 솔 에르다 2개 · 267·269 솔 에르다 조각 30개", min: "1~2시간", days: "오픈 당일(12/17)", region: "호텔 아르크스", main: "낭만이 저무는 자동차 극장 3", mob: "몹 Lv.266", force: "어센틱 70", janus: 1,
+  { lo: 266, hi: 269, rew: ["265"], grants: "266·268 솔 에르다 2개 · 267·269 솔 에르다 조각 30개", min: "1업 5~6소재 (총 10~12소재)", days: "오픈 당일(12/17)", region: "호텔 아르크스", main: "종착지 없는 횡단열차 6", mob: "몹 Lv.269", force: "어센틱 100", janus: 1,
     sym: "아르크스", emo: "🎬",
-    alts: ["종착지 없는 횡단열차 6 (100)", "무법자들이 지배하는 황야 4 (70)"],
-    memo: "268부터 횡단열차 · <b>200→266을 오픈 당일에</b> 끝내기", gwMemo: "268부터 횡단열차 · 아르크스 어센틱포스 70~100" },
-  { lo: 270, hi: 274, rew: ["270"], grants: "271·273 솔 에르다 2개 · 272·274 솔 에르다 조각 40개", min: "3~5시간", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차(추정)", region: "오디움", main: "잠긴 문 뒤 실험실 4", mob: "몹 Lv.274", force: "어센틱 200", janus: 1,
+    alts: ["낭만이 저무는 자동차 극장 3 (70)", "무법자들이 지배하는 황야 4 (70)"],
+    memo: "<b>200→266을 오픈 당일에</b> 끝내기 · 포스 70이면 <b>무법자들이 지배하는 황야 4</b>부터", gwMemo: "아르크스 어센틱포스 70~100 · 포스 100부터 횡단열차 6" },
+  { lo: 270, hi: 274, rew: ["270"], grants: "271·273 솔 에르다 2개 · 272·274 솔 에르다 조각 40개", min: "1업 7~8소재 (총 20~24소재)", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차(추정)", region: "오디움", main: "점령당한 골목 4", mob: "몹 Lv.271", force: "어센틱 160", janus: 1,
     sym: "오디움", emo: "🧪",
-    alts: ["점령당한 골목 4 (160)", "잠긴 문 뒤 실험실 3 (200)", "성문으로 가는 길 5 (130)"],
+    alts: ["잠긴 문 뒤 실험실 4 (200)", "잠긴 문 뒤 실험실 3 (200)", "성문으로 가는 길 5 (130)"],
     memo: "<b>270·272·274 사냥 블록</b> — 쿠폰·도핑 여기에 몰아쓰기", gwMemo: "<b>270·272·274 사냥 블록</b> · 오디움 어센틱포스 160~200" },
-  { lo: 275, hi: 279, rew: ["275"], grants: "276·278 솔 에르다 2개 · 277·279 솔 에르다 조각 60개", min: "6~10시간", days: "상급 EXP를 함께 쓰면 1~2주 안에(추정)", region: "도원경", main: "빛이 약한 여름 4", mob: "몹 Lv.276", force: "어센틱 260", janus: 1,
+  { lo: 275, hi: 279, rew: ["275"], grants: "276·278 솔 에르다 2개 · 277·279 솔 에르다 조각 60개", min: "1업 14~18소재 (총 44~54소재)", days: "상급 EXP를 함께 쓰면 1~2주 안에(추정)", region: "도원경", main: "빛이 약한 여름 5", mob: "몹 Lv.276", force: "어센틱 260", janus: 1,
     sym: "도원경", emo: "🌅",
-    alts: ["빛이 약한 여름 5 (260)", "색깔이 옅은 가을 4 (280)", "참혹한 흔적의 겨울 2 (300)"],
+    alts: ["빛이 약한 여름 4 (260)", "색깔이 옅은 가을 3 (280)", "참혹한 흔적의 겨울 2 (300)"],
     memo: "상급 EXP 남으면 여기서 · 사우나는 282·284까지", gwMemo: "도원경 어센틱포스 260~300 · 일퀘 심볼 위주" },
-  { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "8~15시간", days: "크림슨 메카베리를 함께 쓰면 2~4주차(추정)", region: "아르테리아", main: "최하층 통로 6", mob: "몹 Lv.281", force: "어센틱 330", janus: 1,
+  { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "1업 30~36소재 (총 60~70소재)", days: "크림슨 메카베리를 함께 쓰면 2~4주차(추정)", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", force: "어센틱 360", janus: 1,
     sym: "아르테리아", emo: "🏗️",
-    alts: ["최상층 통로 2 (400)", "최하층 통로 2 (360)", "최상층 통로 4 (400)"],
+    alts: ["최하층 통로 6 (330)", "최상층 통로 2 (400)", "최상층 통로 4 (400)"],
     memo: "Lv.280~284 구간 · <b>사우나 패스분 2장(무료)~14장(EXP 패스)은 282·284</b> · 코인샵 30장은 코인 계획 뒤 남을 때만(합계 최대 44장) · 284 비약 → 285", gwMemo: "Lv.280~284 구간 · 아르테리아 어센틱포스 330~400" },
-  { lo: 285, hi: 999, rew: [], grants: "", min: "15~25시간+", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", force: "어센틱 430", janus: 1,
+  { lo: 285, hi: 999, rew: [], grants: "", min: "1업 70~90소재+", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", force: "어센틱 430", janus: 1,
     sym: "카르시온", emo: "🪸",
     alts: ["거대 산호 군락 2 (430)", "어둠이 내리는 나무줄기 3 (460)", "숨이 멎어드는 동굴 4 (500)"],
     memo: "285레벨 미션·그랜드마스터 구간", gwMemo: "카르시온 어센틱포스 430~500 · 일퀘로 포스 따라가기" }
@@ -517,16 +718,15 @@ function stageRow(ctx, s, idx, now) {
     + '<span class="rlv" style="text-align:left">' + esc(bandText(s)) + "</span>"
     + (s.min ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#14171f;border:1px solid #2b2f3c;color:#fda4af;white-space:nowrap">⏱ ' + esc(s.min) + "</span>" : "")
     + (now ? '<span class="nowtag">지금</span>' : "") + "</div>"
-    + '<div style="font-size:12.5px;font-weight:700;color:#eef1f7;margin-top:3px">' + esc(s.main)
+    + '<div style="font-size:12.5px;font-weight:700;color:#eef1f7;margin-top:3px">' + mapTitle(s.main)
     + (s.mob ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.mob) + "</span>" : "")
     + (s.force ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.force) + "</span>" : "")
     + "</div>";
   if (s.alts && s.alts.length) {
     h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px">'
-      + '<span style="font-size:9.5px;color:' + DIM2 + '">대체</span>';
+      + '<span style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때</span>';
     for (var i = 0; i < s.alts.length; i++) {
-      h += '<span class="map" style="font-size:11px;padding:2px 6px;font-weight:500;color:#cfd6e6">'
-        + esc(s.alts[i]) + "</span>";
+      h += mapChip(s.alts[i], null, !!s.janus);
     }
     h += "</div>";
   }
@@ -998,7 +1198,7 @@ function toolsBlock(ctx) {
     + '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0">'
     + icxBox(ctx, "symbols", s.sym, s.emo, 42, 12)
     + '<div style="min-width:0">'
-    + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">' + esc(s.main) + "</div>"
+    + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">' + mapTitle(s.main) + "</div>"
     + '<div style="font-size:11px;color:' + DIM + ';margin-top:4px">' + esc(s.region)
     + (s.mob ? " · " + esc(s.mob) : "") + (s.force ? " · " + esc(s.force) : "")
     + (s.min ? ' · ⏱ ' + esc(s.min) : "")
@@ -1006,10 +1206,10 @@ function toolsBlock(ctx) {
     + (known ? " · Lv." + lv + " 기준" : " · 기본 200 기준") + "</div>"
     + "</div></div>"
     + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:11px">'
-    + '<span style="font-size:9.5px;color:' + DIM2 + ';margin-right:1px">대체</span>';
+    + '<span style="font-size:9.5px;color:' + DIM2 + ';margin-right:1px">대체 · 자리 없을 때</span>';
   var i;
   for (i = 0; i < s.alts.length; i++) {
-    body += '<span class="map" style="font-size:11.5px;padding:3px 7px">' + esc(s.alts[i]) + "</span>";
+    body += mapChip(s.alts[i], "font-size:11.5px;padding:3px 7px", !!s.janus);
   }
   body += "</div>"
     /* 지금 구간 카드 — 일반 월드면 gwMemo를 쓰고, 내부 데이터라 그대로 넣는다(<b> 태그) */
@@ -1462,16 +1662,15 @@ function stageRow(ctx, s, idx, now, opt) {
     + '<span class="rlv" style="text-align:left">' + esc(bandText(s)) + "</span>"
     + (s.min ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#14171f;border:1px solid #2b2f3c;color:#fda4af;white-space:nowrap">⏱ ' + esc(s.min) + "</span>" : "")
     + (now ? '<span class="nowtag">지금</span>' : "") + "</div>"
-    + '<div style="font-size:12.5px;font-weight:700;color:#eef1f7;margin-top:3px">' + esc(s.main)
+    + '<div style="font-size:12.5px;font-weight:700;color:#eef1f7;margin-top:3px">' + mapTitle(s.main)
     + (s.mob ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.mob) + "</span>" : "")
     + (s.force ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(s.force) + "</span>" : "")
     + "</div>";
   if (s.alts && s.alts.length) {
     h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px">'
-      + '<span style="font-size:9.5px;color:' + DIM2 + '">대체</span>';
+      + '<span style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때</span>';
     for (var i = 0; i < s.alts.length; i++) {
-      h += '<span class="map" style="font-size:11px;padding:2px 6px;font-weight:500;color:#cfd6e6">'
-        + esc(s.alts[i]) + "</span>";
+      h += mapChip(s.alts[i], null, !!s.janus);
     }
     h += "</div>";
   }
@@ -1501,14 +1700,13 @@ function granRow(ctx, g, idx, now, opt) {
     + (now ? '<span class="nowtag">지금</span>' : "")
     + "</div>"
     + '<div style="margin:7px 0 0 35px">'
-    + '<div style="font-size:13px;font-weight:700">' + esc(g.main)
+    + '<div style="font-size:13px;font-weight:700">' + mapTitle(g.main)
     + (g.mob ? ' <span class="rlv" style="text-align:left;font-weight:500">' + esc(g.mob) + "</span>" : "")
     + "</div>"
     + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px">'
-    + '<span style="font-size:9.5px;color:' + DIM2 + '">대체</span>';
+    + '<span style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때</span>';
   for (var j = 0; j < g.alts.length; j++) {
-    h += '<span class="map" style="font-size:11px;padding:2px 6px;font-weight:500;color:#cfd6e6">'
-      + esc(g.alts[j]) + "</span>";
+    h += mapChip(g.alts[j], "font-size:11px;padding:2px 6px;font-weight:500;color:#cfd6e6", !!g.janus);
   }
   h += "</div>"
     /* g.memo 는 이 파일이 직접 쓴 문자열(내부 데이터)이라 그대로 넣는다 —
@@ -1759,7 +1957,8 @@ function node260(ctx) {
 
   body += subHead("🗺️ 사냥 블록 — 6차·HEXA·심볼 일퀘 끝내고 시작", "짝수 정렬 266→268→…→284 + 비약 285 · 270·272·274에 쿠폰 집중");
   /* v131 — 260~285+ 사냥터는 사용자 지시대로 «솔 야누스 30레벨(3야누스+파운틴) 설치 사냥»에 좋은 맵만 골랐다 */
-  body += '<div class="snote" style="margin-top:6px">🌿 <b>사냥터 기준 — 솔 야누스 30레벨(야누스 3개 + 파운틴)</b>을 깔고 <b>제자리·반제자리</b>로 도는 맵만 골랐습니다. 야누스 3개가 모두 닿는 자리에서 서서 사냥하세요.</div>';
+  body += '<div class="snote" style="margin-top:6px">🌿 <b>사냥터 기준 — 솔 야누스 30레벨(야누스 3개 + 파운틴)</b>을 깔고 <b>제자리·반제자리</b>로 도는 맵만 골랐습니다. 야누스 3개가 모두 닿는 자리에서 서서 사냥하세요. <b>사냥터 이름(🗺️)을 누르면 3야누스+파운틴 배치도가 그 이름 위에 뜹니다.</b></div>';
+  body += '<div class="snote" style="margin-top:6px">⏱ <b>1소재 = 30분</b> 기준 — 아래 시간은 <b>1업 / 구간 돌파</b>에 걸리는 사냥 시간입니다(풀도핑·풀젠, 버닝 BEYOND 1+1 포함).</div>';
   body += '<div class="snote" style="margin-top:6px"><b>200→266은 오픈 당일(12/17)</b> · 이 구간은 쿠폰·비약·사우나 <b>0</b> (예외: 260 아케인스톤 100억용 <b>4배 쿠폰 1장</b>)<br>'
     + "쿠폰·도핑은 <b>270·272·274</b> · 사우나는 패스분 2~14장(코인샵 30장 포함 최대 44장)을 <b>282·284</b>까지 보류</div>";
   body += granRow(ctx, GRAN[0], 0, isNow(ctx, GRAN[0].lo, GRAN[0].hi));
