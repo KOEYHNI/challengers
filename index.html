@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=65" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=65">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=65">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=65">
+<link rel="icon" href="favicon.ico?v=134" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=134">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=134">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=134">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -956,7 +956,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
   <header class="hero">
     <div class="hhead">
-      <h1><img class="hlogo" src="assets/challengers-logo.png?v=11" alt="챌린저스 월드">챌린저스 가이드</h1>
+      <h1><img class="hlogo" src="assets/challengers-logo.png?v=134" alt="챌린저스 월드">챌린저스 가이드</h1>
       <div class="hact">
         <span class="dday" id="dday">D-1</span>
         <button class="calbtn" id="calbtn" type="button" data-cal-open="1" aria-label="시즌 캘린더" title="시즌 캘린더"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17"/><path d="M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg></button>
@@ -1041,27 +1041,27 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=133" defer></script>
-<script src="c5_item_icons.js?v=133" defer></script>
-<script src="c5_skill_icons.js?v=133" defer></script>
-<script src="c5_calc.js?v=133" defer></script>
-<script src="c5_hero.js?v=133" defer></script>
+<script src="c5_icons.js?v=134" defer></script>
+<script src="c5_item_icons.js?v=134" defer></script>
+<script src="c5_skill_icons.js?v=134" defer></script>
+<script src="c5_calc.js?v=134" defer></script>
+<script src="c5_hero.js?v=134" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=133" defer></script>
-<script src="c5_jobs_p2.js?v=133" defer></script>
-<script src="c5_jobs_p3.js?v=133" defer></script>
-<script src="c5_jobs_hexa.js?v=133" defer></script>
+<script src="c5_jobs_data.js?v=134" defer></script>
+<script src="c5_jobs_p2.js?v=134" defer></script>
+<script src="c5_jobs_p3.js?v=134" defer></script>
+<script src="c5_jobs_hexa.js?v=134" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=133" defer></script>
-<script src="class_coef_extra.js?v=133" defer></script>
-<script src="core.js?v=133" defer></script>
-<script src="c5_spec.js?v=133" defer></script>
+<script src="job_cuts_extra.js?v=134" defer></script>
+<script src="class_coef_extra.js?v=134" defer></script>
+<script src="core.js?v=134" defer></script>
+<script src="c5_spec.js?v=134" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=133" defer></script>
-<script src="c5_tab_dash.js?v=133" defer></script>
-<script src="c5_gh_nexon.js?v=133" defer></script>
-<script src="c5_tab_road.js?v=133" defer></script>
-<script src="c5_tab_rest.js?v=133" defer></script>
+<script src="c5_goal.js?v=134" defer></script>
+<script src="c5_tab_dash.js?v=134" defer></script>
+<script src="c5_gh_nexon.js?v=134" defer></script>
+<script src="c5_tab_road.js?v=134" defer></script>
+<script src="c5_tab_rest.js?v=134" defer></script>
 <script>
 (function(){
 "use strict";
@@ -2321,6 +2321,24 @@ function scoreBossSel(C, d){
   }
   return out;
 }
+/* 54차 (v134) — 헤더·티어 사다리의 티어도 «점수 + 힐데 게이트»로 매긴다.
+   전에는 점수만 보고 매겨서, 힐데를 안 잡은 150,000 캐릭터가
+   사다리에서는 챌린저(10), 현황판 카드에서는 다이아몬드(7)로 갈렸다. */
+function tierGateOf(res, n){
+  if (!res || !res.tiers) return true;
+  for (var i = 0; i < res.tiers.length; i++) if (res.tiers[i] && res.tiers[i].n === n) return !!res.tiers[i].gateOk;
+  return true;
+}
+function tierAtPoints(res, pts){
+  var t = 0, nm = "";
+  for (var i = 0; i < TIERS.length; i++){
+    var T = TIERS[i];
+    if (!T.point || T.rank) continue;
+    if (pts < T.point) break;
+    if (!T.hilde || tierGateOf(res, T.n)) { t = T.n; nm = T.name; }
+  }
+  return { n: t, name: nm };
+}
 function scoreInfo(){
   var d = D();
   var out = { has: false, name: (d && d.name) || state.name || "", level: 0, exp: 0,
@@ -2387,6 +2405,9 @@ function scoreInfo(){
       }
     }
   } catch (e) {}
+  /* 점수·게이트로 티어를 한 번 더 맞춘다 — 수동 점수·자동 점수 모두 같은 규칙(현황판과 동일) */
+  var _tg0 = tierAtPoints(res, out.point);
+  out.tier = _tg0.n; out.tierName = _tg0.name;
   /* 수동 티어 — 게임 화면의 실제 티어 보정 (더 높을 때만) */
   try {
     if (DASH && typeof DASH.tierManualNo === 'function'){
@@ -3673,7 +3694,10 @@ function onInput(e){
 }
 function onAppClick(e){
   var t = e.target;
-  /* 52차 (v131 P1) — 등록 취소 버튼(현황판 캐릭터 카드) */
+  /* 52차 (v131 P1) — 등록 취소 버튼(현황판 캐릭터 카드)
+     54차 (v134) — 2단 확인의 «4초 유효시간»이 끝나면 버튼 글자·data-arm 뿐 아니라
+     «한 번 더 눌러 주세요» 안내까지 같이 지운다(버튼은 돌아왔는데 안내만 남아
+     누르면 취소되는 줄 알게 되던 자리). */
   var ur = t && t.closest ? t.closest('[data-unreg]') : null;
   if (ur){
     var urN = String(state.name || savedCharName() || "");
@@ -3681,11 +3705,19 @@ function onAppClick(e){
     if (ur.dataset.arm !== "1"){
       ur.dataset.arm = "1";
       ur.textContent = "한 번 더 누르면 취소";
-      setHint("'" + esc(urN) + "' 등록을 취소하려면 버튼을 <b>한 번 더</b> 눌러 주세요 (체크·메모는 유지)");
-      setTimeout(function(){ try { if (ur.isConnected && ur.dataset.arm === "1"){ ur.dataset.arm = ""; ur.textContent = "등록 취소"; } } catch (eT) {} }, 4000);
+      setHint("'" + esc(urN) + "' 등록을 취소하려면 버튼을 <b>한 번 더</b> 눌러 주세요(4초 안) · "
+        + "<b>체크·메모·수동 레벨·패스·목표·직업 설정은 이 기기에 남아</b> 있고, 다시 등록하면 그대로예요", "unreg");
+      try { clearTimeout(_unregT); } catch (eC1) {}
+      _unregT = setTimeout(function(){
+        try { if (ur.dataset.arm === "1") { ur.dataset.arm = ""; ur.textContent = "등록 취소"; } } catch (eT) {}
+        if (_HINT_KIND === "unreg"){ try { setHint(""); } catch (eH) {} }
+      }, 4000);
       return;
     }
+    try { clearTimeout(_unregT); } catch (eC2) {}
+    if (_HINT_KIND === "unreg") setHint("");
     ur.dataset.arm = "";
+    ur.textContent = "등록 취소";
     try { unregisterChar({ name: urN }); }
     catch (eUr) { setHint('등록 취소에 실패했어요 — 잠시 뒤 다시 시도해 주세요'); }
     return;
@@ -3741,6 +3773,7 @@ function onTabClick(e){
    · 'preset' 힌트는 환산 장비 프리셋 라벨을 담고 있어서, c5_spec 이 계산을 마친 뒤
      (프리셋 장비 동일 여부까지 알 수 있는 시점) 같은 자리에서 문구를 다시 맞춘다. */
 var _HINT_KIND = "";
+var _unregT = 0;            /* 등록 취소 2단 확인 타이머 (v134) */
 /* 47차 (v127 P1) — «수동 Lv.X 적용 중» 배너를 닫을 수 있게 한다.
    · 닫은 레벨 값을 기억해 두고, 같은 레벨인 동안은 다시 띄우지 않는다(육성·아이템 탭 포함)
    · 레벨을 바꿔 다시 적용하면 새 안내이므로 다시 보인다 */
@@ -4767,10 +4800,11 @@ function applyManual(keepOpen){
     return -1;
   }
   state.mlvBad = false;
-  /* 빈 레벨 — 무반응 대신 안내하고, 패스·목표만 바꾸는 [적용]·[완료]는 계속 진행한다 */
+  /* 빈 레벨 — 무반응 대신 «저장할 레벨이 없다»는 사실 하나만 적는다. 패스·목표만 바꾸는
+     [적용]·[완료]는 계속 진행하고, 실제 저장 결과는 applyManualAll 이 한 문장으로 다시 적는다. */
   if (!raw){
     _MANUAL_EMPTY = true;
-    setManualNote('레벨이 <b>비어 있어요</b> — <b>1~300</b> 숫자를 넣어 주세요. 레벨은 그대로 두고 <b>패스·목표</b>만 바꾸려면 <b>적용</b>·<b>완료</b>를 누르면 저장돼요.', true);
+    setManualNote('레벨 칸이 <b>비어 있어요</b> — <b>1~300</b> 숫자를 넣어 주세요', true);
     return 0;
   }
   /* 42차 — 손대지 않은 미리 채움값(API 레벨)을 그대로 수동 레벨로 저장하지 않는다.
@@ -4823,14 +4857,22 @@ function applyManualAll(closeAfter){
     : '✅ 저장했어요 — 레벨은 API 값을 그대로 쓰고 있어요';
   var prNow = readPrefs();
   var hintNow = document.getElementById('mprefs-hint');
+  /* 54차 (v134) — 빈 레벨에 바뀐 패스·목표도 없으면 «저장했어요»라고 적지 않는다.
+     (안내 칸은 «저장했어요», 토스트는 «저장할 내용이 없어요»로 서로 반대되던 자리)
+     · 이미 수동 레벨이 적용돼 있으면(수동 Lv.N) 그 값이 그대로 유지되므로 «저장했어요»가 맞다. */
+  var naught = (emptyLv && !ch && !manualLv());
+  var emsg = '레벨이 비어 있고 바뀐 <b>패스·목표</b>도 없어 <b>저장할 내용이 없어요</b> — <b>1~300</b> 숫자를 넣어 주세요';
+  var emsg2 = '레벨은 그대로 두고 <b>패스·목표</b>만 저장했어요';
   /* 52차 (v131 P1) — 일반 월드 캐릭터에 «패스 제네시스·PLUS · 목표 285+그마»를 찍지 않는다.
      · 저장 요약이 챌린저스 월드 설정을 그대로 보여 줘서, 일반 월드 캐릭터를 쓰는 사람에게
        「내 캐릭터에 챌섭 패스가 적용됐다」처럼 읽혔다. 일반 월드는 레벨·직업만 쓴다. */
   var gwNow = isGeneralWorldData(state.data);
-  if (hintNow) hintNow.innerHTML = gwNow
-    ? (savedNote + ' · <b>일반 월드</b> — 챌린저스 패스·목표 티어는 쓰지 않아요')
-    : (savedNote + ' · 패스 <b>' + esc(passText(prNow) || '무과금') + '</b> · 목표 <b>'
-      + esc((CH5_GOALS[prNow.goal] || {}).label || prNow.goal) + '</b>');
+  if (hintNow) hintNow.innerHTML = naught
+    ? emsg
+    : (gwNow
+      ? (savedNote + ' · <b>일반 월드</b> — 챌린저스 패스·목표 티어는 쓰지 않아요')
+      : (savedNote + ' · 패스 <b>' + esc(passText(prNow) || '무과금') + '</b> · 목표 <b>'
+        + esc((CH5_GOALS[prNow.goal] || {}).label || prNow.goal) + '</b>'));
   if (closeAfter){
     state.manualOpen = false;
     state.mlvDirty = false;
@@ -4841,15 +4883,19 @@ function applyManualAll(closeAfter){
     try { syncModalScrollLock(); } catch (e4) {}
     if (gwNow) setHint('저장했어요 — <b>일반 월드</b> 캐릭터라 레벨·직업만 반영했어요 (챌린저스 패스·목표 티어는 쓰지 않아요)');
     else if (emptyLv){
-      if (ch) setHint('레벨은 그대로 두고 <b>패스·목표</b>만 저장했어요');
-      else setHint('레벨이 비어 저장할 내용이 없어요 — <b>1~300</b> 숫자를 넣거나 패스·목표를 고른 뒤 완료를 눌러 주세요');
+      var e1 = ch ? emsg2 : (manualLv() ? ('레벨 칸이 비어 바뀐 게 없어요 — 화면은 <b>수동 Lv.' + manualLv() + '</b> 그대로예요') : emsg);
+      setManualNote(e1, true);       /* 안내 칸과 토스트를 «한 문장»으로 맞춘다 */
+      setHint(e1);
     }
   } else {
     var inp2 = document.getElementById('mlv');
     if (inp2 && lvRes) { try { inp2.value = String(lvRes); } catch (e5) {} }
     if (emptyLv){
-      if (ch) setHint('레벨은 그대로 두고 <b>패스·목표</b>만 저장했어요 · 레벨을 바꾸려면 <b>1~300</b> 숫자를 넣고 <b>Enter</b>');
-      else setHint('레벨이 비어 저장할 내용이 없어요 — <b>1~300</b> 숫자를 넣어 주세요');
+      var e2 = ch ? (emsg2 + ' · 레벨을 바꾸려면 <b>1~300</b> 숫자를 넣고 <b>Enter</b>')
+             : (manualLv() ? ('레벨 칸이 비어 바뀐 게 없어요 — 화면은 <b>수동 Lv.' + manualLv() + '</b> 그대로예요')
+                           : emsg);
+      setManualNote(e2, true);
+      setHint(e2);
     }
     if (gwNow) setHint('저장했어요 — <b>일반 월드</b> 캐릭터라 레벨·직업만 반영했어요 (챌린저스 패스·목표 티어는 쓰지 않아요)');
   }
@@ -4968,7 +5014,8 @@ function unregisterChar(opts){
   try { paintMemo(); } catch (eM2) {}
   try { paintMetaLine(); } catch (eM3) {}
   setHint('등록을 취소했어요 — 캐릭터 등록을 지우고 <b>수동 입력</b> 상태로 돌아왔어요'
-    + (keep !== null ? ' (Lv.<b>' + keep + '</b>)' : ' · 닉네임을 다시 등록하면 그 캐릭터로 돌아와요'));
+    + (keep !== null ? ' (Lv.<b>' + keep + '</b>)' : '')
+    + ' · 체크·메모·수동 레벨과 그 캐릭터의 <b>패스·목표·직업 설정</b>은 이 기기에 남아 있고, 다시 등록하면 그대로 돌아와요');
   return true;
 }
 function snapshotCharState(){
@@ -6270,6 +6317,8 @@ window.CH5 = {
   setHint: setHint,
   dismissHint: dismissHint,
   manualNote: setManualNote,
+  parsePointInput: parsePointInput,        /* v134 — 점수 입력 파서(테스트·다른 모듈 공용) */
+  applyPointInput: applyPointFromInput,    /* v134 — «내 점수» 적용 버튼이 타는 함수 */
   presetNo: presetNo,
   presetTag: presetTagDyn,
   levelPoints: levelPoints,
@@ -6335,20 +6384,43 @@ document.addEventListener("keydown", function (ev) {
   try { if (ev.preventDefault) ev.preventDefault(); } catch(e){}
   applyPointFromInput();
 });
-/* 점수 직접 입력 — 범위 밖 값은 «경계값으로 맞췄다»고 알려 준다 (무안내 클램프 금지 · 트랙1 P1) */
+/* 점수 직접 입력 — 54차 (v134) «저장한 값»과 «안내 문구»를 한 값으로 묶는다.
+   · 999,999 처럼 쉼표를 섞어 넣거나 음수(-5,000)를 넣으면 Number() 가 NaN 이 되어
+     실제로는 0점이 저장되는데 안내는 «150,000점으로 맞춰 저장»이라고 말했다(오안내).
+   · 이제 쉼표·공백을 걷어 내고 부호까지 읽어 정수로 만든 뒤 0~150,000 으로 자르고,
+     «자른 값»을 그대로 저장한다 — 안내도 저장한 값을 그대로 적는다.
+   · 글자가 섞이면(1a·abc) 저장하지 않고 그대로 알리고, 빈 칸은 «자동»으로 되돌린다. */
+function parsePointInput(raw){
+  var s = String(raw == null ? "" : raw).replace(/[\s\u00a0,]/g, "");
+  if (s === "") return { empty: true, bad: false, n: 0 };
+  if (!/^[+-]?[0-9]+$/.test(s)) return { empty: false, bad: true, n: 0 };
+  var n = parseInt(s, 10);
+  if (!isFinite(n)) return { empty: false, bad: true, n: 0 };
+  return { empty: false, bad: false, n: n };
+}
 function applyPointFromInput(){
   var pin = document.getElementById("c5ptin");
   var pv = pin ? String(pin.value || "") : "";
-  var digits = pv.replace(/[^0-9]/g, "");
+  var r = parsePointInput(pv);
   try {
     if (!window.C5_TAB_DASH) return;
-    if (digits === "") { window.C5_TAB_DASH.clearPointManual(); paint(); return; }
-    var n = parseInt(digits, 10);
-    window.C5_TAB_DASH.applyPointManual(pv);
-    paint();
-    if (!(n >= 0 && n <= 150000)) {
-      setHint("점수는 <b>0~150,000</b> 사이로 넣어 주세요 — 넣은 값은 <b>" + comma(Math.max(0, Math.min(150000, n || 0))) + "점</b>으로 맞춰 저장했어요");
+    if (r.empty) {
+      window.C5_TAB_DASH.clearPointManual();
+      paint();
+      setHint("내 점수 직접 입력을 해제했어요 — 레벨·보스 기록으로 다시 계산해요");
+      return;
     }
+    if (r.bad) {
+      setHint("점수는 <b>숫자</b>만 넣을 수 있어요 — <b>" + esc(pv) + "</b> 는 저장하지 않았어요(입력한 점수 그대로)");
+      return;
+    }
+    var saved = Math.max(0, Math.min(150000, r.n));
+    var okSaved = window.C5_TAB_DASH.applyPointManual(saved);   /* 자른 값을 숫자로 넘긴다 — 저장값 = 안내값 */
+    if (!okSaved) { setHint("점수를 저장하지 못했어요 — 닉네임을 등록한 뒤 다시 시도해 주세요"); return; }
+    paint();
+    setHint(r.n === saved
+      ? ("내 점수를 <b>" + comma(saved) + "점</b>으로 저장했어요 — 이후 레벨·보스 기록은 자동으로 더해요")
+      : ("점수는 <b>0~150,000</b> 사이로 넣어 주세요 — 넣은 값 <b>" + comma(r.n) + "</b>은 <b>" + comma(saved) + "점</b>으로 맞춰 저장했어요"));
   } catch(e){}
 }
 

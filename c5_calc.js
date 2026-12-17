@@ -94,6 +94,19 @@
   }
   function todayLocal() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate(), 12, 0, 0, 0); }
 
+  /* ── 날짜 표기 한 벌 (v134 · 2026-12-17 트랙2) ───────────────────────────
+     증상(뮤즈 v133 점검 P0): 계산기·현황판·주차 카드의 예상 해방일이 «1/14 · 1/28 · 2/11 · 2/18 ·
+     3/1 · 4/15» 처럼 화면마다 달랐다. 화면이 저마다 날짜를 만들거나(하드코딩 대체값),
+     같은 날짜를 다른 표기로 적었기 때문이다.
+     처방: 날짜는 C5_CALC 한 곳(libResult → libEtaView)에서만 만들고, 표기도 이 함수 하나로 낸다.
+       short "1/14" · ko "1/14(목)" · label "2027년 1월 14일(목)" · date "2027-01-14" */
+  function libDateParts(ymdStr) {
+    var d = parseDate(ymdStr);
+    if (!d) return { date: "", short: "—", ko: "—", label: "—", day: "" };
+    var md = (d.getMonth() + 1) + "/" + d.getDate();
+    return { date: ymd(d), short: md, ko: md + "(" + dayName(d) + ")", label: dateLabel(d), day: dayName(d) };
+  }
+
   /* ═══════════════════════════════════════════════════════════════════════
    * 1. 제네시스 해방
    * ═══════════════════════════════════════════════════════════════════════ */
@@ -129,8 +142,46 @@
 
   var LIB_TOTAL = 6500;              // 전 단계 합계 (패스 최대 누적 기준)
   var GENESIS_PASS_END = "2027-03-17"; // 패스 혜택 종료(구매일 무관)
-  /* 해방 예상일·주차 표가 서 있는 «가정» — 화면(결과 줄·주차 표 위)에 그대로 적는다 (v131) */
-  var LIB_ASSUME = "260 도달 및 전원 격파 가정 시";
+  /* 해방 예상일·주차 표가 서 있는 «가정» — 화면(결과 줄·주차 표 위·상단 요약)에 그대로 적는다
+     v131: «260 도달 및 전원 격파 가정 시»
+     v134 (2026-12-17 뮤즈 v133 점검 P0 · 트랙2): 시즌 시작일을 붙여
+       «12/17 이미 Lv.260 도달 및 전원 격파 가정 시» 로 명확히 한다.
+       · 전에는 «260 도달 …» 뿐이라 «내가 260을 찍는 날부터»로도 «오늘부터»로도 읽혔고,
+         3주차 카드 본문의 «패스 없음 → 해방 2/18» 같은 하드코딩 날짜와 부딪혔다.
+       · Lv.260 미만 캐릭터여도 이 날짜를 지우지 않는다 — «참고 시뮬레이션»이라는 것이 이 라벨의 뜻이다
+         (투스 합의 사양 · 2026-12-17).
+     ★ 날짜 표기·가정 문구는 libDateParts / libAssumeLabel / C5.liberation.dateInfo() 한 곳에서만 만든다. */
+  var LIB_ASSUME_TAIL = "이미 Lv.260 도달 및 전원 격파 가정 시";
+  var LIB_SEASON_START = "2026-12-17";   /* 시즌5 시작(목) — 1주차 12/17~12/23 */
+  var LIB_SEASON_END = "2027-03-17";     /* 보스 시즌 종료(23:59) */
+  var LIB_ASSUME = "12/17 " + LIB_ASSUME_TAIL;
+
+  /* 시작일 기준 «가정» 라벨 — 시작일이 시즌 시작(12/17)이면 «12/17 이미 Lv.260 도달 …»,
+     계산기에서 시작일을 바꿨으면 그 날짜를 그대로 쓴다(거짓 날짜를 붙이지 않는다) */
+  function libAssumeLabel(startDate) {
+    var s = String(startDate || LIB_SEASON_START);
+    var p = libDateParts(s);
+    var md = (p.short && p.short !== "—") ? p.short : "12/17";
+    return md + " " + LIB_ASSUME_TAIL;
+  }
+  C5._libAssumeLabel = libAssumeLabel;
+
+  /* 시즌5 주차 번호 — 목요일(12/17) 초기화 · 1주차 = 12/17~12/23 (육성 주차 카드와 같은 번호)
+     · 주차 카드(c5_tab_rest.js WEEKS)가 «3주차 12/31~01/06» 처럼 적는 그 번호다.
+     · 반환 { n, from, to, date:"12/31~01/06", label:"3주차(12/31~01/06)" } — 시즌 밖이면 n=0 */
+  function libWeekOf(ymdStr) {
+    var d = parseDate(ymdStr), s = parseDate(LIB_SEASON_START);
+    if (!d || !s) return { n: 0, from: "", to: "", date: "", label: "" };
+    var span = Math.floor((d.getTime() - s.getTime()) / (7 * 24 * 3600 * 1000));
+    var n = span + 1;
+    if (n < 1) return { n: 0, from: "", to: "", date: "", label: "" };
+    var from = addDays(s, (n - 1) * 7), to = addDays(from, 6);
+    /* 주차 범위는 두 자리로 적는다 — 육성 주차 카드와 같은 표기(«3주차(12/31~01/06)») */
+    function md2(x) { return pad2(x.getMonth() + 1) + "/" + pad2(x.getDate()); }
+    var range = md2(from) + "~" + md2(to);
+    return { n: n, from: ymd(from), to: ymd(to), date: range, label: n + "주차(" + range + ")" };
+  }
+  C5._libWeekOf = libWeekOf;
 
   /* 보유 흔적 자동 추정에 쓰는 이름 별칭(스케줄러 content_name 대응) */
   var LIB_ALIAS = {
@@ -1292,6 +1343,29 @@
     perBoss: libPerBoss, stageNeed: libStageNeed, remainingTotal: libRemainingTotal,
     boss: libBoss, bossByName: libBossByName, diffLabel: diffLabel, normDiff: normDiff,
     pass: canonPass,
+    /* ── 해방 날짜·주차 단일 출처 (v134 · 2026-12-17 트랙2) ─────────────────
+       다른 화면(c5_tab_rest · c5_tab_road · c5_tab_dash · index.html)은 날짜를 직접 만들지 말고
+       아래 값만 쓰면 계산기와 같은 날짜·같은 표기를 본다.
+         · eta(api, pass)     → 예상 해방일 한 벌(계산기 설정 기준) — v124부터 있던 함수
+         · dateInfo(api, pass) → 같은 값(이름만 명확히) · label/assume/short/ko/rows 포함
+         · weekRows(api, pass) → 주차별 누적 + «몇 주차(12/31~01/06)» 번호
+         · ASSUME           → 기본 가정 라벨 «12/17 이미 Lv.260 도달 및 전원 격파 가정 시»
+         · assumeLabel(시작일) → 시작일이 다를 때 그 날짜로 만든 가정 라벨
+         · weekOf("YYYY-MM-DD") → { n, from, to, date:"12/31~01/06", label:"3주차(12/31~01/06)" } */
+    ASSUME: LIB_ASSUME, assumeLabel: libAssumeLabel,
+    seasonStart: LIB_SEASON_START, seasonEnd: LIB_SEASON_END,
+    weekOf: libWeekOf,
+    /* 주차 번호 → 라벨 «3주차(12/31~01/06)» (1부터 · 시즌 시작 12/17 기준) */
+    weekLabel: function (n) {
+      var s = parseDate(LIB_SEASON_START), k = Math.max(1, int(n, 1));
+      return s ? libWeekOf(ymd(addDays(s, (k - 1) * 7))).label : "";
+    },
+    dateInfo: function (api, pass) {
+      var rr = null;
+      try { rr = libResult(api || C5._api, pass); } catch (e) { rr = null; }
+      return libEtaView(rr);
+    },
+    weekRows: function (api, pass) { var d = C5.liberation.dateInfo(api, pass); return d ? d.rows : []; },
     /* 이번 주 격파 = 해방 계산기에서 체크한 보스 (P0 #9 · 상단 요약·현황판의 단일 출처)
        · touched 가 false 면 아직 계산기를 건드리지 않았다는 뜻 → API 스케줄러 값을 그대로 쓴다
        · touched 면 숫자·예상일 모두 계산기와 '같은 함수(libResult)'로 낸다 — 화면마다 날짜가
@@ -2568,15 +2642,45 @@
     return libCompute(api || C5._api, st);
   }
   /* 설정 패스 기준 해방 예상일 — 화면이 «② 현재 캐릭터 기준» 을 적을 때 쓰는 값 */
+  /* ── 예상 해방일 한 벌 (v134 · 2026-12-17 트랙2) ─────────────────────────
+     계산 결과(rr = libCompute 결과) → 화면이 쓰는 모든 표기·수치.
+     계산기(box) · summary() · eta() · dateInfo() · 주차 카드가 모두 이 함수 하나를 지나므로
+     한 화면에서 «1/14», 다른 화면에서 «1/28» 처럼 날짜가 갈리지 않는다.
+       endLabel "2027년 1월 14일(목)" · short "1/14" · ko "1/14(목)" · assume "12/17 이미 Lv.260 도달 …"
+       label "1/14(목) 해방 · 12/17 이미 Lv.260 도달 및 전원 격파 가정 시" (상단·요약 라벨)
+       rows  주차별 누적(주차 번호·주차 라벨 포함 — 육성 주차 카드와 같은 번호)
+     · Lv.200 미만(locked200)도 객체를 돌리지 않는다 — 일정은 «계산 불가»로 두되 라벨은 같이 낸다
+       (Lv.210 처럼 200을 넘은 캐릭터의 참고 날짜는 지우지 않는다 · 투스 합의 사양) */
+  function libEtaView(rr) {
+    if (!rr || !rr.res) return null;
+    var r = rr.res, st = rr.st || {}, i;
+    var startDate = st.startDate || "";
+    var p = libDateParts(r.endDate);
+    var assume = libAssumeLabel(startDate);
+    var rows = [], rw = r.weeks || [];
+    for (i = 0; i < rw.length; i++) {
+      var w = rw[i] || {}, dp = libDateParts(w.date), wk = libWeekOf(w.date);
+      rows.push({ n: i + 1, date: dp.date, short: dp.short, ko: dp.ko, label: w.label || dp.label,
+        weekNo: wk.n, weekLabel: wk.label, gained: num(w.gained, 0), cumulative: num(w.cumulative, 0),
+        remaining: num(w.remaining, 0), mult: num(w.mult, 1), first: !!w.first });
+    }
+    var okDate = !!p.date;
+    return {
+      ok: !!r.feasible, feasible: !!r.feasible, reason: r.reason || "",
+      endDate: r.endDate || "", endLabel: r.endLabel || "", short: p.short, ko: p.ko,
+      assume: assume, label: (okDate ? p.ko + " 해방 · " + assume : "해방일 계산 불가"),
+      headline: (okDate ? p.ko + " 해방" : "해방일 계산 불가"),
+      startDate: startDate, stage: st.stage || r.stage || "", pass: !!r.pass, mult: r.mult,
+      held: r.heldTraces, remaining: r.remaining, days: r.days,
+      weekly: (r.weeklyGain || 0) + (r.monthlyGain || 0), weeklyOnly: r.weeklyGain, monthly: r.monthlyGain,
+      weeks: rows.length, rows: rows, formula: rr.est && rr.est.formula,
+      locked200: !!rr.locked200, touched: !!st.touched
+    };
+  }
   function libSetPassEta(api) {
     var rr = null;
     try { rr = libSetPassResult(api || C5._api); } catch (e) { rr = null; }
-    if (!rr || !rr.res) return null;
-    var r = rr.res;
-    return { ok: !!r.feasible, endDate: r.endDate || "", endLabel: r.endLabel || "", days: r.days,
-      held: r.heldTraces, remaining: r.remaining, pass: !!r.pass, mult: r.mult,
-      startDate: rr.st.startDate, weekly: (r.weeklyGain || 0) + (r.monthlyGain || 0),
-      locked200: !!rr.locked200 };
+    return libEtaView(rr);
   }
   C5._libSetPassEta = libSetPassEta;
 
@@ -2584,12 +2688,7 @@
   function libEtaOf(api, passForce) {
     var rr = null;
     try { rr = libResult(api || C5._api, passForce); } catch (e) { rr = null; }
-    if (!rr || !rr.res) return null;
-    var r = rr.res;
-    return { ok: !!r.feasible, endDate: r.endDate || "", endLabel: r.endLabel || "", days: r.days,
-      held: r.heldTraces, remaining: r.remaining, stage: rr.st.stage, startDate: rr.st.startDate,
-      pass: r.pass, weekly: (r.weeklyGain || 0) + (r.monthlyGain || 0), weeklyOnly: r.weeklyGain, monthly: r.monthlyGain,
-      weeks: (r.weeks || []).length, formula: rr.est && rr.est.formula, mult: r.mult };
+    return libEtaView(rr);
   }
   /* heldTraces 를 안 넘긴 호출용 — 계산기 상태(있으면) 또는 API 기록으로 보유 흔적을 채운다
      · 계산기와 같은 함수(libResult)를 쓴다 — 다른 탭이 calc() 를 직접 불러도 날짜가 갈리지 않게 */
@@ -2734,17 +2833,22 @@
     /* ★ 이 날짜·주차가 «무엇을 가정한 값»인지 날짜 바로 옆에 적는다 (v131 · 2026-12-17 뮤즈 v130 점검 P1)
        증상: 예상 해방일·주차 표가 260레벨·전 보스 격파를 가정한 값인데 화면에 가정이 없어
              '내가 이 날짜에 해방한다'는 일정처럼 읽혔다.
-       처치: 결과 줄 바로 옆에 «260 도달 및 전원 격파 가정 시» 를 명시한다(주차 표 위에도 한 번). */
-    var ASSUME = LIB_ASSUME;
+       처치: 결과 줄 바로 옆에 가정을 명시한다(주차 표 위에도 한 번).
+       v134 — 문구를 «12/17 이미 Lv.260 도달 및 전원 격파 가정 시» 로 명확히 하고,
+              시작일을 바꿨으면 그 날짜로 만든다(libAssumeLabel 한 곳). */
+    var ASSUME = libAssumeLabel(st.startDate);
     if (!res.feasible) {
       h.push('<div class="big">계산할 수 없어요</div><div class="sub">' + esc(res.reason) + '</div>');
     } else if (res.days === 0) {
       h.push('<div class="big">해방 가능 · 흔적 충분</div>');
       h.push('<div class="sub">' + (res.remaining <= 0 ? "이번 단계 요구 흔적을 이미 채웠습니다." : "이번 주 격파분으로 바로 완료됩니다.") + ' · ' + esc(basisTag) + '</div>');
     } else {
+      /* 날짜는 res.endLabel 하나 — 같은 값을 «1/14(목)» 로도 적어 화면끼리 대조하기 쉽게 한다 */
+      var endParts = libDateParts(res.endDate);
       h.push('<div class="big">' + esc(res.endLabel) + ' 해방</div>');
       h.push('<div class="sub">' + comma(res.days) + '일 남음 · 약 ' + Math.ceil(res.days / 7) + '주 · ' + esc(basisTag) +
-        ' · <b data-c5lib-assume="1">' + esc(ASSUME) + '</b></div>');
+        ' · <b data-c5lib-assume="1">' + esc(ASSUME) + '</b>' +
+        (endParts.ko && endParts.ko !== "—" ? ' <span data-c5lib-eta="1" style="color:#8b93a6">(' + esc(endParts.ko) + ')</span>' : '') + '</div>');
     }
     h.push('<div class="c5c-grid">');
     /* 해방 상단 합계 — 패스 상태를 숫자 옆에 같이 적는다 (P0 · 2026-12-17 v124)
@@ -2769,14 +2873,18 @@
     h.push('<div class="c5c-note" data-c5lib-basis="1">' + libBasisNote(api, st) + '</div>');
     h.push('</div>');
 
-    /* 주차별 누적 — 표 위에 «가정» 한 줄을 다시 적는다(날짜가 작은 화면 밖으로 밀려도 보이게) */
+    /* 주차별 누적 — 표 위에 «가정» 한 줄을 다시 적는다(날짜가 작은 화면 밖으로 밀려도 보이게)
+       v134 — 주차 칸에 «몇 주차(12/31~01/06)» 를 함께 적어 육성 주차 카드와 같은 번호를 보이게 한다
+              (주차 번호는 C5.liberation.weekOf 한 곳에서만 만든다). */
     if (res.weeks && res.weeks.length) {
       h.push('<div class="c5c-note" data-c5lib-assume="1">· 주차 표는 <b>' + esc(ASSUME) + '</b> 값입니다 — 매주 주간 격파 보스를 <b>전부</b> 잡고, 검은 마법사는 <b>매월 1회</b> 격파하는 것으로 봅니다.<br>' +
         '· <b>Lv.260 도달 전</b>이면 그 전 주는 흔적이 0으로 바뀝니다(입장 레벨 미달 — ③ 보스·해방 탭의 「입장 가능 기준」).</div>');
       h.push('<div class="c5c-scroll"><table class="c5c-tbl"><thead><tr><th>주차</th><th>획득</th><th>누적 획득</th><th>남은 흔적</th></tr></thead><tbody>');
       for (var w = 0; w < res.weeks.length && w < 60; w++) {
         var r = res.weeks[w];
-        h.push('<tr class="' + (r.mult === 3 ? "pass" : "") + '"><td>' + esc(r.label) + '</td><td>' +
+        var wkOf = libWeekOf(r.date);
+        h.push('<tr class="' + (r.mult === 3 ? "pass" : "") + '"><td>' + esc(r.label) +
+          (wkOf.n ? ' <span style="color:#8b93a6">· ' + esc(wkOf.label) + '</span>' : '') + '</td><td>' +
           comma(r.gained) + '</td><td>' + comma(r.cumulative) + '</td><td>' + comma(r.remaining) + '</td></tr>');
       }
       h.push('</tbody></table></div>');
@@ -2791,6 +2899,7 @@
     try { syncLibTopTexts(res); } catch (eTop) {}
     /* 보스·해방 탭 문구 정리 — 계산기를 다시 그릴 때도 같이 (v133) */
     try { syncBossTabTexts(); } catch (eBT) {}
+    try { syncLibDateLabels(); } catch (eLD) {}
 
     if (ob) {
       try {
@@ -4030,12 +4139,31 @@
     }
     return out.join(" ").replace(/\s+/g, " ");
   }
+  /* 검색어 → 행 일치 판정 (v134 · 2026-12-17 트랙2)
+     증상(뮤즈 v133 점검): 「블랙 보조무기 상자 노작」을 검색하면 0건.
+       핸들러가 «공백을 지운 검색어 전체»(블랙보조무기상자노작)를 행 텍스트에서 찾았는데,
+       그렇게 붙어 있는 문자열이 어디에도 없었다(별칭은 «블랙보조»·«블랙 보조무기상자»·«블랙보조노작» 으로 나뉘어 있다).
+     처방: ① 공백을 지운 전체 문구가 있으면 맞음(지금까지 동작 그대로)
+           ② 아니면 «띄어 쓴 단어가 전부» 들어 있으면 맞음(AND) — 단어 순서는 상관없다
+           ③ 한 단어 검색은 예전과 같은 부분 일치(동작 변화 없음) */
+  function priceSearchHit(nmRaw, queryRaw) {
+    var nm = String(nmRaw || "").toLowerCase().replace(/\s+/g, "");
+    var q = String(queryRaw || "").trim().toLowerCase();
+    if (!q) return true;
+    var toks = q.split(/\s+/), i, joined = "";
+    for (i = 0; i < toks.length; i++) joined += toks[i];
+    if (!joined) return true;
+    if (nm.indexOf(joined) >= 0) return true;
+    if (toks.length < 2) return false;
+    for (i = 0; i < toks.length; i++) if (toks[i] && nm.indexOf(toks[i]) < 0) return false;
+    return true;
+  }
   /* 시세표 밖 안내줄 — 경매장에 매물이 없어 시세표에 없는 '앱이 권하는 아이템'
      · 전에는 "블랙 보조"를 검색하면 0건에 '별칭으로 다시 찾아 보세요'만 떴다(앱이 직접 권하는 템인데).
      · 이제 검색했을 때만 나타나는 줄로 "시세표 밖(교환 불가) — 레전 보조는 따로 구매·직작"을 보여 준다.
      · 가격을 지어내지 않는다: 가격칸은 '시세표 밖'. */
   var PRICE_OFFTABLE = [
-    { name: "블랙 보조무기 상자", alias: "블랙보조 블랙 보조무기상자 보조무기 서브웨폰 블랙보조노작 노작 블랙보조상자",
+    { name: "블랙 보조무기 상자", alias: "블랙보조 블랙 보조무기상자 보조무기 서브웨폰 블랙보조노작 노작 블랙보조상자 블랙보조무기상자노작 블랙 보조무기 상자 노작",
       detail: "노작 · 교환 불가(챌린저스 생성 보상)",
       note: "옥션 매물이 없어 시세표에 없습니다 — 레전드리·유니크 보조는 따로 구매·직작" },
     { name: "제네시스 무기(해방)", alias: "해방무기 제네무기 제네시스",
@@ -5298,7 +5426,7 @@
     /* 시세표 검색 — 접힌 표 바깥에 둔다(검색하면 표를 자동으로 펼침). 0건이면 바로 아래에 안내 */
     h.push('<div class="c5p-searchwrap">');
     h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="시세표 검색 · 아이템 이름/별칭 (예: 마깃안 · 시드링 · 노작 · 크림슨 · 결정석 · 에테르넬)" autocomplete="off">');
-    h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b>·<b>여명</b>·<b>시드링</b>·<b>노작</b>·<b>크림슨</b>·<b>결정석</b>·<b>테라</b>·<b>에테르넬</b>)으로 다시 검색해 보세요. 별칭 표에 없는 이름은 <b>전체 시세표</b>에서 직접 찾아보세요.</div>');
+    h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b>·<b>여명</b>·<b>시드링</b>·<b>노작</b>·<b>블랙 보조노작</b>·<b>크림슨</b>·<b>결정석</b>·<b>테라</b>·<b>에테르넬</b>)으로 다시 검색해 보세요. 띄어 쓴 단어는 <b>모두 들어 있는 줄</b>을 찾습니다(예: <b>블랙 보조무기 상자 노작</b>). 별칭 표에 없는 이름은 <b>전체 시세표</b>에서 직접 찾아보세요.</div>');
     h.push('</div>');
     var allItems = priceItemsOf(d);   /* v130 — 표와 같은 목록(시드링 한 줄)으로 줄 수를 센다 */
     var showN = priceRenderCount(allItems);
@@ -5433,15 +5561,19 @@
       var q = box.querySelector('[data-pk="q"]');
       if (!q) return;
       q.oninput = function () {
-        var v = String(q.value || "").trim().toLowerCase().replace(/\s+/g, "");
+        /* v134 — 공백 구분 다중 단어 AND 매칭(priceSearchHit).
+           전에는 «공백을 지운 검색어 전체»만 보아 「블랙 보조무기 상자 노작」 처럼 띄어 쓰면 0건이었다. */
+        var raw = String(q.value || "").trim();
+        var v = raw.toLowerCase().replace(/\s+/g, "");
         var det = box.querySelector('details[data-pk="tablewrap"]');
         if (v && det) { try { det.open = true; } catch (eD) {} }
         var rows = box.querySelectorAll(".c5p-tablewrap [data-nm]");
         for (var i = 0; i < rows.length; i++) {
-          var nm = String(rows[i].getAttribute("data-nm") || "").toLowerCase().replace(/\s+/g, "");
+          var nm = String(rows[i].getAttribute("data-nm") || "");
           var isOff = rows[i].getAttribute("data-offtable") === "1";
+          var hit = priceSearchHit(nm, raw);
           /* 시세표 밖 안내줄은 검색어가 있을 때만 — 기본 표를 어지럽히지 않게 */
-          var hide = isOff ? (!v || nm.indexOf(v) < 0) : (!!v && nm.indexOf(v) < 0);
+          var hide = isOff ? (!v || !hit) : (!!v && !hit);
           if (rows[i].classList) rows[i].classList.toggle("c5p-hide", hide);
         }
         var secs = box.querySelectorAll(".c5p-tablewrap .c5p-sec, .c5p-tablewrap details");
@@ -5573,6 +5705,7 @@
     buildSpec: function (items) { return buildPriceSpec(items || []); },
     role: priceRole,
     searchText: priceSearchText,   /* 검색 텍스트(이름+별칭+묶음) — 테스트·다른 화면이 같은 규칙을 쓴다 */
+    searchHit: priceSearchHit,     /* 검색어 일치 판정(공백 AND 매칭) — 검색창 핸들러와 같은 함수 */
     state: PRICE,
     setEvent: function (m) { PRICE.eventMode = m || ""; PRICE._fiveH = 0; },
     /* 진단용(내부) — 테스트가 착용 목록·이벤트 후보를 그대로 볼 수 있게 */
@@ -5684,20 +5817,37 @@
         합계 118,400점 참고표를 그대로 그려 앞뒤가 모순됐다(뮤즈 v131 점검 P1).
         → «이 캐릭터의 달성 여부는 표시하지 않으며, 아래 점수는 참고 수치입니다» 로 바꿔
           «표시하지 않는 것은 이 캐릭터의 달성 여부»이고 «아래 표는 참고 수치»라고 분명히 한다.
+        v134 (뮤즈 v133 점검 P0): 그 문장 아래에 «솔플 여유컷 119%»·«합계 153,400 · 필요 150,000»
+        같은 **개인 판정**이 그대로 보여 또 모순됐다 — «달성 여부는 표시하지 않는다»는데
+        바로 아래에서 내 환산으로 솔플 가능/불가를 판정해 주고 있었다.
+        → 표시하지 않는 것은 «티어 달성 여부»이고, 보스별 배지·합계는 **현재 환산 기준 참고 판정**
+          이라고 문장을 실제 출력과 맞춘다.
      ② 해방 계산기 체크 «주간 보스 7종 + 검은 마법사 주간 확보» — 검은 마법사는 월간 보스
         (매월 1일 초기화)이므로 «월간 확보» 로 바로잡는다(두 세계 공통).
+     ③ 회색 행 안내에 «보스별 배지 · 배율 %는 현재 환산 기준 참고 판정» 한 줄을 붙인다(두 세계 공통).
      이미 고쳐진 화면(통합 단계에서 원본이 바뀐 경우)은 한 글자도 건드리지 않는다. */
-  var BOSS_NOTE_OLD = "챌린저스 점수·코인·힐데 게이트 조건은 이 캐릭터에 해당하지 않아 표시하지 않습니다";
-  var BOSS_NOTE_NEW = "이 캐릭터의 달성 여부는 표시하지 않으며, 아래 점수는 참고 수치입니다";
-  var BOSS_NOTE_RE = /챌린저스 점수[^<]{0,60}표시하지 않습니다/;
+  /* ① 옛 문구들 — v131 원본 · v133 이 넣었던 문장 둘 다 받는다(어느 쪽이 그려져 있어도 같은 곳으로 모인다) */
+  var BOSS_NOTE_OLDS = [
+    "챌린저스 점수·코인·힐데 게이트 조건은 이 캐릭터에 해당하지 않아 표시하지 않습니다",
+    "이 캐릭터의 달성 여부는 표시하지 않으며, 아래 점수는 참고 수치입니다"
+  ];
+  var BOSS_NOTE_NEW = "이 캐릭터의 챌린저스 티어 달성 여부는 표시하지 않으며, 아래 점수와 보스별 배지(솔플 여유컷·파티격 등)는 <b>현재 환산 기준 참고 판정</b>이고, 루트 합계·필요 점수는 그 조합의 값입니다";
+  var BOSS_NOTE_RE = /(?:챌린저스 점수|이 캐릭터의 달성 여부)[^<]{0,60}(?:표시하지 않습니다|참고 수치입니다)/;
+  var CUT_LEGEND_OLD = "회색 행은 이 루트에서 잡지 않는 보스입니다.";
+  var CUT_LEGEND_NEW = "회색 행은 이 루트에서 잡지 않는 보스입니다. · 보스별 배지(<b>솔플 여유컷</b>·<b>파티격 가능</b> 등)와 배율 %는 <b>현재 환산 기준 참고 판정</b>입니다.";
   var GEOM_TITLE_OLD = "주간 보스 7종 + 검은 마법사 주간 확보";
   var GEOM_TITLE_NEW = "주간 보스 7종 + 검은 마법사 월간 확보";
   function bossTabSwap(el, oldTxt, newTxt, re) {
     if (!el || el.innerHTML === undefined) return false;
-    var html = String(el.innerHTML), out = html;
-    if (html.indexOf(newTxt) >= 0) return false;          /* 이미 고쳐져 있다 */
-    if (oldTxt && html.indexOf(oldTxt) >= 0) out = html.split(oldTxt).join(newTxt);
-    else if (re) out = html.replace(re, newTxt);
+    var html = String(el.innerHTML), out = html, i;
+    if (newTxt && html.indexOf(newTxt) >= 0) return false;          /* 이미 고쳐져 있다 */
+    var olds = Object.prototype.toString.call(oldTxt) === "[object Array]" ? oldTxt : (oldTxt ? [oldTxt] : []);
+    for (i = 0; i < olds.length; i++) {
+      if (!olds[i] || out.indexOf(olds[i]) < 0) continue;
+      out = out.split(olds[i]).join(newTxt);
+      break;
+    }
+    if (out === html && re) out = html.replace(re, newTxt);
     if (out === html) return false;
     el.innerHTML = out;
     return true;
@@ -5711,10 +5861,17 @@
       try {
         els = doc.querySelectorAll('[data-c5r-tab="boss"] .c5r-note');
         for (i = 0; i < (els ? els.length : 0); i++) {
-          if (bossTabSwap(els[i], BOSS_NOTE_OLD, BOSS_NOTE_NEW, BOSS_NOTE_RE)) done++;
+          if (bossTabSwap(els[i], BOSS_NOTE_OLDS, BOSS_NOTE_NEW, BOSS_NOTE_RE)) done++;
         }
       } catch (e1) {}
     }
+    /* ①b 회색 행 안내 — 보스별 배지가 «현재 환산 기준 참고 판정» 임을 적는다(두 세계 공통) */
+    try {
+      els = doc.querySelectorAll('[data-c5r-tab="boss"] .c5r-note');
+      for (i = 0; i < (els ? els.length : 0); i++) {
+        if (bossTabSwap(els[i], CUT_LEGEND_OLD, CUT_LEGEND_NEW, null)) done++;
+      }
+    } catch (e1b) {}
     /* ② 검은 마법사 = 월간 — 세계와 무관 */
     try {
       els = doc.querySelectorAll('[data-c5r-row="t3_geommit"] .c5r-t');
@@ -5725,6 +5882,88 @@
     return done;
   }
   C5.syncBossTabTexts = syncBossTabTexts;
+
+  /* ── 상단·요약 «해방 예상» 줄에 같은 가정을 적는다 (v134 · 2026-12-17 트랙2) ──────────
+     증상: 보스·해방 탭 상단 ② «현재 캐릭터 기준 — 해방 예상 2027년 …» 줄에는 날짜만 있고
+           «무엇을 가정한 값»인지 없어, 계산기(«12/17 이미 Lv.260 도달 및 전원 격파 가정 시»)와
+           주차 카드의 다른 날짜(«2/18»)를 같은 일정처럼 읽었다.
+     처치: 날짜를 그리고 있는 그 note 를 찾아 «가정» 한 줄만 덧붙인다(이미 있으면 건드리지 않는다).
+           날짜를 만들지 않고 C5.liberation.dateInfo() 가정 문구만 쓰므로 계산기와 글자가 같다. */
+  function syncLibDateLabels() {
+    var doc = root.document;
+    if (!doc || !doc.querySelectorAll) return 0;
+    var d = null;
+    try { d = C5.liberation.dateInfo(null, canonPass()); } catch (e0) { d = null; }
+    if (!d || !d.endDate || !d.assume) return 0;          /* 날짜를 계산할 수 없을 때는 붙이지 않는다 */
+    var els = [], i, done = 0;
+    try { els = doc.querySelectorAll('[data-c5r-tab="boss"] .c5r-note'); } catch (e1) { els = []; }
+    for (i = 0; i < (els ? els.length : 0); i++) {
+      var el = els[i];
+      if (!el || el.innerHTML === undefined) continue;
+      var html = String(el.innerHTML);
+      if (html.indexOf(d.assume) >= 0) continue;          /* 이미 적혀 있다 */
+      if (html.indexOf("계산 불가") >= 0) continue;
+      /* 날짜가 보이는 «해방» 줄만 — 일반 월드 «해방 예상 …», 챌린저스 «최단 … 해방» */
+      if (html.indexOf("해방 예상") < 0 && html.indexOf("최단") < 0) continue;
+      el.innerHTML = html + '<br>· <b data-c5lib-assume="1">' + esc(d.assume) + '</b> — 위 날짜는 이 가정의 참고 시뮬레이션입니다(③ 해방 일정 계산기와 같은 값)';
+      done++;
+    }
+    return done;
+  }
+  C5.syncLibDateLabels = syncLibDateLabels;
+
+  /* ── 일반 월드(본섭) 캐릭터의 링크 추천 문구 정정 (v134 · 2026-12-17 트랙2) ─────────
+     증상(뮤즈 v133 점검): 직업 탭 링크 블록이 세계와 상관없이
+       «챌린저스 서버는 본섭 유니온·링크가 연동되지 않고 … 위 링크 추천은 본섭 기준 참고용이에요»
+     를 적었다. 일반 월드(본섭) 캐릭터에게는 «본섭 기준 참고용»이 거꾸로다 — 이 캐릭터가 바로 본섭이고
+     위 링크 추천이 그대로 적용된다(공식 1.2.422: 챌린저스 월드만 본섭 유니온·링크 미연동).
+     제약: 그리는 곳은 c5_tab_dash.js(다른 트랙 수정 금지)라 글자만 바꾼다.
+     · 직업 탭은 패널(p6)을 다시 그리므로(C5_TAB_DASH.renderJob) mount 한 번으로는 놓친다
+       → body 의 변화를 지켜보다가, 그 문장이 보일 때만 바꿔 준다(값·구조는 그대로). */
+  var DASH_LINK_CHAL = "챌린저스 서버는 <b>본섭 유니온·링크가 연동되지 않고</b> <b>챌린저스 월드 내 캐릭터끼리만</b> 적용돼요 — 위 링크 추천은 <b>본섭 기준 참고용</b>이에요 · 챌린저스 아티팩트(도전자의 공훈)는 별도 적용이에요.";
+  var DASH_LINK_GW = "<b>일반 월드(본섭)</b> 캐릭터라 <b>위 링크 추천이 이 캐릭터에 그대로 적용</b>됩니다(유니온·링크 연동) · 챌린저스 월드 전용 안내(«본섭 미연동»)는 이 캐릭터에 해당하지 않아요.";
+  function syncDashLinkNote() {
+    var doc = root.document;
+    if (!doc || !doc.querySelectorAll) return 0;
+    var gw = "";
+    try { gw = c5GeneralWorld(); } catch (e0) { gw = ""; }
+    if (!gw) return 0;                       /* 챌린저스 캐릭터는 지금 문장이 맞다 — 건드리지 않는다 */
+    var els = [], i, done = 0;
+    try { els = doc.querySelectorAll(".c5d-note, .c5d-lknote"); } catch (e1) { els = []; }
+    for (i = 0; i < (els ? els.length : 0); i++) {
+      var el = els[i];
+      if (!el || el.innerHTML === undefined) continue;
+      var html = String(el.innerHTML);
+      if (html.indexOf(DASH_LINK_GW) >= 0) continue;          /* 이미 고쳐져 있다 */
+      if (html.indexOf("본섭 기준 참고용") < 0) continue;
+      var out = html.split(DASH_LINK_CHAL).join(DASH_LINK_GW);
+      if (out === html) {
+        /* 원천 문장이 조금 달라도 «위 링크 추천은 본섭 기준 참고용이에요» 만은 바로잡는다 */
+        out = html.split("위 링크 추천은 <b>본섭 기준 참고용</b>이에요").join("위 링크 추천은 <b>이 캐릭터에 그대로 적용</b>됩니다");
+      }
+      if (out === html) continue;
+      el.innerHTML = out;
+      done++;
+    }
+    return done;
+  }
+  C5.syncDashLinkNote = syncDashLinkNote;
+  /* 직업 탭 재그리기를 따라가기 — 문장이 보일 때만 바꾸므로 일반 월드가 아니면 비용도 거의 없다 */
+  function installDashLinkWatch() {
+    var doc = root.document;
+    if (!doc || !doc.body || !root.MutationObserver || doc.__c5DlWatch) return false;
+    doc.__c5DlWatch = true;
+    var tm = null;
+    try {
+      var mo = new root.MutationObserver(function () {
+        if (tm) return;
+        tm = setTimeout(function () { tm = null; try { syncDashLinkNote(); } catch (e) {} }, 150);
+      });
+      mo.observe(doc.body, { childList: true, subtree: true });
+      return true;
+    } catch (e) { return false; }
+  }
+  C5.installDashLinkWatch = installDashLinkWatch;
 
   C5.mount = function (api) {
     C5._api = api || null;
@@ -5737,6 +5976,11 @@
     try { gwGuardView(); } catch (eG) {}
     /* 보스·해방 탭 문구 정리 — 일반 월드 모순 안내 · 검은 마법사 «월간» (v133) */
     try { syncBossTabTexts(); } catch (eBT) {}
+    /* 상단·요약 «해방 예상» 줄에 가정 문구 — 계산기와 같은 글자(v134) */
+    try { syncLibDateLabels(); } catch (eLD) {}
+    /* 직업 탭 링크 추천 문구 — 일반 월드(본섭) 캐릭터에게 «본섭 기준 참고용» 이 거꾸로 나가지 않게 (v134) */
+    try { syncDashLinkNote(); } catch (eDL) {}
+    try { installDashLinkWatch(); } catch (eDW) {}
     /* 결정석 주간 분모 «N / 12» 통일 — 자료를 먼저 채우고, 이미 그려진 글자도 같은 값으로 (v129) */
     try { syncCrystalDenoms(api); } catch (eC) {}
     /* 보스 완료/등록은 결정석 칸과 다른 숫자 — 따로 한 줄로 적는다 (v130) */

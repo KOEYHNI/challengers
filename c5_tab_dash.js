@@ -45,6 +45,16 @@
       .replace(/"/g, "&quot;");
   }
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  /* 54차 (v134) — 점수 문자열 파서: 쉼표·공백을 걷고 부호를 읽는다.
+     · Number("50,000") = NaN → 0 이라, 쉼표로 넣은 점수가 «0점»으로 저장되던 자리.
+     · 숫자가 아니면 NaN 을 돌려 저장을 막는다(조용한 0 저장 금지). */
+  function pointNum(v) {
+    if (typeof v === "number") return isFinite(v) ? v : NaN;
+    var s = String(v == null ? "" : v).replace(/[\s\u00a0,]/g, "");
+    if (!/^[+-]?[0-9]+$/.test(s)) return NaN;
+    var n = parseInt(s, 10);
+    return isFinite(n) ? n : NaN;
+  }
   function comma(n) {
     return String(Math.round(num(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
@@ -165,6 +175,24 @@
     { n: 11, key: "superchallenger", name: "슈퍼챌린저",   short: "슈챌",    point: 0, rank: true }
   ];
   var HILDE_KR = { normal: "노멀", hard: "하드", extreme: "익스트림" };
+  /* 54차 (v134) — 제네시스 패스 표기 (c5_calc 의 규칙과 같게)
+     · 공식 1.2.422: 제네시스 패스는 월드 제한이 없고 «Lv.255+ 해방 진행 캐릭터»가 살 수 있다.
+       그래서 일반 월드도 Lv.255+ 면 설정값 그대로 «제네시스 패스 ON ×3» / «패스 OFF ×1» 이고,
+       Lv.255 미만일 때만 «패스 구매 불가(Lv.255+) ×1» 이다.
+       (v133 까지는 일반 월드를 «패스 해당없음 ×1» 로 묶어, 날짜는 ×3(1/1)인데 라벨만 ×1 이던 모순) */
+  var LIB_PASS_BUY_LV = 255;
+  function libPassOffLabel(c) {
+    if (c && c.generalWorld) {
+      var lv0 = num(c.lv);
+      if (lv0 > 0 && lv0 < LIB_PASS_BUY_LV) return "패스 구매 불가(Lv." + LIB_PASS_BUY_LV + "+) ×1";
+      return "패스 OFF ×1";
+    }
+    return "패스 없음 ×1";
+  }
+  function libPassOnLabel(c) {
+    if (c && c.generalWorld) return "제네시스 패스 ON ×3";
+    return c && c.has ? "제네시스 패스 적용 ×3" : "제네시스 패스 기준 ×3";
+  }
 
   function tierByNo(n) {
     for (var i = 0; i < TIERS.length; i++) if (TIERS[i].n === n) return TIERS[i];
@@ -345,6 +373,7 @@
       has: false, lv: 0,
       points: 0, levelPoint: 0, bossPoint: 0,
       tier: null, next: null, blocked: null, hilde: "",
+      tierManual: 0, tierFromPoint: 0, tierLifted: false,
       challengersWorld: true, generalWorld: false,
       lib: { held: 0, need: 6500, remaining: 6500, weeks: 0, end: "", endDate: "", basis: "", pass: false,
              done: false, weapon: "", weekly: 0, estimated: true, base: 470, stage: null, corps: [],
@@ -434,11 +463,23 @@
       c.blocked = ti.blocked;
       var manT = tierManualNo(d.name);
       c.tierManual = manT || 0;
+      c.tierFromPoint = c.tier ? c.tier.n : 0;
       if (manT) {
         var mt = tierByNo(manT);
         if (mt && (!c.tier || c.tier.n < manT)) {
+          /* 54차 (v134) — 직접 고른 티어가 점수보다 위면 «다음 티어»도 그 위에서 다시 잡는다.
+             (역전: 점수 50,000 · 직접 고른 챌린저인데 «다음 마스터까지»가 뜨던 자리) */
           c.tier = { n: mt.n, name: mt.name, point: mt.point, manual: true };
+          c.tierLifted = true;
+          c.next = nextTierAbove(manT, c.points);
+          c.blocked = null;                    /* 직접 올린 티어가 게이트 위라면 «잠김»은 빼고 */
         }
+      }
+      /* 점수는 넘겼는데 힐데 게이트에 막힌 티어 — «다음 티어»로 그 티어를 가리키고 이유를 붙인다.
+         (전에는 막힌 티어를 건너뛰고 그 위 티어를 «다음»으로 적어 「잠김」과 따로 놀았다) */
+      if (!c.tierManual && c.blocked) {
+        var bt = tierByNo(c.blocked.n);
+        if (bt) c.next = { n: bt.n, name: bt.name, point: bt.point, need: Math.max(0, num(bt.point) - c.points), hilde: bt.hilde || null, gated: true };
       }
     }
 
@@ -795,7 +836,7 @@
       if (!T.point || T.rank) continue;
       if (pts < T.point) break;
       if (!T.hilde || gateOkOf(res, T.n)) tier = { n: T.n, name: T.name, point: T.point };
-      else if (!blocked) blocked = { name: T.name, hilde: T.hilde, label: HILDE_KR[T.hilde] };
+      else if (!blocked) blocked = { n: T.n, name: T.name, hilde: T.hilde, label: HILDE_KR[T.hilde] };
     }
     for (i = 0; i < TIERS.length; i++) {
       T = TIERS[i];
@@ -803,6 +844,17 @@
       if (pts < T.point) { next = { n: T.n, name: T.name, point: T.point, need: T.point - pts, hilde: T.hilde || null }; break; }
     }
     return { tier: tier, blocked: blocked, next: next };
+  }
+  /* 54차 (v134) — 직접 고른 티어 «다음 칸»은 점수가 아니라 티어 순서로 잡는다.
+     · 전에는 점수 기준 「다음 티어」가 그대로 남아, 점수 50,000 + 직접 고른 챌린저에서
+       「현재 챌린저 · 다음 마스터까지 20,000점」처럼 «아래 티어»를 다음이라고 가리켰다. */
+  function nextTierAbove(n, pts) {
+    for (var i = 0; i < TIERS.length; i++) {
+      var T = TIERS[i];
+      if (!T.point || T.rank) continue;
+      if (T.n > n) return { n: T.n, name: T.name, point: T.point, need: Math.max(0, T.point - num(pts)), hilde: T.hilde || null };
+    }
+    return null;
   }
 
   function tierAt(p) {
@@ -1115,6 +1167,11 @@
     var api = num(d.apiLevel), lv = num(d.level);
     return d.manual === true && api > 0 && lv > 0 && lv !== api;
   }
+  /* 54차 (v134) — 이 기기에 «마지막으로 등록했던» 캐릭터 이름이 있는지.
+     등록 취소 뒤에는 비어 있으므로 «지난번에 등록한 캐릭터로 시작해요»를 띄우지 않는다. */
+  function hasSavedChar() {
+    try { return !!(root.CH5 && typeof root.CH5.savedChar === "function" && root.CH5.savedChar()); } catch (e) { return false; }
+  }
   function silhouette() {
     return '<svg class="c5d-sil" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'
       + '<circle cx="50" cy="33" r="16" fill="#1d212b" stroke="#333846" stroke-width="1.5"/>'
@@ -1144,7 +1201,9 @@
         + '<div class="c5d-de-b">' + msg + '</div>'
         + '</div></div>'
         + tierStrip(B, 0)
-        + '<div class="c5d-hint">' + NO_AUTOLOAD_NOTE + ' · 위 입력창에 닉네임 → <b>등록</b></div>'
+        + '<div class="c5d-hint">' + (hasSavedChar()
+            ? (NO_AUTOLOAD_NOTE + ' · 위 입력창에 닉네임 → <b>등록</b>')
+            : '아직 등록한 캐릭터가 없어요 — 위 입력창에 닉네임을 넣고 <b>등록</b>하거나, 위 <b>수동</b>으로 레벨만 넣어도 돼요') + '</div>'
         + '<div class="c5d-hint">아래 예상 달성일·해방 날짜는 <b>시즌 로드맵·주간 보스 최고 난이도</b> 기준 <b>미리보기</b>예요 — 등록하면 내 장비·격파 기록으로 다시 계산합니다</div>'
         + '<div class="c5d-hint">여기 숫자는 <b>목표·대표 장비 추정</b>이고, 등록 후 <b>환산·헥사·보스컷</b>은 <b>실제 장착 장비 + 어빌·유니온·링크·심볼·6차</b>를 넣은 엔진 값이에요 — 기준이 달라 값이 다를 수 있어요</div>'
         + '</div></section>';
@@ -1247,8 +1306,8 @@
       /* 52차 (v131 P1) — 등록 취소 버튼 (등록된 캐릭터에만 · 수동 전용 카드에는 없음).
          처리: index.html onAppClick → unregisterChar() */
       + (manualOnly ? '' : ('<div class="c5d-unregrow">'
-        + '<button type="button" class="c5d-unreg" data-unreg="1" title="등록한 캐릭터를 지우고 수동 입력 상태로 돌아갑니다 — 체크·메모는 이 기기에 남아 있어요">등록 취소</button>'
-        + '<span class="c5d-unregnote">캐릭터 등록을 지우고 <b>수동 입력</b>으로 돌아가요 · 체크·메모는 이 기기에 남아 있어요</span>'
+        + '<button type="button" class="c5d-unreg" data-unreg="1" title="등록한 캐릭터를 지우고 수동 입력 상태로 돌아갑니다 — 체크·메모·수동 레벨과 그 캐릭터의 패스·목표·직업 설정은 이 기기에 남아 있어요">등록 취소</button>'
+        + '<span class="c5d-unregnote">등록을 지우고 <b>수동 입력</b>으로 돌아가요 · 체크·메모·수동 레벨·패스·목표·직업 설정은 이 기기에 남아 다시 등록하면 그대로예요</span>'
         + '</div>'))
       + '</div></section>';
   }
@@ -1327,10 +1386,30 @@
     if (!c.has) {
       h += "닉네임을 등록하면 <b>레벨 점수</b>와 <b>보스 점수</b>가 자동으로 더해져요";
     } else {
-      h += (t ? '현재 <b class="red">' + esc(t.name) + '</b>' : "아직 브론즈 전")
-        + (c.next ? ' · 다음 <b>' + esc(c.next.name) + '</b>까지 <b class="red">' + comma(c.next.need) + '점</b>' : ' · 지금이 최고 티어');
-      if (c.tierManual) h += '<span class="c5d-warn">직접 고른 티어예요 — 실제 티어가 더 높으면 올려 주세요</span>';
-      if (c.blocked) h += '<span class="c5d-warn">⚠️ 힐데(' + (HILDE_KR[c.blocked.hilde] || c.blocked.hilde) + ') 미격파 → ' + esc(c.blocked.name) + ' 잠김</span>';
+      var ptT0 = c.tierFromPoint ? tierByNo(c.tierFromPoint) : null;
+      if (c.tierLifted) {
+        /* 점수보다 위 티어를 직접 골랐을 때 — «다음 티어»는 직접 고른 티어 다음부터.
+           (점수 50,000 + 챌린저에서 «다음 마스터까지»가 뜨던 역전을 없앤다) */
+        h += '현재 <b class="red">' + esc(t ? t.name : '') + '</b> <i>· 직접 고름</i>'
+          + ' · 점수 <b>' + comma(pts) + '점</b> 기준은 <b>' + esc(ptT0 ? ptT0.name : '브론즈 전') + '</b>'
+          + (c.next
+            ? ' · 다음 <b>' + esc(c.next.name) + '</b>까지 <b class="red">' + comma(c.next.need) + '점</b>'
+            : '');
+      } else {
+        h += (t ? '현재 <b class="red">' + esc(t.name) + '</b>' : "아직 브론즈 전")
+          + (c.next
+            ? (' · ' + (c.next.gated ? '다음 <b>' + esc(c.next.name) + '</b> — ' : '다음 <b>' + esc(c.next.name) + '</b>까지 ')
+              + (c.next.gated
+                ? '<b>힐데(' + esc(HILDE_KR[c.next.hilde] || c.next.hilde) + ')</b> 격파 후'
+                : '<b class="red">' + comma(c.next.need) + '점</b>'))
+            : ' · 지금이 최고 티어');
+      }
+      if (c.tierManual) {
+        h += '<span class="c5d-warn">' + (c.tierLifted
+          ? '직접 고른 티어로 표시 중이에요 — 다음 티어와 코멘트도 직접 고른 티어 기준으로 계산해요'
+          : '직접 고른 티어예요 — 실제 티어가 더 높으면 올려 주세요') + '</span>';
+      }
+      if (c.blocked && !(c.next && c.next.gated)) h += '<span class="c5d-warn">⚠️ 힐데(' + (HILDE_KR[c.blocked.hilde] || c.blocked.hilde) + ') 미격파 → ' + esc(c.blocked.name) + ' 잠김</span>';
     }
     h += '</div>';
 
@@ -1338,7 +1417,10 @@
     if (!g) {
       h += '<div class="c5d-man">'
         + '<span class="lb">내 점수</span>'
-        + '<input class="c5d-manin" id="c5ptin" type="number" inputmode="numeric" min="0" max="150000" step="100"'
+    /* 54차 (v134) — 입력칸을 type=number 로 두면 «50,000» 같은 붙여넣기가 브라우저에서
+       조용히 버려져 빈 칸이 되고, 적용 시 «자동»으로 되돌아가 버렸다.
+       → 글자 입력칸 + inputmode=numeric 으로 바꾸고 숫자는 applyPointFromInput 이 파싱한다. */
+        + '<input class="c5d-manin" id="c5ptin" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"'
         + ' placeholder="0 ~ 150,000" value="' + (c.pointsManual ? String(c.pointBase) : "") + '"'
         + ' aria-label="내 챌린저스 점수 직접 입력">'
         + '<button type="button" class="c5d-manbtn" data-c5ptgo="1">적용</button>'
@@ -1391,8 +1473,7 @@
       + '<b>제네시스 해방</b>'
       + '<span class="c5d-st ' + stCls + '">' + status + '</span>'
       + '<span class="c5d-pass' + (L.pass ? " on" : "") + '">'
-      + (L.pass ? passIcon(B) + (c.has ? "제네시스 패스 적용 ×3" : "제네시스 패스 기준 ×3")
-        : (c.generalWorld ? "패스 해당없음 ×1" : "패스 없음 ×1"))
+      + (L.pass ? passIcon(B) + libPassOnLabel(c) : libPassOffLabel(c))
       + '</span></div>';
     if (gateLock) {
       return h + '<div class="c5d-big"><b>Lv.255</b><i>해금</i><span class="c5d-pc">Lv.' + c.lv + '</span></div>'
@@ -1432,8 +1513,7 @@
       /* 48차 (v128 P1) — 해방«날짜»는 달력 일정이 아니라 «예상»이다. 끝난 것(done)만 단정하고
          나머지는 항상 «예상»을 붙인다(일반 월드·저레벨에서 현재 일정처럼 읽히던 문제). */
       if (L.end) h += ' · 예상 <b>' + esc(L.end) + '</b>';
-      h += '<span class="c5d-sub2">' + (L.pass ? "제네시스 패스로 흔적 3배(×3)"
-          : (c.generalWorld ? "패스 해당없음 ×1" : "패스 없음 ×1"))
+      h += '<span class="c5d-sub2">' + (L.pass ? "제네시스 패스로 흔적 3배(×3)" : libPassOffLabel(c))
         + ' · 이번 주 예상 흔적 <b>' + comma(L.weekly) + '</b>'
         + (L.manual ? ' · 보유 흔적 직접 입력' : (c.has ? ' · 이번 주 기록으로 계산' : ' · 불러오기 전 예상'))
         + (c.has && !L.weapon ? ' · 제네시스 무기 없음' : '') + '</span>';
@@ -1858,7 +1938,7 @@
       return section("🧭", "일반 월드 캐릭터", "챌린저스 시즌 대상 아님",
         '<div class="c5d-note">이 캐릭터는 <b>' + esc((B.data && B.data.world) || "일반 월드") + '</b> 소속이라 <b>챌린저스 시즌5 전용 STEP</b>(테라 블링크·시즌 루트·보약 SP 계획)을 보여 주지 않아요.'
         + '<br>· 티어·시즌 점수는 <b>계산하지 않습니다</b> — 티어 목표·주간 예상 점수도 표시하지 않아요'
-        + '<br>· <b>육성·아이템 루트</b>와 <b>직업정보</b>, <b>해방 계산기</b>는 어느 월드에서나 그대로 쓸 수 있어요</div>',
+        + '<br>· <b>육성·아이템 루트</b>의 레벨·장비 기준과 사냥터·구매 순서는 <b>어느 월드에서나 그대로 참고</b>할 수 있어요(도전자 장비·코인샵·패스·티어 보상은 챌린저스 전용) · <b>직업정보</b>·<b>해방 계산기</b>도 그대로 씁니다</div>',
         "c5d-gwsec");
     }
     CURRENT_DONE = B.questDone;
@@ -2613,6 +2693,13 @@
     var hoIdx = coreIdxMap(jobHexaX(fin));
     var hoJx = jobHexaX(fin);
     var hoMiss = coreMissingOf(ho, hoIdx, hoJx);
+    /* 54차 (v134) — 솔 헤카테는 모든 직업 공통 6차 «공용 코어»(generalCore2)라 직업 추천 순서(②)에 없다.
+       «순서에 없는 코어»로만 적으면 빠진 것처럼 보여 공용 코어임을 함께 적는다. */
+    var hoMissTxt = [];
+    for (var mi = 0; mi < hoMiss.length; mi++) {
+      var ms0 = String(hoMiss[mi] || "");
+      hoMissTxt.push(/솔\s*헤카테/.test(ms0) ? (ms0 + "(공용 코어 generalCore2)") : ms0);
+    }
     var planEff = [];
     if (isOwn) { try { if (S && S.hexaPlan) planEff = S.hexaPlan(40) || []; } catch (e) { planEff = []; } }
     var effMap = {};
@@ -2739,7 +2826,8 @@
       + (ho.length && hoJx && hoJx.cores && hoJx.cores.length
           ? ("<br>· 이 직업 6차 코어 <b>" + hoJx.cores.length + "개</b> · 위 <b>" + ho.length + "단계</b>는 스킬 단위라 숫자가 달라요"
             + (hoMiss.length === 0 ? " — 이 순서가 코어 전부를 덮어요"
-              : (hoMiss.length <= 2 ? " (순서에 없는 코어: " + esc(hoMiss.join(" · ")) + ")" : "")))
+              : (hoMiss.length <= 2 ? " (직업 순서에 없는 코어: " + esc(hoMissTxt.join(" · ")) + " — 6차 <b>공용 코어</b>라 모든 직업 공통이라 직업 순서에는 넣지 않아요)" : "")))
+            + "<br>· 아래 <b>6차 강화 순서 추천</b>의 단계 수는 <b>레벨업 단위</b>라 여기 <b>" + ho.length + "단계</b>(스킬 단위)와 숫자가 달라요"
           : (ho.length ? "<br>· 순서 " + ho.length + "단계는 스킬 단위라 코어 수와 다를 수 있어요" : ""))
       /* 50차 (v129) — «칸»과 «개수»를 혼동하지 않게 기준을 적어 둔다 (뮤즈 v128 점검보고 P1)
          · 6차 스킬 코어 칸은 총 6칸 중 4칸이 열려 있고(2026-12-17 본서버 기준), 위 단계는 그 칸에
@@ -2806,7 +2894,7 @@
         + '</div>';
       h += '<details class="c5d-det c5hx-fold">'
         + '<summary><div class="c5hx-sum1"><span class="c5d-li">🔥</span><b>6차 강화 순서 추천 (' + esc(fin) + ')</b>'
-        + '<em class="c5d-cnt">' + gCnt + '단계</em></div>'
+        + '<em class="c5d-cnt">' + gCnt + '단계(레벨업)</em></div>'
         + '<div class="c5hx-sum2">눌러서 코어별 단계 순서와 필요 조각·환산 상승량을 펼쳐 보세요.</div>'
         + '</summary>'
         + '<div class="c5d-detbody">' + gBody + '</div>'
@@ -2881,20 +2969,36 @@
     }
     /* 41차 — 고급(legend)은 3줄 전부 레전드리 색, 일반(normal)은 1줄만 레전드리 + 2·3줄 유니크 */
     /* 42차 — 등급 표기를 명확히: 일반은 1줄만 레전드리, 고급은 3줄 모두 레전드리 */
+    /* 54차 (v134) — 어빌리티 «내 기록» 칸이 사라지는데 문구는 «마지막 칸이 내 어빌리티»라고 하던 문제.
+       기록이 없으면 빈 칸 대신 «기록 없음» 칸을 그대로 두어 칸 수와 안내가 맞게 한다. */
+    function abEmptyBox(label, msg) {
+      return '<div class="c5d-ab c5d-ab-empty"><div class="c5d-abh"><b>' + esc(label) + '</b>'
+        + '<span class="c5d-grade g-rare">기록 없음</span></div>'
+        + '<ul><li class="g-rare" title="' + esc(msg) + '"><span>' + esc(msg) + '</span></li></ul></div>';
+    }
+    var abMineBox = isOwn
+      ? (abLines.length ? abBox("내 어빌리티", (abMine.grade || "기록"), abLines, true)
+                        : abEmptyBox("내 어빌리티", "넥슨 API에 어빌리티 기록이 없어요 — 게임에서 어빌리티를 정하면 다음 조회에 함께 떠요"))
+      : "";
     var abCards = abBox("일반 어빌리티", "1줄 레전드리 · 2·3줄 유니크", abNormal, false, false)
       + abBox("고급 어빌리티", "3줄 모두 레전드리", abLegend, false, true)
       /* 40차 P0 #6 — 다른 직업을 보는 중에는 «내 어빌리티»를 섮지 않는다 */
-      + (isOwn ? abBox("내 어빌리티", abLines.length ? (abMine.grade || "기록") : "기록 없음", abLines, true) : "");
+      + abMineBox;
     if (abCards) {
       h += '<div class="c5d-card c5d-hcard">'
         + '<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티'
-        + '<span class="c5d-cnt">' + (jd ? "레전드리 기준 추천 vs 내 기록" : "내 기록") + "</span></div>"
+        + '<span class="c5d-cnt">' + (jd
+            ? ('레전드리 기준 추천' + (isOwn ? (abLines.length ? ' vs 내 기록' : ' · 내 기록 없음') : ''))
+            : '내 기록') + "</span></div>"
         + '<div class="c5d-abs">' + abCards + "</div>"
         + '<div class="c5d-note">'
         + (jd
           ? "앞의 두 칸이 <b>" + esc(fin) + "</b> 추천(일반은 1줄 레전·2·3줄 유니크, 고급은 3줄 모두 레전드리)"
-            + (isOwn ? ", 마지막 칸이 넥슨 API에 기록된 <b>내 어빌리티</b>예요. 누르면 긴 줄 전체를 볼 수 있어요."
-                     : ". 내 어빌리티는 <b>내 직업</b> 화면에서만 보여 드려요.")
+            + (isOwn
+                ? (abLines.length
+                    ? ", 마지막 칸이 넥슨 API에 기록된 <b>내 어빌리티</b>예요. 누르면 긴 줄 전체를 볼 수 있어요."
+                    : ", 마지막 칸은 <b>내 어빌리티</b>인데 넥슨 API에 기록이 없어 비어 있어요(게임에서 어빌리티를 정하면 다음 조회에 채워져요).")
+                : ". 내 어빌리티는 <b>내 직업</b> 화면에서만 보여 드려요.")
           : "닉네임을 등록하면 <b>내 어빌리티</b>가 마지막 칸에 함께 떠서 추천과 바로 비교할 수 있어요.")
         + "</div></div>";
     }
@@ -3213,7 +3317,7 @@
       + '<div class="c5d-note c5d-seqnote">'
       + '<div class="c5d-nl">· ①은 1키로 발동하는 극딜 시퀀스예요 — 시드링(링 액티베이션)이 포함되어 1키로 함께 켜지고, 오리진·어센트 등 6차 스킬은 ②·③에서 이어서 사용해요.</div>'
       + '<div class="c5d-nl">· ②는 ① 시퀀스 발동 직후 시드링 15초 안에 바인드 → 오리진 → 어센트(6분 오리진 극딜에 맞춰 사용)를 몰아넣는 순서예요.</div>'
-      + '<div class="c5d-nl">· 어센트(240초)는 6분 오리진 극딜에 맞춰 홀드하거나(4분 시점 미사용), 쿨마다 돌릴 땐 4·8·12분 주기로 씁니다. ③ 2분 극딜에서는 뺍니다.</div>'
+      + '<div class="c5d-nl">· 어센트(240초)는 <b>오리진(6분)에 맞출 땐 6·12분</b>에 오리진과 함께 쓰고(2·4·8분은 아껴요), <b>쿨마다 돌릴 땐 4·8·12분 주기</b>로 씁니다 — ③ 2분 극딜에서는 뺍니다.</div>'
       + '</div>';
 
     /* ① 극딜 시퀀스 — 42차 단일 출처(seqGroups) 우선, 없으면 내 5차 스킬 중 공용 버프 */
@@ -3289,7 +3393,7 @@
     sqH += '<ul class="c5d-ul">'
       + "<li><b>극딜 시퀀스</b>는 ①을 1키로 발동 — 시드링(링 액티베이션)이 함께 켜지고, 시작할 때 한 번, <b>6분·2분 극딜 중간에 한 번 더</b> 눌러요.</li>"
       + "<li><b>오리진</b>은 <b>6분(360초)</b> 쿨 — 2분 극딜에서는 오리진을 빼고 돌려요.</li>"
-      + "<li><b>어센트</b>는 <b>4분(240초)</b> 쿨 — <b>6분 오리진 극딜에 맞춰 사용 · ③ 2분 극딜 미사용</b>. 쿨마다 돌릴 땐 4·8·12분 주기로 써요.</li>"
+      + "<li><b>어센트</b>는 <b>4분(240초)</b> 쿨 — <b>오리진(6분)에 맞출 땐 6·12분</b>(2·4·8분은 아껴요), <b>쿨마다 돌릴 땐 4·8·12분</b>. <b>③ 2분 극딜에서는 빼요</b>.</li>"
       + "<li><b>바인드</b>" + (bindSkill ? "(" + esc(bindSkill.name) + ")" : "(직업 바인드 · 에르다 노바)") + "로 패턴을 끊고, <b>시드링 15초</b> 안에 오리진·어센트를 몰아쳐요.</li>"
       + "<li><b>시드링</b> — ① 시퀀스에 시드링(리스트레인트 링)이 포함돼 1키로 함께 켜져요. 별도 단계는 없어요. 그 15초 안에 바인드 → 오리진 → 어센트를 넣어요.</li>"
       + "<li><b>1분 극딜</b>은 쿨이 짧은 5차 스킬로 6분·2분 사이를 메워요.</li>"
@@ -3781,10 +3885,10 @@
       + '<button type="button" class="c5hx-reset" data-hx="reset" aria-label="기본값">↻</button></div>'
       + '<div class="c5hx-meta"><span class="c5hx-kv">직업: <b>' + esc(jobName) + '</b></span>'
       + '<span class="c5hx-kv">기준: <b>' + esc(X.standard) + '</b></span>'
-      + '<span class="c5hx-kv">' + steps.length + '단계</span></div>';
+      + '<span class="c5hx-kv">' + steps.length + '단계 (레벨업 단위)</span></div>';
     h += '<div class="c5d-note" style="color:#8b93a6">· 이 표는 <b>조각·기운을 아끼는 순서</b>(환산주스탯 기준)예요. 위 <b>② 추천 강화 순서</b>는 직업 플레이 기준이라 1순위가 다를 수 있어요 — 강화는 ② 순서대로, 조각 계산은 이 표로 하세요.</div>';
     h += hxSeg("무엇을 아낄까", "eff", [["P", "솔 에르다 조각"], ["M", "솔 에르다 기운"]], st.eff, "솔 에르다 조각(스킬 코어) ↔ 기운(강화 코어) 중 덜 쓰는 쪽");
-    h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초) 기준 — 일반 보스는 쓰고, 카링은 어센트를 쓰는 기준");
+    h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초)를 쓰는 기준 — 일반 보스 · 카링 중 어느 쪽 기준으로 강화 순서를 볼지 고릅니다");
     h += hxSeg("시작 상태", "start", [["cur", "현재 강화"], ["c30", "강코 30렙"]], st.start, "지금 강화 상태 / 강화 코어 30레벨부터 시작");
     var myMap = myCoreMap(B), mySum = 0, myKeys = 0, kk;
     for (kk in myMap) if (Object.prototype.hasOwnProperty.call(myMap, kk)) { myKeys++; mySum += myMap[kk]; }
@@ -3831,7 +3935,7 @@
     var n = safe(function () { return hxSteps(X, st).length; }, 0);
     return '<details class="c5d-det c5hx-fold c5hxj-fold">'
       + '<summary><div class="c5hx-sum1"><span class="c5d-li">🔥</span><b>6차 강화 순서 추천 (' + esc(jobName) + ')</b>'
-      + '<em class="c5d-cnt" id="c5hxj-cnt">' + n + '단계</em></div>'
+      + '<em class="c5d-cnt" id="c5hxj-cnt">' + n + '단계(레벨업)</em></div>'
       + '<div class="c5hx-sum2">눌러서 전 직업 6차 강화 순서를 펼쳐 보세요 — 조각·기운, 일반·카링, 현재·강코 30렙 기준 전환.</div>'
       + '</summary>'
       + '<div class="c5d-detbody"><div class="c5hx" id="c5hxj-wrap" data-job="' + esc(jobName) + '">'
@@ -3979,7 +4083,7 @@
 
     h += hxSeg("무엇을 아낄까", "eff", [["P", "솔 에르다 조각"], ["M", "솔 에르다 기운"]], st.eff, "솔 에르다 조각(스킬 코어) ↔ 기운(강화 코어) 중 덜 쓰는 쪽");
     h += hxSeg("시작 상태", "start", [["cur", "지금 강화"], ["reset", "초기화 후"], ["c30", "강화 코어 30레벨"]], st.start, "지금 강화 상태 / 초기화 후 / 강화 코어 30레벨부터");
-    h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초) 기준 — 일반 보스는 쓰고, 카링은 어센트를 쓰는 기준");
+    h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초)를 쓰는 기준 — 일반 보스 · 카링 중 어느 쪽 기준으로 강화 순서를 볼지 고릅니다");
 
     h += '<div class="c5hx-row"><span class="c5hx-lb">조각 1개 값</span><span class="c5hx-pricew">'
       + '<input class="c5hx-num" id="c5hx-price" type="number" inputmode="numeric" min="1" step="10" value="' + st.price + '">'
@@ -5820,7 +5924,15 @@
     var wb = etaWeeklyBoss(B, c);
     /* 수동 점수를 넣었으면 그 점수(자동 증가분 포함)가 '지금 내 점수'다 (#82533) */
     var total = c.pointsManual ? num(c.points) : (num(c.levelPoint) + wb.point);
-    if (total >= target) return { v: "완료", m: gName + " 달성" };
+    /* 54차 (v134) — 직접 고른 티어가 목표 티어 이상이면 «달성»으로 본다.
+       (점수 카드는 «현재 챌린저»인데 코멘트만 «+60,000점 필요»라 반대가 되던 자리.
+        티어를 바꾸면 다음 paint 에서 코멘트도 바로 다시 계산된다) */
+    var manTierPt = c.tierManual ? num((tierByNo(c.tierManual) || {}).point) : 0;
+    var manTierName = c.tierManual ? ((tierByNo(c.tierManual) || {}).name || "") : "";
+    if (total >= target || (manTierPt && manTierPt >= target)) {
+      return { v: "완료", m: gName + " 달성" + (manTierPt >= target && total < target
+        ? " (직접 고른 티어 <b>" + esc(manTierName) + "</b> 기준 · 점수 " + comma(total) + "점)" : "") };
+    }
     var needPts = Math.max(0, target - total);
     var needHilde = hildeNeedFor(target);
     var hildeTxt = { normal: "노멀", hard: "하드", extreme: "익스트림" }[needHilde] || "";
@@ -5867,16 +5979,17 @@
       /* 48차 (v128 P1) — 일반 월드·저레벨에 «해방 날짜»가 이미 잡힌 일정처럼 보이지 않게 한다.
          · Lv.255 미만 : 퀘스트 해금 전이므로 날짜 자체를 쓰지 않는다(v127 은 2/18 같은 날짜를 같이 띄웠다)
          · Lv.255 이상 : 보유 흔적을 게임에서 읽지 못하므로 「예상」을 붙여 추정임을 밝힌다
-         · 패스는 일반 월드에서 쓸 수 없다 → 「패스 해당없음 ×1」로 통일(v127 의 「패스 없이 1배」) */
+         54차 (v134) — 패스는 일반 월드에서도 Lv.255+ 면 살 수 있다(공식 1.2.422).
+         «패스 해당없음 ×1» 로 묶으면 ×3 날짜(1/1)와 라벨이 모순되므로 c5_calc 와 같은 규칙으로 적는다. */
       var gwVal, gwMemo;
       if (c.lib.done) { gwVal = "완료"; gwMemo = (c.lib.weapon ? "해방 완료" : "해방 완료"); }
-      else if (lv < 255) { gwVal = "Lv.255 해금"; gwMemo = "지금 Lv." + lv + " · 해방 퀘스트 전"; }
+      else if (lv < 255) { gwVal = "Lv.255 해금"; gwMemo = "지금 Lv." + lv + " · 해방 퀘스트 전 · " + libPassOffLabel(c); }
       else {
         gwVal = "예상 " + libEtaShort(c);
         gwMemo = (c.lib.manual
             ? "흔적 " + comma(c.lib.held) + "/6,500 · 직접 입력"
             : (c.lib.auto > 0 ? "이번 주 격파 " + comma(c.lib.auto) + " 기준 추정" : "보유 흔적 미확인"))
-          + " · 패스 해당없음 ×1";
+          + " · " + (c.lib.pass ? "제네시스 패스 ON ×3" : libPassOffLabel(c));
       }
       /* 51차 (v130 P0) — 일반 월드에서 «챌린저스 목표 —» 빈 카드를 남기지 않는다.
          · 전에는 해방 칸 옆에 «챌린저스 목표 / —» 카드가 그대로 붙어, 값이 없는 카드가 한 칸 차지했다
@@ -6322,7 +6435,7 @@
     var B = bridge({});
     var d = B.data;
     if (!d) return false;
-    var pt = Math.round(num(ptRaw));
+    var pt = Math.round(pointNum(ptRaw));
     if (!isFinite(pt)) return false;
     pt = Math.max(0, Math.min(150000, pt));
     var snap = {
