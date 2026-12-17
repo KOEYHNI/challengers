@@ -1033,27 +1033,27 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=130" defer></script>
-<script src="c5_item_icons.js?v=130" defer></script>
-<script src="c5_skill_icons.js?v=130" defer></script>
-<script src="c5_calc.js?v=130" defer></script>
-<script src="c5_hero.js?v=130" defer></script>
+<script src="c5_icons.js?v=131" defer></script>
+<script src="c5_item_icons.js?v=131" defer></script>
+<script src="c5_skill_icons.js?v=131" defer></script>
+<script src="c5_calc.js?v=131" defer></script>
+<script src="c5_hero.js?v=131" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=130" defer></script>
-<script src="c5_jobs_p2.js?v=130" defer></script>
-<script src="c5_jobs_p3.js?v=130" defer></script>
-<script src="c5_jobs_hexa.js?v=130" defer></script>
+<script src="c5_jobs_data.js?v=131" defer></script>
+<script src="c5_jobs_p2.js?v=131" defer></script>
+<script src="c5_jobs_p3.js?v=131" defer></script>
+<script src="c5_jobs_hexa.js?v=131" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=130" defer></script>
-<script src="class_coef_extra.js?v=130" defer></script>
-<script src="core.js?v=130" defer></script>
-<script src="c5_spec.js?v=130" defer></script>
+<script src="job_cuts_extra.js?v=131" defer></script>
+<script src="class_coef_extra.js?v=131" defer></script>
+<script src="core.js?v=131" defer></script>
+<script src="c5_spec.js?v=131" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=130" defer></script>
-<script src="c5_tab_dash.js?v=130" defer></script>
-<script src="c5_gh_nexon.js?v=130" defer></script>
-<script src="c5_tab_road.js?v=130" defer></script>
-<script src="c5_tab_rest.js?v=130" defer></script>
+<script src="c5_goal.js?v=131" defer></script>
+<script src="c5_tab_dash.js?v=131" defer></script>
+<script src="c5_gh_nexon.js?v=131" defer></script>
+<script src="c5_tab_road.js?v=131" defer></script>
+<script src="c5_tab_rest.js?v=131" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3637,6 +3637,21 @@ function onInput(e){
 }
 function onAppClick(e){
   var t = e.target;
+  /* 52차 (v131 P1) — 등록 취소 버튼(현황판 캐릭터 카드) */
+  var ur = t && t.closest ? t.closest('[data-unreg]') : null;
+  if (ur){
+    var urN = String(state.name || savedCharName() || "");
+    if (!urN){ setHint('등록된 캐릭터가 없어요 — 닉네임을 넣고 <b>등록</b>하면 지울 수 있어요'); return; }
+    var okGo = true;
+    try {
+      if (typeof window.confirm === "function")
+        okGo = window.confirm("'" + urN + "' 캐릭터 등록을 취소할까요?\n등록만 지우고 수동 입력 화면으로 돌아갑니다 — 체크·메모는 이 기기에 남아 있어요.");
+    } catch (eCf) { okGo = true; }
+    if (!okGo) return;
+    try { unregisterChar({ name: urN }); }
+    catch (eUr) { setHint('등록 취소에 실패했어요 — 잠시 뒤 다시 시도해 주세요'); }
+    return;
+  }
   /* 직접 고른 직업 지우기 — API 직업으로 돌아간다 */
   var jr = t && t.closest ? t.closest('[data-jobapi]') : null;
   if (jr){
@@ -4746,6 +4761,15 @@ function applyManual(keepOpen){
   return v;
 }
 var _MANUAL_EMPTY = false;
+/* 52차 (v131 P1) — 일반 월드 캐릭터인가? (챌린저스 시즌 밖)
+   · 여러 곳에서 같은 판정을 되풀이해 «일반 월드인데 챌섭 패스·목표»가 찍히는 자리가 있었다.
+   · 수동 전용(manualOnly · API 기록 없음)은 이 함수로 판정하지 않는다 — 월드를 모르기 때문. */
+function isGeneralWorldData(d){
+  try {
+    var w = String((d && d.world) || "");
+    return !!w && w.indexOf("챌린저스") < 0 && d && d.manualOnly !== true;
+  } catch (e) { return false; }
+}
 /* [적용] — 레벨 + 패스·목표·직업을 모두 저장하고 창은 열어 둔다
    [완료] — 같은 저장을 하고 창을 닫는다 (예전에는 적용이 레벨만, 완료가 나머지라 역할이 헷갈렸다) */
 function applyManualAll(closeAfter){
@@ -4761,8 +4785,14 @@ function applyManualAll(closeAfter){
     : '✅ 저장했어요 — 레벨은 API 값을 그대로 쓰고 있어요';
   var prNow = readPrefs();
   var hintNow = document.getElementById('mprefs-hint');
-  if (hintNow) hintNow.innerHTML = savedNote + ' · 패스 <b>' + esc(passText(prNow) || '무과금') + '</b> · 목표 <b>'
-    + esc((CH5_GOALS[prNow.goal] || {}).label || prNow.goal) + '</b>';
+  /* 52차 (v131 P1) — 일반 월드 캐릭터에 «패스 제네시스·PLUS · 목표 285+그마»를 찍지 않는다.
+     · 저장 요약이 챌린저스 월드 설정을 그대로 보여 줘서, 일반 월드 캐릭터를 쓰는 사람에게
+       「내 캐릭터에 챌섭 패스가 적용됐다」처럼 읽혔다. 일반 월드는 레벨·직업만 쓴다. */
+  var gwNow = isGeneralWorldData(state.data);
+  if (hintNow) hintNow.innerHTML = gwNow
+    ? (savedNote + ' · <b>일반 월드</b> — 챌린저스 패스·목표 티어는 쓰지 않아요')
+    : (savedNote + ' · 패스 <b>' + esc(passText(prNow) || '무과금') + '</b> · 목표 <b>'
+      + esc((CH5_GOALS[prNow.goal] || {}).label || prNow.goal) + '</b>');
   if (closeAfter){
     state.manualOpen = false;
     state.mlvDirty = false;
@@ -4771,7 +4801,8 @@ function applyManualAll(closeAfter){
     try { syncMaccPrefs(); } catch (e3) {}
     syncManualUI();
     try { syncModalScrollLock(); } catch (e4) {}
-    if (emptyLv){
+    if (gwNow) setHint('저장했어요 — <b>일반 월드</b> 캐릭터라 레벨·직업만 반영했어요 (챌린저스 패스·목표 티어는 쓰지 않아요)');
+    else if (emptyLv){
       if (ch) setHint('레벨은 그대로 두고 <b>패스·목표</b>만 저장했어요');
       else setHint('레벨이 비어 저장할 내용이 없어요 — <b>1~300</b> 숫자를 넣거나 패스·목표를 고른 뒤 완료를 눌러 주세요');
     }
@@ -4782,6 +4813,7 @@ function applyManualAll(closeAfter){
       if (ch) setHint('레벨은 그대로 두고 <b>패스·목표</b>만 저장했어요 · 레벨을 바꾸려면 <b>1~300</b> 숫자를 넣고 <b>Enter</b>');
       else setHint('레벨이 비어 저장할 내용이 없어요 — <b>1~300</b> 숫자를 넣어 주세요');
     }
+    if (gwNow) setHint('저장했어요 — <b>일반 월드</b> 캐릭터라 레벨·직업만 반영했어요 (챌린저스 패스·목표 티어는 쓰지 않아요)');
   }
   return true;
 }
@@ -4813,6 +4845,94 @@ function clearManual(keepOpen){
    교체된 것처럼 보였다. */
 var setupRestore = null;      /* 등록 모달을 열 때의 이전 캐릭터 스냅샷 */
 var setupPurge = null;        /* 이번 등록 시도 전에 그 닉네임의 설정·체크가 있었는지 (취소 시 정리용) */
+/* ══════════════════════════════════════════════════════════════════════
+   51차 → 52차 (v131 P1) 등록 취소 — «등록»을 확실히 지우고 등록 전(수동)으로
+   · v130 까지: 취소해도 쿠키(ch5d_name·name_at)·기기 백업(IndexedDB)·
+     localStorage 포인터(ch5c_active_v1)·스냅샷이 남아, 새로고침하면 그 캐릭터가
+     다시 등록된 것처럼 돌아왔다(«등록 취소가 취소가 아니다»).
+   · 지우는 것: 등록 포인터 4곳(쿠키 name/nick/name_at · IDB · ch5c_active_v1 · 스냅샷) + 앱 메모리(state)
+   · 남기는 것: 체크·메모·패스·목표 같은 «이 기기의 기록» — 다시 등록하면 그대로 보인다
+   ══════════════════════════════════════════════════════════════════════ */
+/* 이름 포인터를 «빈 값 + 지금 시각»으로 덮는다.
+   · 삭제만 하면, 바로 새로고침했을 때 IndexedDB 백업의 옛 name/name_at 이
+     «쿠키보다 새 값»으로 읽혀 되살아난다(hydrate 의 inAt > ckAt 조건).
+   · 빈 이름 + 최신 name_at 이면 그 조건이 성립하지 않아 되살아나지 않는다. */
+function clearCharPointer(){
+  var at = String(Date.now());
+  try { DEV.set('name', ''); } catch (e1) {}
+  try { DEV.set('nick', ''); } catch (e2) {}
+  try { DEV.set('name_at', at); } catch (e3) {}
+  try { ptrLsWrite(''); } catch (e4) {}
+}
+/* 그 캐릭터의 «마지막 화면 스냅샷»도 지운다 — 남겨 두면 재등록 전에 옛 값으로 그려질 수 있다 */
+function forgetCharSnapshot(name){
+  var n = String(name || '');
+  if (!n) return;
+  try {
+    var m = snapMap(), tok = snapToken(n);
+    if (m && m[tok]) { delete m[tok]; writeSnapMap(m); }
+  } catch (e0) {}
+  try {
+    var raw = LS.get(SNAP_KEY);
+    if (!raw) return;
+    var j = JSON.parse(raw);
+    if (j && j.data && String(j.data.name || '') === n) LS.del(SNAP_KEY);
+  } catch (e1) {}
+}
+/* 등록 취소의 본체 — [등록 취소] 버튼과 「등록 설정」 창의 취소(앞 캐릭터가 없을 때)가 같이 쓴다.
+   opts.manual : 이어서 쓸 수동 레벨(없으면 null) — 등록 전(수동) 화면으로 돌아간다 */
+function unregisterChar(opts){
+  opts = opts || {};
+  var nm = String(opts.name || state.name || savedCharName() || '');
+  var keep = (opts.manual === undefined) ? parseManualLv(state.manual) : parseManualLv(opts.manual);
+  setupRestore = null;
+  setupPurge = null;
+  setupPendingName = '';
+  setupAlreadyQueried = false;
+  /* 앱 메모리 — 캐릭터·프로필·조회 상태를 전부 비운다 */
+  state.name = '';
+  state.data = null;
+  state.restored = false;
+  state.loading = false;
+  state.pending = '';
+  state.err = '';
+  state.errTab = '';
+  state.manual = keep;
+  state.mlvDirty = false;
+  state.mlvBad = false;
+  /* 등록 포인터 4곳 */
+  clearCharPointer();
+  forgetCharSnapshot(nm);
+  /* 수동 입력 상태 유지 — 등록 전에 쓰던 레벨이 있으면 이름 없는 공용 키로 되돌려
+     새로고침해도 «수동 Lv.N» 화면이 그대로 이어진다. */
+  try {
+    if (keep !== null) DEV.set('manual_lv', String(keep));
+    else DEV.del('manual_lv');
+    DEV.del('mlv_mig');            /* 다음 등록 때 이 수동 레벨을 새 캐릭터로 넘길 수 있게 */
+  } catch (eM) {}
+  /* 다른 탭 모듈(육성·아이템)이 보는 공용 체크 키는 «이 기기의 기록»이라 지우지 않는다.
+     이름이 없는 상태(수동)에서는 공용 키가 그대로 보이고, 다시 등록하면 그 캐릭터 값으로 다시 맞춘다. */
+  try { ckMirrorSync(true); } catch (eK) {}
+  try {
+    _MERGE = { a: null, m: 0, nm: '', out: null };
+    _DC = { src: null, pass: null, ver: -1, out: null };
+    _PREFS_C = { key: '', val: null };
+    _REFINE_VER++;
+  } catch (eR) {}
+  try { maccDraftReset(); } catch (eD1) {}
+  try { syncManualUI(); } catch (eS1) {}
+  try { syncMaccPrefs(); } catch (eS2) {}
+  try { restoreNickInput(''); } catch (eN) { var ni = document.getElementById('nick'); if (ni) ni.value = ''; }
+  try { loadSpec(''); } catch (eSp) {}
+  try { _MN_BANNER_OFF = ''; _MN_BANNER_KEY = ''; } catch (eB) {}
+  try { paint(); } catch (eP) {}
+  try { paintDday(); } catch (eD2) {}
+  try { paintMemo(); } catch (eM2) {}
+  try { paintMetaLine(); } catch (eM3) {}
+  setHint('등록을 취소했어요 — 캐릭터 등록을 지우고 <b>수동 입력</b> 상태로 돌아왔어요'
+    + (keep !== null ? ' (Lv.<b>' + keep + '</b>)' : ' · 닉네임을 다시 등록하면 그 캐릭터로 돌아와요'));
+  return true;
+}
 function snapshotCharState(){
   var ni = document.getElementById('nick');
   return {
@@ -4836,15 +4956,21 @@ function cancelSetupRestore(){
   state.data = p.data || null;
   state.manual = (p.manual === undefined ? null : p.manual);
   state.loading = !!p.loading;
+  /* 52차 (v131 P1) — 취소한 조회가 남긴 «조회 중» 자국·스냅샷 플래그도 되돌린다 */
+  state.pending = "";
+  state.restored = !!(p.data && p.data.ok);
   /* 46차 (v126) — 취소로 이전 캐릭터로 돌아갈 때 그때의 실패 배너를 되살리지 않는다 */
   clearErr();
   try {
     /* 45차 (v125) — 취소하면 포인터도 «이전 캐릭터»로 되돌린다(세 곳 모두, 새 시각으로) */
     if (p.devName) setActiveChar(p.devName);
     else {
-      DEV.del('name'); DEV.del('name_at');
-      if (p.devNick) DEV.set('nick', p.devNick); else DEV.del('nick');
-      ptrLsWrite("");
+      /* 52차 (v131 P1) — 앞 캐릭터가 없던 등록 취소는 «빈 화면»이 아니라 «등록 전(수동) 상태»로.
+         쿠키(name·nick·name_at) · 기기 백업 · ch5c_active_v1 · 스냅샷을 함께 지운다. */
+      var cancN = String((setupPurge && setupPurge.name) || state.name || '');
+      clearCharPointer();
+      forgetCharSnapshot(cancN);
+      try { if (p.manual !== null && p.manual !== undefined) DEV.set('manual_lv', String(p.manual)); } catch (eMv) {}
     }
     if (p.snap) LS.set(SNAP_KEY, p.snap); else LS.del(SNAP_KEY);
   } catch (e) {}
@@ -6084,6 +6210,8 @@ if (window.CH5) {
   window.CH5.calendarEvents = calEvents;
   window.CH5.calendarIcs = buildCalendarIcs;
   window.CH5.registerNick = registerNick;
+  window.CH5.unregisterChar = unregisterChar;   /* 52차 (v131 P1) — 등록 취소(쿠키·백업·포인터·메모리까지) */
+  window.CH5.applyManualAll = applyManualAll;   /* 52차 (v131 P1) — [적용]·[완료] 저장 요약을 테스트가 직접 확인 */
   window.CH5.syncMaccPrefs = syncMaccPrefs;
   window.CH5.maccPrefClick = onMaccPrefClick;
 }
@@ -6634,93 +6762,148 @@ if (window.CH5) {
       }
     }, { passive: false });
 
+    /* ══════════════════════════════════════════════════════════════════
+       52차 (v131 P1) — 화면 탭 ↔ location.hash 단일 동기화
+       · v130 까지의 문제: switchTab 은 해시를 건드리지 않고, 탭 «클릭»만 setTimeout 으로
+         pushState 를 했다. 그래서
+           ① paint() 안에서 switchTab 이 불릴 때(복원·캐릭터 전환)
+           ② 뒤로가기(popstate)로 창을 닫거나 탭을 되돌릴 때
+           ③ #tab-N 주소로 바로 들어올 때
+         화면에 보이는 탭과 주소의 #tab-N 이 서로 달라졌다(뒤로가기 뒤 해시 어긋남).
+       · 이제 «화면이 바뀌는 곳 = switchTab 한 곳»으로 모으고, switchTab 이 곧바로 해시를 맞춘다.
+         해시→화면은 popstate·hashchange 가 applyTab() 으로 처리한다(양방향이 같은 함수를 쓴다).
+       ══════════════════════════════════════════════════════════════════ */
     var navHist = [], isBackNav = false;
+    var HASH_APPLY = false;      /* 해시→화면 적용 중 — 화면→해시 쓰기를 막는다(무한 루프 방지) */
+    var HASH_FIRST = true;       /* 첫 화면은 replaceState — 뒤로가기 기록을 늘리지 않는다 */
     function getCurTab(){
       var on = document.querySelector && document.querySelector(".tabs .tab.on, .tab.on, [data-tab].active, [data-tab].on");
       return on ? (on.getAttribute("data-tab") || on.id || "") : "";
     }
     var lastTab = getCurTab() || "1";
-    function pushTabHistory(tabId) {
-      if (isBackNav || !tabId || !window.history || !window.history.pushState) return;
+    function tabFromHash(h){
+      var m = String(h || "").match(/^#tab-([1-6])$/);
+      return m ? m[1] : "";
+    }
+    function hashForTab(n){
+      var t = String(Number(n) || 0);
+      return (t >= "1" && t <= "6") ? ("#tab-" + t) : "#tab-1";
+    }
+    function visibleTab(){
+      var t = getCurTab();
+      if (t && /^[1-6]$/.test(t)) return t;
+      try { var s = String((window.CH5 && window.CH5.state && window.CH5.state.tab) || ""); if (/^[1-6]$/.test(s)) return s; } catch (e) {}
+      return (lastTab && /^[1-6]$/.test(lastTab)) ? lastTab : "1";
+    }
+    /* 화면 → 해시 — push=false 면 replaceState(기록을 늘리지 않는다) */
+    function writeHash(tabId, push){
       try {
-        var curStateTab = (window.history.state && window.history.state.c5Tab) ? String(window.history.state.c5Tab) : "";
-        if (curStateTab !== String(tabId)) {
-          window.history.pushState({ c5Tab: String(tabId) }, "", "#tab-" + String(tabId));
-        }
+        if (!window.history || !window.history.replaceState) return;
+        var t = String(Number(tabId) || 1);
+        var want = hashForTab(t);
+        var cur = (window.history.state && window.history.state.c5Tab) ? String(window.history.state.c5Tab) : "";
+        if (String(location.hash || "") === want && cur === t) return;   /* 이미 맞다 */
+        var st = { c5Tab: t };
+        if (push && window.history.pushState) window.history.pushState(st, "", want);
+        else window.history.replaceState(st, "", want);
       } catch (e) {}
     }
-    try {
-      if (window.history && window.history.replaceState) {
-        var mHash = String(location.hash || "").match(/^#tab-(\d+)$/);
-        var initTab = mHash ? mHash[1] : lastTab;
-        if (mHash && initTab !== lastTab && typeof switchTab === "function") {
-          isBackNav = true;
-          try { switchTab(Number(initTab)); } finally { isBackNav = false; }
-          lastTab = initTab;
+    /* switchTab 이 부른다 — 화면이 바뀌면 해시도 같은 탭이 된다 */
+    function syncHash(push){
+      if (HASH_APPLY) return;
+      lastTab = visibleTab();
+      writeHash(lastTab, push === true && !isBackNav);
+    }
+    /* 해시/기록 → 화면 — 뒤로가기·앞으로가기·주소 직접 입력이 같은 길을 쓴다 */
+    function applyTab(t){
+      t = String(t || "");
+      if (!/^[1-6]$/.test(t)) { writeHash(visibleTab(), false); return; }
+      if (t === visibleTab()) { lastTab = t; writeHash(t, false); return; }
+      HASH_APPLY = true;
+      isBackNav = true;
+      try {
+        if (typeof switchTab === "function") switchTab(Number(t), false);
+        else {
+          var el = document.querySelector('[data-tab="' + t + '"]') || document.getElementById("tb" + t);
+          if (el && el.click) el.click();
         }
-        window.history.replaceState({ c5Tab: String(lastTab) }, "", "#tab-" + String(lastTab));
+      } finally {
+        lastTab = visibleTab() || t;
+        writeHash(t, false);
+        setTimeout(function(){ isBackNav = false; HASH_APPLY = false; syncBtns(); }, 20);
       }
-    } catch (e) {}
+    }
+    function applyHash(){
+      var t = tabFromHash(location.hash);
+      applyTab(t || visibleTab());
+    }
+    /* 첫 진입 — #tab-N 으로 들어오면 그 탭으로 열고, 해시가 없으면 지금 탭으로 채운다 */
+    try {
+      var mHash0 = tabFromHash(location.hash);
+      lastTab = getCurTab() || "1";
+      if (mHash0){
+        try { SS.set(S + 'tab', mHash0); } catch (eS0) {}     /* 새로고침·재방문에도 이 탭 유지 */
+        if (mHash0 !== lastTab && typeof switchTab === "function"){
+          HASH_APPLY = true;
+          isBackNav = true;
+          try { switchTab(Number(mHash0), false); } finally { HASH_APPLY = false; isBackNav = false; }
+        }
+        lastTab = mHash0;
+      }
+      writeHash(lastTab, false);
+    } catch (e0) {}
 
     if (typeof switchTab === "function") {
       var origSwitch = switchTab;
       switchTab = function(n, save){
-        var prev = getCurTab();
+        var prev = getCurTab() || lastTab;
         var res = origSwitch.apply(this, arguments);
-        var next = getCurTab();
-        if (!isBackNav && prev && next && prev !== next) {
+        var next = getCurTab() || String(Number(n) || "");
+        if (next && prev && prev !== next){
           navHist.push(prev);
           if (navHist.length > 30) navHist.shift();
-          pushTabHistory(next);
-          syncBtns();
         }
-        lastTab = next;
+        if (next){
+          lastTab = next;
+          if (!HASH_APPLY && !isBackNav){
+            /* 사용자가 옮긴 탭은 pushState(뒤로가기로 돌아온다), 첫 화면은 replaceState */
+            syncHash(!HASH_FIRST && prev !== next);
+            HASH_FIRST = false;
+          }
+        }
+        syncBtns();
         return res;
       };
+      /* 다른 모듈이 CH5.switchTab 을 직접 불러도 해시가 같이 맞도록 «감싼 함수»로 바꿔 둔다 */
+      try { if (window.CH5) window.CH5.switchTab = switchTab; } catch (eSw) {}
     }
 
-    document.addEventListener("click", function(e){
-      var btn = e.target && e.target.closest ? e.target.closest(".tabs .tab, [data-tab]") : null;
-      if (!btn || isBackNav) return;
-      var prev = lastTab || getCurTab();
-      setTimeout(function(){
-        var next = getCurTab();
-        if (prev && next && prev !== next && navHist[navHist.length - 1] !== prev) {
-          navHist.push(prev);
-          if (navHist.length > 30) navHist.shift();
-          pushTabHistory(next);
-        }
-        lastTab = next;
-        syncBtns();
-      }, 0);
-    });
-
+    /* 뒤로가기·앞으로가기 — 열린 창을 닫는 데 쓰였으면 주소를 «지금 화면»으로 되돌린다 */
     window.addEventListener("popstate", function(e){
-      var openModal = document.querySelector("#c5-onb:not([hidden]), #c5-setup:not([hidden]), #c5-maint:not([hidden]), #c5-keym:not([hidden])");
+      var openModal = document.querySelector && document.querySelector("#c5-onb:not([hidden]), #c5-setup:not([hidden]), #c5-maint:not([hidden]), #c5-keym:not([hidden]), #c5-setup-modal:not([hidden]), #macc:not([hidden])");
       if (openModal) {
         openModal.hidden = true;
+        try { syncModalScrollLock(); } catch (eM) {}
+        /* v130: 창만 닫고 해시는 «다른 탭»으로 남아 화면과 어긋났다 → 지금 탭으로 되돌린다 */
+        writeHash(visibleTab(), false);
         return;
       }
-      var target = (e && e.state && e.state.c5Tab) ? String(e.state.c5Tab) : "";
-      if (!target) {
-        var mh = String(location.hash || "").match(/^#tab-(\d+)$/);
-        if (mh) target = mh[1];
-      }
-      if (!target && navHist.length > 0) target = navHist.pop();
-      if (!target || target === getCurTab()) return;
-      isBackNav = true;
-      try {
-        if (typeof switchTab === "function" && /^\d+$/.test(target)) {
-          switchTab(Number(target));
-        } else {
-          var el = document.querySelector('[data-tab="' + target + '"]') || document.getElementById(target);
-          if (el) el.click();
-        }
-        lastTab = getCurTab();
-      } finally {
-        setTimeout(function(){ isBackNav = false; syncBtns(); }, 20);
-      }
+      var st = (e && e.state && e.state.c5Tab) ? String(e.state.c5Tab) : "";
+      var hs = tabFromHash(location.hash);
+      var target = hs || (/^[1-6]$/.test(st) ? st : "");
+      applyTab(target || visibleTab());
     });
+    /* 주소를 직접 고치거나 해시만 바뀔 때도 화면을 맞춘다 */
+    window.addEventListener("hashchange", function(){ applyHash(); });
+    /* 테스트·다른 모듈이 같은 함수를 쓴다 (화면→해시 / 해시→화면) */
+    try {
+      if (window.CH5){
+        window.CH5.tabFromHash = tabFromHash;
+        window.CH5.hashForTab = hashForTab;
+        window.CH5.syncHash = syncHash;
+        window.CH5.applyHash = applyHash;
+      }
+    } catch (eX) {}
 
     var b1 = document.createElement('button');
     b1.type = 'button'; b1.className = 'ux-fab dim'; b1.id = 'uxBackBtn'; b1.title = '뒤로가기'; b1.setAttribute('aria-label', '뒤로가기');

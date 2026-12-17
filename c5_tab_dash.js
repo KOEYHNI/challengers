@@ -1039,9 +1039,12 @@
        (예전에는 「티어를 매기지 않아요」 안내 아래에 브론즈~챌린저 10개 아이콘이 그대로 남아
         등록하면 바로 티어가 계산되는 것처럼 보였다.) */
     if (gw) {
+      /* 52차 (v131 P1) — 일반 월드 미참여 표기를 «미참여 — 티어/점수 해당 없음»으로 통일.
+         (카드 칩 · 티어 카드 상태 · 사다리 자리 안내 세 곳을 같은 말로) */
       return '<div class="c5d-tiers c5d-tiers-off" role="note">'
-        + '<div class="c5d-tiers-h"><b>일반 월드 · 챌린저스 미참여 캐릭터</b> — 티어 사다리·시즌 점수는 쓰지 않아요<br>'
-        + '· 챌린저스 캐릭터를 등록하면 브론즈~챌린저 티어가 여기에 표시됩니다</div>'
+        + '<div class="c5d-tiers-h"><b>일반 월드 · 챌린저스 미참여 캐릭터</b>'
+        + '<span class="c5d-tiers-st">미참여 — 티어/점수 해당 없음</span><br>'
+        + '· 티어 사다리·시즌 점수는 쓰지 않아요 · 챌린저스 캐릭터를 등록하면 브론즈~챌린저 티어가 여기에 표시됩니다</div>'
         + '</div>';
     }
     var h = '<div class="c5d-tiers">';
@@ -1097,6 +1100,15 @@
   }
 
   /* ── 6. 캐릭터 카드 ──────────────────────────────────────────────────── */
+  /* 52차 (v131 P1) — 화면 레벨(수동)과 API 레벨이 다른 상태인가?
+     · mergeManualBuild(수동 우선)는 level=수동, apiLevel=API 를 함께 넣는다.
+     · 이때 EXP·심볼 타일 같은 «API 기록» 값을 수동 레벨 값처럼 섞으면
+       「수동 Lv.260 인데 EXP 30%·심볼 1200」처럼 레벨이 다른 두 기록이 한 줄에 붙는다. */
+  function manualLvMix(d){
+    if (!d) return false;
+    var api = num(d.apiLevel), lv = num(d.level);
+    return d.manual === true && api > 0 && lv > 0 && lv !== api;
+  }
   function silhouette() {
     return '<svg class="c5d-sil" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'
       + '<circle cx="50" cy="33" r="16" fill="#1d212b" stroke="#333846" stroke-width="1.5"/>'
@@ -1145,7 +1157,14 @@
     var jobShown = jobApi || jobEff;
     var chips = "";
     chips += '<span class="c5d-lv">Lv.' + (d0.level ? esc(d0.level) : "—") + '</span>';
-    if (typeof d0.exp !== "undefined") chips += '<span class="c5d-cp">EXP <b>' + esc(fixExp(d0.exp)) + '%</b></span>';
+    /* 52차 (v131 P1) — 수동 레벨 모드에서 «API 캐릭터의 EXP%»를 수동 레벨 값처럼 붙여 쓰지 않는다.
+       · mergeManualBuild 는 level=수동, apiLevel=API 레벨을 같이 넣는다 — 둘이 다르면
+         EXP 는 «API 레벨 시점 값»이므로 기준을 붙여 분리 표기한다(수동 레벨 기준 EXP 는 알 수 없다). */
+    var lvMix0 = manualLvMix(d0);
+    if (typeof d0.exp !== "undefined") chips += lvMix0
+      ? ('<span class="c5d-cp" title="EXP 는 API Lv.' + num(d0.apiLevel) + ' 시점 값이에요 — 수동 Lv.' + num(d0.level) + ' 기준 EXP 는 게임 기록에 없어요">EXP <b>'
+        + esc(fixExp(d0.exp)) + '%</b><i class="c5d-est2"> · API Lv.' + num(d0.apiLevel) + ' 기준</i></span>')
+      : ('<span class="c5d-cp">EXP <b>' + esc(fixExp(d0.exp)) + '%</b></span>');
     if (d0.combat) {
       /* 43차 (v123 P1) — 「· 최근 접속」 라벨만 있고 날짜가 비어 있던 칸.
          오픈 API에는 «최근 접속일» 필드가 없으므로, 실제로 받은 <b>데이터 기준일</b>을 명시한다. */
@@ -1153,7 +1172,7 @@
       chips += '<span class="c5d-cp">전투력 <b>' + esc(B.fmt(d0.combat)) + '</b>'
         + (seenTxt ? '<i> · ' + esc(seenTxt) + ' 기준</i>' : '') + '</span>';
     }
-    if (generalWorld) chips += '<span class="c5d-ps c5d-ps-off">일반 월드 · 챌린저스 미참여</span>';
+    if (generalWorld) chips += '<span class="c5d-ps c5d-ps-off">일반 월드 · 챌린저스 미참여 — 티어/점수 해당 없음</span>';
     if (jobPicked) chips += '<span class="c5d-ps c5d-ps-job" title="수동입력에서 직접 고른 직업 — 직업정보·극딜은 이 직업 기준">직업정보 기준 <b>' + esc(jobEff) + '</b>'
       + ' <button type="button" class="c5d-jobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아갑니다">API 직업으로</button></span>';
     if (manualOnly) chips += '<span class="c5d-ps">직접 넣은 레벨</span>';
@@ -1219,6 +1238,12 @@
             + '<br>· <b>환산 기준</b> — 실제 장착 장비 + 어빌·유니온·링크·심볼·6차 반영(목표·대표 장비 <b>미리보기</b>와는 기준이 달라요)'
             + '</div>'))
       + prefsBarHtml(B, c)
+      /* 52차 (v131 P1) — 등록 취소 버튼 (등록된 캐릭터에만 · 수동 전용 카드에는 없음).
+         처리: index.html onAppClick → unregisterChar() */
+      + (manualOnly ? '' : ('<div class="c5d-unregrow">'
+        + '<button type="button" class="c5d-unreg" data-unreg="1" title="등록한 캐릭터를 지우고 수동 입력 상태로 돌아갑니다 — 체크·메모는 이 기기에 남아 있어요">등록 취소</button>'
+        + '<span class="c5d-unregnote">캐릭터 등록을 지우고 <b>수동 입력</b>으로 돌아가요 · 체크·메모는 이 기기에 남아 있어요</span>'
+        + '</div>'))
       + '</div></section>';
   }
   function prefsBarHtml(B, c) {
@@ -1265,10 +1290,11 @@
     var g = c.generalWorld === true;      /* 일반 월드 — 챌섭 시즌 밖 (#82491) */
     var head = '<div class="c5d-card c5d-scard">'
       + '<div class="c5d-sh"><span class="c5d-shi">' + tierBadgeSmall(B, cur) + '</span>'
-      + '<b>챌린저스 티어</b>'
+      /* 52차 (v131 P1) — 일반 월드에는 «챌린저스 티어(점수표)» 제목을 남기지 않는다 */
+      + '<b>' + (g ? '시즌 점수' : '챌린저스 티어') + '</b>'
       + '<span class="c5d-st ' + (t ? "pre" : "none") + '">'
-      + (g ? "챌린저스 미참여" : (t ? esc(t.name) : (c.has ? "브론즈 전" : "불러오기 전"))) + '</span>'
-      + (g ? '<span class="c5d-pass">시즌 대상 아님</span>'
+      + (g ? "미참여 — 티어/점수 해당 없음" : (t ? esc(t.name) : (c.has ? "브론즈 전" : "불러오기 전"))) + '</span>'
+      + (g ? ''
         : '<span class="c5d-pass' + (c.hilde ? " on" : "") + '">' + (c.hilde ? "힐데 " + esc(HILDE_KR[c.hilde] || c.hilde) : "힐데 안 잡음") + '</span>')
       + (c.tierManual ? '<span class="c5d-manchip" data-c5dtier="0" role="button" tabindex="0" title="수동 티어 보정 해제">수동 ✕</span>' : "")
       + '</div>';
@@ -1483,6 +1509,9 @@
   function symBlock(B, c) {
     var S = c.sym;
     var i, r, last = 0, lastName = "";
+    /* 52차 (v131 P1) — 수동 레벨 모드에서는 심볼 수치도 «API 레벨 시점 기록»임을 밝힌다
+       (수동 레벨 기준으로 다시 계산한 값이 아니다) */
+    var mixSym = manualLvMix(B.data);
     function scan(list) {
       for (var k = 0; k < (list || []).length; k++) {
         var s = list[k], mm = symMaxOf(B, s, "");
@@ -1500,6 +1529,8 @@
       + (c.has && S.grand > 0 ? '<em class="c5d-pbg" title="그랜드 심볼 합계"> · 그랜드 ' + S.grand + '/' + grandMax + '</em>' : '')
       + '</span></div>'
       + symTiles(B, c)
+      + (mixSym ? '<div class="c5d-snote" style="margin:6px 0 0">심볼 수치는 <b>API Lv.' + num(B.data && B.data.apiLevel) + '</b> 때 게임 기록 그대로예요 — 화면 레벨만 수동 <b>Lv.'
+        + num(B.data && B.data.level) + '</b> 로 바뀌고, 심볼 수치·EXP 를 수동 레벨 기준으로 다시 계산하지 않아요</div>' : '')
       + '<div class="c5d-pbf">';
     if (!c.has) {
       h += "닉네임을 등록하면 <b>아케인 " + arcMax + " · 어센틱 " + autMax + " · 그랜드 " + grandMax + "</b> 진행도와 만렙까지 걸리는 날을 보여줘요";
@@ -2174,6 +2205,9 @@
     h += '<div class="c5d-jrow c5d-jfrow"><input class="c5d-jfind" id="c5d-jfind" type="search" autocomplete="off" '
       + 'placeholder="직업 검색 (예: 메카닉 · 듀블)" aria-label="직업 검색" value="' + esc(_jobFind || "") + '"></div>';
     h += '<div class="c5d-jhits" id="c5d-jhits">' + jobHitsHtml(_jobFind) + '</div>';
+    /* 52차 (v131 P1) — 검색 0건이면 아래 «직업 상세»를 접고 이 안내만 보여 준다.
+       (예전엔 결과 자리에 «없어요» 한 줄만 생기고, 아래에 이전에 보던 직업 상세가 그대로 남았다) */
+    h += '<div class="c5d-jempty" id="c5d-jempty" hidden></div>';
     if (_jobPick && myFinal && _jobPick !== myFinal) {
       h += '<button type="button" class="c5d-jpmy" data-jreset="1">내 직업(' + esc(myFinal) + ')</button>';
     }
@@ -2198,7 +2232,21 @@
   function jobHitsHtml(q) {
     var s0 = String(q || "").replace(/\s+/g, "");
     if (!s0) return "";
-    var out = [], i, k, seen = {}, ql = s0.toLowerCase(), byAlias = aliasJobHits(s0);
+    var out = jobHitList(q), i, h = [];
+    for (i = 0; i < out.length; i++) {
+      h.push('<button type="button" class="c5d-jhit' + (out[i].nm === _jobPick ? " on" : "") + '" data-jpick="' + esc(out[i].nm) + '">'
+        + esc(out[i].nm) + '<em>' + esc(out[i].grp) + '</em></button>');
+    }
+    if (!h.length) return '<span class="c5d-jnone">"' + esc(q) + '" 와 비슷한 직업이 없어요 — 줄임말(듀블·나로)로도 찾아보세요</span>';
+    return h.join("");
+  }
+  /* 52차 (v131 P1) — 직업 검색 후보 «목록» (칩 HTML 과 분리).
+     · 0건인지 아닌지를 화면이 직접 알아야 ① 빈 결과 안내 ② 이전 직업 상세 접기를 같이 할 수 있다. */
+  function jobHitList(q) {
+    var s0 = String(q || "").replace(/\s+/g, "");
+    var out = [];
+    if (!s0) return out;
+    var i, k, seen = {}, ql = s0.toLowerCase(), byAlias = aliasJobHits(s0);
     for (i = 0; i < JOB_GROUPS.length; i++) {
       for (k = 0; k < JOB_GROUPS[i].list.length; k++) {
         var nm = JOB_GROUPS[i].list[k];
@@ -2206,12 +2254,10 @@
         var nameHit = String(nm).replace(/\s+/g, "").toLowerCase().indexOf(ql) >= 0;
         if (!nameHit && !byAlias[normJob(nm)]) continue;
         seen[nm] = 1;
-        out.push('<button type="button" class="c5d-jhit' + (nm === _jobPick ? " on" : "") + '" data-jpick="' + esc(nm) + '">'
-          + esc(nm) + '<em>' + esc(JOB_GROUPS[i].k) + '</em></button>');
+        out.push({ nm: nm, grp: JOB_GROUPS[i].k });
       }
     }
-    if (!out.length) return '<span class="c5d-jnone">"' + esc(q) + '" 와 비슷한 직업이 없어요 — 줄임말(듀블·나로)로도 찾아보세요</span>';
-    return out.join("");
+    return out;
   }
   function jobPickSave() {
     try {
@@ -2261,6 +2307,21 @@
       _jobFind = t.value || "";
       var hits = doc.getElementById("c5d-jhits");
       if (hits) hits.innerHTML = jobHitsHtml(_jobFind);
+      /* 52차 (v131 P1) — 검색 결과 0건이면 «이전 직업 상세»를 접는다(숨김) → 빈 결과 안내만.
+         · 검색어를 지우거나 결과가 다시 있으면 본문을 도로 보여 준다(다시 그리지 않아 보던 위치가 유지된다). */
+      var bodyEl = doc.getElementById("c5d-jbody");
+      var emptyEl = doc.getElementById("c5d-jempty");
+      var q0 = String(_jobFind || "").replace(/\s+/g, "");
+      var none0 = !!q0 && jobHitList(_jobFind).length === 0;
+      if (bodyEl) bodyEl.hidden = none0;
+      if (emptyEl){
+        emptyEl.hidden = !none0;
+        if (none0){
+          var kept = (_jobPick || "") || "";
+          emptyEl.innerHTML = '<b>"' + esc(_jobFind) + '"</b> 검색 결과가 <b>0건</b>이에요 — 직업 상세를 접었어요.'
+            + (kept ? ' 검색어를 지우면 보던 직업(<b>' + esc(kept) + '</b>)이 다시 보여요.' : ' 줄임말(듀블·나로)로도 찾아보세요.');
+        } else emptyEl.innerHTML = "";
+      }
     });
     doc.addEventListener("change", function (ev) {
       var t = ev.target;
@@ -2312,7 +2373,7 @@
     } else {
       body = renderJobGeneric(B, targetJob, fin.name);
     }
-    var html = picker + body;
+    var html = picker + '<div class="c5d-jbody" id="c5d-jbody">' + body + '</div>';
     var p6 = B.mount || (B.doc && B.doc.getElementById ? B.doc.getElementById("p6") : null);
     if (p6) p6.innerHTML = html;
     return html;
@@ -2973,7 +3034,9 @@
       hyperNote = "<b>하이퍼스탯 200P 배분</b>은 <b>내 직업</b> 화면에서 내 스펙 기준으로 보여요 — 다른 직업을 보는 중이라 섞지 않았어요.";
     }
     lH += '<div class="c5d-note">' + hyperNote
-      + "<br>챌린저스 서버에는 유니온·링크가 없어요 — 위 링크 추천은 <b>본섭 기준 참고용</b>이에요 · 챌린저스 아티팩트(도전자의 공훈)는 별도 적용이에요.</div>";
+      /* 52차 (v131 P1) — 공식 1.2.422: 챌린저스 월드는 «본섭» 유니온·링크가 연동되지 않을 뿐,
+         챌린저스 월드 안의 캐릭터끼리는 유니온·링크가 그대로 적용된다. */
+      + "<br>챌린저스 서버는 <b>본섭 유니온·링크가 연동되지 않고</b> <b>챌린저스 월드 내 캐릭터끼리만</b> 적용돼요 — 위 링크 추천은 <b>본섭 기준 참고용</b>이에요 · 챌린저스 아티팩트(도전자의 공훈)는 별도 적용이에요.</div>";
     /* (링크 블록은 page 끝에서 붙인다 — 40차 추가 지시) */
 
     /* ⑤ 극딜 순서 — 히어로 카드(heroBurstCard)와 같은 구성·같은 밀도
@@ -4380,6 +4443,17 @@
     /* 티어 수동 보정 · 점수 직접 입력 (#82512·#82522·#82533) */
     ".c5d-tiers-h{margin-top:6px;font-size:9.5px;color:#aab2c5;line-height:1.5;text-align:center}",
     ".c5d-tiers-h b{color:#e6e9f2}",
+    /* 52차 (v131 P1) — 일반 월드 «미참여 — 티어/점수 해당 없음» 배지 */
+    ".c5d-tiers-st{display:inline-block;margin:0 4px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.05);",
+    "border:1px solid #2f3444;color:#c3cad8;font-size:9px;font-weight:800;white-space:nowrap}",
+    /* 52차 (v131 P1) — 캐릭터 카드 «등록 취소» */
+    ".c5d-unregrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;padding-top:8px;",
+    "border-top:1px solid rgba(255,255,255,.06);min-width:0}",
+    ".c5d-unreg{font:inherit;font-size:10.5px;font-weight:800;color:#ffc9c9;background:#1a1114;",
+    "border:1px solid rgba(239,68,68,.45);border-radius:8px;padding:6px 10px;min-height:32px;cursor:pointer;white-space:nowrap}",
+    ".c5d-unreg:active{background:#2a1418}",
+    ".c5d-unregnote{flex:1 1 140px;min-width:0;font-size:9.5px;color:var(--dim2);line-height:1.45}",
+    ".c5d-unregnote b{color:#cfd4e0}",
     ".c5d-tiers-off{opacity:.85}",
     ".c5d-tb[role=button]{cursor:pointer}",
     ".c5d-tb.man img{opacity:1;filter:none;outline:1px solid #f87171;border-radius:6px}",
@@ -5115,6 +5189,10 @@
     ".c5d-jhit em{font-style:normal;font-size:9px;font-weight:700;color:#8b93a6}",
     ".c5d-jhit.on{background:rgba(225,29,72,.2);border-color:#e11d48;color:#fecdd3}",
     ".c5d-jnone{font-size:10.5px;color:#8b93a6}",
+    /* 52차 (v131 P1) — 직업 검색 결과가 «0건»일 때 이전 직업 상세 접기 안내 */
+    ".c5d-jempty{padding:10px 12px;border-radius:8px;border:1px dashed #343a4a;background:#14161d;",
+    "color:#c3cad8;font-size:11.5px;line-height:1.5;margin-bottom:8px}",
+    ".c5d-jempty b{color:#fecdd3}",
     "@media (max-width:359px){.c5d-jpick{min-width:0;max-width:100%}.c5d-jrow{flex-wrap:wrap;flex:1 1 100%;min-width:0;max-width:100%}.c5d-jlab{flex:1 1 100%;min-width:0}.c5d-jsel,.c5d-jsel-job{flex:1 1 100%;min-width:0;max-width:100%;width:100%}}",
     ".c5d-lkslot{font-size:9.5px;color:#8b93a6;line-height:1.45;margin:-1px 0 6px;word-break:keep-all}",
     ".c5d-lkslot b{color:#ffc2c2}",

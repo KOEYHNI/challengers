@@ -1,0 +1,1816 @@
+"""챌섭 시즌5 로드맵 & 보상 — 백엔드 (넥슨 오픈 API 프록시)
+
+GET /api/load                 앱이 열릴 때 한 번 — 시즌 정보(가벼운 값만)
+GET /api/char?name=<닉네임>    캐릭터 요약: basic · item-equipment · symbol · stat · hexa · ability
+GET /api/img?url=<url>        넥슨 이미지 프록시(캐릭터 전신 · 심볼 아이콘) — open.api.nexon.com 만 허용
+GET /api/price                실시간 경매장 시세 — 메이플증권(mitemprice.kr) 서버 fetch·파싱
+                              (프런트 「🔄 현재 시세 불러오기」 버튼을 눌렀을 때만 호출)
+
+★ 32차 사용자 지시(2026-12-16) — "현재 장착(사냥) 세팅 말고 보스 세팅으로만 출력":
+   장비는 `item_equipment`(현재 장착)를 쓰지 않는다. 저장 프리셋 1~3 중
+   메획·아획·경험치·일반몬스터 줄이 없는 쪽 → 스펙 점수 최대 쪽을 골라(items) 내려주고,
+   프리셋이 하나도 없을 때만 현재 장착으로 최소 폴백한다.
+   채점식은 mini-apps/dakko-spec/app.py 의 _eq_metrics·_eq_score·_farm_items·_pick_boss 포팅.
+
+요청마다 프로세스가 새로 뜨므로 캐시는 DATA_DIR 디스크에 남긴다.
+
+★ 36차(2026-12-16 사용자 지시 "전 직업 + 1~4차 하위 전직에서도 스킬 이미지·육성 정보가 뜨게"):
+   `character/skill` 을 4차·하이퍼(액티브)까지 호출해 skill_icons 맵에 모두 담는다.
+   프런트(c5_tab_dash.js)는 하위 전직명을 최종 직업으로 매핑해 c5_jobs_data.js 류 데이터를 쓴다.
+   하이퍼 **패시브**는 자동 지급이라 카드도 호출도 넣지 않는다(사용자 지시).
+"""
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import html as _html
+import json
+import threading
+import math
+import os
+import re
+import time
+import urllib.parse
+
+import requests
+from requests.adapters import HTTPAdapter
+from flask import Flask, jsonify, request, Response
+
+NEXON_KEY = (
+    "live_0b51a8f2e2ba66cc9929639a59e013348caf7bb39e5128c30b85e93250766a6e"
+    "9fb6017f155e789f55281d7b576931b6"
+)
+
+CACHE_VER = "ch5-v6"          # 36차: 4차·하이퍼(액티브) 스킬 아이콘까지 수집 — 옛 캐시 무효화
+CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
+DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
+
+app = Flask(__name__)
+try:
+    app.json.ensure_ascii = False          # 한글을 \uXXXX 로 부풀리지 않는다
+except Exception:
+    app.config["JSON_AS_ASCII"] = False
+
+SESSION = requests.Session()
+_adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16)
+SESSION.mount("https://", _adapter)
+
+ALLOWED_IMG = ("https://open.api.nexon.com/",)
+
+
+# ── 디스크 캐시 ─────────────────────────────────────────────
+def _path(key):
+    h = hashlib.sha1((CACHE_VER + "|" + key).encode("utf-8")).hexdigest()[:16]
+    return os.path.join(DATA_DIR, "cache_" + h + ".json")
+
+
+def _user_key(k):
+    """앱이 보낸 넥슨 API 키(선택) — 없으면 빈 문자열."""
+    k = (k or "").strip()
+    # 넥슨 키는 64자리 hex — 형식이 아니면 무시한다(오타·주입 방지)
+    if len(k) < 32 or len(k) > 100:
+        return ""
+    return k
+
+
+def _cache_ns(name, key):
+    """캐시 키에 사용자 키 지문을 붙인다 — 남의 캐릭터 캐시를 물려받지 않게."""
+    k = _user_key(key)
+    if not k:
+        return name
+    return "u%s|%s" % (hashlib.sha1(k.encode("utf-8")).hexdigest()[:10], name)
+
+
+def _cget(key, ttl=None):
+    try:
+        with open(_path(key), encoding="utf-8") as f:
+            obj = json.load(f)
+    except Exception:
+        return None
+    if obj.get("v") != CACHE_VER:
+        return None
+    life = CACHE_TTL if ttl is None else ttl
+    if time.time() - float(obj.get("ts") or 0) > life:
+        return None
+    return obj.get("payload")
+
+
+def _cput(key, payload):
+    p = _path(key)
+    tmp = p + ".%d.tmp" % os.getpid()
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"v": CACHE_VER, "ts": time.time(), "payload": payload},
+                      f, ensure_ascii=False)
+        os.replace(tmp, p)
+    except Exception:
+        try:
+            os.remove(tmp)
+        except Exception:
+            pass
+
+
+# ── 넥슨 오픈 API ────────────────────────────────────────────
+# 35차(2026-12-16 사용자 지시 "api점검이면 점검이라고 안내 팝업도 띄우고"):
+#   실패를 그냥 {} 로 삼키지 않고 **상태코드 · 에러코드**를 프런트까지 올린다.
+#   프런트는 maintenance=true(또는 err_code/HTTP 503) 면 「점검 중」 팝업을 띄운다.
+MAINT_CODES = ("OPENAPI00010", "OPENAPI00011")
+MAINT_HTTP = (500, 502, 503, 504)
+MAINT_RX = re.compile(r"점검|maintenance|service\s*unavailable", re.I)
+# 예정 점검 창(KST) — 프런트도 같은 값을 /api/load 로 받아 쓴다.
+#   · 여기는 **넥슨 오픈 API 점검** 시간이다. 게임 정기점검(12/17 03:00~09:00)과 다르다
+#     — 게임은 09:00 에 열렸지만 오픈 API 는 06:00~13:00 점검이라 그 사이 조회가 실패한다.
+MAINT_WINDOWS = [
+    {"date": "2026-12-17", "from": "06:00", "to": "13:00",
+     "label": "12/17(목) 넥슨 오픈 API 점검 · 게임 정기점검(03:00~09:00)과 별개"},
+]
+
+
+def _kst_now():
+    from datetime import datetime, timedelta, timezone
+    return datetime.now(timezone(timedelta(hours=9)))
+
+
+def _in_maint_window():
+    """지금이 예정된 API 점검 시간대(한국 시간) 안인가."""
+    try:
+        n = _kst_now()
+        ymd = n.strftime("%Y-%m-%d")
+        hm = n.strftime("%H:%M")
+        for w in MAINT_WINDOWS:
+            if w.get("date") == ymd and str(w.get("from")) <= hm < str(w.get("to")):
+                return w
+    except Exception:
+        return None
+    return None
+
+
+def _maint(meta):
+    """nx() 가 남긴 실패 정보 → 프런트가 쓸 점검 여부 묶음."""
+    m = meta or {}
+    code = str(m.get("code") or "")
+    status = int(m.get("status") or 0)
+    msg = str(m.get("message") or "")
+    win = _in_maint_window()
+    hit = (code in MAINT_CODES) or (status in MAINT_HTTP) or bool(MAINT_RX.search(msg))
+    return {
+        "maintenance": bool(hit or (win and status)),
+        "err_code": code,
+        "status": status,
+        "message": msg,
+        "window": win or None,
+        "windows": MAINT_WINDOWS,
+    }
+
+
+def nx(path, timeout=6.0, meta=None, key=None):
+    """넥슨 오픈 API 호출.
+
+    · key 가 오면 **그 사용자 키**를 쓴다(앱에서 입력한 키). 없으면 서버 기본 키.
+    · 키는 어디에도 저장하지 않는다 — 요청마다 헤더로만 쓴다.
+    """
+    url = "https://open.api.nexon.com/maplestory/v1/" + path
+    use_key = (key or "").strip() or NEXON_KEY
+    last = None
+    for attempt in range(3):
+        try:
+            r = SESSION.get(url, headers={"x-nxopen-api-key": use_key}, timeout=timeout)
+        except Exception as e:
+            last = {"status": 0, "code": "", "message": str(e)[:120]}
+            time.sleep(0.2 * (attempt + 1))
+            continue
+        if r.status_code == 200:
+            try:
+                return r.json()
+            except Exception:
+                return {}
+        code, msg = "", ""
+        try:
+            j = r.json() or {}
+            err = j.get("error") if isinstance(j.get("error"), dict) else {}
+            code = str(err.get("name") or j.get("name") or "")
+            msg = str(err.get("message") or j.get("message") or "")
+        except Exception:
+            code, msg = "", (r.text or "")[:120]
+        last = {"status": r.status_code, "code": code, "message": msg}
+        if r.status_code in (429, 500, 502, 503, 504):
+            time.sleep(0.3 * (attempt + 1))
+            continue
+        break
+    if meta is not None and last:
+        meta.update(last)
+    return {}
+
+
+def _int(v, default=0):
+    try:
+        return int(float(v))
+    except Exception:
+        return default
+
+
+# ── 넥슨 API 응답을 안전하게 다루는 헬퍼 (36차) ────────────────────────
+#   · 같은 필드가 어떤 응답에서는 리스트, 어떤 응답에서는 단일 객체로 온다.
+#     (예: character/link-skill 의 character_owned_link_skill → dict)
+#   · 그대로 for 문에 넣으면 s 가 키 문자열(str)이 되어 .get() 에서 500 이 난다.
+def _dict(v):
+    """dict 가 아니면 빈 dict."""
+    return v if isinstance(v, dict) else {}
+
+
+def _rows(v):
+    """리스트/dict 어느 쪽이 와도 「dict 만 담은 리스트」로."""
+    if isinstance(v, dict):
+        return [v]
+    if isinstance(v, list):
+        return [x for x in v if isinstance(x, dict)]
+    return []
+
+
+# ════════════════════════════════════════════════════════════════════════
+# 보스 세팅 프리셋 채점 (dakko-spec/app.py 32차 로직 포팅)
+#   · 후보는 오직 저장 프리셋(item_equipment_preset_1~3)뿐 — 현재 장착 배제
+#   · 프리셋 번호 고정 없음: 메획·아획·경험치·일반몬스터 줄이 적은 쪽 →
+#     스펙 점수(boss·dmg·크뎀·방무·공·주스탯) 최대 쪽. 순서가 바뀌어도 결과 동일.
+# ════════════════════════════════════════════════════════════════════════
+FARM_EQ_TXT = re.compile(r"메소\s*획득량|아이템\s*드롭률|경험치|일반\s*몬스터")
+
+_PL_RULES = [
+    ("boss", re.compile(r"보스 몬스터\s*(?:공격 시\s*)?데미지\s*\+?\s*([\d.]+)\s*%")),
+    ("atkPct", re.compile(r"^공격력\s*\+([\d.]+)%")),
+    ("atk", re.compile(r"^공격력\s*\+([\d.]+)$")),
+    ("atkPct", re.compile(r"^마력\s*\+([\d.]+)%")),
+    ("atk", re.compile(r"^마력\s*\+([\d.]+)$")),
+    ("normal", re.compile(r"일반 몬스터\s*(?:공격 시\s*)?데미지\s*\+([\d.]+)%")),
+    ("dmg", re.compile(r"^데미지\s*\+([\d.]+)%")),
+    ("criDmg", re.compile(r"크리티컬 데미지\s*\+([\d.]+)%")),
+    ("ignore", re.compile(r"방어율 무시\s*\+([\d.]+)%")),
+    ("allPct", re.compile(r"올스탯\s*\+([\d.]+)%")),
+    ("mainPct", re.compile(r"^(STR|DEX|INT|LUK)\s*\+([\d.]+)%")),
+    ("mainFlat", re.compile(r"^(STR|DEX|INT|LUK)\s*\+([\d.]+)$")),
+]
+
+OPT_KEYS = ("str", "dex", "int", "luk", "max_hp", "max_mp", "attack_power", "magic_power",
+            "armor", "speed", "jump", "boss_damage", "ignore_monster_armor", "all_stat",
+            "damage", "equipment_level_decrease")
+
+
+def _num(v):
+    try:
+        return float(v or 0)
+    except Exception:
+        return 0.0
+
+
+def _opt(o):
+    """0이 아닌 값만 숫자로 남긴다 (dakko-spec 과 동일)."""
+    out = {}
+    for k in OPT_KEYS:
+        if not o:
+            break
+        v = o.get(k)
+        if v in (None, "", "0", 0):
+            continue
+        try:
+            out[k] = int(float(v))
+        except Exception:
+            continue
+    return out
+
+
+def _add_opts(a, b):
+    out = dict(a or {})
+    for k, v in (b or {}).items():
+        out[k] = out.get(k, 0) + v
+    return out
+
+
+def _parse_line(s):
+    s = (s or "").strip()
+    if not s:
+        return None
+    for key, rx in _PL_RULES:
+        m = rx.search(s)
+        if m:
+            return key, _num(m.group(m.lastindex))
+    return None
+
+
+def _pot_sum(it):
+    o = {k: 0.0 for k in ("boss", "dmg", "atkPct", "atk", "ignore", "criDmg",
+                          "allPct", "mainPct", "mainFlat", "normal")}
+    for k in ("p1", "p2", "p3", "q1", "q2", "q3"):
+        r = _parse_line(it.get(k))
+        if r and r[0] in o:
+            o[r[0]] += r[1]
+    return o
+
+
+def _eq_metrics(items):
+    m = {k: 0.0 for k in ("stat", "pct", "atk", "atkPct", "boss", "dmg", "cd", "ignore")}
+    for it in (items or []):
+        if not it or not it.get("slot") or str(it.get("slot")).startswith("예비"):
+            continue
+        t = it.get("total") or {}
+        p = _pot_sum(it)
+        m["stat"] += (_num(t.get("str")) + _num(t.get("dex")) * 0.35
+                      + _num(t.get("int")) * 0.1 + _num(t.get("luk")) * 0.1 + p["mainFlat"])
+        m["atk"] += _num(t.get("attack_power"))
+        m["boss"] += _num(t.get("boss_damage")) + p["boss"]
+        m["dmg"] += _num(t.get("damage")) + p["dmg"]
+        m["cd"] += p["criDmg"]
+        m["ignore"] += _num(t.get("ignore_monster_armor")) + p["ignore"]
+        m["pct"] += p["mainPct"] + p["allPct"] + _num(t.get("all_stat"))
+        m["atkPct"] += p["atkPct"]
+    return m
+
+
+def _eq_score(m):
+    return (m["stat"] + m["atk"] * 4 + m["pct"] * 40 + m["atkPct"] * 40
+            + m["boss"] * 6 + m["dmg"] * 5 + m["cd"] * 22 + m["ignore"] * 4)
+
+
+def _farm_items(items):
+    """세팅에 섞인 사냥 줄(메획·아획·경험치·일반몬스터) 개수."""
+    n = 0
+    for it in (items or []):
+        if not it:
+            continue
+        for k in ("p1", "p2", "p3", "q1", "q2", "q3"):
+            v = it.get(k)
+            if v and FARM_EQ_TXT.search(str(v)):
+                n += 1
+    return n
+
+
+def _pick_boss(cands):
+    """(번호, farm줄, 점수, 줄수) 중 farm줄 최소 → 점수 최대. 결정적."""
+    cands = [c for c in (cands or []) if c]
+    if not cands:
+        return None
+    best = None
+    for c in cands:
+        if best is None:
+            best = c
+            continue
+        if c[1] < best[1]:
+            best = c
+        elif c[1] == best[1]:
+            if c[2] > best[2] + 1e-9:
+                best = c
+            elif abs(c[2] - best[2]) <= 1e-9:
+                ce = c[3] if len(c) > 3 else 0
+                be = best[3] if len(best) > 3 else 0
+                if ce > be:
+                    best = c
+    return best
+
+
+def _slim_items(raw_items):
+    """채점용 슬림 아이템 — total(총옵션) · 잠재 줄(p1~q3) 포함."""
+    out = []
+    for it in (raw_items or []):
+        base = _opt(it.get("item_base_option"))
+        add = _opt(it.get("item_add_option"))
+        etc = _opt(it.get("item_etc_option"))
+        sf = _opt(it.get("item_starforce_option"))
+        exc = _opt(it.get("item_exceptional_option"))
+        total = it.get("item_total_option")
+        if total:
+            tot = _opt(total)
+        else:
+            tot = _opt(_add_opts(_add_opts(_add_opts(base, add), etc), _add_opts(sf, exc)))
+        lv = (it.get("item_base_option") or {}).get("base_equipment_level") or it.get("item_level")
+        row = {
+            "slot": it.get("item_equipment_slot") or it.get("item_equipment_part"),
+            "name": it.get("item_name") or "",
+            "lv": _int(lv),
+            "star": _int(it.get("starforce")),
+            "pot": it.get("potential_option_grade") or "",
+            "addpot": it.get("additional_potential_option_grade") or "",
+            "total": tot,
+        }
+        srl = _int(it.get("special_ring_level"))
+        if srl:
+            row["srl"] = srl
+        for k in ("potential_option_1", "potential_option_2", "potential_option_3",
+                  "additional_potential_option_1", "additional_potential_option_2",
+                  "additional_potential_option_3"):
+            v = it.get(k)
+            if v:
+                row[("p" if k.startswith("potential_option") else "q") + k[-1]] = v
+        out.append(row)
+    return out
+
+
+def _pick_boss_eq(presets):
+    """프리셋 {번호: 슬림아이템} → (번호, 슬림아이템, 점수). 없으면 (0, [], 0)."""
+    cands = []
+    for no in sorted(presets.keys()):
+        items = presets[no]
+        if not items:
+            continue
+        cands.append((no, _farm_items(items), _eq_score(_eq_metrics(items)), len(items)))
+    best = _pick_boss(cands)
+    if not best:
+        return 0, [], 0.0
+    return best[0], presets[best[0]], best[2]
+
+
+def _public_items(slim):
+    """페이지로 보내는 아이템 — 판정에 쓰는 값만(잠재 줄 텍스트는 빼서 용량 절약)."""
+    keep = ("slot", "name", "star", "pot", "addpot", "lv", "srl")
+    out = []
+    for it in (slim or []):
+        out.append({k: it.get(k) for k in keep if it.get(k) not in (None, "", 0)})
+    return out
+
+
+# ── 캐릭터 요약 ──────────────────────────────────────────────
+STAT_KEEP = {"전투력", "보스 몬스터 데미지", "방어율 무시", "크리티컬 확률",
+             "크리티컬 데미지", "데미지", "최종 데미지", "공격력"}
+
+
+def _compact(name, key=None):
+    """캐릭터 요약 — 페이지가 바로 쓰는 값만. 장비는 **보스 세팅 프리셋** 기준."""
+    name = (name or "").strip()
+    if not name:
+        return {"ok": False, "error": "닉네임을 입력해 주세요."}
+
+    ckey = _cache_ns("char|" + name, key)
+    hit = _cget(ckey)
+    if isinstance(hit, dict) and hit.get("ok"):
+        return hit
+
+    meta = {}
+    ocid = (nx("id?character_name=" + urllib.parse.quote(name), meta=meta, key=key) or {}).get("ocid")
+    if not ocid:
+        mi = _maint(meta)
+        if mi["maintenance"]:
+            return {"ok": False, "name": name, "maintenance": True,
+                    "err_code": mi["err_code"], "status": mi["status"],
+                    "window": mi["window"], "windows": mi["windows"],
+                    "error": "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있습니다."}
+        return {"ok": False, "name": name, "err_code": mi["err_code"], "status": mi["status"],
+                "error": "'%s' 캐릭터를 찾지 못했어요. 닉네임을 확인해 주세요." % name}
+
+    q = "?ocid=" + ocid
+    paths = {
+        "basic": "character/basic" + q,
+        "equip": "character/item-equipment" + q,
+        "symbol": "character/symbol-equipment" + q,
+        "stat": "character/stat" + q,
+        "hexa": "character/hexamatrix" + q,
+        "ability": "character/ability" + q,
+        # 스케줄러: date 파라미터를 붙이면 오늘 조회가 400 이 된다 — 절대 붙이지 않는다
+        "sched": "scheduler/character-state?ocid=" + ocid,
+        "other": "character/other-stat" + q,
+        # 이벤트 보약(스페셜 드링크)은 0차(일반) 스킬로 내려온다 (#80719)
+        "skill": "character/skill?ocid=" + ocid + "&character_skill_grade=0",
+        # 36차 — 직업정보 탭이 타 직업(1~4차 하위 전직 포함)에서도 스킬 이미지를 그리므로
+        #   4차 · 하이퍼(액티브) 스킬 아이콘까지 받아 둔다(하이퍼 패시브는 자동 지급이라 제외).
+        "skill4": "character/skill?ocid=" + ocid + "&character_skill_grade=4",
+        "skill_ha": "character/skill?ocid=" + ocid + "&character_skill_grade=hyperactive",
+        "skill5": "character/skill?ocid=" + ocid + "&character_skill_grade=5",
+        "skill6": "character/skill?ocid=" + ocid + "&character_skill_grade=6",
+        "link": "character/link-skill" + q,
+    }
+    data, metas = {}, {}
+    with ThreadPoolExecutor(max_workers=len(paths)) as ex:
+        futs = {k: ex.submit(nx, p, 6.0, metas.setdefault(k, {}), key) for k, p in paths.items()}
+        for k, fut in futs.items():
+            try:
+                data[k] = fut.result(timeout=8) or {}
+            except Exception:
+                data[k] = {}
+
+    basic = _dict(data.get("basic"))
+    if not basic.get("character_name"):
+        mi = _maint(metas.get("basic"))
+        if mi["maintenance"]:
+            return {"ok": False, "name": name, "maintenance": True,
+                    "err_code": mi["err_code"], "status": mi["status"],
+                    "window": mi["window"], "windows": mi["windows"],
+                    "error": "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있습니다."}
+        return {"ok": False, "name": name, "err_code": mi["err_code"], "status": mi["status"],
+                "error": "'%s' 정보를 넥슨 API에서 받지 못했어요. 잠시 뒤 다시 시도해 주세요." % name}
+
+    # ── 장비: 저장 프리셋만 채점해 보스 세팅을 고른다 ──
+    eq_raw = _dict(data.get("equip"))
+    presets = {}
+    for no in (1, 2, 3):
+        raw = eq_raw.get("item_equipment_preset_%d" % no) or []
+        if raw:
+            presets[no] = _slim_items(raw)
+    equipped_no = _int(eq_raw.get("preset_no"), 1)
+    p_no, p_items, p_score = _pick_boss_eq(presets)
+    fallback = False
+    if not p_no:                                  # 프리셋이 아예 없을 때만 최소 폴백
+        fallback = True
+        p_items = _slim_items(eq_raw.get("item_equipment") or [])
+        p_score = _eq_score(_eq_metrics(p_items)) if p_items else 0.0
+    items = _public_items(p_items)
+
+    # ── 심볼(아이콘 포함) ──
+    symbols = {"arcane": [], "authentic": [], "grand": []}
+    for s in _rows(_dict(data.get("symbol")).get("symbol")):
+        nm = s.get("symbol_name") or ""
+        short = nm.split(":")[-1].strip() if ":" in nm else nm
+        rec = {"name": short, "level": _int(s.get("symbol_level")),
+               "icon": s.get("symbol_icon") or "",
+               # 성장 게이지(다음 레벨까지 모은 개수 / 필요 개수) — 현황판 타일 게이지
+               "growth": _int(s.get("symbol_growth_count")),
+               "need": _int(s.get("symbol_require_growth_count")),
+               "force": _int(s.get("symbol_force"))}
+        if nm.startswith("그랜드") or "그랜드" in nm:
+            symbols["grand"].append(rec)
+        elif nm.startswith("어센틱") or "어센틱" in nm:
+            symbols["authentic"].append(rec)
+        else:
+            symbols["arcane"].append(rec)
+
+    # ── 스탯: 전투력은 **접속(장착) 세팅 기준**이라 라벨을 따로 표기한다 ──
+    stats, combat = {}, 0
+    for st in _rows(_dict(data.get("stat")).get("final_stat")):
+        nm = st.get("stat_name") or ""
+        if nm not in STAT_KEEP:
+            continue
+        raw = str(st.get("stat_value", "0")).replace(",", "").replace("%", "")
+        val = _num(raw)
+        if nm == "전투력":
+            combat = _int(raw)
+        else:
+            stats[nm] = round(val, 2)
+
+    # ── 스킬 아이콘 맵 (4차 · 하이퍼 · 5차 · 6차 · 링크) + 헥사 코어별 icon 매칭 ──
+    #   36차: 4차/하이퍼를 먼저 담아 「레이징 블로우」 같은 기본 이름도 아이콘이 잡히게 한다.
+    #   (같은 이름이 이미 있으면 뒤 등급 값은 쓰지 않는다 — 먼저 담긴 아이콘이 이긴다)
+    skill_icons = {}
+    for _gk in ("skill4", "skill_ha"):
+        for s in _rows(_dict(data.get(_gk)).get("character_skill")):
+            sn = (s.get("skill_name") or "").strip()
+            si = (s.get("skill_icon") or "").strip()
+            if sn and si and sn not in skill_icons:
+                skill_icons[sn] = si
+    skills5 = []
+    for s in _rows(_dict(data.get("skill5")).get("character_skill")):
+        sn = (s.get("skill_name") or "").strip()
+        si = (s.get("skill_icon") or "").strip()
+        if sn and si and sn not in skill_icons:
+            skill_icons[sn] = si
+        if sn:
+            skills5.append({"name": sn, "level": _int(s.get("skill_level")), "icon": si})
+    skills6 = []
+    for s in _rows(_dict(data.get("skill6")).get("character_skill")):
+        sn = (s.get("skill_name") or "").strip()
+        si = (s.get("skill_icon") or "").strip()
+        if sn and si and sn not in skill_icons:
+            skill_icons[sn] = si
+        if sn:
+            skills6.append({"name": sn, "level": _int(s.get("skill_level")), "icon": si})
+    lk_d = _dict(data.get("link"))
+    for lk_list_key in ("character_link_skill", "character_owned_link_skill"):
+        # character_owned_link_skill 은 단일 dict 로 올 때가 있다 → _rows 가 [dict] 로 감싼다
+        for s in _rows(lk_d.get(lk_list_key)):
+            if not isinstance(s, dict):
+                continue
+            sn = (s.get("skill_name") or "").strip()
+            si = (s.get("skill_icon") or "").strip()
+            if sn and si and sn not in skill_icons:
+                skill_icons[sn] = si
+
+    def _find_core_icon(c):
+        cn = (c.get("hexa_core_name") or "").strip()
+        if cn in skill_icons:
+            return skill_icons[cn]
+        for ls in _rows(c.get("linked_skill")):
+            lid = (ls.get("hexa_skill_id") or "").strip()
+            if lid in skill_icons:
+                return skill_icons[lid]
+        parts = [p.strip() for p in re.split(r"[/,]", cn) if p.strip()]
+        for p in parts:
+            if p in skill_icons:
+                return skill_icons[p]
+            p_vi = p + " VI"
+            if p_vi in skill_icons:
+                return skill_icons[p_vi]
+        for sn, si in skill_icons.items():
+            if cn and (cn in sn or sn in cn):
+                return si
+        return ""
+
+    cores = _rows(_dict(data.get("hexa")).get("character_hexa_core_equipment"))
+    hexa_list = []
+    for c in cores:
+        cn = c.get("hexa_core_name") or ""
+        ic = _find_core_icon(c)
+        if cn and ic and cn not in skill_icons:
+            skill_icons[cn] = ic
+        hexa_list.append({
+            "name": cn,
+            "level": _int(c.get("hexa_core_level")),
+            "type": c.get("hexa_core_type") or "",
+            "icon": ic,
+        })
+    hexa = {"cores": len(cores),
+            "level_sum": sum(_int(c.get("hexa_core_level")) for c in cores),
+            "list": hexa_list}
+
+    ab = _dict(data.get("ability"))
+    def _boss_ab_score(rows):
+        sc = 0
+        for row in rows:
+            v = str(row.get("ability_value") or "")
+            if "아이템 드롭" in v or "메소 획득" in v: sc -= 120
+            if "보스 몬스터" in v: sc += 100
+            if "패시브 스킬" in v: sc += 75
+            if "재사용 대기시간" in v: sc += 75
+            if "버프 스킬" in v: sc += 55
+            if "상태 이상" in v: sc += 45
+            if "크리티컬 확률" in v: sc += 35
+            if "공격력" in v or "마력" in v: sc += 25
+        return sc
+    ab_best_rows = _rows(ab.get("ability_info"))
+    ab_best_grade = ab.get("ability_grade") or ""
+    ab_best_score = _boss_ab_score(ab_best_rows) if ab_best_rows else -9999
+    for no in (1, 2, 3):
+        p = _dict(ab.get("ability_preset_%d" % no))
+        prows = _rows(p.get("ability_info"))
+        if prows:
+            ps = _boss_ab_score(prows)
+            if ps > ab_best_score:
+                ab_best_score = ps
+                ab_best_rows = prows
+                ab_best_grade = p.get("ability_preset_grade") or ab_best_grade
+    ability = {
+        "grade": ab_best_grade,
+        "lines": [a.get("ability_value") for a in ab_best_rows
+                  if a.get("ability_value")],
+    }
+
+    # ── 스케줄러(이번 주 잡은 보스 · 결정석 남은 수) ──
+    scheduler = _scheduler(data.get("sched") or {})
+    # ── 해방 상태(패스 자동 감지 · 무기 · 이번 주 흔적 자동 계산) ──
+    liberation = _liberation(data.get("other") or {}, items, scheduler)
+    # ── 이벤트 보약(스페셜 드링크) 실제 레벨 — 0차 스킬에서 파싱 ──
+    drink = _drink(data.get("skill") or {})
+
+    payload = {
+        "ok": True,
+        "name": basic.get("character_name"),
+        "world": basic.get("world_name") or "",
+        "job": basic.get("character_class") or "",
+        "level": _int(basic.get("character_level")),
+        "exp": _num(str(basic.get("character_exp_rate") or "0").replace(",", "")),
+        "image": basic.get("character_image") or "",
+        "guild": basic.get("character_guild_name") or "",
+        # 전투력은 접속 중(장착 프리셋) 기준 — 보스 세팅 점수와 다른 값이다
+        "combat": combat,
+        "combat_basis": "equipped",
+        "stats": stats,
+        "preset": {
+            "no": p_no,
+            "available": sorted(presets.keys()),
+            "farm_lines": _farm_items(p_items),
+            "items": len(items),
+            "score": round(p_score, 1),
+            "equipped_no": equipped_no,
+            "fallback": fallback,
+        },
+        "items": items,
+        "symbols": symbols,
+        "hexa": hexa,
+        "ability": ability,
+        "scheduler": scheduler,
+        "liberation": liberation,
+        "drink": drink,
+        "skill_icons": skill_icons,
+        "skills5": skills5,
+        "skills6": skills6,
+        "date": (basic.get("date") or "")[:10],
+    }
+    _cput(ckey, payload)
+    return payload
+
+
+# ════════════════════════════════════════════════════════════════════════
+# 스케줄러 · 해방 상태
+#  · scheduler/character-state 는 date 파라미터 없이 부르면 "오늘 실시간" 값이다
+#  · 어둠의 흔적 보유량은 API에 없음 → 이번 주 격파분만 자동 합산해 준다
+# ════════════════════════════════════════════════════════════════════════
+# 해방 퀘스트 보스의 흔적량(1인 기준) — 메애기 계산기와 같은 표
+LIB_TRACES = {
+    "스우": {"normal": 10, "hard": 50, "extreme": 50},
+    "데미안": {"normal": 10, "hard": 50},
+    "루시드": {"easy": 15, "normal": 20, "hard": 65},
+    "윌": {"easy": 15, "normal": 25, "hard": 75},
+    "더스크": {"normal": 20, "chaos": 65},
+    "진 힐라": {"normal": 45, "hard": 90},
+    "듄켈": {"normal": 25, "hard": 75},
+    "검은 마법사": {"hard": 600, "extreme": 600},
+}
+_LIB_ALIAS = {"진힐라": "진 힐라", "가디언 엔젤 슬라임": None}
+
+
+def _scheduler(sched):
+    """스케줄러 응답 → 페이지가 바로 쓰는 요약. 실패하면 None."""
+    if not isinstance(sched, dict) or not sched.get("character_name"):
+        return None
+    cleared, registered, daily = [], [], []
+    for b in _rows(sched.get("boss_contents")):
+        nm = (b.get("content_name") or "").strip()
+        diff = str(b.get("difficulty") or "").strip().lower()
+        if not nm:
+            continue
+        if str(b.get("complete_flag")) == "true":
+            rec = nm + "|" + diff
+            if rec not in cleared:
+                cleared.append(rec)
+    for c in _rows(sched.get("weekly_contents")):
+        nm = (c.get("content_name") or "").strip()
+        if not nm:
+            continue
+        if str(c.get("registration_flag")) == "true":
+            registered.append(nm)
+    for c in _rows(sched.get("daily_contents")):
+        if str(c.get("registration_flag")) == "true":
+            nm = (c.get("content_name") or "").strip()
+            if nm:
+                daily.append(nm)
+    return {
+        "date": (sched.get("date") or "")[:10],
+        "cleared": cleared,                     # ["스우|hard", ...] 이번 주 격파
+        "weekly_clears": _int(sched.get("weekly_boss_clear_count")),
+        "weekly_limit": _int(sched.get("weekly_boss_clear_limit_count")),
+        "registered_weekly": registered,
+        "registered_daily": daily,
+    }
+
+
+def _liberation(other, items, scheduler):
+    """제네시스 패스(대적자의 힘) · 무기 해방 여부 · 이번 주 흔적 자동 합산."""
+    stat = _dict(other).get("other_stat")
+    has_pass = False
+    for s in _rows(stat):
+        if "대적자의 힘" in str(s.get("stat_name") or ""):
+            has_pass = True
+            break
+    weapon, sealed, done = "", None, False
+    for it in _rows(items):
+        nm = it.get("name") or ""
+        if "제네시스" in nm:
+            weapon = nm
+            pot = it.get("pot") or ""
+            sealed = not bool(pot)             # 잠재가 없으면 아직 봉인(미해방) 상태로 본다
+            done = bool(pot)
+            break
+    mult = 3 if has_pass else 1
+    cleared, auto = [], 0
+    if scheduler:
+        for rec in (scheduler.get("cleared") or []):
+            try:
+                nm, diff = rec.split("|", 1)
+            except ValueError:
+                continue
+            nm = _LIB_ALIAS.get(nm, nm)
+            tbl = LIB_TRACES.get(nm or "")
+            if not tbl:
+                continue
+            base = tbl.get(diff)
+            if base is None:
+                continue
+            got = base * mult                  # 파티 인원은 스케줄러에 없다 → 1인 가정
+            auto += got
+            cleared.append([nm, diff, got])
+    return {
+        "pass": has_pass,                     # other-stat '대적자의 힘' 존재 여부
+        "pass_src": "other-stat" if _rows(stat) else "none",
+        "weapon": weapon,
+        "sealed": sealed,
+        "done": done,                         # 잠재 보유 = 해방 완료로 판단
+        "auto_traces": auto,                  # 이번 주 격파분(1인·패스 반영)
+        "auto_basis": "이번 주 격파 × 1인 가정" + (" × 패스 3배" if has_pass else ""),
+        "cleared": cleared,                   # [[보스, 난이도, 흔적], ...] 계산기 자동 체크용
+    }
+
+
+# ════════════════════════════════════════════════════════════════════════
+# 이벤트 보약(스페셜 드링크) — character/skill (0차=일반) 파싱
+#   · 겨울 '사막에 눈이 내리면' 보약은 스킬 목록에 드링크/보약 이름으로 내려온다
+#   · 응답: { found, name, level, max_level, effect, lines:[{name, level, effect}] }
+#   · 못 찾으면 found=False → 페이지가 날짜(주차) 기준 목표를 대신 보여준다
+# ════════════════════════════════════════════════════════════════════════
+DRINK_RX = re.compile(r"드링크|보약|특제\s*(?:음료|드링크)|영약")
+DRINK_MAX = 6                     # 스페셜 드링크 한 줄 최대 레벨
+
+
+def _drink(skill):
+    out = {"found": False, "name": "", "level": 0, "max_level": DRINK_MAX,
+           "effect": "", "lines": []}
+    if not isinstance(skill, dict):
+        return out
+    rows = []
+    for sk in _rows(skill.get("character_skill")):
+        nm = str(sk.get("skill_name") or "").strip()
+        if not nm or not DRINK_RX.search(nm):
+            continue
+        eff = re.sub(r"[\r\n]+", " · ", str(sk.get("skill_effect") or "")).strip(" ·")
+        rows.append({"name": nm, "level": _int(sk.get("skill_level")), "effect": eff})
+    if not rows:
+        return out
+    top = rows[0]
+    for r in rows:                       # 레벨이 가장 높은 줄을 대표로
+        if r["level"] > top["level"]:
+            top = r
+    return {"found": True, "name": top["name"], "level": top["level"],
+            "max_level": DRINK_MAX, "effect": top["effect"], "lines": rows}
+
+
+# ════════════════════════════════════════════════════════════════════════
+# 환산 · 보스컷 페이로드 (mini-apps/dakko-spec 의 core.js 가 먹는 모양)
+#   34차(2026-12-16 사용자 지시 #82426·#82442·#82451):
+#     "보스메뉴에 환산 보스컷 기능 연동해서 배율 몇 프로인지 잡을 수 있는지 뜨게"
+#     → 보스·해방 탭이 각 보스의 배율(%)·격파 가능 배지를 그린다.
+#   · 계산은 프론트에서 한다(이 앱 폴더에 같이 넣은 core.js = 다꺼 앱과 같은 엔진).
+#     그래서 백엔드는 **core.js 의 spec() 이 읽는 필드만** 골라 내려준다:
+#       basic.character_class · stat.final_stat · equip(프리셋 1~3 + 장착) ·
+#       ability(프리셋 1~3) · union_raider(프리셋 행) · links(프리셋 1~3) · hexa(코어 레벨)
+#   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
+#   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 한다.
+# ════════════════════════════════════════════════════════════════════════
+SPEC_KEY_VER = "spec1"          # 페이로드 모양이 바뀌면 키를 바꿔 옛 캐시를 버린다
+
+
+def _spec_ability(lst):
+    out = []
+    for a in (lst or []):
+        if not isinstance(a, dict):
+            continue
+        v = a.get("ability_value")
+        if not v:
+            continue
+        out.append({"ability_grade": a.get("ability_grade") or "", "ability_value": v})
+    return out
+
+
+def _spec_links(lst):
+    """링크 스킬 → [이름, 레벨, 효과] (core.js linkMetrics 가 읽는 모양)."""
+    out = []
+    for sk in (lst or []):
+        if not isinstance(sk, dict):
+            continue
+        nm = (sk.get("skill_name") or "").strip()
+        if not nm:
+            continue
+        out.append([nm, _int(sk.get("skill_level")), sk.get("skill_effect") or ""])
+    return out
+
+
+def _spec_union_rows(raw):
+    """유니온 점령 프리셋 → [[줄, 줄, ...], ...] (인덱스 = preset_no-1).
+
+    · 신형 응답: union_state_stat_preset = [{preset_no, union_state_stat:[...]}, ...]
+    · 구형 응답: union_raider_preset_N = {union_raider_stat:[...]}
+    · 비어 있는 칸은 앞 칸으로 메워 인덱스 조회가 빈 목록을 잡지 않게 한다(dakko 34차).
+    """
+    by_no = {}
+    p = raw.get("union_state_stat_preset")
+    if isinstance(p, list):
+        for idx, row in enumerate(p, start=1):
+            if isinstance(row, dict):
+                no = _int(row.get("preset_no"), idx) or idx
+                lst = row.get("union_state_stat") or row.get("union_raider_stat") or []
+            elif isinstance(row, list):
+                no, lst = idx, row
+            else:
+                continue
+            rows = [str(x) for x in (lst or []) if x]
+            if rows:
+                by_no[no] = rows
+    if not by_no:
+        for i in range(1, 6):
+            row = raw.get("union_raider_preset_%d" % i)
+            if isinstance(row, dict):
+                lst = row.get("union_raider_stat") or row.get("union_state_stat") or []
+                rows = [str(x) for x in (lst or []) if x]
+                if rows:
+                    by_no[i] = rows
+    if not by_no:
+        cur = [str(x) for x in (raw.get("union_state_stat") or []) if x]
+        return [cur] if cur else []
+    top = min(20, max(by_no))
+    out, last = [], []
+    for i in range(1, top + 1):
+        cur = by_no.get(i) or last
+        last = cur
+        out.append(cur)
+    return out
+
+
+def _spec_payload(name, key=None):
+    """환산·보스컷 계산용 페이로드 — core.js 의 spec() 이 읽는 필드만."""
+    name = (name or "").strip()
+    if not name:
+        return {"ok": False, "error": "닉네임을 입력해 주세요."}
+    ckey = _cache_ns(SPEC_KEY_VER + "|" + name, key)
+    hit = _cget(ckey)
+    if isinstance(hit, dict) and hit.get("ok"):
+        return hit
+
+    meta = {}
+    ocid = (nx("id?character_name=" + urllib.parse.quote(name), meta=meta, key=key) or {}).get("ocid")
+    if not ocid:
+        mi = _maint(meta)
+        if mi["maintenance"]:
+            return {"ok": False, "name": name, "maintenance": True,
+                    "err_code": mi["err_code"], "status": mi["status"],
+                    "window": mi["window"], "windows": mi["windows"],
+                    "error": "넥슨 오픈 API 점검 중이에요."}
+        return {"ok": False, "name": name, "err_code": mi["err_code"], "status": mi["status"],
+                "error": "'%s' 캐릭터를 찾지 못했어요. 닉네임을 확인해 주세요." % name}
+
+    q = "?ocid=" + ocid
+    paths = {
+        "basic": "character/basic" + q,
+        "stat": "character/stat" + q,
+        "equip": "character/item-equipment" + q,
+        "ability": "character/ability" + q,
+        "hexa": "character/hexamatrix" + q,
+        "link": "character/link-skill" + q,
+        "union": "user/union-raider" + q,
+    }
+    data, metas = {}, {}
+    with ThreadPoolExecutor(max_workers=len(paths)) as ex:
+        futs = {k: ex.submit(nx, p, 6.0, metas.setdefault(k, {}), key) for k, p in paths.items()}
+        for k, fut in futs.items():
+            try:
+                data[k] = fut.result(timeout=8) or {}
+            except Exception:
+                data[k] = {}
+
+    basic = _dict(data.get("basic"))
+    if not basic.get("character_name"):
+        mi = _maint(metas.get("basic"))
+        if mi["maintenance"]:
+            return {"ok": False, "name": name, "maintenance": True,
+                    "err_code": mi["err_code"], "status": mi["status"],
+                    "window": mi["window"], "windows": mi["windows"],
+                    "error": "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있습니다."}
+        return {"ok": False, "name": name, "err_code": mi["err_code"], "status": mi["status"],
+                "error": "'%s' 정보를 넥슨 API에서 받지 못했어요. 잠시 뒤 다시 시도해 주세요." % name}
+
+    # ── 장비 프리셋 1~3 + 현재 장착 ──
+    eq_raw = _dict(data.get("equip"))
+    presets = {}
+    for no in (1, 2, 3):
+        raw = eq_raw.get("item_equipment_preset_%d" % no) or []
+        if raw:
+            presets[str(no)] = _slim_items(raw)
+    equipped_no = _int(eq_raw.get("preset_no"), 1) or 1
+    equipped_items = _slim_items(eq_raw.get("item_equipment") or [])
+    available = sorted(int(k) for k in presets) or [equipped_no]
+
+    # ── 어빌리티 프리셋 1~3 ──
+    ab_raw = _dict(data.get("ability"))
+    ab_presets = {}
+    for no in (1, 2, 3):
+        rows = _spec_ability(_dict(ab_raw.get("ability_preset_%d" % no)).get("ability_info"))
+        if rows:
+            ab_presets["ability_preset_%d" % no] = {"ability_info": rows}
+    ab_cur = _spec_ability(ab_raw.get("ability_info"))
+    ab_no = _int(ab_raw.get("preset_no"), 1) or 1
+
+    # ── 유니온 점령 프리셋 ──
+    ur_raw = _dict(data.get("union"))
+    ur_rows = _spec_union_rows(ur_raw)
+    ur_cur = [str(x) for x in (ur_raw.get("union_state_stat") or []) if x]
+    ur_no = min(max(1, _int(ur_raw.get("use_preset_no"), 1) or 1), max(1, len(ur_rows)))
+    if not ur_rows and ur_cur:
+        ur_rows = [ur_cur]
+
+    # ── 링크 프리셋 1~3 (현재 장착 링크가 어느 프리셋과 같은지도 찾는다) ──
+    lk_raw = _dict(data.get("link"))
+    lk_presets = {}
+    for no in (1, 2, 3):
+        rows = _spec_links(lk_raw.get("character_link_skill_preset_%d" % no))
+        if rows:
+            lk_presets["preset_%d" % no] = rows
+    lk_cur = _spec_links(lk_raw.get("character_link_skill"))
+    lk_equipped = 0
+    for no in (1, 2, 3):
+        if lk_presets.get("preset_%d" % no) and lk_presets["preset_%d" % no] == lk_cur:
+            lk_equipped = no
+            break
+
+    # ── 헥사 코어(이름·레벨·타입) ──
+    cores = []
+    for c in _rows(_dict(data.get("hexa")).get("character_hexa_core_equipment")):
+        nm = (c.get("hexa_core_name") or "").strip()
+        if not nm:
+            continue
+        cores.append({"name": nm, "lv": _int(c.get("hexa_core_level")),
+                      "type": c.get("hexa_core_type") or ""})
+
+    payload = {
+        "ok": True,
+        "name": basic.get("character_name"),
+        "date": (basic.get("date") or "")[:10],
+        "basic": {
+            "character_name": basic.get("character_name"),
+            "character_class": basic.get("character_class") or "",
+            "character_level": _int(basic.get("character_level")),
+            "world_name": basic.get("world_name") or "",
+        },
+        "stat": {"final_stat": [{"stat_name": s.get("stat_name"), "stat_value": s.get("stat_value")}
+                                 for s in _rows(_dict(data.get("stat")).get("final_stat"))]},
+        "equip": {
+            "preset_no": equipped_no,
+            "equipped_no": equipped_no,
+            "preset_available": available,
+            "item_equipment": equipped_items,
+            "presets": presets,
+        },
+        "ability": dict({
+            "grade": ab_raw.get("ability_grade") or "",
+            "no": ab_no,
+            "equipped_no": ab_no,
+            "ability_info": ab_cur,
+        }, **ab_presets),
+        "union_raider": {
+            "use_preset_no": ur_no,
+            "equipped_no": ur_no,
+            "union_state_stat": ur_cur,
+            "union_state_stat_preset": ur_rows,
+        },
+        "links": dict({
+            "active": lk_cur,
+            "equipped_no": lk_equipped,
+        }, **lk_presets),
+        "hexa": {"character_hexa_core_equipment": cores},
+    }
+    _cput(ckey, payload)
+    return payload
+
+
+# ── 실시간 경매장 시세 (메이플증권 mitemprice.kr) ─────────────────
+#   · 프런트의 「🔄 현재 시세 불러오기」 버튼을 눌렀을 때만 호출된다(자동 호출 없음).
+#   · 1순위: https://mitemprice.kr/api.php (사이트가 쓰는 JSON — 일별 가격 이력)
+#     2순위: https://mitemprice.kr/ HTML SSR 시세표(simpleItemsTable1/2 · eternalTableBody)
+#   · 둘 다 실패하면 ok:false + 고정 참고 시세(fallback)를 502 로 돌려준다.
+#   · functions/api/price.js(Cloudflare Pages Function)와 같은 규칙·같은 출력 모양.
+PRICE_API_URL = "https://mitemprice.kr/api.php"
+PRICE_HTML_URL = "https://mitemprice.kr/"
+PRICE_SOURCE = "itemprice.kr"
+PRICE_SOURCE_NAME = "아이템프라이스"
+PRICE_TTL = 300
+PRICE_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/126.0 Safari/537.36")
+PRICE_HEADERS = {
+    "User-Agent": PRICE_UA,
+    "Accept": "application/json, text/html;q=0.9, */*;q=0.5",
+    "Accept-Language": "ko-KR,ko;q=0.9",
+    "Referer": "https://mitemprice.kr/",
+}
+PRICE_HEADERS_HTML = dict(PRICE_HEADERS, Accept="text/html,application/xhtml+xml;q=0.9,*/*;q=0.5")
+PRICE_GROUP_ORDER = ["칠흑", "여명", "시드링", "에테르넬", "조각·재화", "기타"]
+PRICE_GROUP_MAP = {
+    "칠흑": ("루즈 컨트롤 머신 마크", "마력이 깃든 안대", "몽환의 벨트", "거대한 공포", "고통의 근원",
+           "커맨더 포스 이어링", "컴플리트 언더컨트롤", "창세의 뱃지", "블랙 하트", "미트라의 분노", "마도서",
+           "근원의 속삭임", "죽음의 맹세", "불멸의 유산", "황홀한 악몽", "굶주리는 핏빛 원혼"),
+    "여명": ("블랙빈 마크", "파풀라투스 마크", "도미네이터", "트와일라이트 마크", "에스텔라 이어링",
+           "데이브레이크 펜던트", "가디언 엔젤 링"),
+    "시드링": ("리스트레인트 링", "컨티뉴어스 링"),
+    "조각·재화": ("솔 에르다 조각", "생명의 연마석", "신념의 연마석", "영롱한 달빛 포션",
+              "1단계 소울 에테르", "2단계 소울 에테르", "3단계 소울 에테르", "4단계 소울 에테르"),
+}
+PRICE_ETERNAL_JOBS = (("나이트", "전사"), ("메이지", "마법사"), ("아처", "궁수"), ("시프", "도적"), ("파이렛", "해적"))
+PRICE_SLOT_MAP = {"어깨장식": "견장"}
+PRICE_SLOT_ORDER = ["모자", "상의", "하의", "견장", "장갑", "신발", "망토"]
+PRICE_JOB_ORDER = ["전사", "마법사", "궁수", "도적", "해적"]
+
+# 실패 시 내려주는 고정 참고 시세 — 2026-12-16 메이플증권 본 서버 기준 스냅샷
+#   (이름, 현재 메소, 직전 메소, 분류, 에테르넬 직업 or "")
+PRICE_FALLBACK_RAW = [
+    ("미트라의 분노", 1500000000, 1511111111, "엠블럼", ""),
+    ("마도서", 2499999999, 2560000000, "포켓", ""),
+    ("루즈 컨트롤 머신 마크", 1555555555, 1400000000, "얼굴장식", ""),
+    ("마력이 깃든 안대", 3424999999, 3000000000, "눈장식", ""),
+    ("몽환의 벨트", 3799999989, 3600000000, "벨트", ""),
+    ("거대한 공포", 3777777777, 3700000000, "반지", ""),
+    ("고통의 근원", 5099999999, 4900000000, "펜던트", ""),
+    ("커맨더 포스 이어링", 1298888888, 1197000000, "귀고리", ""),
+    ("컴플리트 언더컨트롤", 13600000000, 14800000000, "하트", ""),
+    ("창세의 뱃지", 13999999999, 14888888888, "뱃지", ""),
+    ("블랙 하트", 1444299996, 1443000000, "기타", ""),
+    ("파풀라투스 마크", 449999999, 377777777, "얼굴장식", ""),
+    ("블랙빈 마크", 244444444, 200000000, "눈장식", ""),
+    ("도미네이터", 1100000000, 1044444444, "펜던트", ""),
+    ("리스트레인트 링", 3044444444, 2999999999, "반지", ""),
+    ("컨티뉴어스 링", 2300000000, 2487766666, "반지", ""),
+    ("솔 에르다 조각", 5218888, 5332222, "기타", ""),
+    ("생명의 연마석", 499900000, 519999999, "소비", ""),
+    ("신념의 연마석", 1800000000, 1811111111, "소비", ""),
+    ("에테르넬 나이트헬름", 5000000, 3988888, "모자", "전사"),
+    ("에테르넬 나이트아머", 9555555, 4888888, "상의", "전사"),
+    ("에테르넬 나이트팬츠", 8666666, 6500000, "하의", "전사"),
+    ("에테르넬 나이트숄더", 6000000, 1999999, "어깨장식", "전사"),
+    ("에테르넬 나이트글러브", 439999999, 444444443, "장갑", "전사"),
+    ("에테르넬 나이트슈즈", 419888888, 422222222, "신발", "전사"),
+    ("에테르넬 나이트케이프", 420000000, 444444444, "망토", "전사"),
+]
+
+
+def _price_now_iso():
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _price_kst_ymd():
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
+
+
+def _price_jsround(x):
+    """JS Math.round 와 같은 반올림(음수 포함 floor(x+0.5))."""
+    try:
+        return int(math.floor(float(x) + 0.5))
+    except Exception:
+        return 0
+
+
+def _price_days_between(a, b):
+    try:
+        ta = time.mktime(time.strptime(str(a)[:10], "%Y-%m-%d"))
+        tb = time.mktime(time.strptime(str(b)[:10], "%Y-%m-%d"))
+        return abs(int(round((tb - ta) / 86400.0)))
+    except Exception:
+        return 10 ** 9
+
+
+def _price_group(name):
+    nm = str(name or "").strip()
+    if nm.startswith("에테르넬"):
+        return "에테르넬"
+    for g, names in PRICE_GROUP_MAP.items():
+        if nm in names:
+            return g
+    return "기타"
+
+
+def _price_scale(meso):
+    man = _price_jsround(meso / 10000.0)
+    if man < 1000:
+        return "만", man
+    return "억", _price_jsround(meso / 1e6) / 100.0
+
+
+def _price_abs_text(v, unit):
+    if unit == "만":
+        return "{:,}만".format(_price_jsround(v))
+    return "{:.2f}억".format(_price_jsround(v * 100) / 100.0)
+
+
+def _price_fmt_item(name, meso, prev_meso, date, server, category, group, extra=None):
+    meso = max(0, int(meso))
+    unit, val = _price_scale(meso)
+    if unit == "만":
+        price = int(val)
+        display = "{:,}만".format(price)
+    else:
+        price = float(val)
+        display = "{:.2f}억".format(price)
+    diff = None
+    diff_meso = None
+    diff_pct = None
+    diff_text = "-"
+    direction = "flat"
+    if prev_meso is not None:
+        prev_meso = max(0, int(prev_meso))
+        diff_meso = meso - prev_meso
+        if unit == "만":
+            diff = int(_price_jsround(diff_meso / 10000.0))
+        else:
+            diff = _price_jsround(diff_meso / 1e6) / 100.0
+        if diff == 0:
+            diff = 0
+        if diff > 0:
+            direction = "up"
+            diff_text = "▲" + _price_abs_text(diff, unit)
+        elif diff < 0:
+            direction = "down"
+            diff_text = "▼" + _price_abs_text(-diff, unit)
+        else:
+            direction = "flat"
+            diff_text = "-"
+        if prev_meso > 0:
+            diff_pct = _price_jsround(diff_meso / float(prev_meso) * 1000) / 10.0
+    it = {
+        "name": str(name or "").strip(),
+        "price": price, "unit": unit, "diff": diff,
+        "server": server or "본 서버",
+        "date": str(date or "")[:10],
+        "group": group or _price_group(name),
+        "category": category or "",
+        "meso": meso,
+        "prevMeso": (int(prev_meso) if prev_meso is not None else None),
+        "diffMeso": diff_meso, "diffPct": diff_pct,
+        "dir": direction, "display": display, "diffText": diff_text,
+    }
+    if extra:
+        for k, v in extra.items():
+            if v is not None and v != "":
+                it[k] = v
+    return it
+
+
+def _price_sort(items):
+    def key(it):
+        g = it.get("group") or "기타"
+        gr = PRICE_GROUP_ORDER.index(g) if g in PRICE_GROUP_ORDER else 99
+        if g == "에테르넬":
+            s = it.get("slot") or ""
+            j = it.get("job") or ""
+            sr = PRICE_SLOT_ORDER.index(s) if s in PRICE_SLOT_ORDER else 99
+            jr = PRICE_JOB_ORDER.index(j) if j in PRICE_JOB_ORDER else 99
+            return (gr, sr, jr)
+        order = it.get("order")
+        order = 999 if order is None else int(order)
+        return (gr, order, -float(it.get("meso") or 0))
+    return sorted(items, key=key)
+
+
+def _price_norm_history(row):
+    h = row.get("priceHistory") if isinstance(row, dict) else None
+    if not isinstance(h, list):
+        return []
+    hs = [x for x in h if isinstance(x, dict) and x.get("date") and x.get("price") is not None]
+    hs.sort(key=lambda x: str(x.get("date")))
+    return hs
+
+
+def _price_clean_rows(rows):
+    out = []
+    for r in rows or []:
+        if not isinstance(r, dict):
+            continue
+        vis = 1 if r.get("is_visible") is None else int(r.get("is_visible") or 0)
+        if vis == 0:
+            continue
+        h = _price_norm_history(r)
+        if not h:
+            continue
+        last = h[-1]
+        prev = h[-2] if len(h) >= 2 else None
+        try:
+            meso = int(float(last.get("price") or 0))
+        except Exception:
+            continue
+        if meso <= 0:
+            continue
+        prev_meso = None
+        if prev is not None:
+            try:
+                p = int(float(prev.get("price") or 0))
+                prev_meso = p if p > 0 else None
+            except Exception:
+                prev_meso = None
+        out.append({"row": r, "meso": meso, "prev": prev_meso, "date": str(last.get("date"))[:10]})
+    return out
+
+
+def _price_aggregate(name, category, variants, server_name):
+    if not variants:
+        return None
+    cur = min(variants, key=lambda v: v["meso"])
+    prevs = [v["prev"] for v in variants if v["prev"] is not None and v["prev"] > 0]
+    prev_meso = min(prevs) if prevs else None
+    rn = str(cur["row"].get("name") or "")
+    detail = ("최저 " + (rn.split(":")[-1].strip())) if name == "미트라의 분노" else ("최저 " + rn)
+    return _price_fmt_item(name, cur["meso"], prev_meso, cur["date"], server_name, category, "칠흑",
+                          {"detail": detail.strip(), "order": 0 if name == "미트라의 분노" else 1})
+
+
+def _price_items_from_rows(rows, server_name):
+    cl = _price_clean_rows(rows)
+    mitra = [x for x in cl if "미트라의 분노" in str(x["row"].get("name") or "")]
+    books = [x for x in cl if "마도서" in str(x["row"].get("name") or "")]
+    used = set(id(x) for x in mitra) | set(id(x) for x in books)
+    items = []
+    if mitra:
+        a = _price_aggregate("미트라의 분노", "엠블럼", mitra, server_name)
+        if a:
+            items.append(a)
+    if books:
+        a = _price_aggregate("마도서", "포켓", books, server_name)
+        if a:
+            items.append(a)
+    for x in cl:
+        if id(x) in used:
+            continue
+        r = x["row"]
+        nm = str(r.get("name") or "").strip()
+        if not nm or nm in ("미트라의 분노", "마도서"):
+            continue
+        cat = str(r.get("category") or "")
+        group = _price_group(nm)
+        extra = {"order": _int(r.get("display_order"), 999)}
+        if group == "에테르넬":
+            job = ""
+            for k, j in PRICE_ETERNAL_JOBS:
+                if k in nm:
+                    job = j
+                    break
+            extra["job"] = job
+            extra["slot"] = PRICE_SLOT_MAP.get(cat, cat)
+        items.append(_price_fmt_item(nm, x["meso"], x["prev"], x["date"], server_name, cat, group, extra))
+    return items
+
+
+def _price_from_api(j, fetched_at):
+    if not isinstance(j, dict) or j.get("success") is False:
+        return None
+    rows = j.get("data")
+    if not isinstance(rows, list) or not rows:
+        return None
+    vis = {}
+    for v in (j.get("visibility") or []):
+        if isinstance(v, dict):
+            vis[str(v.get("server") or "")] = int(v.get("is_visible") or 0) != 0
+    by_server = {}
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        srv = str(r.get("server") or "").strip()
+        if srv not in ("scania", "challengers"):
+            continue
+        by_server.setdefault(srv, []).append(r)
+
+    def max_date(rs):
+        d = ""
+        for r in rs:
+            h = _price_norm_history(r)
+            if h and str(h[-1].get("date"))[:10] > d:
+                d = str(h[-1].get("date"))[:10]
+        return d
+
+    scan_date = max_date(by_server.get("scania", []))
+    servers = []
+    out = []
+    for srv, label in (("scania", "본 서버"), ("challengers", "챌린져스")):
+        rs = by_server.get(srv, [])
+        if not rs:
+            continue
+        ld = max_date(rs)
+        visible = vis.get(srv, True)
+        fresh = True
+        if srv != "scania" and ld:
+            fresh = (_price_days_between(ld, scan_date) <= 3) if scan_date else (_price_days_between(ld, _price_kst_ymd()) <= 3)
+        available = bool(visible and fresh and ld)
+        info = {"key": srv, "name": label, "date": ld, "available": available, "visible": visible, "fresh": fresh}
+        if not available:
+            if not visible:
+                info["reason"] = "%s이 %s 시세를 지금 공개하지 않아요" % (PRICE_SOURCE_NAME, label)
+            elif not fresh:
+                info["reason"] = "%s 시세 마지막 갱신 %s — 현재 시세 아님" % (label, ld)
+        servers.append(info)
+        if available:
+            out.extend(_price_items_from_rows(rs, label))
+    if not out:
+        return None
+    return {
+        "ok": True, "source": PRICE_SOURCE, "sourceName": PRICE_SOURCE_NAME,
+        "fetchedAt": fetched_at or _price_now_iso(),
+        "date": scan_date or (servers[0]["date"] if servers else ""),
+        "server": "본 서버", "via": "api", "cached": False,
+        "servers": servers, "items": _price_sort(out),
+        "notes": ["단위: 1,000만 미만은 만, 그 이상은 억(소수 2자리)", "변동은 직전 기록 대비"],
+    }
+
+
+def _price_slice_by_id(html_text, ident, close_tag):
+    m = re.search(r"<[^>]*\bid=[\"']%s[\"'][^>]*>" % re.escape(ident), html_text, re.I)
+    if not m:
+        return ""
+    end = html_text.lower().find("</" + close_tag.lower() + ">", m.end())
+    if end < 0:
+        return ""
+    start = html_text.rfind("<", 0, m.start() + 1)
+    return html_text[start if start >= 0 else m.start():end + len(close_tag) + 3]
+
+
+def _price_strip_tags(s):
+    return re.sub(r"<[^>]*>", " ", str(s if s is not None else ""))
+
+
+def _price_norm_text(s):
+    return re.sub(r"\s+", " ", _price_strip_tags(s)).strip()
+
+
+def _price_parse_text(t):
+    s = str(t if t is not None else "").strip()
+    if not s:
+        return None
+    unit = "만" if "만" in s else "억"
+    m = re.search(r"([\d,]+(?:\.\d+)?)", s)
+    if not m:
+        return None
+    try:
+        v = float(m.group(1).replace(",", ""))
+    except Exception:
+        return None
+    return v, unit
+
+
+def _price_parse_diff(t):
+    s = str(t if t is not None else "").strip()
+    if not s or not re.search(r"\d", s):
+        return None
+    p = _price_parse_text(s)
+    if not p:
+        return None
+    sign = 1 if "↑" in s else (-1 if "↓" in s else 0)
+    if not sign:
+        return None
+    return p[0] * sign, p[1]
+
+
+def _price_md_to_iso(mo, dd):
+    kst = time.gmtime(time.time() + 9 * 3600)
+    y = kst.tm_year
+    now_m = kst.tm_mon
+    if mo > now_m:
+        y -= 1
+    return "%04d-%02d-%02d" % (y, mo, dd)
+
+
+def _price_parse_html(html_text, fetched_at):
+    if not isinstance(html_text, str) or len(html_text) < 500:
+        return None
+    items = []
+    seen = set()
+    max_date = ""
+    for tid in ("simpleItemsTable1", "simpleItemsTable2"):
+        chunk = _price_slice_by_id(html_text, tid, "table")
+        if not chunk:
+            continue
+        trs = re.findall(r"<tr[^>]*>[\s\S]*?</tr>", chunk, re.I)
+        for tr in trs:
+            tds = re.findall(r"<td[^>]*>([\s\S]*?)</td>", tr, re.I)
+            if len(tds) < 3:
+                continue
+            alt = re.search(r"alt=[\"']([^\"']+)[\"']", tds[0], re.I)
+            if alt:
+                name = _html.unescape(alt.group(1)).strip()
+            else:
+                name = _price_norm_text(re.sub(r">\s*\d{1,2}/\d{1,2}\s*<", "><", tds[0])).strip()
+            if not name or len(name) > 40:
+                continue
+            pt = _price_parse_text(_price_norm_text(tds[1]))
+            if not pt:
+                continue
+            meso = int(_price_jsround(pt[0] * (10000 if pt[1] == "만" else 100000000)))
+            if meso <= 0:
+                continue
+            prev_meso = None
+            dt = _price_parse_diff(_price_norm_text(tds[2]))
+            if dt:
+                dm = int(_price_jsround(dt[0] * (10000 if dt[1] == "만" else 100000000)))
+                prev_meso = max(0, meso - dm)
+            dmatch = re.search(r">(\d{1,2})/(\d{1,2})<", tds[0])
+            date = _price_md_to_iso(int(dmatch.group(1)), int(dmatch.group(2))) if dmatch else _price_kst_ymd()
+            if date > max_date:
+                max_date = date
+            key = name + "|" + str(meso) + "|" + date
+            if key in seen:
+                continue
+            seen.add(key)
+            group = _price_group(name)
+            extra = {}
+            if group == "에테르넬":
+                extra["job"] = ""
+                extra["slot"] = ""
+            items.append(_price_fmt_item(name, meso, prev_meso, date, "본 서버", "", group, extra))
+
+    # 에테르넬 표 — 부위 × 직업(전사·법사·궁수·도적·해적), 값은 항상 억(소수 2자리)
+    ebody = _price_slice_by_id(html_text, "eternalTableBody", "tbody")
+    if ebody:
+        for tr in re.findall(r"<tr[^>]*>[\s\S]*?</tr>", ebody, re.I):
+            pm = re.search(r"class=[\"']eternal-item-name[\"'][^>]*>([^<]+)<", tr, re.I)
+            if not pm:
+                continue
+            part = _html.unescape(pm.group(1)).strip()
+            prices = re.findall(r"class=[\"']eternal-price[\"'][^>]*>([^<]+)<", tr, re.I)
+            changes = re.findall(r"class=[\"']eternal-change-(up|down|neutral)[\"'][^>]*>([^<]*)<", tr, re.I)
+            change_txts = [c[1].strip() for c in changes]
+            for i, job in enumerate(PRICE_JOB_ORDER):
+                if i >= len(prices):
+                    break
+                try:
+                    pn = float(prices[i].strip().replace(",", ""))
+                except Exception:
+                    continue
+                if pn < 0:
+                    continue
+                meso = int(_price_jsround(pn * 100000000))
+                prev_meso = None
+                ch = change_txts[i] if i < len(change_txts) else ""
+                if re.search(r"\d", ch):
+                    cv = re.search(r"([\d.]+)", ch)
+                    if cv:
+                        try:
+                            cval = float(cv.group(1))
+                            dm = int(_price_jsround(cval * (10000 if "만" in ch else 100000000)))
+                            sign = 1 if "↑" in ch else (-1 if "↓" in ch else 0)
+                            if sign:
+                                prev_meso = max(0, meso - sign * dm)
+                        except Exception:
+                            prev_meso = None
+                nm = "에테르넬 %s (%s)" % (part, job)
+                key = nm + "|" + str(meso)
+                if key in seen:
+                    continue
+                seen.add(key)
+                items.append(_price_fmt_item(
+                    nm, meso, prev_meso, max_date or _price_kst_ymd(), "본 서버", part, "에테르넬",
+                    {"job": job, "slot": PRICE_SLOT_MAP.get(part, part)}))
+
+    if len(items) < 5:
+        return None
+    d = max_date or _price_kst_ymd()
+    return {
+        "ok": True, "source": PRICE_SOURCE, "sourceName": PRICE_SOURCE_NAME,
+        "fetchedAt": fetched_at or _price_now_iso(), "date": d,
+        "server": "본 서버", "via": "html", "cached": False,
+        "servers": [{"key": "scania", "name": "본 서버", "date": d, "available": True,
+                     "visible": True, "fresh": True}],
+        "items": _price_sort(items),
+        "notes": ["HTML 시세표에서 파싱했어요", "챌린져스 시세는 HTML에 없어 본 서버만 표시합니다"],
+    }
+
+
+def _price_fallback(error, fetched_at=None):
+    items = []
+    for name, meso, prev_meso, category, job in PRICE_FALLBACK_RAW:
+        group = _price_group(name)
+        extra = {"fallback": True}
+        if group == "에테르넬":
+            extra["job"] = job
+            extra["slot"] = PRICE_SLOT_MAP.get(category, category)
+        items.append(_price_fmt_item(name, meso, prev_meso, "2026-12-16", "본 서버", category, group, extra))
+    return {
+        "ok": False, "source": PRICE_SOURCE, "sourceName": PRICE_SOURCE_NAME,
+        "fetchedAt": fetched_at or _price_now_iso(), "date": "2026-12-16",
+        "error": error or ("%s(%s)에서 시세를 불러오지 못했어요." % (PRICE_SOURCE_NAME, PRICE_SOURCE)),
+        "fallback": _price_sort(items),
+        "fallbackNote": "2026-12-16 기준 고정 참고 시세입니다 — 실시간 경매장 시세가 아니에요.",
+    }
+
+
+def _price_live(force=False):
+    if not force:
+        hit = _cget("price_live_v4", ttl=PRICE_TTL)
+        if isinstance(hit, dict) and hit.get("ok"):
+            return dict(hit, cached=True)
+    import urllib.request, urllib.parse
+    try:
+        req = urllib.request.Request(
+            "https://api.itemprice.kr/api-next/clean-ticker",
+            headers={"User-Agent": PRICE_UA, "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as r:
+            ticker = json.loads(r.read().decode("utf-8"))
+    except Exception as e:
+        return (None, str(e))
+    rows = ticker.get("rows") if isinstance(ticker, dict) else None
+    if not rows:
+        return (None, "empty clean-ticker")
+
+    def _fmt_pu(m):
+        if m >= 1e8:
+            return round(m / 1e8, 2), "억"
+        if m >= 1e4:
+            return round(m / 1e4, 1), "만"
+        return m, "메소"
+
+    def _grp(row):
+        cls = str(row.get("item_class_label") or row.get("item_class") or row.get("collection_group") or "")
+        nm = str(row.get("item_name") or "")
+        if "에테르넬" in cls or nm.startswith("에테르넬"): return "에테르넬"
+        if "아케인" in cls or nm.startswith("아케인"): return "아케인셰이드"
+        if "칠흑" in cls: return "칠흑"
+        if "여명" in cls: return "여명"
+        if "광휘" in cls: return "광휘"
+        if any(k in nm for k in ("리스트레인트", "컨티뉴어스", "웨폰퍼프", "리스크테이커")): return "시드링"
+        return cls or "기타"
+
+    def _job(row):
+        j = str(row.get("job") or "")
+        nm = str(row.get("item_name") or "")
+        if j and j != "공용": return j
+        if "나이트" in nm or "전사" in nm: return "전사"
+        if "메이지" in nm or "마법사" in nm: return "마법사"
+        if "아처" in nm or "궁수" in nm: return "궁수"
+        if "시프" in nm or "도적" in nm: return "도적"
+        if "파이렛" in nm or "해적" in nm: return "해적"
+        return "공용"
+
+    items, seen, latest_day = [], set(), ""
+    for row in rows:
+        nm = str(row.get("item_name") or "").strip()
+        meso = int(row.get("avg_price_meso") or row.get("min_price_meso") or 0)
+        if not nm or meso <= 0 or row.get("is_weapon") or nm in seen:
+            continue
+        seen.add(nm)
+        pr, un = _fmt_pu(meso)
+        day = str(row.get("captured_day_text") or "").replace(".", "-")
+        if day > latest_day:
+            latest_day = day
+        items.append({
+            "name": nm, "group": _grp(row), "job": _job(row),
+            "slot": str(row.get("item_slot") or ""),
+            "price": pr, "unit": un, "meso": meso,
+            "diff": 0, "diffPct": None, "dir": str(row.get("direction") or "flat"), "day": day,
+        })
+
+    for ring_nm in ("리스트레인트 링", "컨티뉴어스 링"):
+        try:
+            su = "https://api.itemprice.kr/api-next/search?q=" + urllib.parse.quote(ring_nm) + "&limit=8"
+            req2 = urllib.request.Request(su, headers={"User-Agent": PRICE_UA, "Accept": "application/json"})
+            with urllib.request.urlopen(req2, timeout=6) as r2:
+                sr = json.loads(r2.read().decode("utf-8"))
+            pool = [x for x in (sr.get("items") or []) if int(x.get("special_ring_level") or 0) == 4 and int(x.get("price_meso") or 0) > 0]
+            if not pool:
+                pool = [x for x in (sr.get("items") or []) if int(x.get("price_meso") or 0) > 0]
+            if pool:
+                pool.sort(key=lambda x: int(x.get("price_meso") or 0))
+                mid = pool[len(pool) // 2]
+                meso = int(mid["price_meso"])
+                pr, un = _fmt_pu(meso)
+                items.append({
+                    "name": ring_nm, "group": "시드링", "job": "공용", "slot": "반지",
+                    "price": pr, "unit": un, "meso": meso, "diff": 0, "diffPct": None, "dir": "flat",
+                    "day": str(mid.get("captured_day_text") or "").replace(".", "-"),
+                })
+        except Exception:
+            pass
+
+    def _valid_pot_2(it):
+        s_max = int(it.get("scissors_max") or 0)
+        s_rem = int(it.get("scissors_remain") or 0)
+        if s_max > 0 and (s_rem / s_max) <= 0.30:
+            return False
+        lines = it.get("potential_lines") or []
+        hits = sum(1 for ln in lines if any(k in str(ln) for k in ("STR", "DEX", "INT", "LUK", "올스탯", "HP", "크리티컬 데미지")))
+        return hits >= 2
+
+    def _add_valid_cnt(it):
+        lines = it.get("additional_lines") or []
+        return sum(1 for ln in lines if any(k in str(ln) for k in ("STR", "DEX", "INT", "LUK", "올스탯", "HP", "공격력", "마력", "9레벨", "크리티컬 데미지")))
+
+    def _fetch_finished(nm):
+        try:
+            su = "https://api.itemprice.kr/api-next/search?q=" + urllib.parse.quote(nm) + "&limit=100"
+            req_f = urllib.request.Request(su, headers={"User-Agent": PRICE_UA, "Accept": "application/json"})
+            with urllib.request.urlopen(req_f, timeout=6) as rf:
+                sr = json.loads(rf.read().decode("utf-8"))
+            pool = [x for x in (sr.get("items") or []) if x.get("item_name") == nm and int(x.get("price_meso") or 0) > 0 and _valid_pot_2(x)]
+            res_f = {}
+            for key, s_lo, s_hi, pg in (("e18", 17, 19, 2), ("u18", 17, 19, 3), ("l18", 17, 19, 4), ("l22", 22, 22, 4)):
+                base_p = [x for x in pool if s_lo <= int(x.get("starforce") or 0) <= s_hi and int(x.get("potential_grade") or 0) == pg]
+                sub0 = sorted([int(x["price_meso"]) for x in base_p if int(x.get("additional_grade") or 0) <= 1 or _add_valid_cnt(x) == 0])
+                sub_ae1 = sorted([int(x["price_meso"]) for x in base_p if int(x.get("additional_grade") or 0) == 2 and _add_valid_cnt(x) == 1])
+                sub2 = sorted([int(x["price_meso"]) for x in base_p if int(x.get("additional_grade") or 0) >= 2 and _add_valid_cnt(x) >= 2])
+                if sub0:
+                    res_f[key] = {"meso": sub0[len(sub0) // 2], "n": len(sub0), "add": "에디 레어·0줄"}
+                elif base_p:
+                    sub_all = sorted([int(x["price_meso"]) for x in base_p])
+                    res_f[key] = {"meso": sub_all[len(sub_all) // 2], "n": len(sub_all), "add": "에디 혼합"}
+                if sub_ae1:
+                    res_f[key + "_ae1"] = {"meso": sub_ae1[len(sub_ae1) // 2], "n": len(sub_ae1), "add": "에디 에픽 1줄"}
+                if sub2:
+                    res_f[key + "_a2"] = {"meso": sub2[len(sub2) // 2], "n": len(sub2), "add": "에디 에픽 2줄+"}
+            return nm, res_f
+        except Exception:
+            return nm, {}
+
+    fin_names = (
+        "마력이 깃든 안대", "거대한 공포", "루즈 컨트롤 머신 마크", "커맨더 포스 이어링",
+        "몽환의 벨트", "고통의 근원", "트와일라이트 마크", "에스텔라 이어링",
+        "데이브레이크 펜던트", "가디언 엔젤 링",
+    )
+    finished = {}
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            for nm_f, rf_map in ex.map(_fetch_finished, fin_names):
+                if rf_map:
+                    finished[nm_f] = rf_map
+    except Exception:
+        pass
+
+    out = {
+        "ok": True,
+        "source": "itemprice.kr",
+        "sourceName": "아이템프라이스",
+        "server": "본 서버",
+        "date": latest_day or time.strftime("%Y-%m-%d"),
+        "count": len(items),
+        "items": items,
+        "finished": finished,
+    }
+    _cput("price_live_v5", out)
+    return out
+
+_PRICE_WARM_LOCK = threading.Lock()
+_PRICE_WARMING = False
+
+def _warm_price_bg():
+    global _PRICE_WARMING
+    if isinstance(_cget("price_live_v5", ttl=PRICE_TTL), dict):
+        return
+    with _PRICE_WARM_LOCK:
+        if _PRICE_WARMING:
+            return
+        _PRICE_WARMING = True
+    def _run():
+        global _PRICE_WARMING
+        try:
+            _price_live(False)
+        except Exception:
+            pass
+        finally:
+            _PRICE_WARMING = False
+    threading.Thread(target=_run, daemon=True).start()
+
+@app.get("/api/load")
+def api_load():
+    """앱이 열릴 때 한 번 — 시즌·점검 정보."""
+    _warm_price_bg()
+    meta = {}
+    return jsonify({
+        "ok": True,
+        "has_key": bool(os.environ.get("NEXON_API_KEY")),
+        "maintenance": _maint(meta),
+        "server": "챌린저스",
+        "season": "SEASON 5",
+    })
+
+
+@app.get("/api/char")
+def api_char():
+    name = (request.args.get("name") or "").strip()
+    key = _user_key(request.headers.get("X-Nxopen-Api-Key") or request.args.get("key"))      # 앱에서 입력한 넥슨 키(선택)
+    if request.args.get("force") == "1" and name:
+        try:
+            os.remove(_path(_cache_ns("char|" + name, key)))
+        except Exception:
+            pass
+    return jsonify(_compact(name, key))
+
+
+@app.get("/api/spec")
+def api_spec():
+    """환산·보스컷 계산용 페이로드 — 페이지가 core.js 에 그대로 먹인다."""
+    name = (request.args.get("name") or "").strip()
+    key = _user_key(request.headers.get("X-Nxopen-Api-Key") or request.args.get("key"))      # 앱에서 입력한 넥슨 키(선택)
+    if request.args.get("force") == "1" and name:
+        try:
+            os.remove(_path(_cache_ns(SPEC_KEY_VER + "|" + name, key)))
+        except Exception:
+            pass
+    return jsonify(_spec_payload(name, key))
+
+
+@app.get("/api/price")
+def api_price():
+    """실시간 경매장 시세 — 프런트 「🔄 현재 시세 불러오기」 버튼을 눌렀을 때만 호출."""
+    force = request.args.get("force") == "1" or request.args.get("refresh") == "1"
+    res = _price_live(force)
+    if isinstance(res, tuple):
+        err = res[1]
+        return jsonify(_price_fallback(
+            "%s(%s) 시세를 불러오지 못했어요: %s" % (PRICE_SOURCE_NAME, PRICE_SOURCE, err or "응답 없음"))), 502
+    return jsonify(res)
+
+
+@app.get("/api/img")
+def api_img():
+    """넥슨 이미지 프록시 — 페이지는 외부 호스트를 못 부른다."""
+    u = (request.args.get("url") or request.args.get("u") or "").strip()
+    if not u.startswith(ALLOWED_IMG):
+        return Response("bad url", status=400, mimetype="text/plain")
+    key = "img|" + u
+    hit = _cget(key, ttl=86400)
+    if isinstance(hit, dict) and hit.get("b64"):
+        import base64
+        return Response(base64.b64decode(hit["b64"]), mimetype=hit.get("ct") or "image/png",
+                        headers={"Cache-Control": "public, max-age=86400"})
+    try:
+        r = SESSION.get(u, timeout=8)
+    except Exception:
+        return Response("fetch failed", status=502, mimetype="text/plain")
+    if r.status_code != 200 or not r.content:
+        return Response("fetch failed", status=502, mimetype="text/plain")
+    ct = (r.headers.get("Content-Type") or "image/png").split(";")[0]
+    if len(r.content) > 150_000:          # 192KB 응답 한도 보호
+        return Response("too large", status=502, mimetype="text/plain")
+    import base64
+    _cput(key, {"ct": ct, "b64": base64.b64encode(r.content).decode("ascii")})
+    return Response(r.content, mimetype=ct,
+                    headers={"Cache-Control": "public, max-age=86400"})

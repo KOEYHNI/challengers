@@ -42,6 +42,19 @@
 (function (root) {
   "use strict";
 
+  /* 미참여 표기 단일 출처 — 일반 월드 캐릭터는 챌린저스 티어·점수·힐데 게이트에 참여하지 않는다 (v131) */
+  var MI_LABEL = "미참여 — 티어/점수 해당 없음";
+  function gwWorld() {
+    try {
+      var s = root.CH5 && root.CH5.state;
+      var d = s && s.data;
+      if (!d || d.manualOnly === true) return "";
+      var w = String(d.world || "");
+      if (!w || w.indexOf("챌린저스") >= 0) return "";
+      return w;
+    } catch (e) { return ""; }
+  }
+
   /* 시즌5 챌린저스 월드 공식 티어 표 (2026-12-17 공개 기준) */
   var TIER_POINTS = {
     bronze: 5000, silver: 10000, gold: 15000, plat: 20000,
@@ -653,6 +666,17 @@
     out.hint = HINT[k] || "";
     out.gate = base.gate || { diff: "none", cut: 0, txt: GATE_KR.none };
     out.gateLabel = GATE_KR[(out.gate && out.gate.diff) || "none"];
+    /* ── 일반 월드 — 챌린저스 티어·점수·힐데 게이트에 «미참여» (v131 · 2026-12-17) ────────
+       공식 1.2.422 는 «제네시스 패스»만 일반 월드에 열어 준 것이지, 챌린저스 시즌의
+       티어 점수표·코인샵·힐데 게이트(티어별 관문)를 일반 월드에 연 것이 아니다.
+       이 앱은 그 세 가지를 목표·게이트로 쓰므로, 일반 월드 프로필은 목표·게이트를 미참여로 돌린다.
+       (표기 단일 출처: notParticipatingLabel — 화면도 이 글자를 그대로 쓴다) */
+    out.generalWorld = !!gwWorld();
+    out.notParticipating = MI_LABEL;
+    if (out.generalWorld) {
+      out.gate = { diff: "none", cut: 0, txt: MI_LABEL };
+      out.gateLabel = MI_LABEL;
+    }
     out.libMode = base.libMode || (base.libNeed ? "need" : "off");
     out.libNeed = out.libMode !== "off";
     out.goal = (function () {
@@ -774,6 +798,8 @@
     passOf: passOf, keyOf: keyOf, profiles: P, marks: MARK, hints: HINT,
     tiers: TIERS, tierPoints: TIER_POINTS, gateCuts: GATE_CUTS, gateKr: GATE_KR,
     maintenance: MAINT,
+    /* 일반 월드 미참여 표기·판정 (v131) — 화면·테스트가 같은 글자를 쓴다 */
+    notParticipatingLabel: MI_LABEL, isGeneralWorld: function () { return !!gwWorld(); }, generalWorld: gwWorld,
     version: "1.3.4"
   };
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));

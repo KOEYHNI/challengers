@@ -355,29 +355,29 @@ var ARK = [
 
 /* ── 데이터: 그란디스 6구간 (260~285+) ──────────────────────────────── */
 var GRAN = [
-  { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "15~30분", days: "오픈 당일(12/17)", region: "세르니움", main: "세르니움 서쪽 성벽 3", mob: "몹 Lv.260", force: "어센틱 30",
+  { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "15~30분", days: "오픈 당일(12/17)", region: "세르니움", main: "해변 암석 지대 3", mob: "몹 Lv.260", force: "어센틱 30", janus: 1,
     sym: "세르니움", emo: "🏰",
-    alts: ["해변 암석 지대 3·4 (30)", "왕립 도서관 제3구역 (30)", "격전의 동쪽 성벽 3 (50)"],
+    alts: ["왕립 도서관 제1구역 (30)", "왕립 도서관 제4구역 (30)", "해변 암석 지대 4 (30)"],
     memo: "262부터 불타는 세르니움 · <b>짝수만</b> 뛰기(260→262→264) · 쿠폰·비약·사우나 <b>0</b> (예외: 260 아케인스톤 100억용 <b>4배 쿠폰 1장</b>만)", gwMemo: "262부터 불타는 세르니움 · <b>짝수만</b> 뛰기(260→262→264) · 어센틱포스 30부터" },
-  { lo: 266, hi: 269, rew: ["265"], grants: "266·268 솔 에르다 2개 · 267·269 솔 에르다 조각 30개", min: "1~2시간", days: "오픈 당일(12/17)", region: "호텔 아르크스", main: "낭만이 저무는 자동차 극장 3", mob: "몹 Lv.266", force: "어센틱 70",
+  { lo: 266, hi: 269, rew: ["265"], grants: "266·268 솔 에르다 2개 · 267·269 솔 에르다 조각 30개", min: "1~2시간", days: "오픈 당일(12/17)", region: "호텔 아르크스", main: "낭만이 저무는 자동차 극장 3", mob: "몹 Lv.266", force: "어센틱 70", janus: 1,
     sym: "아르크스", emo: "🎬",
-    alts: ["무법자들이 지배하는 황야 3·4 (70)", "종착지 없는 횡단열차 6 (100)"],
+    alts: ["종착지 없는 횡단열차 6 (100)", "무법자들이 지배하는 황야 4 (70)"],
     memo: "268부터 횡단열차 · <b>200→266을 오픈 당일에</b> 끝내기", gwMemo: "268부터 횡단열차 · 아르크스 어센틱포스 70~100" },
-  { lo: 270, hi: 274, rew: ["270"], grants: "271·273 솔 에르다 2개 · 272·274 솔 에르다 조각 40개", min: "3~5시간", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차(추정)", region: "오디움", main: "점령당한 골목 4", mob: "몹 Lv.271", force: "어센틱 160",
+  { lo: 270, hi: 274, rew: ["270"], grants: "271·273 솔 에르다 2개 · 272·274 솔 에르다 조각 40개", min: "3~5시간", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차(추정)", region: "오디움", main: "잠긴 문 뒤 실험실 4", mob: "몹 Lv.274", force: "어센틱 200", janus: 1,
     sym: "오디움", emo: "🧪",
-    alts: ["성문으로 가는 길 4 (130)", "볕 드는 실험실 3 (180)", "잠긴 문 뒤 실험실 4 (200)"],
-    memo: "<b>270·272·274 사냥 블록</b> — 쿠폰·도핑 여기에 몰아쓰기", gwMemo: "<b>270·272·274 사냥 블록</b> · 오디움 어센틱포스 160" },
-  { lo: 275, hi: 279, rew: ["275"], grants: "276·278 솔 에르다 2개 · 277·279 솔 에르다 조각 60개", min: "6~10시간", days: "상급 EXP를 함께 쓰면 1~2주 안에(추정)", region: "도원경", main: "빛이 약한 여름 3", mob: "몹 Lv.276", force: "어센틱 260",
+    alts: ["점령당한 골목 4 (160)", "잠긴 문 뒤 실험실 3 (200)", "성문으로 가는 길 5 (130)"],
+    memo: "<b>270·272·274 사냥 블록</b> — 쿠폰·도핑 여기에 몰아쓰기", gwMemo: "<b>270·272·274 사냥 블록</b> · 오디움 어센틱포스 160~200" },
+  { lo: 275, hi: 279, rew: ["275"], grants: "276·278 솔 에르다 2개 · 277·279 솔 에르다 조각 60개", min: "6~10시간", days: "상급 EXP를 함께 쓰면 1~2주 안에(추정)", region: "도원경", main: "빛이 약한 여름 4", mob: "몹 Lv.276", force: "어센틱 260", janus: 1,
     sym: "도원경", emo: "🌅",
-    alts: ["생기가 돌아오는 봄 4 (230)", "색깔이 옅은 가을 3 (280)", "참혹한 흔적의 겨울 5 (300)"],
+    alts: ["빛이 약한 여름 5 (260)", "색깔이 옅은 가을 4 (280)", "참혹한 흔적의 겨울 2 (300)"],
     memo: "상급 EXP 남으면 여기서 · 사우나는 282·284까지", gwMemo: "도원경 어센틱포스 260~300 · 일퀘 심볼 위주" },
-  { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "8~15시간", days: "크림슨 메카베리를 함께 쓰면 2~4주차(추정)", region: "아르테리아", main: "동쪽 외곽 지역", mob: "몹 Lv.281", force: "어센틱 330",
+  { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "8~15시간", days: "크림슨 메카베리를 함께 쓰면 2~4주차(추정)", region: "아르테리아", main: "최하층 통로 6", mob: "몹 Lv.281", force: "어센틱 330", janus: 1,
     sym: "아르테리아", emo: "🏗️",
-    alts: ["외곽 전투지역 2 (330)", "최하층 통로 3 (360)", "최상층 통로 4 (400)"],
+    alts: ["최상층 통로 2 (400)", "최하층 통로 2 (360)", "최상층 통로 4 (400)"],
     memo: "Lv.280~284 구간 · <b>사우나 패스분 2장(무료)~14장(EXP 패스)은 282·284</b> · 코인샵 30장은 코인 계획 뒤 남을 때만(합계 최대 44장) · 284 비약 → 285", gwMemo: "Lv.280~284 구간 · 아르테리아 어센틱포스 330~400" },
-  { lo: 285, hi: 999, rew: [], grants: "", min: "15~25시간+", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "거대 산호 군락 3", mob: "몹 Lv.286", force: "어센틱 430",
+  { lo: 285, hi: 999, rew: [], grants: "", min: "15~25시간+", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", force: "어센틱 430", janus: 1,
     sym: "카르시온", emo: "🪸",
-    alts: ["잔잔한 해안가 2 (430)", "어둠이 내리는 나무줄기 3 (460)", "숨이 멎어드는 동굴 3 (500)"],
+    alts: ["거대 산호 군락 2 (430)", "어둠이 내리는 나무줄기 3 (460)", "숨이 멎어드는 동굴 4 (500)"],
     memo: "285레벨 미션·그랜드마스터 구간", gwMemo: "카르시온 어센틱포스 430~500 · 일퀘로 포스 따라가기" }
 ];
 
@@ -448,7 +448,7 @@ var DOPE = [
   { label: "쓸심", group: "buffs", key: "쓸심", emo: "✨", grp: "use" },
   { label: "정펜 / 준정펜", group: "buffs", key: "정펜", emo: "💠", grp: "use" }
 ];
-/* 챌섭은 유니온 공격대/점령 효과·타 직업 링크 스킬(메르·에반·아란 등)·제로 링크를 쓸 수 없다 → 위 목록에서 뺐다 */
+/* 챌섭은 본섭 유니온·링크와 연동되지 않는다(챌섭 안 캐릭터끼리만 적용) → 본섭에서 옮겨 오는 효과로 보고 위 목록에서 뺐다 (v131 정정) */
 var DOPE_GROUPS = [
   { key: "always", label: "상시" },
   { key: "use", label: "쓸 때만" }
@@ -981,11 +981,10 @@ function toolsBlock(ctx) {
       + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">' + (gw ? "사냥·테마던전으로 200까지" : "테라 블링크로 200까지") + '</div>'
       + '<div style="font-size:11px;color:' + DIM + ';margin-top:4px">Lv.' + lv + ' 기준 · 아직 아케인리버(200~) 구간이 아닙니다</div>'
       + '</div></div>'
-      /* 일반 월드에는 하이퍼 버닝 MAX(1+4)·테라 블링크가 없다 — 챌섭 전용 루트를 그대로 두면
-         일반 월드 캐릭터가 «없는 이벤트를 먼저 하라»는 안내를 받는다 (v125·v126) */
+      /* 일반 월드도 하이퍼 버닝 MAX(1+4)를 지정할 수 있다(메이플ID당 1개 · 1.2.422) — «없다»는 안내를 걷어냈다 (v131) */
       + '<div class="ir-s" style="margin-top:8px">' + (gw
-        ? '일반 월드에는 <b>하이퍼 버닝 MAX(1+4)</b>가 없으니 '
-          + '사냥·테마던전·일일 콘텐츠로 200을 찍고, 200~259는 <b>하이퍼 블링크</b>(추가 경험치 <b>+5,000%</b>)로 이어서 올리세요. '
+        ? '일반 월드에서도 <b>하이퍼 버닝 MAX(1+4)</b>를 <b>메이플ID당 1개</b> 지정할 수 있으니, 먼저 지정하고 '
+          + '사냥·테마던전·일일 콘텐츠로 200을 찍은 뒤 200~259는 <b>하이퍼 블링크</b>(추가 경험치 <b>+5,000%</b>)로 이어서 올리세요. '
           + '200을 찍으면 이 카드가 그 레벨의 아케인리버 사냥터로 바뀝니다.'
         : '200 전에는 <b>테라 블링크</b>가 가장 빠릅니다 — 사냥터를 고르기 전에 '
           + '<b>하이퍼 버닝 MAX 지정 → 테라 블링크 200</b>을 먼저 끝내세요. 200을 찍으면 이 카드가 그 레벨의 아케인리버 사냥터로 바뀝니다.')
@@ -1001,6 +1000,7 @@ function toolsBlock(ctx) {
     + '<div style="font-size:11px;color:' + DIM + ';margin-top:4px">' + esc(s.region)
     + (s.mob ? " · " + esc(s.mob) : "") + (s.force ? " · " + esc(s.force) : "")
     + (s.min ? ' · ⏱ ' + esc(s.min) : "")
+    + (s.janus ? " · 🌿 3야누스+파운틴" : "")
     + (known ? " · Lv." + lv + " 기준" : " · 기본 200 기준") + "</div>"
     + "</div></div>"
     + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:11px">'
@@ -1125,7 +1125,7 @@ function toolsBlock(ctx) {
   body += '<div style="margin-top:10px;padding:10px 11px;border-radius:10px;background:#111319;border:1px solid #222632">'
     + '<div style="display:flex;align-items:baseline;gap:6px;margin-bottom:7px;flex-wrap:wrap">'
     + '<span style="font-size:10.5px;font-weight:800;color:#dfe4ee">사냥 도핑 추천</span>'
-    + '<span style="font-size:9.5px;color:' + DIM2 + '">' + (gw ? '일반 월드 기준 · 유니온·링크 사용 가능' : '챌섭 적용분만 · 유니온·링크 제외') + '</span></div>';
+    + '<span style="font-size:9.5px;color:' + DIM2 + '">' + (gw ? '일반 월드 기준 · 유니온·링크 사용 가능' : '챌섭 적용분만 · 본섭 미연동(챌섭 캐릭끼리만)') + '</span></div>';
   for (var gi = 0; gi < DOPE_GROUPS.length; gi++) {
     var G = DOPE_GROUPS[gi];
     body += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:' + (gi ? '8px 0 0' : '0') + '">'
@@ -1155,14 +1155,13 @@ function toolsBlock(ctx) {
     + '· 버닝 단계는 경쿠와 같은 주머니 → 도핑이 두꺼울수록 값어치 ↓<br>'
     + (gw ? '· 일반 월드 — <b>챌린저스 비기너</b>(챌린저스 월드 전용 · 경험치 1.5배)는 없어요 · 유니온·링크는 그대로 사용'
           : '· <b>챌섭 1.5배</b> = <b>챌린저스 비기너</b> 상시 버프(모든 티어 경험치 1.5배 · 아이템 아님)</div>');
-  body += tipAcc(gw ? "📖 도핑 팁 · 일반 월드" : "📖 도핑 팁 · 유니온·링크 제외",
+  body += tipAcc(gw ? "📖 도핑 팁 · 일반 월드" : "📖 도핑 팁 · 유니온·링크 미연동",
       (gw
         ? '<div class="ir-s" style="margin:0;line-height:1.7">· 일반 월드 캐릭터라 <b>유니온 공격대·점령 효과</b>와 <b>타 직업 링크(메르·에반·아란)·제로 링크</b>를 그대로 쓸 수 있습니다.<br>'
           + '· <b>챌린저스 비기너</b>(경험치 1.5배)는 챌린저스 월드 전용이라 일반 월드에서는 적용되지 않습니다.</div>'
-        : '<div class="ir-s" style="margin:0;line-height:1.7">· 유니온 공격대·점령 효과 <b>적용 불가</b><br>'
-          + '· 타 직업 링크(메르·에반·아란) · 제로 링크 <b>적용 불가</b><br>'
-          + '· 챌린저스는 <b>링크 스킬 전수 자체가 막혀</b> 있어 <b>소울 컨트랙트(엔젤릭버스터 링크)</b>도 켜지지 않습니다 — 직업 ①② 시퀀스에 적힌 소울 컨트랙트는 <b>본섭 기준</b>이니 챌섭에서는 빼고 보세요<br>'
-          + '· 유니온 아티팩트도 없는 기능입니다. <b>챌린저스 아티팩트</b>(도전자의 공훈)는 <b>적용되는 별도 시스템</b>이니 주간 공훈은 그대로 챙기세요.</div>'))
+        : '<div class="ir-s" style="margin:0;line-height:1.7">· <b>본섭 유니온·링크는 연동되지 않습니다</b> — 챔린저스 월드 안에서 만든 캐릭터끼리만 유니온·링크가 적용됩니다<br>'
+          + '· 본섭 링크(메르·에반·아란·제로)도 챌섭으로 넘어오지 않아, 챌섭 안에 링크 캐릭터를 만들었을 때만 켜집니다 — 직업 ①② 시퀀스의 소울 컨트랙트는 <b>본섭 기준</b>이니 챌섭에서는 빼고 보세요<br>'
+          + '· 유니온 아티팩트(본섭)는 없는 기능입니다. <b>챌린저스 아티팩트</b>(도전자의 공훈)는 <b>적용되는 별도 시스템</b>이니 주간 공훈은 그대로 챙기세요.</div>'))
     + "</div>";
   return section(ctx, "🧭", "사냥 도구 & 도핑 체크", "레벨 자동 매칭 · D.Va · 도핑", body);
 }
@@ -1494,6 +1493,8 @@ function granRow(ctx, g, idx, now, opt) {
     + '<b style="font-size:12.5px;letter-spacing:-.01em">' + esc(g.region) + "</b>"
     + '<span class="rlv" style="text-align:left">' + esc(bandText(g)) + "</span>"
     + '<span class="pill lv">' + esc(g.force) + "</span>"
+    /* 솔 야누스 30레벨(야누스 3개 + 파운틴) 설치 사냥 기준 맵임을 카드마다 밝힌다 (v131) */
+    + (g.janus ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#0f1a16;border:1px solid rgba(52,211,153,.35);color:#a7f3d0;white-space:nowrap" title="솔 야누스 30레벨 설치 사냥 — 야누스 3개 + 파운틴">🌿 3야누스+파운틴</span>' : "")
     + (g.min ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#14171f;border:1px solid #2b2f3c;color:#fda4af;white-space:nowrap">⏱ ' + esc(g.min) + "</span>" : "")
     + (now ? '<span class="nowtag">지금</span>' : "")
     + "</div>"
@@ -1751,6 +1752,8 @@ function node260(ctx) {
     + "· 1.2.422부터 <b>호텔 아르크스 · 오디움 · 도원경 일퀘 어센틱심볼 30개</b> (이전보다 상향)", { cls: "hot", done: ch && st.auth > 0 });
 
   body += subHead("🗺️ 사냥 블록 — 6차·HEXA·심볼 일퀘 끝내고 시작", "짝수 정렬 266→268→…→284 + 비약 285 · 270·272·274에 쿠폰 집중");
+  /* v131 — 260~285+ 사냥터는 사용자 지시대로 «솔 야누스 30레벨(3야누스+파운틴) 설치 사냥»에 좋은 맵만 골랐다 */
+  body += '<div class="snote" style="margin-top:6px">🌿 <b>사냥터 기준 — 솔 야누스 30레벨(야누스 3개 + 파운틴)</b>을 깔고 <b>제자리·반제자리</b>로 도는 맵만 골랐습니다. 야누스 3개가 모두 닿는 자리에서 서서 사냥하세요.</div>';
   body += '<div class="snote" style="margin-top:6px"><b>200→266은 오픈 당일(12/17)</b> · 이 구간은 쿠폰·비약·사우나 <b>0</b> (예외: 260 아케인스톤 100억용 <b>4배 쿠폰 1장</b>)<br>'
     + "쿠폰·도핑은 <b>270·272·274</b> · 사우나는 패스분 2~14장(코인샵 30장 포함 최대 44장)을 <b>282·284</b>까지 보류</div>";
   body += granRow(ctx, GRAN[0], 0, isNow(ctx, GRAN[0].lo, GRAN[0].hi));
@@ -1789,7 +1792,7 @@ function node260(ctx) {
 function node270(ctx) {
   var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", f = farmNums();
   body += granRow(ctx, GRAN[2], 0, isNow(ctx, GRAN[2].lo, GRAN[2].hi));
-  body += '<div class="snote" style="margin-top:7px"><b>오디움 포스 160</b> · 심볼 장착 + 버닝 BEYOND(+100)·보약으로 보충<br>· 1.2.422 — <b>오디움 일퀘 어센틱심볼 30개</b>(호텔 아르크스·도원경 동일)</div>';
+  body += '<div class="snote" style="margin-top:7px"><b>오디움 포스 160~200</b> · 심볼 장착 + 버닝 BEYOND(+100)·보약으로 보충 — <b>잠긴 문 뒤 실험실 4는 200</b><br>· 1.2.422 — <b>오디움 일퀘 어센틱심볼 30개</b>(호텔 아르크스·도원경 동일)</div>';
   body += '<div class="snote" style="margin-top:6px">🧭 274 이후 착지 레벨은 <b>추정</b> · 쿠폰·도핑은 <b>270·272·274</b>에 몰아쓰기</div>';
   body += farmBox("🫐 상급 EXP 몰아쓰기 — 270·272·274 사냥 블록 (270~278)",
     farmRow(ctx, "blueberry_farm", "🫐", "블루베리 농장", "260~350 미만 · 30분", FARMS[0].desc)
@@ -1910,7 +1913,7 @@ function buildGwNodes(ctx) {
       + '<div class="snote" style="margin-top:6px">🔮 ' + esc(s.region) + ' <b>어센틱심볼</b> 일일 퀘스트로 포스를 올리고, 부족하면 한 단계 아래 지역에서 사냥하세요.</div>';
   }
   nodes.push({ n: 3, lo: 260, hi: 269, icon: imgTag(iconData(ctx, "symbols", "세르니움"), 24, "⚡"),
-    title: "Lv.260 ~ 269 · 세르니움 · 아르크스", sub: "6차 전직(아케인스톤 100억) · 어센틱심볼 일퀘", body: granBody[0] + granBody[1] + '<div class="snote" style="margin-top:6px">⚡ 260에서 <b>6차 전직</b>(아케인스톤 100억)을 먼저 끝내고 HEXA 코어를 열면 사냥이 빨라집니다. 세르니움은 어센틱포스가 맞지 않으면 딜이 반감되니 리멘에서 100억을 채우고 넘어가세요.</div>' + gwNote });
+    title: "Lv.260 ~ 269 · 세르니움 · 아르크스", sub: "6차 전직(아케인스톤 100억) · 어센틱심볼 일퀘", body: '<div class="snote" style="margin-top:6px">🌿 사냥터는 <b>솔 야누스 30레벨(야누스 3개 + 파운틴)</b>을 깔고 제자리·반제자리로 도는 기준입니다.</div>' + granBody[0] + granBody[1] + '<div class="snote" style="margin-top:6px">⚡ 260에서 <b>6차 전직</b>(아케인스톤 100억)을 먼저 끝내고 HEXA 코어를 열면 사냥이 빨라집니다. 세르니움은 어센틱포스가 맞지 않으면 딜이 반감되니 리멘에서 100억을 채우고 넘어가세요.</div>' + gwNote });
   nodes.push({ n: 4, lo: 270, hi: 274, icon: imgTag(iconData(ctx, "symbols", "오디움"), 24, "🧪"),
     title: "Lv.270 ~ 274 · 오디움", sub: "오디움 어센틱심볼 · 일퀘", body: granBody[2] });
   nodes.push({ n: 5, lo: 275, hi: 279, icon: imgTag(iconData(ctx, "symbols", "도원경"), 24, "🌅"),
@@ -2132,7 +2135,7 @@ function render(ctx) {
 }
 
 root.C5_TAB_ROAD = {
-  version: "2.5.0",
+  version: "2.5.1",   /* v131: 솔 야누스 30(3야누스+파운틴) 사냥터 교체 · 공식 1.2.422 문구 정정 */
   render: render,
   html: render,
   /* 디버그·재사용용 */

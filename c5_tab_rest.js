@@ -56,7 +56,7 @@
   "use strict";
   if (!root) return;
 
-  var VERSION = "1.3.1";
+  var VERSION = "1.3.2";   /* v131: 일반 월드 주차 카드·패스 배율·티어 표 분기·공식 1.2.422 문구 */
   var DOC = root.document || null;
   var A = "assets/";                    /* 로컬 보스 PNG 폴백 경로 */
   var LS_PREFIX = "ch5_";               /* index.html 과 같은 접두사 */
@@ -1708,7 +1708,7 @@
     h += '<div class="fn" style="line-height:1.7">'
       + '· 배율 = <b>내 헥사환산 ÷ 보스 요구 환산</b> (200%↑ 여유 · 100~199% 솔플 · 90~99% 최소컷 · 50~89% 파티)<br>'
       + '· ' + (gw ? '<b>일반 월드</b>: 유니온·링크·아티팩트(유니온·챌린저스 모두) 반영'
-        : '<b>챌섭 가정</b>: 유니온·링크 <b>X</b> · 티어 버프 미반영<br>'
+        : '<b>챌섭 가정</b>: 본섭 유니온·링크 <b>미연동</b>(챌섭 캐릭터끼리만 적용) · 티어 버프 미반영<br>'
           + '&nbsp;&nbsp;→ 챌린저스 아티팩트(도전자의 공훈)는 <b>별도 시스템</b>이고, 유니온 아티팩트는 <b>없는 것</b>입니다')
       + ' · 자체 추정치 → 최종 컷은 게임에서 확인</div>';
     h += "</div>";
@@ -1777,43 +1777,67 @@
 
   function weeksBody(ctx) {
     var t = todayStr(), h = "", nextShown = false;
-    /* 일반 월드 — 제네시스 패스(흔적 3배)·PLUS·리프가 없다 → 패스 기준 수치와 해방 날짜를 그대로 보여 주지 않는다 (v126) */
+    /* 일반 월드 — 기본 계산은 흔적 ×1 · 리프·티어는 이 캐릭터에 없다 → 패스 기준(×3) 수치와 해방 날짜를 그대로 보여 주지 않는다 (v126)
+       · v131: 제네시스 패스·PLUS는 일반 월드에서도 Lv.255+ 해방 진행 캐릭터면 구매·참여할 수 있다 → «없음»이 아니라 «이 캐릭터의 패스 배율(×1/×3)» 로 적는다 */
     var gw = !!gwNameOf(ctx);
-    var GW_NOTE = {
-      w1: "주간 보스 7종을 돌려 흔적 <b>470</b>(주) 확보 — 일반 월드(패스 해당없음 ×1) 기준. "
-        + "해방 퀘스트를 <b>먼저 수락</b>해야 흔적이 쌓인다",
-      w2: "주간 보스 7종 <b>470</b>(주) + 하드 검은 마법사 <b>600</b>(월간) — 두 흔적은 주기가 달라서 한 주에 둘 다 격파한 경우에만 <b>1,070</b>입니다"
-        + " · 12/30 23:59까지 280을 못 찍으면 <b>크림슨 메카베리</b>는 <b>본섭(일반 월드) 캐릭터</b>로 수령",
-      w3: "1주차부터 주간 보스 7종을 돌렸으면 해방은 <b>일반 월드 기준(패스 해당없음 ×1)</b> — 흔적 1배로 직접 모읍니다 · "
-        + "해방 전까지는 무기·보조에 <b>최소 투자</b>",
-      w4: "해방 직후 <b>제네시스 무기 · 보조 직작</b>이 첫 우선순위 (일반 월드는 본인 페이스에 맞춰 진행)",
-      w4b: "그란디스 보스 준비 — Lv.280+ 및 보약(방무·어센틱) 보강 · 해방 무기/보조 완성",
-      w5: "01/21 세렌 → 01/28 칼로스 → 02/04 대적자 → 02/11 카링 → 02/18 벨로나<br>"
-        + "· 일반 월드에는 제네시스 PLUS가 없습니다 — 파티·솔플로 직접",
-      w6: "힐데 게이트 2/19~ · 레벨·장비 스펙업 기준으로 확인"
-    };
-    var GW_TITLE = {
-      /* 일반 월드는 패스가 없어 흔적 1배 — «3주차 해방»처럼 3주차 안에 끝나는 것처럼 읽히는 제목을 쓰지 않는다 (v130) */
-      w3: "주간 보스 7종 + 검은 마법사 (해방은 흔적 1배로 직접)",
-      w5: "그란디스 주간 보스 — 세렌·칼로스·대적자·카링·벨로나",
-      w6: "힐데 게이트 · 스펙업 마무리"
-    };
-    /* 기준 분리 (v129) — 주차 카드는 «챌린저스 패스(흔적 ×3) 기준 일정»이고,
-       내 캐릭터의 실제 해방 날짜는 패스 설정에 따라 달라진다(일반 월드는 패스 자체가 없어 ×1).
-       v130 — 두 기준을 «제목»에서 나누고, 카드 전제(Lv.260 시작)를 캐릭터 레벨과 대조한다 */
-    var lvNow = level(ctx);
-    var lowLv = lvNow > 0 && lvNow < 260;
     var pPref = null;
     try { pPref = (root.CH5 && typeof root.CH5.prefs === "function") ? root.CH5.prefs() : null; } catch (eP) { pPref = null; }
-    var myEta = libTimingText(pPref);
+    /* v131 — 제네시스 패스는 일반 월드에서도 Lv.255+ 해방 진행 캐릭터면 구매·적용된다(c5_calc v131).
+       그래서 일반 월드 카드의 흔적 수치·이름표도 «이 캐릭터의 패스»를 따른다 — 고정 ×1 로 두면
+       상단 ② 해방 날짜(패스 ON이면 ×3)와 카드가 서로 다른 일정처럼 읽힌다 */
+    var gwPass = gw ? libPassOn(pPref) : false;
+    var gwWk = gwPass ? { wk: "1,410", bm: "1,800", both: "3,210" } : { wk: "470", bm: "600", both: "1,070" };
+    var GW_NOTE = {
+      w1: "주간 보스 7종을 돌려 흔적 <b>" + gwWk.wk + "</b>(주) 확보 — 일반 월드 " + (gwPass ? "<b>패스 ×3</b>" : "<b>흔적 ×1</b>") + " 기준. "
+        + "해방 퀘스트를 <b>먼저 수락</b>해야 흔적이 쌓인다",
+      w2: "주간 보스 7종 <b>" + gwWk.wk + "</b>(주) + 하드 검은 마법사 <b>" + gwWk.bm + "</b>(월간) — 두 흔적은 주기가 달라서 한 주에 둘 다 격파한 경우에만 <b>" + gwWk.both + "</b>입니다"
+        + " · 12/30 23:59까지 280을 못 찍으면 <b>크림슨 메카베리</b>는 <b>본섭(일반 월드) 캐릭터</b>로 수령",
+      w3: gwPass
+        ? "1주차부터 주간 보스 7종을 돌렸으면 <b>패스 ×3</b> 기준으로 해방이 앞당겨집니다 · 해방 전까지는 무기·보조에 <b>최소 투자</b>"
+        : "1주차부터 주간 보스 7종을 돌렸으면 해방은 <b>흔적 ×1</b> — 흔적 1배로 직접 모읍니다 · 해방 전까지는 무기·보조에 <b>최소 투자</b>",
+      w4: "해방 직후 <b>제네시스 무기 · 보조 직작</b>이 첫 우선순위 (일반 월드는 본인 페이스에 맞춰 진행)",
+      w4b: "그란디스 보스 준비 — Lv.280+ 및 보약(방무·어센틱) 보강 · 해방 무기/보조 완성",
+      w5: "주간 보스 7종은 일반 월드도 그대로 — 흔적 <b>" + gwWk.wk + "</b>(주) · 검은 마법사 <b>" + gwWk.bm + "</b>(월간)을 직접 적립 · 레벨·장비 스펙업 구간",
+      w6: "3/17 23:59 시즌 종료 전까지 흔적 적립과 장비 스펙업만 이어갑니다 — 티어·시즌 마감 일정은 이 캐릭터에 없음"
+    };
+    /* 일반 월드 카드 (v131) — 챌린저스 전용 이름(«3주차 해방»·«PLUS 5주»·«힐데 게이트»)을 카드 이름·레벨 칸·
+       제목·보스 칩에서 모두 걷어낸다. 카드는 «주간 보스 7종을 이 캐릭터의 패스 배율로 도는» 일정만 적는다 */
+    var GW_N = { w5: "6~9주차", w6: "10~13주차" };
+    var GW_LV = { w3: gwPass ? "해방 주간" : "흔적 1배 · 해방 직접", w5: "Lv.280+ · 스펙업", w6: "시즌 마감" };
+    var GW_TITLE = {
+      w5: "그란디스 주간 보스 · 레벨·장비 스펙업",
+      w6: "스펙업 마무리 · 3/17 23:59 시즌 종료"
+    };
+    if (!gwPass) GW_TITLE.w3 = "주간 보스 7종 + 검은 마법사 (해방은 흔적 1배로 직접)";
+    /* 일반 월드 카드에는 힐데 게이트(챌린저스 티어 게이트)와 제네시스 PLUS 주차 미션을 넣지 않는다 → 주간 보스 7종 칩만 남긴다 */
+    var GW_BOSSES = {
+      w5: [["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"], ["윌", "하드"],
+           ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"]],
+      w6: [["스우", "하드"], ["데미안", "하드"], ["루시드", "하드"], ["윌", "하드"],
+           ["더스크", "카오스"], ["진 힐라", "하드"], ["듄켈", "하드"]]
+    };
+    /* 기준 분리 (v129) — 주차 카드는 «챌린저스 패스(흔적 ×3) 기준 일정»이고,
+       내 캐릭터의 실제 해방 날짜는 패스 설정에 따라 달라진다.
+       v130 — 두 기준을 «제목»에서 나누고, 카드 전제(Lv.260 시작)를 캐릭터 레벨과 대조한다.
+       v131 — 일반 월드는 «이 캐릭터의 제네시스 패스»(있으면 ×3, 없으면 ×1)를 따른다. */
+    var lvNow = level(ctx);
+    var lowLv = lvNow > 0 && lvNow < 260;
+    /* 일반 월드 ② 해방 날짜 — 챌섭 문구(«최단 1/1», «벨로나는 PLUS 필요»)를 그대로 쓰면
+       일반 월드에 없는 일정처럼 읽힌다 → 이 캐릭터의 패스 배율과 날짜만 적는다 (v131) */
+    var gwEtaDate = libEta(pPref);
+    var gwEtaTxt = gwEtaDate
+      ? "해방 예상 <b>" + dateKoLabel(gwEtaDate) + "</b> · 제네시스 패스 <b>" + (gwPass ? "ON ×3" : "OFF ×1") + "</b> 기준 (계산기에서 보스·인원을 바꿔 확인)"
+      : "해방일 <b>계산 불가</b> — 해방 계산기에서 보스를 하나 이상 골라 주세요";
+    var myEta = gw ? gwEtaTxt : libTimingText(pPref);
     h += note(gw
-      ? "🗓️ <b>① 현재 캐릭터 기준 일정</b> — 일반 월드에는 <b>챌린저스 패스가 없습니다</b>(흔적 ×1). 아래 주차는 패스 기준(×3) 일정이 아니라 <b>이 캐릭터가 직접 모으는 일정</b>입니다."
+      ? "🗓️ <b>① 현재 캐릭터 기준 일정</b> — 일반 월드에는 <b>챌린저스 패스가 없습니다</b>(무료·EXP·프리미엄). 아래 주차는 <b>챌린저스 패스 기준(×3)</b> 일정이 아니라 <b>이 캐릭터가 흔적을 모으는 일정</b>이고, 흔적은 이 캐릭터의 <b>제네시스 패스 " + (gwPass ? "ON ×3" : "OFF ×1") + "</b> 기준입니다."
+        + "<br>· 제네시스 패스는 <b>Lv.255+</b> 해방 진행 캐릭터만 구매할 수 있습니다" + (lvNow > 0 && lvNow < 255 ? " — 지금 <b>Lv." + lvNow + "</b>" : "")
       : "🗓️ <b>① 챌린저스 패스 기준 일정</b>(흔적 ×3) — <b>섹션 제목의 기준</b>이고 아래 카드가 이 기준입니다. 패스 ON이면 아래 주차 그대로, 패스 OFF면 ×1로 뒤로 밀립니다."
         + "<br>· 카드 전제: <b>패스 풀매수 + Lv.260 시작 + 아이템 버닝 + 연습 모드</b>");
     h += note("② <b>" + (gw ? "현재 캐릭터 해방 날짜" : "현재 캐릭터 기준") + "</b>" + (lvNow > 0 ? " · <b>Lv." + lvNow + "</b>" : "") + " — " + myEta
       + (lowLv
         ? (gw
-          ? "<br>⚠️ 지금 <b>Lv." + lvNow + "</b>이라 1주차(" + WEEKS[0].date + ")에 주간 보스 7종을 돌 수 없습니다 — 아래 카드의 날짜는 <b>260을 찍은 뒤 흔적 1배로 직접 도는</b> 기준입니다."
+          ? "<br>⚠️ 지금 <b>Lv." + lvNow + "</b>이라 1주차(" + WEEKS[0].date + ")에 주간 보스 7종을 돌 수 없습니다 — 아래 카드의 날짜는 <b>260을 찍은 뒤 흔적 " + (gwPass ? "×3" : "1배") + "로 직접 도는</b> 기준입니다."
           : "<br>⚠️ 지금 <b>Lv." + lvNow + "</b>이라 <b>1주차(" + WEEKS[0].date + ")에 주간 보스 7종을 돌 수 없습니다</b> — 아래 카드는 ① 참고표이고, <b>Lv.260에 도달한 주</b>부터 1주차를 그대로 쓰면 됩니다. 내 해방 날짜는 ②입니다.")
         : ""));
     for (var i = 0; i < WEEKS.length; i++) {
@@ -1823,23 +1847,25 @@
       if (st === "now") badgeChip = '<span class="c5r-chip ok">이번 주</span>';
       else if (st === "past") badgeChip = '<span class="c5r-chip dim">지남</span>';
       else if (!nextShown) { badgeChip = '<span class="c5r-chip wait">다음</span>'; nextShown = true; }
-      var lvTxt = gw ? (w.id === "w6" ? "보스 게이트" : (w.id === "w5" ? "파티 격파 가능" : w.lv)) : w.lv;
+      var lvTxt = gw ? (GW_LV[w.id] || w.lv) : w.lv;
       var titleTxt = gw && GW_TITLE[w.id] ? GW_TITLE[w.id] : w.title;
+      var nameTxt = gw && GW_N[w.id] ? GW_N[w.id] : w.n;
+      var bossList = (gw && GW_BOSSES[w.id]) ? GW_BOSSES[w.id] : w.bosses;
       /* 카드마다 기준 이름표 — 어떤 기준의 카드인지 카드 안에서 다시 밝힌다 (v130) */
-      var basisChip = '<span class="c5r-chip dim" title="이 카드의 기준">' + (gw ? "흔적 ×1" : "패스 ×3") + "</span>";
+      var basisChip = '<span class="c5r-chip dim" title="이 카드의 기준">' + (gw ? (gwPass ? "패스 ×3" : "흔적 ×1") : "패스 ×3") + "</span>";
       var lvNeedChip = lowLv ? '<span class="c5r-chip wait" title="이 구간 레벨부터 해당">Lv.260+</span>' : "";
       h += '<div class="c5r-week ' + st + '">'
-        + '<div class="wh"><span class="n">' + w.n + "</span>"
+        + '<div class="wh"><span class="n">' + nameTxt + "</span>"
         + '<span class="d mono">' + w.date + "</span>"
         + '<span class="lv">' + (lowLv ? "260 도달 후 · " : "") + lvTxt + "</span>"
         + badgeChip + basisChip + lvNeedChip
         + "</div>"
         + '<div class="wt">' + titleTxt + "</div>"
         + '<div class="wchips">';
-      for (var j = 0; j < w.bosses.length; j++) {
-        h += '<span class="bchip">' + ic("b:" + w.bosses[j][0], w.bosses[j][1])
-          + '<b>' + w.bosses[j][0] + "</b><i>" + DIFF_KR(w.bosses[j][1]) + "</i>"
-          + cutPct(w.bosses[j][0], w.bosses[j][1]) + "</span>";
+      for (var j = 0; j < bossList.length; j++) {
+        h += '<span class="bchip">' + ic("b:" + bossList[j][0], bossList[j][1])
+          + '<b>' + bossList[j][0] + "</b><i>" + DIFF_KR(bossList[j][1]) + "</i>"
+          + cutPct(bossList[j][0], bossList[j][1]) + "</span>";
       }
       h += "</div>"
         + (w.note ? '<div class="wnote">' + (gw ? (GW_NOTE[w.id] || "") : w.note.replace("{{LIB}}", libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null))) + "</div>" : "")
@@ -1860,7 +1886,7 @@
          찾아 숫자·조건 라벨을 갈아 끼우는 키라서 반드시 그대로 둔다
        · v127: 패스 OFF(일반 월드·계산기 토글 OFF)인데 「패스 ON ×3 기준」으로 보이던 정적 라벨을
          지금 조건(passOn)으로 갈라 적는다 — 현재 조건이 오해되지 않게, 반대 조건은 참고 줄로 내린다 */
-    var passOn = gw ? false : libPassOn(null);
+    var passOn = libPassOn(null);   /* v131 — 일반 월드도 «이 캐릭터의 제네시스 패스»를 따른다(c5_calc v131) */
     var passTag = passOn ? "패스 ON ×3 기준" : "패스 없음 ×1 기준";
     inner += kv([
       ["주간 보스 7종 (매주 · " + passTag + ")", passOn ? "1,410" : "470"],
@@ -1883,7 +1909,7 @@
     inner += checkRow("t3_quest", '<div class="c5r-t">해방 퀘스트 선행 수락</div>'
       + '<div class="c5r-u">주간 보스 7종 돌기 <b>전에</b> 수락해야 흔적이 쌓인다</div>', badge(isCk("t3_quest")), { icon: ic("e:🔓") });
     inner += checkRow("t3_geommit", '<div class="c5r-t">주간 보스 7종 + 검은 마법사 주간 확보</div>'
-      + '<div class="c5r-u">' + (gw ? "일반 월드(패스 해당없음 ×1) — 흔적 1배로 직접 모아 해방 · 제네시스 패스·PLUS 없음"
+      + '<div class="c5r-u">' + (gw ? (passOn ? "일반 월드 — 이 캐릭터 <b>제네시스 패스 ON ×3</b> 기준으로 모아 해방" : "일반 월드 — 이 캐릭터 <b>제네시스 패스 OFF ×1</b> 기준(패스는 Lv.255+ 해방 진행 캐릭터만 구매)")
         : libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null)) + '</div>', badge(isCk("t3_geommit")), { icon: ic("e:⚔️") });
     /* 37차 — 이미 해방을 마친 캐릭터는 계산기를 접어 둔다(새 캐릭 계산할 때만 열면 된다) */
     if (libDone) {
@@ -1894,9 +1920,13 @@
       h += inner;
     }
     h += note(gw
-      ? "흔적 = <b>인원으로 나눈 뒤 내림</b> → <b>패스 해당없음 ×1</b> (일반 월드 · 제네시스 패스·PLUS 없음)<br>"
-        + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
-        + "· 파티 최대: 스우 2인 · 나머지 6인"
+      ? (passOn
+        ? "흔적 = <b>인원으로 나눈 뒤 내림</b> → <b>패스 ON ×3</b> (제네시스 패스 · Lv.255+ 해방 진행 캐릭터)<br>"
+          + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
+          + "· 파티 최대: 스우 2인 · 나머지 6인"
+        : "흔적 = <b>인원으로 나눈 뒤 내림</b> → <b>패스 OFF ×1</b> (제네시스 패스 미보유 · Lv.255+ 해방 진행 캐릭터면 구매 가능)<br>"
+          + "· 주간 초기화 목요일 0시 · 검은 마법사는 월간<br>"
+          + "· 파티 최대: 스우 2인 · 나머지 6인")
       : passOn
         ? "흔적 = <b>인원으로 나눈 뒤 내림</b> → 패스 <b>×3</b> (3/17 23:59까지)<br>"
           + "· 패스 없음(×1): 주간 470 · 검은 마법사 600 · 합계 1,070<br>"
@@ -2009,6 +2039,8 @@
     var st = root.C5 && typeof root.C5._readCwState === "function" ? root.C5._readCwState() : null;
     /* 일반 월드 캐릭터 — 시뮬레이터를 직접 만지기 전까지는 0점/미참여 안내 (#82491·#82512) */
     var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
+    /* 미참여 표기 단일 출처 — c5_goal 의 notParticipatingLabel 과 같은 글자 (v131) */
+    var MI_LBL = (root.C5_GOAL && root.C5_GOAL.notParticipatingLabel) || "미참여 — 티어/점수 해당 없음";
     /* 현황판 수동 티어 보정이 있으면 그 티어를 현재로 (#82512·#82522) */
     var M = (root.C5_TAB_DASH && typeof root.C5_TAB_DASH.tierManualNo === "function") ? root.C5_TAB_DASH.tierManualNo() : 0;
     if (M) tn = M;
@@ -2033,7 +2065,7 @@
     var h = "";
 
     /* 상단: 현재 티어 */
-    var simOnly = (gw && !M);
+    var simOnly = !!gw;   /* 일반 월드는 수동 티어 보정이 남아 있어도 티어·힐데 게이트를 그리지 않는다 (v131) */
     var bigIcon = simOnly ? '<i class="c5r-e xl">🌐</i>' : (base ? ic("t:" + base.key, "xl") : '<i class="c5r-e xl">🏆</i>');
     if (simOnly) {
       h += '<div class="c5r-board">'
@@ -2041,7 +2073,7 @@
         + '<div class="br">'
         + '<div class="lab">일반 월드 · ' + esc(d.world || "") + '</div>'
         + '<div class="tn"><span class="dim">일반 월드 캐릭터입니다</span></div>'
-        + '<div class="pt"><span class="c5r-chip dim">챌린저스 미참여 · 0점</span></div>'
+        + '<div class="pt"><span class="c5r-chip dim">' + esc(MI_LBL) + '</span></div>'
         + '</div></div>';
       h += '<div class="c5r-next" style="border-color:rgba(148,163,184,.25);background:rgba(148,163,184,.05)">'
         + '<div class="nh"><span><b>' + esc(d.name || "") + '</b> (' + esc(d.world || "") + ') · 챌린저스 티어 대상이 아니에요</span></div>'
@@ -2236,7 +2268,7 @@
     if (gwName) {
       h += '<section class="c5r-sec c5r-sec-calc">'
         + secHead("🌐", "챌린저스 티어 계산기", "일반 월드 — 해당 없음")
-        + '<div class="c5r-card pad">' + warn("🌐 <b>" + esc(gwName) + " 캐릭터</b> — 챌린저스 포인트·티어 계산기는 <b>챌린저스 월드 전용</b>입니다. 일반 월드 캐릭터는 시즌 점수·주간 미션·코인샵을 쓰지 않으므로 <b>점수·코인·티어를 계산하지 않습니다</b>.<br>· 아래 <b>티어 기준표</b>는 공식 점수 참고용입니다") + "</div></section>";
+        + '<div class="c5r-card pad">' + warn("🌐 <b>" + esc(gwName) + " 캐릭터</b> — 챌린저스 포인트·티어 계산기는 <b>챌린저스 월드 전용</b>입니다. 일반 월드 캐릭터는 시즌 점수·주간 미션·코인샵을 쓰지 않으므로 <b>점수·코인·티어를 계산하지 않습니다</b>.<br>· 티어 점수표·코인샵·힐데 게이트 표는 이 캐릭터에 해당하지 않아 표시하지 않습니다 — 챌린저스 캐릭터를 등록하면 이 자리에 나옵니다") + "</div></section>";
     } else {
     var cwLogo = '<img src="assets/challengers-logo.png" alt="" style="width:18px;height:18px;object-fit:contain;display:block">';
     h += '<section class="c5r-sec c5r-sec-calc">'
@@ -2248,8 +2280,11 @@
       + toggleDetails('<span class="c5r-acc-h"><b>챌섭 티어 계산기</b><span class="tot c5r-tgl"></span></span>', simBody(ctx), true)
       + "</div></div></section>";
     }
-    /* 3) 11단계 사다리 */
-    h += sec("🎖️", "티어 기준표", "브론즈 5,000 ~ 슈퍼챌린저", ladderBody(ctx), { card: "pad" });
+    /* 3) 11단계 사다리 — 일반 월드에는 이 캐릭터의 티어 점수표·코인샵·힐데 게이트가 없다 (v131)
+       · 전에는 일반 월드에도 «티어 기준표»가 그대로 떠서 힐데 게이트·코인 보상이 이 캐릭터 일정처럼 읽혔다 */
+    if (!gwName) {
+      h += sec("🎖️", "티어 기준표", "브론즈 5,000 ~ 슈퍼챌린저", ladderBody(ctx), { card: "pad" });
+    }
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="tier">' + h + "</div>";
   }
@@ -2637,9 +2672,14 @@
       use: "챌린저스 시즌 선물 — <b>챌섭에서 12/30 23:59까지 280</b>을 못 찍으면 <b>본섭(일반 월드) 캐릭터로 받습니다</b> · 수령 <b>12/30 23:59</b> · 보상 사용 <b>12/31 02:00</b>" },
     t2_farm3: { item: "크림슨 메카베리 수령",
       use: "<b>280레벨 이상</b> 사용(300+도 가능) · 받는 캐릭터는 명의당 1개 — 챌섭 280 실패 시 <b>본섭(일반 월드)</b>으로 받습니다 · 만료 <b>12/31 02:00</b>" },
-    a_buy_black: { opt: "18성 유니크 완작 · 추옵 <b>120급+</b> · 윗잠 <b>주스탯 21~30%</b> · 에디 <b>에픽 2줄+</b>" },
+    a_buy_black: { use: "칠흑 눈 · <b>옥션 완작 구매</b>로 맞춥니다 (파풀마 교체)",
+      opt: "18성 유니크 완작 · 추옵 <b>120급+</b> · 윗잠 <b>주스탯 21~30%</b> · 에디 <b>에픽 2줄+</b>" },
+    a_buy_black2: { use: "칠흑 반지 · <b>옥션 완작 구매</b> · 칠흑 4셋 크뎀 5% (선택)" },
     a_buy_rucun: { use: "칠흑 얼굴장식 — <b>완작 구매</b>. 트왈마(여명)를 대체" },
-    a_buy_black3: { use: "칠흑 귀고리·벨트·펜던트 — 에스텔라·도미네이터·데브펜 자리를 교체" }
+    a_buy_black3: { use: "칠흑 귀고리·벨트·펜던트 — 에스텔라·도미네이터·데브펜 자리를 교체" },
+    /* 일반 월드에는 힐데 게이트(챌린저스 티어 게이트)가 없다 → 마깃안·거공은 옥션 기준으로 (v131) */
+    a_equip_plan: { use: "<b>보조 → 여명 4부위(완작/직작 택1) → 마깃안</b>(옥션 완작 · 2/19 이후)" },
+    a_papu: { use: "이벤트 직작 <b>눈 임시템</b> → 마깃안은 <b>옥션 완작</b>으로 교체" },
   };
   /* 목표별 문구 교체(C5_GOAL.textOf) — 같은 체크 id 라도 목표마다 사는 이유가 다르다 */
   function rowText(r, G) {
@@ -2718,12 +2758,13 @@
       sub: "여명 17성 4부위 · 유니크 잠재 주문서/에디셔널 잠재 주문서 · 옥션 구매" },
     w34: { title: "3~4주차 · 제네시스 해방 & 무기 집중",
       sub: "유니크 에디셔널 잠재 주문서 · 블랙 큐브 · 화이트 에디셔널 · 심연의 환생의 불꽃" },
-    /* 일반 월드에는 제네시스 PLUS 보스(세렌·칼로스·대적자·카링·벨로나)가 없다 —
+    /* 일반 월드에는 제네시스 PLUS 주차 미션(세렌·칼로스·대적자·카링·벨로나)이 일정으로 들어오지 않는다 —
        단계 제목에 그 이름을 남기면 «챌섭 일정»이 그대로 이 캐릭터 일정처럼 읽힌다 (v130) */
     w58: { title: "5~8주차 · 아케인 3부위 18성 · 겨울 보약",
-      sub: "아케인 3부위 18성 · 겨울 보약(스페셜 드링크) SP 200 · 남은 코인샵 정리" },
-    w913: { title: "9~13주차 · 힐데 게이트 & 칠흑·에테르넬",
-      sub: "힐데 게이트(2/19~) · 마깃안·거공(드랍 확인 후) · 루컨마·커포링 완작 · 에테르넬 2~3부위" },
+      sub: "아케인 3부위 18성 · 겨울 보약(스페셜 드링크) SP 200 · 남은 강화 재료 정리" },
+    /* v131 — 힐데 게이트는 챌린저스 티어 게이트라 일반 월드 제목에 남기지 않는다 */
+    w913: { title: "9~13주차 · 칠흑·에테르넬 마무리",
+      sub: "마깃안·거공(옥션/드랍 확인 후) · 루컨마·커포링 완작 · 에테르넬 2~3부위" },
     wri: { title: "3/18~3/31 · 이벤트 보상 정리",
       sub: "일반 월드 — 리프·챌린저스 전용 보상 없음 · 이벤트 보상 수령·사용 마감만" }
   };
@@ -2991,10 +3032,9 @@
     }
     rows += itemGoalCut(dat.key, G);
     if (gwDay1) {
-      /* 일반 월드 Day 1 — 도전자 장비·워밍업 챌린지·코인샵이 없는 날이다.
-         챌린저스 체크 항목을 그대로 두면 «보지도 못하는 숙제»가 남는다 */
+      /* 일반 월드 Day 1 — 도전자 장비·코인샵은 없지만 워밍업 챌린지는 «2026-12-17 점검 후 생성한 캐릭터»면 참여할 수 있다 */
       rows += itemTrow({ t: "🌐 일반 월드 — 12/17(목)은 <b>이벤트 수락 대신 레벨 올리기</b>",
-        m: "일반 월드에는 <b>도전자 장비(아이템 버닝 PLUS)·워밍업 챌린지·코인샵</b>이 없습니다. 이 칸은 <b>레벨·장비 기준</b>으로만 보세요 — 200 전은 사냥·테마던전·일일 콘텐츠, 200부터는 아래 사냥터·심볼 순서입니다.", cls: "hot" }, past);
+        m: "일반 월드에는 <b>도전자 장비(아이템 버닝 PLUS)·챌린저스 코인샵</b>이 없습니다. <b>워밍업 챌린지</b>는 <b>12/17 점검 후 생성한 캐릭터</b>면 일반 월드에서도 참여할 수 있으니 이벤트 목록에서 수락하세요. 이 칸은 <b>레벨·장비 기준</b>으로만 보세요 — 200 전은 사냥·테마던전·일일 콘텐츠, 200부터는 아래 사냥터·심볼 순서입니다.", cls: "hot" }, past);
     } else {
     for (i = 0; i < dat.rows.length; i++) {
       r = dat.rows[i];
@@ -3051,7 +3091,7 @@
     var stepOn = !!(allDone && ss.k !== "soon");
     var gwHead = gw ? GW_STEP_HEAD[dat.key] : null;
     var headTitle = gwDay1 ? "Day 1 · 12/17(목) — 일반 월드 시작(레벨·장비 기준)" : (gwHead ? gwHead.title : dat.title);
-    var headSub = gwDay1 ? "일반 월드 — 도전자 장비·워밍업·코인샵 없음 · 레벨·장비 기준만"
+    var headSub = gwDay1 ? "일반 월드 — 도전자 장비·코인샵 없음 · 레벨·장비 기준만"
       : (gwHead ? gwHead.sub : (dat.period + " · " + dat.sub));
     return '<details id="i_step' + (idx + 1) + '" class="tlstep' + (ss.k === "now" ? " now" : "") + ((past || stepOn) ? " done" : "") + '"' + (open ? " open" : "") + ">"
       + '<summary><div class="tl-hd">'
@@ -3250,7 +3290,7 @@
     h += '<div class="c5r-intro">'
       + (gw
         ? "<b>12/17(목) Day 1부터 — 레벨·장비 구간 참고용</b>"
-          + "<span>일반 월드 — 코인샵·패스·티어 일정은 없습니다 · 사냥터·심볼·장비 기준만 보세요</span>"
+          + "<span>일반 월드 — 챌린저스 코인샵·티어 일정은 없습니다 · 사냥터·심볼·장비 기준만 보세요</span>"
         : "<b>12/17(목) Day 1부터 목표 도달·해방까지 — 날짜 순서 그대로</b>"
           + "<span>매주 목요일 초기화 → 레벨 범위 몬스터 10,000마리 → 그날 코인샵 구매 · 강화 투입</span>")
       + (st.ch ? "<em>Lv." + st.lv + " 기준 · 지금 구간 " + esc(STEPS[now].days) + "</em>"
@@ -3260,9 +3300,7 @@
       + '<span class="brow">📌 <b>기준</b> · 이벤트 풀참 · 일퀘 · 주간 보스 · 에픽 던전 · 목요일 사냥 1만 마리</span>'
       + '<span class="brow">' + (gw ? '🌐 <b>일반 월드 — 챌린저스 목표 없음</b> · 레벨/장비 기준만' : '🎯 <b>' + esc(goalText(G)) + '</b>') + '</span>'
       + (gw ? '' : '<span class="brow">패스 ' + esc(passTxt) + '</span>')
-      /* 일반 월드에는 제네시스 패스·PLUS 가 없다 — 「최단 1/1 해방」 날짜를 그대로 보여 주면
-         없는 패스를 전제한 날짜가 이 캐릭터 계획처럼 읽힌다 (v125) */
-      + (gw ? '<span class="brow">→ 해방은 <b>일반 월드 기준</b> — 제네시스 패스·PLUS 없이 직접 진행</span>'
+      + (gw ? '<span class="brow">→ 해방은 <b>일반 월드 기준</b> — <b>제네시스 패스·PLUS 없이 직접</b> 모으는 경로가 기본이고, 이 캐릭터는 <b>흔적 ' + (libPassOn(null) ? "×3" : "×1") + '</b> 기준입니다 (패스는 Lv.255+ 해방 진행 캐릭터만 구매)</span>'
         : '<span class="brow">→ ' + goalLibText(G) + '</span>')
       /* 기간·리프·서플라이 마감은 육성 탭(📌 마감 캘린더) 한 곳에만 — 여기서는 반복하지 않는다 */
       + '</div>';
