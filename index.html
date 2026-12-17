@@ -864,6 +864,20 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
   .wrap{padding-bottom:8px}
 }
+/* 44차 (v124) — 모듈 CSS(c5_tab_dash)에 남은 8~8.5px 보조 글자 하한 · 마지막 카드가 플로팅 버튼에 가리지 않게 */
+@media (max-width:460px),(pointer:coarse){
+  html body .c5d-ava-tag, html body .c5d-slot i, html body .c5d-manchip, html body .c5d-mannt,
+  html body .c5d-tb em, html body .c5d-tno, html body .c5d-st, html body .c5d-pass,
+  html body .c5d-stageline, html body .c5d-kv2, html body .c5d-cp2n, html body .c5d-cp2s,
+  html body .c5d-mon, html body .c5d-syetad, html body .c5d-sydays, html body .c5d-grade,
+  html body .c5d-core i, html body .c5hx-fx, html body .c5hx-tg, html body .c5hx-my,
+  html body .c5hx-acc, html body .c5hx-foot, html body .c5hx-lock em,
+  html body .c5d-etam, html body .c5d-etal{font-size:10px !important;line-height:1.4}
+  html body .c5d-lchip, html body .c5d-jobre, html body .c5d-calgo, html body .c5d-manchip{min-height:40px}
+  /* 본문 마지막 카드가 플로팅(뒤로·TOP) 아래로 숨지 않게 */
+  html body #app{padding-bottom:74px}
+  html body .memocard, html body .credit{margin-bottom:calc(74px + env(safe-area-inset-bottom))}
+}
 /* 가로 스크롤 힌트 (넓은 표·가로 칩줄) */
 .c5-hxw{position:relative;min-width:0;max-width:100%}
 .c5-hx-hint{display:flex;align-items:center;justify-content:center;gap:5px;margin:3px 0 4px;padding:3px 9px;border-radius:99px;
@@ -918,7 +932,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
       <div class="c5m-sec">
         <div class="macc-hd" style="margin-bottom:5px"><span class="macc-t">레벨 수동 입력</span><span class="macc-s">API 없이도 이 레벨로 계산</span></div>
         <div class="macc-row">
-          <input class="mlv" id="mlv" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1~300" aria-label="레벨 직접 입력" autocomplete="off">
+          <input class="mlv" id="mlv" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="1~300" aria-label="레벨 직접 입력" autocomplete="off">
           <button class="mapply" id="mapply" type="button" title="레벨·패스·목표·직업을 모두 저장하고 창은 열어 둡니다">적용</button>
           <button class="mclear" id="mclear" type="button" disabled title="수동 레벨만 지우고 API 레벨로 돌아갑니다 — 패스·목표 설정은 그대로예요" aria-label="수동 레벨만 해제">레벨 해제</button>
         </div>
@@ -952,10 +966,10 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     체크는 항목별로, 메모는 <b>캐릭터별로</b> 자동 저장돼요. 탭 위치도 기억합니다.
   </footer>
   <div class="offlinks" aria-label="메이플스토리 공식 링크">
-    <a href="https://maplestory.nexon.com/News/Event/Ongoing/1449" target="_blank" rel="noopener">챌린저스 시즌5 이벤트 ↗</a>
-    <a href="https://maplestory.nexon.com/news/update/819" target="_blank" rel="noopener">1.2.422 업데이트 안내 ↗</a>
-    <a href="https://maplestory.nexon.com/news/update/818" target="_blank" rel="noopener">1.2.421 업데이트 안내 ↗</a>
-    <a href="https://maplestory.nexon.com/news/update/817" target="_blank" rel="noopener">1.2.420 업데이트 안내 ↗</a>
+    <a href="https://maplestory.nexon.com/News/Event/Ongoing/1449" target="_blank" rel="noopener">시즌5 SELECTION 이벤트 ↗</a>
+    <a href="https://maplestory.nexon.com/news/update/819" target="_blank" rel="noopener">1.2.422 이벤트·업데이트 ↗</a>
+    <a href="https://maplestory.nexon.com/news/update/818" target="_blank" rel="noopener">1.2.422 컨텐츠·개선 ↗</a>
+    <a href="https://maplestory.nexon.com/news/update/817" target="_blank" rel="noopener">1.2.422 메카닉 리마스터 ↗</a>
   </div>
   <div class="credit" id="c5credit">
     <div class="cr-line"></div>
@@ -967,27 +981,27 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=123" defer></script>
-<script src="c5_item_icons.js?v=123" defer></script>
-<script src="c5_skill_icons.js?v=123" defer></script>
-<script src="c5_calc.js?v=123" defer></script>
-<script src="c5_hero.js?v=123" defer></script>
+<script src="c5_icons.js?v=124" defer></script>
+<script src="c5_item_icons.js?v=124" defer></script>
+<script src="c5_skill_icons.js?v=124" defer></script>
+<script src="c5_calc.js?v=124" defer></script>
+<script src="c5_hero.js?v=124" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=123" defer></script>
-<script src="c5_jobs_p2.js?v=123" defer></script>
-<script src="c5_jobs_p3.js?v=123" defer></script>
-<script src="c5_jobs_hexa.js?v=123" defer></script>
+<script src="c5_jobs_data.js?v=124" defer></script>
+<script src="c5_jobs_p2.js?v=124" defer></script>
+<script src="c5_jobs_p3.js?v=124" defer></script>
+<script src="c5_jobs_hexa.js?v=124" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=123" defer></script>
-<script src="class_coef_extra.js?v=123" defer></script>
-<script src="core.js?v=123" defer></script>
-<script src="c5_spec.js?v=123" defer></script>
+<script src="job_cuts_extra.js?v=124" defer></script>
+<script src="class_coef_extra.js?v=124" defer></script>
+<script src="core.js?v=124" defer></script>
+<script src="c5_spec.js?v=124" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=123" defer></script>
-<script src="c5_tab_dash.js?v=123" defer></script>
-<script src="c5_gh_nexon.js?v=123" defer></script>
-<script src="c5_tab_road.js?v=123" defer></script>
-<script src="c5_tab_rest.js?v=123" defer></script>
+<script src="c5_goal.js?v=124" defer></script>
+<script src="c5_tab_dash.js?v=124" defer></script>
+<script src="c5_gh_nexon.js?v=124" defer></script>
+<script src="c5_tab_road.js?v=124" defer></script>
+<script src="c5_tab_rest.js?v=124" defer></script>
 <script>
 (function(){
 "use strict";
@@ -1164,6 +1178,28 @@ function ckMirror(id, on){
     if (on) LS.set(P + 'ck_' + id, '1'); else LS.del(P + 'ck_' + id);
   } catch (e) {}
 }
+/* 44차 (v124) — 「이 구간 완료」 같은 «파생 체크»는 공용 키→ 캐릭터 스코프로 접지 않는다.
+   · 육성·아이템 탭 모듈(c5_tab_rest)은 단계의 하위 줄이 모두 끝났다고 판단하면
+     「이 구간 완료」 머리 체크를 스스로 켜서 공용 키에 쓴다(사용자가 누른 것이 아니다).
+   · 그 값을 그대로 접으면 진행도가 «체크하지 않았는데» 2/106 → 6/106 → 8/106 처럼 올라간다.
+   · 화면에 실제로 그려진 체크가 `이 구간 완료`(aria-label)면 접지 않는다.
+     (사용자가 직접 누를 때는 index.html 의 change 핸들러가 스코프 키에 저장한다) */
+function isDerivedMirrorId(id){
+  try {
+    if (!id || typeof document === "undefined" || !document.querySelector) return false;
+    var els = document.querySelectorAll('[data-ck="' + String(id).replace(/"/g, '') + '"]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var lab = el && el.getAttribute ? String(el.getAttribute("aria-label") || "") : "";
+      if (lab.indexOf("구간 완료") >= 0) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+/* 진행도에서 빼는 «파생» 체크 id — 아이템 탭 단계 머리(i_stepN)는 하위 줄 합계로 자동으로 켜지는 값이다 */
+function isDerivedCkId(id){
+  return /^i_step[0-9]+$/.test(String(id || ""));
+}
 function ckMirrorSync(force){
   try {
     var pre = P + 'ck_', n = curChar(), i, keys, sp, src = [], k;
@@ -1180,6 +1216,7 @@ function ckMirrorSync(force){
         if (LS.get(keys[i]) !== '1') continue;
         var cid = keys[i].slice(pre.length);
         if (!cid || cid.indexOf('__') >= 0) continue;
+        if (isDerivedMirrorId(cid)) continue;   /* 화면에 「이 구간 완료」로 그려진 자동 체크는 승계하지 않는다 */
         var sk = pre + tok + '__' + cid;
         if (LS.get(sk) !== '1') LS.set(sk, '1');
       }
@@ -1198,6 +1235,12 @@ var CK_MIG = 'ck_mig_done';
 function migrateChecksTo(name){
   if (!name) return;
   if (DEV.get(CK_MIG) === '1') return;
+  try {
+    /* 44차 (v124) — 공용 키의 주인(ch5_ck_owner)이 다른 캐릭터면 «그 캐릭터의 거울»이다.
+       그대로 옮기면 새 캐릭터가 이전 캐릭터의 체크를 그대로 받는다 → 옮기지 않고 넘긴다. */
+    var tok = encName(name), own = LS.get(P + 'ck_owner');
+    if (own && own !== tok) { try { DEV.set(CK_MIG, '1'); } catch (e0) {} return; }
+  } catch (eG) {}
   try {
     var keys = [], n = 0, i, k;
     try { n = localStorage.length || 0; } catch (e) { n = 0; }
@@ -1403,7 +1446,10 @@ function parseManualLv(v){
     return (v >= 1 && v <= 300) ? v : null;
   }
   if (typeof v === "boolean") return null;             /* Number(true)=1 로 새지 않게 */
-  var s = String(v).replace(/\s+/g, "");
+  /* 44차 (v124) — 앞뒤 공백만 다듬고 `trim()` 한 값 전체를 검증한다.
+     · 예전에는 \s 를 전부 지워 "2 9" 같은 입력까지 29 로 바꿨다(조용한 변환).
+     · 공백을 뺀 «전체»가 1~300 정수가 아니면 null → 저장 전에 안내한다. */
+  var s = String(v).replace(/^[\s\u00a0]+|[\s\u00a0]+$/g, "");
   if (!/^[0-9]{1,3}$/.test(s)) return null;
   var n = parseInt(s, 10);
   return (n >= 1 && n <= 300) ? n : null;
@@ -1534,9 +1580,14 @@ function libEta(){
   var C = window.C5_CALC;
   if (!C || !C.liberation || typeof C.liberation.calc !== "function") return null;
   var sum = libCalcSummary();
-  if (sum && sum.eta && sum.eta.endDate) return sum.eta;
-  var lib = rawLib() || {};
   var pass = libPass();
+  /* 44차 (v124) — 해방 날짜와 패스 상태를 한 곳에서 맞춘다(트랙1 P0).
+     · 계산기(c5_calc)는 「계산기 전용 패스」를 따로 저장한다. 그래서 설정에서 패스를 켰는데
+       계산기 저장값이 OFF면 현황판만 3/11·4/8(1배)로 늦게 나오는 불일치가 있었다.
+     · 현황판·해방 카드는 «설정(prefs) 패스» 하나만 본다 — 계산기 eta 의 pass 가 다르면
+       그 값을 쓰지 않고, 같은 단계·시작일·격파·보유 흔적만 받아 설정 패스로 다시 계산한다. */
+  if (sum && sum.eta && sum.eta.endDate && (sum.eta.pass === undefined || !!sum.eta.pass === !!pass)) return sum.eta;
+  var lib = rawLib() || {};
   var touched = !!(sum && sum.touched);
   var stage = touched && sum.stage ? sum.stage : "van-leon";
   var startDate = touched && sum.startDate ? sum.startDate : dayStr();
@@ -2962,7 +3013,7 @@ function progress(){
   /* (3) 분자 — 합집홥 중 체크된 개수 (지금 화면에서 「사지 않는 줄」로 내려간 항목은 뺀다) */
   var skipNow = {}, anyEl = null;
   try {
-    var sk = document.querySelectorAll('#app .c5i-skip [data-ck]');
+    var sk = document.querySelectorAll('#app .c5i-skip [data-ck], #app [data-c5r-skip] [data-ck], #app [data-c5r-skip][data-ck]');
     for (i = 0; i < sk.length; i++){ anyEl = sk[i].getAttribute('data-ck'); if (anyEl) skipNow[anyEl] = 1; }
   } catch (e3) {}
   var done = 0, live = [], skippedAny = false;
@@ -3537,6 +3588,14 @@ function loadSpec(name, force){
   if (!S) return null;
   name = (name || "").trim();
   if (!name){ try { S.clear(); } catch(e){} return null; }
+  /* 44차 (v124) — 다른 캐릭터로 바뀌면 «이전/취소한 캐릭터의 환산»을 먼저 지운다.
+     · c5_spec.ensure() 는 이름이 달라져도 새 응답이 올 때까지 ST.payload·ST.spec 을 그대로 둔다.
+       그래서 캐릭터를 바꾸거나 등록을 취소한 직후 현황판에 이전 캐릭터의 환산 칩이 남았다.
+     · 이름이 다르면 clear() 로 비우고 받는다(응답이 오면 그 캐릭터 값으로 채워진다). */
+  try {
+    var st0 = (typeof S.state === "function") ? S.state() : null;
+    if (st0 && String(st0.name || "") !== name) S.clear();
+  } catch (eC) {}
   try { return S.ensure(name, function(){ paint(); }, !!force); } catch(e){ return null; }
 }
 function fmtSyncTime(ts){
@@ -4108,7 +4167,7 @@ function manualEffectiveStr(){
 }
 function manualRawInp(){
   var inp = document.getElementById('mlv');
-  return inp ? String(inp.value || "").replace(/\s+/g, "") : "";
+  return inp ? String(inp.value || "").replace(/^[\s\u00a0]+|[\s\u00a0]+$/g, "") : "";
 }
 /* 모달 초안(패스·목표·직업)이 저장값과 다른가 */
 function maccDraftDiffers(){
@@ -4208,13 +4267,14 @@ function applyManual(keepOpen){
   _MANUAL_EMPTY = false;
   /* 조회 중에는 캐릭터 컨텍스트를 바꾸지 않는다 — 새 닉네임 조회가 끝난 뒤 저장 */
   if (state.loading){ setManualNote('조회 중이에요 — 조회가 끝난 뒤에 저장해 주세요.', true); return -1; }
-  var raw = String(inp ? inp.value : "").replace(/\s+/g, "");
+  var raw = String(inp ? inp.value : "").replace(/^[\s\u00a0]+|[\s\u00a0]+$/g, "");
   /* 트랙1 P1 — 음수·문자를 «조용히» 숫자로 바꾸지 않는다(-5 → 5 금지).
      칸에 남은 값 그대로 안내하고 저장을 막는다. 소수(260.5)도 정수만 저장된다고 안내. */
   if (raw && /[^0-9]/.test(raw)){
-    setManualNote(/\./.test(raw)
+    setManualNote(/^[0-9]*\.[0-9]*$/.test(raw)
       ? '레벨은 <b>정수 1~300</b>만 넣을 수 있어요 — <b>소수(.)</b>는 저장되지 않아요. <b>260.5 → 260</b>처럼 정수로 다시 넣어 주세요.'
-      : '레벨은 <b>1~300</b> 사이 숫자만 넣을 수 있어요 — <b>음수(-)나 글자</b>는 저장되지 않아요.', true);
+      : '레벨은 <b>1~300</b> 사이 숫자만 넣을 수 있어요 — <b>' + esc(raw) + '</b>은 저장되지 않아요(글자·음수).', true);
+    setHint('');                    /* 인라인 오류와 반대되는 예전 토스트를 동시에 띄우지 않는다 */
     state.mlvBad = true;
     return -1;
   }
@@ -4654,15 +4714,19 @@ function bind(){
        · 이제 남은 글자를 그대로 두고 경고만 띄우며, 적용 단계에서 막는다. */
     mi.addEventListener('input', function(){
       state.mlvDirty = true;
+      /* 44차 (v124) — 앞공백이 붙은 붙여넣기를 «조용히 잘라» 저장되지 않던 문제.
+         · 예전에는 \s 를 지우고 v0.slice(0,4) 로 잘라 `Lv.29`·`   29` 가 `Lv.2`/`2` 로 바뀌었다.
+         · 이제 앞공백만 다듬고(붙여넣기 정리) 자르지 않는다 — 길이·글자는 적용 단계에서 전체 검증. */
       var raw0 = String(mi.value || "");
-      var v0 = raw0.replace(/\s+/g, "");
-      if (v0.length > 4) v0 = v0.slice(0, 4);
-      if (mi.value !== v0) mi.value = v0;
+      var t0 = raw0.replace(/^[\s\u00a0]+/, "");
+      if (mi.value !== t0) { try { mi.value = t0; } catch (e0) {} }
+      var v0 = t0.replace(/^[\s\u00a0]+|[\s\u00a0]+$/g, "");
       if (/[^0-9]/.test(v0)){
         state.mlvBad = true;
-        setManualNote(/\./.test(v0)
+        setManualNote(/^[0-9]*\.[0-9]*$/.test(v0)
           ? '레벨은 <b>정수 1~300</b>만 넣을 수 있어요 — <b>소수(.)</b>는 저장되지 않아요. <b>260.5 → 260</b>처럼 정수로 다시 넣어 주세요'
-          : '레벨은 <b>1~300</b> 사이 숫자만 넣을 수 있어요 — <b>음수(-)·글자</b>는 저장되지 않아요.', true);
+          : '레벨은 <b>1~300</b> 사이 숫자만 넣을 수 있어요 — <b>' + esc(v0) + '</b>은 저장되지 않아요(글자·음수).', true);
+        setHint('');                        /* 인라인 오류와 동시에 뜨던 예전 토스트를 지운다 */
       } else if (state.mlvBad){
         state.mlvBad = false;
         syncManualUI();
@@ -4670,7 +4734,14 @@ function bind(){
     });
     /* Enter 는 «레벨만» 적용 — 창은 열어 두고, 패스·목표는 적용·완료 버튼으로만 저장한다 */
     mi.addEventListener('keydown', function(e){
-      if (e && e.key === "Enter"){ e.preventDefault(); try { applyManual(true); } catch (err) {} }
+      if (e && e.key === "Enter"){
+        e.preventDefault();
+        try {
+          var r = applyManual(true);
+          /* Enter 후 상태 문구를 즉시 한 번 더 동기화 — 입력칸·안내·토스트가 엇갈리지 않게 */
+          if (r >= 1) { syncManualUI(); setManualNote('✅ <b>Enter</b>로 수동 <b>Lv.' + r + '</b> 적용 — 창은 열어 둘게요'); }
+        } catch (err) {}
+      }
     });
   }
   /* 수동입력 아코디언 안 패스 · 목표 설정 (38차 추가 지시 · 39차 P0 #4 · 40차 P0 #1)
@@ -4964,13 +5035,16 @@ var BOSS_GATE_FIX = {
   "카오스 자쿰": 90, "카오스 벨룸": 180, "카오스 파풀라투스": 135,
   "카오스 블러디 퀸": 180, "카오스 피에르": 180, "카오스 반반": 180,
   "하드 매그너스": 175, "노말 가엔슬": 190, "카오스 가엔슬": 190,
-  "노말 듄켈": 255, "하드 듄켈": 255, "카오스 듄켈": 255
+  "노말 듄켈": 255, "하드 듄켈": 255, "카오스 듄켈": 255,
+  /* 1.2.422 — 노멀 메이린: 보스 Lv.235(270→235), 입장 Lv.260(챌린저스 월드 미션 진행 캐릭만) */
+  "메이린": 260
 };
 function bossGateFixOf(name){
   if (BOSS_GATE_FIX[name] != null) return BOSS_GATE_FIX[name];
   var n = String(name == null ? "" : name).trim();
   if (/(^|\s)듄켈$/.test(n)) return 255;       /* 공식 입장 레벨 255 — 보스 레벨 265와 분리 */
   if (/(^|\s)가엔슬$/.test(n)) return 190;     /* 노말·카오스 모두 190 — 보스 레벨 285와 분리 */
+  if (/(^|\s)메이린$/.test(n)) return 260;     /* 보스 Lv.235 · 입장 Lv.260 (1.2.422) */
   return 0;
 }
 function patchBossGateLv(){
@@ -4988,6 +5062,14 @@ function patchBossGateLv(){
       if ((Number(b.lv) || 0) !== gate) b.lv = gate;           /* 컷 표·게이트가 쓰는 lv = 입장 레벨 */
     }
   } catch (e) {}
+  /* 44차 (v124) — 메이린은 DK 보스컷 표에 없고 c5_calc 의 입장 레벨 표(CW_BOSS_LV)에만 있다.
+     그 표가 «보스 레벨 235»를 입장 레벨로 쓰고 있었다 → 1.2.422 공식 입장 레벨 260 으로 바로잡는다.
+     (core.js·c5_calc.js 는 이번 트랙 수정 금지 — 로드된 표만 런타임에 고친다) */
+  try {
+    var C = window.C5_CALC;
+    var L = C && C.challengers && C.challengers.BOSS_LV;
+    if (L && L.meilin && typeof L.meilin === "object") L.meilin.normal = 260;
+  } catch (e2) {}
 }
 function bossGateInfoOf(name){
   var gate = bossGateFixOf(name);

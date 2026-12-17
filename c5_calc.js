@@ -703,6 +703,21 @@
     if (ha < 0 || ha < hi) return false;
     return cwCanEnter("hilde", need, level);
   }
+  /* 게이트가 막힌 이유를 세 갈래로 나누어 적는다 (P1 · 2026-12-17 v124)
+     · 난이도 미선택 / 입장 레벨 부족 / 1인 격파 미완료 — 전에는 모두 '1인 필요'로 뭉쳐 있었다 */
+  function gateWhyText(need, have, level) {
+    need = need || "normal";
+    var label = esc(CW_HILDE_LABEL[need] || "");
+    var hi = CW_HILDE_ORDER.indexOf(need);
+    var ha = CW_HILDE_ORDER.indexOf(have || "");
+    var needLv = cwEnterLv("hilde", need);
+    if (!have || ha < 0) return '힐데 난이도가 <b>미선택</b>입니다 — 보스 탭에서 힐데 <b>' + label + ' 1인</b>으로 골라야 통과합니다';
+    if (needLv && num(level, 0) > 0 && num(level, 0) < needLv) {
+      return '힐데 <b>' + label + ' 입장 Lv.' + needLv + '</b> 필요 — 지금 <b>Lv.' + level + '</b>이라 입장할 수 없습니다';
+    }
+    if (ha < hi) return '힐데 <b>' + label + ' 1인</b> 격파가 필요합니다 — 지금 선택은 <b>' + esc(CW_HILDE_LABEL[have] || have) + '</b>';
+    return '힐데 <b>' + label + ' 1인</b> 격파가 확인되지 않았습니다';
+  }
   function cwDiffIndex(boss, diff) {
     for (var i = 0; i < boss.diffs.length; i++) if (boss.diffs[i][0] === diff) return i;
     return -1;
@@ -1141,6 +1156,47 @@
   C5._api = null;
   C5._st = null;
 
+  /* ── 일반 월드(챌린저스 아님) 판정 — 한 곳에서만 본다 (P0 · 2026-12-17 v124) ──
+     증상: "일반 월드 캐릭터 — 챌린저스 시즌 점수·주간 미션 계획은 쓰지 않아요"라고 안내하면서
+           티어 계산기·코인 총량·구매 필수 추천이 그대로 뜨고 체크까지 됐다.
+     처방: 화면(계산기·구매 추천)이 같은 판정 함수 하나를 쓴다 — 캐릭터의 world 가
+           '챌린저스'로 시작하지 않으면 일반 월드다. (수동 입력 캐릭터는 월드를 모르므로 제외) */
+  function c5CharData() {
+    try {
+      var api = C5._api;
+      if (api && typeof api.data === "function") { var d = api.data(); if (d) return d; }
+    } catch (e) {}
+    try {
+      var r = root.CH5;
+      if (r && r.state && r.state.data) return r.state.data;
+      if (r && typeof r.data === "function") return r.data();
+    } catch (e2) {}
+    return null;
+  }
+  function c5GeneralWorld() {
+    var d = c5CharData();
+    if (!d || d.manualOnly === true) return "";
+    var w = String(d.world || "");
+    if (!w || w.indexOf("챌린저스") >= 0) return "";
+    return w;
+  }
+  C5.isGeneralWorld = function () { return !!c5GeneralWorld(); };
+  C5.generalWorld = c5GeneralWorld;
+
+  /* ── 패스 ON/OFF 단일 출처 (P0 · 2026-12-17 v124) ────────────────────────
+     증상: 패스 ON인데 상단 요약은 "최단 2027-03-11", 계산기는 1/14, 현황판은 4/8 — 화면마다 달랐다.
+     원인: 계산기는 설정(CH5.libPass)을, c5_tab_rest 의 상단 요약은 API 캐릭터의 대적자의 힘(liberation.pass)을
+           각각 다른 곳에서 읽었고, 실패하면 하드코딩 날짜(1/1 · 2/18)로 떨어졌다.
+     처방: libState() 가 쓰는 값과 **같은 순서**(계산기를 건드렸으면 그 토글 → 아니면 설정)를
+           C5.libPassNow() 하나로 내보내고, 상단 요약도 이 값을 쓴다. */
+  C5.libPassNow = function () {
+    try {
+      var saved = C5._read(C5._KEY_LIB, null);
+      if (saved && saved.touched && typeof saved.pass === "boolean") return !!saved.pass;
+    } catch (e) {}
+    return !!canonPass();
+  };
+
   C5.totalPoint = function () {
     try {
       var st = C5._cwEffective();
@@ -1484,7 +1540,9 @@
     ".c5cw-lvtxt{text-align:right;line-height:1.25}",
     ".c5cw-lvtxt b{display:block;font-size:12px;color:#f2f4fa}",
     ".c5cw-lvtxt span{font-size:10px;color:#8e95a8}",
-    ".c5cw-lvinp{width:88px;padding:6px 10px;border-radius:99px;background:#161923;border:1px solid #2c3140;color:#fff;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:800;text-align:center}",
+    ".c5cw-lvinp{width:96px;padding:6px 10px;border-radius:99px;background:#161923;border:1px solid #2c3140;color:#fff;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:800;text-align:center;-moz-appearance:textfield;appearance:textfield}",
+    /* 숫자 스피너가 자리를 먹어 placeholder(260~295)가 잘리던 문제 — 스피너를 숨긴다 (P1 · v124) */
+    ".c5cw-lvinp::-webkit-outer-spin-button,.c5cw-lvinp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}",
     /* placeholder '260~295'가 88px에서 '260~29'로 잘리던 문제 — 글자 크기·여백을 줄여 끝까지 보이게 (P1) */
     ".c5cw-lvinp::placeholder{font-size:11px;font-weight:700;letter-spacing:-.2px;color:#7b8296;opacity:1}",
     ".c5cw-lvinp::-webkit-input-placeholder{font-size:11px;font-weight:700;letter-spacing:-.2px;color:#7b8296}",
@@ -2138,14 +2196,21 @@
       h.push('<div class="sub">' + comma(res.days) + '일 남음 · 약 ' + Math.ceil(res.days / 7) + '주</div>');
     }
     h.push('<div class="c5c-grid">');
+    /* 해방 상단 합계 — 패스 상태를 숫자 옆에 같이 적는다 (P0 · 2026-12-17 v124)
+       · 패스 ON이면 주간 7종 1,410 / 검은 마법사 1,800 / 합계 3,210, OFF이면 470 / 600 / 1,070
+       · 전에는 주간·월간만 적고 합계가 없어, 상단 요약과 계산기가 다른 숫자처럼 보였다 */
+    var passLbl = (res.mult === 3 ? '패스 ON ×3' : '패스 OFF ×1');
     h.push('<div class="c5c-kv"><span>주간 격파 합</span><b>' + comma(res.weeklyGain) + '</b></div>');
-    h.push('<div class="c5c-kv"><span>월간 흔적(검은 마법사)</span><b>' + comma(res.monthlyGain) + '</b></div>');
+    h.push('<div class="c5c-kv"><span>검은 마법사(월간)</span><b>' + comma(res.monthlyGain) + '</b></div>');
+    h.push('<div class="c5c-kv"><span>합계 (' + passLbl + ' 기준)</span><b>' + comma(num(res.weeklyGain, 0) + num(res.monthlyGain, 0)) + '</b></div>');
     /* 라벨 혼동 수정 — '지금 단계 요구'와 '지금 단계부터 끝까지 누적'을 나눠 적는다 */
     h.push('<div class="c5c-kv"><span>지금 단계 요구</span><b>' + comma(res.stageNow) + '</b></div>');
     h.push('<div class="c5c-kv"><span>남은 누적 요구(지금 단계~끝)</span><b>' + comma(res.stageNeed) + '</b></div>');
     h.push('<div class="c5c-kv"><span>남은 필요 흔적(보유 ' + comma(res.heldTraces) + ' 차감 후)</span><b>' + comma(res.remaining) + '</b></div>');
     h.push('</div>');
-    h.push('<div class="c5c-note" style="margin-top:2px">· <b>주간 격파 합</b> = 지금 켜 둔 난이도·인원으로 <b>1주에 받는 계획값</b>(위 자동 보유와 다른 값 — 미격파는 계획만 0으로 바꿉니다)</div>');
+    h.push('<div class="c5c-note" style="margin-top:2px">· <b>주간 격파 합</b> = 지금 켜 둔 난이도·인원으로 <b>1주에 받는 계획값</b>(위 자동 보유와 다른 값 — 미격파는 계획만 0으로 바꿉니다)<br>' +
+      '· 상단 합계: <b>주간 7종 ' + comma(res.weeklyGain) + ' / 검은 마법사 ' + comma(res.monthlyGain) + ' / 합계 ' + comma(num(res.weeklyGain, 0) + num(res.monthlyGain, 0)) + ' (' + passLbl + ' 기준)</b>' +
+      (res.mult === 3 ? ' — 패스 ON이면 이 합계가 그대로 1주 흔적이 됩니다(해방 일정 표의 주간 행과 같은 값)' : ' — 패스 ON이면 3배(주간 1,410 · 검은 마법사 1,800 · 합계 3,210)가 됩니다') + '</div>');
     h.push('</div>');
 
     /* 주차별 누적 */
@@ -2419,6 +2484,21 @@
     try { setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 15000); } catch (e3) {}
   }
   function paintCw(api, box, openBossId) {
+    /* 일반 월드 — 챌린저스 포인트·티어 계산기는 이 캐릭터에 해당하지 않는다 (P0 · 2026-12-17 v124)
+       · 전에는 일반 월드 캐릭터에도 프리셋·보스 타일·코인 총량이 그대로 떠서 체크·계산이 됐다
+       · 저장값도 건드리지 않는다(계산기 상태를 아예 쓰지 않음) */
+    var gwName = c5GeneralWorld();
+    if (gwName) {
+      if (box) {
+        box.innerHTML = '<div class="c5c">'
+          + '<div class="c5c-warn">🌐 <b>' + esc(gwName) + ' 캐릭터</b> — 챌린저스 포인트·티어 계산기는 <b>챌린저스 월드 전용</b>입니다. '
+          + '일반 월드 캐릭터는 시즌 점수·주간 미션·코인샵을 쓰지 않으므로 점수·코인·티어를 계산하지 않습니다.</div>'
+          + '<div class="c5c-note">· 아래 <b>티어 기준표</b>는 공식 티어 점수 참고용입니다(이 캐릭터 점수 아님)<br>'
+          + '· 챌린저스 캐릭터를 등록하면 이 자리에 계산기가 열립니다</div>'
+          + '</div>';
+      }
+      return;
+    }
     var st = cwState(api);
     var res = challengersCalc(st);
     /* 입장 게이트 기준 레벨 — 계산 결과가 쓴 값(빈 칸이면 캐릭터 레벨) 을 화면에서도 그대로 쓴다 */
@@ -2464,6 +2544,13 @@
     h.push('</div>');
     /* 레벨 입력이 범위를 벗어나 잘린 경우 그 사실을 보여 준다(조용히 바꾸지 않는다) */
     if (box._cwLvMsg) h.push('<div class="c5c-warn">' + box._cwLvMsg + '</div>');
+    /* 빈 레벨 — 두 가지 기준을 한 화면에서 같이 밝힌다 (P1 · 2026-12-17 v124)
+       · 전에는 레벨 미션은 0점인데 입장 게이트는 캐릭터 레벨로 보아,
+         같은 화면에서 '0점'과 'Lv.282 기준 입장 가능'이 섞여 보였다 */
+    if (!st.level) {
+      h.push('<div class="c5c-note">· <b>목표 레벨이 비어 있습니다</b> — 레벨 미션은 <b>0점</b>이고, 입장 게이트는 ' +
+        (gateLvNow ? '<b>캐릭터 Lv.' + gateLvNow + '</b>' : '<b>알 수 없음</b>') + ' 기준으로 계산합니다(총 획득 · 아래 티어 게이지 모두 같은 기준)</div>');
+    }
 
     h.push('<div class="c5cw-bhd"><b>목표 보스 미션</b><span>클리어 난이도 이하 자동 완료 · 보스 이미지를 눌러 체크</span></div>');
     h.push('<div class="c5cw-bgrid">');
@@ -2474,8 +2561,18 @@
       /* 입장 레벨 — 지금 목표 레벨로 들어갈 수 없는 보스는 잠금 표시(점수는 그대로 계산) */
       var needLvNow = sel ? cwEnterLv(b.id, sel) : 0;
       var lockNow = !!sel && !cwCanEnter(b.id, sel, gateLvNow);
-      var cls = "c5cw-btile" + (sel ? " done" : "") + (isFull ? " full" : (sel ? " part" : "")) + (lockNow ? " lock" : "") + (openBossId === b.id ? " is-open" : "");
-      h.push('<button type="button" class="' + cls + '" data-a="bosstile" data-boss="' + b.id + '" title="' + esc(b.name + (sel ? " · " + diffLabel(sel) + " (" + (selIdx + 1) + "/" + b.diffs.length + "단계)" : " · 미달성") + (needLvNow ? " · 입장 Lv." + needLvNow : "")) + '">');
+      /* 선택하지 않은 보스도 "지금 레벨로는 어떤 난이도도 못 간다"면 카드에 입장 레벨 배지를 단다
+         (P1 · 2026-12-17 v124 — 입장 불가 카드에 배지가 없어 왜 점수가 안 오르는지 몰랐다) */
+      var minNeed = 0;
+      if (!sel) {
+        for (var md = 0; md < b.diffs.length; md++) {
+          var ml = cwEnterLv(b.id, b.diffs[md][0]);
+          if (ml && (!minNeed || ml < minNeed)) minNeed = ml;
+        }
+      }
+      var impossible = !!minNeed && !!gateLvNow && num(gateLvNow, 0) < minNeed;
+      var cls = "c5cw-btile" + (sel ? " done" : "") + (isFull ? " full" : (sel ? " part" : "")) + (lockNow ? " lock" : "") + (impossible ? " lock" : "") + (openBossId === b.id ? " is-open" : "");
+      h.push('<button type="button" class="' + cls + '" data-a="bosstile" data-boss="' + b.id + '" title="' + esc(b.name + (sel ? " · " + diffLabel(sel) + " (" + (selIdx + 1) + "/" + b.diffs.length + "단계)" : " · 미달성") + (needLvNow ? " · 입장 Lv." + needLvNow : "") + (impossible ? " · 지금 Lv." + gateLvNow + " 입장 불가(최저 Lv." + minNeed + ")" : "")) + '">');
       h.push('<div class="c5cw-bimg">' + icon(api, b.id));
       /* ✓ = 그 보스를 지금 고른 난이도로 '잡은' 상태. 전에는 최고 난이도(isFull)일 때만 ✓ 가 떠서
          중간 난이도(예: 힐데 노멀 · 세렌 노멀)를 골라도 미달성처럼 보였다 (P1 · 2026-12-17) */
@@ -2487,6 +2584,7 @@
         h.push('</span>');
       }
       if (lockNow) h.push('<span class="c5cw-lock2">Lv.' + needLvNow + '</span>');
+      else if (impossible) h.push('<span class="c5cw-lock2">Lv.' + minNeed + '+</span>');
       h.push('</div>');
       h.push('<span class="c5cw-bnm">' + esc(b.name) + '</span>');
       /* 선택 난이도 + 단계(n/m) — 점(●)만으로는 어느 난이도인지 알 수 없다 (P1) */
@@ -2583,8 +2681,8 @@
       hd.push('총 ' + comma(res.totalPoint) + ' 포인트로 <b>' + esc(res.tier.name) + '</b> 티어 달성 가능');
       if (nextT && nextT.blocked) {
         /* 다음 티어는 점수가 아니라 게이트에서 막힌 경우 — '+0점'이 아니라 이유를 적는다 */
-        hd.push('다음 <b>' + esc(nextT.name) + '</b>(' + comma(nextT.point) + ')은 <b>힐데 게이트</b>에서 막혀 있어요 — ' +
-          esc(CW_HILDE_LABEL[nextT.hilde] || '') + ' 1인 필요');
+        hd.push('다음 <b>' + esc(nextT.name) + '</b>(' + comma(nextT.point) + ')은 <b>힐데 게이트</b>에서 막혔어요 — ' +
+          gateWhyText(nextT.hilde, hsel, gateLvNow));
       } else if (nextT) {
         hd.push('다음 ' + esc(nextT.name) + '(' + comma(nextT.point) + ')까지 <b>+' + comma(nextT.need) + '점</b>' +
           (nextT.hilde ? ' · ' + esc(CW_HILDE_LABEL[nextT.hilde] || '') + ' 1인 필요' : ''));
@@ -2627,7 +2725,7 @@
       for (bi2 = 0; bi2 < res.blockedAll.length; bi2++) {
         var bl = res.blockedAll[bi2];
         btxt.push('<b>' + esc(bl.name) + '</b>(힐데 ' + esc(diffLabel(bl.hilde)) +
-          (bl.byLevel ? ' · Lv.' + bl.needLv + ' 입장 필요' : ' 1인') + ')');
+          (bl.byLevel ? ' · Lv.' + bl.needLv + ' 입장 필요' : (hsel ? ' 1인' : ' · 미선택')) + ')');
       }
       h.push('<div class="c5c-warn">⚠ 점수는 찼지만 게이트가 막혀 있습니다 — 순서: ' + btxt.join(' → ') +
         '. 지금 선택은 <b>' + esc(hsel ? CW_HILDE_LABEL[hsel] : '힐데 미선택') + '</b> — <b>' + esc(res.blockedAll[0].name) + '</b>부터 받을 수 없습니다.</div>');
@@ -4277,7 +4375,13 @@
         (o.d ? ' <span class="q" title="' + esc(stripTags(o.d)) + '">?</span>' : ""));
     }
     h.push('</span></div>');
-    /* 주의사항은 접지 않고 바로 보이게 — 3줄 이내 · 불릿 */
+    /* 블랙 보조 상자 = 노작 — 구매 순서 바로 밑에 둔다 (P1 · 2026-12-17 v124)
+       · 전에는 코인샵 맨 밑에 있어 보조무기 구매 줄과 떨어져 있었고, 상점에서 파는 것처럼도 보였다 */
+    var hasSubOrder = false;
+    for (i = 0; i < G.order.length; i++) if (String(G.order[i].t || "").indexOf("보조무기") >= 0) { hasSubOrder = true; break; }
+    if (hasSubOrder) {
+      h.push('<div class="c5p-note">· <b>보조무기 — 블랙 보조 상자 = 노작 · 기본 장착용</b>(교환 불가). 레전드리·유니크는 <b>따로 구매·직작</b>으로 올립니다 — 상자 자체는 완작이 아닙니다.</div>');
+    }
     if (G.notes && G.notes.length) {
       h.push('<div class="c5p-caution"><div class="c5p-note">');
       for (i = 0; i < G.notes.length; i++) {
@@ -4290,6 +4394,14 @@
 
   /* ── 추천 블록 — 처음엔 효율 상위 5개, 넘으면 [더보기 (+5개)] + 스크롤 ── */
   function renderPriceAdviceHtml(st, goal) {
+    /* 일반 월드 — 구매 순서·코인 계획(구매 필수 추천)은 챌린저스 전용이라 숨긴다 (P0 · 2026-12-17 v124)
+       · 전에는 일반 월드 캐릭터에도 목표별 구매 순서와 일반 코인 획득 81,100 같은 합계가 그대로 떴다 */
+    var gwName = c5GeneralWorld();
+    if (gwName) {
+      return '<div class="c5c-warn">🌐 <b>' + esc(gwName) + ' 캐릭터</b> — 이 목표의 <b>구매 순서·코인 계획(구매 필수 추천)</b>은 '
+        + '<b>챌린저스 월드 전용</b>이라 표시하지 않습니다. 일반 월드에서는 아래 <b>시세표</b>와 <b>억당 효율</b>을 '
+        + '<b>옥션 시세</b> 기준으로만 참고하세요.</div>';
+    }
     st = st || { budget: 0, data: null };
     var cleanSt = { budget: 0, data: st.data, loading: st.loading, reveal: st.reveal };
     var P = buildPriceUnits(cleanSt, goal);
@@ -4305,30 +4417,8 @@
     if (P.specLow) {
       h.push('<div class="c5c-warn">ℹ Lv.' + comma(P.charLevel) + ' 직업 — <b>5차 전직 전</b>이라 환산·스펙 상승·억당 효율은 계산하지 않았습니다. 아래는 <b>가격과 구매 순서</b>만 보세요(Lv.200 이후에 환산이 같이 나옵니다).</div>');
     }
-    /* 샤타·미라클 토글은 '내 캐릭터 장비'로 계산한다.
-       · 캐릭터가 없을 때만 '등록하면 나옵니다'를 말하고,
-       · 장비는 있는데 후보가 0건이면 그 이유(이미 18성 이상 / 잠재 등급이 기준 밖 / 목표 밖 장비)를 적는다 —
-         전에는 둘을 구분하지 않아 등록한 캐릭터에도 '캐릭터를 등록하면'이 떴다(P0 · 2026-12-17 트랙2). */
-    if (P.evMode && P.evMode !== "normal" && !P.evCount) {
-      var evName = (P.evMode === "shata" ? "⭐ 샤타포스" : "🎲 미라클");
-      var hasGear = false;
-      try { hasGear = (curEquippedList() || []).length > 0; } catch (eG) { hasGear = false; }
-      if (!hasGear) {
-        h.push('<div class="c5c-note">· <b>' + evName + '</b> 기준은 <b>내 캐릭터 장비</b>가 있어야 계산됩니다 — ' +
-          '캐릭터를 등록하면 내 장비별 기대비용이 여기 나옵니다(지금은 위 목록이 평시 기준).</div>');
-      } else if (P.evMode === "shata") {
-        var sWhy = eventSkipReasonText("shata", curEquippedList() || [], goalKey);
-        h.push('<div class="c5c-note">· <b>' + evName + '</b> 기준으로 <b>내 장비 중 직작 후보가 없습니다</b> — ' +
-          (sWhy ? '<b>' + esc(sWhy) + '</b> — ' : '') +
-          '이 조건에 걸려 제외했습니다(목표: ' + esc(String(goal && (goal.label || goal.key) || "미설정")) + '). ' +
-          '위 목록은 평시 기준입니다.</div>');
-      } else {
-        var mWhy = eventSkipReasonText("miracle", curEquippedList() || [], goalKey);
-        h.push('<div class="c5c-note">· <b>' + evName + '</b> 기준으로 <b>내 장비 중 후보가 없습니다</b> — ' +
-          (mWhy ? '<b>' + esc(mWhy) + '</b> — ' : '') +
-          '이 조건에 걸려 제외했습니다. 위 목록은 평시 기준입니다.</div>');
-      }
-    }
+    /* 샤타/미라클 후보 0 — 안내는 renderPriceHtml 의 토글 바로 아래 한 곳에서만 한다 (P1 · v124)
+       · 전에는 여기서도 같은 말을 다른 문장으로 또 해서 "후보 없음"과 "위 목록은 평시"가 두 번 겹쳤다 */
 
     if (!itemUnits.length) {
       if (!P.items.length) {
@@ -4375,6 +4465,7 @@
 
   function renderPriceHtml(st, goal) {
     st = st || { budget: 0, data: null, loading: false };
+    var gwName = c5GeneralWorld();
     var h = ['<div class="c5c c5p">'];
     if (!st.data) {
       h.push('<div class="c5p-top" style="justify-content:center;padding:8px 0">');
@@ -4390,10 +4481,14 @@
     h.push('<button type="button" class="c5p-btn" data-pk="load"' + (st.loading ? " disabled" : "") + ">" +
       (st.loading ? "⏳ 새로고침 중…" : "🔄 현재 시세 새로고침") + "</button>");
     var goalLabel = goal ? (goal.label || goal.tier || goal.key) : "";
-    h.push('<span class="c5c-tag"' + (goal && goal.hint ? ' title="' + esc(goal.hint) + '"' : "") + '>목표: ' + esc(goalLabel || "미설정") + "</span>");
+    h.push(gwName
+      ? '<span class="c5c-tag">' + esc(gwName) + ' · 옥션 시세 참고</span>'
+      : '<span class="c5c-tag"' + (goal && goal.hint ? ' title="' + esc(goal.hint) + '"' : "") + '>목표: ' + esc(goalLabel || "미설정") + "</span>");
     h.push("</div>");
     if (st.loading) h.push(renderPriceLoadingBox(st));
     var curEv = activePriceEventMode();
+    /* 일반 월드 — 샤타/미라클 토글·구매 추천은 목표(챌린저스 티어) 기반이라 숨긴다 */
+    if (!gwName) {
     h.push('<div class="c5p-evbar"><span class="c5p-evlbl">기준</span>'
       + '<button type="button" class="c5p-evb' + (curEv === "normal" ? " on" : "") + '" data-pk-ev="normal">평시</button>'
       + '<button type="button" class="c5p-evb' + (curEv === "shata" ? " on" : "") + '" data-pk-ev="shata">⭐ 샤타포스</button>'
@@ -4406,6 +4501,27 @@
       h.push('<div class="c5c-note">· <b>⭐ 샤타포스 기준</b> — 추천에서 <b>⭐ 샤타</b> 표시가 붙은 줄(<b>내 장비를 직작</b>으로 올릴 때)은 샤타 비용·파괴율로 계산했습니다. 나머지 <b>완작 구매</b> 줄은 평시 시세 그대로이니 둘 중 하나만 고르세요(18성 미만 → 18성, 챌린저 목표만 21·22성까지).</div>');
     } else if (curEv === "miracle") {
       h.push('<div class="c5c-note">· <b>🎲 미라클 기준</b> — 추천에서 <b>🎲 미라클</b> 표시가 붙은 줄은 잠재 <b>등업</b>(에픽 → 유니크 → 레전드리) 방향으로 미라클 확률을 적용했습니다. 이미 레전드리인 부위는 등업 대상이 아니라 그 줄이 빠지고, <b>완작 구매</b> 줄은 평시 시세 그대로입니다.</div>');
+    }
+    /* 샤타/미라클 후보 0 — 토글 바로 아래 한 줄로만 말한다 (P1 · 2026-12-17 v124)
+       · 전에는 목록 위에서 한 번, 안내문에서 또 한 번 다른 문장으로 말해 "후보 없음"과
+         "위 목록은 평시"가 서로 모순처럼 보였다. 이제 후보 수와 이유, 그리고 목록이 무엇인지를 한 곳에서 적는다 */
+    if (curEv !== "normal") {
+      var evNm = (curEv === "shata" ? "⭐ 샤타포스" : "🎲 미라클");
+      var eqNow = [];
+      try { eqNow = curEquippedList() || []; } catch (eEq) { eqNow = []; }
+      var evN2 = 0;
+      try { evN2 = buildEventUpgradeUnits(curEv, eqNow, (goal && goal.key) || "").length; } catch (eN) { evN2 = 0; }
+      if (!eqNow.length) {
+        h.push('<div class="c5c-note">· <b>' + evNm + '</b> 기준은 <b>내 캐릭터 장비</b>가 있어야 계산됩니다 — 캐릭터를 등록하면 장비별 기대비용이 여기 나옵니다. 지금 목록은 <b>평시(구매·완작)</b> 기준입니다.</div>');
+      } else if (!evN2) {
+        var why2 = eventSkipReasonText(curEv, eqNow, (goal && goal.key) || "");
+        h.push('<div class="c5c-warn">' + evNm + ' 기준 <b>후보 0부위</b> — ' + (why2 ? '<b>' + esc(why2) + '</b> — ' : '') +
+          '이 조건에 걸려 빠졌습니다' + (goal && goal.label ? '(목표: ' + esc(goal.label) + ')' : '') + '. 아래 목록은 <b>평시 기준</b>입니다.</div>');
+      } else {
+        h.push('<div class="c5c-note">· ' + evNm + ' 기준 <b>후보 ' + evN2 + '부위</b>' +
+          (curEv === "shata" ? ' — 18성 미만 → 18성(챌린저 목표만 21·22성)' : ' — 에픽·유니크 → 레전드리 등업 방향') + '</div>');
+      }
+    }
     }
 
     var d = st.data;
@@ -4433,6 +4549,7 @@
     }
 
     h.push('<div class="c5p-advice" data-pk="advice">' + renderPriceAdviceHtml(st, goal) + "</div>");
+    if (gwName) h.push('<div class="c5c-note">· 시세는 <b>본 서버 옥션</b> 기준 스냅샷입니다 — 일반 월드 장비 구매 판단에 그대로 쓰세요.</div>');
     /* 시세표 검색 — 접힌 표 바깥에 둔다(검색하면 표를 자동으로 펼침). 0건이면 바로 아래에 안내 */
     h.push('<div class="c5p-searchwrap">');
     h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="시세표 검색 · 아이템 이름/별칭 (예: 마깃안 · 가엔링 · 여명 · 에테르넬)" autocomplete="off">');

@@ -720,13 +720,13 @@
              현황판은 0점으로 보였다.
            · 계산기를 건드리지 않았으면 캐릭터 실제값(CH5.score)을 쓴다.
            · 현황판에 직접 입력한 점수(manualPoint)는 항상 최우선. */
-        var touched = false;
+        var touched = !!st.touched;
         if (sc && sc.generalWorld) {
           out.generalWorld = true;
           out.tier = null;
           out.nextTier = null;
           out.blocked = null;
-        } else if (sc && (sc.manualPoint || sc.has) && typeof sc.point === "number" && sc.point >= 0) {
+        } else if (sc && (sc.manualPoint || (!touched && sc.has)) && typeof sc.point === "number" && sc.point >= 0) {
           out.totalPoint = sc.point;
           if (out.level) out.level.point = sc.levelPoint != null ? sc.levelPoint : out.level.point;
           if (out.boss) out.boss.point = sc.bossPoint != null ? sc.bossPoint : out.boss.point;
@@ -1025,18 +1025,18 @@
       key: "w1", from: "2026-12-17", to: "2026-12-23", days: "1주차 12/17~23",
       period: "12/17(목)~12/23(수) · 1주차",
       icon: "🛒", title: "1주차 · 장비 구매 (보조 → 여명 → 아케인)",
-      sub: "레전드리 보조 · 여명 3~4세트 · 18성 아케인 장갑 · 장비 구매 순서",
+      sub: "레전드리 보조 · 여명 3~4세트(완작 기본) · 18성 아케인 장갑 · 장비 구매 순서",
       rows: [
         { id: "a_buy_legend_sub", lab: "구매", item: "레전드리 <b>보조무기</b>",
           use: "상자(노작)는 <b>기본 장착용</b> · 레전·유니크는 <b>별도 구매·직작으로 업그레이드</b>",
           opt: "윗잠 <b>레전드리 2줄 유효</b>(보공·공격력·방무 중) · 에디 <b>에픽 공/마 6%</b>",
           icon: "r:item_sub_weapon", src: "buy", srcName: "옥션" },
-        { id: "a_buy_dawn", lab: "택1 · 직작", pick: "dawn", pickDefault: true, item: "여명 <b>4부위</b> — <b>직작 갈래</b>(노작 구매 → 2주차 강화)",
-          use: "<b>기본 갈래</b> — 노작 4부위만 사고 2주차에 17성권 3장·잠재를 직접 넣습니다 · <b>아래 완작 갈래와 둘 중 하나만</b> 체크하세요",
+        { id: "a_buy_dawn", lab: "택1 · 직작", pick: "dawn", item: "여명 <b>4부위</b> — <b>직작 갈래</b>(노작 구매 → 2주차 강화)",
+          use: "<b>대안 갈래</b> — 노작 4부위만 사고 2주차에 17성권 3장·잠재를 직접 넣습니다 · <b>완작 갈래와 둘 중 하나만</b> 체크하세요",
           opt: "노작 추옵 <b>주스탯 80~100급+(올스탯 5%+)</b> · 2주차 직작 윗잠 <b>15%+</b> / 에디 <b>에픽 2줄</b>",
           icon: "r:item_ga_ring", src: "buy", srcName: "옥션", auto: "dawn3" },
-        { id: "a_buy_dawn_done", lab: "택1 · 완작", pick: "dawn", item: "여명 <b>4부위</b> — <b>완작 갈래</b>(옥션 완작 구매)",
-          use: "완작을 사면 <b>1주차 노작 구매·2주차 여명 17성/잠재 줄을 전부 건너뜁니다</b>(같은 부위 두 번 지출 금지) · 직작 갈래와 택1",
+        { id: "a_buy_dawn_done", lab: "택1 · 완작", pick: "dawn", pickDefault: true, item: "여명 <b>4부위</b> — <b>완작 갈래</b>(옥션 완작 구매)",
+          use: "<b>기본 갈래</b> — 완작을 사면 <b>1주차 노작 구매·2주차 여명 17성/잠재 줄을 전부 건너뜁니다(직작 생략)</b>. 앱 가격 비교(옥션 완작 vs 노작+직작)에서 완작이 저렴해 이 갈래를 기본으로 표시합니다 · 직작 갈래와 택1",
           opt: "17성 이상 · 윗잠 <b>주스탯 15%+</b> · 에디 <b>에픽 2줄+</b> · 추옵 <b>100급+</b>",
           icon: "r:item_ga_ring", src: "buy", srcName: "옥션" },
         { id: "a_g5_1", lab: "구매", item: "18성 <b>아케인 장갑</b>",
@@ -1935,7 +1935,7 @@
         + '</div></div>';
       h += '<div class="c5r-next" style="border-color:rgba(148,163,184,.25);background:rgba(148,163,184,.05)">'
         + '<div class="nh"><span><b>' + esc(d.name || "") + '</b> (' + esc(d.world || "") + ') · 챌린저스 티어 대상이 아니에요</span></div>'
-        + '<div class="nm" style="margin-top:4px;color:#94a3b8">아래 계산기에서 레벨·보스를 직접 선택해 챌섭 점수를 시뮬레이션해 볼 수 있어요.</div>'
+        + '<div class="nm" style="margin-top:4px;color:#94a3b8">일반 월드 캐릭터라 <b>티어 계산기를 쓰지 않습니다</b> — 챌린저스 캐릭터를 등록하면 여기서 점수·티어가 계산됩니다.</div>'
         + '</div>';
       return h;
     }
@@ -2104,14 +2104,30 @@
     return h;
   }
 
+  /* 일반 월드 판정 — 탭 안에서 같은 기준 하나만 쓴다 (P0 · 2026-12-17 v124) */
+  function gwNameOf(ctx) {
+    var d = charData(ctx);
+    if (!d || d.manualOnly === true) return "";
+    var w = String(d.world || "");
+    if (!w || w.indexOf("챌린저스") >= 0) return "";
+    return w;
+  }
   function renderTier(ctx) {
     ensureCss();
     var h = "";
+    var gwName = gwNameOf(ctx);
     /* 1) 현황판 (맨 위) */
     h += '<section class="c5r-sec" data-c5r-board="1">'
       + secHead("🏆", "티어 현황판", "현재 티어 · 남은 점수")
       + '<div class="c5r-card">' + boardBody(ctx) + "</div></section>";
-    /* 2) 계산기 — 챌섭 포인트 시뮬레이터 (기본 펼침) */
+    /* 2) 계산기 — 챌섭 포인트 시뮬레이터 (기본 펼침)
+       · 일반 월드 캐릭터는 챌린저스 포인트·티어 계산기를 아예 그리지 않는다 (P0 · v124)
+         전에는 안내문만 붙고 계산기·코인 합계가 그대로 떠서 체크·계산이 됐다 */
+    if (gwName) {
+      h += '<section class="c5r-sec c5r-sec-calc">'
+        + secHead("🌐", "챌린저스 티어 계산기", "일반 월드 — 해당 없음")
+        + '<div class="c5r-card pad">' + warn("🌐 <b>" + esc(gwName) + " 캐릭터</b> — 챌린저스 포인트·티어 계산기는 <b>챌린저스 월드 전용</b>입니다. 일반 월드 캐릭터는 시즌 점수·주간 미션·코인샵을 쓰지 않으므로 <b>점수·코인·티어를 계산하지 않습니다</b>.<br>· 아래 <b>티어 기준표</b>는 공식 점수 참고용입니다") + "</div></section>";
+    } else {
     var cwLogo = '<img src="assets/challengers-logo.png" alt="" style="width:18px;height:18px;object-fit:contain;display:block">';
     h += '<section class="c5r-sec c5r-sec-calc">'
       + secHead(cwLogo, "챌섭 티어 계산기", "레벨 · 보스 미션")
@@ -2121,6 +2137,7 @@
       + '<span class="sub">목표 프리셋 기준 · 자유롭게 시뮬레이션</span></div>'
       + toggleDetails('<span class="c5r-acc-h"><b>챌섭 티어 계산기</b><span class="tot c5r-tgl"></span></span>', simBody(ctx), true)
       + "</div></div></section>";
+    }
     /* 3) 11단계 사다리 */
     h += sec("🎖️", "티어 기준표", "브론즈 5,000 ~ 슈퍼챌린저", ladderBody(ctx), { card: "pad" });
     scheduleMount(ctx);
@@ -2363,7 +2380,13 @@
     return Number(q[1]) + "/" + Number(q[2]) + "(" + w + ")";
   }
   /* 제네시스 패스 여부 — 캐릭터의 '대적자의 힘'(liberation.pass)이 있으면 그 값, 없으면 온보딩 설정 */
+  /* 패스 ON/OFF — 계산기와 상단 요약이 같은 값 하나만 본다 (P0 · 2026-12-17 v124)
+     · 전에는 이 함수만 API 캐릭터의 대적자의 힘(liberation.pass)을 읽어서,
+       설정·계산기는 OFF인데 상단은 "패스 ON → 최단"으로 갈리는 경우가 있었다
+     · 순서: 계산기 토글(C5.libPassNow) → 설정(CH5.libPass) → API 감지값 */
   function libPassOn(p) {
+    try { if (CALC && CALC().libPassNow) return !!CALC().libPassNow(); } catch (e0) {}
+    try { if (root.CH5 && typeof root.CH5.libPass === "function") return !!root.CH5.libPass(); } catch (e1) {}
     var d = null;
     try { d = (root.CH5 && typeof root.CH5.data === "function") ? root.CH5.data() : null; } catch (e) {}
     var lb = d && d.liberation;
@@ -2372,30 +2395,40 @@
   }
   function libEta(p) {
     var pass = libPassOn(p);
-    var end = pass ? "2027-01-01" : "2027-02-18";
+    var C = CALC();
+    /* 단일 출처 — 계산기(C5_CALC)의 해방 예상일을 그대로 쓴다 (P0 · 2026-12-17 v124)
+       · 전에는 실패하면 1/1 · 2/18 하드코딩으로 떨어져 화면마다 날짜가 달랐다(3/11·4/8 등) */
     try {
-      var C = CALC();
       if (C && C.liberation && typeof C.liberation.eta === "function") {
         var rEta = C.liberation.eta(null, pass);
         if (rEta && rEta.endDate) return rEta.endDate;
       }
+    } catch (e) {}
+    var end = "";
+    try {
       if (C && C.liberation && C.liberation.calc) {
+        /* 계산기를 못 쓰는 환경만 — 전 주간보스 최고 난이도 + 검은 마법사 하드(패스 ON 3배) */
         var bosses = {
-          lotus: { difficulty: "hard", party: 1 }, damien: { difficulty: "hard", party: 1 },
-          lucid: { difficulty: "hard", party: 1 }, will: { difficulty: "hard", party: 1 },
-          gloom: { difficulty: "chaos", party: 1 }, hilla: { difficulty: "hard", party: 1 },
-          darknell: { difficulty: "hard", party: 1 }, blackmage: { difficulty: "hard", party: 1 }
+          lotus: { difficulty: "hard", party: 1, clearedThisWeek: true },
+          damien: { difficulty: "hard", party: 1, clearedThisWeek: true },
+          lucid: { difficulty: "hard", party: 1, clearedThisWeek: true },
+          will: { difficulty: "hard", party: 1, clearedThisWeek: true },
+          gloom: { difficulty: "chaos", party: 1, clearedThisWeek: true },
+          hilla: { difficulty: "hard", party: 1, clearedThisWeek: true },
+          darknell: { difficulty: "hard", party: 1, clearedThisWeek: true },
+          blackmage: { difficulty: "hard", party: 1, clearedThisWeek: true }
         };
-        var r = C.liberation.calc({ startDate: "2026-12-17", stage: "van-leon", genesisPass: pass, bosses: bosses });
+        var r = C.liberation.calc({ startDate: "2026-12-17", stage: "van-leon", genesisPass: pass, heldTraces: 0, bosses: bosses });
         if (r && r.endDate) end = r.endDate;
       }
-    } catch (e) {}
+    } catch (e2) {}
     return end;
   }
   /* 3~4주차 해방 문구 — 제네시스 패스/PLUS 여부 반영 */
   function libTimingText(p) {
     var pass = libPassOn(p), plus = !!(p && p.genPlus);
-    var lb = dateKoLabel(libEta(p));
+    var d = libEta(p), lb = d ? dateKoLabel(d) : "";
+    if (!lb) return "해방일 <b>계산 불가</b> — 해방 계산기에서 보스를 하나 이상 골라 주세요";
     if (!pass) return "패스 없음(흔적 1배) → 해방은 <b>" + lb + "경</b> · 해방 전까지 무기·보조는 최소 투자";
     return "패스 ON(흔적 3배) → 최단 <b>" + lb + " 해방</b>"
       + (plus ? " · PLUS로 벨로나(2/18) 이후 에디셔널 잠재" : " · 벨로나 해방은 PLUS 필요");
@@ -2488,24 +2521,60 @@
     if (!k || !lbl) return "";
     return '<span class="c5r-chip k-' + k + '">' + esc(lbl) + "</span>";
   }
+  /* 택1 묶음(여명 완작/직작) — 기본 갈래·선택 상태를 한 곳에서 본다 (P1 · 2026-12-17 v124)
+     · 원인: "기본 갈래" 칩이 행에 박혀 있어, 완작을 골라도 직작 줄이 계속 "기본 갈래"로 보였다
+       (라벨 충돌) — 지금 고른 갈래만 '선택한 갈래', 나머지는 '선택 안 함'으로 그린다 */
+  var PICK_GROUP = (function () {
+    var m = {};
+    for (var i = 0; i < STEPS.length; i++) {
+      var rows = (STEPS[i] && STEPS[i].rows) || [];
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j];
+        if (!r || !r.pick || !r.id) continue;
+        if (!m[r.pick]) m[r.pick] = [];
+        m[r.pick].push(r);
+      }
+    }
+    return m;
+  })();
+  function pickChosen(pid) {
+    var g = PICK_GROUP[pid] || [], i;
+    for (i = 0; i < g.length; i++) if (isCk(g[i].id)) return g[i].id;
+    return null;
+  }
+  function pickSkipId(pid) {
+    /* 묶음에서 지금 ‘할 일’이 아닌 줄 — 고른 갈래(없으면 기본 갈래)만 과제로 센다 */
+    var g = PICK_GROUP[pid] || [], chosen = pickChosen(pid), def = null, i;
+    for (i = 0; i < g.length; i++) if (g[i].pickDefault) def = g[i].id;
+    return (chosen || def || "");
+  }
   function itemCkRow(r, st, phase) {
     var id = r.id, on = isCk(id), aut = !on && autoDone(r.auto, st);
     var G = goalCtx();
     var tag = goalTag(id);
     var over = (tag === "out") || overGoal(r, G), nobuy = passMissing(r, G);
     var must = (tag === "must"), opt = (tag === "opt");
-    /* 여명 갈래 의존 줄 — 완작 갈래를 고르면 직작 줄(17성·잠재·큐브)은 사지 않는다 (v123)
-       · 기본 갈래 = 직작이므로 아무것도 안 고른 상태에서는 그대로 센다 */
+    /* 여명 갈래 의존 줄 — 완작 갈래를 고르면 직작 줄(17성·잠재·큐브)은 사지 않는다
+       · 기본 갈래 = 완작(v124). 아무것도 안 고른 상태에서는 완작 기본 갈래만 세고,
+         직작 갈래를 고를 때만 2주차 직작 줄이 살아난다 */
     var depSkip = (r.dep === "dawn-craft") && isCk("a_buy_dawn_done");
+    var pickChosenId = r.pick ? pickChosen(r.pick) : null;
+    var pickSkip = !!r.pick && (pickSkipId(r.pick) || "") !== id;
+    /* 일반 월드 — 코인샵·티어 보상·패스 보상 줄은 이 캐릭터에 없다(체크 금지) (P0 · v124) */
+    var gwOff = !!LAST_GW && /^(shop|tier|pass)$/.test(String(r.src || ""));
+    /* 전역 진행도에서 빼는 줄 — 할 일이 아니거나 이미 자동으로 끝난 줄
+       · 자동(API 확인)·지난 마감 줄은 분모에만 남아 100%를 막고, 체크하지 않아도 숫자가 올라간다 */
+    var taskSkip = opt || r.no || depSkip || pickSkip || aut || past || gwOff;
     var tx = rowText(r, G);
     /* 38차 — 일정 시점별 라벨: 미래 일정 「예정」 · 진행 중 「진행 중」 · 지난 일정 「마감」 */
     var past = (phase === true || phase === "past");
     var soon = (phase === "soon");
     var dim = on || aut || past || over;
-    var waitLbl = past ? "마감" : (soon ? "예정" : "진행 중");
+    var waitLbl = gwOff ? "해당 없음" : (past ? "마감" : (soon ? "예정" : "진행 중"));
     var bd = on ? '<span class="c5r-bd clr">CLEAR</span>'
-      : (aut ? '<span class="c5r-bd clr">자동</span>'
-        : '<span class="c5r-bd ing' + (soon ? ' soon' : '') + '" data-wait="' + waitLbl + '">' + waitLbl + '</span>');
+      : (gwOff ? '<span class="c5r-bd ing" data-wait="해당 없음">해당 없음</span>'
+        : (aut ? '<span class="c5r-bd clr">자동</span>'
+          : '<span class="c5r-bd ing' + (soon ? ' soon' : '') + '" data-wait="' + waitLbl + '">' + waitLbl + '</span>'));
     return '<div class="c5r-row' + (dim ? " is-done" : "") + (past && !on ? " is-past" : "")
       + (over ? " is-over" : "") + (aut || past ? ' data-c5r-auto="1"' : "")
       /* 진행도·「이 구간 완료」 계산용 표시 (v123)
@@ -2513,19 +2582,26 @@
          · pick  = 택1 묶음(여명 직작/완작 등) — 묶음 전체가 1칸, 한쪽만 체크
          · nocount = 구매 금지 안내 줄 — 진행도 분모에서 뺀다 */
       + (opt ? ' data-c5r-optrow="1"' : "") + (r.pick ? ' data-c5r-pick="' + esc(r.pick) + '"' : "")
-      + (r.pickDefault ? ' data-c5r-pickdef="1"' : "") + ((r.no || depSkip) ? ' data-c5r-nocount="1"' : "")
+      + (r.pickDefault ? ' data-c5r-pickdef="1"' : "")
+      + ((r.no || depSkip || opt) ? ' data-c5r-nocount="1"' : "")
+      /* 전역 진행도(index.html)가 읽는 표시 — 할 일이 아닌 줄은 분모에서 뺀다 */
+      + (taskSkip ? ' data-c5r-skip="1"' : "")
       + ' data-c5r-row="' + id + '">'
-      + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + ">"
+      + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + (gwOff ? " disabled" : "") + ">"
       + '<label class="c5r-ico" for="c5rck_' + id + '">' + ic(r.icon) + "</label>"
       + '<div class="c5r-body">'
       + '<div class="c5r-t"><label for="c5rck_' + id + '">' + tx.item + "</label>"
       + '<span class="c5r-src ' + r.src + '">' + r.srcName + "</span>"
       + (r.lab ? '<span class="c5r-lab">' + r.lab + "</span>" : "")
-      + (must ? '<span class="c5r-chip must">🎯 목표 필수</span>' : "")
-      + (r.pickDefault ? '<span class="c5r-chip ok">기본 갈래</span>' : "")
+      + (gwOff ? '<span class="c5r-chip dim">일반 월드 해당 없음</span>' : "")
+      + (must && !gwOff && !(r.pick && pickSkip) ? '<span class="c5r-chip must">🎯 목표 필수</span>' : "")
+      + (r.pick && r.pickDefault && !pickChosenId ? '<span class="c5r-chip ok">기본 갈래</span>' : "")
+      + (r.pick && pickChosenId === id ? '<span class="c5r-chip ok">' + (r.pickDefault ? '기본 갈래 · 선택함' : '선택한 갈래') + '</span>' : "")
+      + (r.pick && pickChosenId && pickChosenId !== id ? '<span class="c5r-chip dim">선택 안 함</span>' : "")
       + (opt ? '<span class="c5r-chip opt">선택</span>' : "")
       + (r.no ? '<span class="c5r-chip dim">사지 않음</span>' : "")
       + (depSkip ? '<span class="c5r-chip dim">완작 갈래 선택 → 생략</span>' : "")
+      + ((r.dep === "dawn-craft" && !depSkip) ? '<span class="c5r-chip dim">대안 갈래 · 완작이 기본</span>' : "")
       + (over ? '<span class="c5r-chip over">목표 밖</span>' : "")
       + (nobuy ? '<span class="c5r-chip nobuy">미구매 패스</span>' : "")
       + (over ? "" : kindChip(id, r.src))
@@ -2602,13 +2678,13 @@
     },
     diamond: {
       day1: "도전자 8부위 + 아이템 버닝 1~3단계 — 이번 주는 구매 없이 레벨만.",
-      w1: "레전드리 보조 + <b>여명 4부위 노작</b> + 18성 아케인 장갑 1부위. 파풀마는 이벤트 직작.",
+      w1: "레전드리 보조 + <b>여명 4부위 완작 구매(직작 생략)</b> + 18성 아케인 장갑 1부위. 파풀마는 이벤트 직작.",
       w2: "여명 3부위 17성·유니크(+출석 1장 시점에 따라 4부위) + 파풀마(이벤트 유니크·17성). 미트라·칠흑은 목표 밖.",
       w34: "해방 없음 — 무기·보조는 최소 투자. 275까지 레벨업."
     },
     master: {
       day1: "도전자 8부위 — <b>아이템 버닝 10단계가 방어구 22성</b>이라 그것만으로 충분합니다.",
-      w1: "레전드리 보조 + 여명 4부위 노작. 18성 아케인 장갑은 <b>선택</b>(도전자 22성과 같은 부위).",
+      w1: "레전드리 보조 + 여명 4부위 <b>완작 구매</b>(직작은 대안). 18성 아케인 장갑은 <b>선택</b>(도전자 22성과 같은 부위).",
       w2: "여명 17성·유니크 + 파풀마 이벤트 직작 — 힐데 노멀 1인이 곳 아이템 버닝 10단계.",
       w34: "해방은 <b>선택</b> — 무기·보조는 최소. 280과 노멀 힐데 1인을 확인합니다.",
       w58: "메멘토 18성권은 아케인 3부위용(선택) — 도전자 22성 유지가 기본입니다.",
@@ -2616,7 +2692,7 @@
     },
     gm281: {
       day1: "도전자 8부위 — 방어구 22성(아이템 버닝 10단계)이 최종입니다.",
-      w1: "레전드리 보조 + 여명 4부위 노작.",
+      w1: "레전드리 보조 + 여명 4부위 <b>완작 구매</b>(직작은 대안).",
       w2: "여명 17~18성 · 유니크 + 파풀마 유지.",
       w34: "해방 <b>필수</b> — 무기 잠재는 최소로. 마깃안 구매는 <b>힐데 게이트(2/19~) 이후 · 9~13주차</b>.",
       w58: "메멘토 18성권은 아케인 3부위용(선택). 마깃안은 아직 — <b>힐데 게이트(2/19~) 드랍 확인 후</b>.",
@@ -2624,7 +2700,7 @@
     },
     gm285: {
       day1: "도전자 8부위 — 방어구 22성(버닝 10단계)이 최종입니다.",
-      w1: "레전드리 보조 + 여명 4부위 노작.",
+      w1: "레전드리 보조 + 여명 4부위 <b>완작 구매</b>(직작은 대안).",
       w2: "여명 17~18성 · 유니크 + 파풀마 유지.",
       w34: "해방 필수 — 무기 잠재 최소. 280 아르테리아 심볼과 284 하이퍼 비약으로 285.",
       w58: "285 준비 — 마깃안은 아직. <b>힐데 게이트(2/19~) 드랍 확인 후</b> 구매합니다. 무기 22성·에테르넬은 목표 밖.",
@@ -2639,7 +2715,11 @@
       w913: "마깃안·거공(힐데 드랍 확인 후) · 루컨마·커포링·몽벨·고근으로 얼굴·귀고리 교체 + <b>익스 힐데 1인</b> 격파."
     }
   };
+  /* 지금 그리는 아이템 탭이 일반 월드인가 — 목표 컷 문구 등 하위 함수가 같이 본다 (v124) */
+  var LAST_GW = "";
   function itemGoalCut(nodeKey, G) {
+    /* 일반 월드 — 챌린저스 목표(티어·Lv.285)는 이 캐릭터에 없다 (P0 · 2026-12-17 v124) */
+    if (LAST_GW) return "";
     var k = (G && G.key) || "gm285";
     var tb = ITEM_CUT[k] || ITEM_CUT.gm285;
     var line = tb[nodeKey] || "";
@@ -2747,7 +2827,13 @@
     else if (ss.k === "soon" && idx === nowIdx) tag = '<span class="c5r-chip wait">' + esc(ddayLabel("soon", ss.n)) + "</span>";
     else if (past) tag = '<span class="c5r-chip dim">마감</span>';
     if (opt.reach) tag += '<span class="c5r-chip must">🎯 목표 도달 시점</span>';
-    return '<details id="i_step' + (idx + 1) + '" class="tlstep' + (ss.k === "now" ? " now" : "") + ((past || manual) ? " done" : "") + '"' + (open ? " open" : "") + ">"
+    /* 구간 완료 체크와 하위 분수는 **같은 값**으로 보여야 한다 (P1 · 2026-12-17 v124)
+       · 전에는 하위가 전부 끝난 구간도 체크가 안 되어 있어 "6/6인데 미완료"로 보였고,
+         어느 한 곳을 건드리면 syncCounters 가 그때서야 체크를 저장해 숫자가 늘었다
+       · 이제 그리는 순간에도 allDone 이면 체크로 보여 주되, 저장은 사용자가 건드릴 때만 한다 */
+    var allDone = (tot > 0 && don >= tot);
+    var stepOn = !!(manual || (allDone && ss.k !== "soon"));
+    return '<details id="i_step' + (idx + 1) + '" class="tlstep' + (ss.k === "now" ? " now" : "") + ((past || stepOn) ? " done" : "") + '"' + (open ? " open" : "") + ">"
       + '<summary><div class="tl-hd">'
       + '<span class="tl-ic">' + dat.icon + "</span>"
       + '<span class="tl-l"><span class="tl-l1">'
@@ -2760,7 +2846,7 @@
       + "</span>"
       + '<span class="tl-r">'
       + '<span class="tl-ck" onclick="event.stopPropagation()">'
-      + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (manual ? " checked" : "")
+      + '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '" data-c5r-skip="1"' + (stepOn ? " checked" : "")
       + (ss.k === "soon" ? " disabled" : "")
       + ' aria-label="이 구간 완료"'
       + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">"
@@ -2879,14 +2965,13 @@
     h += warn("⛔ <b>사지 말 것</b> — 페어리 하트 · 플라즈마 모듈(티어 보상 중복) · 브론즈 에디 큐브 대량 · 메멘토(미트라 확보 전)");
     h += note("· 상급 코인: <b>블랙 → 화이트 → 솔 에르다 → 조각 170개분</b> 먼저<br>"
       + "· 불꽃·사우나: 남는 코인으로 (사우나는 282·284까지 보류)<br>"
-      + "· 블랙 보조 상자 = <b>노작 · 기본 장착용</b> (교환 불가)<br>"
       + "· 160제 17성권·브론즈 에디 큐브·메멘토 = <b>리프불가</b>");
     return h;
   }
 
   /* ── 목표 도달 순서·원칙 (#P0 육성·아이템 추천 전략) ──────────────────
      · 순서: 보조무기 → 여명 4부위 → (힐데 드랍 확인 후) 마깃안
-     · 블랙 보조 상자(노작 · 기본 장착용) · 여명 직작/완작 택일
+     · 블랙 보조 상자(노작 · 기본 장착용) · 여명 완작 구매(기본) / 직작 택일
      · 상급 코인: 블랙·화이트·솔 에르다·조각 170개 먼저 · 레벨 285가 장비 투자보다 먼저 */
   function itemStrategyHtml(G) {
     var lv = (G && G.goal && G.goal.lv) || 285;
@@ -2895,7 +2980,7 @@
       + '· <b>Lv.' + lv + ' 먼저</b> — 무기 22성·에테르넬·칠흑은 목표 레벨 이후<br>'
       + '· <b>보조 → 여명 4부위 → 마깃안</b> (마깃안은 힐데 드랍 확인 후)<br>'
       + '· <b>블랙 보조 상자 = 노작 · 기본 장착용</b> / 레전·유니크는 따로 구매·직작<br>'
-      + '· <b>여명 직작 ↔ 완작 구매 하나만</b> (같은 부위 두 번 금지)<br>'
+      + '· <b>여명 완작 구매(직작 생략) ↔ 직작 중 하나만</b> — 완작이 싸면 완작, 시세가 역전되면 직작(같은 부위 두 번 금지)<br>'
       + '· <b>상급 코인: 블랙 → 화이트 → 솔 에르다 → 조각 170개분</b> → 불꽃·사우나는 남는 코인'
       + '</div><div class="gfoot">장비 값·컷은 앱 추정치 · 실제는 게임·옥션에서 확인</div></div>';
   }
@@ -2906,7 +2991,7 @@
     var st = itemState(ctx), now = stepNowIdx(), h = "";
     /* 일반 월드 캐릭터 — 챌린저스 전용 아이템 루트를 그대로 쓰지 않게 탭 맨 위에 안내를 붙인다 */
     var dW = charData(ctx), wW = dW ? String(dW.world || "") : "";
-    var gw = !!wW && wW.indexOf("챌린저스") < 0 && dW.manualOnly !== true;
+    var gw = !!gwNameOf(ctx);
     if (gw) {
       h += '<div class="c5r-warn" style="border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.08);color:#dbeafe;margin-bottom:10px">'
         + '🌐 <b>' + esc(wW) + '</b> 캐릭터 — <b>일반 월드 안내</b>: 아래 <b>챌린저스 월드 전용</b> 루트(도전자 장비·아이템 버닝 PLUS·챌린저스 패스·코인샵·티어 보상·서플라이·칠흑 마깃안 등)는 이 캐릭터에 해당되지 않습니다. '
@@ -2914,6 +2999,7 @@
     }
     /* 일반 월드 여부를 단계·코인샵 렌더까지 넘긴다 — 코인샵 구매 체크·합계를 잠그기 위해 */
     st.gw = gw; st.world = wW;
+    LAST_GW = gw ? wW : "";
     /* 0) 실시간 시세 연동 스펙업 효율 (#calc-price) — 아이템 탭 최상단 */
     h += '<section class="c5r-sec" data-c5r-price="1" style="margin-bottom:12px">'
       + secHead("💹", "시세 스냅샷 기준 스펙업 추천", "실거래 · 직작 억당 효율 순")
@@ -2932,11 +3018,13 @@
       + "</div>";
     h += '<div class="c5i-basis">'
       + '<span class="brow">📌 <b>기준</b> · 이벤트 풀참 · 일퀘 · 주간 보스 · 에픽 던전 · 목요일 사냥 1만 마리</span>'
-      + '<span class="brow">🎯 <b>' + esc(goalText(G)) + '</b></span>'
-      + '<span class="brow">패스 ' + esc(passTxt) + '</span>'
+      + '<span class="brow">' + (gw ? '🌐 <b>일반 월드 — 챌린저스 목표 없음</b> · 레벨/장비 기준만' : '🎯 <b>' + esc(goalText(G)) + '</b>') + '</span>'
+      + (gw ? '' : '<span class="brow">패스 ' + esc(passTxt) + '</span>')
       + '<span class="brow">→ ' + goalLibText(G) + '</span>'
       /* 기간·리프·서플라이 마감은 육성 탭(📌 마감 캘린더) 한 곳에만 — 여기서는 반복하지 않는다 */
       + '</div>';
+    /* 패스·리워드 요약 — 챌린저스 패스 6종이라 일반 월드에는 그리지 않는다 (P0 · v124) */
+    if (!gw) {
     h += '<details class="c5i-pass">'
       + '<summary><span>💳 패스·리워드 요약</span><em>6종 · 펼치기</em></summary>'
       + '<div class="c5i-pgrid">'
@@ -2947,6 +3035,7 @@
       + '<div class="c5i-pcard"><b>주간 성장 패스 · 10,000 메플포인트</b><span>놓친 주간 성장 미션 1회 완료(코인 1,500)<br>지난주 미완료분만 · 시즌 중 <b>최대 12회</b></span></div>'
       + '<div class="c5i-pcard"><b>아티팩트 패스 · 1,000 메플포인트</b><span>도전자의 공훈 <b>2개</b>(1개당 1,000P)<br>챌린저스 아티팩트 전용 — <b>유니온 아티팩트와 다름</b></span></div>'
       + '</div></details>';
+    }
     h += goalGuideHtml(G, gw);
     h += itemStrategyHtml(G);
     h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 루트</h2>'
@@ -2956,7 +3045,8 @@
       + note("· 배지 = <b>획득처</b> · <b>→</b> 뒤 = 쓰는 곳<br>"
         + "· 지난 날짜·API 확인분(<b>자동</b>)은 흐림·취소선<br>"
         + "· 이 탭 <b>일정 STEP 1~7</b> / 육성 탭 <b>레벨 STEP 1~7</b>")
-      + note("<b>🎯 " + esc(goalText(G)) + "</b> 기준 — <b>목표 필수</b>는 그대로 · <b>목표 밖</b>은 목표 올릴 때만<br>"
+      + note(gw ? "<b>🌐 일반 월드</b> 기준 — 아래 일정은 <b>레벨·장비·사냥터 참고용</b>이고, 챌린저스 전용 줄(코인샵·티어·패스)은 해당 없습니다."
+        : "<b>🎯 " + esc(goalText(G)) + "</b> 기준 — <b>목표 필수</b>는 그대로 · <b>목표 밖</b>은 목표 올릴 때만<br>"
         + "각 칸 머리의 <b>🎯 이번 주 강화 목표</b>가 그 주 장비 기준입니다.")
       + note("<b>1.2.422 본섭</b> — 메이린(노멀) 보스 <b>Lv.235</b>(270→235)·HP -92.4%·데스 5→10 · 입장은 <b>260+</b><br>"
         + "· 해방 미션(반 레온·아카이럼·매그너스) <b>무기·보조 외 장비 착용 제한 삭제</b> · 아르크스·오디움·도원경 <b>일퀘 심볼 30개</b>")
@@ -3168,6 +3258,15 @@
         if (siblings[si2] === pickRow) continue;
         var sck = siblings[si2].querySelector("input[data-ck]");
         if (sck && sck.checked) { sck.checked = false; setCk(sck.getAttribute("data-ck"), false); syncRow(sck); }
+      }
+      /* 전역 진행도는 「할 일」 줄만 세도록 — 고른 갈래만 남기고 나머지는 skip 표시 (v124)
+         · 다시 그리지 않고도 지금 상태가 반영되게 여기서 attr 을 바로 고친다 */
+      var keepId = pickSkipId(pid);
+      for (var sf = 0; sf < siblings.length; sf++) {
+        var finp = siblings[sf].querySelector("input[data-ck]");
+        var fid = finp ? finp.getAttribute("data-ck") : "";
+        if (fid && fid === keepId) { if (siblings[sf].removeAttribute) siblings[sf].removeAttribute("data-c5r-skip"); }
+        else if (siblings[sf].setAttribute) siblings[sf].setAttribute("data-c5r-skip", "1");
       }
     }
     /* 「이 구간 완료」를 누르면 그 단계의 하위 체크도 함께 채운다

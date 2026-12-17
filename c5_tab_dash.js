@@ -187,6 +187,23 @@
     var m = { easy: "이지", normal: "노말", hard: "하드", chaos: "카오스", extreme: "익스트림" };
     return m[d] || d || "";
   }
+  /* 44차 (v124) — 환산이 «어느 장비 프리셋»으로 계산됐는지 동적으로 만든다.
+     · 예전에는 API 의 보스 세팅 번호(P1)가 문구로 박혀 있어, 장비 프리셋 탭에서 P2 를 골라
+       환산이 바뀌어도 «P1 기준»이 그대로 남았다.
+     · 이제 c5_spec 이 실제로 계산한 프리셋(spec().eq)과 선택값(sel())을 읽어 문구를 다시 만든다. */
+  function specPresetLabel() {
+    var S = root.C5_SPEC, sp = SP();
+    if (!S || !sp) return "";
+    var n = 0;
+    try { n = num(sp.eq) || 0; } catch (e) { n = 0; }
+    var sel = "auto", equipped = 0;
+    try { if (typeof S.sel === "function") sel = String(S.sel() || "auto"); } catch (e2) {}
+    try { var av = (typeof S.avail === "function") ? S.avail() : null; if (av) equipped = num(av.equipped) || 0; } catch (e3) {}
+    if (sel === "0") return "장착 세팅 기준";
+    if (!n) return equipped ? "장착 세팅 기준" : "자동 판정 기준";
+    if (equipped && n === equipped) return "지금 장착(P" + n + ") 기준";
+    return "P" + n + " 기준";
+  }
 
   function bridge(ctx) {
     ctx = ctx || {};
@@ -271,7 +288,7 @@
       points: 0, levelPoint: 0, bossPoint: 0,
       tier: null, next: null, blocked: null, hilde: "",
       challengersWorld: true, generalWorld: false,
-      lib: { held: 0, need: 6500, remaining: 6500, weeks: 0, end: "", basis: "", pass: false,
+      lib: { held: 0, need: 6500, remaining: 6500, weeks: 0, end: "", endDate: "", basis: "", pass: false,
              done: false, weapon: "", weekly: 0, estimated: true, base: 470, stage: null, corps: [],
              manual: false, auto: 0 },
       sym: { arc: 0, aut: 0, grand: 0, arcNext: 0, autNext: 0, arcMax: 120, autMax: 66, grandMax: 22,
@@ -292,6 +309,7 @@
       c.lib.weekly = 1410;
       c.lib.weeks = Math.ceil(6500 / 1410);
       c.lib.end = projectionEnd(c.lib.weeks);
+      c.lib.endDate = "";
       c.lib.estimated = true;
       c.lib.corps = libCorps(B, null, c);
       return c;
@@ -370,8 +388,10 @@
     var lib = d.liberation || {};
     var pr = B && typeof B.prefs === "function" ? B.prefs() : null;
     /* 40차 P0 #1 — 패스는 설정 하나만 본다. API 감지는 첫 설정을 깔 때만 씨앗으로 쓰고,
-       사용자가 끄면 현황판·해방·아이템·티어가 모두 같은 OFF/1배를 본다. */
-    c.lib.pass = pr ? (pr.genPass === true) : (lib.pass === true);
+       사용자가 끄면 현황판·해방·아이템·티어가 모두 같은 OFF/1배를 본다.
+       44차 (v124) — 일반 월드 캐릭터는 제네시스 패스(챌섭 전용 상품)를 적용하지 않는다.
+       (설정에서 패스를 켰어도 일반 월드에는 1배가 맞다 — 「패스 적용」 잔재 제거) */
+    c.lib.pass = c.generalWorld ? false : (pr ? (pr.genPass === true) : (lib.pass === true));
     c.lib.done = lib.done === true;
     c.lib.weapon = lib.weapon || "";
     if (c.lib.done) {
@@ -443,7 +463,9 @@
     var curNm = String((B.data && B.data.name) || "");
     var ownNm = String(saved.name || saved.__owner || "");
     if (ownNm && curNm && ownNm !== curNm) return;
-    if (typeof saved.held === "number" && saved.held >= 0 && saved.held <= 6500) {
+    /* 44차 (v124) — 계산기와 같은 기준: 「직접 입력(editing)」일 때만 저장된 보유 흔적을 쓴다.
+       자동 모드에서 저장된 흔적 숫자를 수동값으로 읽으면 현황판과 계산기가 다른 숫자를 본다. */
+    if (saved.editing === true && typeof saved.held === "number" && saved.held >= 0 && saved.held <= 6500) {
       c.lib.held = Math.round(saved.held);
       c.lib.manual = true;
     }
@@ -607,6 +629,7 @@
       if (eta && eta.endLabel) {
         c.lib.weeks = eta.weeks || 0;
         c.lib.end = eta.endLabel;
+        c.lib.endDate = eta.endDate || "";      /* 44차 (v124) — 날짜 한 곳(libEta)에서만 */
         c.lib.weekly = eta.weekly || 0;
         /* 43차 (v123 P1) — 날짜(libEta)와 카드의 흔적 숫자가 다른 기준을 쓰지 않게
            해방 흔적도 libEta 가 쓴 값으로 맞춘다(현황판 ↔ 계산기 수치 통일) */
@@ -640,6 +663,7 @@
       var rows = out.weeks || [];
       c.lib.weeks = rows.length ? rows.length : 1;
       c.lib.end = out.endLabel || "";
+      c.lib.endDate = out.endDate || "";
       c.lib.weekly = num(out.weeklyGain) + num(out.monthlyGain);
       c.lib.estimated = false;
       return;
@@ -655,7 +679,9 @@
       var t0 = today();
       var add = (4 - t0.getDay() + 7) % 7;
       if (!add) add = 7;
-      c.lib.end = dateLabel(addDays(t0, add + (c.lib.weeks - 1) * 7));
+      var endD = addDays(t0, add + (c.lib.weeks - 1) * 7);
+      c.lib.end = dateLabel(endD);
+      c.lib.endDate = ymd(endD);
     }
     if (!c.lib.basis) c.lib.basis = "이번 주 격파 기록 없음";
   }
@@ -1037,11 +1063,13 @@
         + '<span class="c5d-slot"><i>레벨</i><b>Lv.—</b></span>'
         + '<span class="c5d-slot"><i>전투력</i><b>—</b></span>'
         + '<span class="c5d-slot"><i>보스 세팅</i><b>P—</b></span>'
+        + '<span class="c5d-slot"><i>환산</i><b>등록 후</b></span>'
         + '</div>'
         + '<div class="c5d-de-b">' + msg + '</div>'
         + '</div></div>'
         + tierStrip(B, 0)
         + '<div class="c5d-hint">' + NO_AUTOLOAD_NOTE + ' · 위 입력창에 닉네임 → <b>등록</b></div>'
+        + '<div class="c5d-hint">아래 예상 달성일·해방 날짜는 <b>시즌 로드맵·주간 보스 최고 난이도</b> 기준 <b>미리보기</b>예요 — 등록하면 내 장비·격파 기록으로 다시 계산합니다</div>'
         + '</div></section>';
     }
 
@@ -1070,12 +1098,20 @@
     if (jobPicked) chips += '<span class="c5d-ps c5d-ps-job" title="수동입력에서 직접 고른 직업 — 직업정보·극딜은 이 직업 기준">직업정보 기준 <b>' + esc(jobEff) + '</b>'
       + ' <button type="button" class="c5d-jobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아갑니다">API 직업으로</button></span>';
     if (manualOnly) chips += '<span class="c5d-ps">직접 넣은 레벨</span>';
-    else chips += '<span class="c5d-ps">' + (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중") + '</span>';
+    else {
+      /* 44차 (v124) — 환산이 실제로 계산된 장비 프리셋을 칩에도 그대로 쓴다.
+         (장비 탭에서 P2 로 바꿔도 «보스용 장비 1번»이 남아 있던 고정 문구 제거) */
+      var spA = SP(), pfA = spA ? specPresetLabel() : "";
+      chips += '<span class="c5d-ps" title="환산·보스컷에 쓴 장비 프리셋">'
+        + (pfA ? esc(pfA) : (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중")) + '</span>';
+    }
     if (hexa.cores) chips += '<span class="c5d-cp">6차 코어 <b>' + esc(hexa.cores) + '개</b></span>';
     /* 35차 — 환산앱 연동: 현황판 머리에서 내 환산·헥사환산을 바로 */
     var sp0 = SP();
     if (sp0 && !manualOnly) {
-      chips += '<span class="c5d-cp">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp0.conv) + '</b><i class="c5d-est">추정</i></span>';
+      var pfLbl0 = specPresetLabel();
+      chips += '<span class="c5d-cp">' + gloss("환산", "환산주스탯 — 장비·스탯을 보스 기준 환산으로 비교한 값") + ' <b>' + comma(sp0.conv) + '</b><i class="c5d-est">추정</i>'
+        + (pfLbl0 ? '<i class="c5d-est2"> · ' + esc(pfLbl0) + '</i>' : '') + '</span>';
       chips += '<span class="c5d-cp">' + gloss("헥사", "헥사환산 — 6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp0.hexa) + '</b><i class="c5d-est">추정</i></span>';
       /* 43차 (v123 P1) — 「보스컷 추정」처럼 값 없이 라벨만 보이던 칸: 실제 보스컷 또는 명확한 안내 */
       var nb0 = spa("nextBoss");
@@ -1104,7 +1140,8 @@
           ? '<div class="c5d-snote c5d-snote-off">' + esc(d0.world || "일반 월드") + ' 캐릭터는 <b>챌린저스 시즌 대상이 아니에요</b> — 챌린저스 티어·시즌 점수는 <b>0점(계산하지 않음)</b>으로 둬요.<br>· 가이드·해방 계산기는 그대로 쓸 수 있어요</div>'
           : '<div class="c5d-snote">적용한 장비: <b>' + (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중") + '</b>'
             + (typeof preset.farm_lines === "number" ? " · 사냥 줄 " + preset.farm_lines + "개" : "")
-            + ' · 전투력은 <b>지금 접속한 장비</b> 기준이라 보스 세팅과 다를 수 있어요</div>'))
+            + ' · 전투력은 <b>지금 접속한 장비</b> 기준이라 보스 세팅과 다를 수 있어요'
+            + (sp0 ? '<br>· 위 <b>환산·보스컷</b>은 ' + esc(specPresetLabel() || "자동 판정") + ' 장비로 계산한 추정값 — 장비 탭에서 프리셋을 바꾸면 같이 바뀌어요' : '') + '</div>'))
       + prefsBarHtml(B, c)
       + '</div></section>';
   }
@@ -1893,6 +1930,20 @@
     }
     return null;
   }
+  /* 44차 (v124) — 직업의 주스탯 표기를 «한 곳»에서 만든다.
+     · 제논처럼 3스탯(STR·DEX·LUK) 직업 데이터가 "STR/DEX/LUK" 인데 부스탯을 CLASS_STAT 의 DEX 로
+       붙여 "주스탯 STR/DEX/LUK (부 DEX)" 처럼 모순된 표기가 나왔다.
+     · 다중 주스탯이면 그대로 «STR·DEX·LUK» 로 보여 주고 부스탯 괄호는 붙이지 않는다. */
+  function statLabelOf(name, jd) {
+    var pair = classStatOf(name);
+    var ms = String((jd && jd.mainStat) || "").trim();
+    if (ms && /[\/·,]/.test(ms)) {
+      return { main: ms.replace(/[\/,\s]+/g, "·"), sub: "", multi: true };
+    }
+    if (ms) return { main: ms, sub: (pair && pair[1]) || "", multi: false };
+    if (pair) return { main: pair[0], sub: pair[1] || "", multi: false };
+    return { main: "주스탯", sub: "", multi: false };
+  }
   function knownJob(name) { return !!(jobEntry(name) || classStatOf(name)); }
   /* 데이터 항목이 문자열이든 {name: ...} 객체든 이름만 뽑는다(3개 데이터 파일 스키마 차이 흡수) */
   function jdName(v) {
@@ -2295,8 +2346,9 @@
     var basis = [];
     basis.push(jobTxt && jobTxt !== fin ? (esc(jobTxt) + " → <b>" + esc(fin) + "</b>") : esc(fin));
     if (jd && jd.branch) basis.push(esc(jd.branch));
-    if (jd && jd.mainStat) basis.push("주스탯 " + esc(jd.mainStat) + (pair && pair[1] ? " (부 " + esc(pair[1]) + ")" : ""));
-    else if (pair) basis.push("주스탯 " + esc(pair[0]) + " (부 " + esc(pair[1]) + ")");
+    var stLbl = statLabelOf(fin, jd);
+    basis.push("주스탯 " + esc(stLbl.main) + (stLbl.sub && !stLbl.multi ? " (부 " + esc(stLbl.sub) + ")" : "")
+      + (stLbl.multi ? " (3스탯)" : ""));
     if (jd && jd.attackSpeed) basis.push("공속 " + esc(jd.attackSpeed));
     if (coef) basis.push("환산계수 " + String(Math.round(coef * 1000) / 1000));
     h += '<div class="c5d-hero-basis">' + basis.join(" · ") + "</div>";
@@ -2705,8 +2757,8 @@
           if (oh && oh.alloc) {
             var names = [];
             /* optimizeHyper 는 주스탯을 str 키·부스탯을 dex 키로 돌려준다 → 직업의 실제 주스탯/부스탯 이름으로 바꿔 표시 */
-            var mainLbl = (pair && pair[0]) || (jd && jd.mainStat) || "주스탯";
-            var subLbl = (pair && pair[1]) || "";
+            var mainLbl = (stLbl && stLbl.main) || (pair && pair[0]) || (jd && jd.mainStat) || "주스탯";
+            var subLbl = (stLbl && stLbl.sub) || "";
             if (!subLbl) {
               var ms0 = String(mainLbl).split("/")[0];
               subLbl = ms0 === "STR" ? "DEX" : ms0 === "DEX" ? "STR" : ms0 === "INT" ? "LUK" : ms0 === "LUK" ? "DEX" : ms0 === "HP" ? "STR" : "부스탯";
@@ -4656,12 +4708,16 @@
     "padding-bottom:8px;border-bottom:1px solid #23262f;min-width:0;box-sizing:border-box}",
     ".c5d-etac{background:#101218;border:1px solid #262934;border-radius:9px;padding:6px 6px 5px;",
     "min-width:0;text-align:center;box-sizing:border-box}",
-    ".c5d-etal{display:block;font-size:7.5px;font-weight:800;letter-spacing:-.01em;color:#8b93a6;",
+    ".c5d-etal{display:block;font-size:9.5px;font-weight:800;letter-spacing:-.01em;color:#8b93a6;",
     "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-etav{display:block;font-size:11.5px;font-weight:800;letter-spacing:-.03em;color:#ffd7d7;",
     "line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".c5d-etam{display:block;font-style:normal;font-size:7.5px;color:#6b7385;line-height:1.3;margin-top:2px;",
+    ".c5d-etam{display:block;font-style:normal;font-size:9.5px;color:#8b93a6;line-height:1.3;margin-top:2px;",
     "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    /* 44차 (v124) — 일반 월드: 목표·시즌 셀을 빼고 안내 셀 하나로 (2칸) */
+    ".c5d-eta.gw{grid-template-columns:repeat(2,minmax(0,1fr))}",
+    ".c5d-eta.gw .c5d-etac-note{text-align:left}",
+    ".c5d-eta.gw .c5d-etam{white-space:normal;overflow:visible;text-overflow:clip}",
     ".c5d-diagsec{min-width:0}",
     ".c5d-dtag{font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:99px;background:#191c24;border:1px solid #2b2f3c;color:#8b93a6;white-space:nowrap}",
     ".c5d-dtag.w{color:#ffd0d0;background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.42)}",
@@ -5388,6 +5444,19 @@
   var ETA_OPEN = new Date(2026, 11, 17);            /* 12/17(목) 오픈 */
   var ETA_PTS = [[200, 0], [265, 2], [270, 7], [276, 13], [280, 17], [285, 23]];
   function etaMd(dd) { return (dd.getMonth() + 1) + "/" + dd.getDate() + "(" + dayName(dd) + ")"; }
+  /* 44차 (v124) — 해방 날짜를 카드·헤더 모두 «한 값»으로 쓰기 위한 짧은 표기 (2027-01-14 → 1/14(목)) */
+  function etaYmd(s) {
+    var q = String(s || "").split("-");
+    if (q.length < 3) return "";
+    var d = new Date(Number(q[0]), Number(q[1]) - 1, Number(q[2]));
+    if (!d || isNaN(d.getTime())) return "";
+    return etaMd(d);
+  }
+  function libEtaShort(c) {
+    var t = etaYmd(c && c.lib ? c.lib.endDate : "");
+    if (t) return t;
+    return etaMd(etaNextReset((c && c.lib && c.lib.weeks) || 4));
+  }
   function etaNextReset(weeks) {
     var t0 = today(), add = (4 - t0.getDay() + 7) % 7;
     if (!add) add = 7;
@@ -5497,6 +5566,17 @@
         + '</div>';
     }
     var d = B.data, lv = num(d.level), out = [];
+    /* ── 일반 월드 — 챌린저스 시즌 목표(Lv.285·그랜드마스터)·주간 미션 계획은 쓰지 않는다 (v124 P0)
+       · 안내 문구만 «시즌 점수는 안 쓴다»고 해 놓고 바로 옆에 Lv.285 목표·패스 3배가 남아 있던 모순 제거 */
+    if (c.generalWorld) {
+      return '<div class="c5d-eta gw">'
+        + cell("무기 해방", (c.lib.done ? "완료" : libEtaShort(c)),
+          c.lib.done ? (c.lib.weapon ? "해방 완료" : "해방 완료")
+            : (lv < 255 ? "Lv.255 해금 · 지금 Lv." + lv : "흔적 " + comma(c.lib.held) + "/6,500 · 패스 없이 1배"))
+        + '<div class="c5d-etac c5d-etac-note"><span class="c5d-etal">챌린저스 목표</span>'
+        + '<b class="c5d-etav">—</b><em class="c5d-etam">일반 월드 캐릭터 — 시즌 점수·주간 미션 계획은 쓰지 않아요</em></div>'
+        + '</div>';
+    }
     /* 1) 목표 레벨 */
     var eLv = etaGoalLv(lv, d.exp, goal.lv);
     out.push(eLv
@@ -5505,7 +5585,7 @@
     /* 2) 해방 — Lv.255 미만이면 퀘스트 해금 전이므로 1/14·0/6,500 같은 예상치를 띄우지 않는다 */
     if (c.lib.done) out.push(cell("무기 해방", "완료", c.lib.weapon ? "해방 완료" : "패스/무기 확인"));
     else if (lv < 255) out.push(cell("무기 해방", "Lv.255 해금", "지금 Lv." + lv + " · 해방 퀘스트 전"));
-    else out.push(cell("무기 해방", etaMd(etaNextReset(c.lib.weeks || 4)),
+    else out.push(cell("무기 해방", libEtaShort(c),
       "흔적 " + comma(c.lib.held) + "/6,500" + (c.lib.pass ? " · 패스 3배" : " · 1배")));
     /* 3) 목표 티어 */
     var gm = etaGoalTierTxt(B, c, goal);
@@ -5651,15 +5731,20 @@
       }
     }
 
-    /* 1) 주차 목표 레벨 — 개막 전에는 목표만 미리 · 일반 월드는 «목표 레벨»까지 */
+    /* 1) 주차 목표 레벨 — 개막 전에는 목표만 미리 · 일반 월드는 «시즌 목표»를 붙이지 않는다 (v124)
+       · 예전에는 일반 월드에도 목표 Lv.285(그랜드마스터 시즌 목표)가 "목표 5레벨"로 떴다. */
     var goalLvHere = goalInfo(B).lv;
-    var tgt = gw ? goalLvHere : diagWeekLv(showWk);
+    var tgt = gw ? Math.min(300, lv + 5) : diagWeekLv(showWk);
     if (lv < tgt) {
-      items.push({ k: dayNo ? "w" : "i", t: (gw ? "목표 " : (dayNo ? "이번 주 목표 " : "오픈 후 첫 주 목표 ")) + "Lv." + tgt + "까지 <b>" + (tgt - lv) + "레벨</b>",
+      items.push({ k: dayNo ? "w" : "i",
+        t: gw ? ("다음 " + (tgt - lv) + "레벨 사냥 구간으로")
+              : ((dayNo ? "이번 주 목표 " : "오픈 후 첫 주 목표 ") + "Lv." + tgt + "까지 <b>" + (tgt - lv) + "레벨</b>"),
         m: (showWk <= 1 && !gw ? "테라 블링크로 200레벨을 찍고 " : "") + "내 레벨에 맞고 한 방에 잡히는 사냥터로 가고, 경험치 아이템은 레벨 상한 직전에 몰아 쓰세요" });
     } else {
-      items.push({ k: "g", t: (gw ? "목표 " : (dayNo ? "이번 주" : "오픈 후 첫 주")) + " Lv." + tgt + " 달성 (Lv." + lv + ")",
-        m: gw ? "다음 목표는 위 목표·패스 설정에서 바꿀 수 있어요" : "다음 주 Lv." + diagWeekLv(showWk + 1) + "까지 미리" });
+      items.push({ k: "g",
+        t: gw ? ("지금 레벨 구간 유지 (Lv." + lv + ")")
+              : ((dayNo ? "이번 주" : "오픈 후 첫 주") + " Lv." + tgt + " 달성 (Lv." + lv + ")"),
+        m: gw ? "챌린저스 시즌 목표·주간 미션 점수는 일반 월드 캐릭터에 쓰지 않아요" : "다음 주 Lv." + diagWeekLv(showWk + 1) + "까지 미리" });
     }
 
     /* 2) 이번 주 안 잡은 검밑솔 — 개막 전에는 달지 않는다 */
