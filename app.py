@@ -7,16 +7,16 @@ GET /api/price                실시간 경매장 시세 — 메이플증권(mit
                               (프런트 「🔄 현재 시세 불러오기」 버튼을 눌렀을 때만 호출)
 
 ★ 32차 사용자 지시(2026-12-16) — "현재 장착(사냥) 세팅 말고 보스 세팅으로만 출력":
-   장비는 `item_equipment`(현재 장착)를 쓰지 않는다. 저장 프리셋 1~3 중
+   장비는 `item_equipment`(현재 장착)를 쓰지 않아요. 저장 프리셋 1~3 중
    메획·아획·경험치·일반몬스터 줄이 없는 쪽 → 스펙 점수 최대 쪽을 골라(items) 내려주고,
-   프리셋이 하나도 없을 때만 현재 장착으로 최소 폴백한다.
+   프리셋이 하나도 없을 때만 현재 장착으로 최소 폴백해요.
    채점식은 mini-apps/dakko-spec/app.py 의 _eq_metrics·_eq_score·_farm_items·_pick_boss 포팅.
 
-요청마다 프로세스가 새로 뜨므로 캐시는 DATA_DIR 디스크에 남긴다.
+요청마다 프로세스가 새로 뜨므로 캐시는 DATA_DIR 디스크에 남겨요.
 
 ★ 36차(2026-12-16 사용자 지시 "전 직업 + 1~4차 하위 전직에서도 스킬 이미지·육성 정보가 뜨게"):
-   `character/skill` 을 4차·하이퍼(액티브)까지 호출해 skill_icons 맵에 모두 담는다.
-   프런트(c5_tab_dash.js)는 하위 전직명을 최종 직업으로 매핑해 c5_jobs_data.js 류 데이터를 쓴다.
+   `character/skill` 을 4차·하이퍼(액티브)까지 호출해 skill_icons 맵에 모두 담아요.
+   프런트(c5_tab_dash.js)는 하위 전직명을 최종 직업으로 매핑해 c5_jobs_data.js 류 데이터를 써요.
    하이퍼 **패시브**는 자동 지급이라 카드도 호출도 넣지 않는다(사용자 지시).
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -110,14 +110,14 @@ def _cput(key, payload):
 
 # ── 넥슨 오픈 API ────────────────────────────────────────────
 # 35차(2026-12-16 사용자 지시 "api점검이면 점검이라고 안내 팝업도 띄우고"):
-#   실패를 그냥 {} 로 삼키지 않고 **상태코드 · 에러코드**를 프런트까지 올린다.
-#   프런트는 maintenance=true(또는 err_code/HTTP 503) 면 「점검 중」 팝업을 띄운다.
+#   실패를 그냥 {} 로 삼키지 않고 **상태코드 · 에러코드**를 프런트까지 올려요.
+#   프런트는 maintenance=true(또는 err_code/HTTP 503) 면 「점검 중」 팝업을 띄워요.
 MAINT_CODES = ("OPENAPI00010", "OPENAPI00011")
 MAINT_HTTP = (500, 502, 503, 504)
 MAINT_RX = re.compile(r"점검|maintenance|service\s*unavailable", re.I)
-# 예정 점검 창(KST) — 프런트도 같은 값을 /api/load 로 받아 쓴다.
-#   · 여기는 **넥슨 오픈 API 점검** 시간이다. 게임 정기점검(12/17 03:00~09:00)과 다르다
-#     — 게임은 09:00 에 열렸지만 오픈 API 는 06:00~13:00 점검이라 그 사이 조회가 실패한다.
+# 예정 점검 창(KST) — 프런트도 같은 값을 /api/load 로 받아 써요.
+#   · 여기는 **넥슨 오픈 API 점검** 시간이어요. 게임 정기점검(12/17 03:00~09:00)과 다르다
+#     — 게임은 09:00 에 열렸지만 오픈 API 는 06:00~13:00 점검이라 그 사이 조회가 실패해요.
 MAINT_WINDOWS = [
     {"date": "2026-12-17", "from": "06:00", "to": "13:00",
      "label": "12/17(목) 넥슨 오픈 API 점검 · 게임 정기점검(03:00~09:00)과 별개"},
@@ -165,7 +165,7 @@ def nx(path, timeout=6.0, meta=None, key=None):
     """넥슨 오픈 API 호출.
 
     · key 가 오면 **그 사용자 키**를 쓴다(앱에서 입력한 키). 없으면 서버 기본 키.
-    · 키는 어디에도 저장하지 않는다 — 요청마다 헤더로만 쓴다.
+    · 키는 어디에도 저장하지 않는다 — 요청마다 헤더로만 써요.
     """
     url = "https://open.api.nexon.com/maplestory/v1/" + path
     use_key = (key or "").strip() or NEXON_KEY
@@ -208,9 +208,9 @@ def _int(v, default=0):
 
 
 # ── 넥슨 API 응답을 안전하게 다루는 헬퍼 (36차) ────────────────────────
-#   · 같은 필드가 어떤 응답에서는 리스트, 어떤 응답에서는 단일 객체로 온다.
+#   · 같은 필드가 어떤 응답에서는 리스트, 어떤 응답에서는 단일 객체로 와요.
 #     (예: character/link-skill 의 character_owned_link_skill → dict)
-#   · 그대로 for 문에 넣으면 s 가 키 문자열(str)이 되어 .get() 에서 500 이 난다.
+#   · 그대로 for 문에 넣으면 s 가 키 문자열(str)이 되어 .get() 에서 500 이 나요.
 def _dict(v):
     """dict 가 아니면 빈 dict."""
     return v if isinstance(v, dict) else {}
@@ -448,7 +448,7 @@ def _compact(name, key=None):
             return {"ok": False, "name": name, "maintenance": True,
                     "err_code": mi["err_code"], "status": mi["status"],
                     "window": mi["window"], "windows": mi["windows"],
-                    "error": "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있습니다."}
+                    "error": "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있어요."}
         return {"ok": False, "name": name, "err_code": mi["err_code"], "status": mi["status"],
                 "error": "'%s' 캐릭터를 찾지 못했어요. 닉네임을 확인해 주세요." % name}
 
@@ -489,7 +489,7 @@ def _compact(name, key=None):
             return {"ok": False, "name": name, "maintenance": True,
                     "err_code": mi["err_code"], "status": mi["status"],
                     "window": mi["window"], "windows": mi["windows"],
-                    "error": "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있습니다."}
+                    "error": "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있어요."}
         return {"ok": False, "name": name, "err_code": mi["err_code"], "status": mi["status"],
                 "error": "'%s' 정보를 넥슨 API에서 받지 못했어요. 잠시 뒤 다시 시도해 주세요." % name}
 
@@ -522,7 +522,7 @@ def _compact(name, key=None):
                "force": _int(s.get("symbol_force"))}
         # 프라임 어센틱심볼(울티마 폴리스 · 300+)은 이름에 '어센틱'이 들어가지만
         #   시즌 미션의 '어센틱 심볼 합(6지역)'과 다른 칸이라 따로 담는다(합계 부풀림 방지).
-        #   어센틱포스는 프라임도 더해지므로 포스 합에는 포함된다.
+        #   어센틱포스는 프라임도 더해지므로 포스 합에는 포함돼요.
         if nm.startswith("프라임") or "프라임" in nm:
             symbols["prime"].append(rec)
         elif nm.startswith("그랜드") or "그랜드" in nm:
@@ -546,8 +546,8 @@ def _compact(name, key=None):
             stats[nm] = round(val, 2)
 
     # ── 스킬 아이콘 맵 (4차 · 하이퍼 · 5차 · 6차 · 링크) + 헥사 코어별 icon 매칭 ──
-    #   36차: 4차/하이퍼를 먼저 담아 「레이징 블로우」 같은 기본 이름도 아이콘이 잡히게 한다.
-    #   (같은 이름이 이미 있으면 뒤 등급 값은 쓰지 않는다 — 먼저 담긴 아이콘이 이긴다)
+    #   36차: 4차/하이퍼를 먼저 담아 「레이징 블로우」 같은 기본 이름도 아이콘이 잡히게 해요.
+    #   (같은 이름이 이미 있으면 뒤 등급 값은 쓰지 않는다 — 먼저 담긴 아이콘이 이겨요)
     skill_icons = {}
     for _gk in ("skill4", "skill_ha"):
         for s in _rows(_dict(data.get(_gk)).get("character_skill")):
@@ -657,6 +657,8 @@ def _compact(name, key=None):
     liberation = _liberation(data.get("other") or {}, items, scheduler)
     # ── 이벤트 보약(스페셜 드링크) 실제 레벨 — 0차 스킬에서 파싱 ──
     drink = _drink(data.get("skill") or {})
+    # ── 0차 스킬(챌린저스 버프) 이름으로 현재 티어 감지 ──
+    cw_buff_tier = _cw_buff(data.get("skill") or {})
 
     payload = {
         "ok": True,
@@ -687,6 +689,7 @@ def _compact(name, key=None):
         "scheduler": scheduler,
         "liberation": liberation,
         "drink": drink,
+        "cw_buff_tier": cw_buff_tier,
         "skill_icons": skill_icons,
         "skills5": skills5,
         "skills6": skills6,
@@ -830,16 +833,51 @@ def _drink(skill):
 
 
 # ════════════════════════════════════════════════════════════════════════
+# 챌린저스 월드 0차 스킬(챌린저스 버프) → 현재 티어 감지
+#   · 0차 스킬 이름이 티어에 따라 «챌린저스 비기너 ~ 챌린저스 에메랄드»로 바뀌고,
+#     사파이어 이상은 «챌린저스» 한 단어라 사파이어 하한(40,000점)으로만 읽혀요.
+#   · 응답: { found, tier, exact, name, min_point, skill_name }
+# ════════════════════════════════════════════════════════════════════════
+CW_BUFF_TIERS = [
+    ("비기너", "beginner", "챌린저스 비기너", 0, True),
+    ("브론즈", "bronze", "챌린저스 브론즈", 5000, True),
+    ("실버", "silver", "챌린저스 실버", 10000, True),
+    ("골드", "gold", "챌린저스 골드", 15000, True),
+    ("플래티넘", "platinum", "챌린저스 플래티넘", 20000, True),
+    ("에메랄드", "emerald", "챌린저스 에메랄드", 30000, True),
+]
+
+
+def _cw_buff(skill):
+    out = {"found": False, "tier": "", "exact": False, "name": "", "min_point": 0, "skill_name": ""}
+    if not isinstance(skill, dict):
+        return out
+    for sk in _rows(skill.get("character_skill")):
+        nm = str(sk.get("skill_name") or "").strip()
+        flat = re.sub(r"\s+", "", nm)
+        if "챌린저스" not in flat:
+            continue
+        for kw, key, label, pt, exact in CW_BUFF_TIERS:
+            if kw in flat:
+                return {"found": True, "tier": key, "exact": exact, "name": label,
+                        "min_point": pt, "skill_name": nm}
+        # «챌린저스» 한 단어 = 사파이어 이상 (사파이어·다이아·마스터·그마·챌린저·슈챌 구분 불가)
+        return {"found": True, "tier": "sapphire_plus", "exact": False, "name": "챌린저스",
+                "min_point": 40000, "skill_name": nm}
+    return out
+
+
+# ════════════════════════════════════════════════════════════════════════
 # 환산 · 보스컷 페이로드 (mini-apps/dakko-spec 의 core.js 가 먹는 모양)
 #   34차(2026-12-16 사용자 지시 #82426·#82442·#82451):
 #     "보스메뉴에 환산 보스컷 기능 연동해서 배율 몇 프로인지 잡을 수 있는지 뜨게"
-#     → 보스·해방 탭이 각 보스의 배율(%)·격파 가능 배지를 그린다.
+#     → 보스·해방 탭이 각 보스의 배율(%)·격파 가능 배지를 그려요.
 #   · 계산은 프론트에서 한다(이 앱 폴더에 같이 넣은 core.js = 다꺼 앱과 같은 엔진).
 #     그래서 백엔드는 **core.js 의 spec() 이 읽는 필드만** 골라 내려준다:
 #       basic.character_class · stat.final_stat · equip(프리셋 1~3 + 장착) ·
 #       ability(프리셋 1~3) · union_raider(프리셋 행) · links(프리셋 1~3) · hexa(코어 레벨)
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
-#   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 한다.
+#   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
 SPEC_KEY_VER = "spec1"          # 페이로드 모양이 바뀌면 키를 바꿔 옛 캐시를 버린다
 
@@ -958,7 +996,7 @@ def _spec_payload(name, key=None):
             return {"ok": False, "name": name, "maintenance": True,
                     "err_code": mi["err_code"], "status": mi["status"],
                     "window": mi["window"], "windows": mi["windows"],
-                    "error": "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있습니다."}
+                    "error": "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있어요."}
         return {"ok": False, "name": name, "err_code": mi["err_code"], "status": mi["status"],
                 "error": "'%s' 정보를 넥슨 API에서 받지 못했어요. 잠시 뒤 다시 시도해 주세요." % name}
 
@@ -991,7 +1029,7 @@ def _spec_payload(name, key=None):
     if not ur_rows and ur_cur:
         ur_rows = [ur_cur]
 
-    # ── 링크 프리셋 1~3 (현재 장착 링크가 어느 프리셋과 같은지도 찾는다) ──
+    # ── 링크 프리셋 1~3 (현재 장착 링크가 어느 프리셋과 같은지도 찾아요) ──
     lk_raw = _dict(data.get("link"))
     lk_presets = {}
     for no in (1, 2, 3):
@@ -1059,7 +1097,7 @@ def _spec_payload(name, key=None):
 #   · 프런트의 「🔄 현재 시세 불러오기」 버튼을 눌렀을 때만 호출된다(자동 호출 없음).
 #   · 1순위: https://mitemprice.kr/api.php (사이트가 쓰는 JSON — 일별 가격 이력)
 #     2순위: https://mitemprice.kr/ HTML SSR 시세표(simpleItemsTable1/2 · eternalTableBody)
-#   · 둘 다 실패하면 ok:false + 고정 참고 시세(fallback)를 502 로 돌려준다.
+#   · 둘 다 실패하면 ok:false + 고정 참고 시세(fallback)를 502 로 돌려줘요.
 #   · functions/api/price.js(Cloudflare Pages Function)와 같은 규칙·같은 출력 모양.
 PRICE_API_URL = "https://mitemprice.kr/api.php"
 PRICE_HTML_URL = "https://mitemprice.kr/"
@@ -1545,7 +1583,7 @@ def _price_parse_html(html_text, fetched_at):
         "servers": [{"key": "scania", "name": "본 서버", "date": d, "available": True,
                      "visible": True, "fresh": True}],
         "items": _price_sort(items),
-        "notes": ["HTML 시세표에서 파싱했어요", "챌린져스 시세는 HTML에 없어 본 서버만 표시합니다"],
+        "notes": ["HTML 시세표에서 파싱했어요", "챌린져스 시세는 HTML에 없어 본 서버만 표시해요"],
     }
 
 
@@ -1563,7 +1601,7 @@ def _price_fallback(error, fetched_at=None):
         "fetchedAt": fetched_at or _price_now_iso(), "date": "2026-12-16",
         "error": error or ("%s(%s)에서 시세를 불러오지 못했어요." % (PRICE_SOURCE_NAME, PRICE_SOURCE)),
         "fallback": _price_sort(items),
-        "fallbackNote": "2026-12-16 기준 고정 참고 시세입니다 — 실시간 경매장 시세가 아니에요.",
+        "fallbackNote": "2026-12-16 기준 고정 참고 시세예요 — 실시간 경매장 시세가 아니에요.",
     }
 
 
@@ -1771,7 +1809,7 @@ def api_char():
 
 @app.get("/api/spec")
 def api_spec():
-    """환산·보스컷 계산용 페이로드 — 페이지가 core.js 에 그대로 먹인다."""
+    """환산·보스컷 계산용 페이로드 — 페이지가 core.js 에 그대로 먹여요."""
     name = (request.args.get("name") or "").strip()
     key = _user_key(request.headers.get("X-Nxopen-Api-Key") or request.args.get("key"))      # 앱에서 입력한 넥슨 키(선택)
     if request.args.get("force") == "1" and name:
@@ -1796,7 +1834,7 @@ def api_price():
 
 @app.get("/api/img")
 def api_img():
-    """넥슨 이미지 프록시 — 페이지는 외부 호스트를 못 부른다."""
+    """넥슨 이미지 프록시 — 페이지는 외부 호스트를 못 부러요."""
     u = (request.args.get("url") or request.args.get("u") or "").strip()
     if not u.startswith(ALLOWED_IMG):
         return Response("bad url", status=400, mimetype="text/plain")

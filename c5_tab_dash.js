@@ -4,11 +4,11 @@
  *
  *  window.C5_TAB_DASH = { version, render(ctx), html(ctx), ensureStyle() }
  *
- *  render(ctx) 는 현황판 한 탭의 HTML 문자열을 돌려준다. ctx 로 index.html 의
- *  전역 헬퍼를 받는다(없어도 동작하도록 전부 폴백을 둔다).
+ *  render(ctx) 는 현황판 한 탭의 HTML 문자열을 돌려줘요. ctx 로 index.html 의
+ *  전역 헬퍼를 받는다(없어도 동작하도록 전부 폴백을 둬요).
  *    ctx = { D(), CH5, state, esc, fmt, comma, questDone(id), C5_ICONS, C5_CALC, C5_HERO,
  *            ids: [] }        // 선택 — index.html 의 IDS 배열(상단 진행도 집계)
- *    (qrow·sec 는 받아도 되고 안 받아도 된다 — 탭 안에서는 자체 마크업을 쓴다)
+ *    (qrow·sec 는 받아도 되고 안 받아도 된다 — 탭 안에서는 자체 마크업을 써요)
  *
  *  구성(위에서부터)
  *   1. 캐릭터 카드 — 조회 전: 실루엣 + 레벨/전투력 빈칸 + 11티어 뱃지 (본캐 자동 로드 없음)
@@ -25,8 +25,8 @@
  *   3. 시점별 지금 할 일 — STEP 0~4 를 🟢지금 → ⏳예정 → ✅CLEAR 순으로 정렬
  *   4. ⚔️ 히어로(2026) 세팅 — window.C5_HERO (하이퍼·어빌·5차 코강·6차+원본표·링크 12/12·시퀀스·극딜 순서)
  *
- *  테마: 검빨(검정 + #ef4444 계열) 다크. 주황색 계열은 쓰지 않는다.
- *  아이콘: 티어·보스·심볼·보상 이미지는 window.C5_ICONS(data URI)만 사용한다.
+ *  테마: 검빨(검정 + #ef4444 계열) 다크. 주황색 계열은 쓰지 않아요.
+ *  아이콘: 티어·보스·심볼·보상 이미지는 window.C5_ICONS(data URI)만 사용해요.
  */
 (function (root) {
   "use strict";
@@ -45,7 +45,7 @@
       .replace(/"/g, "&quot;");
   }
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
-  /* 54차 (v134) — 점수 문자열 파서: 쉼표·공백을 걷고 부호를 읽는다.
+  /* 54차 (v134) — 점수 문자열 파서: 쉼표·공백을 걷고 부호를 읽어요.
      · Number("50,000") = NaN → 0 이라, 쉼표로 넣은 점수가 «0점»으로 저장되던 자리.
      · 숫자가 아니면 NaN 을 돌려 저장을 막는다(조용한 0 저장 금지). */
   function pointNum(v) {
@@ -100,16 +100,16 @@
    * 수동 보정 — 내 실제 티어 / 내 점수 직접 입력 (#82512·#82522·#82533·#82544·#82553)
    *   · api 에는 챌섭 티어가 따로 없어 계산값이 실제와 다를 수 있다
    *   · 점수를 직접 넣을 때는 **그 시점 스냅샷**(레벨 점수 · 보스별 점수)을 같이 저장하고,
-   *     이후에는 "기준 점수 + 레벨 증가분 + 새로 깬 보스/난이도 상승분"만 더한다.
-   *     입력 시점에 이미 깨져 있던 보스는 savedBossMap 에 들어 있어 중복 합산되지 않는다.
+   *     이후에는 "기준 점수 + 레벨 증가분 + 새로 깬 보스/난이도 상승분"만 더해요.
+   *     입력 시점에 이미 깨져 있던 보스는 savedBossMap 에 들어 있어 중복 합산되지 않아요.
    * ══════════════════════════════════════════════════════════════════ */
   var KEY_TIER_MAN = "ch5_tier_man";        /* 직접 고른 티어 n (1~11) */
   var KEY_POINT_MAN = "ch5_point_man";      /* {pt, lvPt, bossMap:{id:{diff,pt}}, at, name} */
   /* 57차 (v138 P0) — 마지막 «자동 전환(해제)» 기록.
      · 한 번의 탭이 두 번 전달되거나(iOS 고스트 클릭·이중 리스너), 해제 직후 화면이 다시 그려지며
        같은 티어 값이 한 번 더 들어오면 «고정 → 해제 → 다시 고정»이 되어
-       '자동'을 눌렀는데 0점인데도 «브론즈 고정»으로 저장되던 경로가 있었다.
-     · 해제한 티어가 곧바로(1.2초 안) 다시 들어오면 «같은 탭의 중복 전달»로 보고 무시한다. */
+       '자동'을 눌렀는데 0점인데도 «브론즈 고정»으로 저장되던 경로가 있었어요.
+     · 해제한 티어가 곧바로(1.2초 안) 다시 들어오면 «같은 탭의 중복 전달»로 보고 무시해요. */
   var TIER_MAN_REL = { n: 0, at: 0 };
   var TIER_MAN_REL_MS = 1200;
 
@@ -128,9 +128,9 @@
     v = parseInt(s.replace(/[^0-9]/g, ""), 10);
     return (v >= 1 && v <= TIERS.length) ? v : 0;
   }
-  /* «자동»·«수동 ✕»·0·빈 값 → 0(해제). 숫자(1~11)만 티어 번호로 본다.
+  /* «자동»·«수동 ✕»·0·빈 값 → 0(해제). 숫자(1~11)만 티어 번호로 봐요.
      (예전에는 'auto'·공백 같은 값이 parseInt 로 흘러 NaN→해제가 됐지만, 0 과 섞여
-      «해제»와 «브론즈(1)»가 같은 값으로 읽히는 자리가 있었다) */
+      «해제»와 «브론즈(1)»가 같은 값으로 읽히는 자리가 있었어요) */
   function tierArgN(n) {
     if (n === null || n === undefined) return 0;
     var s = String(n).replace(/\s+/g, "");
@@ -140,7 +140,7 @@
     return v;
   }
   /* 고정값 완전 해제 — 이 기기(쿠키·IndexedDB·메모리 캐시) + 예전 버전이 남긴 공용 localStorage
-     · relN = 이번에 «해제된» 티어 번호. 같은 번호가 곧바로 다시 들어오면 중복 전달로 본다. */
+     · relN = 이번에 «해제된» 티어 번호. 같은 번호가 곧바로 다시 들어오면 중복 전달로 봐요. */
   function tierManClear(relN) {
     dvDel(KEY_TIER_MAN);
     try { lsDel(KEY_TIER_MAN); } catch (e) {}
@@ -201,9 +201,9 @@
   ];
   var HILDE_KR = { normal: "노멀", hard: "하드", extreme: "익스트림" };
   /* 54차 (v134) — 제네시스 패스 표기 (c5_calc 의 규칙과 같게)
-     · 공식 1.2.422: 제네시스 패스는 월드 제한이 없고 «Lv.255+ 해방 진행 캐릭터»가 살 수 있다.
+     · 공식 1.2.422: 제네시스 패스는 월드 제한이 없고 «Lv.255+ 해방 진행 캐릭터»가 살 수 있어요.
        그래서 일반 월드도 Lv.255+ 면 설정값 그대로 «제네시스 패스 ON ×3» / «패스 OFF ×1» 이고,
-       Lv.255 미만일 때만 «패스 구매 불가(Lv.255+) ×1» 이다.
+       Lv.255 미만일 때만 «패스 구매 불가(Lv.255+) ×1» 이에요.
        (v133 까지는 일반 월드를 «패스 해당없음 ×1» 로 묶어, 날짜는 ×3(1/1)인데 라벨만 ×1 이던 모순) */
   var LIB_PASS_BUY_LV = 255;
   function libPassOffLabel(c) {
@@ -223,6 +223,37 @@
     for (var i = 0; i < TIERS.length; i++) if (TIERS[i].n === n) return TIERS[i];
     return null;
   }
+  /* 58차 (v142) — API cw_buff_tier(0차 스킬 이름) → 감지 티어 정보.
+     · exact(비기너~에메랄드)는 그 티어, 사파이어 이상(«챌린저스»)은 사파이어 하한.
+     · floor = 티어표에서 같은 기준점의 티어(비기너처럼 0점은 null). */
+  /* 받침에 맞는 조사 — «(으)로» 대신 «로/으로» */
+  function josaRoOnly(word) {
+    var s = String(word || "");
+    var ch = s.charAt(s.length - 1);
+    var code = ch ? ch.charCodeAt(0) : 0;
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      var fin = (code - 0xAC00) % 28;
+      return (fin === 0 || fin === 8) ? "로" : "으로";
+    }
+    return "로";
+  }
+  function cwBuffFrom(d) {
+    var cb0 = d && d.cw_buff_tier;
+    if (!cb0 || typeof cb0 !== "object" || cb0.found !== true || !cb0.tier) return null;
+    var cbT = String(cb0.tier);
+    var CB_NAME = { beginner: "챌린저스 비기너", bronze: "챌린저스 브론즈", silver: "챌린저스 실버",
+      gold: "챌린저스 골드", platinum: "챌린저스 플래티넘", emerald: "챌린저스 에메랄드",
+      sapphire_plus: "챌린저스" };
+    var cbMin = num(cb0.min_point);
+    if (!cb0.min_point && cb0.min_point !== 0) {
+      cbMin = num({ beginner: 0, bronze: 5000, silver: 10000, gold: 15000, platinum: 20000,
+        emerald: 30000, sapphire_plus: 40000 }[cbT]);
+    }
+    var cbFloor = cbMin > 0 ? tierAt(cbMin) : null;
+    return { tier: cbT, exact: cb0.exact === true,
+      name: String(cb0.name || CB_NAME[cbT] || "챌린저스"),
+      minPoint: cbMin, floor: cbFloor, skillName: String(cb0.skill_name || "") };
+  }
 
   /* ── 2. ctx 브리지 (index.html 헬퍼 → 없으면 자체 폴백) ───────────────── */
   /* ── 환산앱(C5_SPEC) 연동 헬퍼 ─────────────────────────────────── */
@@ -240,10 +271,10 @@
     var m = { easy: "이지", normal: "노말", hard: "하드", chaos: "카오스", extreme: "익스트림" };
     return m[d] || d || "";
   }
-  /* 44차 (v124) — 환산이 «어느 장비 프리셋»으로 계산됐는지 동적으로 만든다.
+  /* 44차 (v124) — 환산이 «어느 장비 프리셋»으로 계산됐는지 동적으로 만들어요.
      · 예전에는 API 의 보스 세팅 번호(P1)가 문구로 박혀 있어, 장비 프리셋 탭에서 P2 를 골라
-       환산이 바뀌어도 «P1 기준»이 그대로 남았다.
-     · 이제 c5_spec 이 실제로 계산한 프리셋(spec().eq)과 선택값(sel())을 읽어 문구를 다시 만든다. */
+       환산이 바뀌어도 «P1 기준»이 그대로 남았어요.
+     · 이제 c5_spec 이 실제로 계산한 프리셋(spec().eq)과 선택값(sel())을 읽어 문구를 다시 만들어요. */
   function specPresetLabel() {
     var S = root.C5_SPEC, sp = SP();
     var n = 0;
@@ -251,9 +282,9 @@
     var sel = "auto", equipped = 0;
     try { if (S && typeof S.sel === "function") sel = String(S.sel() || "auto"); } catch (e2) {}
     try { var av = (S && typeof S.avail === "function") ? S.avail() : null; if (av) equipped = num(av.equipped) || 0; } catch (e3) {}
-    /* 45차 (v125) — 환산 계산 전이라도 «지금 골라 둔 프리셋»은 그대로 적는다.
-       전에는 sp 가 없으면 라벨이 비어 카드가 «보스용 장비 1번»(API 고정값)으로 돌아갔다.
-       46차 (v126) — 표기를 «보스 세팅 P2» 처럼 게임 용어로 통일하고, 자동 판정도 번호를 밝힌다.
+    /* 45차 (v125) — 환산 계산 전이라도 «지금 골라 둔 프리셋»은 그대로 적어요.
+       전에는 sp 가 없으면 라벨이 비어 카드가 «보스용 장비 1번»(API 고정값)으로 돌아갔어요.
+       46차 (v126) — 표기를 «보스 세팅 P2» 처럼 게임 용어로 통일하고, 자동 판정도 번호를 밝혀요.
        (P2/P3 를 골랐는데 «P1 기준»이 남거나, 빈 라벨이 API 번호로 되돌아가던 자리) */
     if (!sp){
       var selN = /^[0-9]+$/.test(sel) ? num(sel) : 0;
@@ -270,7 +301,7 @@
 
   /* 46차 (v126) — 장비 프리셋 «같은 장비» 판정.
      · 인게임 프리셋 1~3 은 비어 있거나 같은 장비를 복사해 두기도 한다(실측: 1번=3번).
-       그러면 P3 을 골라도 환산이 P1 과 똑같아서 «버그»로 보인다.
+       그러면 P3 을 골라도 환산이 P1 과 똑같아서 «버그»로 보여요.
      · 엔진이 마지막으로 계산한 페이로드(core.js state.data)의 장비 목록 지문을 비교한다
        — 슬롯·이름·성급·잠재 줄·총옵션이 모두 같아야 같은 장비(=같은 환산). */
   function presetSig(no) {
@@ -298,7 +329,7 @@
     return !!s1 && s1 === s2;
   }
   /* 지금 고른 프리셋이 «P1 과 같은 장비»라 환산이 같을 때의 안내.
-     · 예: "보스 세팅 P2 기준으로 정리했어요. P1과 장비가 같아 환산은 동일합니다." */
+     · 예: "보스 세팅 P2 기준으로 정리했어요. P1과 장비가 같아 환산은 동일해요." */
   function specPresetNote() {
     var S = root.C5_SPEC;
     var sel = "auto", list = [];
@@ -313,7 +344,7 @@
       if (!okN) return "";
     }
     if (!presetSameGear(selN, 1)) return "";
-    return "보스 세팅 P" + selN + " 기준으로 정리했어요. P1과 장비가 같아 환산은 동일합니다.";
+    return "보스 세팅 P" + selN + " 기준으로 정리했어요. P1과 장비가 같아 환산은 동일해요.";
   }
 
   function bridge(ctx) {
@@ -398,7 +429,7 @@
       has: false, lv: 0, loading: false, hasName: false,
       points: 0, levelPoint: 0, bossPoint: 0,
       tier: null, next: null, blocked: null, hilde: "",
-      tierManual: 0, tierFromPoint: 0, tierLifted: false, tierFixedDown: false, tierAutoN: 0, gwManual: null, cwBuffTier: null,
+      tierManual: 0, tierFromPoint: 0, tierLifted: false, tierFixedDown: false, tierAutoN: 0, tierBuffApplied: false, gwManual: null, cwBuffTier: null,
       challengersWorld: true, generalWorld: false,
       lib: { held: 0, need: 6500, remaining: 6500, weeks: 0, end: "", endDate: "", basis: "", pass: false,
              done: false, weapon: "", weekly: 0, estimated: true, base: 470, stage: null, corps: [],
@@ -413,9 +444,9 @@
   function compute(B) {
     var d = B.data;
     var c = emptyCompute();
-    /* 57차 (v138 P1) — «불러오는 중»과 «등록 전»을 구분한다.
+    /* 57차 (v138 P1) — «불러오는 중»과 «등록 전»을 구분해요.
        · 예전에는 데이터가 없을 때도 0/6,500 · 예상 2027년 2월 18일 같은 «계산된 것처럼 보이는»
-         플레이스홀더가 그대로 떴다. 이제 로딩 중이면 카드에 «불러오는 중»으로 적고 숫자를 «—»로 둔다. */
+         플레이스홀더가 그대로 떴어요. 이제 로딩 중이면 카드에 «불러오는 중»으로 적고 숫자를 «—»로 둬요. */
     var st0 = B && B.state;
     c.loading = !!(st0 && (st0.loading || st0.pending));
     c.hasName = !!(st0 && st0.name);
@@ -443,32 +474,14 @@
     c.generalWorld = !!world && world.indexOf("챌린저스") < 0 && d.manualOnly !== true;
     c.challengersWorld = !c.generalWorld;
 
-    /* (0-1) 57차 (v137) — «0차 스킬(챌린저스 버프)» 티어 감지 — API cw_buff_tier
-     *   · 챌린저스 월드 캐릭터는 게임 안 0차 스킬 이름에 «챌린저스 실버»처럼 지금 티어가 붙는다.
-     *     (에메랄드까지는 정확한 티어, 그 위는 «챌린저스» 한 단어라 사파이어 이상으로만 읽힌다)
-     *   · 점수 계산과는 별개 근거라 계산 티어를 덮지 않는다 — 카드에 «스킬 감지»로 따로 적고,
-     *     계산 점수가 그 하한보다 낮을 때만 왜 다른지 밝힌다.
+    /* (0-1) 58차 (v142) — «0차 스킬(챌린저스 버프)» 티어 감지 — API cw_buff_tier
+     *   · 챌린저스 월드 캐릭터는 게임 안 0차 스킬 이름에 «챌린저스 실버»처럼 지금 티어가 붙어요.
+     *     (에메랄드까지는 정확한 티어, 그 위는 «챌린저스» 한 단어라 사파이어 이상으로만 읽혀요)
+     *   · 확인되는 티어가 계산 점수 티어보다 높으면 «현재 티어»에 자동 적용한다(아래 (1) 끝).
+     *     사파이어 이상은 사파이어 하한까지만 자동 적용하고 그 위는 직접 고정해요.
      *   · API 에 필드가 없거나(found 없음) 일반 월드면 종전 화면 그대로. */
-    if (!c.generalWorld && d.cw_buff_tier && typeof d.cw_buff_tier === "object"){
-      var cb0 = d.cw_buff_tier;
-      if (cb0.found === true && cb0.tier){
-        var cbT = String(cb0.tier);
-        var CB_NAME = { beginner: "챌린저스 비기너", bronze: "챌린저스 브론즈", silver: "챌린저스 실버",
-          gold: "챌린저스 골드", platinum: "챌린저스 플래티넘", emerald: "챌린저스 에메랄드",
-          sapphire_plus: "챌린저스" };
-        var cbMin = num(cb0.min_point);
-        if (!cb0.min_point && cb0.min_point !== 0){
-          cbMin = { beginner: 0, bronze: 5000, silver: 10000, gold: 15000, platinum: 20000,
-            emerald: 30000, sapphire_plus: 40000 }[cbT];
-          cbMin = num(cbMin);
-        }
-        /* 하한 티어(티어표에서 cbMin 과 같은 기준점) */
-        var cbFloor = cbMin > 0 ? tierAt(cbMin) : null;
-        c.cwBuffTier = { tier: cbT, exact: cb0.exact === true,
-          name: String(cb0.name || CB_NAME[cbT] || "챌린저스"),
-          minPoint: cbMin, floor: cbFloor };
-      }
-    }
+    var cwBuf0 = cwBuffFrom(d);
+    if (!c.generalWorld && cwBuf0) c.cwBuffTier = cwBuf0;
 
     /* (1) 티어 포인트 — 실제 API 클리어(scheduler.cleared) + 실제 캐릭 레벨 (계산기 시뮬레이터와 분리) */
     var res = null;
@@ -476,8 +489,8 @@
       c.points = 0; c.levelPoint = 0; c.bossPoint = 0;
       c.tier = null; c.next = null; c.blocked = null; c.hilde = "";
       /* 56차 (v137 P1) — 일반 월드로 조회를 시도/실패해도 «이 기기에 저장해 둔» 수동 점수·고정 티어를
-         지우지 않는다. 화면(시즌 점수)에는 쓰지 않지만, 값이 살아 있음을 카드에 한 줄로 남겨
-         챌린저스 캐릭터로 돌아왔을 때 그대로 다시 보이게 한다. */
+         지우지 않아요. 화면(시즌 점수)에는 쓰지 않지만, 값이 살아 있음을 카드에 한 줄로 남겨
+         챌린저스 캐릭터로 돌아왔을 때 그대로 다시 보이게 해요. */
       var gwP = pointManualInfo(d.name), gwT = tierManualNo(d.name);
       if (gwP || gwT){
         c.gwManual = { pt: gwP ? num(gwP.pt) : null, tier: gwT || 0,
@@ -500,7 +513,7 @@
       }
 
       /* 수동 점수 — 입력 시점 스냅샷 + "그 이후" 증가분만 더한다 (#82533·#82544·#82553)
-       *   기준 시점에 이미 깨져 있던 보스는 savedBossMap 에 있어 중복 합산되지 않는다.
+       *   기준 시점에 이미 깨져 있던 보스는 savedBossMap 에 있어 중복 합산되지 않아요.
        *   현재 점수 = 기준 + max(0, 지금 레벨점수 − 입력시점 레벨점수)
        *                + Σ max(0, 지금 그 보스 점수 − 입력시점 그 보스 점수) */
       var manP = pointManualInfo(d.name);
@@ -534,11 +547,11 @@
       if (manT) {
         var mt = tierByNo(manT);
         if (mt) {
-          /* 54차 (v134) — 직접 고른 티어가 점수보다 위면 «다음 티어»도 그 위에서 다시 잡는다.
+          /* 54차 (v134) — 직접 고른 티어가 점수보다 위면 «다음 티어»도 그 위에서 다시 잡아요.
              (역전: 점수 50,000 · 직접 고른 챌린저인데 «다음 마스터까지»가 뜨던 자리)
-             56차 (v137 P1) — 아래로 고정(계산 점수보다 낮은 티어)도 그대로 현재 티어가 된다.
+             56차 (v137 P1) — 아래로 고정(계산 점수보다 낮은 티어)도 그대로 현재 티어가 돼요.
              · 전에는 «더 높을 때만» 올려서, 게임 화면의 실제 티어가 계산보다 낮을 때
-               수동 고정을 해도 현재 티어가 계산값으로 남았다.
+               수동 고정을 해도 현재 티어가 계산값으로 남았어요.
              · 직접 고른 티어가 있으면 힐데 «잠김»도 그 티어 위에서만 본다(마스터 고정 + «힐데 대기» 동시 표기 제거). */
           var autoN = c.tier ? c.tier.n : 0;
           c.tier = { n: mt.n, name: mt.name, point: mt.point, manual: true };
@@ -549,8 +562,8 @@
           c.blocked = null;                    /* 직접 고른 티어는 게이트(힐데)도 함께 보정한 값 — «잠김»은 빼고 */
         }
       }
-      /* 점수는 넘겼는데 힐데 게이트에 막힌 티어 — «다음 티어»로 그 티어를 가리키고 이유를 붙인다.
-         (전에는 막힌 티어를 건너뛰고 그 위 티어를 «다음»으로 적어 「잠김」과 따로 놀았다) */
+      /* 점수는 넘겼는데 힐데 게이트에 막힌 티어 — «다음 티어»로 그 티어를 가리키고 이유를 붙여요.
+         (전에는 막힌 티어를 건너뛰고 그 위 티어를 «다음»으로 적어 「잠김」과 따로 놀았어요) */
       if (!c.tierManual && c.blocked) {
         var bt = tierByNo(c.blocked.n);
         if (bt) c.next = { n: bt.n, name: bt.name, point: bt.point, need: Math.max(0, num(bt.point) - c.points), hilde: bt.hilde || null, gated: true };
@@ -559,18 +572,32 @@
         var bt2 = tierByNo(c.blocked.n);
         if (bt2) c.next = { n: bt2.n, name: bt2.name, point: bt2.point, need: Math.max(0, num(bt2.point) - c.points), hilde: bt2.hilde || null, gated: true };
       }
+      /* 58차 (v142) — 0차 스킬(챌린저스 버프)로 확인한 티어를 현재 티어에 자동 적용
+         · 직접 고른 티어가 없을 때만 — 수동 고정이 항상 우선이어요.
+         · 확인 티어가 계산 점수 티어보다 높을 때만 올린다(계산 티어가 더 높으면 그대로 둬요). */
+      if (!c.tierManual && c.cwBuffTier && c.cwBuffTier.floor) {
+        var bf0 = c.cwBuffTier.floor;
+        var curN0 = c.tier ? num(c.tier.n) : 0;
+        if (num(bf0.n) > curN0) {
+          c.tierBuffApplied = true;
+          c.tierAutoN = curN0;
+          c.tier = { n: bf0.n, name: bf0.name, point: bf0.point, buff: true };
+          c.next = nextTierAbove(bf0.n, c.points);
+          c.blocked = null;
+        }
+      }
     }
 
     /* (2) 제네시스 해방 — 상태 · 흔적 · 단계 · 예상 해방일 (API + 설정 팝업 제네시스 패스 반영) */
     var lib = d.liberation || {};
     var pr = B && typeof B.prefs === "function" ? B.prefs() : null;
-    /* 40차 P0 #1 — 패스는 설정 하나만 본다. API 감지는 첫 설정을 깔 때만 씨앗으로 쓰고,
-       사용자가 끄면 현황판·해방·아이템·티어가 모두 같은 OFF/1배를 본다.
-       44차 (v124) — 일반 월드 캐릭터는 제네시스 패스(챌섭 전용 상품)를 적용하지 않는다.
+    /* 40차 P0 #1 — 패스는 설정 하나만 봐요. API 감지는 첫 설정을 깔 때만 씨앗으로 쓰고,
+       사용자가 끄면 현황판·해방·아이템·티어가 모두 같은 OFF/1배를 봐요.
+       44차 (v124) — 일반 월드 캐릭터는 제네시스 패스(챌섭 전용 상품)를 적용하지 않아요.
        (설정에서 패스를 켰어도 일반 월드에는 1배가 맞다 — 「패스 적용」 잔재 제거)
-       53차 (v133 P1) — 그 «일반 월드 = 무조건 ×1» 이 틀렸다. 제네시스 패스는 월드 제한이 없고
-       (공식 1.2.422) 일반 월드에서도 Lv.255+ 해방 진행 캐릭터면 살 수 있다. 대신 Lv.255 미만은
-       살 수 없으므로 설정값이 남아 있어도 ×1 이다. 그 판정을 여기서 다시 만들지 않고
+       53차 (v133 P1) — 그 «일반 월드 = 무조건 ×1» 이 틀렸어요. 제네시스 패스는 월드 제한이 없고
+       (공식 1.2.422) 일반 월드에서도 Lv.255+ 해방 진행 캐릭터면 살 수 있어요. 대신 Lv.255 미만은
+       살 수 없으므로 설정값이 남아 있어도 ×1 이에요. 그 판정을 여기서 다시 만들지 않고
        «CH5.libPass 하나»를 쓴다 → 현황판 카드·예상 해방일(libEta)·주차 카드·계산기가 같은 기준. */
     c.lib.pass = (typeof window !== "undefined" && window.CH5 && typeof window.CH5.libPass === "function")
       ? !!safe(function () { return window.CH5.libPass(); }, false)
@@ -637,7 +664,7 @@
 
   /* 해방 계산기(B5번 탭)에 저장된 상태 — 지금 단계 · 직접 입력한 보유 흔적 */
   function applySavedLib(B, c) {
-    /* 43차 (v123) — 계산기 저장값은 «이 캐릭터» 것만 쓴다.
+    /* 43차 (v123) — 계산기 저장값은 «이 캐릭터» 것만 써요.
        · Lv.200 미만(해방 퀘스트 전)은 계산기 저장값을 읽지 않는다
        · 저장값에 다른 캐릭터 이름이 적혀 있으면 무시(이전 캐릭터 흔적·단계 승계 차단) */
     if (num(c.lv) > 0 && num(c.lv) < 200) return;
@@ -646,14 +673,14 @@
     var curNm = String((B.data && B.data.name) || "");
     var ownNm = String(saved.name || saved.__owner || "");
     if (ownNm && curNm && ownNm !== curNm) return;
-    /* 44차 (v124) — 계산기와 같은 기준: 「직접 입력(editing)」일 때만 저장된 보유 흔적을 쓴다.
-       자동 모드에서 저장된 흔적 숫자를 수동값으로 읽으면 현황판과 계산기가 다른 숫자를 본다. */
+    /* 44차 (v124) — 계산기와 같은 기준: 「직접 입력(editing)」일 때만 저장된 보유 흔적을 써요.
+       자동 모드에서 저장된 흔적 숫자를 수동값으로 읽으면 현황판과 계산기가 다른 숫자를 봐요. */
     if (saved.editing === true && typeof saved.held === "number" && saved.held >= 0 && saved.held <= 6500) {
       c.lib.held = Math.round(saved.held);
       c.lib.manual = true;
     }
     /* 패스는 설정(prefs) 하나만 본다 — 예전에는 계산기 저장값의 pass=true 가
-       설정에서 끈 패스를 다시 켜서 상단 요약이 「패스 3배」로 남았다. */
+       설정에서 끈 패스를 다시 켜서 상단 요약이 「패스 3배」로 남았어요. */
     if (saved.stage) {
       var cuts = stageCuts(B);
       for (var i = 0; i < cuts.length; i++) if (cuts[i].id === saved.stage) c.lib.stage = cuts[i];
@@ -729,10 +756,10 @@
       var C = LIB_CORPS[i];
       var cl = cleared[normName(C.name)] || null;
       var diff = (cl && cl.diff) ? cl.diff : (C.diff || defaultDiff(C.name));
-      /* 43차 (v123 P1) — 흔적 값은 「지금 설정한 패스」 배율 하나로 통일한다.
+      /* 43차 (v123 P1) — 흔적 값은 「지금 설정한 패스」 배율 하나로 통일해요.
          예전에는 격파한 보스는 API가 계산한 값(cl.gain — 그 시점 대적자의 힘 유무 기준)을 그대로 쓰고,
          미격파 보스는 설정 배율로 계산해서, 같은 카드에서 익스트림 검은 마법사 600(1배)과
-         스우 하드 150(3배)이 섞여 보였습니다. */
+         스우 하드 150(3배)이 섞여 보였어요. */
       var calcGain = perBossTrace(B, C.name, diff, mult);
       var gain;
       if (calcGain > 0) gain = calcGain;
@@ -765,7 +792,7 @@
     for (var i = 0; i < cl.length; i++) {
       var rec = cl[i];
       if (!rec) continue;
-      /* 스케줄러 cleared 는 ["보스|난이도"] 문자열이다(예전 배열 표기도 받는다) */
+      /* 스케줄러 cleared 는 ["보스|난이도"] 문자열이다(예전 배열 표기도 받아요) */
       var bn, df;
       if (typeof rec === "string") {
         var pp = rec.split("|");
@@ -923,9 +950,9 @@
     }
     return { tier: tier, blocked: blocked, next: next };
   }
-  /* 54차 (v134) — 직접 고른 티어 «다음 칸»은 점수가 아니라 티어 순서로 잡는다.
+  /* 54차 (v134) — 직접 고른 티어 «다음 칸»은 점수가 아니라 티어 순서로 잡아요.
      · 전에는 점수 기준 「다음 티어」가 그대로 남아, 점수 50,000 + 직접 고른 챌린저에서
-       「현재 챌린저 · 다음 마스터까지 20,000점」처럼 «아래 티어»를 다음이라고 가리켰다. */
+       「현재 챌린저 · 다음 마스터까지 20,000점」처럼 «아래 티어»를 다음이라고 가리켰어요. */
   function nextTierAbove(n, pts) {
     for (var i = 0; i < TIERS.length; i++) {
       var T = TIERS[i];
@@ -1024,7 +1051,7 @@
      36차: 매칭을 한 단계 넓힌다 — 4차/하이퍼/5차/6차/링크가 모두 skill_icons 에 들어오므로
        · 공백 차이 · 끝의 「VI」 유무 · 「A / B」 묶음 이름의 첫 스킬
        · 서로 포함 관계(코어 이름 「레이징 블로우 VI 강화」 등)까지 본다
-     매번 수백 개를 훑지 않도록 정규화 인덱스를 B(렌더 1회)에 캐시한다. */
+     매번 수백 개를 훑지 않도록 정규화 인덱스를 B(렌더 1회)에 캐시해요. */
   function skillIndex(B) {
     if (B && B._ski) return B._ski;
     var m = (B && B.data && B.data.skill_icons) || {};
@@ -1165,27 +1192,27 @@
       + '<div class="c5d-card' + (cardCls ? " " + cardCls : "") + '">' + body + '</div></section>';
   }
   /* 랭킹 표기 — 월드군별로 나뉘는 기준 (트랙1 P1)
-     챌1~3과 챌4는 슈퍼챌린저·챌린저 경계가 달라서 한 줄로 뭉쳐 쓰면 틀린다. */
+     챌1~3과 챌4는 슈퍼챌린저·챌린저 경계가 달라서 한 줄로 뭉쳐 쓰면 틀려요. */
   var RANK_NOTE = "챌린저스 1~3월드: 슈퍼챌린저 1~999위, 챌린저 1,000위~ · 챌린저스 4월드: 슈퍼챌린저 1~50위, 챌린저 51위~";
   /* 11단계 티어 뱃지 줄 — 슈퍼챌린저까지 전부 C5_ICONS */
   function tierStrip(B, cur, c) {
     var manN = tierManualNo(B && B.data && B.data.name);
     var gw = !!(c && c.generalWorld === true);
-    /* 43차 (v123 P0) — 일반 월드 캐릭터에는 챌린저스 티어 «사다리»를 그리지 않는다.
+    /* 43차 (v123 P0) — 일반 월드 캐릭터에는 챌린저스 티어 «사다리»를 그리지 않아요.
        (예전에는 「티어를 매기지 않아요」 안내 아래에 브론즈~챌린저 10개 아이콘이 그대로 남아
-        등록하면 바로 티어가 계산되는 것처럼 보였다.) */
+        등록하면 바로 티어가 계산되는 것처럼 보였어요.) */
     if (gw) {
       /* 52차 (v131 P1) — 일반 월드 미참여 표기를 «미참여 — 티어/점수 해당 없음»으로 통일.
          (카드 칩 · 티어 카드 상태 · 사다리 자리 안내 세 곳을 같은 말로) */
       return '<div class="c5d-tiers c5d-tiers-off" role="note">'
         + '<div class="c5d-tiers-h"><b>일반 월드 · 챌린저스 미참여 캐릭터</b>'
         + '<span class="c5d-tiers-st">미참여 — 티어/점수 해당 없음</span><br>'
-        + '· 티어 사다리·시즌 점수는 쓰지 않아요 · 챌린저스 캐릭터를 등록하면 브론즈~챌린저 티어가 여기에 표시됩니다</div>'
+        + '· 티어 사다리·시즌 점수는 쓰지 않아요 · 챌린저스 캐릭터를 등록하면 브론즈~챌린저 티어가 여기에 표시돼요</div>'
         + '</div>';
     }
     var h = '<div class="c5d-tiers">';
-    /* 56차 (v137 P1) — «지금 불이 들어올 티어»(달성 표시)와 «현재 티어»(직접 고정)를 나눈다.
-       · 점수보다 낮게 고정했을 때, 점수로 이미 달성한 티어들의 불이 꺼지면 카드의 «점수 기준은 X»와 어긋난다. */
+    /* 56차 (v137 P1) — «지금 불이 들어올 티어»(달성 표시)와 «현재 티어»(직접 고정)를 나눠요.
+       · 점수보다 낮게 고정했을 때, 점수로 이미 달성한 티어들의 불이 꺼지면 카드의 «점수 기준은 X»와 어긋나요. */
     var achv = (c && c.tierAutoN) ? Math.max(num(c.tierAutoN), num(cur)) : num(cur);
     for (var i = 0; i < TIERS.length; i++) {
       var t = TIERS[i];
@@ -1209,7 +1236,7 @@
         + '</span>';
     }
     h += "</div>";
-    /* 56차 (v137 P1) — 수동 티어를 고정해 둔 동안에는 «지금은 계산으로 매긴 티어» 문구를 남기지 않는다.
+    /* 56차 (v137 P1) — 수동 티어를 고정해 둔 동안에는 «지금은 계산으로 매긴 티어» 문구를 남기지 않아요.
        (화면의 현재 티어는 직접 고른 값인데 바로 아래 안내가 «계산으로 매긴 티어»라고 말하던 모순) */
     var hintT;
     if (manN){
@@ -1217,9 +1244,16 @@
       var autoT0 = autoN0 ? tierByNo(autoN0) : null;
       var autoNext0 = nextTierAbove(num(autoN0), c ? c.points : 0);
       hintT = '· 지금은 <b>직접 고른 티어</b>로 표시 · 점수로 계산한 티어는 <b>' + (autoT0 ? esc(autoT0.name) : '아직 없음') + '</b>'
-        + ' · <span class="c5d-manchip" data-c5dtier="0" role="button" tabindex="0" title="직접 고른 티어를 지우고 계산 점수로 매긴 티어로 돌아갑니다">자동으로</span>'
+        + ' · <span class="c5d-manchip" data-c5dtier="0" role="button" tabindex="0" title="직접 고른 티어를 지우고 계산 점수로 매긴 티어로 돌아가요">자동으로</span>'
         + '<br>· 같은 아이콘을 다시 누르거나 <b>자동으로</b>를 누르면 <b>자동 계산</b>으로 돌아가요 — 그때 다음 티어도 점수 기준으로 다시 잡혀요'
         + (autoNext0 ? ' (지금 <b>' + esc(autoT0 ? autoT0.name : '브론즈 전') + ' → ' + esc(autoNext0.name) + '까지 ' + comma(autoNext0.need) + '점</b>)' : '');
+    } else if (c && c.tierBuffApplied && c.cwBuffTier){
+      var ptT0b = c.tierAutoN ? tierByNo(c.tierAutoN) : null;
+      var cbHintName = c.cwBuffTier.exact ? c.cwBuffTier.name : '사파이어 이상';
+      hintT = '· 게임 <b>0차 스킬</b>에서 <b>' + esc(cbHintName) + '</b>' + josaRoOnly(cbHintName) + ' 확인돼 <b>현재 티어에 자동 적용</b>했어요'
+        + ' · 계산 점수(' + comma(c.points) + '점) 기준은 <b>' + (ptT0b ? esc(ptT0b.name) : '아직 없음') + '</b>'
+        + (c.cwBuffTier.exact ? '' : ' · 사파이어 위 티어는 아이콘을 눌러 직접 고정')
+        + '<br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산';
     } else {
       hintT = '· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산';
     }
@@ -1258,9 +1292,9 @@
 
   /* ── 6. 캐릭터 카드 ──────────────────────────────────────────────────── */
   /* 52차 (v131 P1) — 화면 레벨(수동)과 API 레벨이 다른 상태인가?
-     · mergeManualBuild(수동 우선)는 level=수동, apiLevel=API 를 함께 넣는다.
+     · mergeManualBuild(수동 우선)는 level=수동, apiLevel=API 를 함께 넣어요.
      · 이때 EXP·심볼 타일 같은 «API 기록» 값을 수동 레벨 값처럼 섞으면
-       「수동 Lv.260 인데 EXP 30%·심볼 1200」처럼 레벨이 다른 두 기록이 한 줄에 붙는다. */
+       「수동 Lv.260 인데 EXP 30%·심볼 1200」처럼 레벨이 다른 두 기록이 한 줄에 붙어요. */
   function manualLvMix(d){
     if (!d) return false;
     var api = num(d.apiLevel), lv = num(d.level);
@@ -1268,7 +1302,7 @@
   }
   /* 56차 (v137 P1) — 카드 단위 «출처(수동/API/혼합)» 배지.
      · 수동 레벨(Lv.260)과 API 기록(Lv.275)이 함께 화면에 있을 때, 어느 카드의 숫자가 무엇을
-       보고 만든 값인지 카드 머리에서 바로 읽히도록 한다.
+       보고 만든 값인지 카드 머리에서 바로 읽히도록 해요.
      · kind: 'lv'(레벨·점수) · 'sym'(심볼) · 'boss'(스케줄러) · 'lib'(해방) · 'tier'(티어 카드) */
   function srcChip(B, kind, c){
     var d = B && B.data;
@@ -1281,6 +1315,8 @@
       o = { t: "수동 점수", k: "man", tip: "기준 점수 " + comma(c.pointBase) + "점(직접 입력) + 이후 레벨·보스 증가분으로 그린 카드예요" };
     } else if (kind === "tier" && c && c.tierManual){
       o = { t: mix ? "수동 티어 · 수동 Lv + API" : "수동 티어", k: "man", tip: "현재 티어는 직접 고른 값, 점수는 " + (mix ? "수동 Lv." + lv + " + API 기록" : "API 기록") + " 기준이에요" };
+    } else if (kind === "tier" && c && c.tierBuffApplied){
+      o = { t: "스킬 자동", k: "api", tip: "게임 0차 스킬(챌린저스 버프) 이름으로 확인한 티어를 현재 티어에 자동 적용했어요 — 점수는 " + (mix ? "수동 Lv." + lv + " + API 기록" : "API 기록") + " 기준이에요" };
     } else if (manOnly){
       o = { t: "수동 입력", k: "man", tip: "게임 기록 없이 직접 넣은 레벨만으로 그린 카드예요" };
     } else if (mix){
@@ -1293,34 +1329,39 @@
     }
     return '<span class="c5d-src ' + o.k + '" title="' + esc(o.tip) + '">' + esc(o.t) + '</span>';
   }
-  /* 57차 (v137) — 0차 스킬(챌린저스 버프)로 읽은 «지금 티어» 배지
-     · 수동 티어 고정이 있으면 수동 고정이 이긴다(그때는 배지를 그리지 않는다)
-     · exact=false(사파이어 이상)는 하한만 알려 준다 */
+  /* 58차 (v142) — 0차 스킬(챌린저스 버프)로 읽은 «지금 티어» 배지
+     · 수동 티어 고정이 있으면 수동 고정이 이긴다(그때는 배지를 그리지 않아요)
+     · 확인 티어가 계산 티어보다 높으면 현재 티어에 자동 적용된다
+     · exact=false(사파이어 이상)는 사파이어 하한까지만 자동 적용하고 그 위는 직접 고정 */
   function buffTierView(c){
     var cb = c && c.cwBuffTier;
     if (!cb || c.tierManual) return null;
+    var applied = !!c.tierBuffApplied;
     var txt = cb.exact
-      ? ("스킬 감지: " + cb.name)
-      : ("스킬 감지: 사파이어 이상(" + comma(cb.minPoint) + "+)");
-    var nowN = c.tier ? num(c.tier.n) : 0;
-    var floorN = cb.floor ? num(cb.floor.n) : (cb.exact ? 0 : 6);
-    var above = !!floorN && nowN < floorN;      /* 계산 티어가 감지 하한보다 낮다 */
+      ? ("스킬 감지: " + cb.name + (applied ? " · 적용" : ""))
+      : ("스킬 감지: 사파이어 이상" + (cb.minPoint > 0 ? "(" + comma(cb.minPoint) + "+)" : "") + (applied ? " · 적용" : ""));
+    var autoN = num(c.tierAutoN) || num(c.tierFromPoint);
+    var autoT = autoN ? tierByNo(autoN) : null;
+    var autoName = autoT ? esc(autoT.name) : "없음";
     var memo = "";
-    if (above){
+    if (applied) {
       memo = "게임 <b>0차 스킬</b> 기준 " + (cb.exact ? "<b>" + esc(cb.name) + "</b>" : "<b>사파이어 이상</b>")
-        + (cb.minPoint > 0 ? " · 하한 <b>" + comma(cb.minPoint) + "점</b>" : "")
-        + " — 계산 점수 <b>" + comma(c.points) + "점</b>으로 매긴 티어(" + (c.tier ? esc(c.tier.name) : "없음") + ")보다 위예요";
-    } else if (!cb.exact && floorN && nowN > floorN){
-      memo = "게임 <b>0차 스킬</b> 기준 <b>사파이어 이상</b> · 계산으로 매긴 티어(" + (c.tier ? esc(c.tier.name) : "") + ")가 더 높아 계산 티어로 표시해요";
+        + " — 계산 점수(<b>" + comma(c.points) + "점</b> · " + autoName + ")보다 위라 <b>"
+        + (cb.exact ? esc(cb.name) : "사파이어") + josaRoOnly(cb.exact ? cb.name : "사파이어") + " 자동 적용</b>했어요"
+        + (cb.exact ? "" : " · 사파이어 위 티어는 티어 아이콘을 눌러 직접 고정해 주세요");
+    } else if (!cb.exact && cb.floor && num(c.tier ? c.tier.n : 0) > num(cb.floor.n)) {
+      memo = "게임 <b>0차 스킬</b>은 <b>사파이어 이상</b> · 계산 티어(" + (c.tier ? esc(c.tier.name) : "") + ")가 더 높아 계산 티어로 표시해요";
+    } else if (cb.exact && autoT && num(c.tier ? c.tier.n : 0) > num(cb.floor ? cb.floor.n : 0)) {
+      memo = "게임 <b>0차 스킬</b> 기준 " + esc(cb.name) + " · 계산 티어(" + (c.tier ? esc(c.tier.name) : "") + ")가 더 높아 계산 티어로 표시해요";
     }
-    return { txt: txt, memo: memo, cb: cb, above: above };
+    return { txt: txt, memo: memo, cb: cb, above: applied };
   }
   function buffTierBadge(c){
     var v = buffTierView(c);
     if (!v) return "";
     var tip = v.cb.exact
-      ? "게임 안 0차 스킬 이름으로 읽은 지금 티어(계산 점수와 별개 근거)"
-      : "게임 안 0차 스킬 이름이 «챌린저스»라 사파이어 이상으로만 읽혀요(하한 " + comma(v.cb.minPoint) + "점)";
+      ? "게임 안 0차 스킬 이름으로 읽은 지금 티어 — 계산 점수보다 높으면 현재 티어로 자동 적용해요"
+      : "게임 안 0차 스킬 이름이 「챌린저스」라 사파이어 이상으로만 확인돼요 — 사파이어까지 자동 적용 · 그 위는 직접 고정 (하한 " + comma(v.cb.minPoint) + "점)";
     return '<span class="c5d-skilltag' + (v.above ? " up" : "") + '" title="' + esc(tip) + '">' + esc(v.txt) + '</span>';
   }
   function buffTierLine(c){
@@ -1329,7 +1370,7 @@
     return '<span class="c5d-warn c5d-skillm">' + v.memo + '</span>';
   }
   /* 54차 (v134) — 이 기기에 «마지막으로 등록했던» 캐릭터 이름이 있는지.
-     등록 취소 뒤에는 비어 있으므로 «지난번에 등록한 캐릭터로 시작해요»를 띄우지 않는다. */
+     등록 취소 뒤에는 비어 있으므로 «지난번에 등록한 캐릭터로 시작해요»를 띄우지 않아요. */
   function hasSavedChar() {
     try { return !!(root.CH5 && typeof root.CH5.savedChar === "function" && root.CH5.savedChar()); } catch (e) { return false; }
   }
@@ -1365,7 +1406,7 @@
         + '<div class="c5d-hint">' + (hasSavedChar()
             ? (NO_AUTOLOAD_NOTE + ' · 위 입력창에 닉네임 → <b>등록</b>')
             : '아직 등록한 캐릭터가 없어요 — 위 입력창에 닉네임을 넣고 <b>등록</b>하거나, 위 <b>수동</b>으로 레벨만 넣어도 돼요') + '</div>'
-        + '<div class="c5d-hint">아래 예상 달성일·해방 날짜는 <b>시즌 로드맵·주간 보스 최고 난이도</b> 기준 <b>미리보기</b>예요 — 등록하면 내 장비·격파 기록으로 다시 계산합니다</div>'
+        + '<div class="c5d-hint">아래 예상 달성일·해방 날짜는 <b>시즌 로드맵·주간 보스 최고 난이도</b> 기준 <b>미리보기</b>예요 — 등록하면 내 장비·격파 기록으로 다시 계산해요</div>'
         + '<div class="c5d-hint">여기 숫자는 <b>목표·대표 장비 추정</b>이고, 등록 후 <b>환산·헥사·보스컷</b>은 <b>실제 장착 장비 + 어빌·유니온·링크·심볼·6차</b>를 넣은 엔진 값이에요 — 기준이 달라 값이 다를 수 있어요</div>'
         + '</div></section>';
     }
@@ -1385,9 +1426,9 @@
     var jobShown = jobApi || jobEff;
     var chips = "";
     chips += '<span class="c5d-lv">Lv.' + (d0.level ? esc(d0.level) : "—") + '</span>';
-    /* 52차 (v131 P1) — 수동 레벨 모드에서 «API 캐릭터의 EXP%»를 수동 레벨 값처럼 붙여 쓰지 않는다.
+    /* 52차 (v131 P1) — 수동 레벨 모드에서 «API 캐릭터의 EXP%»를 수동 레벨 값처럼 붙여 쓰지 않아요.
        · mergeManualBuild 는 level=수동, apiLevel=API 레벨을 같이 넣는다 — 둘이 다르면
-         EXP 는 «API 레벨 시점 값»이므로 기준을 붙여 분리 표기한다(수동 레벨 기준 EXP 는 알 수 없다). */
+         EXP 는 «API 레벨 시점 값»이므로 기준을 붙여 분리 표기한다(수동 레벨 기준 EXP 는 알 수 없어요). */
     var lvMix0 = manualLvMix(d0);
     if (typeof d0.exp !== "undefined") chips += lvMix0
       ? ('<span class="c5d-cp" title="EXP 는 API Lv.' + num(d0.apiLevel) + ' 시점 값이에요 — 수동 Lv.' + num(d0.level) + ' 기준 EXP 는 게임 기록에 없어요">EXP <b>'
@@ -1395,17 +1436,17 @@
       : ('<span class="c5d-cp">EXP <b>' + esc(fixExp(d0.exp)) + '%</b></span>');
     if (d0.combat) {
       /* 43차 (v123 P1) — 「· 최근 접속」 라벨만 있고 날짜가 비어 있던 칸.
-         오픈 API에는 «최근 접속일» 필드가 없으므로, 실제로 받은 <b>데이터 기준일</b>을 명시한다. */
+         오픈 API에는 «최근 접속일» 필드가 없으므로, 실제로 받은 <b>데이터 기준일</b>을 명시해요. */
       var seenTxt = shortDate(d0.date || "");
       chips += '<span class="c5d-cp">전투력 <b>' + esc(B.fmt(d0.combat)) + '</b>'
         + (seenTxt ? '<i> · ' + esc(seenTxt) + ' 기준</i>' : '') + '</span>';
     }
     if (generalWorld) chips += '<span class="c5d-ps c5d-ps-off">일반 월드 · 챌린저스 미참여 — 티어/점수 해당 없음</span>';
     if (jobPicked) chips += '<span class="c5d-ps c5d-ps-job" title="수동입력에서 직접 고른 직업 — 직업정보·극딜은 이 직업 기준">직업정보 기준 <b>' + esc(jobEff) + '</b>'
-      + ' <button type="button" class="c5d-jobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아갑니다">API 직업으로</button></span>';
+      + ' <button type="button" class="c5d-jobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아가요">API 직업으로</button></span>';
     if (manualOnly) chips += '<span class="c5d-ps">직접 넣은 레벨</span>';
     else {
-      /* 44차 (v124) — 환산이 실제로 계산된 장비 프리셋을 칩에도 그대로 쓴다.
+      /* 44차 (v124) — 환산이 실제로 계산된 장비 프리셋을 칩에도 그대로 써요.
          (장비 탭에서 P2 로 바꿔도 «보스용 장비 1번»이 남아 있던 고정 문구 제거) */
       var pfA = specPresetLabel();
       chips += '<span class="c5d-ps" title="환산·보스컷에 쓴 장비 프리셋">'
@@ -1421,7 +1462,7 @@
       chips += '<span class="c5d-cp">' + gloss("헥사", "헥사환산 — 6차 헥사코어 강화를 반영한 환산") + ' <b>' + comma(sp0.hexa) + '</b><i class="c5d-est">추정</i></span>';
       /* 43차 (v123 P1) — 「보스컷 추정」처럼 값 없이 라벨만 보이던 칸: 실제 보스컷 또는 명확한 안내.
          50차 (v129) — 「스펙 충족」과 「입장 가능」은 다른 사실이다(입장 레벨 게이트).
-           칸이 좁아 접두만 보이고, 둘을 나눈 전문은 title 에 적는다. */
+           칸이 좁아 접두만 보이고, 둘을 나눈 전문은 title 에 적어요. */
       var nb0 = nbGate(spa("nextBoss"), c.lv);
       if (nb0 && nb0.best) {
         var bk0 = bossCutLabel(nb0.best, nb0.level);
@@ -1434,9 +1475,9 @@
       }
     }
     if (d0.scheduler && c.sc.limit) {
-      /* 51차 (v130 P0) — «결정석 한도(주 12칸)»와 «보스 완료/등록 수»는 다른 값이다.
-         · 전에는 머리 칩이 «이번 주 보스 0/12» 라서 보스 몇 마리 잡았는지로 읽혔다.
-         · 칩은 결정석 칸만, 보스 완료/등록은 보스 카드에서 따로 적는다. */
+      /* 51차 (v130 P0) — «결정석 한도(주 12칸)»와 «보스 완료/등록 수»는 다른 값이어요.
+         · 전에는 머리 칩이 «이번 주 보스 0/12» 라서 보스 몇 마리 잡았는지로 읽혔어요.
+         · 칩은 결정석 칸만, 보스 완료/등록은 보스 카드에서 따로 적어요. */
       var regN0 = 0;
       try { regN0 = ((d0.scheduler && d0.scheduler.registered_weekly) || []).length; } catch (eR0) { regN0 = 0; }
       chips += '<span class="c5d-cp" title="주간 결정석 한도 — 스케줄러에 등록한 보스를 잡으면 채워지는 칸(주 '
@@ -1469,7 +1510,7 @@
       /* 52차 (v131 P1) — 등록 취소 버튼 (등록된 캐릭터에만 · 수동 전용 카드에는 없음).
          처리: index.html onAppClick → unregisterChar() */
       + (manualOnly ? '' : ('<div class="c5d-unregrow">'
-        + '<button type="button" class="c5d-unreg" data-unreg="1" title="등록한 캐릭터를 지우고 수동 입력 상태로 돌아갑니다 — 체크·메모·수동 레벨과 그 캐릭터의 패스·목표·직업 설정은 이 기기에 남아 있어요">등록 취소</button>'
+        + '<button type="button" class="c5d-unreg" data-unreg="1" title="등록한 캐릭터를 지우고 수동 입력 상태로 돌아가요 — 체크·메모·수동 레벨과 그 캐릭터의 패스·목표·직업 설정은 이 기기에 남아 있어요">등록 취소</button>'
         + '<span class="c5d-unregnote">등록을 지우고 <b>수동 입력</b>으로 돌아가요 · 체크·메모·수동 레벨·패스·목표·직업 설정은 이 기기에 남아 다시 등록하면 그대로예요</span>'
         + '</div>'))
       + '</div></section>';
@@ -1506,7 +1547,7 @@
     var phb = "";
     if (!c.has) {
       var t, s;
-      if (c.loading) { t = "⏳ 캐릭터 정보를 불러오는 중이에요"; s = "아래 <b>—</b>는 «아직 값이 없다»는 표시지 점수 0점이 아니에요 — 보통 몇 초면 채워져요"; }
+      if (c.loading) { t = "⏳ 캐릭터 정보를 불러오는 중이에요"; s = "아래 <b>—</b>는 「아직 값이 없다」는 표시지 점수 0점이 아니에요 — 보통 몇 초면 채워져요"; }
       else if (c.hasName) { t = "🙋 저장된 기록을 불러오지 못했어요"; s = "위 <b>🔄 새로고침</b>을 누르면 다시 조회해요 · 지금 숫자는 내 기록이 아니에요"; }
       else { t = "🙋 아직 캐릭터를 등록하지 않았어요"; s = "위 입력창에 닉네임을 넣고 <b>등록</b>하면 레벨·보스·심볼·해방 카드가 내 기록으로 채워져요"; }
       phb = '<div class="c5d-phb' + (c.loading ? " is-load" : "") + '"><b>' + t + '</b><span>' + s + '</span></div>';
@@ -1536,19 +1577,19 @@
         : '<span class="c5d-pass' + (c.hilde ? " on" : "") + '">' + (c.hilde ? "힐데 " + esc(HILDE_KR[c.hilde] || c.hilde) : "힐데 안 잡음") + '</span>')
       + (g ? '' : srcChip(B, 'tier', c))
       + (g ? '' : buffTierBadge(c))
-      /* 57차 (v138 P0) — «수동 ✕» 칩을 머리에서 «티어 사다리 아래»로 내렸다.
-         · 머리에 칩이 생기면 좁은 화면에서 줄이 하나 늘어 사다리가 위아래로 밀린다.
+      /* 57차 (v138 P0) — «수동 ✕» 칩을 머리에서 «티어 사다리 아래»로 내렸어요.
+         · 머리에 칩이 생기면 좁은 화면에서 줄이 하나 늘어 사다리가 위아래로 밀려요.
            그러면 «같은 아이콘 다시 누르기»가 다른 아이콘에 닿아, 자동으로 돌아가려던 탭이
            다른 티어를 고정해 버린다(0점인데 «브론즈 고정»이 남던 자리).
-         · 사다리·안내줄은 처음부터 있는 자리라 칩이 생겨도 사다리 위치가 움직이지 않는다. */
+         · 사다리·안내줄은 처음부터 있는 자리라 칩이 생겨도 사다리 위치가 움직이지 않아요. */
       + '</div>';
-    /* 47차 (v127 P1) — 일반 월드에서는 «점수 0 / 150,000» «레벨 점수·보스 점수» 칸 자체를 그리지 않는다.
+    /* 47차 (v127 P1) — 일반 월드에서는 «점수 0 / 150,000» «레벨 점수·보스 점수» 칸 자체를 그리지 않아요.
        (안내만 0점이라고 해 두고 바로 옆에 시즌 점수·티어 목표·주간 예상 점수가 남아 있던 모순 제거) */
     if (g) {
       return head
         + '<div class="c5d-big c5d-big-off"><b>—</b><i>시즌 점수 없음</i></div>'
         + '<div class="c5d-pbf"><b>일반 월드 — 시즌 점수 없음</b>'
-        + ' <span class="c5d-sub2">(티어 목표와 주간 예상 점수는 표시하지 않습니다.)</span>'
+        + ' <span class="c5d-sub2">(티어 목표와 주간 예상 점수는 표시하지 않아요.)</span>'
         + (c.gwManual
           ? '<span class="c5d-warn">이 기기에 저장해 둔 <b>수동 점수 ' + (c.gwManual.pt == null ? '—' : comma(c.gwManual.pt) + '점') + '</b>'
             + (c.gwManual.tierName ? ' · <b>' + esc(c.gwManual.tierName) + '</b> 고정' : '')
@@ -1560,7 +1601,7 @@
     /* ★ 분모는 «지금 목표 티어 점수» — 늘 /150,000 으로 고정하지 않는다 (P1 · 2026-12-18 뮤즈 v138)
        증상: 목표를 그랜드마스터(110,000)로 둬도 맨 위 게이지가 «10,200 /150,000» 이라
          목표가 챌린저(150,000)인 것처럼 읽혔고, 바로 아래 목표 카드의 «10,200 / 110,000» 과
-         분모가 서로 달랐다. 처치: 게이지 분모·눈금·퍼센트를 goalInfo().pt 로 맞추고,
+         분모가 서로 달랐어요. 처치: 게이지 분모·눈금·퍼센트를 goalInfo().pt 로 맞추고,
          어느 목표 기준인지 «목표 그랜드마스터 110,000점» 으로 적는다(목표가 챌린저면 150,000 그대로). */
     var giTop = goalInfo(B);
     var denom = Math.max(1000, Math.min(MAX_POINT, num(giTop.pt) || MAX_POINT));
@@ -1582,8 +1623,8 @@
       var ptT0 = c.tierFromPoint ? tierByNo(c.tierFromPoint) : null;
       if (c.tierFixedDown) {
         /* 56차 (v137 P1) — 계산 점수보다 «낮은» 티어를 직접 골랐을 때.
-           · 게임 화면의 실제 티어가 계산보다 낮은 경우가 있어(API 에 챌섭 티어가 없음) 내려 고정도 정상 동작이다.
-           · 현재 티어는 «직접 고른» 값, 점수 기준은 따로 적는다. */
+           · 게임 화면의 실제 티어가 계산보다 낮은 경우가 있어(API 에 챌섭 티어가 없음) 내려 고정도 정상 동작이어요.
+           · 현재 티어는 «직접 고른» 값, 점수 기준은 따로 적어요. */
         h += '현재 <b class="red">' + esc(t ? t.name : '') + '</b> <i>· 직접 내려 고정</i>'
           + ' · 점수 <b>' + comma(pts) + '점</b> 기준은 <b>' + esc(ptT0 ? ptT0.name : '브론즈 전') + '</b>'
           + (c.next
@@ -1593,14 +1634,14 @@
             : '');
       } else if (c.tierLifted) {
         /* 점수보다 위 티어를 직접 골랐을 때 — «다음 티어»는 직접 고른 티어 다음부터.
-           (점수 50,000 + 챌린저에서 «다음 마스터까지»가 뜨던 역전을 없앤다) */
+           (점수 50,000 + 챌린저에서 «다음 마스터까지»가 뜨던 역전을 없애요) */
         h += '현재 <b class="red">' + esc(t ? t.name : '') + '</b> <i>· 직접 고름</i>'
           + ' · 점수 <b>' + comma(pts) + '점</b> 기준은 <b>' + esc(ptT0 ? ptT0.name : '브론즈 전') + '</b>'
           + (c.next
             ? ' · 다음 <b>' + esc(c.next.name) + '</b>까지 <b class="red">' + comma(c.next.need) + '점</b>'
             : '');
       } else {
-        h += (t ? '현재 <b class="red">' + esc(t.name) + '</b>' : "아직 브론즈 전")
+        h += (t ? '현재 <b class="red">' + esc(t.name) + '</b>' + (c.tierBuffApplied ? ' <i>· 0차 스킬 자동 적용</i>' : '') : "아직 브론즈 전")
           + (c.next
             ? (' · ' + (c.next.gated ? '다음 <b>' + esc(c.next.name) + '</b> — ' : '다음 <b>' + esc(c.next.name) + '</b>까지 ')
               + (c.next.gated
@@ -1614,8 +1655,8 @@
           : (c.tierLifted
             ? '직접 고른 티어로 표시 중이에요 — 다음 티어와 코멘트도 직접 고른 티어 기준으로 계산해요'
             : '직접 고른 티어예요 — 실제 티어가 더 높으면 올려 주세요')) + '</span>';
-        /* 57차 (v138 P0) — «내 점수 자동»과 «티어 자동»은 다른 일이다.
-           점수만 자동으로 돌리면 티어 고정은 그대로라 «자동을 눌렀는데 브론즈 고정»으로 보였다. */
+        /* 57차 (v138 P0) — «내 점수 자동»과 «티어 자동»은 다른 일이어요.
+           점수만 자동으로 돌리면 티어 고정은 그대로라 «자동을 눌렀는데 브론즈 고정»으로 보였어요. */
         if (c.pointsManual) h += '<span class="c5d-warn">내 점수만 <b>자동</b>으로 돌리면 티어 고정은 그대로예요 — 티어도 계산대로 돌리려면 위 <b>자동으로</b>를 눌러 주세요</span>';
       }
       if (c.blocked && !(c.next && c.next.gated)) h += '<span class="c5d-warn">⚠️ 힐데(' + (HILDE_KR[c.blocked.hilde] || c.blocked.hilde) + ') 미격파 → ' + esc(c.blocked.name) + ' 잠김</span>';
@@ -1628,8 +1669,8 @@
       h += '<div class="c5d-man">'
         + '<span class="lb">내 점수</span>'
     /* 54차 (v134) — 입력칸을 type=number 로 두면 «50,000» 같은 붙여넣기가 브라우저에서
-       조용히 버려져 빈 칸이 되고, 적용 시 «자동»으로 되돌아가 버렸다.
-       → 글자 입력칸 + inputmode=numeric 으로 바꾸고 숫자는 applyPointFromInput 이 파싱한다. */
+       조용히 버려져 빈 칸이 되고, 적용 시 «자동»으로 되돌아가 버렸어요.
+       → 글자 입력칸 + inputmode=numeric 으로 바꾸고 숫자는 applyPointFromInput 이 파싱해요. */
         + '<input class="c5d-manin" id="c5ptin" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"'
         + ' placeholder="0 ~ 150,000" value="' + (c.pointsManual ? String(c.pointBase) : "") + '"'
         + ' aria-label="내 챌린저스 점수 직접 입력">'
@@ -1685,8 +1726,8 @@
 
   function libBlock(B, c) {
     var L = c.lib;
-    /* 57차 (v138 P1) — 불러오기 전에는 «0 /6,500 · 예상 2027년 2월 18일» 같은 숫자를 그리지 않는다.
-       (계산된 값처럼 읽혀서, 등록도 안 했는데 내 해방 일정이 있는 것처럼 보였다) */
+    /* 57차 (v138 P1) — 불러오기 전에는 «0 /6,500 · 예상 2027년 2월 18일» 같은 숫자를 그리지 않아요.
+       (계산된 값처럼 읽혀서, 등록도 안 했는데 내 해방 일정이 있는 것처럼 보였어요) */
     if (!c.has) return phCard(B, c, genesisIcon(B), "제네시스 해방", "흔적 /6,500");
     var p = pct(L.held, 6500);
     var cuts = stageCuts(B);
@@ -1742,7 +1783,7 @@
     } else {
       h += '남은 <b class="red">' + comma(L.remaining) + '</b>';
       if (L.weeks) h += ' · ' + (L.estimated ? '약 ' : '') + '<b>' + L.weeks + '주</b>';
-      /* 48차 (v128 P1) — 해방«날짜»는 달력 일정이 아니라 «예상»이다. 끝난 것(done)만 단정하고
+      /* 48차 (v128 P1) — 해방«날짜»는 달력 일정이 아니라 «예상»이에요. 끝난 것(done)만 단정하고
          나머지는 항상 «예상»을 붙인다(일반 월드·저레벨에서 현재 일정처럼 읽히던 문제). */
       if (L.end) h += ' · 예상 <b>' + esc(L.end) + '</b>';
       h += '<span class="c5d-sub2">' + (L.pass ? "제네시스 패스로 흔적 3배(×3)" : libPassOffLabel(c))
@@ -1750,7 +1791,7 @@
         + (L.manual ? ' · 보유 흔적 직접 입력' : (c.has ? ' · 이번 주 기록으로 계산' : ' · 불러오기 전 예상'))
         + (c.has && !L.weapon ? ' · 제네시스 무기 없음' : '') + '</span>';
       /* 일반 월드 — 보유 흔적을 게임에서 읽어 오지 못하므로 «주차·날짜»를 확정 일정으로 쓰지 않는다 */
-      if (c.generalWorld) h += '<span class="c5d-note2">일반 월드 — 해방 계산기의 <b>보유 흔적</b>에 실제 값을 넣으면 주차·날짜가 그 값으로 다시 계산됩니다</span>';
+      if (c.generalWorld) h += '<span class="c5d-note2">일반 월드 — 해방 계산기의 <b>보유 흔적</b>에 실제 값을 넣으면 주차·날짜가 그 값으로 다시 계산돼요</span>';
       if (L.manual) h += '<span class="c5d-note2">해방 계산기에서 입력한 <b>보유 흔적</b>을 그대로 쓰고 있어요</span>';
       else if (L.estimated) {
         h += '<span class="c5d-note2">'
@@ -1783,8 +1824,8 @@
     return h + '</div>';
   }
 
-  /* 제네시스 무기 아이콘 — C5_ICONS 에 제네시스 키가 아직 없어서 인라인 SVG 무기를 쓴다.
-     나중에 rewards.genesis_weapon 같은 키가 추가되면 그 이미지를 먼저 쓴다. */
+  /* 제네시스 무기 아이콘 — C5_ICONS 에 제네시스 키가 아직 없어서 인라인 SVG 무기를 써요.
+     나중에 rewards.genesis_weapon 같은 키가 추가되면 그 이미지를 먼저 써요. */
   function genesisIcon(B) {
     var cands = [["rewards", "genesis_weapon"], ["rewards", "genesis"], ["rewards", "genesis_sword"],
       ["buffs", "제네시스"], ["symbols", "제네시스"]];
@@ -1828,7 +1869,7 @@
     var S = c.sym;
     var i, r, last = 0, lastName = "";
     /* 52차 (v131 P1) — 수동 레벨 모드에서는 심볼 수치도 «API 레벨 시점 기록»임을 밝힌다
-       (수동 레벨 기준으로 다시 계산한 값이 아니다) */
+       (수동 레벨 기준으로 다시 계산한 값이 아니어요) */
     var mixSym = manualLvMix(B.data);
     function scan(list) {
       for (var k = 0; k < (list || []).length; k++) {
@@ -1980,20 +2021,20 @@
     var sc = c.sc;
     var limit = sc.limit || 12;
     var clears = Math.min(sc.clears, limit);
-    /* 51차 (v130 P0) — «결정석 한도»(주 12칸)와 «보스 완료/등록 수»를 한 숫자에 섮지 않는다.
+    /* 51차 (v130 P0) — «결정석 한도»(주 12칸)와 «보스 완료/등록 수»를 한 숫자에 섮지 않아요.
        · 결정석 0/12 = 격파해서 채운 결정석 칸
        · 보스 완료 0/등록 3 = 스케줄러에 등록한 보스 중 몇 마리 잡았는가
-       56차 (v137 P1) — 두 숫자의 출처를 하나로 적는다.
+       56차 (v137 P1) — 두 숫자의 출처를 하나로 적어요.
        · 결정석 칸 = 스케줄러 weekly_boss_clear_count (최대 12칸) — 격파 수와 다를 수 있다
-       · 보스 완료 = cleared 목록 수 (힐데처럼 결정석 칸을 쓰지 않는 격파가 들어간다)
-       → 갈리면 «왜 다른지» 한 줄을 같은 카드에 적고, 칸 수를 격파 수처럼 쓰지 않는다. */
+       · 보스 완료 = cleared 목록 수 (힐데처럼 결정석 칸을 쓰지 않는 격파가 들어가요)
+       → 갈리면 «왜 다른지» 한 줄을 같은 카드에 적고, 칸 수를 격파 수처럼 쓰지 않아요. */
     var regL = [];
     try { regL = (B.data && B.data.scheduler && B.data.scheduler.registered_weekly) || []; } catch (eR) { regL = []; }
     var regN = regL.length, doneN = sc.cleared.length;
     var slotGap = doneN > clears;         /* 격파는 결정석 칸보다 많다(칸을 안 쓰는 보스 포함) */
     var slotGap2 = clears > doneN;        /* 칸 기록이 격파 목록보다 많다(API 목록 축약) */
     var gapNote = slotGap
-      ? ' · <b>' + esc(String(doneN - clears)) + '마리</b>는 결정석 칸을 쓰지 않는 격파(힐데 등)라 «보스 완료»에만 세요'
+      ? ' · <b>' + esc(String(doneN - clears)) + '마리</b>는 결정석 칸을 쓰지 않는 격파(힐데 등)라 「보스 완료」에만 세요'
       : (slotGap2 ? ' · 결정석 칸은 스케줄러 집계(격파 목록보다 많을 수 있어요)' : '');
     var bossLine = (c.has && B.data && B.data.scheduler)
       ? '보스 완료 <b>' + doneN + '</b>/등록 <b>' + regN + '</b>'
@@ -2161,7 +2202,7 @@
     for (var i = 0; i < total; i++) if (stepDone(items[i].id)) done++;
     if (!total) return { k: "done", done: 0, total: 0, hide: true };
     if (done >= total) return { k: "done", done: done, total: total };
-    /* 마감이 지난 단계 — 항목을 다 하지 않았는데 「완료」로 세면 «진행 중»이 완료로 둔갑한다.
+    /* 마감이 지난 단계 — 항목을 다 하지 않았는데 「완료」로 세면 «진행 중»이 완료로 둔갑해요.
        → 따로 «past(지난 단계·마감)»로 두고 완료 수에 넣지 않는다 (트랙1 P0) */
     if (st.until && ymd(today()) >= ymd(st.until)) return { k: "past", done: done, total: total };
     var ok = false;
@@ -2180,8 +2221,8 @@
     if (c && c.generalWorld === true) {
       return section("🧭", "일반 월드 캐릭터", "챌린저스 시즌 대상 아님",
         '<div class="c5d-note">이 캐릭터는 <b>' + esc((B.data && B.data.world) || "일반 월드") + '</b> 소속이라 <b>챌린저스 시즌5 전용 STEP</b>(테라 블링크·시즌 루트·보약 SP 계획)을 보여 주지 않아요.'
-        + '<br>· 티어·시즌 점수는 <b>계산하지 않습니다</b> — 티어 목표·주간 예상 점수도 표시하지 않아요'
-        + '<br>· <b>육성·아이템 루트</b>의 레벨·장비 기준과 사냥터·구매 순서는 <b>어느 월드에서나 그대로 참고</b>할 수 있어요(도전자 장비·코인샵·패스·티어 보상은 챌린저스 전용) · <b>직업정보</b>·<b>해방 계산기</b>도 그대로 씁니다</div>',
+        + '<br>· 티어·시즌 점수는 <b>계산하지 않아요</b> — 티어 목표·주간 예상 점수도 표시하지 않아요'
+        + '<br>· <b>육성·아이템 루트</b>의 레벨·장비 기준과 사냥터·구매 순서는 <b>어느 월드에서나 그대로 참고</b>할 수 있어요(도전자 장비·코인샵·패스·티어 보상은 챌린저스 전용) · <b>직업정보</b>·<b>해방 계산기</b>도 그대로 써요</div>',
         "c5d-gwsec");
     }
     CURRENT_DONE = B.questDone;
@@ -2194,7 +2235,7 @@
       if (!its.length) continue;
       rows.push({ st: STEPS[i], items: its, s: stepState(STEPS[i], lv, its), i: i });
     }
-    /* 38차 — STEP 은 시간순(0 → 1 → 2 → 3 → 4) 그대로 둔다. 지금/예정/완료로 섞지 않는다 */
+    /* 38차 — STEP 은 시간순(0 → 1 → 2 → 3 → 4) 그대로 둬요. 지금/예정/완료로 섞지 않는다 */
     rows.sort(function (a, b) { return a.i - b.i; });
 
     var head = "";
@@ -2242,7 +2283,7 @@
   }
 
   /* 할 일 한 줄 — index.html 의 change 위임(data-ck)을 그대로 타되,
-     체크박스 id 는 이 탭 전용 접두사를 붙여 다른 탭과 겹치지 않게 한다. */
+     체크박스 id 는 이 탭 전용 접두사를 붙여 다른 탭과 겹치지 않게 해요. */
   function stepRow(B, it) {
     return localRow(B, it);
   }
@@ -2264,8 +2305,8 @@
       + '</div></label>';
   }
 
-  /* STEP 체크박스 변경 직후 — 카드 하단 「N / M 완료」와 섹션 합계를 다시 계산한다.
-     index.html onChange/paint 가 호출한다. (전역 진행도만 갱신되던 문제 수정) */
+  /* STEP 체크박스 변경 직후 — 카드 하단 「N / M 완료」와 섹션 합계를 다시 계산해요.
+     index.html onChange/paint 가 호출해요. (전역 진행도만 갱신되던 문제 수정) */
   function refreshStepCounts(doc) {
     doc = doc || root.document || ((typeof document !== "undefined") ? document : null);
     if (!doc || !doc.querySelectorAll) return;
@@ -2392,10 +2433,10 @@
     }
     return null;
   }
-  /* 44차 (v124) — 직업의 주스탯 표기를 «한 곳»에서 만든다.
+  /* 44차 (v124) — 직업의 주스탯 표기를 «한 곳»에서 만들어요.
      · 제논처럼 3스탯(STR·DEX·LUK) 직업 데이터가 "STR/DEX/LUK" 인데 부스탯을 CLASS_STAT 의 DEX 로
-       붙여 "주스탯 STR/DEX/LUK (부 DEX)" 처럼 모순된 표기가 나왔다.
-     · 다중 주스탯이면 그대로 «STR·DEX·LUK» 로 보여 주고 부스탯 괄호는 붙이지 않는다. */
+       붙여 "주스탯 STR/DEX/LUK (부 DEX)" 처럼 모순된 표기가 나왔어요.
+     · 다중 주스탯이면 그대로 «STR·DEX·LUK» 로 보여 주고 부스탯 괄호는 붙이지 않아요. */
   function statLabelOf(name, jd) {
     var pair = classStatOf(name);
     var ms = String((jd && jd.mainStat) || "").trim();
@@ -2454,7 +2495,7 @@
     return String((d && d.job) || "").trim();
   }
   /* ── 직업정보 상단 선택기 (전사·마법사·궁수·도적·해적 대분류 → 소분류) ───
-     41차 — 제논을 도적에서 해적으로 옮겼다.
+     41차 — 제논을 도적에서 해적으로 옮겼어요.
        · 직업 데이터(c5_jobs_p3)의 branch 가 「해적」이고, 넥슨 공식 직업 소개표도 제논을 해적 줄에 둔다
        · 예전에는 선택기만 도적으로 두어 «제논 · 해적» 페이지에서 직업군 칸에 도적이 골라져 있었다 */
   var JOB_GROUPS = [
@@ -2534,8 +2575,8 @@
     h += '<div class="c5d-jrow c5d-jfrow"><input class="c5d-jfind" id="c5d-jfind" type="search" autocomplete="off" '
       + 'placeholder="직업 검색 (예: 메카닉 · 듀블)" aria-label="직업 검색" value="' + esc(_jobFind || "") + '"></div>';
     h += '<div class="c5d-jhits" id="c5d-jhits">' + jobHitsHtml(_jobFind) + '</div>';
-    /* 52차 (v131 P1) — 검색 0건이면 아래 «직업 상세»를 접고 이 안내만 보여 준다.
-       (예전엔 결과 자리에 «없어요» 한 줄만 생기고, 아래에 이전에 보던 직업 상세가 그대로 남았다) */
+    /* 52차 (v131 P1) — 검색 0건이면 아래 «직업 상세»를 접고 이 안내만 보여 줘요.
+       (예전엔 결과 자리에 «없어요» 한 줄만 생기고, 아래에 이전에 보던 직업 상세가 그대로 남았어요) */
     h += '<div class="c5d-jempty" id="c5d-jempty" hidden></div>';
     if (_jobPick && myFinal && _jobPick !== myFinal) {
       h += '<button type="button" class="c5d-jpmy" data-jreset="1">내 직업(' + esc(myFinal) + ')</button>';
@@ -2570,7 +2611,7 @@
     return h.join("");
   }
   /* 52차 (v131 P1) — 직업 검색 후보 «목록» (칩 HTML 과 분리).
-     · 0건인지 아닌지를 화면이 직접 알아야 ① 빈 결과 안내 ② 이전 직업 상세 접기를 같이 할 수 있다. */
+     · 0건인지 아닌지를 화면이 직접 알아야 ① 빈 결과 안내 ② 이전 직업 상세 접기를 같이 할 수 있어요. */
   function jobHitList(q) {
     var s0 = String(q || "").replace(/\s+/g, "");
     var out = [];
@@ -2637,7 +2678,7 @@
       var hits = doc.getElementById("c5d-jhits");
       if (hits) hits.innerHTML = jobHitsHtml(_jobFind);
       /* 52차 (v131 P1) — 검색 결과 0건이면 «이전 직업 상세»를 접는다(숨김) → 빈 결과 안내만.
-         · 검색어를 지우거나 결과가 다시 있으면 본문을 도로 보여 준다(다시 그리지 않아 보던 위치가 유지된다). */
+         · 검색어를 지우거나 결과가 다시 있으면 본문을 도로 보여 준다(다시 그리지 않아 보던 위치가 유지돼요). */
       var bodyEl = doc.getElementById("c5d-jbody");
       var emptyEl = doc.getElementById("c5d-jempty");
       var q0 = String(_jobFind || "").replace(/\s+/g, "");
@@ -2748,7 +2789,7 @@
         + '<span class="c5d-cnt">' + cnt + '개 · 코어 만렙 30레벨</span></div>';
       return h0 + '<div class="c5d-note">' + (cnt
         ? '코어별 레벨이 게임 기록에 없어서 합계만 볼 수 있어요 — Lv 합 <b>' + lvSum + '</b>'
-          + '<br>· 코어 «개수»(장착한 코어 수)와 6차 스킬 코어 «칸»(총 6칸 중 4칸 해금 · 2026-12-17 본서버)은 다른 단위예요'
+          + '<br>· 코어 「개수」(장착한 코어 수)와 6차 스킬 코어 「칸」(총 6칸 중 4칸 해금 · 2026-12-17 본서버)은 다른 단위예요'
         : (emptyNote || "닉네임을 등록하면 코어별 레벨이 여기에 채워져요.")) + '</div>';
     }
     var body = '<div class="c5d-hxrows">';
@@ -2789,13 +2830,13 @@
        ④ 6차 강화 순서                   (hero: heroHexaCard — 추천 순서 + 내 스펙 hexaPlan)
        ⑤ 링크 스킬 + 하이퍼스탯          (hero: heroLinkCard)
        ⑥ 극딜 순서                       (hero: heroBurstCard — 시퀀스 · 6분 오리진 · 2분 · 1분)
-     ※ 하이퍼 패시브 추천 카드는 넣지 않는다 — 자동 지급이라 사용자가 고르지 않는다.
+     ※ 하이퍼 패시브 추천 카드는 넣지 않는다 — 자동 지급이라 사용자가 고르지 않아요.
      ※ 오리진 쿨은 6분(360초) 기준으로 통일. */
   function jobTipsCard(B, jobLabel, jd) {
     var tips = (jd && Array.isArray(jd.tips) && jd.tips.length) ? jd.tips : [];
     var ks = (jd && jd.keySkills && typeof jd.keySkills === "object") ? jd.keySkills : null;
     if (!tips.length && !ks) return "";
-    var out = '<div class="c5d-lab"><span class="c5d-li">💡</span>' + esc(jobLabel) + ' 실전 팁'
+    var out = '<div class="c5d-lab"><span class="c5d-li">💡</span>' + esc(jobLabel) + ' 직업 팁'
       + '<span class="c5d-cnt">' + (ks ? '핵심 4스킬 · ' : '') + tips.length + '가지</span></div>';
     if (ks) {
       var kItems = [
@@ -2907,13 +2948,13 @@
        41차 — ①과 ②의 순서가 서로 달랐다(1순위가 다름).
          · ②는 jd.hexaOrder(직업 추천 순서)인데, ①은 환산 효율 순(S.hexaPlan)/헥사 단계 순을 썼다
          → ①도 ②와 «같은 순서»를 따르고, 내 코어 레벨·조각·환산만 읽어서 채운다
-           (②에 없는 데이터만 짐작치로 채우고, 둘이 다를 때는 ①을 ②에 맞춘다) */
+           (②에 없는 데이터만 짐작치로 채우고, 둘이 다를 때는 ①을 ②에 맞춰요) */
     var hoRaw = (jd && (jd.hexaOrder || jd.hexaOrderGuide || jd.hexa)) || [];
-    /* 55차 (v136) — ②와 아래 «6차 강화 순서» 표에서 솔 헤카테 같은 공용 코어의 자리가 어긋났다.
+    /* 55차 (v136) — ②와 아래 «6차 강화 순서» 표에서 솔 헤카테 같은 공용 코어의 자리가 어긋났어요.
        · ②는 직업 데이터의 이름 목록(hexaOrder)을 그대로 썼는데, 그 목록에는 공용 코어가
          없거나 다른 자리에 있었다 — 표에는 있는데 ②에는 빠져 «포함 여부·순서가 다르다»는 지적.
        · 표(단계 순서)에 있는 코어는 그 첫 등장 순서로 줄을 세우고, 직업 목록에 없는 코어는
-         표의 자리에 맞춰 넣는다 → ②·①·표가 같은 순서·같은 구성을 본다. */
+         표의 자리에 맞춰 넣는다 → ②·①·표가 같은 순서·같은 구성을 봐요. */
     function hoUnified(names, jx, st){
       var base = names ? names.slice(0) : [];
       var steps = safe(function () { return hxSteps(jx, st); }, []) || [];
@@ -2943,10 +2984,10 @@
       return base;
     }
     var ho = hoRaw;
-    /* 45차 (v125) — hexaOrder 는 «스킬 이름» 목록이라 코어 수와 다르다.
-       (예: 패스파인더 13코어인데 순서 항목은 19개 — 합쳐진 코어의 부속 스킬이 따로 들어 있다)
-       전에는 19를 «추천 순서 19개 코어»로 적어 헤더의 «6차 코어 13개»와 이질됐다.
-       → 순서는 «n단계», 그 순서가 덮는 코어 수를 따로 적어 둘을 맞춘다. */
+    /* 45차 (v125) — hexaOrder 는 «스킬 이름» 목록이라 코어 수와 다러요.
+       (예: 패스파인더 13코어인데 순서 항목은 19개 — 합쳐진 코어의 부속 스킬이 따로 들어 있어요)
+       전에는 19를 «추천 순서 19개 코어»로 적어 헤더의 «6차 코어 13개»와 이질됐어요.
+       → 순서는 «n단계», 그 순서가 덮는 코어 수를 따로 적어 둘을 맞춰요. */
     function coreIdxMap(jx){
       var map = {}, ci2, p2, parts2, cn2;
       if (!jx || !jx.cores) return map;
@@ -2981,8 +3022,8 @@
     var hoJx = jobHexaX(fin);
     ho = hoUnified(ho, hoJx, hxState("job"));
     var hoMiss = coreMissingOf(ho, hoIdx, hoJx);
-    /* 54차 (v134) — 솔 헤카테는 모든 직업 공통 6차 «공용 코어»(식별자 general-core-2)라 직업 추천 순서(②)에 없다.
-       «순서에 없는 코어»로만 적으면 빠진 것처럼 보여 공용 코어임을 함께 적는다. */
+    /* 54차 (v134) — 솔 헤카테는 모든 직업 공통 6차 «공용 코어»(식별자 general-core-2)라 직업 추천 순서(②)에 없어요.
+       «순서에 없는 코어»로만 적으면 빠진 것처럼 보여 공용 코어임을 함께 적어요. */
     var hoMissTxt = [];
     for (var mi = 0; mi < hoMiss.length; mi++) {
       var ms0 = String(hoMiss[mi] || "");
@@ -3108,7 +3149,7 @@
     nxH += '<div class="c5d-note">· <b>①은 아래 ② 추천 강화 순서와 같은 순서</b>로 보여 줘요<br>'
       + '· 이미 <b>30레벨</b>인 코어는 건너뛰고, 한 단계 올릴 때 드는 <b>조각·기운·환산</b>을 적었어요'
       + (ho.length ? "<br>· ②에 같은 이름이 있으면 <b>내 레벨</b>을 함께 표시해요" : "")
-      /* 45차 (v125) — «6차 코어 개수»(13개)와 «추천 순서 항목 수»(19단계)가 다른 단위라 생기던 혼란을 밝힌다.
+      /* 45차 (v125) — «6차 코어 개수»(13개)와 «추천 순서 항목 수»(19단계)가 다른 단위라 생기던 혼란을 밝혀요.
          · 순서 데이터가 코어 전부를 덮으면 그렇게 적고, 일부만(솔 헤카테 등)이면 그 코어만 짚는다
          · 절반밖에 안 덮는 직업(카인·에반 등)은 코어 이름을 늘어놓지 않고 단위 차이만 알린다 */
       + (ho.length && hoJx && hoJx.cores && hoJx.cores.length
@@ -3120,7 +3161,7 @@
       /* 50차 (v129) — «칸»과 «개수»를 혼동하지 않게 기준을 적어 둔다 (뮤즈 v128 점검보고 P1)
          · 6차 스킬 코어 칸은 총 6칸 중 4칸이 열려 있고(2026-12-17 본서버 기준), 위 단계는 그 칸에
            올릴 «스킬» 순서다 — 코어 «개수»(13개)와 단계 수(11)가 다른 것은 이 때문이다 */
-      + '<br>· 6차 스킬 코어 칸은 <b>총 6칸 중 4칸 해금</b>(2026-12-17 본서버) — 위 단계는 그 칸에 올릴 <b>스킬</b> 순서라 코어 «개수»와 단계 수가 달라요'
+      + '<br>· 6차 스킬 코어 칸은 <b>총 6칸 중 4칸 해금</b>(2026-12-17 본서버) — 위 단계는 그 칸에 올릴 <b>스킬</b> 순서라 코어 「개수」와 단계 수가 달라요'
       + "</div>"
       + '<div class="c5d-note" style="color:#8b93a6">환산주스탯 기준을 참고한 추천이라 <b>실제 세팅·코어 비중</b>에 따라 <b>오차</b>가 있을 수 있어요<br>하이퍼 패시브는 자동 지급이라 이 순서에서 빼요</div>';
     h += '<div class="c5d-card c5d-hcard">' + nxH + "</div>";
@@ -3176,8 +3217,8 @@
           : '<div class="c5hx-note"><span>6차 전직 전 상태</span><em>전직(Lv.260) 후 위 순서대로 올리시면 돼요</em></div>')
         + '<div class="c5hx-grid">' + gGrid + '</div>'
         + '<div class="c5hx-foot">' + (plan.length
-          ? '타일에 마우스/손을 올리면 코어명과 필요 조각이 보입니다. 위 <b>① 다음에 올릴 6차 코어</b>에서 상위 6개를 자세히 볼 수 있어요.'
-          : '타일을 누르거나 올리면 단계별 코어명이 보입니다. 6차 전직 후 새로고침하면 내 코어 기준 조각·기운·환산 상승량까지 자동 계산돼요.') + '</div>'
+          ? '타일에 마우스/손을 올리면 코어명과 필요 조각이 보여요. 위 <b>① 다음에 올릴 6차 코어</b>에서 상위 6개를 자세히 볼 수 있어요.'
+          : '타일을 누르거나 올리면 단계별 코어명이 보여요. 6차 전직 후 새로고침하면 내 코어 기준 조각·기운·환산 상승량까지 자동 계산돼요.') + '</div>'
         + '<button type="button" class="c5d-foldbtn" onclick="var d=this.closest(\'details\');if(d)d.open=false;">▲ 접기</button>'
         + '</div>';
       h += '<details class="c5d-det c5hx-fold">'
@@ -3193,7 +3234,7 @@
     h += '<div class="c5d-card c5d-hcard">'
       + (isOwn
         ? safe(function () {
-          return coreStatusHtml(B, "6차 코어 기록이 없어요 — 260 이후 <b>6차 전직(아케인 스톤 100억)</b>을 마치면 여기에 채워집니다.");
+          return coreStatusHtml(B, "6차 코어 기록이 없어요 — 260 이후 <b>6차 전직(아케인 스톤 100억)</b>을 마치면 여기에 채워져요.");
         }, "")
         : '<div class="c5d-note">내 6차 코어 진행 상태는 <b>내 캐릭터(' + esc(d.job || "직업 미등록") + ')</b> 화면에만 보여요 — 다른 직업을 보는 중이라 섞지 않았어요.</div>')
       + "</div>";
@@ -3258,7 +3299,7 @@
     /* 41차 — 고급(legend)은 3줄 전부 레전드리 색, 일반(normal)은 1줄만 레전드리 + 2·3줄 유니크 */
     /* 42차 — 등급 표기를 명확히: 일반은 1줄만 레전드리, 고급은 3줄 모두 레전드리 */
     /* 54차 (v134) — 어빌리티 «내 기록» 칸이 사라지는데 문구는 «마지막 칸이 내 어빌리티»라고 하던 문제.
-       기록이 없으면 빈 칸 대신 «기록 없음» 칸을 그대로 두어 칸 수와 안내가 맞게 한다. */
+       기록이 없으면 빈 칸 대신 «기록 없음» 칸을 그대로 두어 칸 수와 안내가 맞게 해요. */
     function abEmptyBox(label, msg) {
       return '<div class="c5d-ab c5d-ab-empty"><div class="c5d-abh"><b>' + esc(label) + '</b>'
         + '<span class="c5d-grade g-rare">기록 없음</span></div>'
@@ -3294,7 +3335,7 @@
     h += jobTipsCard(B, fin, jd);
 
     /* ④ 링크 스킬 — 사냥/보스 추천 + 하이퍼스탯 200P (heroLinkCard 와 같은 틀)
-       (40차 — 이 블록은 아래에서 만들어 두었다가 맨 밑에 붙인다)
+       (40차 — 이 블록은 아래에서 만들어 두었다가 맨 밑에 붙여요)
        41차 — 보는 직업 «자기 링크»는 추천에서 뺏다 (제논 페이지에 «하이브리드 로직»이 또 나오면 중복) */
     var LK = (B.HERO && B.HERO.linkSkills) || {};
     var lkGroups = [{ k: "hunting", label: "사냥 링크" }, { k: "boss", label: "보스 링크" }];
@@ -3331,12 +3372,12 @@
       lH += "</div>";
       /* 링크 칸 — «11/12» 의 이유를 한 줄로 정리한다 (v125)
          · 전에는 「자기 링크 1칸은 비어 있어요」와 「11칸이면 맨 뒤 칸을 비워요」가
-           같이 떠서 11/12의 원인이 «성장도»인지 «자기 링크»인지 알 수 없었다.
-         · 이제 11/12 는 «자기 링크 때문에 빈 1칸», 12/12 는 «그대로 12개»로만 적는다. */
+           같이 떠서 11/12의 원인이 «성장도»인지 «자기 링크»인지 알 수 없었어요.
+         · 이제 11/12 는 «자기 링크 때문에 빈 1칸», 12/12 는 «그대로 12개»로만 적어요. */
       if (items.length >= 11){
         var lLast = String((items[items.length - 1] || {}).name || "");
-        /* 43차 (v122) — 대체 후보는 «목록에 없는» 링크만 고른다.
-           예전에는 같은 목록의 앞 항목을 후보로 내 이미 들어 있는 링크를 다시 제시했다. */
+        /* 43차 (v122) — 대체 후보는 «목록에 없는» 링크만 골라요.
+           예전에는 같은 목록의 앞 항목을 후보로 내 이미 들어 있는 링크를 다시 제시했어요. */
         var haveL = {}, alI;
         for (alI = 0; alI < items.length; alI++){ var hnm = String((items[alI] || {}).name || ""); if (hnm) haveL[hnm] = 1; }
         for (alI = 0; alI < ownLink.length; alI++) haveL[String(ownLink[alI] || "")] = 1;
@@ -3362,7 +3403,7 @@
         lH += '<div class="c5d-note c5d-lknote">'
           + '· <b>' + esc(lkLbl) + ' ' + items.length + '/' + baseN + '</b> · '
           + (ownGone > 0
-            ? ('자기 링크 <b>' + ownGone + '칸</b>은 비어 있습니다' + (items.length < 12
+            ? ('자기 링크 <b>' + ownGone + '칸</b>은 비어 있어요' + (items.length < 12
                 ? '. <b>12칸</b>이면 대체 후보 ' + (12 - items.length) + '개를 추가로 넣으세요.'
                 : ' — 11칸이면 이 ' + items.length + '개로 가득 차요.'))
             : ('<b>12칸</b>이면 이 ' + items.length + '개를 그대로 넣고, <b>11칸</b>이면 우선순위가 가장 낮은 <b>' + esc(lLast) + '</b> 1개를 빼세요.'))
@@ -3372,8 +3413,8 @@
       lH += "</div>";
     }
     /* 45차 (v125) — 링크 표에 딸린 «히어로 전용» 팁(솔 헤카테·루미너스(퍼미에이트)·레테(커버넌트))을
-       무관한 직업 페이지에 그대로 붙이지 않는다. 히어로일 때만 보여 준다.
-       또 보는 직업의 «자기 링크»를 권하는 팁(에: 일리움 페이지의 「전투의 흐름도 챙겨요」)도 뺀다. */
+       무관한 직업 페이지에 그대로 붙이지 않아요. 히어로일 때만 보여 줘요.
+       또 보는 직업의 «자기 링크»를 권하는 팁(에: 일리움 페이지의 「전투의 흐름도 챙겨요」)도 빼요. */
     var lkNotes = [];
     for (j = 0; j < (LK.notes || []).length; j++){
       var nt = String(LK.notes[j] || "");
@@ -3391,9 +3432,9 @@
     }
     var hyperTxt = "", hyperMainLbl = "", hyperNote = "";
     try {
-      /* 43차 (v122) — «내 스펙 기준» 배분은 DK.spec() 원본 스펙(window.C5_SPEC_FULL)으로 계산한다.
+      /* 43차 (v122) — «내 스펙 기준» 배분은 DK.spec() 원본 스펙(window.C5_SPEC_FULL)으로 계산해요.
          예전에는 c5_spec.spec() 요약에 없는 main·atk 등을 넣어 undefined 로 돌아
-         제목은 «내 스펙 기준»인데 결과가 스펙과 무관한 값(또는 «닉네임 등록» 안내)이었다. */
+         제목은 «내 스펙 기준»인데 결과가 스펙과 무관한 값(또는 «닉네임 등록» 안내)이었어요. */
       var fs0 = null;
       try { fs0 = window.C5_SPEC_FULL || null; } catch (eF) { fs0 = null; }
       if (fs0 && sp && (num(fs0.estHexa) !== num(sp.hexa) || num(fs0.estConvert) !== num(sp.conv))) fs0 = null;   /* 다른 선택·이전 캐릭터의 스펙 */
@@ -3433,13 +3474,13 @@
     }
     lH += '<div class="c5d-note">' + hyperNote
       /* 52차 (v131 P1) — 공식 1.2.422: 챌린저스 월드는 «본섭» 유니온·링크가 연동되지 않을 뿐,
-         챌린저스 월드 안의 캐릭터끼리는 유니온·링크가 그대로 적용된다. */
+         챌린저스 월드 안의 캐릭터끼리는 유니온·링크가 그대로 적용돼요. */
       + "<br>챌린저스 서버는 <b>본섭 유니온·링크가 연동되지 않고</b> <b>챌린저스 월드 내 캐릭터끼리만</b> 적용돼요 — 위 링크 추천은 <b>본섭 기준 참고용</b>이에요 · 챌린저스 아티팩트(도전자의 공훈)는 별도 적용이에요.</div>";
     /* (링크 블록은 page 끝에서 붙인다 — 40차 추가 지시) */
 
     /* ⑤ 극딜 순서 — 히어로 카드(heroBurstCard)와 같은 구성·같은 밀도
          ① 극딜 시퀀스(묶는 버프) → ② 6분 오리진 극딜 → ③ 2분 극딜 → ④ 1분 극딜 + 핵심 팁
-       오리진 쿨은 6분(360초) 기준으로 통일한다. */
+       오리진 쿨은 6분(360초) 기준으로 통일해요. */
     var s5 = isOwn ? (d.skills5 || []) : [];       /* 40차 — 다른 직업 탭에 내 5차 스킬을 섮지 않는다 */
     var s6Cores = [];
     for (j = 0; j < cores.length; j++) {
@@ -3463,7 +3504,7 @@
     }
 
     /* ── 42차 · 극딜 시퀀스 단일 출처 ────────────────────────
-       ①(시퀀스 목록)과 ②③(극딜 시퀀스 단계)이 서로 다른 목록을 보여 주던 문제를 없앤다.
+       ①(시퀀스 목록)과 ②③(극딜 시퀀스 단계)이 서로 다른 목록을 보여 주던 문제를 없애요.
        · sequences[0](6분)을 ①과 ②·③의 «극딜 시퀀스» 단계가 같이 쓴다
        · 리스트레인트 링·컨티뉴어스 링(링 액티베이션)은 ① 시퀀스 안에 포함되어 1키로 함께 발동한다
        · 오리진·어센트 등 6차 스킬은 ②·③에서 이어서 사용한다
@@ -3605,7 +3646,7 @@
       + '<div class="c5d-note c5d-seqnote">'
       + '<div class="c5d-nl">· ①은 1키로 발동하는 극딜 시퀀스예요 — 시드링(링 액티베이션)이 포함되어 1키로 함께 켜지고, 오리진·어센트 등 6차 스킬은 ②·③에서 이어서 사용해요.</div>'
       + '<div class="c5d-nl">· ②는 ① 시퀀스 발동 직후 시드링 15초 안에 바인드 → 오리진 → 어센트(6분 오리진 극딜에 맞춰 사용)를 몰아넣는 순서예요.</div>'
-      + '<div class="c5d-nl">· 어센트(240초)는 <b>오리진(6분)에 맞출 땐 6·12분</b>에 오리진과 함께 쓰고(2·4·8분은 아껴요), <b>쿨마다 돌릴 땐 4·8·12분 주기</b>로 씁니다 — ③ 2분 극딜에서는 뺍니다.</div>'
+      + '<div class="c5d-nl">· 어센트(240초)는 <b>오리진(6분)에 맞출 땐 6·12분</b>에 오리진과 함께 쓰고(2·4·8분은 아껴요), <b>쿨마다 돌릴 땐 4·8·12분 주기</b>로 써요 — ③ 2분 극딜에서는 빼요.</div>'
       + '</div>';
 
     /* ① 극딜 시퀀스 — 42차 단일 출처(seqGroups) 우선, 없으면 내 5차 스킬 중 공용 버프 */
@@ -3722,9 +3763,9 @@
     /* ★ ①과 ②에 같은 스킬이 두 번 나오지 않게 (P1 · 2026-12-18 뮤즈 v138 «직업중복»)
        증상: v138 은 레테·섀도어 두 직업만 손으로 고쳤는데, 데이터를 전수로 보니 8개 직업이
          (블래스터·배틀메이지·제논·아델·칼리·아크·라라·호영) ① 트라이노드와 ② 5차 스킬 코어에
-         같은 스킬을 같이 가지고 있었다.
-       처치: 두 목록에 같이 있으면 ②(5차 스킬 코어)만 보여 준다 — 같은 이름은 둘 중 하나다.
-         데이터는 그대로 두고 그리는 곳에서 걸러, 다른 화면·테스트의 목록은 유지한다. */
+         같은 스킬을 같이 가지고 있었어요.
+       처치: 두 목록에 같이 있으면 ②(5차 스킬 코어)만 보여 준다 — 같은 이름은 둘 중 하나요.
+         데이터는 그대로 두고 그리는 곳에서 걸러, 다른 화면·테스트의 목록은 유지해요. */
     var vskSet = {};
     for (j = 0; j < vsk.length; j++) {
       var nmv = String(vsk[j] || "").replace(/\s+/g, "");
@@ -3827,7 +3868,7 @@
         '<span class="c5d-tag">최신 패치 반영</span>')
       + '<div class="c5d-hero-basis">' + esc(meta.basis || "") + "</div>"
       + (B.data ? "" : '<div class="c5d-note">닉네임을 등록하지 않아 <b>히어로</b> 기준으로 보여줘요. 다른 직업을 등록하면 그 직업에 맞게 바뀌어요.</div>')
-      + '<div class="c5d-note">※ <b>메카닉</b>은 12/17(목) 본섭 <b>1.2.422 리마스터</b>로 반영했어요 — 직업 탭에서 메카닉을 고르면 새 스킬·코강·극딜이 나옵니다.</div>';
+      + '<div class="c5d-note">※ <b>메카닉</b>은 12/17(목) 본섭 <b>1.2.422 리마스터</b>로 반영했어요 — 직업 탭에서 메카닉을 고르면 새 스킬·코강·극딜이 나와요.</div>';
     /* 36차 — 위에서부터: 6차 코어 → 6차 강화 순서 → 어빌리티 → 링크 → 극딜 → 5차 코강(접힘, 맨 아래)
        사용자 지시: "6차 코어/6차 강화 순서/다음에 올릴 6차 코어를 맨 위로", "5차 코강은 접어서 아래로" */
     h += heroSixthCard(B, H);        /* 다음에 올릴 6차 코어(내 코어 레벨 기준) — 맨 위 */
@@ -4009,8 +4050,8 @@
   function hxState(scope) {
     var sk = (scope === "job") ? "job" : "hero";
     if (HX_OBJ[sk]) return HX_OBJ[sk];
-    /* 35차 — 수동 티어·점수·헥사 설정은 이 기기(쿠키+IDB, dvGet)에 둔다. 새로고침 뒤에도 설정이 남는다
-       42차 — 직업 탭의 6차 표는 «다른 설정 키»를 쓴다. 거기서 기본값을 눌러도 히어로 카드 설정이 바뀌지 않는다 */
+    /* 35차 — 수동 티어·점수·헥사 설정은 이 기기(쿠키+IDB, dvGet)에 둬요. 새로고침 뒤에도 설정이 남는다
+       42차 — 직업 탭의 6차 표는 «다른 설정 키»를 써요. 거기서 기본값을 눌러도 히어로 카드 설정이 바뀌지 않는다 */
     var storeKey = (scope === "job") ? (HX_KEY + "_job") : HX_KEY;
     var raw0 = safe(function () { return dvGet(storeKey); }, null);
     var o = null;
@@ -4144,10 +4185,10 @@
     return "X";
   }
   function jobHexaX(jobName) {
-    /* 40차 P0 #6 — 히어로는 «한 가지 순서»만 쓴다.
+    /* 40차 P0 #6 — 히어로는 «한 가지 순서»만 써요.
        히어로 탭은 C5_HERO.hexaScouter(조각·기운 표 포함)를 쓰는데,
-       직업 탭은 C5_JOBS_HEXA 의 다른 순서를 써서 같은 캐릭터의 6차 순서가 두 가지로 보였다.
-       → 히어로면 hexaScouter 를 그대로 돌려 두 탭의 순서를 일치시킨다. */
+       직업 탭은 C5_JOBS_HEXA 의 다른 순서를 써서 같은 캐릭터의 6차 순서가 두 가지로 보였어요.
+       → 히어로면 hexaScouter 를 그대로 돌려 두 탭의 순서를 일치시켜요. */
     try {
       var HJ = root.C5_HERO && root.C5_HERO.hexaScouter;
       if (HJ && HJ.cores && HJ.orders && normJob(jobName) === normJob("히어로")) {
@@ -4191,9 +4232,9 @@
       + '<div class="c5hx-meta"><span class="c5hx-kv">직업: <b>' + esc(jobName) + '</b></span>'
       + '<span class="c5hx-kv">기준: <b>' + esc(X.standard) + '</b></span>'
       + '<span class="c5hx-kv">' + steps.length + '단계 (레벨업 단위)</span></div>';
-    h += '<div class="c5d-note" style="color:#8b93a6">· 이 표는 <b>조각·기운을 아끼는 순서</b>(환산주스탯 기준)예요. 위 <b>② 추천 강화 순서</b>도 이 표의 단계 순서를 그대로 따라요(솔 헤카테 같은 공용 코어도 같은 자리) — ②의 1~6순위 = 이 표에서 그 코어가 처음 나오는 순서예요.</div>';
+    h += '<div class="c5d-note" style="color:#8b93a6">· <b>조각·기운을 아끼는 순서</b>(환산주스탯 기준)예요 — 위 <b>② 추천 강화 순서</b>도 이 표의 단계 순서를 그대로 따라요(솔 헤카테 같은 공용 코어도 같은 자리) — ②의 1~6순위 = 이 표에서 그 코어가 처음 나오는 순서예요.</div>';
     h += hxSeg("무엇을 아낄까", "eff", [["P", "솔 에르다 조각"], ["M", "솔 에르다 기운"]], st.eff, "솔 에르다 조각(스킬 코어) ↔ 기운(강화 코어) 중 덜 쓰는 쪽");
-    h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초)를 쓰는 기준 — 일반 보스 · 카링 중 어느 쪽 기준으로 강화 순서를 볼지 고릅니다");
+    h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초)를 쓰는 기준 — 일반 보스 · 카링 중 어느 쪽 기준으로 강화 순서를 볼지 골라요");
     h += hxSeg("시작 상태", "start", [["cur", "현재 강화"], ["c30", "강코 30렙"]], st.start, "지금 강화 상태 / 강화 코어 30레벨부터 시작");
     var myMap = myCoreMap(B), mySum = 0, myKeys = 0, kk;
     for (kk in myMap) if (Object.prototype.hasOwnProperty.call(myMap, kk)) { myKeys++; mySum += myMap[kk]; }
@@ -4229,7 +4270,7 @@
   function jobHexaCard(B, jobName) {
     var X = jobHexaX(jobName);
     if (!X) return "";
-    /* 42차 — 리마스터로 HEXA 코어 구성이 바뀜 직업은 옛 조각·기운 표를 보여 주지 않는다.
+    /* 42차 — 리마스터로 HEXA 코어 구성이 바뀜 직업은 옛 조각·기운 표를 보여 주지 않아요.
        (c5_jobs_hexa.js 는 이 트랙 수정 범위 밖이다 — 대신 위 ①② 순서를 쓰라고 안내) */
     var jdx = jobEntry(jobName);
     if (jdx && jdx.hexaStale) {
@@ -4276,7 +4317,7 @@
     if (!nm) return null;
     if (map[nm] != null) return map[nm];
     /* 42차 — 리마스터 뒤처럼 여러 코어가 묶인 이름("로봇 팩토리 : RM1 VI · 플랭커 : B-27 VI")은
-       구분자 · / 로 나눠 «각 파트»로도 맞춘다. 예전에는 구분자가 다르면 매칭이 빗나가
+       구분자 · / 로 나눠 «각 파트»로도 맞춰요. 예전에는 구분자가 다르면 매칭이 빗나가
        이미 30레벨인 코어를 Lv.0으로 보고 다시 추천했다(이미 올린 코어 재추천). */
     var parts = String(coreName == null ? "" : coreName).split(/[\/·,+]/), pp = [], qi;
     for (qi = 0; qi < parts.length; qi++) {
@@ -4388,7 +4429,7 @@
 
     h += hxSeg("무엇을 아낄까", "eff", [["P", "솔 에르다 조각"], ["M", "솔 에르다 기운"]], st.eff, "솔 에르다 조각(스킬 코어) ↔ 기운(강화 코어) 중 덜 쓰는 쪽");
     h += hxSeg("시작 상태", "start", [["cur", "지금 강화"], ["reset", "초기화 후"], ["c30", "강화 코어 30레벨"]], st.start, "지금 강화 상태 / 초기화 후 / 강화 코어 30레벨부터");
-    h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초)를 쓰는 기준 — 일반 보스 · 카링 중 어느 쪽 기준으로 강화 순서를 볼지 고릅니다");
+    h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초)를 쓰는 기준 — 일반 보스 · 카링 중 어느 쪽 기준으로 강화 순서를 볼지 골라요");
 
     h += '<div class="c5hx-row"><span class="c5hx-lb">조각 1개 값</span><span class="c5hx-pricew">'
       + '<input class="c5hx-num" id="c5hx-price" type="number" inputmode="numeric" min="1" step="10" value="' + st.price + '">'
@@ -4535,7 +4576,7 @@
     if (!Bc) Bc = B;
     if (!Bc.doc) Bc.doc = doc;
     var H = (B && B.HERO) || (Bc && Bc.HERO) || null;
-    /* 42차 — 누른 카드만 다시 그린다(다른 카드 설정을 바꾸지 않는다) */
+    /* 42차 — 누른 카드만 다시 그린다(다른 카드 설정을 바꾸지 않아요) */
     if (scope !== "job") {
       var wrap = doc.getElementById("c5hx-wrap");
       if (wrap && H) wrap.innerHTML = safe(function () { return hxBody(Bc, H); }, "");
@@ -4562,7 +4603,7 @@
   }
 
   /* 상단 — 지금 강화해야 할 6차 코어 (환산주스탯 순서 연동 · 3열 × 2줄 = 6순위)
-     #80707 — 세로 1열 3개로 길게 늘어지던 카드를 콤팩트 타일 그리드로 바꿨다. */
+     #80707 — 세로 1열 3개로 길게 늘어지던 카드를 콤팩트 타일 그리드로 바꿨어요. */
   var SIX_TC = { M: "마스터리", S: "스킬", R: "강화", G: "공용", X: "헥사스탯" };
   function heroSixthInner(B, H) {
     var X = H.hexaScouter || {}, st = hxState();
@@ -4573,7 +4614,7 @@
     var i, picks = 0, myAny = myLvKey(B) ? Object.keys(myCoreMap(B)).length > 0 : false;
     var seenCore = {};                                      /* 같은 코어가 여러 단계로 반복되지 않게 */
     /* 42차 — «내 스펙 구간만 보기»로 단계가 6개가 안 되면, 구간 밖(흐림) 단계에서 채워
-       6순위를 비우지 않는다(예전에는 2개만 남아 카드가 비어 보였다) */
+       6순위를 비우지 않는다(예전에는 2개만 남아 카드가 비어 보였어요) */
     function pickStep(i2, allowDim) {
       var s2 = steps[i2], core2 = hxCore(X, s2.c), c2 = costs[i2];
       if (!allowDim && s2.dim) return;
@@ -4671,7 +4712,7 @@
 
   /* ── 히어로 극딜 순서 (2026-12) — 극딜 시퀀스 → 6분 오리진 → 2분·1분 ─────────
      2026-12-16 추가. 아이콘은 c5_skill_icons.js(C5_SKILL_ICON) 의 data URI,
-     번들이 모르는 스킬(에픽 어드벤처 등)은 글자 타일로 깔끔하게 대체한다. */
+     번들이 모르는 스킬(에픽 어드벤처 등)은 글자 타일로 깔끔하게 대체해요. */
   var BURST_GROUPS = [
     { label: "극딜 시퀀스 (묶는 버프)", cnt: "1키로 한 번에", steps: [
       { t: "에픽 어드벤처" },
@@ -4709,9 +4750,9 @@
   /* ── 시퀀스(극딜) 아이콘 — 36차
      사용자 지시(사진 참고): 메이플 인게임 「스킬 시퀀스」 슬롯처럼
        둥근 분홍/마젠타 그라데이션 사각형 + 짙은 테두리 + 위쪽 광택 하이라이트 위에
-       흰색 굵은 글씨로 「극딜」을 올린 아이콘. 다른 스킬 이미지와 같은 .c5d-ski 크기로 그린다.
+       흰색 굵은 글씨로 「극딜」을 올린 아이콘. 다른 스킬 이미지와 같은 .c5d-ski 크기로 그려요.
      · 색은 분홍 계열만(#f9a8d4 · #ec4899 · #be185d · #4c0519) — 주황 없음
-     · data URI 로 넣어 외부 네트워크 없이 뜬다(미니앱은 외부 호스트를 못 부른다) */
+     · data URI 로 넣어 외부 네트워크 없이 뜬다(미니앱은 외부 호스트를 못 부러요) */
   var SEQ_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">'
     + '<defs><linearGradient id="sg" x1="0" y1="0" x2="0.3" y2="1">'
     + '<stop offset="0" stop-color="#f472b6"/>'
@@ -4874,7 +4915,7 @@
     ".c5d-tb.man img{opacity:1;filter:none;outline:1px solid #f87171;border-radius:6px}",
     ".c5d-manchip{font-size:8.5px;font-weight:800;color:#ffd0d0;background:rgba(239,68,68,.14);",
     "border:1px solid rgba(239,68,68,.4);border-radius:99px;padding:2px 6px;white-space:nowrap;cursor:pointer}",
-    /* 57차 (v138 P0) — «자동으로» 칩은 사다리 아래 안내줄 안에 들어간다(사다리 위 머리에 두면 줄이 늘어 사다리가 밀린다) */
+    /* 57차 (v138 P0) — «자동으로» 칩은 사다리 아래 안내줄 안에 들어간다(사다리 위 머리에 두면 줄이 늘어 사다리가 밀려요) */
     ".c5d-tiers-h .c5d-manchip{display:inline-flex;align-items:center;justify-content:center;vertical-align:-6px;margin:0 3px}",
     /* 56차 (v137 P1) — 카드 단위 출처 배지(수동·API·혼합) */
     ".c5d-src{font-size:8.5px;font-weight:800;letter-spacing:-.01em;border-radius:99px;padding:2px 6px;",
@@ -5043,7 +5084,7 @@
     ".c5d-pip{height:24px;border-radius:5px;border:1px solid #242835;background:#0f1116;",
     "display:flex;align-items:center;justify-content:center;overflow:hidden}",
     /* ── 환산주스탯 헥사코어 순서(히어로 탭) ── */
-    /* 1중 카드로 감싸고 390px 안에 가둔다. padding 중첩 제거 + 버튼 줄 줄바꿈 허용으로 가로 넘침 0 */
+    /* 1중 카드로 감싸고 390px 안에 가둬요. padding 중첩 제거 + 버튼 줄 줄바꿈 허용으로 가로 넘침 0 */
     ".c5hx-fold{display:block;margin-top:8px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.02)}",
     ".c5hx-fold+.c5d-card,.c5hx-fold+.c5d-hcard,.c5d-hcard+.c5hx-fold,.c5d-card+.c5hx-fold{margin-top:8px}",
     ".c5hx-fold>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:5px;padding:12px;",
@@ -5789,10 +5830,11 @@
   CSS += [
     /* 티어 사다리 — 10개를 한 줄에 우겨 30px 안팎이던 터치 영역을 44px로.
        좁은 화면에서는 5+5 두 줄로 접어 모든 티어가 보이게 하고, 넓은 화면은 한 줄 유지 */
-    ".c5d-tiers{flex-wrap:wrap;gap:2px 3px;justify-content:flex-start;align-items:stretch}",
-    ".c5d-tb{flex:0 0 calc(20% - 3px);min-height:44px;justify-content:center;padding:4px 0}",
-    "@media(min-width:560px){.c5d-tiers{flex-wrap:nowrap;justify-content:space-between}",
-    ".c5d-tb{flex:1 1 0;min-width:0;min-height:44px}}",
+    /* 58차 (v142) — 티어 배지 11개를 화면 폭과 무관하게 항상 한 줄로 (v123의 5열 접기가 5+5+1 세 줄이 돼서 되돌림).
+       터치 타깃 44px는 그대로 두고, 좁은 화면에서는 flex:1 1 0 으로 균등하게 나눠 한 줄을 채운다 */
+    ".c5d-tiers{flex-wrap:nowrap;gap:1px;justify-content:space-between;align-items:stretch}",
+    ".c5d-tb{flex:1 1 0;min-width:0;min-height:44px;justify-content:flex-start;padding:4px 0}",
+    "@media(max-width:420px){.c5d-tb em{font-size:9px;letter-spacing:-.05em}.c5d-tb{padding:3px 0}}",
     /* 가로 스크롤 표 — 넘치는 표에만 «↔ 옆으로 넘겨 보세요»를 붙인다(index.html JS가 .c5-hxw/.c5-hx-hint 생성) */
     ".c5-hxw{position:relative;max-width:100%;min-width:0}",
     ".c5-hx-hint{display:flex;align-items:center;gap:0;justify-content:flex-end;margin:5px 2px 0;",
@@ -5844,7 +5886,7 @@
 
   /* ── 14. 💊 겨울 보약(스페셜 드링크) — 2026-12-16 지시(#80719)로 육성로드맵 탭에서 현황판으로 이동
         · 넥슨 오픈 API character/skill(0차)에서 보약 스킬이 잡히면 실제 레벨·효과를,
-          아직 없으면(오픈 전·미착용) 오늘 날짜 기준 주차·이번 주 목표를 보여준다. ── */
+          아직 없으면(오픈 전·미착용) 오늘 날짜 기준 주차·이번 주 목표를 보여줘요. ── */
   var POT = [
     { key: "cactus", name: "선인장 드링크", kind: "능력치형", emo: "🌵", sym: "drink_cactus",
       rows: [
@@ -5866,10 +5908,10 @@
   var SP_START = [2026, 11, 17];              /* 12/17(목) 1주차 시작 */
   var SP_MARGINAL = [1, 3, 7, 14, 20, 25];    /* 1Lv 1 · 2Lv 3 … 6Lv 25 (누적 1·4·11·25·45·70) */
   var SP_WEEKS = 8, SP_PER_WEEK = 25;
-  /* 57차 (v138 P1·트랙2 경계 통보) — STEP 3 제목의 «주차»와 «날짜»를 주차 단일 출처로 맞춘다.
-     · 3주차=12/31~1/6 · 4주차=1/7~1/13 · 5주차=1/14~1/20 이므로 «3~4주차 (12/31~1/20)»는 어긋난 표기였다.
-     · STEP 3 기간(cond 12/31~, STEP 4 1/21~)은 3~5주차 12/31~1/20 그대로라 «주차»를 3~5로 고친다.
-     · 날짜는 weekRange() 하나로 계산해 손으로 적은 날짜가 다시 어긋나지 않게 한다. */
+  /* 57차 (v138 P1·트랙2 경계 통보) — STEP 3 제목의 «주차»와 «날짜»를 주차 단일 출처로 맞춰요.
+     · 3주차=12/31~1/6 · 4주차=1/7~1/13 · 5주차=1/14~1/20 이므로 «3~4주차 (12/31~1/20)»는 어긋난 표기였어요.
+     · STEP 3 기간(cond 12/31~, STEP 4 1/21~)은 3~5주차 12/31~1/20 그대로라 «주차»를 3~5로 고쳐요.
+     · 날짜는 weekRange() 하나로 계산해 손으로 적은 날짜가 다시 어긋나지 않게 해요. */
   (function fixStep3Span() {
     var s = null, i;
     for (i = 0; i < STEPS.length; i++) if (STEPS[i].id === "s3") s = STEPS[i];
@@ -5920,9 +5962,9 @@
     var s = new Date(SP_START[0], SP_START[1], SP_START[2]);
     s.setDate(s.getDate() + (w - 1) * 7);
     var e = new Date(s.getTime());
-    /* v139 (뮤즈 v138 P1) — 8주차만 +13일이라 «2/4~2/17 (14일)» 로 적혔다.
+    /* v139 (뮤즈 v138 P1) — 8주차만 +13일이라 «2/4~2/17 (14일)» 로 적혔어요.
        계획은 8주 × 25개(드링크별 200개)라 8주차는 7일(2/4~2/10)이고,
-       이벤트가 2/17까지라 9주차(2/11~2/17)가 한 주 더 있다 — 아래 안내 줄에 따로 적는다. */
+       이벤트가 2/17까지라 9주차(2/11~2/17)가 한 주 더 있다 — 아래 안내 줄에 따로 적어요. */
     e.setDate(e.getDate() + 6);
     return (s.getMonth() + 1) + "/" + s.getDate() + "~" + (e.getMonth() + 1) + "/" + e.getDate();
   }
@@ -6017,9 +6059,9 @@
           : (over ? "8주 종료 · 드링크별 200개 마감" : "이번 주 " + wk + "주차 · " + weekRange(wk))) + '</b>'
         + '<span class="c5d-potlv mono">누적 ' + comma(spNow) + ' / ' + comma(SP_PER_WEEK * SP_WEEKS) + ' (이 드링크)</span></div>'
         + '<div class="c5d-potbar"><i style="width:' + Math.max(2, Math.round(100 * spNow / (SP_PER_WEEK * SP_WEEKS))) + '%"></i></div>'
-        /* 트랙1 P1 — 문구 형식 통일: 「기록 없음 — 아래는 N주차 계획값입니다. 이번 주 목표: … · 계획 누적 N/200」
+        /* 트랙1 P1 — 문구 형식 통일: 「기록 없음 — 아래는 N주차 계획값이에요. 이번 주 목표: … · 계획 누적 N/200」
            57차 (v138 P1) — 공식 사양과 숫자를 맞춘다: 주 50개(선인장 25 + 대추야자 25) · 드링크별 200 · 합 400 */
-        + '<div class="c5d-poteff"><b>기록 없음</b> — 아래는 <b>' + showWk + '주차 계획값</b>입니다. 이번 주 목표: <b>'
+        + '<div class="c5d-poteff"><b>기록 없음</b> — 아래는 <b>' + showWk + '주차 계획값</b>이에요. 이번 주 목표: <b>'
         + esc(tgtShort.join(" · ")) + '</b> · 계획 누적 <b>' + comma(spNow) + '/' + comma(SP_PER_WEEK * SP_WEEKS) + '</b> <span style="color:#8b93a6">(이 드링크 · 주 ' + SP_PER_WEEK + '개)</span></div>';
     }
     /* 이번 주 목표 줄 — 기록이 없을 때는 위 「기록 없음 — …」 줄에 이미 들어 있으니 중복하지 않는다 */
@@ -6056,8 +6098,8 @@
         + '<span class="c5d-potk">' + esc(p.d.kind) + '</span></div>'
         + '<div class="c5d-potbig mono">6·6·5·3·2</div>'
         + '<div class="c5d-pottgt">이번 주 목표 → <b>' + esc(potWeekText(p, showWk)) + '</b></div>'
-        /* v139 (뮤즈 v138 P1) — 게임 기록이 없는데 «지금까지 보스 데미지 4»처럼 계획값을 실제 기록처럼 적었다.
-           기록이 있으면 «지금까지», 없으면 «계획상»으로 나눠 적는다. */
+        /* v139 (뮤즈 v138 P1) — 게임 기록이 없는데 «지금까지 보스 데미지 4»처럼 계획값을 실제 기록처럼 적었어요.
+           기록이 있으면 «지금까지», 없으면 «계획상»으로 나눠 적어요. */
         + '<div class="c5d-potcum">' + (hit ? "지금까지 " : (open ? "" : "계획상 "))
         + esc(open ? stateText(p.d.rows, zeros(p.d.rows)) : stateText(p.d.rows, wrow.lv)) + '</div>'
         + '</div>';
@@ -6103,14 +6145,14 @@
       + '<div class="c5d-nl">· 한 레벨에 드는 재료는 <b>1·3·7·14·20·25개</b> (누적 1·4·11·25·45·70)예요.</div>'
       + '<div class="c5d-nl">· <b>주 25개면 한 능력치를 4레벨</b>까지 올릴 수 있어요.</div>'
       + '<div class="c5d-nl">· 남는 재료는 다음 주로 넘어가고, 8주가 끝나면 <b>6·6·5·3·2 = 200개</b>가 딱 맞아요.</div>'
-      + '<div class="c5d-nl">· 이벤트는 <b>2/17 23:59</b>까지라 <b>9주차(2/11~2/17)</b>가 한 주 더 있어요 — 계획(드링크별 200개)은 8주에 끝나고 9주차는 <b>놓친 주를 메우는 여유분</b>입니다.</div>'
+      + '<div class="c5d-nl">· 이벤트는 <b>2/17 23:59</b>까지라 <b>9주차(2/11~2/17)</b>가 한 주 더 있어요 — 계획(드링크별 200개)은 8주에 끝나고 9주차는 <b>놓친 주를 메우는 여유분</b>이에요.</div>'
       + '</div>'
       + '<div class="c5d-note">260레벨 전에는 어센틱 심볼과 그란디스 일일 퀘스트가 없으니 <b>선인장(보스 데미지·방어율 무시)</b>부터 찍으세요. '
       + '대추야자는 <b>몬스터 파크 6Lv</b>를 먼저 올리면 주간 미션 6회와 같이 쓸 수 있어요. '
       + '재료는 <b>레벨 범위 몬스터 2,000마리</b>마다 [완료하기] 1회 = <b>선인장 5 + 대추야자 5</b> · 주 5회(주 10,000마리) · 최대 40회 = 드링크마다 200개예요.</div>';
 
-    /* v139 (뮤즈 v138 P1) — 위 순서와 주차 계획(SP_BLOCKS)이 달랐다.
-       계획은 보스 데미지 4 → (다음 주) 방어율 무시 4 → 보스 데미지 5·6 → 방어율 무시 5·6 → … 순으로 올린다. */
+    /* v139 (뮤즈 v138 P1) — 위 순서와 주차 계획(SP_BLOCKS)이 달랐어요.
+       계획은 보스 데미지 4 → (다음 주) 방어율 무시 4 → 보스 데미지 5·6 → 방어율 무시 5·6 → … 순으로 올려요. */
     body += localRow(B, { id: "r_pot_cactus", t: "선인장 드링크 <b>6·6·5·3·2</b> 완료",
       m: "보스 데미지4 → 방어율 무시4 → 보스 데미지6 → 방어율 무시6 → 공격력·마력5 → 올스탯3 → 경험치2" })
       + localRow(B, { id: "r_pot_date", t: "대추야자 드링크 <b>6·6·5·3·2</b> 완료",
@@ -6120,7 +6162,7 @@
   }
 
   /* ── 15. 🩺 오늘의 코멘트 보드 — 오늘 날짜·일차 기준으로 짚을 것만 (#80786 → #80807) ────
-     캐릭터 카드 바로 아래(내 진행도 위). 모든 판단은 조회된 API 값 + 오늘 날짜/일차만 쓴다. */
+     캐릭터 카드 바로 아래(내 진행도 위). 모든 판단은 조회된 API 값 + 오늘 날짜/일차만 써요. */
   /* 43차 (v122) — lv = 입장 레벨(공식 표 기준) · bossLv = 보스 몬스터 레벨 */
   var DIAG_SMART = [
     { n: "스우", lv: 190, bossLv: 210 }, { n: "데미안", lv: 190, bossLv: 210 }, { n: "루시드", lv: 220, bossLv: 230 },
@@ -6272,18 +6314,18 @@
     var wb = etaWeeklyBoss(B, c);
     /* 수동 점수를 넣었으면 그 점수(자동 증가분 포함)가 '지금 내 점수'다 (#82533) */
     var total = c.pointsManual ? num(c.points) : (num(c.levelPoint) + wb.point);
-    /* 54차 (v134) — 직접 고른 티어가 목표 티어 이상이면 «달성»으로 본다.
+    /* 54차 (v134) — 직접 고른 티어가 목표 티어 이상이면 «달성»으로 봐요.
        (점수 카드는 «현재 챌린저»인데 코멘트만 «+60,000점 필요»라 반대가 되던 자리.
-        티어를 바꾸면 다음 paint 에서 코멘트도 바로 다시 계산된다) */
+        티어를 바꾸면 다음 paint 에서 코멘트도 바로 다시 계산돼요) */
     var manTierPt = c.tierManual ? num((tierByNo(c.tierManual) || {}).point) : 0;
     var manTierName = c.tierManual ? ((tierByNo(c.tierManual) || {}).name || "") : "";
     var needHilde = hildeNeedFor(target);
     var hildeTxt = { normal: "노멀", hard: "하드", extreme: "익스트림" }[needHilde] || "";
     var needHildeTxt = (needHilde && !hildeDone(c, needHilde)) ? " · " + hildeTxt + " 힐데 격파 필요" : "";
-    /* 55차 (v136) — «완료» 판정을 점수만으로 하지 않고 **티어 판정(c.tier)** 과 같은 기준으로 본다.
+    /* 55차 (v136) — «완료» 판정을 점수만으로 하지 않고 **티어 판정(c.tier)** 과 같은 기준으로 봐요.
        · 점수 150,000 이어도 힐데(익스트림) 미격파면 실제 티어는 다이아몬드인데, 코멘트만
          «그랜드마스터 달성» 으로 나오던 모순(뮤즈 v134) → 점수는 넘었지만 게이트에서 막히면 «힐데 대기».
-       · 직접 고른 티어가 목표 이상이면 c.tier 자체가 그 티어로 올라가 있어 여기서 함께 잡힌다. */
+       · 직접 고른 티어가 목표 이상이면 c.tier 자체가 그 티어로 올라가 있어 여기서 함께 잡혀요. */
     var goalNo = 0;
     for (var gi = 0; gi < TIERS.length; gi++) {
       var TG = TIERS[gi];
@@ -6295,7 +6337,7 @@
         + (c.tierLifted ? " (직접 고른 티어 <b>" + esc(c.tier ? c.tier.name : manTierName) + "</b> 기준 · 점수 " + comma(total) + "점)" : "") };
     }
     if (total >= target) {
-      /* 점수는 찼는데 게이트에서 막힌 경우 — 티어 카드와 같은 말로 적는다.
+      /* 점수는 찼는데 게이트에서 막힌 경우 — 티어 카드와 같은 말로 적어요.
          (1인 격파뿐 아니라 입장 레벨도 게이트라, 둘 다 «조건»으로 적어 원인을 잘못 짚지 않게) */
       var gT = tierByNo(goalNo) || {};
       var gateBits = [];
@@ -6346,11 +6388,11 @@
     /* ── 일반 월드 — 챌린저스 시즌 목표(Lv.285·그랜드마스터)·주간 미션 계획은 쓰지 않는다 (v124 P0)
        · 안내 문구만 «시즌 점수는 안 쓴다»고 해 놓고 바로 옆에 Lv.285 목표·패스 3배가 남아 있던 모순 제거 */
     if (c.generalWorld) {
-      /* 48차 (v128 P1) — 일반 월드·저레벨에 «해방 날짜»가 이미 잡힌 일정처럼 보이지 않게 한다.
-         · Lv.255 미만 : 퀘스트 해금 전이므로 날짜 자체를 쓰지 않는다(v127 은 2/18 같은 날짜를 같이 띄웠다)
+      /* 48차 (v128 P1) — 일반 월드·저레벨에 «해방 날짜»가 이미 잡힌 일정처럼 보이지 않게 해요.
+         · Lv.255 미만 : 퀘스트 해금 전이므로 날짜 자체를 쓰지 않는다(v127 은 2/18 같은 날짜를 같이 띄웠어요)
          · Lv.255 이상 : 보유 흔적을 게임에서 읽지 못하므로 「예상」을 붙여 추정임을 밝힌다
          54차 (v134) — 패스는 일반 월드에서도 Lv.255+ 면 살 수 있다(공식 1.2.422).
-         «패스 해당없음 ×1» 로 묶으면 ×3 날짜(1/1)와 라벨이 모순되므로 c5_calc 와 같은 규칙으로 적는다. */
+         «패스 해당없음 ×1» 로 묶으면 ×3 날짜(1/1)와 라벨이 모순되므로 c5_calc 와 같은 규칙으로 적어요. */
       var gwVal, gwMemo;
       if (c.lib.done) { gwVal = "완료"; gwMemo = (c.lib.weapon ? "해방 완료" : "해방 완료"); }
       else if (lv < 255) { gwVal = "Lv.255 해금"; gwMemo = "지금 Lv." + lv + " · 해방 퀘스트 전 · " + libPassOffLabel(c); }
@@ -6361,7 +6403,7 @@
             : (c.lib.auto > 0 ? "이번 주 격파 " + comma(c.lib.auto) + " 기준 추정" : "보유 흔적 미확인"))
           + " · " + (c.lib.pass ? "제네시스 패스 ON ×3" : libPassOffLabel(c));
       }
-      /* 51차 (v130 P0) — 일반 월드에서 «챌린저스 목표 —» 빈 카드를 남기지 않는다.
+      /* 51차 (v130 P0) — 일반 월드에서 «챌린저스 목표 —» 빈 카드를 남기지 않아요.
          · 전에는 해방 칸 옆에 «챌린저스 목표 / —» 카드가 그대로 붙어, 값이 없는 카드가 한 칸 차지했다
          · 일반 월드는 시즌 점수·주간 미션을 쓰지 않으므로 숫자 카드는 그리지 않고,
            왜 없는지 한 줄(전폭 안내)만 남긴다 */
@@ -6448,7 +6490,7 @@
       if (SUNDAY_MAPLE.action === "price" || evType) {
         h += '<button type="button" class="c5d-sun-go" data-sun-go="price" data-sun-ev="' + esc(evType) + '">💹 스펙업 효율 · 시세 스냅샷(12/15) 바로가기 →</button>';
       }
-      /* v141 — url 필드를 실제로 쓰이게 한다(전에는 값만 있고 링크가 없었다) */
+      /* v141 — url 필드를 실제로 쓰이게 한다(전에는 값만 있고 링크가 없었어요) */
       if (SUNDAY_MAPLE.url) {
         h += '<a class="c5d-sun-src" href="' + esc(SUNDAY_MAPLE.url) + '" target="_blank" rel="noopener">공식 이벤트 원문 →</a>';
       }
@@ -6498,8 +6540,8 @@
      · 스펙(환산·헥사환산)이 컷을 넘었는가  → 「스펙 충족 / 스펙 부족」
      · 입장 레벨·포스를 넘었는가            → 「입장 가능 / 입장 Lv.N 필요」
      전에는 「보스컷 …까지」만 적어, 레벨이 모자라 실제로는 못 들어가는 보스도
-     «지금 잡을 수 있다»로 읽혔다. (게이트에 걸린 보스는 nextBoss 가 best 에서 빼지만,
-     입장 레벨을 모르는 옛 캐시·수동 입력에서는 그대로 올 수 있다) */
+     «지금 잡을 수 있다»로 읽혔어요. (게이트에 걸린 보스는 nextBoss 가 best 에서 빼지만,
+     입장 레벨을 모르는 옛 캐시·수동 입력에서는 그대로 올 수 있어요) */
   function bossCutLabel(r, myLv){
     var need = num(r && r.lv), me = num(myLv);
     var lvOk = !(need > 0 && me > 0 && me < need);
@@ -6513,10 +6555,10 @@
              chip: lvOk ? "입장 가능" : "스펙 충족 · Lv." + need + " 필요",
              lvOk: lvOk, needLv: need };
   }
-  /* 51차 (v130 P0) — 수동 레벨이 입장 게이트보다 낮으면 «잡을 수 있는 최고 보스»가 아니다.
+  /* 51차 (v130 P0) — 수동 레벨이 입장 게이트보다 낮으면 «잡을 수 있는 최고 보스»가 아니어요.
      · 환산 엔진(C5_SPEC)은 «API 캐릭터 레벨»로 게이트를 판단해서, 수동 Lv.1 을 넣어도
-       가엔슬(Lv.190)·스우(Lv.190)가 그대로 «입장 가능»으로 남았다.
-     · 화면이 실제로 쓰는 레벨(수동 우선, c.lv = 병합 레벨)로 다시 비교해 nb.level 을 갈아 끼운다. */
+       가엔슬(Lv.190)·스우(Lv.190)가 그대로 «입장 가능»으로 남았어요.
+     · 화면이 실제로 쓰는 레벨(수동 우선, c.lv = 병합 레벨)로 다시 비교해 nb.level 을 갈아 끼워요. */
   function nbGate(nb, lv){
     if (!nb || !nb.best) return nb;
     var me = num(lv);
@@ -6593,7 +6635,7 @@
     }
 
     /* 1) 주차 목표 레벨 — 개막 전에는 목표만 미리 · 일반 월드는 «시즌 목표»를 붙이지 않는다 (v124)
-       · 예전에는 일반 월드에도 목표 Lv.285(그랜드마스터 시즌 목표)가 "목표 5레벨"로 떴다. */
+       · 예전에는 일반 월드에도 목표 Lv.285(그랜드마스터 시즌 목표)가 "목표 5레벨"로 떴어요. */
     var goalLvHere = goalInfo(B).lv;
     var tgt = gw ? Math.min(300, lv + 5) : diagWeekLv(showWk);
     if (lv < tgt) {
@@ -6692,7 +6734,7 @@
     items.sort(function (a, b) { return (order[a.k] || 0) - (order[b.k] || 0); });
     var warns = 0;
     for (i = 0; i < items.length; i++) if (items[i].k === "w") warns++;
-    /* 55차 (v136) — 머리 «오늘 챙길 일 N개»가 경고 개수만 세어, 아래 카드 수(경고+참고)와 달랐다.
+    /* 55차 (v136) — 머리 «오늘 챙길 일 N개»가 경고 개수만 세어, 아래 카드 수(경고+참고)와 달랐어요.
        → 실제로 그리는 카드 수(shown)를 센다 — 경고가 있으면 달성('g') 항목은 숨기므로 같이 뺀다 */
     var listItems = [];
     for (i = 0; i < items.length; i++) {
@@ -6724,9 +6766,9 @@
     return q.length >= 3 ? (Number(q[1]) + "/" + Number(q[2])) : String(s || "");
   }
   function calendarNextEvent(evs) {
-    /* 트랙1 P1 — «지난 일정»이 다음 일정으로 뜨지 않게 날짜+시각으로 비교한다.
+    /* 트랙1 P1 — «지난 일정»이 다음 일정으로 뜨지 않게 날짜+시각으로 비교해요.
        예전에는 날짜(YYYY-MM-DD)만 비교해서 12/17 09:00 오픈이 13시가 넘어도
-       「다음 일정 — 12/17 09:00」으로 남아 있었다. */
+       「다음 일정 — 12/17 09:00」으로 남아 있었어요. */
     var now = new Date();
     function p2(n) { return n < 10 ? "0" + n : String(n); }
     var nowStamp = now.getFullYear() + "-" + p2(now.getMonth() + 1) + "-" + p2(now.getDate()) + " " + p2(now.getHours()) + ":" + p2(now.getMinutes());
@@ -6814,8 +6856,8 @@
   }
 
   /* ── 수동 보정 API — index.html 클릭 핸들러가 부른다 (#82512·#82522·#82533·#82544) ──
-     57차 (v138 P0) — «자동» 전환이 «브론즈 고정»으로 저장되던 경로를 막는다.
-       · 0/빈 값/'auto'/'자동' = 해제(저장값을 완전히 지운다)
+     57차 (v138 P0) — «자동» 전환이 «브론즈 고정»으로 저장되던 경로를 막아요.
+       · 0/빈 값/'auto'/'자동' = 해제(저장값을 완전히 지워요)
        · 같은 티어를 다시 누름 = 해제
        · 방금 해제한 같은 티어가 곧바로 다시 들어오면(한 탭이 두 번 전달) 무시 */
   function setTierManual(n) {
@@ -6840,9 +6882,9 @@
     var pt = Math.round(pointNum(ptRaw));
     if (!isFinite(pt)) return false;
     pt = Math.max(0, Math.min(150000, pt));
-    /* 57차 (v138 P1) — «수동 기준일»은 내가 처음 넣은 날이다.
+    /* 57차 (v138 P1) — «수동 기준일»은 내가 처음 넣은 날이어요.
        · 같은 점수를 다시 적용할 때 오늘 날짜로 갈아치우지 않는다(새로고침·재적용으로 기준일이 밀리던 자리).
-       · 점수가 바뀔 때만 그 날을 새 기준일로 적는다. */
+       · 점수가 바뀔 때만 그 날을 새 기준일로 적어요. */
     var prev0 = pointManualInfo(d.name || "");
     var keepAt = (prev0 && typeof prev0.pt === "number" && Math.round(prev0.pt) === pt && prev0.at) ? String(prev0.at) : "";
     var snap = {
@@ -6873,6 +6915,8 @@
     css: CSS,
     /* 수동 티어·점수 보정 (#82512·#82522·#82533·#82544·#82553) */
     tierManualNo: tierManualNo,
+    cwBuffFrom: cwBuffFrom,
+    josaRo: josaRoOnly,
     setTierManual: setTierManual,
     clearTierManual: clearTierManual,
     tierArgN: tierArgN,

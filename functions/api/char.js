@@ -585,6 +585,30 @@ function parseDrink(skill0) {
   return { found: true, name: top.name, level: top.level, max_level: 6, effect: top.effect, lines: found };
 }
 
+/* 0차 스킬(챌린저스 버프) 이름으로 현재 티어 감지 */
+const CW_BUFF_TIERS = [
+  ["비기너", "beginner", "챌린저스 비기너", 0, true],
+  ["브론즈", "bronze", "챌린저스 브론즈", 5000, true],
+  ["실버", "silver", "챌린저스 실버", 10000, true],
+  ["골드", "gold", "챌린저스 골드", 15000, true],
+  ["플래티넘", "platinum", "챌린저스 플래티넘", 20000, true],
+  ["에메랄드", "emerald", "챌린저스 에메랄드", 30000, true]
+];
+
+function parseCwBuff(skill0) {
+  const out = { found: false, tier: "", exact: false, name: "", min_point: 0, skill_name: "" };
+  for (const sk of rows(obj(skill0).character_skill)) {
+    const nm = String(sk.skill_name || "").trim();
+    const flat = nm.replace(/\s+/g, "");
+    if (!flat.includes("챌린저스")) continue;
+    for (const [kw, key, label, pt, exact] of CW_BUFF_TIERS) {
+      if (flat.includes(kw)) return { found: true, tier: key, exact, name: label, min_point: pt, skill_name: nm };
+    }
+    return { found: true, tier: "sapphire_plus", exact: false, name: "챌린저스", min_point: 40000, skill_name: nm };
+  }
+  return out;
+}
+
 function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, lk, skill0, skill4, skillHa, skill5, skill6, skill1, skill2, skill3, skillHp) {
   const basic = obj(basicIn);
 
@@ -681,6 +705,7 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
   const scheduler = parseScheduler(sched);
   const liberation = buildLiberation(other, items, scheduler);
   const drink = parseDrink(skill0);
+  const cwBuffTier = parseCwBuff(skill0);
 
   return {
     ok: true,
@@ -710,6 +735,7 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
     scheduler,
     liberation,
     drink,
+    cw_buff_tier: cwBuffTier,
     skill_icons: skillIcons,
     skills5,
     skills6,

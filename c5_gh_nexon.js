@@ -1,12 +1,12 @@
 /* 정적 호스팅(GitHub Pages)용 넥슨 Open API 직접 조회 fallback + api/img 프록시 자동 해제
  *
  *  41차(2026-12-16 · P2-1):
- *   · IS_STATIC 은 **github.io 정적 호스팅에서만** 참이 된다.
+ *   · IS_STATIC 은 **github.io 정적 호스팅에서만** 참이 돼요.
  *     .pages.dev 는 Cloudflare Pages Functions(/api/*)가 있으므로 프록시 해제·직접 조회를 하지 않는다
- *     (예전에는 .pages.dev 에서도 api/img 를 풀어 이중 요청·CORS 실패가 생겼다).
+ *     (예전에는 .pages.dev 에서도 api/img 를 풀어 이중 요청·CORS 실패가 생겼어요).
  *   · CH5_STATIC_SPEC — 정적 모드에서도 /api/spec 과 **같은 스키마**를 만든다(장비 프리셋·어빌
  *     프리셋·유니온 점령·링크 프리셋·헥사 코어). 이것이 없으면 정적 배포에서 보스·해방 탭의
- *     환산·보스컷이 통째로 비었다.
+ *     환산·보스컷이 통째로 비었어요.
  */
 (function (root) {
   var BASE = "https://open.api.nexon.com/maplestory/v1/";
@@ -143,7 +143,7 @@
       return {
         ok: false, name: name, maintenance: true, err_code: code, status: 503,
         window: currentMaintWindow(), windows: MAINT.windows,
-        error: "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있습니다."
+        error: "넥슨 오픈 API 점검 중이에요. 수동입력으로 계속 볼 수 있어요."
       };
     }
     if (upper === "OPENAPI00005") {
@@ -644,7 +644,7 @@
 
   /* ═══════════════════════════════════════════════════════════════
    * 정적 모드 환산 페이로드 (41차)
-   *   /api/spec(functions/api/spec.js · app.py _spec_payload)와 **같은 스키마**로 만든다.
+   *   /api/spec(functions/api/spec.js · app.py _spec_payload)와 **같은 스키마**로 만들어요.
    *   core.js spec() 이 읽는 필드만: basic · stat.final_stat · equip(presets) ·
    *   ability(프리셋) · union_raider(점령 행) · links(프리셋) · hexa(코어 level)
    * ═══════════════════════════════════════════════════════════════ */

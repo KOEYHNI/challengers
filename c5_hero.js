@@ -529,8 +529,8 @@ window.C5_HERO = {
   "sources": [],
   /* 40차 P0 #6 — 이 hexaScouter 가 **히어로 6차 순서의 유일한 출처**다.
      히어로 탭은 이 순서를, 직업 탭도 (jobHexaX 가) 이 순서를 그대로 써서
-     같은 캐릭터의 6차 코어 순서가 두 가지로 보이지 않는다.
-     (C5_JOBS_HEXA['히어로'] 는 아이콘·직업 정보용일 뿐 순서 판단에는 쓰지 않는다) */
+     같은 캐릭터의 6차 코어 순서가 두 가지로 보이지 않아요.
+     (C5_JOBS_HEXA['히어로'] 는 아이콘·직업 정보용일 뿐 순서 판단에는 쓰지 않아요) */
   "hexaScouter": {
     "orderId": "c5-hero/hexaScouter",
     "singleSource": true,
