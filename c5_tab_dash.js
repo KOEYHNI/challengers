@@ -1520,7 +1520,7 @@
 
     return '<section class="c5d-sec c5d-sec-first"><div class="c5d-card c5d-charcard">'
       + '<div class="c5d-who">'
-      + '<div class="c5d-ava">' + (img ? '<img src="' + img + '" alt="' + esc(d0.name) + '">' : silhouette()) + '</div>'
+      + '<div class="c5d-ava">' + (img ? '<img src="' + img + '" alt="' + esc(d0.name) + '" onload="if(window.C5_TAB_DASH)window.C5_TAB_DASH.centerAvaImg(this)">' : silhouette()) + '</div>'
       + '<div class="c5d-whoB">'
       + '<div class="c5d-wname">' + esc(d0.name) + '</div>'
       + '<div class="c5d-wmeta">' + esc(d0.world || "챌린저스") + (jobShown ? ' · ' + esc(jobShown) : '')
@@ -6329,6 +6329,48 @@
     if (!add) add = 7;
     return addDays(t0, add + Math.max(0, (num(weeks) || 1) - 1) * 7);
   }
+  /* 62차 (v145) — 시즌 종료(2027-03-18 점검 전)까지 남은 주간 미션 주 수 (주간 초기화 = 매주 목요일 00:00)
+     · index.html calEvents 와 같은 기준: 주간 초기화는 12/17 ~ 3/11 (3/18 은 시즌 종료 뒤라 제외)
+     · 이번 주는 이미 시작된 주라 넣지 않고, 오늘 뒤에 오는 주간 초기화 수만 센다 → 12/19 기준 12주(12/24~3/11)
+     · 주 1회 × 500점 → 남은 주간 출석 점수(remWeekly)로 쓴다 */
+  var SEASON_END_AT = new Date(2027, 2, 18);             /* 2027-03-18(목) 점검 전 종료 */
+  var SEASON_LAST_RESET = new Date(2027, 2, 11);         /* 마지막 주간 초기화(목) */
+  function seasonRemainWeeks() {
+    var t = todayD();
+    if (t.getTime() >= SEASON_END_AT.getTime()) return 0;
+    var add = (4 - t.getDay() + 7) % 7;                  /* 다음 목요일까지 며칠 */
+    if (!add) add = 7;
+    var next = addDays(t, add);
+    if (next.getTime() > SEASON_LAST_RESET.getTime()) return 0;
+    return Math.round((SEASON_LAST_RESET.getTime() - next.getTime()) / (7 * 86400000)) + 1;
+  }
+  /* 오늘 뒤부터 D(포함)까지의 주간 초기화(목요일 0시) 수 — v145 «목표 레벨 예상일까지 남은 주간 출석»
+     · 12/19 → 1/9 이면 12/24 · 12/31 · 1/7 = 3주 */
+  function weeklyResetsUntil(D) {
+    var t = todayD();
+    if (!D || !D.getTime || D.getTime() <= t.getTime()) return 0;
+    var add = (4 - t.getDay() + 7) % 7;
+    if (!add) add = 7;
+    var next = addDays(t, add);
+    if (next.getTime() > D.getTime()) return 0;
+    return Math.floor(Math.round((D.getTime() - next.getTime()) / 86400000) / 7) + 1;
+  }
+  /* 시즌5 보스 미션 총 풀 — C5_CALC 챌린저스 표의 max.boss(159,700)를 그대로 읽고, 없으면 같은 값 */
+  function cwBossPoolMax(B) {
+    try {
+      var C = B && B.CALC && B.CALC.challengers;
+      if (C && typeof C.calc === "function" && C.BOSSES && C.BOSSES.length) {
+        var sel = {};
+        for (var i = 0; i < C.BOSSES.length; i++) {
+          var bs = C.BOSSES[i];
+          sel[bs.id] = bs.diffs[bs.diffs.length - 1][0];
+        }
+        var r = C.calc({ level: 295, exp: 0, bosses: sel });
+        if (r && r.max && num(r.max.boss) > 0) return num(r.max.boss);
+      }
+    } catch (e) {}
+    return 159700;
+  }
   /* Lv.285 예상일 — 시즌 로드맵 페이스(1주 265 / 2주 270 / 3주 275 / 4주 280 / 285+) 보간 + 오늘 지연분 가산 */
   function etaDayAt(eff) {
     for (var i = 0; i < ETA_PTS.length; i++) {
@@ -6450,20 +6492,63 @@
     if (!c.lv || c.lv < 260) {
       return { v: "Lv.260 후", m: "+" + comma(needPts) + "점 · 레벨 260 달성 후 계산 (주간 미션 상한 주 " + WEEKLY_MISSION_CAP + "점)" + needHildeTxt };
     }
-    /* 목표 레벨까지 남은 레벨 미션 점수(단계적) + 주간 미션 500점을 분리해 계산 */
+    /* 62차 (v145) — 목표 레벨까지 남은 레벨 미션 점수 + 목표 레벨 예상일까지의 주간 출석 + 보스 미션 필요분으로 나눠 계산
+       · 61차(v144)까지는 레벨 점수만 빼고 «주간 미션 주 500»으로 나눠(weeks=Math.ceil(afterLv/500)) 40주가 넘으면
+         무조건 «시즌 내 어려움»을 띄웠어요 — 50,000점을 넣어도 +60,000점 → 121주 → 시즌 내 어려움(사용자 지적)
+       · 사용자 지시(«예상을 해당레벨이찍히는날짜로해») — 예상일은 «Lv.285» 카드와 같은 목표 레벨 예상일(etaGoalLv)이에요.
+         그 날까지 모이는 주간 출석(주간 초기화 수 × 500)을 먼저 빼고, 남은 몫을 «보스 +N점 필요»로 적어요 */
     var goalLv = num(goal && goal.lv) || 285;
     var lvRest = 0;
     if (goalLv > c.lv) {
       var lpGoal = lvPtOf(B, { level: goalLv, exp: 0 });
       lvRest = Math.max(0, Math.min(needPts, lpGoal - num(c.levelPoint)));
     }
-    var afterLv = Math.max(0, needPts - lvRest);
-    var weeks = Math.ceil(afterLv / WEEKLY_MISSION_CAP);
+    var goalDate = etaGoalLv(c.lv, num(B && B.data && B.data.exp), goalLv);   /* 목표 레벨 예상일 — 이미 달성했으면 null */
+    var remWeeks = seasonRemainWeeks();
+    var remWeekly = remWeeks * WEEKLY_MISSION_CAP;
+    var weeklyByGoal = goalDate ? Math.min(weeklyResetsUntil(goalDate), remWeeks) * WEEKLY_MISSION_CAP : remWeekly;
+    var bossNeed = Math.max(0, needPts - lvRest - weeklyByGoal);
+    var lvMemo = lvRest > 0 ? "Lv." + goalLv + " +" + comma(lvRest) : "";
+    if (bossNeed <= 0) {
+      /* 레벨 점수 + 주간 출석만으로 목표 점수를 채울 수 있어요 → 남은 주수(또는 그 주의 초기화 날짜) */
+      var afterLv = Math.max(0, needPts - lvRest);
+      var weeks = Math.ceil(afterLv / WEEKLY_MISSION_CAP);
+      var fillBits = [];
+      if (lvRest > 0) fillBits.push(lvMemo);
+      if (afterLv > 0) fillBits.push("남은 주간 출석 +" + comma(afterLv));
+      return {
+        v: weeks <= 0 ? "1주 내" : etaMd(etaNextReset(weeks)),
+        m: "남은 +" + comma(needPts) + "점" + (fillBits.length ? " (" + fillBits.join(" · ") + ")" : "")
+          + (weeks > 0 ? " · 주간 미션 주 " + WEEKLY_MISSION_CAP + " → " + weeks + "주" : " · 레벨 미션으로 채워요")
+          + needHildeTxt
+      };
+    }
+    /* 보스 미션으로 채워야 하는 구간 — 상태(v)는 «목표 레벨이 찍히는 예상 날짜»(예: 예상 1/9(토)),
+       목표 레벨을 이미 찍었으면 «보스 +N점». 시즌5 보스 미션 총 풀(159,700)에서 이미 잡은 몫을 빼고도
+       남은 시즌에 target 에 못 닿는 «진짜 불가능»일 때만 «시즌 내 어려움»으로 적어요. */
+    var goalDateTxt = goalDate ? etaMd(goalDate) : "";
+    var weekMemo = weeklyByGoal > 0 ? "주간 출석 +" + comma(weeklyByGoal) : "";
+    var needBits = [];
+    if (goalDate) {
+      needBits.push("레벨 +" + comma(lvRest));
+      if (weekMemo) needBits.push(weekMemo);
+    } else if (weekMemo) {
+      needBits.push(weekMemo);
+    }
+    var remainMemo = (goalDate ? "Lv." + goalLv + " 예상일(" + goalDateTxt + ") 기준 · " : "")
+      + "남은 +" + comma(needPts) + "점" + (needBits.length ? " (" + needBits.join(" · ") + ")" : "");
+    var bossPool = cwBossPoolMax(B);
+    var earnedBoss = Math.min(bossPool, Math.max(0, Math.max(num(c.bossPoint), total - num(c.levelPoint))));
+    var remainBoss = Math.max(0, bossPool - earnedBoss);
+    if (total + lvRest + weeklyByGoal + remainBoss < target) {
+      return {
+        v: "시즌 내 어려움",
+        m: remainMemo + " · 보스 +" + comma(bossNeed) + "점 필요 — 남은 보스 미션 최대 +" + comma(remainBoss) + "점이라 부족해요" + needHildeTxt
+      };
+    }
     return {
-      v: weeks <= 0 ? "1주 내" : (weeks > 40 ? "시즌 내 어려움" : etaMd(etaNextReset(weeks))),
-      m: "+" + comma(needPts) + "점" + (lvRest > 0 ? " (Lv." + goalLv + "까지 +" + comma(lvRest) + ")" : "")
-        + " · 주간 미션 주 " + WEEKLY_MISSION_CAP + (afterLv > 0 ? " → " + weeks + "주" : "")
-        + needHildeTxt
+      v: goalDate ? ("예상 " + goalDateTxt) : ("보스 +" + comma(bossNeed) + "점"),
+      m: remainMemo + " · 보스 +" + comma(bossNeed) + "점 필요" + needHildeTxt
     };
   }
   function etaBlock(B, c) {
@@ -6998,6 +7083,83 @@
     return true;
   }
 
+  /* 62차 (v145 지시 «캐릭이미지도가운데정렬안된다») — 캐릭터 이미지를 박스 정가운데로
+     · CSS(.c5d-ava flex center · img position:absolute left/top:50% + translate(-50%,-50%))는 이미 중심인데,
+       넥슨 캐릭터 PNG(300×300) 안에서 캐릭터가 캔버스 정가운데에 그려지지 않아요
+       (예: 뢰잔 → 불투명 픽셀 bbox 중심이 129.5, 175.5 — 캔버스 중앙 150, 150 대비 왼쪽 −20.5 · 아래 +25.5px)
+     · 그래서 이미지의 불투명 픽셀 경계(알파 bbox)를 읽어 그 중심이 요소 중심에 오도록 translate 를 보정해요
+     · 같은 이미지 src 는 한 번만 측정(AVA_FIT_CACHE) · canvas 를 읽을 수 없으면(다른 출처 이미지) 기존 정렬 그대로 */
+  var AVA_FIT_CACHE = {};
+  function avaFitOf(img) {
+    var src = "";
+    try { src = String(img.currentSrc || img.src || ""); } catch (e0) { src = ""; }
+    try {
+      if (src && AVA_FIT_CACHE[src] !== undefined) return AVA_FIT_CACHE[src];
+      var W = img.naturalWidth, H = img.naturalHeight;
+      if (!W || !H) return null;
+      var cv = root.document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      var cx = cv.getContext("2d");
+      cx.drawImage(img, 0, 0);
+      var dd = cx.getImageData(0, 0, W, H).data;
+      var x0 = W, y0 = H, x1 = -1, y1 = -1, x, y;
+      for (y = 0; y < H; y++) {
+        for (x = 0; x < W; x++) {
+          if (dd[(y * W + x) * 4 + 3] > 8) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x;
+            if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+        }
+      }
+      var out = (x1 < 0) ? null : { W: W, H: H, bx: (x0 + x1) / 2, by: (y0 + y1) / 2 };
+      if (src) AVA_FIT_CACHE[src] = out;
+      return out;
+    } catch (e) {
+      if (src) AVA_FIT_CACHE[src] = null;
+      return null;
+    }
+  }
+  function centerAvaImg(img) {
+    try {
+      if (!img || String(img.tagName || "").toUpperCase() !== "IMG") return;
+      var fit = avaFitOf(img);
+      if (!fit) return;
+      var ew = img.clientWidth || img.offsetWidth || 0, eh = img.clientHeight || img.offsetHeight || 0;
+      if (!ew || !eh) return;
+      /* object-fit:contain — 요소 안에 실제로 그려진 그림의 크기·위치 */
+      var s = Math.min(ew / fit.W, eh / fit.H);
+      var ox = (ew - fit.W * s) / 2, oy = (eh - fit.H * s) / 2;
+      var dx = ox + fit.bx * s - ew / 2;
+      var dy = oy + fit.by * s - eh / 2;
+      var lim = Math.min(ew, eh) * 0.25;
+      dx = Math.max(-lim, Math.min(lim, dx));
+      dy = Math.max(-lim, Math.min(lim, dy));
+      /* CSS transform: translate(-50%,-50%) scale(k) — k 는 계산된 matrix 의 a 값 (기본 1.85) */
+      var k = 1.85;
+      try {
+        var tf = root.getComputedStyle ? root.getComputedStyle(img).transform : "";
+        var mm = tf && String(tf).match(/^matrix\(([-0-9.]+)/);
+        if (mm && Math.abs(Number(mm[1])) > 0.1) k = Math.abs(Number(mm[1]));
+      } catch (eK) {}
+      /* scale 은 요소 중심 기준 → 내용 중심은 요소 중심 + k*(dx,dy) 로 옮겨지므로 그만큼 반대로 translate */
+      var tx = -dx * k, ty = -dy * k;
+      if (Math.abs(tx) < 0.3 && Math.abs(ty) < 0.3) {
+        img.style.transform = "";
+      } else {
+        img.style.transform = "translate(calc(-50% + " + tx.toFixed(2) + "px), calc(-50% + " + ty.toFixed(2) + "px)) scale(" + k + ")";
+      }
+      if (img.setAttribute) img.setAttribute("data-c5ava", Math.round(tx) + "," + Math.round(ty));
+    } catch (e) {}
+  }
+  function centerAva(rootEl) {
+    try {
+      var el = rootEl || root.document || null;
+      if (!el || !el.querySelectorAll) return;
+      var imgs = el.querySelectorAll(".c5d-ava img");
+      for (var i = 0; i < imgs.length; i++) centerAvaImg(imgs[i]);
+    } catch (e) {}
+  }
+
   root.C5_TAB_DASH = {
     version: VERSION,
     render: render,
@@ -7020,6 +7182,9 @@
     applyPointManual: applyPointManual,
     clearPointManual: clearPointManual,
     pointManualInfo: pointManualInfo,
+    /* 62차 (v145) — 캐릭터 이미지 가운데 정렬 (아바타 img onload · paintBody 후 호출) */
+    centerAva: centerAva,
+    centerAvaImg: centerAvaImg,
     refreshStepCounts: refreshStepCounts,
     /* 48차 (v128 P1) — 직업 검색(줄임말·하위 전직명 별칭 포함) 결과를 테스트가 직접 확인할 수 있게 노출.
        화면은 jobPickerHtml→jobHitsHtml 경로로 같은 함수를 쓴다(런타임 영향 없음) */

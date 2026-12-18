@@ -205,13 +205,14 @@
     ".c5r-sub-h span{font-weight:500;font-size:10px;color:#6b7385}",
 
     /* 체크 행 */
-    ".c5r-row{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 0;min-height:44px;cursor:pointer;border-top:1px solid rgba(255,255,255,.05)}",
+    ".c5r-row{display:grid;grid-template-columns:22px 28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 0;min-height:44px;cursor:pointer;border-top:1px solid rgba(255,255,255,.05)}",
     ".c5r-row:first-of-type{border-top:0}",
-    ".c5r-row.no-ico{grid-template-columns:20px minmax(0,1fr) auto}",
+    ".c5r-row.no-ico{grid-template-columns:22px minmax(0,1fr) auto}",
     ".c5r-row.off{opacity:.5}",
-    ".c5r-chk{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;flex:none;border-radius:6px;border:1.5px solid #3a3f4d;background:#0d0f14;position:relative;cursor:pointer}",
+    /* 62차 (v145) — 체크박스 정사각형(22px) 고정 · 체크 표시 ✓ 도 정가운데 (예전엔 모바일 min-height:44px 에 끌려 세로로 늘어났어요) */
+    ".c5r-chk{appearance:none;-webkit-appearance:none;width:22px;height:22px;min-width:0;min-height:0;margin:0;flex:none;align-self:center;justify-self:center;box-sizing:border-box;border-radius:6px;border:1.5px solid #3a3f4d;background:#0d0f14;position:relative;cursor:pointer}",
     ".c5r-chk:checked{background:linear-gradient(180deg,#4ade80,#16a34a);border-color:#22c55e}",
-    ".c5r-chk:checked::after{content:\"\";position:absolute;left:6px;top:2px;width:5px;height:9px;border-right:2px solid #04281b;border-bottom:2px solid #04281b;transform:rotate(40deg)}",
+    ".c5r-chk:checked::after{content:\"\";position:absolute;left:6.5px;top:2.5px;width:5px;height:10px;border-right:2px solid #04281b;border-bottom:2px solid #04281b;transform:rotate(40deg)}",
     ".c5r-ico{display:flex;align-items:center;justify-content:center;flex:0 0 auto;line-height:1;cursor:pointer}",
     ".c5r-body{min-width:0}",
     ".c5r-t{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12.5px;font-weight:700;letter-spacing:-.01em;color:#eef1f7;line-height:1.35}",
