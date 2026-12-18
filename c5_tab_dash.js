@@ -1222,31 +1222,37 @@
       else if (achv && t.n <= achv) cls += " on";
       if (manN && t.n === manN) cls += " man";
       /* 55차 (v136) — 수동 티어를 고르면 «현재» 표시가 사라지고 «선택됨»만 남아, 헤더에서 지금 티어가
-         어느 것인지 읽히지 않았다 → 직접 고른 티어도 «현재 · 고정»으로 적는다 */
-      var selTxt = (manN && t.n === manN)
-        ? ((cur && t.n === cur) ? "현재 · 고정" : "고정")
-        : ((cur && t.n === cur) ? "현재" : "");
+         어느 것인지 읽히지 않았다 → 직접 고른 티어도 «현재 · 고정»으로 적는다
+         60차 (v143) — 30px 칸 안에서 «현재 · 고정»이 두 줄로 찌그러졌다 → 보이는 글자는 «현재»,
+         «현재 · 고정»은 title 툴팁과 빨간 채움(man)으로 남긴다 */
+      var selTxt = (cur && t.n === cur) ? "현재" : "";
+      var selTip = (manN && t.n === manN && cur && t.n === cur) ? ' title="현재 · 고정 — 직접 고른 티어예요"' : '';
       h += '<span class="' + cls + '"'
         + ' data-c5dtier="' + t.n + '" role="button" tabindex="0" aria-pressed="' + (cur && t.n === cur ? "true" : "false") + '"'
         + ' title="' + esc(t.name) + (t.point ? " · " + comma(t.point) + "점" : " · 랭킹 — " + RANK_NOTE)
         + " · 누르면 내 실제 티어로 바꿔요" + '">'
         + tierImg(B, t.key)
         + '<em>' + esc(t.short || t.name) + '</em>'
-        + (selTxt ? '<i class="c5d-tbsel">' + selTxt + '</i>' : '')
+        + (selTxt ? '<i class="c5d-tbsel"' + selTip + '>' + selTxt + '</i>' : '')
         + '</span>';
     }
     h += "</div>";
+    /* 60차 (v143) — 0차 스킬 티어·«현재» 배지 바로 아래에 내 점수 입력칸을 둔다.
+       (플로팅 버튼과 겹치지 않는 첫 화면 위치이자, 티어를 보자마자 점수를 넣을 수 있는 자리) */
+    if (c && c.generalWorld !== true) h += pointInputHtml(c);
     /* 56차 (v137 P1) — 수동 티어를 고정해 둔 동안에는 «지금은 계산으로 매긴 티어» 문구를 남기지 않아요.
        (화면의 현재 티어는 직접 고른 값인데 바로 아래 안내가 «계산으로 매긴 티어»라고 말하던 모순) */
-    var hintT;
+    var hintT, autoChipT = "";
     if (manN){
       var autoN0 = (c && c.tierAutoN != null) ? num(c.tierAutoN) : num(c && c.tierFromPoint);
       var autoT0 = autoN0 ? tierByNo(autoN0) : null;
       var autoNext0 = nextTierAbove(num(autoN0), c ? c.points : 0);
+      /* 60차 (v143) — «자동으로» 칩을 안내 문장 안 인라인에 두면 inline-flex + min-height 44px 탓에
+         동그란 원처럼 찌그러졌다 → 안내줄 아래 자기 줄에 알약 버튼으로 따로 둔다 */
       hintT = '· 지금은 <b>직접 고른 티어</b>로 표시 · 점수로 계산한 티어는 <b>' + (autoT0 ? esc(autoT0.name) : '아직 없음') + '</b>'
-        + ' · <span class="c5d-manchip" data-c5dtier="0" role="button" tabindex="0" title="직접 고른 티어를 지우고 계산 점수로 매긴 티어로 돌아가요">자동으로</span>'
-        + '<br>· 같은 아이콘을 다시 누르거나 <b>자동으로</b>를 누르면 <b>자동 계산</b>으로 돌아가요 — 그때 다음 티어도 점수 기준으로 다시 잡혀요'
-        + (autoNext0 ? ' (지금 <b>' + esc(autoT0 ? autoT0.name : '브론즈 전') + ' → ' + esc(autoNext0.name) + '까지 ' + comma(autoNext0.need) + '점</b>)' : '');
+        + (autoNext0 ? '<br>· 지금 <b>' + esc(autoT0 ? autoT0.name : '브론즈 전') + ' → ' + esc(autoNext0.name) + '까지 ' + comma(autoNext0.need) + '점</b>' : '')
+        + '<br>· 같은 아이콘을 다시 누르거나 아래 <b>자동으로</b>를 누르면 <b>자동 계산</b>으로 돌아가요 — 그때 다음 티어도 점수 기준으로 다시 잡혀요';
+      autoChipT = '<div class="c5d-tierauto"><span class="c5d-manchip" data-c5dtier="0" role="button" tabindex="0" title="직접 고른 티어를 지우고 계산 점수로 매긴 티어로 돌아가요">자동으로</span></div>';
     } else if (c && c.tierBuffApplied && c.cwBuffTier){
       var ptT0b = c.tierAutoN ? tierByNo(c.tierAutoN) : null;
       var cbHintName = c.cwBuffTier.exact ? c.cwBuffTier.name : '사파이어 이상';
@@ -1258,6 +1264,7 @@
       hintT = '· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산';
     }
     h += '<div class="c5d-tiers-h">' + hintT + '</div>'
+      + autoChipT
       + '<div class="c5d-tiers-h c5d-tiers-rank">· 랭킹 — ' + esc(RANK_NOTE) + '</div>';
     return h;
   }
@@ -1382,6 +1389,31 @@
       + '</svg>';
   }
 
+  /* 60차 (v143) — 내 점수 직접 입력칸. 게임에 챌린저스 점수가 보이면 바로 넣을 수 있도록
+     현황판 캐릭터 카드의 0차 스킬 티어·점수 안내 바로 아래에 둔다.
+     (전에는 «내 진행도» 섹션의 티어 카드 맨 아래에야 있어 첫 화면에서 안 보였다)
+     · 입력 시점 스냅샷 + 그 뒤 증가분만 자동 합산 (#82533·#82544·#82553) */
+  function pointInputHtml(c) {
+    if (c && c.generalWorld === true) return "";
+    /* 54차 (v134) — 입력칸을 type=number 로 두면 «50,000» 같은 붙여넣기가 브라우저에서
+       조용히 버려져 빈 칸이 되고, 적용 시 «자동»으로 되돌아가 버렸어요.
+       → 글자 입력칸 + inputmode=numeric 으로 바꾸고 숫자는 applyPointFromInput 이 파싱해요. */
+    return '<div class="c5d-man c5d-mantop">'
+      + '<span class="lb">내 점수</span>'
+      + '<input class="c5d-manin" id="c5ptin" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"'
+      + ' placeholder="0 ~ 150,000" value="' + (c.pointsManual ? String(c.pointBase) : "") + '"'
+      + ' aria-label="내 챌린저스 점수 직접 입력">'
+      + '<button type="button" class="c5d-manbtn" data-c5ptgo="1">적용</button>'
+      + (c.pointsManual ? '<button type="button" class="c5d-manbtn auto" data-c5ptauto="1" title="직접 입력한 점수를 지우고 레벨·보스 기록 자동 계산으로 돌아가요">초기화</button>' : "")
+      + '</div>'
+      + (c.pointsManual
+        ? '<div class="c5d-mannt">기준 <b>' + comma(c.pointBase) + '</b>'
+          + (c.pointAt ? ' <i>(' + esc(c.pointAt) + ' 입력)</i>' : "")
+          + ' + 이후 레벨 <b>+' + comma(c.pointAddLv) + '</b>'
+          + ' + 이후 보스 <b>+' + comma(c.pointAddBoss) + '</b>'
+          + ' = <b class="now">' + comma(c.points) + '</b>점</div>'
+        : '<div class="c5d-mannt">게임에 실제 점수가 보이면 직접 넣어 주세요 — 넣은 시점을 기준으로 저장하고, 이후 레벨·보스 기록은 자동으로 더해요.</div>');
+  }
   function charCard(B, c) {
     var d = B.data;
     if (!d) {
@@ -1533,7 +1565,7 @@
       if (pr.genPass) tags.push("제네시스 패스");
       if (pr.genPlus) tags.push("제네시스 PLUS");
     }
-    return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font-size:10.5px">'
+    return '<div class="c5d-prefbar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font-size:10.5px">'
       + '<span style="color:#fca5a5;font-weight:700">🎯 목표 Lv.' + (g.lv || 285) + ' · ' + esc(g.name || "그랜드마스터") + '</span>'
       + '<span style="color:#8f96a6">· ' + (tags.length ? esc(tags.join(" · ")) : "패스 없음") + '</span>'
       + '<button type="button" class="c5d-prefbtn" onclick="window.CH5&&window.CH5.openSetup&&window.CH5.openSetup()" '
@@ -1664,27 +1696,15 @@
     }
     h += '</div>';
 
-    /* 내 점수 직접 입력 — 입력 시점 스냅샷 + 그 뒤 증가분 자동 (#82533·#82544·#82553) */
-    if (!g) {
-      h += '<div class="c5d-man">'
-        + '<span class="lb">내 점수</span>'
-    /* 54차 (v134) — 입력칸을 type=number 로 두면 «50,000» 같은 붙여넣기가 브라우저에서
-       조용히 버려져 빈 칸이 되고, 적용 시 «자동»으로 되돌아가 버렸어요.
-       → 글자 입력칸 + inputmode=numeric 으로 바꾸고 숫자는 applyPointFromInput 이 파싱해요. */
-        + '<input class="c5d-manin" id="c5ptin" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"'
-        + ' placeholder="0 ~ 150,000" value="' + (c.pointsManual ? String(c.pointBase) : "") + '"'
-        + ' aria-label="내 챌린저스 점수 직접 입력">'
-        + '<button type="button" class="c5d-manbtn" data-c5ptgo="1">적용</button>'
-        + (c.pointsManual ? '<button type="button" class="c5d-manbtn auto" data-c5ptauto="1">자동</button>' : "")
-        + '</div>'
-        + (c.pointsManual
-          ? '<div class="c5d-mannt">기준 <b>' + comma(c.pointBase) + '</b>'
-            + (c.pointAt ? ' <i>(' + esc(c.pointAt) + ' 입력)</i>' : "")
-            + ' + 이후 레벨 <b>+' + comma(c.pointAddLv) + '</b>'
-            + ' + 이후 보스 <b>+' + comma(c.pointAddBoss) + '</b>'
-            + ' = <b class="now">' + comma(pts) + '</b>점</div>'
-          : '<div class="c5d-mannt">게임에 챌린저스 티어가 따로 보이지 않아 계산으로 추정했어요. 실제 점수를 넣으면 '
-            + '<b>그때를 기준</b>으로 저장하고, 이후 레벨·보스 기록은 자동으로 더해요.</div>');
+    /* 60차 (v143) — 점수 입력칸은 위 캐릭터 카드(0차 스킬 티어 안내 바로 아래)로 옮겼다.
+       여기에는 직접 넣은 기준과 그 뒤 자동 증가분만 한 줄로 남긴다. */
+    if (!g && c.pointsManual) {
+      h += '<div class="c5d-mannt c5d-mansum">기준 <b>' + comma(c.pointBase) + '</b>'
+        + (c.pointAt ? ' <i>(' + esc(c.pointAt) + ' 입력)</i>' : "")
+        + ' + 이후 레벨 <b>+' + comma(c.pointAddLv) + '</b>'
+        + ' + 이후 보스 <b>+' + comma(c.pointAddBoss) + '</b>'
+        + ' = <b class="now">' + comma(pts) + '</b>점'
+        + ' <i>· 점수 입력은 위 캐릭터 카드에서</i></div>';
     }
 
     h += '<div class="c5d-kvrow">'
@@ -5870,6 +5890,43 @@
     /* 47차 (v127 P1) — 일반 월드 티어 카드: 점수가 아니라 «시즌 점수 없음»임을 읽히게 */
     ".c5d-big-off b{font-size:17px;color:#9aa4b8}",
     ".c5d-big-off i{font-size:11.5px;color:#aab3c5;white-space:normal}"
+  ].join("");
+
+  /* ── 트랙1 v143 (60차): 티어 사다리 11개 한 줄 · «현재» 배지 · «자동으로» 알약 · 내 점수 입력 ── */
+  CSS += [
+    /* 1) 사다리 11칸 — 390px 카드 안에서 한 칸이 약 30px 이라 아이콘·글자를 그 폭에 맞춘다.
+        v142 는 index.html 의 [data-c5dtier]{min-width:44px} 때문에 11×44=484px 로 넘쳐
+        뒤 두 개(챌린저·슈챌)가 오른쪽으로 밀려 잘렸어요. */
+    "@media(max-width:460px){",
+    ".c5d-tiers .c5d-tb{min-width:0;flex:1 1 0;padding:3px 0;gap:2px}",
+    ".c5d-tiers .c5d-tb img{width:25px;height:25px}",
+    ".c5d-tiers .c5d-tb em{font-size:8.5px;letter-spacing:-.07em;line-height:1.1}",
+    "}",
+    /* 2) «현재» 배지 — 칸 안에서 줄바꿈 없이 한 줄 */
+    ".c5d-tb .c5d-tbsel{display:inline-block;max-width:100%;white-space:nowrap;font-size:8px !important;line-height:1.15 !important;",
+    "padding:1px 4px;letter-spacing:-.04em;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}",
+    /* 3) «자동으로» — 안내줄 안 인라인이 아니라 자기 줄의 알약 버튼으로
+        (inline-flex + min-height 44px 가 폭 좁은 인라인에서 원처럼 보였어요) */
+    ".c5d-tierauto{display:flex;justify-content:center;margin-top:9px}",
+    "html body .c5d-tierauto .c5d-manchip{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:0;padding:0 18px;",
+    "min-height:40px;font-size:12px !important;line-height:1;font-weight:800;border-radius:99px;letter-spacing:0;vertical-align:middle}",
+    "@media(pointer:coarse),(max-width:640px){html body .c5d-tierauto .c5d-manchip{min-height:44px}}",
+    /* 4) 내 점수 입력 — 캐릭터 카드(0차 스킬 티어 안내 바로 아래) · 좁은 화면에서도 한 줄에 깔끔하게 */
+    ".c5d-charcard .c5d-mantop{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);flex-wrap:nowrap;gap:6px}",
+    ".c5d-charcard .c5d-mantop .lb{font-size:11px !important;flex:0 0 auto;color:#c3cad8}",
+    ".c5d-charcard .c5d-manin{flex:1 1 60px;min-width:0;min-height:40px;padding:0 10px;box-sizing:border-box}",
+    ".c5d-charcard .c5d-manbtn{flex:0 0 auto;white-space:nowrap;padding:0 12px;min-height:40px;font-size:11.5px !important}",
+    "@media(pointer:coarse),(max-width:640px){",
+    ".c5d-charcard .c5d-manin,.c5d-charcard .c5d-manbtn{min-height:44px}",
+    "html body .c5d-charcard .c5d-manbtn{font-size:12px !important}",
+    "}",
+    ".c5d-charcard .c5d-mantop + .c5d-mannt{font-size:11px !important;line-height:1.5;color:#aab2c5;margin-top:6px}",
+    ".c5d-mansum{font-size:11px !important;line-height:1.5}",
+    /* 5) 플로팅 버튼(← · ↑)과 «목표·패스 변경» 이 겹치지 않게 모바일에서는 그 줄 오른쪽을 비워 둔다 */
+    "@media(max-width:460px),(pointer:coarse){",
+    ".c5d-prefbar{padding-right:60px}",
+    "}",
+    ".c5d-tbsel{color:#ffd0d0}"
   ].join("");
 
   function ensureStyle(doc) {

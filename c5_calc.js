@@ -3591,7 +3591,9 @@
           comma(Math.max(0, ((nextT && nextT.point) || 5000) - res.totalPoint)) + '점</b>');
       }
     }
-    h.push('<div class="c5cw-headline' + (res.tier ? '' : ' none') + '">' + hd.join('<br>') + '</div>');
+    /* 60차 (v143) — 요약 두 줄 사이에 « · » 구분자를 넣는다
+       (줄바꿈만 있으면 글자만 복사했을 때 «달성 가능다음 실버…» 처럼 븙어 붙었어요) */
+    h.push('<div class="c5cw-headline' + (res.tier ? '' : ' none') + '">' + hd.join('<br>· ') + '</div>');
 
     /* 힐데 게이트 상태 — 점수와 별개로 지금 어느 난이도까지 인정되는지 (달성 표시와 같은 기준)
        · 막힌 티어가 여러 개면 **앞에서부터 차례로** 알려 준다(중간 티어를 건너뛰지 않게) */
