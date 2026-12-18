@@ -116,7 +116,7 @@
     var d = ST.payload;
     var sym = d && (d.symbols || d.symbol);
     if (sym) {
-      for (var k in { arcane: 1, authentic: 1, grand: 1 }) {
+      for (var k in { arcane: 1, authentic: 1, grand: 1, prime: 1 }) {
         var arr = sym[k];
         if (!arr || !arr.length) continue;
         for (var i = 0; i < arr.length; i++) {
@@ -145,6 +145,7 @@
           add(cs.arcane, "arc");
           add(cs.authentic, "aut");
           add(cs.grand, "aut");
+          add(cs.prime, "aut");   /* 프라임 어센틱심볼도 어센틱포스는 합산된다 */
         }
       } catch (e) { /* 포스 정보 없음 — 아래에서 null */ }
     }

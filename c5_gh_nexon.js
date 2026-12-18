@@ -190,7 +190,7 @@
     return { stats: stats, combat: combat };
   }
   function parseSymbols(symObj) {
-    var out = { arcane: [], authentic: [], grand: [] };
+    var out = { arcane: [], authentic: [], grand: [], prime: [] };
     var sRows = rows(obj(symObj).symbol);
     for (var i = 0; i < sRows.length; i++) {
       var s = sRows[i] || {};
@@ -204,7 +204,9 @@
         need: intVal(s.symbol_require_growth_count),
         force: intVal(s.symbol_force)
       };
-      if (nm.indexOf("그랜드") === 0 || nm.indexOf("그랜드") >= 0) out.grand.push(rec);
+      /* 프라임 어센틱심볼(300+ 울티마 폴리스)은 '어센틱'이 들어가도 시즌 미션 합계와 다른 칸 */
+      if (nm.indexOf("프라임") === 0 || nm.indexOf("프라임") >= 0) out.prime.push(rec);
+      else if (nm.indexOf("그랜드") === 0 || nm.indexOf("그랜드") >= 0) out.grand.push(rec);
       else if (nm.indexOf("어센틱") === 0 || nm.indexOf("어센틱") >= 0) out.authentic.push(rec);
       else out.arcane.push(rec);
     }

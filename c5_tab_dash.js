@@ -5699,13 +5699,14 @@
     ".c5d-sun-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}",
     ".c5d-sun-t{font-size:11.5px;font-weight:800;color:#fde68a;letter-spacing:-.01em}",
     ".c5d-sun-d{font-size:9.5px;font-weight:700;color:#fbbf24;white-space:nowrap}",
-    ".c5d-sun-img{display:block;width:100%;max-height:160px;object-fit:contain;border-radius:8px;background:#0d0f15;border:1px solid rgba(255,255,255,.08);margin:0 0 6px}",
+    ".c5d-sun-img{display:block;width:100%;height:190px;object-fit:cover;object-position:top center;border-radius:8px;background:#0d0f15;border:1px solid rgba(255,255,255,.08);margin:0 0 6px}",
     ".c5d-sun-ul{margin:0;padding-left:14px;font-size:10.5px;line-height:1.45;color:#eef1f6}",
     ".c5d-sun-ul li{margin:1px 0}",
     ".c5d-sun-tip{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(15,17,24,.72);border:1px solid rgba(251,191,36,.25);font-size:10.5px;line-height:1.45;color:#fef3c7}",
     ".c5d-sun-tip b{color:#fbbf24;margin-right:4px}",
     ".c5d-sun-go{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;margin-top:7px;padding:8px 10px;border-radius:9px;background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5d-sun-go:active{background:#47161c}",
+    ".c5d-sun-src{display:inline-block;margin-top:6px;font-size:10px;font-weight:700;color:#fbbf24;text-decoration:underline;text-underline-offset:2px}",
     "@media (pointer:coarse){",
     ".c5d-calgo{min-height:44px}",
     ".c5d-pass .c5d-passbm{width:16px;height:16px;border-radius:5px}",
@@ -6393,12 +6394,23 @@
 
   /* 매주 금·토·일 오전 10시 자동 업데이트되는 이번 주 썬데이 메이플 데이터 */
   var SUNDAY_MAPLE = {
-    sundayDate: "",
-    title: "",
-    perks: [],
-    tips: [],
-    image: "",
-    url: ""
+    sundayDate: "2026-12-20",
+    title: "스페셜 썬데이 메이플",
+    perks: [
+      "트레져 헌터 경험치 3배 & 등장 확률 2배",
+      "트레져 헌터 보물 발견 가능 횟수 15회로 증가 (하루 최대 15회)",
+      "룬 기본 지속시간 50% 증가 (룬 퍼시스턴스 중복 · 기본 지속시간에 곱적용)",
+      "룬 경험치 버프 +100% (기본 룬 300% · 축복의 룬 400%)",
+      "콤보킬 경험치 획득량 +300% (콤보킬 어드밴티지 중복)",
+      "사냥을 통해 획득할 수 있는 솔 에르다 2배 증가 (사냥 외 방법 제외)"
+    ],
+    tips: [
+      "일요일 하루에 사냥 재화를 몰아 쓰는 날 — 소재(사냥)·경쿠·VIP 부스터를 12/20에 집중",
+      "트레져 헌터는 하루 15회까지니 룬·콤보킬이 겹치는 260~269 구간 사냥에 붙이기",
+      "솔 에르다 2배는 사냥 한정(보스·아이템 사용분 제외) — 일요일 사냥으로 6차 코강 재료까지 챙기기"
+    ],
+    image: "assets/sunday-maple.png",
+    url: "https://maplestory.nexon.com/News/Event/1450"
   };
   root.C5_SUNDAY_MAPLE = SUNDAY_MAPLE;
   function sundayMapleHtml() {
@@ -6416,7 +6428,10 @@
         + '<span class="c5d-sun-t">☀️ ' + esc(SUNDAY_MAPLE.title || "이번 주 썬데이 메이플") + '</span>'
         + '<span class="c5d-sun-d">' + esc(md) + '</span></div>';
       if (SUNDAY_MAPLE.image) {
-        h += '<img class="c5d-sun-img" src="' + esc(assetUrl(SUNDAY_MAPLE.image)) + '" alt="썬데이 메이플">';
+        var imgTag = '<img class="c5d-sun-img" src="' + esc(SUNDAY_MAPLE.image) + '" alt="썬데이 메이플">';
+        h += SUNDAY_MAPLE.url
+          ? '<a href="' + esc(SUNDAY_MAPLE.url) + '" target="_blank" rel="noopener" style="display:block">' + imgTag + '</a>'
+          : imgTag;
       }
       if (Array.isArray(SUNDAY_MAPLE.perks) && SUNDAY_MAPLE.perks.length) {
         h += '<ul class="c5d-sun-ul">';
@@ -6432,6 +6447,10 @@
       var evType = /미라클/.test(sunTxt) ? "miracle" : (/샤타|샤이닝|스타포스/.test(sunTxt) ? "shata" : "");
       if (SUNDAY_MAPLE.action === "price" || evType) {
         h += '<button type="button" class="c5d-sun-go" data-sun-go="price" data-sun-ev="' + esc(evType) + '">💹 스펙업 효율 · 시세 스냅샷(12/15) 바로가기 →</button>';
+      }
+      /* v141 — url 필드를 실제로 쓰이게 한다(전에는 값만 있고 링크가 없었다) */
+      if (SUNDAY_MAPLE.url) {
+        h += '<a class="c5d-sun-src" href="' + esc(SUNDAY_MAPLE.url) + '" target="_blank" rel="noopener">공식 이벤트 원문 →</a>';
       }
       h += '</div>';
       return h;

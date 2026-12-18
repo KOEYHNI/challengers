@@ -510,7 +510,7 @@ def _compact(name, key=None):
     items = _public_items(p_items)
 
     # ── 심볼(아이콘 포함) ──
-    symbols = {"arcane": [], "authentic": [], "grand": []}
+    symbols = {"arcane": [], "authentic": [], "grand": [], "prime": []}
     for s in _rows(_dict(data.get("symbol")).get("symbol")):
         nm = s.get("symbol_name") or ""
         short = nm.split(":")[-1].strip() if ":" in nm else nm
@@ -520,7 +520,12 @@ def _compact(name, key=None):
                "growth": _int(s.get("symbol_growth_count")),
                "need": _int(s.get("symbol_require_growth_count")),
                "force": _int(s.get("symbol_force"))}
-        if nm.startswith("그랜드") or "그랜드" in nm:
+        # 프라임 어센틱심볼(울티마 폴리스 · 300+)은 이름에 '어센틱'이 들어가지만
+        #   시즌 미션의 '어센틱 심볼 합(6지역)'과 다른 칸이라 따로 담는다(합계 부풀림 방지).
+        #   어센틱포스는 프라임도 더해지므로 포스 합에는 포함된다.
+        if nm.startswith("프라임") or "프라임" in nm:
+            symbols["prime"].append(rec)
+        elif nm.startswith("그랜드") or "그랜드" in nm:
             symbols["grand"].append(rec)
         elif nm.startswith("어센틱") or "어센틱" in nm:
             symbols["authentic"].append(rec)

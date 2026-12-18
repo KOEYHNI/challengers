@@ -236,7 +236,7 @@ function parseStat(statObj) {
 }
 
 function parseSymbols(symObj) {
-  const out = { arcane: [], authentic: [], grand: [] };
+  const out = { arcane: [], authentic: [], grand: [], prime: [] };
   for (const s of rows(obj(symObj).symbol)) {
     const nm = String(s.symbol_name || "");
     const short = nm.includes(":") ? nm.split(":").pop().trim() : nm;
@@ -246,7 +246,9 @@ function parseSymbols(symObj) {
       need: intVal(s.symbol_require_growth_count),
       force: intVal(s.symbol_force)
     };
-    if (nm.startsWith("그랜드") || nm.includes("그랜드")) out.grand.push(rec);
+    // 프라임 어센틱심볼(300+ 울티마 폴리스)은 이름에 '어센틱'이 들어가지만 시즌 미션 합계와 다른 칸이다
+    if (nm.startsWith("프라임") || nm.includes("프라임")) out.prime.push(rec);
+    else if (nm.startsWith("그랜드") || nm.includes("그랜드")) out.grand.push(rec);
     else if (nm.startsWith("어센틱") || nm.includes("어센틱")) out.authentic.push(rec);
     else out.arcane.push(rec);
   }
