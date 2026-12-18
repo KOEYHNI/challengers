@@ -1246,7 +1246,8 @@
     if (manN){
       var autoN0 = (c && c.tierAutoN != null) ? num(c.tierAutoN) : num(c && c.tierFromPoint);
       var autoT0 = autoN0 ? tierByNo(autoN0) : null;
-      var autoNext0 = nextTierAbove(num(autoN0), c ? c.points : 0);
+      /* 61차 (v144) — 내 점수 미입력이면 계산 점수로 «다음 티어까지 N점»을 말하지 않는다 */
+      var autoNext0 = (c && c.pointsManual) ? nextTierAbove(num(autoN0), c.points) : null;
       /* 60차 (v143) — «자동으로» 칩을 안내 문장 안 인라인에 두면 inline-flex + min-height 44px 탓에
          동그란 원처럼 찌그러졌다 → 안내줄 아래 자기 줄에 알약 버튼으로 따로 둔다 */
       hintT = '· 지금은 <b>직접 고른 티어</b>로 표시 · 점수로 계산한 티어는 <b>' + (autoT0 ? esc(autoT0.name) : '아직 없음') + '</b>'
@@ -1637,12 +1638,16 @@
          어느 목표 기준인지 «목표 그랜드마스터 110,000점» 으로 적는다(목표가 챌린저면 150,000 그대로). */
     var giTop = goalInfo(B);
     var denom = Math.max(1000, Math.min(MAX_POINT, num(giTop.pt) || MAX_POINT));
+    /* 61차 (v144) — 내 점수 미입력 상태: Open API 로 실제 챌린저스 점수를 알 수 없어
+       레벨·보스 계산값을 «내 점수»·진행도百分比로 내보내지 않는다(게이지 «—», 0%) */
+    var noPt = c.has && !c.pointsManual;
+    var gaugePts = noPt ? 0 : pts;
     var h = head
-      + '<div class="c5d-big"><b>' + (c.has ? comma(pts) : "—") + '</b><i>/' + comma(denom) + '</i>'
-      + '<span class="c5d-pc">' + (c.has ? pct(pts, denom) + '%' : '—') + '</span></div>'
+      + '<div class="c5d-big"><b>' + (c.has && !noPt ? comma(pts) : "—") + '</b><i>/' + comma(denom) + '</i>'
+      + '<span class="c5d-pc">' + (c.has && !noPt ? pct(pts, denom) + '%' : '—') + '</span></div>'
       + '<div class="c5d-sub2" style="margin:-2px 0 5px">목표 <b>' + esc(giTop.name) + " " + comma(denom) + '점</b> 기준'
       + (denom < MAX_POINT ? " · 최고 티어 챌린저는 <b>150,000점</b>" : "") + '</div>'
-      + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + pct(pts, denom) + '%"></i>';
+      + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + pct(gaugePts, denom) + '%"></i>';
     for (var i = 0; i < TIERS.length; i++) {
       if (!TIERS[i].point || TIERS[i].point >= denom) continue;
       h += '<span class="c5d-tick" style="left:' + pct(TIERS[i].point, denom) + '%"></span>';
@@ -1651,6 +1656,22 @@
     h += '<div class="c5d-pbf">';
     if (!c.has) {
       h += "닉네임을 등록하면 <b>레벨 점수</b>와 <b>보스 점수</b>가 자동으로 더해져요";
+    } else if (!c.pointsManual) {
+      /* 61차 (v144) — 내 점수 미입력: 레벨 점수만으로 «다음 티어까지 N점»을 계산하지 않는다.
+         · 0차 스킬/직접 고른 티어로 확인되는 «현재 티어»만 보여 주고, 남은 점수는 점수 입력 후에 계산해요. */
+      var curBits = "";
+      if (c.tierManual && t) curBits = '현재 <b class="red">' + esc(t.name) + '</b> <i>· 직접 고름</i>';
+      else if (c.tierBuffApplied && t) curBits = '현재 <b class="red">' + esc(t.name) + '</b> <i>· 0차 스킬 자동 적용</i>';
+      h += (curBits ? curBits + ' · ' : '')
+        + '<b>점수 입력 필요</b> — 점수를 입력해 줘야 남은 점수와 티어 진행도를 계산할 수 있어요';
+      if (c.tierManual) {
+        h += '<span class="c5d-warn">' + (c.tierFixedDown
+          ? '직접 고른 티어로 표시 중이에요 — 점수를 입력하면 남은 점수도 계산해요'
+          : (c.tierLifted
+            ? '직접 고른 티어로 표시 중이에요 — 점수를 입력하면 다음 티어까지 남은 점수도 계산해요'
+            : '직접 고른 티어예요 — 점수를 입력하면 남은 점수도 계산해요')) + '</span>';
+      }
+      h += buffTierLine(c);
     } else {
       var ptT0 = c.tierFromPoint ? tierByNo(c.tierFromPoint) : null;
       if (c.tierFixedDown) {
@@ -1714,7 +1735,7 @@
           + '<span class="c5d-kv2">🙍 수동 기준 + 자동 증가</span>'
         : '<span class="c5d-kv2">레벨 점수 <b>' + (c.has ? comma(c.levelPoint) : "—") + '</b></span>'
           + '<span class="c5d-kv2">보스 점수 <b>' + (c.has ? comma(c.bossPoint) : "—") + '</b></span>'
-          + '<span class="c5d-kv2">' + (g ? "챌린저스 시즌 아님 · 계산 안 함" : (c.bossPoint ? "게임 기록 기준" : "보스 기록 없음 · 예상은 티어 탭")) + '</span>')
+          + '<span class="c5d-kv2">' + (g ? "챌린저스 시즌 아님 · 계산 안 함" : "점수 입력 전 참고값") + '</span>')
       + '</div>'
       + '</div>';
     return h;
@@ -6388,10 +6409,29 @@
       var TG = TIERS[gi];
       if (TG.point && TG.point <= target && !TG.rank) goalNo = TG.n;
     }
-    var nowNo = c.tier ? num(c.tier.n) : 0;
+    /* 61차 (v144) — 내 점수를 직접 입력하지 않았으면 남은 점수·주수·가능/어려움을 계산하지 않는다
+       · Open API 로는 챌린저스 점수·보스 1인 격파 점수를 받을 수 없어, 레벨 점수만으로
+         «+100,000점 · 주간 미션 주 500 → 171주 · 시즌 내 어려움» 같은 잘못된 예측이 나왔어요(뢰잔 Lv.274).
+       · 다만 0차 스킬/직접 고른 티어로 이미 목표 이상인 게 확인되면 «완료»는 그대로 적어요.
+       · 그 밖에는 «점수 입력 필요» + «점수를 입력해 줘야 계산이 돼요» 로 안내하고 목표 조건만 참고로 적어요. */
+    var knownNo = 0;
+    if (c.tierManual) knownNo = num(c.tierManual);
+    else if (c.tierBuffApplied && c.tier) knownNo = num(c.tier.n);
+    var nowNo = c.pointsManual ? (c.tier ? num(c.tier.n) : 0) : knownNo;
     if (goalNo && nowNo >= goalNo) {
       return { v: "완료", m: gName + " 달성"
-        + (c.tierLifted ? " (직접 고른 티어 <b>" + esc(c.tier ? c.tier.name : manTierName) + "</b> 기준 · 점수 " + comma(total) + "점)" : "") };
+        + (c.tierLifted ? " (직접 고른 티어 <b>" + esc(c.tier ? c.tier.name : manTierName) + "</b> 기준"
+          + (c.pointsManual ? " · 점수 " + comma(total) + "점" : "") + ")" : "") };
+    }
+    if (!c.pointsManual) {
+      var noPtBits = ["점수를 입력해 줘야 계산이 돼요", "목표 " + esc(gName) + " " + comma(target) + "점"];
+      if (needHilde && !hildeDone(c, needHilde)) noPtBits.push(hildeTxt + " 힐데 1인 격파");
+      if (c.tierBuffApplied && c.cwBuffTier) {
+        noPtBits.push("0차 스킬 확인 티어 " + esc(c.cwBuffTier.exact ? c.cwBuffTier.name : "사파이어 이상"));
+      } else if (c.tierManual && manTierName) {
+        noPtBits.push("직접 고른 티어 " + esc(manTierName));
+      }
+      return { v: "점수 입력 필요", m: noPtBits.join(" · ") };
     }
     if (total >= target) {
       /* 점수는 찼는데 게이트에서 막힌 경우 — 티어 카드와 같은 말로 적어요.
