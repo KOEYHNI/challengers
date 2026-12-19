@@ -666,15 +666,30 @@ var GRAN_MAPS = {
   "무법자들이 지배하는 황야 4": { lv: 265, exp: 2056974, spawn: 39, force: 70 },
   "낭만이 저무는 자동차 극장 3": { lv: 266, exp: 2085219, spawn: 39, force: 70 },
   "종착지 없는 횡단열차 6": { lv: 269, exp: 2174274, spawn: 38, force: 100 },
+  "성문으로 가는 길 4": { lv: 270, exp: 2445217, spawn: 39, force: 130 },
   "성문으로 가는 길 5": { lv: 270, exp: 2445217, spawn: 39, force: 130 },
+  "점령당한 골목 1": { lv: 271, exp: 2481337, spawn: 34, force: 160 },
+  "점령당한 골목 2": { lv: 271, exp: 2481337, spawn: 34, force: 160 },
+  "점령당한 골목 3": { lv: 271, exp: 2481337, spawn: 39, force: 160 },
   "점령당한 골목 4": { lv: 271, exp: 2481337, spawn: 39, force: 160 },
+  "볕 드는 실험실 1": { lv: 272, exp: 2513634, spawn: 34, force: 180 },
+  "잠긴 문 뒤 실험실 1": { lv: 273, exp: 2546149, spawn: 34, force: 200 },
+  "잠긴 문 뒤 실험실 2": { lv: 274, exp: 2582906, spawn: 39, force: 200 },
   "잠긴 문 뒤 실험실 3": { lv: 274, exp: 2582906, spawn: 39, force: 200 },
   "잠긴 문 뒤 실험실 4": { lv: 274, exp: 2582906, spawn: 39, force: 200 },
+  "생기가 돌아오는 봄 1": { lv: 275, exp: 2903024, spawn: 34, force: 230 },
+  "빛이 약한 여름 2": { lv: 276, exp: 2939616, spawn: 39, force: 260 },
   "빛이 약한 여름 4": { lv: 276, exp: 2939616, spawn: 39, force: 260 },
   "빛이 약한 여름 5": { lv: 276, exp: 2939616, spawn: 39, force: 260 },
   "색깔이 옅은 가을 3": { lv: 277, exp: 2981010, spawn: 39, force: 280 },
+  "참혹한 흔적의 겨울 1": { lv: 278, exp: 3017988, spawn: 34, force: 300 },
   "참혹한 흔적의 겨울 2": { lv: 278, exp: 3017988, spawn: 39, force: 300 },
+  "서쪽 외곽지역": { lv: 280, exp: 3436027, spawn: 40, force: 330 },
+  "동쪽 외곽지역": { lv: 281, exp: 3482914, spawn: 40, force: 330 },
+  "최하층 통로 1": { lv: 282, exp: 3524768, spawn: 36, force: 360 },
   "최하층 통로 2": { lv: 282, exp: 3524768, spawn: 40, force: 360 },
+  "최하층 통로 4": { lv: 283, exp: 3572010, spawn: 36, force: 360 },
+  "최상층 통로 1": { lv: 284, exp: 3614278, spawn: 36, force: 400 },
   "최상층 통로 2": { lv: 284, exp: 3614278, spawn: 40, force: 400 },
   "최상층 통로 4": { lv: 284, exp: 3614278, spawn: 40, force: 400 },
   "잔잔한 해안가 2": { lv: 286, exp: 4110304, spawn: 40, force: 430 }
@@ -691,41 +706,50 @@ var GRAN = [
   /* ── Lv.270~274 오디움 — 버닝 BEYOND 2레벨 단위 (270~271 → 272~273 → 274) ── */
   { lo: 270, hi: 271, rew: ["270"], grants: "271 솔 에르다 2개", min: "1업 약 39~42소재 (1소재당 약 2.4~2.5%)", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차(추정)", region: "오디움", main: "점령당한 골목 4", mob: "몹 Lv.271", mobLv: 271, mobExp: 2481337, spawn: 39, force: "어센틱 160", janus: 1,
     sym: "오디움", emo: "🧪",
-    alts: ["성문으로 가는 길 5 (130)", "잠긴 문 뒤 실험실 3 (200)", "잠긴 문 뒤 실험실 4 (200)"],
+    alts: ["점령당한 골목 3 (160)", "점령당한 골목 2 (160)", "점령당한 골목 1 (160)"],
+    low: ["성문으로 가는 길 4 (130)", "성문으로 가는 길 5 (130)"],
     memo: "<b>270·272·274 사냥 블록</b> — 쿠폰·도핑 여기에 몰아쓰기", gwMemo: "<b>270·272·274 사냥 블록</b> · 오디움 어센틱포스 160~200" },
   { lo: 272, hi: 273, rew: [], grants: "272 솔 에르다 조각 40개 · 273 솔 에르다 2개", min: "1업 약 39~44소재 (1소재당 약 2.3~2.6%)", days: "", region: "오디움", main: "잠긴 문 뒤 실험실 3", mob: "몹 Lv.274", mobLv: 274, mobExp: 2582906, spawn: 39, force: "어센틱 200", janus: 1,
     sym: "오디움", emo: "🧪",
-    alts: ["잠긴 문 뒤 실험실 4 (200)", "점령당한 골목 4 (160)", "성문으로 가는 길 5 (130)"],
+    alts: ["잠긴 문 뒤 실험실 4 (200)", "잠긴 문 뒤 실험실 2 (200)"],
+    low: ["볕 드는 실험실 1 (180)", "점령당한 골목 4 (160)", "성문으로 가는 길 5 (130)"],
     memo: "어센틱 <b>200</b>이면 <b>잠긴 문 뒤 실험실 3·4</b>(몹 Lv.274)가 메인 · 200 미만이면 포스에 맞춰 아래가 메인", gwMemo: "어센틱 200부터 <b>잠긴 문 뒤 실험실 3·4</b>(몹 Lv.274)" },
   { lo: 274, hi: 274, rew: [], grants: "274 솔 에르다 조각 40개", min: "1업 약 39~41소재 (1소재당 약 2.4~2.5%)", days: "", region: "오디움", main: "잠긴 문 뒤 실험실 3", mob: "몹 Lv.274", mobLv: 274, mobExp: 2582906, spawn: 39, force: "어센틱 200", janus: 1,
     sym: "오디움", emo: "🧪",
-    alts: ["잠긴 문 뒤 실험실 4 (200)", "점령당한 골목 4 (160)", "성문으로 가는 길 5 (130)"],
+    alts: ["잠긴 문 뒤 실험실 4 (200)", "잠긴 문 뒤 실험실 2 (200)"],
+    low: ["볕 드는 실험실 1 (180)", "점령당한 골목 4 (160)", "성문으로 가는 길 5 (130)"],
     memo: "<b>Lv.274 사냥 블록</b> — 몹 Lv.274 <b>잠긴 문 뒤 실험실 3·4</b>가 ±0 보정 · 274 이후 착지 레벨은 추정", gwMemo: "<b>Lv.274</b> — 몹 Lv.274 <b>잠긴 문 뒤 실험실 3·4</b>" },
   /* ── Lv.275~279 도원경 — 275~276 → 277~278 → 279 ── */
   { lo: 275, hi: 276, rew: ["275"], grants: "276 솔 에르다 2개", min: "1업 약 70~81소재 (1소재당 약 1.2~1.4%)", days: "상급 EXP를 함께 쓰면 1~2주 안에(추정)", region: "도원경", main: "빛이 약한 여름 5", mob: "몹 Lv.276", mobLv: 276, mobExp: 2939616, spawn: 39, force: "어센틱 260", janus: 1,
     sym: "도원경", emo: "🌅",
-    alts: ["빛이 약한 여름 4 (260)", "색깔이 옅은 가을 3 (280)", "참혹한 흔적의 겨울 2 (300)"],
+    alts: ["빛이 약한 여름 4 (260)", "빛이 약한 여름 2 (260)"],
+    low: ["생기가 돌아오는 봄 1 (230)", "잠긴 문 뒤 실험실 4 (200)", "잠긴 문 뒤 실험실 2 (200)"],
     memo: "상급 EXP 남으면 여기서 · 사우나는 282·284까지", gwMemo: "도원경 어센틱포스 260~300 · 일퀘 심볼 위주" },
   { lo: 277, hi: 278, rew: [], grants: "277 솔 에르다 조각 60개 · 278 솔 에르다 2개", min: "1업 약 82~95소재 (1소재당 약 1.1~1.2%)", days: "", region: "도원경", main: "참혹한 흔적의 겨울 2", mob: "몹 Lv.278", mobLv: 278, mobExp: 3017988, spawn: 39, force: "어센틱 300", janus: 1,
     sym: "도원경", emo: "🌅",
-    alts: ["색깔이 옅은 가을 3 (280)", "빛이 약한 여름 5 (260)", "빛이 약한 여름 4 (260)"],
+    alts: ["참혹한 흔적의 겨울 1 (300)"],
+    low: ["빛이 약한 여름 5 (260)", "빛이 약한 여름 4 (260)", "빛이 약한 여름 2 (260)"],
     memo: "어센틱 <b>300</b>이면 몹 Lv.278 <b>참혹한 흔적의 겨울 2</b>가 메인 · 280이면 가을 3, 260이면 여름 5", gwMemo: "어센틱 300부터 <b>참혹한 흔적의 겨울 2</b>(몹 Lv.278)" },
   { lo: 279, hi: 279, rew: [], grants: "279 솔 에르다 조각 60개", min: "1업 약 99~105소재 (1소재당 약 0.96~1.01%)", days: "", region: "도원경", main: "참혹한 흔적의 겨울 2", mob: "몹 Lv.278", mobLv: 278, mobExp: 3017988, spawn: 39, force: "어센틱 300", janus: 1,
     sym: "도원경", emo: "🌅",
-    alts: ["색깔이 옅은 가을 3 (280)", "빛이 약한 여름 5 (260)", "빛이 약한 여름 4 (260)"],
+    alts: ["참혹한 흔적의 겨울 1 (300)"],
+    low: ["빛이 약한 여름 5 (260)", "빛이 약한 여름 4 (260)", "빛이 약한 여름 2 (260)"],
     memo: "275 착지 · 279→280 비약 트리거는 <b>추정</b> · 몹 Lv.278 <b>겨울 2</b>가 +1 보정", gwMemo: "279 — 몹 Lv.278 <b>참혹한 흔적의 겨울 2</b>" },
   /* ── Lv.280~284 아르테리아 — 280~281 → 282~283 → 284 ── */
   { lo: 280, hi: 281, rew: ["280"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개", min: "1업 약 183~194소재 (1소재당 약 0.52~0.55%)", days: "280은 12/30 23:59까지(크림슨 수령 마감) — 사냥·일퀘·농장을 합치면 2주차 안(추정)", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", mobLv: 282, mobExp: 3524768, spawn: 40, force: "어센틱 360", janus: 1,
     sym: "아르테리아", emo: "🏗️",
-    alts: ["최상층 통로 2 (400)", "최상층 통로 4 (400)"],
+    alts: ["최하층 통로 1 (360)"],
+    low: ["동쪽 외곽지역 (330)", "서쪽 외곽지역 (330)"],
     memo: "Lv.280~284 구간 · <b>사우나 패스분 2장(무료)~14장(EXP 패스)은 282·284</b> · 코인샵 30장은 코인 계획 뒤 남을 때만(합계 최대 44장) · 284 비약 → 285<br>· <b>크림슨 메카베리 수령은 12/30 23:59</b> (12/31 02:00 만료) — 280을 못 넘으면 챌섭에서는 받지 못하고 <b>본섭 캐릭터로 수령</b>해요", gwMemo: "Lv.280~284 구간 · 아르테리아 어센틱포스 330~400" },
   { lo: 282, hi: 283, rew: [], grants: "282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "1업 약 203~235소재 (1소재당 약 0.43~0.49%)", days: "", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", mobLv: 282, mobExp: 3524768, spawn: 40, force: "어센틱 360", janus: 1,
     sym: "아르테리아", emo: "🏗️",
-    alts: ["최상층 통로 2 (400)", "최상층 통로 4 (400)"],
+    alts: ["최하층 통로 1 (360)"],
+    low: ["동쪽 외곽지역 (330)", "서쪽 외곽지역 (330)"],
     memo: "몹 Lv.282 <b>최하층 통로 2</b> · 어센틱 400이면 <b>최상층 통로 2·4</b>(몹 Lv.284)도 선택", gwMemo: "282~283 — 몹 Lv.282 <b>최하층 통로 2</b>" },
   { lo: 284, hi: 284, rew: ["284"], grants: "", min: "1업 약 239~252소재 (1소재당 약 0.40~0.42%)", days: "", region: "아르테리아", main: "최상층 통로 2", mob: "몹 Lv.284", mobLv: 284, mobExp: 3614278, spawn: 40, force: "어센틱 400", janus: 1,
     sym: "아르테리아", emo: "🏗️",
-    alts: ["최상층 통로 4 (400)", "최하층 통로 2 (360)"],
+    alts: ["최상층 통로 4 (400)", "최상층 통로 1 (400)"],
+    low: ["최하층 통로 4 (360)", "최하층 통로 2 (360)"],
     memo: "284 — 몹 Lv.284 <b>최상층 통로 2·4</b> · 284→285 비약 트리거(추정)", gwMemo: "284 — 몹 Lv.284 <b>최상층 통로 2·4</b>" },
   { lo: 285, hi: 999, rew: [], grants: "", min: "1업 약 425~714소재 (1소재당 약 0.14~0.24%)", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", mobLv: 286, mobExp: 4110304, spawn: 40, force: "어센틱 430", janus: 1,
     /* v137 — 285+ 카르시온은 사용자 지시(260~284 사냥터만 배치도 제공)로 의도적으로 빼 둔 구간이어요.
@@ -1360,7 +1384,7 @@ function toolsBlock(ctx) {
     + "</div></div>"
     /* v138 — 대체 사냥터를 같은 폭 그리드로 (하나만 다음 줄로 떨어지던 문제)
        v139 — 지금 구간 포스보다 높은 대체 사냥터는 «포스 부족» 안내를 붙인다 */
-    + altsBlock(sM.alts, !!s.janus, 10.5, forceNum(sM.force))
+    + altsBlock(sM.alts, !!s.janus, 10.5, sM._forceOk ? 0 : forceNum(sM.force))
     /* 지금 구간 카드 — 일반 월드면 gwMemo를 쓰고, 내부 데이터라 그대로 넣는다(<b> 태그) */
     + (((gw ? (s.gwMemo || "") : s.memo)) ? '<div class="ir-s" style="margin-top:7px">' + (gw ? (s.gwMemo || "") : s.memo) + "</div>" : "")
     /* v137 — 카르시온(285+)은 배치도를 뺀 구간 — 왜 눌러도 배치도가 없는지 카드에 적는다 */
@@ -2025,28 +2049,58 @@ function granPickMain(ctx, g) {
   if (!g || g.lo < 270 || g.lo > 284) return g;
   var force = granAuthForce(ctx);
   if (force === null) return g;
-  var alts = g.alts || [], names = [g.main], i;
-  for (i = 0; i < alts.length; i++) names.push(String(alts[i]).replace(/\s*\(\s*\d+\s*\)\s*$/, ""));
-  var bestIdx = 0, bestScore = -1, bestMap = null;
-  for (i = 0; i < names.length; i++) {
-    var m = GRAN_MAPS[names[i]]; if (!m || m.force > force) continue;
-    var sc = 0, n = 0;
-    for (var lv = g.lo; lv <= Math.min(g.hi, 289); lv++) { sc += m.exp * granDiffMul(lv, m.lv) * m.spawn; n++; }
-    sc = n ? sc / n : 0;
-    if (sc > bestScore + 1e-6) { bestScore = sc; bestIdx = i; bestMap = m; }
+  var parse = function (x) { return String(x).replace(/\s*\(\s*\d+\s*\)\s*$/, ""); };
+  var baseMain = parse(g.main);
+  var sameN = [baseMain], lowN = [], i, n;
+  var pushU = function (arr, x) { if (x && arr.indexOf(x) < 0) arr.push(x); };
+  for (i = 0; i < (g.alts || []).length; i++) pushU(sameN, parse(g.alts[i]));
+  for (i = 0; i < (g.low || []).length; i++) pushU(lowN, parse(g.low[i]));
+  var scoreOf = function (nm) {
+    var m = GRAN_MAPS[nm]; if (!m || m.force > force) return null;
+    var sc = 0, cnt = 0;
+    for (var lv = g.lo; lv <= Math.min(g.hi, 289); lv++) { sc += m.exp * granDiffMul(lv, m.lv) * m.spawn; cnt++; }
+    return cnt ? sc / cnt : 0;
+  };
+  var bestOf = function (arr) {
+    var bn = null, bs = -1;
+    for (var j = 0; j < arr.length; j++) {
+      var sc = scoreOf(arr[j]);
+      if (sc !== null && sc > bs + 1e-6) { bs = sc; bn = arr[j]; }
+    }
+    return bn;
+  };
+  /* v147 — 포스가 충분하면 «밴드의 몹 레벨» 동급(alts)만 써요. 기본 main 이 들어갈 수 있으면 그대로 유지.
+     포스가 부족해 동급 후보가 하나도 안 들어가면, 포스가 맞는 하위 후보(low)에서 고릅니다. */
+  var mainName = null, sameFeasible = false;
+  if (scoreOf(baseMain) !== null) { mainName = baseMain; sameFeasible = true; }
+  else {
+    mainName = bestOf(sameN);
+    if (mainName) sameFeasible = true;
+    else mainName = bestOf(lowN);
   }
-  if (!bestMap || bestIdx === 0) return g;
+  if (!mainName) return g;
+  var pool = sameFeasible ? sameN : lowN;
+  var altNames = [], altSc = {};
+  for (i = 0; i < pool.length; i++) {
+    n = pool[i]; if (n === mainName) continue;
+    var sc = scoreOf(n); if (sc === null) continue;
+    altNames.push(n); altSc[n] = sc;
+  }
+  if (!sameFeasible) altNames.sort(function (a, b) { return altSc[b] - altSc[a]; });
+  altNames = altNames.slice(0, 3);
+  var bm = GRAN_MAPS[mainName] || {};
   var out = {};
   for (var k in g) if (Object.prototype.hasOwnProperty.call(g, k)) out[k] = g[k];
-  out.main = names[bestIdx];
-  out.mobLv = bestMap.lv; out.mobExp = bestMap.exp; out.spawn = bestMap.spawn;
-  out.mob = "몹 Lv." + bestMap.lv;
-  out.force = "어센틱 " + bestMap.force;
-  var gm = GRAN_MAPS[g.main];
-  var newAlts = [g.main + (gm ? " (" + gm.force + ")" : "")];
-  for (i = 1; i < names.length; i++) if (i !== bestIdx) newAlts.push(names[i] + " (" + GRAN_MAPS[names[i]].force + ")");
-  out.alts = newAlts;
+  out.main = mainName;
+  if (bm.lv) { out.mobLv = bm.lv; out.mobExp = bm.exp; out.spawn = bm.spawn; out.mob = "몹 Lv." + bm.lv; out.force = "어센틱 " + bm.force; }
+  var na = [];
+  for (i = 0; i < altNames.length; i++) {
+    var mm = GRAN_MAPS[altNames[i]];
+    na.push(altNames[i] + (mm ? " (" + mm.force + ")" : ""));
+  }
+  out.alts = na;
   out._picked = true;
+  out._forceOk = true;   /* v147: 내 어센틱 포스로 들어갈 수 있는 후보만 골랐어요 — «포스 부족» 경고 끔 */
   return out;
 }
 function granExpOne(g, lv, gw) {
@@ -2109,7 +2163,7 @@ function granRow(ctx, g, idx, now, opt) {
        대체 사냥터 3개는 같은 폭 3칸 그리드로 놓아 «하나만 다음 줄» 이 사라지게 했다 */
     + '<div style="font-size:13px;font-weight:700;line-height:1.35">' + mapTitle(g.main) + "</div>"
     + (g.mob ? '<div class="rlv" style="text-align:left;font-weight:500;margin-top:2px">' + esc(g.mob) + "</div>" : "")
-    + altsBlock(g.alts, g.janus, null, forceNum(g.force))
+    + altsBlock(g.alts, g.janus, null, g._forceOk ? 0 : forceNum(g.force))
     /* g.memo 는 이 파일이 직접 쓴 문자열(내부 데이터)이라 그대로 넣는다 —
        esc() 로 감싸면 <b>270·272·274 사냥 블록</b> 같은 태그가 글자로 보인다(#P0 문구) */
     + '<div class="ir-s" style="margin-top:4px">' + ((opt.gw && g.gwMemo) ? g.gwMemo : g.memo)

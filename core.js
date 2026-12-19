@@ -246,6 +246,23 @@
   function convOf(sa, coef) {
     return CONV_A * convScaleAt(sa) * (coef == null ? 1 : U.num(coef));
   }
+  /* ══ 58차 (v147) — 히어로 저스펙 환산 보정 ═════════════════════════════════
+   *  dx < -1.6(저스펙 구간)의 히어로 환산을 maplescouter 실측 앵커 2점에 맞춰 보정한다.
+   *    · 뢰잔(Lv.274 · 챌섬 히어로, 스탯창 스공 5,739만 · 최종뎀 202.5% → dx -2.043): 실측 41,743
+   *    · 내히로(갓 260 히어로, dx -3.183): 실측 17,512
+   *  d = -1.6 − dx 에 대해 구간별 선형(1 → f1 → f2) · d2 이상은 f2 고정.
+   *  dx ≥ -1.6(다꺼 등 고스펙 · 다른 직업)은 1.0 그대로라 무영향이에요. */
+  const HERO_CAL_D1 = 0.443215636204719, HERO_CAL_F1 = 0.8306403470370518;
+  const HERO_CAL_D2 = 1.58282322279556, HERO_CAL_F2 = 0.9438705988372675;
+  function heroConvCal(cls, saCurve) {
+    if (String(cls || '').trim() !== '히어로') return 1;
+    const dx = Math.log(Math.max(1e-9, U.num(saCurve) / 1e6)) - CONV_CURVE_X0;
+    if (dx >= -CONV_CURVE_HALF) return 1;
+    const d = -CONV_CURVE_HALF - dx;
+    if (d <= HERO_CAL_D1) return 1 + (HERO_CAL_F1 - 1) * d / HERO_CAL_D1;
+    if (d <= HERO_CAL_D2) return HERO_CAL_F1 + (HERO_CAL_F2 - HERO_CAL_F1) * (d - HERO_CAL_D1) / (HERO_CAL_D2 - HERO_CAL_D1);
+    return HERO_CAL_F2;
+  }
   //  렌 보정(2026-12-15 12차 실측): 다꺼 보스 프리셋(스탯창 최대 스탯공격력 120,970,132)에서
   //  사이트 /ko/info = 환산 96,809 · 헥사환산 90,289 인데 이 앱은 83,271 · 77,597 로 16% 낮았어요.
   //  └ 스탯공격력 곡선·도핑·프리셋 모형은 아란/아델/보우마스터 3캐릭에서 사이트와 1% 이내로 맞으므로
@@ -1245,7 +1262,7 @@
    *    마스터리 코어 4종의 딜비중이 캐릭마다 다른데 우리 모형은 타입별 균등 가중이기 때문 — 제로만 아래에서 보정). */
   const HEXA_CLS_K = {
     '나이트로드': 1.017, '나이트워커': 1.027, '다크나이트': 0.982, '데몬어벤져': 0.931,
-    '듀얼블레이드': 1.104, '라라': 0.985, '레테': 0.870, '렌': 0.959,
+    '듀얼블레이드': 1.104, '라라': 0.985, '레테': 0.870, '렌': 0.9295,   /* v147: 다꺼 앵커 헥사 90,289(96,809×0.93265)에 맞춰 0.959→0.9295 */
     '루미너스': 1.008, '메르세데스': 1.024, '바이퍼': 1.065, '배틀메이지': 0.975,
     '보우마스터': 1.067, '블래스터': 1.003, '비숍': 1.002, '섀도어': 0.930,
     '소울마스터': 0.958, '신궁': 0.995, '아델': 1.039, '아란': 0.968,
@@ -1305,8 +1322,13 @@
     });
     const ck = HEXA_CLS_K[clsKey];
     loss *= (ck == null ? 1 : ck);
-    /* 미개방 6차 코어 보정(57차, v137): API 코어 수가 12개 미만(갓 260 등)이면 빠진 코어분 기본 손실을 더한다(고스펙 12+ 불변). */
-    if (list.length < 12) loss += (12 - list.length) * 0.045;
+    /* 미개방 6차 코어 보정(57차, v137 → 58차 v147 재피팅): API 코어 수가 12개 미만(갓 260 등)이면
+     * 빠진 코어분 손실을 더한다(고스펙 12+ 불변). v147: 앵커 2점 — 뢰잔(9개 · 미개방 3 → 0.04257),
+     * 내히로(5개 · 미개방 7 → 0.35701) — 으로 2차식 피팅: p(m) = 0.0092035·m² − 0.01342·m  (m≤1 은 0). */
+    if (list.length < 12) {
+      const miss = 12 - list.length;
+      loss += Math.max(0, 0.0092035 * miss * miss - 0.01342 * miss);
+    }
     return Math.max(0.5, Math.min(1, 1 - loss));
   }
 
@@ -1704,7 +1726,7 @@
     /* 36차: 시드링(리레·컨티뉴어스)은 사이트에서 환산 축에만 붙는다 → 여기서 곱해요. */
     const ringMult = ringConvMult(presetIdx('eq'));
     const estConvert = Math.round(CONV_A * convScaleAt(saCurve) * Math.pow(statRatio, convExpAt(saEst))
-      * Math.pow(multRatio * pf, CONV_B_MULT) * coef * ringMult);
+      * Math.pow(multRatio * pf, CONV_B_MULT) * coef * ringMult * heroConvCal(cls, saCurve));
     const hp = hexaRatio();
     const cores = (state.data && state.data.hexa && state.data.hexa.character_hexa_core_equipment) || [];
     /* 37차: 헥사 배율은 hexaMultOf() — 타입별 거듭제곱 손실 + 직업 배율(솔 야누스 포함).
