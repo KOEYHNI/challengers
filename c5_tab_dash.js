@@ -651,9 +651,12 @@
       c.sc.left = Math.max(0, c.sc.limit - c.sc.clears);
       c.sc.date = sc.date || "";
       var cl = sc.cleared || [];
+      c.sc.weekly = [];
       for (var i = 0; i < cl.length; i++) {
         var p = String(cl[i]).split("|");
-        c.sc.cleared.push({ name: p[0] || "", diff: p[1] || "" });
+        var rr = { name: p[0] || "", diff: p[1] || "" };
+        c.sc.cleared.push(rr);
+        if (isWeeklyCrystalBoss(rr.name, rr.diff)) c.sc.weekly.push(rr);   /* v146 — 결정석 칸에 세는 주간 보스만 */
         if (!c.generalWorld && String(p[0] || "").indexOf("힐데") >= 0) c.hilde = p[1] || "normal";
       }
     }
@@ -1024,6 +1027,29 @@
     "찬란한 흉성": "찬란한 흉성", "흉성": "찬란한 흉성",
     "진힐라": "진 힐라", "진 힐라": "진 힐라"
   };
+  /* v146 — 주간 결정석 한도(주 12칸)에 세는 보스는 «주간 보스»만.
+     일간 보스(반 레온·아카이럼·자쿰·혼테일·힐라 노멀·매그너스 이지/노멀·핑크빈 노멀·카웅·
+     파풀라투스 이지/노멀·피에르·반반·블러디 퀸·시그너스)와 시즌 보스(힐데)는 결정석 칸을 쓰지 않아요.
+     ※ 이름·난이도는 넥슨 스케줄러 cleared «보스|난이도» 표기 기준 */
+  var WEEKLY_CRYSTAL = {
+    "매그너스": { diff: ["hard"] },        /* 하드만 주간 결정석 */
+    "파풀라투스": { diff: ["chaos"] },     /* 카오스만 */
+    "벨룸": { diff: ["chaos"] },           /* 카오스만 */
+    "스우": 1, "데미안": 1, "루시드": 1, "윌": 1, "더스크": 1, "진 힐라": 1, "진힐라": 1,
+    "가엔슬": 1, "가디언 엔젤 슬라임": 1, "세렌": 1, "선택받은 세렌": 1, "칼로스": 1, "감시자 칼로스": 1,
+    "카링": 1, "검은 마법사": 1, "림보": 1, "발드릭스": 1, "대적자": 1, "최초의 대적자": 1,
+    "찬란한 흉성": 1, "흉성": 1, "메이린": 1, "유피테르": 1, "카이": 1
+  };
+  function isWeeklyCrystalBoss(name, diff) {
+    var nm = String(name || "").replace(/\s+/g, " ").trim();
+    var key = BOSS_ALIAS[nm] || nm;
+    var rule = WEEKLY_CRYSTAL[nm] || WEEKLY_CRYSTAL[key];
+    if (!rule) return false;
+    if (rule === 1) return true;
+    var df = String(diff || "").toLowerCase();
+    for (var i = 0; i < rule.diff.length; i++) if (rule.diff[i] === df) return true;
+    return false;
+  }
   function bossPortrait(B, name) {
     var g = (B.ICONS && B.ICONS.bosses) || {};
     var nm = String(name || "").replace(/\s+/g, " ").trim();
@@ -2071,6 +2097,8 @@
        → 갈리면 «왜 다른지» 한 줄을 같은 카드에 적고, 칸 수를 격파 수처럼 쓰지 않아요. */
     var regL = [];
     try { regL = (B.data && B.data.scheduler && B.data.scheduler.registered_weekly) || []; } catch (eR) { regL = []; }
+    /* v146 — 결정석 칸·목록은 «주간 결정석 보스»만 (일간 보스 반 레온·아카이럼과 시즌 보스 힐데는 제외) */
+    var wk = sc.weekly || sc.cleared;
     var regN = regL.length, doneN = sc.cleared.length;
     var slotGap = doneN > clears;         /* 격파는 결정석 칸보다 많다(칸을 안 쓰는 보스 포함) */
     var slotGap2 = clears > doneN;        /* 칸 기록이 격파 목록보다 많다(API 목록 축약) */
@@ -2087,7 +2115,7 @@
       + '<span class="c5d-pbv">' + (c.has && B.data.scheduler ? clears : "—") + '<i>/' + limit + '</i></span></div>'
       + '<div class="c5d-pips" title="결정석 칸 ' + limit + '개 중 ' + clears + '개 채움">';
     for (var i = 0; i < limit; i++) {
-      var rec = sc.cleared[i];
+      var rec = i < clears ? wk[i] : null;
       var src = rec ? bossPortrait(B, rec.name) : "";
       h += '<span class="c5d-pip' + (i < clears ? " on" : "") + '">'
         + (i < clears ? (src ? '<img src="' + src + '" alt="">' : '<b>✓</b>') : '')
@@ -2096,17 +2124,20 @@
     h += '</div><div class="c5d-pbf">';
     if (!c.has || !B.data.scheduler) {
       h += bossLine + ' <span class="c5d-sub2">· 결정석 <b>' + (c.has ? '0' : '—') + '/' + limit + '</b></span> · 게임 안 <b>스케줄러</b>에 등록한 보스를 잡으면 결정석 칸이 자동으로 채워져요 (일주일에 ' + limit + '칸까지)';
-    } else if (sc.cleared.length) {      var names = [];
-      for (var j = 0; j < sc.cleared.length && j < 8; j++) {
-        var df = sc.cleared[j].diff;
-        names.push(esc(sc.cleared[j].name) + (df ? ' <span class="c5d-dim">' + esc(DIFF_KR[df] || df) + '</span>' : ""));
+    } else if (wk.length) {      var names = [];
+      for (var j = 0; j < wk.length && j < 8; j++) {
+        var df = wk[j].diff;
+        names.push(esc(wk[j].name) + (df ? ' <span class="c5d-dim">' + esc(DIFF_KR[df] || df) + '</span>' : ""));
       }
       h += bossLine
         + ' <span class="c5d-sub2">· 결정석 <b>' + clears + '/' + limit + '</b>'
         + (sc.left ? ' · 남은 <b class="red">' + sc.left + '칸</b>' : ' · <b class="ok">이번 주 한도 다 씀</b>')
         + (sc.date ? ' · ' + esc(sc.date) + ' 기준' : '') + gapNote + '</span>'
         + '<br>' + names.join(' <span class="c5d-sep">·</span> ')
-        + (sc.cleared.length > 8 ? ' 외 ' + (sc.cleared.length - 8) + '종' : '');
+        + (wk.length > 8 ? ' 외 ' + (wk.length - 8) + '종' : '');
+    } else if (sc.cleared.length) {
+      h += bossLine + ' <span class="c5d-sub2">· 결정석 <b>' + clears + '/' + limit + '</b>'
+        + (sc.date ? ' · ' + esc(sc.date) + ' 기준' : '') + gapNote + '</span> · 격파 기록에 <b>주간 결정석 보스</b>가 없어요';
     } else {
       h += bossLine + ' <span class="c5d-sub2">· 결정석 <b>0/' + limit + '</b>'
         + (sc.clears ? ' (격파 ' + sc.clears + '칸)' : '') + '</span> · '

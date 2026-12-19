@@ -202,20 +202,21 @@ function mapChip(name, style, dim) {
     return '<span class="map" style="' + st + '"'
       + (dim ? ' title="maplebuild.kr에 3야누스 배치도가 없는 맵"' : "") + ">" + esc(name) + "</span>";
   }
-  return '<button type="button" class="map c5j-hit" style="' + st + '"'
+  return '<button type="button" class="map c5j-hit" style="' + st + ';display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 4px;white-space:normal"'
     + ' data-janus="' + esc(janusKey(name)) + '"'
     + ' aria-label="' + esc(name) + ' 3야누스 배치도 보기"'
-    + ' onclick="C5_JANUS.open(event,this)">' + esc(name)
-    + '<span class="c5j-ic" aria-hidden="true">🗺️</span></button>';
+    + ' onclick="C5_JANUS.open(event,this)">' + esc(name) + C5J_HINT + '</button>';
 }
 /* 구간 메인 사냥터 이름 — 큰 제목 자리에 그대로 들어가도록 버튼만 감싼다 */
+var C5J_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block" aria-hidden="true"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074Z"/></svg>';
+var C5J_HINT = '<span class="c5j-pill" style="display:inline-flex;align-items:center;gap:3px;margin-left:5px;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:#0f1a16;border:1px solid rgba(52,211,153,.45);color:#a7f3d0;vertical-align:middle;white-space:nowrap">' + C5J_SVG + '배치도</span>';
 function mapTitle(name) {
   if (!janusRec(name)) return esc(name);
   return '<button type="button" class="c5j-hit c5j-title"'
     + ' data-janus="' + esc(janusKey(name)) + '"'
     + ' aria-label="' + esc(name) + ' 3야누스 배치도 보기"'
     + ' onclick="C5_JANUS.open(event,this)">' + esc(name)
-    + '<span class="c5j-ic" aria-hidden="true">🗺️</span></button>';
+    + '<span class="c5j-ic" aria-hidden="true">🗺️</span></button>' + C5J_HINT;
 }
 
 var C5_JANUS_CSS =
@@ -647,32 +648,86 @@ var ARK = [
     memo: "포스 760~880 · 255레벨부터 세계의 눈물(리멘) · 250~259는 사냥만 하면 <b>1업 25~40분</b>" }
 ];
 
-/* ── 데이터: 그란디스 6구간 (260~285+) ────────────────────────────────
+/* ── 데이터: 그란디스 구간 (260~285+) ────────────────────────────────
    v135 — 챌섭 인기 1티어(자리 꽉 차는 맵)는 alts 로 내리고, 자리 남는 3야누스 맵을 main 으로 올렸어요.
      main·alts 의 사냥터 이름을 누르면 3야누스+파운틴 배치도(c5_janus_imgs.js)가 그 이름 「위로」 떠요.
-   min — 1소재(30분) 단위 · 「1업 / 구간 돌파」에 걸리는 사냥 시간(풀도핑·풀젠, 버닝 BEYOND 1+1 포함) */
+   v146 — 260~269(하이퍼 버닝 MAX 1+4)는 그대로, Lv.270~284(버닝 BEYOND 1+1, 2레벨 단위)는
+     270~271 / 272~273 / 274 · 275~276 / 277~278 / 279 · 280~281 / 282~283 / 284 로 잘랐어요.
+     · 모든 main·alts 는 c5_janus_imgs.js 보유 사냥터 — 이름을 누르면 배치도가 떠요.
+     · 캐릭터 어센틱포스가 확인되면 granPickMain 이 그 포스로 들어갈 수 있는 사냥터 중
+       구간 평균 «몹 경험치 × 렙차 보정 × 젠당 마릿수» 가 가장 높은 맵을 main 으로 올려요.
+   min — 1소재(30분) 단위 · 1업에 드는 소재 수(가성비 도핑 기준, v146 재계산 — 아래 granExpText 가 캐릭터 레벨 기준으로 동적 계산)
+     · mobExp(몹 기본 경험치) · spawn(젠당 마릿수) · mobLv 로 레벨별 1업 소재 수와 1소재당 %를 계산 */
+var GRAN_MAPS = {
+  "해변 암석 지대 3": { lv: 260, exp: 1725461, spawn: 38, force: 30 },
+  "해변 암석 지대 4": { lv: 260, exp: 1725461, spawn: 38, force: 30 },
+  "왕립 도서관 제1구역": { lv: 261, exp: 1750290, spawn: 34, force: 30 },
+  "왕립 도서관 제4구역": { lv: 261, exp: 1750290, spawn: 34, force: 30 },
+  "무법자들이 지배하는 황야 4": { lv: 265, exp: 2056974, spawn: 39, force: 70 },
+  "낭만이 저무는 자동차 극장 3": { lv: 266, exp: 2085219, spawn: 39, force: 70 },
+  "종착지 없는 횡단열차 6": { lv: 269, exp: 2174274, spawn: 38, force: 100 },
+  "성문으로 가는 길 5": { lv: 270, exp: 2445217, spawn: 39, force: 130 },
+  "점령당한 골목 4": { lv: 271, exp: 2481337, spawn: 39, force: 160 },
+  "잠긴 문 뒤 실험실 3": { lv: 274, exp: 2582906, spawn: 39, force: 200 },
+  "잠긴 문 뒤 실험실 4": { lv: 274, exp: 2582906, spawn: 39, force: 200 },
+  "빛이 약한 여름 4": { lv: 276, exp: 2939616, spawn: 39, force: 260 },
+  "빛이 약한 여름 5": { lv: 276, exp: 2939616, spawn: 39, force: 260 },
+  "색깔이 옅은 가을 3": { lv: 277, exp: 2981010, spawn: 39, force: 280 },
+  "참혹한 흔적의 겨울 2": { lv: 278, exp: 3017988, spawn: 39, force: 300 },
+  "최하층 통로 2": { lv: 282, exp: 3524768, spawn: 40, force: 360 },
+  "최상층 통로 2": { lv: 284, exp: 3614278, spawn: 40, force: 400 },
+  "최상층 통로 4": { lv: 284, exp: 3614278, spawn: 40, force: 400 },
+  "잔잔한 해안가 2": { lv: 286, exp: 4110304, spawn: 40, force: 430 }
+};
 var GRAN = [
-  { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "1업 3~4소재", days: "오픈 당일(12/17)", region: "세르니움", main: "왕립 도서관 제1구역", mob: "몹 Lv.261", force: "어센틱 30", janus: 1,
+  { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "1업 약 20~32소재 (1소재당 약 3.2~4.9%)", days: "오픈 당일(12/17)", region: "세르니움", main: "왕립 도서관 제1구역", mob: "몹 Lv.261", mobLv: 261, mobExp: 1750290, spawn: 34, force: "어센틱 30", janus: 1,
     sym: "세르니움", emo: "🏰",
     alts: ["해변 암석 지대 3 (30)", "왕립 도서관 제4구역 (30)", "해변 암석 지대 4 (30)"],
     memo: "262부터 불타는 세르니움 · <b>짝수만</b> 뛰기(260→262→264) · 쿠폰·비약·사우나 <b>0</b> (예외: 260 아케인스톤 100억용 <b>4배 쿠폰 1장</b>만)", gwMemo: "262부터 불타는 세르니움 · <b>짝수만</b> 뛰기(260→262→264) · 어센틱포스 30부터" },
-  { lo: 266, hi: 269, rew: ["265"], grants: "266·268 솔 에르다 2개 · 267·269 솔 에르다 조각 30개", min: "1업 5~6소재", days: "오픈 당일(12/17)", region: "호텔 아르크스", main: "종착지 없는 횡단열차 6", mob: "몹 Lv.269", force: "어센틱 100", janus: 1,
+  { lo: 266, hi: 269, rew: ["265"], grants: "266·268 솔 에르다 2개 · 267·269 솔 에르다 조각 30개", min: "1업 약 20~23소재 (1소재당 약 4.3~4.9%)", days: "오픈 당일(12/17)", region: "호텔 아르크스", main: "종착지 없는 횡단열차 6", mob: "몹 Lv.269", mobLv: 269, mobExp: 2174274, spawn: 38, force: "어센틱 100", janus: 1,
     sym: "아르크스", emo: "🎬",
     alts: ["낭만이 저무는 자동차 극장 3 (70)", "무법자들이 지배하는 황야 4 (70)"],
     memo: "<b>200→266을 오픈 당일에</b> 끝내기 · 포스 70이면 <b>무법자들이 지배하는 황야 4</b>부터", gwMemo: "아르크스 어센틱포스 70~100 · 포스 100부터 횡단열차 6" },
-  { lo: 270, hi: 274, rew: ["270"], grants: "271·273 솔 에르다 2개 · 272·274 솔 에르다 조각 40개", min: "1업 7~8소재", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차(추정)", region: "오디움", main: "점령당한 골목 4", mob: "몹 Lv.271", force: "어센틱 160", janus: 1,
+  /* ── Lv.270~274 오디움 — 버닝 BEYOND 2레벨 단위 (270~271 → 272~273 → 274) ── */
+  { lo: 270, hi: 271, rew: ["270"], grants: "271 솔 에르다 2개", min: "1업 약 39~42소재 (1소재당 약 2.4~2.5%)", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차(추정)", region: "오디움", main: "점령당한 골목 4", mob: "몹 Lv.271", mobLv: 271, mobExp: 2481337, spawn: 39, force: "어센틱 160", janus: 1,
     sym: "오디움", emo: "🧪",
-    alts: ["잠긴 문 뒤 실험실 4 (200)", "잠긴 문 뒤 실험실 3 (200)", "성문으로 가는 길 5 (130)"],
+    alts: ["성문으로 가는 길 5 (130)", "잠긴 문 뒤 실험실 3 (200)", "잠긴 문 뒤 실험실 4 (200)"],
     memo: "<b>270·272·274 사냥 블록</b> — 쿠폰·도핑 여기에 몰아쓰기", gwMemo: "<b>270·272·274 사냥 블록</b> · 오디움 어센틱포스 160~200" },
-  { lo: 275, hi: 279, rew: ["275"], grants: "276·278 솔 에르다 2개 · 277·279 솔 에르다 조각 60개", min: "1업 14~18소재", days: "상급 EXP를 함께 쓰면 1~2주 안에(추정)", region: "도원경", main: "빛이 약한 여름 5", mob: "몹 Lv.276", force: "어센틱 260", janus: 1,
+  { lo: 272, hi: 273, rew: [], grants: "272 솔 에르다 조각 40개 · 273 솔 에르다 2개", min: "1업 약 39~44소재 (1소재당 약 2.3~2.6%)", days: "", region: "오디움", main: "잠긴 문 뒤 실험실 3", mob: "몹 Lv.274", mobLv: 274, mobExp: 2582906, spawn: 39, force: "어센틱 200", janus: 1,
+    sym: "오디움", emo: "🧪",
+    alts: ["잠긴 문 뒤 실험실 4 (200)", "점령당한 골목 4 (160)", "성문으로 가는 길 5 (130)"],
+    memo: "어센틱 <b>200</b>이면 <b>잠긴 문 뒤 실험실 3·4</b>(몹 Lv.274)가 메인 · 200 미만이면 포스에 맞춰 아래가 메인", gwMemo: "어센틱 200부터 <b>잠긴 문 뒤 실험실 3·4</b>(몹 Lv.274)" },
+  { lo: 274, hi: 274, rew: [], grants: "274 솔 에르다 조각 40개", min: "1업 약 39~41소재 (1소재당 약 2.4~2.5%)", days: "", region: "오디움", main: "잠긴 문 뒤 실험실 3", mob: "몹 Lv.274", mobLv: 274, mobExp: 2582906, spawn: 39, force: "어센틱 200", janus: 1,
+    sym: "오디움", emo: "🧪",
+    alts: ["잠긴 문 뒤 실험실 4 (200)", "점령당한 골목 4 (160)", "성문으로 가는 길 5 (130)"],
+    memo: "<b>Lv.274 사냥 블록</b> — 몹 Lv.274 <b>잠긴 문 뒤 실험실 3·4</b>가 ±0 보정 · 274 이후 착지 레벨은 추정", gwMemo: "<b>Lv.274</b> — 몹 Lv.274 <b>잠긴 문 뒤 실험실 3·4</b>" },
+  /* ── Lv.275~279 도원경 — 275~276 → 277~278 → 279 ── */
+  { lo: 275, hi: 276, rew: ["275"], grants: "276 솔 에르다 2개", min: "1업 약 70~81소재 (1소재당 약 1.2~1.4%)", days: "상급 EXP를 함께 쓰면 1~2주 안에(추정)", region: "도원경", main: "빛이 약한 여름 5", mob: "몹 Lv.276", mobLv: 276, mobExp: 2939616, spawn: 39, force: "어센틱 260", janus: 1,
     sym: "도원경", emo: "🌅",
     alts: ["빛이 약한 여름 4 (260)", "색깔이 옅은 가을 3 (280)", "참혹한 흔적의 겨울 2 (300)"],
     memo: "상급 EXP 남으면 여기서 · 사우나는 282·284까지", gwMemo: "도원경 어센틱포스 260~300 · 일퀘 심볼 위주" },
-  { lo: 280, hi: 284, rew: ["280", "284"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개 · 282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "1업 30~36소재", days: "280은 12/30 23:59까지(크림슨 수령 마감) — 사냥·일퀘·농장을 합치면 2주차 안(추정)", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", force: "어센틱 360", janus: 1,
+  { lo: 277, hi: 278, rew: [], grants: "277 솔 에르다 조각 60개 · 278 솔 에르다 2개", min: "1업 약 82~95소재 (1소재당 약 1.1~1.2%)", days: "", region: "도원경", main: "참혹한 흔적의 겨울 2", mob: "몹 Lv.278", mobLv: 278, mobExp: 3017988, spawn: 39, force: "어센틱 300", janus: 1,
+    sym: "도원경", emo: "🌅",
+    alts: ["색깔이 옅은 가을 3 (280)", "빛이 약한 여름 5 (260)", "빛이 약한 여름 4 (260)"],
+    memo: "어센틱 <b>300</b>이면 몹 Lv.278 <b>참혹한 흔적의 겨울 2</b>가 메인 · 280이면 가을 3, 260이면 여름 5", gwMemo: "어센틱 300부터 <b>참혹한 흔적의 겨울 2</b>(몹 Lv.278)" },
+  { lo: 279, hi: 279, rew: [], grants: "279 솔 에르다 조각 60개", min: "1업 약 99~105소재 (1소재당 약 0.96~1.01%)", days: "", region: "도원경", main: "참혹한 흔적의 겨울 2", mob: "몹 Lv.278", mobLv: 278, mobExp: 3017988, spawn: 39, force: "어센틱 300", janus: 1,
+    sym: "도원경", emo: "🌅",
+    alts: ["색깔이 옅은 가을 3 (280)", "빛이 약한 여름 5 (260)", "빛이 약한 여름 4 (260)"],
+    memo: "275 착지 · 279→280 비약 트리거는 <b>추정</b> · 몹 Lv.278 <b>겨울 2</b>가 +1 보정", gwMemo: "279 — 몹 Lv.278 <b>참혹한 흔적의 겨울 2</b>" },
+  /* ── Lv.280~284 아르테리아 — 280~281 → 282~283 → 284 ── */
+  { lo: 280, hi: 281, rew: ["280"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개", min: "1업 약 183~194소재 (1소재당 약 0.52~0.55%)", days: "280은 12/30 23:59까지(크림슨 수령 마감) — 사냥·일퀘·농장을 합치면 2주차 안(추정)", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", mobLv: 282, mobExp: 3524768, spawn: 40, force: "어센틱 360", janus: 1,
     sym: "아르테리아", emo: "🏗️",
-    alts: ["최하층 통로 6 (330)", "최상층 통로 2 (400)", "최상층 통로 4 (400)"],
+    alts: ["최상층 통로 2 (400)", "최상층 통로 4 (400)"],
     memo: "Lv.280~284 구간 · <b>사우나 패스분 2장(무료)~14장(EXP 패스)은 282·284</b> · 코인샵 30장은 코인 계획 뒤 남을 때만(합계 최대 44장) · 284 비약 → 285<br>· <b>크림슨 메카베리 수령은 12/30 23:59</b> (12/31 02:00 만료) — 280을 못 넘으면 챌섭에서는 받지 못하고 <b>본섭 캐릭터로 수령</b>해요", gwMemo: "Lv.280~284 구간 · 아르테리아 어센틱포스 330~400" },
-  { lo: 285, hi: 999, rew: [], grants: "", min: "1업 70~90소재+", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", force: "어센틱 430", janus: 1,
+  { lo: 282, hi: 283, rew: [], grants: "282 솔 에르다 3개+선택 어센틱 100개 · 283 조각 100개+선택 어센틱 200개", min: "1업 약 203~235소재 (1소재당 약 0.43~0.49%)", days: "", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", mobLv: 282, mobExp: 3524768, spawn: 40, force: "어센틱 360", janus: 1,
+    sym: "아르테리아", emo: "🏗️",
+    alts: ["최상층 통로 2 (400)", "최상층 통로 4 (400)"],
+    memo: "몹 Lv.282 <b>최하층 통로 2</b> · 어센틱 400이면 <b>최상층 통로 2·4</b>(몹 Lv.284)도 선택", gwMemo: "282~283 — 몹 Lv.282 <b>최하층 통로 2</b>" },
+  { lo: 284, hi: 284, rew: ["284"], grants: "", min: "1업 약 239~252소재 (1소재당 약 0.40~0.42%)", days: "", region: "아르테리아", main: "최상층 통로 2", mob: "몹 Lv.284", mobLv: 284, mobExp: 3614278, spawn: 40, force: "어센틱 400", janus: 1,
+    sym: "아르테리아", emo: "🏗️",
+    alts: ["최상층 통로 4 (400)", "최하층 통로 2 (360)"],
+    memo: "284 — 몹 Lv.284 <b>최상층 통로 2·4</b> · 284→285 비약 트리거(추정)", gwMemo: "284 — 몹 Lv.284 <b>최상층 통로 2·4</b>" },
+  { lo: 285, hi: 999, rew: [], grants: "", min: "1업 약 425~714소재 (1소재당 약 0.14~0.24%)", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", mobLv: 286, mobExp: 4110304, spawn: 40, force: "어센틱 430", janus: 1,
     /* v137 — 285+ 카르시온은 사용자 지시(260~284 사냥터만 배치도 제공)로 의도적으로 빼 둔 구간이어요.
        침묵하지 않고 카드에 «285+ 구간 제외»를 적어 285+에도 배치도가 빠진 이유를 밝힌다 */
     janusExcl: "285+ 구간 제외 (챌섭 260~284 사냥터만 제공)",
@@ -736,7 +791,6 @@ var PASS_SRC = [
 /* ── 데이터: 가성비 사냥 도핑 (한 줄 뱃지) ─────────────────────────── */
 var DOPE = [
   { label: "챌섭 1.5배", group: "buffs", key: "챌섭1.5배", emo: "🍁", grp: "always" },
-  { label: "아티팩트", group: "buffs", key: "아티팩트", emo: "🏺", grp: "always" },
   { label: "하이퍼스탯", group: "buffs", key: "하이퍼스탯", emo: "📊", grp: "always" },
   { label: "D.Va 가동", group: "buffs", key: "D.Va가동", emo: "🤖", svg:"mecha", grp: "always" },
   { label: "경쿠 3배", group: "buffs", key: "경쿠3배", emo: "🎟️", grp: "use" },
@@ -745,6 +799,7 @@ var DOPE = [
   { label: "반빨별", group: "buffs", key: "반빨별", emo: "⭐", grp: "use" },
   { label: "경뿌 / MVP", group: "buffs", key: "mvp", emo: "📣", grp: "use" },
   { label: "룬", group: "buffs", key: "룬", emo: "🔮", grp: "use" },
+  { label: "룬의 경험", group: "buffs", key: "룬의경험", emo: "🔮", grp: "use" },  /* v146 — V매트릭스 특수 코어: 룬 발동 시 20초 경험치 획득량 +50% */
   { label: "쓸심", group: "buffs", key: "쓸심", emo: "✨", grp: "use" },
   { label: "정펜 / 준정펜", group: "buffs", key: "정펜", emo: "💠", grp: "use" }
 ];
@@ -1290,21 +1345,22 @@ function toolsBlock(ctx) {
       + '</div>'
       + '</div>';
   } else {
+  var sM = granPickMain(ctx, s);
   body += '<div style="padding:13px 2px 12px">'
     + '<div class="mono" style="font-size:9.5px;letter-spacing:.16em;color:#fda4af">NOW · ' + esc(bandText(s)) + " · " + esc(s.region) + "</div>"
     + '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0">'
     + icxBox(ctx, "symbols", s.sym, s.emo, 42, 12)
     + '<div style="min-width:0">'
-    + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">' + mapTitle(s.main) + "</div>"
+    + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">' + mapTitle(sM.main) + "</div>"
     + '<div style="font-size:11px;color:' + DIM + ';margin-top:4px">' + esc(s.region)
-    + (s.mob ? " · " + esc(s.mob) : "") + (s.force ? " · " + esc(s.force) : "")
-    + (s.min ? ' · ⏱ ' + esc(s.min) : "")
+    + (sM.mob ? " · " + esc(sM.mob) : "") + (sM.force ? " · " + esc(sM.force) : "")
+    + (s.mobExp ? ' · ⏱ ' + esc(granExpText(sM, known ? lv : 0, gw)) : (s.min ? ' · ⏱ ' + esc(s.min) : ""))
     + (s.janus ? " · 🌿 3야누스+파운틴" : "")
-    + (known ? " · Lv." + lv + " 기준" : " · 기본 200 기준") + "</div>"
+    + (s.mobExp ? "" : (known ? " · Lv." + lv + " 기준" : " · 기본 200 기준")) + "</div>"
     + "</div></div>"
     /* v138 — 대체 사냥터를 같은 폭 그리드로 (하나만 다음 줄로 떨어지던 문제)
        v139 — 지금 구간 포스보다 높은 대체 사냥터는 «포스 부족» 안내를 붙인다 */
-    + altsBlock(s.alts, !!s.janus, 10.5, forceNum(s.force))
+    + altsBlock(sM.alts, !!s.janus, 10.5, forceNum(sM.force))
     /* 지금 구간 카드 — 일반 월드면 gwMemo를 쓰고, 내부 데이터라 그대로 넣는다(<b> 태그) */
     + (((gw ? (s.gwMemo || "") : s.memo)) ? '<div class="ir-s" style="margin-top:7px">' + (gw ? (s.gwMemo || "") : s.memo) + "</div>" : "")
     /* v137 — 카르시온(285+)은 배치도를 뺀 구간 — 왜 눌러도 배치도가 없는지 카드에 적는다 */
@@ -1895,8 +1951,11 @@ function forceNum(s) {
 function altsBlock(alts, dim, size, maxForce) {
   if (!alts || !alts.length) return "";
   var fs = size || 10;
-  var cols = Math.min(3, alts.length), h = '<div style="margin-top:6px">'
-    + '<div style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때</div>'
+  var cols = Math.min(3, alts.length), hasJ = false, hi;
+  for (hi = 0; hi < alts.length; hi++) if (janusRec(alts[hi])) { hasJ = true; break; }
+  var h = '<div style="margin-top:6px">'
+    + '<div style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때'
+    + (hasJ ? '<span style="margin-left:5px;font-weight:700;color:#a7f3d0">· 배치도 버튼을 누르면 배치도가 떠요</span>' : '') + '</div>'
     + '<div style="display:grid;grid-template-columns:repeat(' + cols + ',minmax(0,1fr));gap:4px;margin-top:3px">';
   var over = [];
   for (var i = 0; i < alts.length; i++) {
@@ -1917,9 +1976,123 @@ function altsBlock(alts, dim, size, maxForce) {
   return h + "</div>";
 }
 
+/* ── v146 · 260~289 1업 소재 수 계산 ───────────────────────────────────
+   · 몹 기본 경험치(나무위키·everymaple 2026-12) × 렙차 보정(본섭 공식 표) × 30분 마릿수(젠당 마릿수 × 240젠)
+     × 가성비 도핑 배율
+   · 도핑 배율 = 4.70 (추가 +370%) ~ 4.95 (룬 평균 +25% 포함 추가 +395%)
+     = 챌섭 1.5배(+50%) + 3배 경쿠(+200%) + 추경 50%(+50%) + 익골(+10%) + VIP 경험(+15%)
+       + 하이퍼스탯(+10%) + 쓸심(+35%)  [아티팩트는 챌섭 미적용이라 제외]
+   · 일반 월드(gw)는 챌린저스 비기너 1.5배(+50%)를 뺀 4.20~4.45배로 계산
+   · 필요 경험치는 core.js DK.expNeed(260~289 실측 표) */
+var GRAN_DOPE_LO = 4.70, GRAN_DOPE_HI = 4.95, GRAN_SPAWN_PER_30M = 240;
+function granDiffMul(lv, mobLv) {
+  var d = lv - mobLv;
+  if (d >= -1 && d <= 1) return 1.20;
+  if ((d >= 2 && d <= 4) || (d <= -2 && d >= -4)) return 1.10;
+  if ((d >= 5 && d <= 9) || (d <= -5 && d >= -9)) return 1.05;
+  if (d === 10 || d === -10) return 1.00;
+  if (d >= 11 && d <= 20) return (99 - Math.floor((d - 11) / 2)) / 100;
+  if (d >= 21 && d <= 39) return (110 - d) / 100;
+  if (d >= 40) return 0.70;
+  if (d <= -11 && d >= -20) return (110 + d) / 100;
+  if (d <= -21 && d >= -35) return (70 + (d + 21) * 4) / 100;
+  if (d <= -36 && d >= -39) return 0.10;
+  return 0.10;
+}
+/* 캐릭터 어센틱포스 합 — Open API symbols 의 authentic · grand · prime force 합 (없으면 null) */
+function granAuthForce(ctx) {
+  var d = null;
+  try { d = dataOf(ctx) || null; } catch (e) { d = null; }
+  var sy = d && d.symbols;
+  if (!sy) return null;
+  var keys = ["authentic", "grand", "prime"], tot = 0, has = false, i, j, arr;
+  for (i = 0; i < keys.length; i++) {
+    arr = sy[keys[i]] || [];
+    for (j = 0; j < arr.length; j++) {
+      var f = Number((arr[j] || {}).force);
+      if (isFinite(f) && f > 0) { tot += f; has = true; }
+    }
+  }
+  if (!has) return null;
+  /* 챌린저스 월드는 버닝 BEYOND(+100 어센틱포스)가 상시 적용돼요 — 심볼 force 합에 더해요 */
+  if (String(d.world || "").indexOf("챌린저스") >= 0) tot += 100;
+  return tot;
+}
+/* v146 — Lv.270~284 구간은 캐릭터 어센틱포스로 들어갈 수 있는 후보(main+alts, c5_janus_imgs 보유 맵) 중
+   구간 평균 «몹 경험치 × 렙차 보정 × 젠당 마릿수» 가 가장 높은 맵을 main 으로 올려요.
+   · 포스를 모르면 기본 main 그대로 · 260~269(하이퍼 버닝 MAX)와 285+ 는 그대로 둬요 */
+function granPickMain(ctx, g) {
+  if (!g || g.lo < 270 || g.lo > 284) return g;
+  var force = granAuthForce(ctx);
+  if (force === null) return g;
+  var alts = g.alts || [], names = [g.main], i;
+  for (i = 0; i < alts.length; i++) names.push(String(alts[i]).replace(/\s*\(\s*\d+\s*\)\s*$/, ""));
+  var bestIdx = 0, bestScore = -1, bestMap = null;
+  for (i = 0; i < names.length; i++) {
+    var m = GRAN_MAPS[names[i]]; if (!m || m.force > force) continue;
+    var sc = 0, n = 0;
+    for (var lv = g.lo; lv <= Math.min(g.hi, 289); lv++) { sc += m.exp * granDiffMul(lv, m.lv) * m.spawn; n++; }
+    sc = n ? sc / n : 0;
+    if (sc > bestScore + 1e-6) { bestScore = sc; bestIdx = i; bestMap = m; }
+  }
+  if (!bestMap || bestIdx === 0) return g;
+  var out = {};
+  for (var k in g) if (Object.prototype.hasOwnProperty.call(g, k)) out[k] = g[k];
+  out.main = names[bestIdx];
+  out.mobLv = bestMap.lv; out.mobExp = bestMap.exp; out.spawn = bestMap.spawn;
+  out.mob = "몹 Lv." + bestMap.lv;
+  out.force = "어센틱 " + bestMap.force;
+  var gm = GRAN_MAPS[g.main];
+  var newAlts = [g.main + (gm ? " (" + gm.force + ")" : "")];
+  for (i = 1; i < names.length; i++) if (i !== bestIdx) newAlts.push(names[i] + " (" + GRAN_MAPS[names[i]].force + ")");
+  out.alts = newAlts;
+  out._picked = true;
+  return out;
+}
+function granExpOne(g, lv, gw) {
+  var need = (root.DK && root.DK.expNeed) ? root.DK.expNeed(lv) : 0;
+  if (!need || !g.mobExp || !g.spawn) return null;
+  var kills = g.spawn * GRAN_SPAWN_PER_30M;
+  var perKill = g.mobExp * granDiffMul(lv, g.mobLv || 261);
+  var mlo = GRAN_DOPE_LO - (gw ? 0.5 : 0), mhi = GRAN_DOPE_HI - (gw ? 0.5 : 0);
+  var eLo = perKill * kills * mlo, eHi = perKill * kills * mhi;
+  return { pctLo: eLo / need * 100, pctHi: eHi / need * 100, jaeLo: need / eHi, jaeHi: need / eLo };
+}
+function granExpRange(g, gw) {
+  var hi = Math.min(g.hi, 289), out = null;
+  for (var lv = g.lo; lv <= hi; lv++) {
+    var e = granExpOne(g, lv, gw); if (!e) return null;
+    if (!out) out = { pctLo: e.pctLo, pctHi: e.pctHi, jaeLo: e.jaeLo, jaeHi: e.jaeHi };
+    else {
+      if (e.pctLo < out.pctLo) out.pctLo = e.pctLo;
+      if (e.pctHi > out.pctHi) out.pctHi = e.pctHi;
+      if (e.jaeLo < out.jaeLo) out.jaeLo = e.jaeLo;
+      if (e.jaeHi > out.jaeHi) out.jaeHi = e.jaeHi;
+    }
+  }
+  return out;
+}
+function granExpFmt(e, tag) {
+  var a = Math.round(e.jaeLo), b = Math.round(e.jaeHi);
+  var p1 = (e.pctLo < 1 || Math.round(e.pctLo * 10) === Math.round(e.pctHi * 10)) ? 2 : 1;
+  return (tag || "") + "1업 약 " + (a === b ? a : a + "~" + b) + "소재 (1소재당 약 "
+    + e.pctLo.toFixed(p1) + "~" + e.pctHi.toFixed(p1) + "%)";
+}
+/* lv 가 구간 안이면 그 레벨 기준, 아니면 구간 전체 범위 */
+function granExpText(g, lv, gw) {
+  var top = Math.min(g.hi, 289), e = null, tag = "";
+  if (lv && lv >= g.lo && lv <= top) {
+    e = granExpOne(g, lv, gw);
+    if (e) tag = "Lv." + lv + " 기준 ";
+  }
+  if (!e) e = granExpRange(g, gw);
+  return e ? granExpFmt(e, tag) : (g.min || "");
+}
+
 /* ── 그란디스 사냥터 한 칸 (수령 보상 + 구간 지급 포함) ─────────────── */
 function granRow(ctx, g, idx, now, opt) {
   opt = opt || {};
+  g = granPickMain(ctx, g);
   var h = '<div style="padding:11px 0;' + (idx ? LINE : "") + '">'
     + '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">'
     + icxBox(ctx, "symbols", g.sym, g.emo, 28, 7)
@@ -1928,7 +2101,7 @@ function granRow(ctx, g, idx, now, opt) {
     + '<span class="pill lv">' + esc(g.force) + "</span>"
     /* 솔 야누스 30레벨(야누스 3개 + 파운틴) 설치 사냥 기준 맵임을 카드마다 밝힌다 (v131) */
     + (g.janus ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#0f1a16;border:1px solid rgba(52,211,153,.35);color:#a7f3d0;white-space:nowrap" title="솔 야누스 30레벨 설치 사냥 — 야누스 3개 + 파운틴">🌿 3야누스+파운틴</span>' : "")
-    + (g.min ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#14171f;border:1px solid #2b2f3c;color:#fda4af;white-space:nowrap">⏱ ' + esc(g.min) + "</span>" : "")
+    + ((g.mobExp || g.min) ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#14171f;border:1px solid #2b2f3c;color:#fda4af;white-space:normal;line-height:1.5;max-width:100%">⏱ ' + esc(granExpText(g, lvKnown(ctx) ? levelOf(ctx) : 0, !!opt.gw)) + "</span>" : "")
     + (now ? '<span class="nowtag">지금</span>' : "")
     + "</div>"
     + '<div style="margin:7px 0 0 35px">'
@@ -2214,7 +2387,7 @@ function node260(ctx) {
   body += subHead("🗺️ 사냥 블록 — 6차·HEXA·심볼 일퀘 끝내고 시작", "짝수 정렬 266→268→…→284 + 비약 285 · 270·272·274에 쿠폰 집중");
   /* v131 — 260~285+ 사냥터는 사용자 지시대로 «솔 야누스 30레벨(3야누스+파운틴) 설치 사냥»에 좋은 맵만 골랐다 */
   body += '<div class="snote" style="margin-top:6px">🌿 <b>사냥터 기준 — 솔 야누스 30레벨(야누스 3개 + 파운틴)</b>을 깔고 <b>제자리·반제자리</b>로 도는 맵만 골랐어요. 야누스 3개가 모두 닿는 자리에서 서서 사냥하세요. <b>사냥터 이름(🗺️)을 누르면 3야누스+파운틴 배치도가 그 이름 위에 떠요.</b></div>';
-  body += '<div class="snote" style="margin-top:6px">⏱ <b>1소재 = 30분</b> 기준 — 아래 시간은 <b>1업 / 구간 돌파</b>에 걸리는 사냥 시간이에요(풀도핑·풀젠, 버닝 BEYOND 1+1 포함).</div>';
+  body += '<div class="snote" style="margin-top:6px">⏱ <b>1소재 = 30분</b> 기준 — 1업 소재 수는 <b>가성비 도핑(3배 경쿠 + 추경 50% + 익골 + VIP 경험 + 챌섭 1.5배 등, 약 +370~395%)</b> · <b>3야누스+파운틴 원젠컷</b>(젠당 마릿수 × 30분 240젠) · <b>렙차 보정</b>까지 넣어 레벨별로 계산했어요. 괄호는 <b>1소재당 오르는 경험치 비율</b>이에요.</div>';
   body += '<div class="snote" style="margin-top:6px"><b>200→266은 오픈 당일(12/17)</b> · 이 구간은 쿠폰·비약·사우나 <b>0</b> (예외: 260 아케인스톤 100억용 <b>4배 쿠폰 1장</b>)<br>'
     + "쿠폰·도핑은 <b>270·272·274</b> · 사우나는 패스분 2~14장(코인샵 30장 포함 최대 44장)을 <b>282·284</b>까지 보류</div>";
   body += granRow(ctx, GRAN[0], 0, isNow(ctx, GRAN[0].lo, GRAN[0].hi));
@@ -2253,7 +2426,7 @@ function node260(ctx) {
    ══════════════════════════════════════════════════════════════════ */
 function node270(ctx) {
   var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", f = farmNums();
-  body += granRow(ctx, GRAN[2], 0, isNow(ctx, GRAN[2].lo, GRAN[2].hi));
+  for (var gi = 2; gi <= 4; gi++) body += granRow(ctx, GRAN[gi], gi - 2, isNow(ctx, GRAN[gi].lo, GRAN[gi].hi));
   body += '<div class="snote" style="margin-top:7px"><b>오디움 포스 160~200</b> · 심볼 장착 + 버닝 BEYOND(+100)·보약으로 보충 — <b>잠긴 문 뒤 실험실 4는 200</b><br>· 1.2.422 — <b>오디움 일퀘 어센틱심볼 30개</b>(호텔 아르크스·도원경 동일)</div>';
   body += '<div class="snote" style="margin-top:6px">🧭 274 이후 착지 레벨은 <b>추정</b> · 쿠폰·도핑은 <b>270·272·274</b>에 몰아쓰기</div>';
   body += farmBox("🫐 블루베리 · 상급 EXP — 270·272·274 사냥 블록",
@@ -2281,7 +2454,7 @@ function node270(ctx) {
    ══════════════════════════════════════════════════════════════════ */
 function node275(ctx) {
   var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", f = farmNums();
-  body += granRow(ctx, GRAN[3], 0, isNow(ctx, GRAN[3].lo, GRAN[3].hi));
+  for (var gi = 5; gi <= 7; gi++) body += granRow(ctx, GRAN[gi], gi - 5, isNow(ctx, GRAN[gi].lo, GRAN[gi].hi));
   body += '<div class="snote" style="margin-top:7px"><b>도원경 포스 300</b> · 심볼 장착 + 버닝 BEYOND(+100)·보약으로 보충 · <b>도원경 일퀘 심볼 30개</b>(1.2.422)</div>';
   body += '<div class="snote" style="margin-top:6px">♨️ 사우나 <b>' + n3(f.saunaIn) + '장</b>은 <b>282·284</b>까지 보류 · 12/30 23:59 280이 급하면 일부만 앞당기기</div>';
   body += '<div class="snote" style="margin-top:6px">🧭 275 착지 · 279→280 비약 트리거는 <b>추정</b></div>';
@@ -2298,7 +2471,7 @@ function node275(ctx) {
    ══════════════════════════════════════════════════════════════════ */
 function node280(ctx) {
   var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "", f = farmNums(), li = libInfo(), G = goalProf();
-  body += granRow(ctx, GRAN[4], 0, isNow(ctx, GRAN[4].lo, GRAN[4].hi));
+  for (var gi = 8; gi <= 10; gi++) body += granRow(ctx, GRAN[gi], gi - 8, isNow(ctx, GRAN[gi].lo, GRAN[gi].hi));
   body += '<div class="snote" style="margin-top:7px"><b>아르테리아 포스 400 → 카르시온 430</b> · 심볼 장착 + 보약으로 보충</div>';
   body += farmBox("🍒 크림슨 + ♨️ 사우나 282·284 몰아쓰기 (280~284)",
     farmRow(ctx, "mecha_berry_farm", "🍒", "크림슨 메카베리 농장", "수령 12/30 23:59 · 만료 12/31 02:00", FARMS[1].desc)
@@ -2339,7 +2512,7 @@ function node280(ctx) {
    ══════════════════════════════════════════════════════════════════ */
 function node285(ctx) {
   var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "";
-  body += granRow(ctx, GRAN[5], 0, isNow(ctx, GRAN[5].lo, GRAN[5].hi));
+  body += granRow(ctx, GRAN[11], 0, isNow(ctx, GRAN[11].lo, GRAN[11].hi));
   body += '<div class="snote" style="margin-top:7px"><b>카르시온 포스 430~500</b> · 일퀘로 포스 따라가기</div>';
   body += trow("🧗 <b>한계 수련</b> — 290+ 사냥 경험치 1.5~2.5배 (1.2.422 신규)",
     "· <b>290레벨</b>부터 · [한계 수련] 작전본부의 소동(<b>탈라하트 퀘스트 완료 필요</b>) → 한계를 넘어서는 길 퀘스트로 해금 후 통합 메뉴·단축키<br>"
@@ -2358,7 +2531,7 @@ function node285(ctx) {
    서버·하이퍼 버닝·아이템 버닝·챌린저스 패스·티어·서플라이·리프·챌린저스 아티팩트 같은
    챌린저스 월드 전용 STEP 은 한 줄도 넣지 않는다(육성 탭 필터링 강화 · v122). */
 function buildGwNodes(ctx) {
-  var nodes = [], i, s, arkBody = "", granBody = ["", "", "", "", "", ""];
+  var nodes = [], i, s, arkBody = "", granBody = [];
   var gwNote = '<div class="ir-s" style="line-height:1.7;margin-top:6px">🌐 일반 월드 기준이에요 — <b>챌린저스 비기너(경험치 1.5배)</b>가 없고, <b>유니온 공격대·점령 효과</b>와 <b>타 직업 링크(메르·에반·아란)·제로 링크</b>는 그대로 쓸 수 있어요.</div>';
   nodes.push({ n: 1, lo: 0, hi: 199, icon: imgTag("", 24, "🧭"),
     title: "Lv.1 ~ 199 · 시작 준비", sub: "5차 전직까지 · 테마던전·사냥·일일 콘텐츠",
@@ -2379,13 +2552,13 @@ function buildGwNodes(ctx) {
   nodes.push({ n: 3, lo: 260, hi: 269, icon: imgTag(iconData(ctx, "symbols", "세르니움"), 24, "⚡"),
     title: "Lv.260 ~ 269 · 세르니움 · 아르크스", sub: "6차 전직(아케인스톤 100억) · 어센틱심볼 일퀘", body: '<div class="snote" style="margin-top:6px">🌿 사냥터는 <b>솔 야누스 30레벨(야누스 3개 + 파운틴)</b>을 깔고 제자리·반제자리로 도는 기준이에요.</div>' + granBody[0] + granBody[1] + '<div class="snote" style="margin-top:6px">⚡ 260에서 <b>6차 전직</b>(아케인스톤 100억)을 먼저 끝내고 HEXA 코어를 열면 사냥이 빨라져요. 세르니움은 어센틱포스가 맞지 않으면 딜이 반감되니 리멘에서 100억을 채우고 넘어가세요.</div>' + gwNote });
   nodes.push({ n: 4, lo: 270, hi: 274, icon: imgTag(iconData(ctx, "symbols", "오디움"), 24, "🧪"),
-    title: "Lv.270 ~ 274 · 오디움", sub: "오디움 어센틱심볼 · 일퀘", body: granBody[2] });
+    title: "Lv.270 ~ 274 · 오디움", sub: "오디움 어센틱심볼 · 일퀘", body: granBody[2] + granBody[3] + granBody[4] });
   nodes.push({ n: 5, lo: 275, hi: 279, icon: imgTag(iconData(ctx, "symbols", "도원경"), 24, "🌅"),
-    title: "Lv.275 ~ 279 · 도원경", sub: "도원경 어센틱심볼 · 일퀘", body: granBody[3] });
+    title: "Lv.275 ~ 279 · 도원경", sub: "도원경 어센틱심볼 · 일퀘", body: granBody[5] + granBody[6] + granBody[7] });
   nodes.push({ n: 6, lo: 280, hi: 284, icon: imgTag(iconData(ctx, "symbols", "아르테리아"), 24, "🍒"),
-    title: "Lv.280 ~ 284 · 아르테리아", sub: "아르테리아 어센틱심볼 · 일퀘", body: granBody[4] });
+    title: "Lv.280 ~ 284 · 아르테리아", sub: "아르테리아 어센틱심볼 · 일퀘", body: granBody[8] + granBody[9] + granBody[10] });
   nodes.push({ n: 7, lo: 285, hi: 999, icon: imgTag(iconData(ctx, "symbols", "카르시온"), 24, "🪸"),
-    title: "Lv.285+ · 카르시온", sub: "카르시온 어센틱심볼 · 일퀘 · 290+ 한계 수련", body: granBody[5]
+    title: "Lv.285+ · 카르시온", sub: "카르시온 어센틱심볼 · 일퀘 · 290+ 한계 수련", body: granBody[11]
       + '<div class="snote" style="margin-top:7px">🧗 <b>한계 수련 (290+)</b> — 290+에서 <b>[한계 수련] 작전본부의 소동</b>(탈라하트 퀘스트 완료) → <b>한계를 넘어서는 길</b>로 해금. <b>에리온의 동력석 1개</b>로 1~7단계 수련을 시작하면 현재 레벨의 가장 높은 사냥터에서 <b>최종 데미지 -45%~-90%</b> 대신 <b>사냥 경험치 1.5~2.5배</b>(목표 9,000마리 · 다른 경험치 효과와 곱연산, 룬·버닝 필드엔 미적용). 동력석은 290+ 사냥터 레벨 범위 몹 100마리당 일 1개 또는 메포 1,000원(월드당 주 50개).</div>' });
   return nodes;
 }
