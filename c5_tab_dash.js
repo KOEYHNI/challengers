@@ -956,7 +956,8 @@
         .replace("친위대장듄켈", "듄켈")
         .replace("선택받은세렌", "세렌")
         .replace("감시자칼로스", "칼로스")
-        .replace("최초의대적자", "대적자");
+        .replace("최초의대적자", "대적자")
+        .replace("시즌보스힐데", "힐데");
     }
     for (var i = 0; i < cl.length; i++) {
       var rec = cl[i];
