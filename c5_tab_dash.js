@@ -189,16 +189,30 @@
     if (!b) return null;
     return { bosses: b, at: String(o.at || ""), name: String(o.name || "") };
   }
-  function bossSelManual(curName, CALC) {
+  function bossExistsIn(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return true;
+    return false;
+  }
+  /* v149 — 저장된 수동 선택 원본(미격파 표시 "" 포함). API 기록 위에 사용자가 직접 건드린 값만 남아요. */
+  function bossSelOverrides(curName, CALC) {
     var info = bossSelManualInfo(curName);
-    var out = {}, list = bossListOf(CALC), i, k, d;
+    var out = {}, list = bossListOf(CALC), k, d;
     if (!info) return out;
     for (k in info.bosses) {
       if (!Object.prototype.hasOwnProperty.call(info.bosses, k)) continue;
+      if (list.length && !bossExistsIn(list, k)) continue;
       d = String(info.bosses[k] || "");
-      if (!d) continue;
-      if (list.length && bossDiffIdx(list, k, d) < 0) continue;
+      if (d && list.length && bossDiffIdx(list, k, d) < 0) continue;
       out[k] = d;
+    }
+    return out;
+  }
+  function bossSelManual(curName, CALC) {
+    var raw = bossSelOverrides(curName, CALC), out = {}, k;
+    for (k in raw) {
+      if (!Object.prototype.hasOwnProperty.call(raw, k)) continue;
+      if (!raw[k]) continue;
+      out[k] = raw[k];
     }
     return out;
   }
@@ -208,30 +222,48 @@
     var d = (B && B.data) || null;
     var curName = String((d && d.name) || (root.CH5 && root.CH5.state && root.CH5.state.name) || "");
     var list = bossListOf(B && B.CALC);
-    var map = bossSelManual(curName, B && B.CALC);
+    var map = bossSelOverrides(curName, B && B.CALC);
     var df = String(diff || "");
-    if (df && list.length && bossDiffIdx(list, id, df) < 0) return map;
-    if (df) map[id] = df; else delete map[id];
+    if (df && list.length && bossDiffIdx(list, id, df) < 0) return bossSelManual(curName, B && B.CALC);
+    if (df) {
+      map[id] = df;
+    } else {
+      /* v149 — API에서 격파로 잡힌 보스를 «미격파»로 바꾸면 지우지 않고 "" 로 남겨 API 기본값을 덮어써요.
+         API 기록이 없는 보스의 «미격파»는 그냥 키를 지워요. */
+      var apiSel = {};
+      try { apiSel = apiBossSel(B && B.CALC, d) || {}; } catch (eApi) { apiSel = {}; }
+      if (apiSel && apiSel[id]) map[id] = ""; else delete map[id];
+    }
     var t = todayD();
     try {
       dvSet(KEY_BOSS_SEL, JSON.stringify({ name: curName, bosses: map, at: (t.getMonth() + 1) + "/" + t.getDate() }));
     } catch (e) {}
-    return map;
+    return bossSelManual(curName, B && B.CALC);
   }
   function bossSelManualClear() {
     try { dvDel(KEY_BOSS_SEL); } catch (e) {}
     try { lsDel(KEY_BOSS_SEL); } catch (e2) {}
     return {};
   }
-  /* API 격파(이번 주) ∪ 클리어 보스 입력 — 같은 보스는 더 높은 난이도 하나만 */
+  /* v149 — API 격파(이번 주) ∪ 수동 선택. 사용자가 직접 건드린 보스(난이도 변경·미격파 "")는 API보다 우선해요.
+     · 건드리지 않은 보스는 API 격파 기록을 그대로 쓰고, 서로 다른 보스는 합산해 중복 계산이 없어요. */
   function bossSelMerge(CALC, apiSel, manSel) {
     var out = {}, list = bossListOf(CALC), k;
     if (apiSel) for (k in apiSel) if (Object.prototype.hasOwnProperty.call(apiSel, k) && apiSel[k]) out[k] = apiSel[k];
     if (manSel) for (k in manSel) {
-      if (!Object.prototype.hasOwnProperty.call(manSel, k) || !manSel[k]) continue;
-      if (!out[k] || (list.length && bossDiffIdx(list, k, manSel[k]) > bossDiffIdx(list, k, out[k]))) out[k] = manSel[k];
+      if (!Object.prototype.hasOwnProperty.call(manSel, k)) continue;
+      var v = String(manSel[k] || "");
+      if (!v) { delete out[k]; continue; }
+      if (list.length && bossDiffIdx(list, k, v) < 0) continue;
+      out[k] = v;
     }
     return out;
+  }
+  /* v149 — 팝업·점수 공용: API 기록을 기본값으로 불러오고 수동 선택(미격파 포함)으로 덮어쓴 최종 선택 */
+  function bossSelEffective(curName, CALC, data) {
+    var apiSel = {};
+    try { apiSel = apiBossSel(CALC, data) || {}; } catch (e) { apiSel = {}; }
+    return bossSelMerge(CALC, apiSel, bossSelOverrides(curName, CALC));
   }
   /* 보스 선택의 보스 미션 점수 합계 (난이도 이하 누적) */
   function bossSelPoint(CALC, sel) {
@@ -540,7 +572,8 @@
     return {
       has: false, lv: 0, loading: false, hasName: false,
       points: 0, levelPoint: 0, bossPoint: 0, weeklyPoint: 0, weeklyWeeks: 0,
-      bossManCount: 0, bossManPoint: 0, bossSelManual: null,
+      bossManCount: 0, bossManPoint: 0, bossManRawCount: 0, bossEffCount: 0, bossEffPoint: 0, bossApiCount: 0,
+      bossSelManual: null, bossSelEffective: null,
       tier: null, next: null, blocked: null, hilde: "",
       tierManual: 0, tierFromPoint: 0, tierLifted: false, tierFixedDown: false, tierAutoN: 0, tierBuffApplied: false, gwManual: null, cwBuffTier: null,
       challengersWorld: true, generalWorld: false,
@@ -613,13 +646,23 @@
     } else {
       /* 63차 (v148) — 내 총점 = 레벨 점수(API) + 주간 미션 풀참 누적 점수(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력)
          · 클리어 보스 입력(bossSelManual)은 계산기(c5c_cw_v1)와 저장·상태가 분리된 «실제 클리어 기록»이에요
+         · v149 — API 격파 기록을 기본값으로 불러오고, 사용자가 직접 건드린 보스(다른 난이도·미격파)만 수동값으로 덮어써요
          · «내 점수» 직접 입력은 폐지(사용자 지시 «점수빼고») — 예전 저장값은 쓰지 않아요 */
       var apiSel0 = apiBossSel(B.CALC, d);
+      var manRaw0 = bossSelOverrides(d.name, B.CALC);
       var manSel0 = bossSelManual(d.name, B.CALC);
-      var mergedSel0 = bossSelMerge(B.CALC, apiSel0, manSel0);
+      var mergedSel0 = bossSelMerge(B.CALC, apiSel0, manRaw0);
       c.bossSelManual = manSel0;
+      c.bossSelEffective = mergedSel0;
+      /* v149 — ""(미격파 덮어쓰기)도 «직접 건드린 기록»으로 세서 초기화 버튼을 보여 줘요 */
+      var rawN0 = 0, rawK0;
+      for (rawK0 in manRaw0) if (Object.prototype.hasOwnProperty.call(manRaw0, rawK0)) rawN0++;
+      c.bossManRawCount = rawN0;
       c.bossManCount = bossSelCount(manSel0);
       c.bossManPoint = bossSelPoint(B.CALC, manSel0);
+      c.bossEffCount = bossSelCount(mergedSel0);
+      c.bossEffPoint = bossSelPoint(B.CALC, mergedSel0);
+      c.bossApiCount = bossSelCount(apiSel0);
       var wm0 = weeklyMissionInfo();
       /* 주간 미션은 Lv.260+ 챌린저스 패스 참여부터 — 260 미만은 주간 미션 점수를 더하지 않음 */
       c.weeklyWeeks = (c.lv >= 260) ? wm0.weeks : 0;
@@ -1544,11 +1587,13 @@
      · 찍는 순간 자동 저장·점수 반영 · 체크한 보스가 있으면 개수·보스 점수 요약과 작은 초기화 버튼을 옆에 둬요 */
   function bossInputHtml(c) {
     if (c && c.generalWorld === true) return "";
-    var n = num(c && c.bossManCount), pt = num(c && c.bossManPoint);
+    /* v149 — API 클리어 기록을 불러와 체크된 상태로 보여 주므로 요약은 API 포함 최종 선택 기준이에요 */
+    var n = num(c && c.bossEffCount), pt = num(c && c.bossEffPoint);
     var has = n > 0;
+    var touched = num(c && c.bossManRawCount) > 0;
     return '<div class="c5d-bossin' + (has ? ' has' : '') + '">'
       + '<button type="button" class="c5d-bossin-btn" data-c5bossopen="1" aria-haspopup="dialog" aria-controls="c5bossm" title="클리어한 보스를 난이도까지 찍으면 그 이하 난이도와 합쳐서 보스 미션 점수를 계산해요">⚔️ 클리어 보스 입력</button>'
-      + (has ? '<button type="button" class="c5d-bossin-clr" data-c5bossclear="1" title="체크한 클리어 보스를 모두 지워요">초기화</button>' : '')
+      + (touched ? '<button type="button" class="c5d-bossin-clr" data-c5bossclear="1" title="직접 바꾼 클리어 보스 입력을 지우고 API 기록 기준으로 돌아가요">초기화</button>' : '')
       + '</div>'
       + '<div class="c5d-bossin-sum">' + (has
           ? '· 체크한 보스 <b>' + n + '종</b> · 보스 미션 <b>+' + comma(pt) + '점</b>'
@@ -1834,7 +1879,7 @@
       }
       if (c.blocked && !(c.next && c.next.gated)) h += '<span class="c5d-warn">⚠️ 힐데(' + (HILDE_KR[c.blocked.hilde] || c.blocked.hilde) + ') 미격파 → ' + esc(c.blocked.name) + ' 잠김</span>';
       h += buffTierLine(c);
-      if (!c.bossManCount) h += '<span class="c5d-sub2" style="display:block;margin-top:4px">· 깬 보스를 찍으면 정확한 점수가 계산돼요 — 위 <b>⚔️ 클리어 보스 입력</b></span>';
+      if (!c.bossEffCount) h += '<span class="c5d-sub2" style="display:block;margin-top:4px">· 깬 보스를 찍으면 정확한 점수가 계산돼요 — 위 <b>⚔️ 클리어 보스 입력</b></span>';
     }
     h += '</div>';
 
@@ -6561,7 +6606,7 @@
     var wb = etaWeeklyBoss(B, c);
     /* 63차 (v148) — 내 점수 = 레벨 점수 + 주간 미션 풀참 누적(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력) */
     var total = num(c.points);
-    var noBossHint = (c && !c.bossManCount && !c.pointsManual) ? " · 깬 보스를 찍으면 정확한 점수가 계산돼요" : "";
+    var noBossHint = (c && !c.bossEffCount && !c.pointsManual) ? " · 깬 보스를 찍으면 정확한 점수가 계산돼요" : "";
     /* 54차 (v134) — 직접 고른 티어가 목표 티어 이상이면 «달성»으로 봐요.
        (점수 카드는 «현재 챌린저»인데 코멘트만 «+60,000점 필요»라 반대가 되던 자리.
         티어를 바꾸면 다음 paint 에서 코멘트도 바로 다시 계산돼요) */
@@ -7302,9 +7347,12 @@
     /* 63차 (v148) — 클리어 보스 입력 (캐릭터별 실제 클리어 기록 · 계산기와 분리) + 주간 미션 풀참 누적 */
     bossSelManual: bossSelManual,
     bossSelManualInfo: bossSelManualInfo,
+    bossSelOverrides: bossSelOverrides,
+    bossSelEffective: bossSelEffective,
     bossSelManualSet: bossSelManualSet,
     bossSelManualClear: bossSelManualClear,
     bossSelMerge: bossSelMerge,
+    apiBossSel: apiBossSel,
     bossSelPoint: bossSelPoint,
     bossSelCount: bossSelCount,
     weeklyMissionInfo: weeklyMissionInfo,
