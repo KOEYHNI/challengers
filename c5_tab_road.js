@@ -846,7 +846,7 @@ function stageOf(lv) {
   if (lv < 200) return ARK[0];
   return s[s.length - 1];
 }
-function bandText(s) { return (s.hi >= 999) ? ("Lv." + s.lo + "+") : ("Lv." + s.lo + "~" + s.hi); }
+function bandText(s) { return (s.hi >= 999) ? ("Lv." + s.lo + "+") : (s.lo === s.hi ? "Lv." + s.lo : ("Lv." + s.lo + "~" + s.hi)); }
 
 /* ══════════════════════════════════════════════════════════════════
    0. 타임라인 부품 — STEP 헤더 · 레일 · 소제목
