@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=147" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=147">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=147">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=147">
+<link rel="icon" href="favicon.ico?v=148" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=148">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=148">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=148">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -693,6 +693,26 @@ section[id],.sec,details{scroll-margin-top:64px}
 .mchip2.on .mchk{opacity:1;color:#fecaca}
 .macc-phint{margin-top:6px;font-size:9.5px;color:#7e8699;line-height:1.45}
 .macc-gw{display:block;font-size:12px;color:#aab3c5;line-height:1.45;padding:2px 0}
+/* v148 — ⚔️ 클리어 보스 입력 팝업 · 진입 버튼 */
+.macc-bossrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
+.macc-bossbtn{font-family:inherit;font-size:12.5px;font-weight:800;color:#ffe1e1;padding:9px 14px;border-radius:9px;border:1px solid #ef4444;background:linear-gradient(180deg,#3a1418,#221013);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.macc-bossbtn:active{background:linear-gradient(180deg,#4a181d,#2a1418)}
+.macc-bosssum{font-size:11px;color:#aab2c5;line-height:1.45;min-width:0}
+.macc-bosssum b{color:#ffd7d7}
+.c5bm-box{max-width:430px;padding:12px 12px 12px}
+.c5bm-body{padding-top:6px;min-height:120px}
+.c5bm-grid{position:relative;margin-top:2px;padding:2px 0 0}
+.c5bm-sum{margin-top:10px;font-size:11px;color:#aab2c5;line-height:1.5;text-align:center}
+.c5bm-sum b{color:#e6e9f2}
+.c5bm-note{margin-top:4px;font-size:10.5px;color:#7e8699;line-height:1.5;text-align:center}
+.c5bm-acts{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.c5bm-clr{font-family:inherit;font-size:11.5px;font-weight:800;color:#ffd0d0;background:#1a1114;border:1px solid rgba(239,68,68,.45);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.c5bm-clr:active{background:#2a1418}
+@media(pointer:coarse),(max-width:640px){
+  .c5bm-grid .c5cw-btile{min-height:44px}
+  .c5bm-grid .c5cw-dbtn{min-height:44px}
+  .macc-bossbtn{min-height:44px}
+}
 @media (pointer:coarse){.mchip2{min-height:38px}}
 /* 📅 시즌 일정 캘린더 (38차) */
 .calbtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:0;padding:0;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:12px;border:1px solid rgba(239,68,68,.42);background:#1b1216;color:#ffd0d0;font-size:10px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -968,7 +988,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
   <header class="hero">
     <div class="hhead">
-      <h1><img class="hlogo" src="assets/challengers-logo.png?v=147" alt="챌린저스 월드">챌린저스 가이드</h1>
+      <h1><img class="hlogo" src="assets/challengers-logo.png?v=148" alt="챌린저스 월드">챌린저스 가이드</h1>
       <div class="hact">
         <span class="dday" id="dday">D-1</span>
         <button class="calbtn" id="calbtn" type="button" data-cal-open="1" aria-label="시즌 캘린더" title="시즌 캘린더"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17"/><path d="M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg></button>
@@ -999,6 +1019,11 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <div class="c5m-bd" id="macc" hidden role="dialog" aria-modal="true" aria-label="레벨 · 목표 · 패스 설정">
     <div class="c5m-box">
       <div class="c5m-hd"><span class="c5m-t">✏️ 레벨 · 목표 · 패스 설정</span><button type="button" class="c5m-x" id="mclose" aria-label="닫기">✕</button></div>
+      <!-- v148 — 깬 보스 미션 찍기 팝업 진입 버튼 (현황판 티어 아래 버튼과 같은 팝업을 연다) -->
+      <div class="macc-bossrow">
+        <button type="button" class="macc-bossbtn" id="macc-bossbtn" data-c5bossopen="1" aria-haspopup="dialog" aria-controls="c5bossm">⚔️ 클리어 보스 입력</button>
+        <span class="macc-bosssum" id="macc-bosssum"></span>
+      </div>
       <div class="c5m-sec">
         <div class="macc-hd" style="margin-bottom:5px"><span class="macc-t">레벨 수동 입력</span><span class="macc-s">API 없이도 이 레벨로 계산</span></div>
         <div class="macc-row">
@@ -1017,6 +1042,15 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
       <!-- 46차 (v126) — 환산 숫자의 기준을 모달에서 먼저 밝힌다(미리보기 ≠ 등록 후) -->
       <div class="c5m-note2" id="macc-specnote" style="margin-top:6px"><b>환산 기준</b> — 등록 전·수동 레벨 상태의 숫자는 <b>레벨·목표 기준 추정</b>이고, 닉네임을 등록하면 <b>실제 장착 장비 + 어빌·유니온·링크·심볼·6차</b>를 넣은 엔진 값으로 다시 계산돼요. 그래서 두 숫자가 다를 수 있어요.</div>
       <div class="c5m-ft"><button type="button" class="c5m-ok" id="mok" title="레벨·패스·목표·직업을 모두 저장하고 창을 닫아요">완료</button></div>
+    </div>
+  </div>
+
+  <!-- v148 — ⚔️ 클리어 보스 입력 팝업 (4열 보스 타일 그리드 — 티어·계산 탭 «목표 보스 미션»과 같은 모양·동작) -->
+  <div class="c5m-bd" id="c5bossm" hidden role="dialog" aria-modal="true" aria-label="클리어 보스 입력">
+    <div class="c5m-box c5bm-box">
+      <div class="c5m-hd"><span class="c5m-t">⚔️ 클리어 보스 입력</span><button type="button" class="c5m-x" id="bossmx" aria-label="닫기">✕</button></div>
+      <div class="c5bm-body" id="bossmbody"></div>
+      <div class="c5m-ft"><button type="button" class="c5m-ok" id="bossmok" title="저장은 찍는 순간 이미 자동으로 돼 있어요 — 창만 닫아요">완료</button></div>
     </div>
   </div>
 
@@ -1053,28 +1087,28 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=147" defer></script>
-<script src="c5_item_icons.js?v=147" defer></script>
-<script src="c5_skill_icons.js?v=147" defer></script>
-<script src="c5_calc.js?v=147" defer></script>
-<script src="c5_hero.js?v=147" defer></script>
+<script src="c5_icons.js?v=148" defer></script>
+<script src="c5_item_icons.js?v=148" defer></script>
+<script src="c5_skill_icons.js?v=148" defer></script>
+<script src="c5_calc.js?v=148" defer></script>
+<script src="c5_hero.js?v=148" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=147" defer></script>
-<script src="c5_jobs_p2.js?v=147" defer></script>
-<script src="c5_jobs_p3.js?v=147" defer></script>
-<script src="c5_jobs_hexa.js?v=147" defer></script>
+<script src="c5_jobs_data.js?v=148" defer></script>
+<script src="c5_jobs_p2.js?v=148" defer></script>
+<script src="c5_jobs_p3.js?v=148" defer></script>
+<script src="c5_jobs_hexa.js?v=148" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=147" defer></script>
-<script src="class_coef_extra.js?v=147" defer></script>
-<script src="core.js?v=147" defer></script>
-<script src="c5_spec.js?v=147" defer></script>
+<script src="job_cuts_extra.js?v=148" defer></script>
+<script src="class_coef_extra.js?v=148" defer></script>
+<script src="core.js?v=148" defer></script>
+<script src="c5_spec.js?v=148" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=147" defer></script>
-<script src="c5_tab_dash.js?v=147" defer></script>
-<script src="c5_gh_nexon.js?v=147" defer></script>
-<script src="c5_tab_road.js?v=147" defer></script>
-<script src="c5_janus_imgs.js?v=147" defer></script>
-<script src="c5_tab_rest.js?v=147" defer></script>
+<script src="c5_goal.js?v=148" defer></script>
+<script src="c5_tab_dash.js?v=148" defer></script>
+<script src="c5_gh_nexon.js?v=148" defer></script>
+<script src="c5_tab_road.js?v=148" defer></script>
+<script src="c5_janus_imgs.js?v=148" defer></script>
+<script src="c5_tab_rest.js?v=148" defer></script>
 <script>
 (function(){
 "use strict";
@@ -1397,7 +1431,7 @@ function migrateChecksTo(name){
 /* ── 기기 저장 키도 캐릭터별로 (수동 레벨·수동 티어/점수·헥사 설정) ──
    · 이름이 없으면 예전 공용 키 그대로 → 이름 없는 화면/테스트도 그대로 동작
    · 이름이 있으면 <키>@<이름토큰> 에 저장하고, 없을 때만 예전 공용 값을 기본값으로 읽는다 */
-var PC_KEYS = { 'manual_lv': 1, 'ch5_tier_man': 1, 'ch5_point_man': 1, 'ch5_hx': 1, 'job_man': 1 };
+var PC_KEYS = { 'manual_lv': 1, 'ch5_tier_man': 1, 'ch5_point_man': 1, 'ch5_boss_sel': 1, 'ch5_hx': 1, 'job_man': 1 };
 function pcScoped(k){ var n = curChar(); return n ? (k + '@' + encName(n)) : k; }
 function pcGetRaw(k){
   var n = curChar();
@@ -2389,25 +2423,36 @@ function scoreInfo(){
     return out;
   }
   var sel = scoreBossSel(C, d);
+  /* v148 — 현황판 «클리어 보스 입력»(캐릭터별 실제 클리어 기록)을 합친다 — 더 높은 난이도 하나만 */
+  try {
+    if (DASH && typeof DASH.bossSelManual === "function" && typeof DASH.bossSelMerge === "function") {
+      sel = DASH.bossSelMerge(C, sel, DASH.bossSelManual((d && d.name) || out.name, C));
+    }
+  } catch (eSel0) {}
   var res = null;
   if (C && C.challengers && typeof C.challengers.calc === "function"){
     try { res = C.challengers.calc({ level: out.level, exp: out.exp, bosses: sel }); } catch (e) { res = null; }
   }
+  /* v148 — 주간 미션 풀참 누적 점수(현재 주차까지 · 주 500점) — Lv.260+ 만 */
+  var wkP = 0;
+  try { if (out.level >= 260 && DASH && typeof DASH.weeklyMissionInfo === "function") { var wmI = DASH.weeklyMissionInfo(); wkP = Number(wmI && wmI.point) || 0; } } catch (eWk0) { wkP = 0; }
+  out.weeklyPoint = wkP;
   if (res && typeof res.totalPoint === "number"){
     out.levelPoint = res.level ? res.level.point : 0;
     out.bossPoint = res.boss ? res.boss.point : 0;
-    out.point = res.totalPoint;
+    out.point = res.totalPoint + wkP;
     out.tier = res.tier ? res.tier.n : 0;
     out.tierName = res.tier ? res.tier.name : "";
     out.blocked = res.blocked || null;
   } else {
     out.levelPoint = levelPoints(out.level);
-    out.point = out.levelPoint;
+    out.point = out.levelPoint + wkP;
     for (var i = 0; i < TIERS.length; i++) if (TIERS[i].point && out.point >= TIERS[i].point) out.tier = TIERS[i].n;
   }
-  /* 수동 점수 — 입력 시점 스냅샷 + 그 뒤 증가분만 (현황판과 같은 규칙) */
+  /* (옛 호환) «내 점수» 직접 입력은 폐지(v148) — 같은 세션에서 applyPointManual 로 명시 호출된 경우만 옛 스냅샷 계산을 써요 */
   try {
-    if (DASH && typeof DASH.pointManualInfo === "function" && C && C.challengers){
+    if (DASH && typeof DASH.pointManualActive === "function" && DASH.pointManualActive()
+        && typeof DASH.pointManualInfo === "function" && C && C.challengers){
       var man = DASH.pointManualInfo(out.name);
       if (man && typeof man.pt === 'number'){
         var nowSel = sel, savedMap = man.bossMap || {}, addBoss = 0, bid, bb, dd, ptNow;
@@ -4933,6 +4978,7 @@ function resetManualInputAfterRefresh(){
    (매 paint 마다 불러도 사용자가 치고 있는 숫자를 되돌리지 않게 — 46차 v126) */
 function syncManualUI(light){
   var m = manualLv(), api = apiLevel();
+  try { if (typeof syncBossBtnSummary === "function") syncBossBtnSummary(); } catch (eBm0) {}
   var btn = document.getElementById('mbtn');
   if (btn){
     btn.className = 'mbtn' + (m ? ' on' : '');
@@ -5617,6 +5663,148 @@ function closeManualModal(opts){
   }
   return unsaved;
 }
+/* ══════════════════════════════════════════════════════════════════════
+   63차 (v148) — ⚔️ 클리어 보스 입력 팝업 (#c5bossm)
+   · 현황판 티어 사다리 아래 «⚔️ 클리어 보스 입력» 버튼(주 진입)과 수동입력 모달(#macc)의 같은 버튼이 연다
+   · 4열 보스 타일 그리드는 티어·계산 탭 «목표 보스 미션»과 같은 함수(C5_CALC.challengers.gridHtml)를 써요
+   · 찍는 순간 캐릭터별 «실제 클리어 기록»(ch5_boss_sel)에 자동 저장되고 현황판 점수·티어가 바로 다시 계산돼요
+   · 계산기(c5c_cw_v1)와는 저장 키·상태가 완전히 분리 — 계산기 «목표 보스 미션»의 기본값으로만 들어가요(단방향)
+   ══════════════════════════════════════════════════════════════════════ */
+var bossMOpenId = null;                  /* 난이도 팝오버가 열린 보스 id */
+function bossMCurName() {
+  var d = D();
+  return String((d && d.name) || state.name || "");
+}
+function bossMGateLv() {
+  try { var ml = manualLv(); if (ml) return Number(ml) || 0; } catch (e) {}
+  var d = D();
+  return Number(d && d.level) || 0;
+}
+function bossMSel() {
+  var DASH = window.C5_TAB_DASH;
+  if (DASH && typeof DASH.bossSelManual === "function") return DASH.bossSelManual(bossMCurName(), window.C5_CALC) || {};
+  return {};
+}
+function bossMSumHtml(sel) {
+  var DASH = window.C5_TAB_DASH, C = window.C5_CALC;
+  var n = 0, k;
+  for (k in sel) if (Object.prototype.hasOwnProperty.call(sel, k) && sel[k]) n++;
+  if (!n) return "";
+  var pt = (DASH && typeof DASH.bossSelPoint === "function") ? DASH.bossSelPoint(C, sel) : 0;
+  return "체크한 보스 <b>" + n + "종</b> · 보스 미션 <b>+" + comma(pt) + "점</b>";
+}
+function syncBossBtnSummary() {
+  var el = document.getElementById("macc-bosssum");
+  if (!el) return;
+  var t = bossMSumHtml(bossMSel());
+  el.innerHTML = t || "깬 보스를 찍으면 레벨 점수 · 주간 미션 점수와 합쳐서 자동으로 계산돼요";
+}
+function paintBossModal() {
+  var el = document.getElementById("c5bossm");
+  if (!el) return;
+  var body = document.getElementById("bossmbody");
+  if (!body) return;
+  var C = window.C5_CALC;
+  var sel = bossMSel();
+  var gate = bossMGateLv();
+  var api = { assetBase: (window.CH5 && window.CH5.assetBase) || "assets/" };
+  var grid = null;
+  try {
+    if (C && C.challengers && typeof C.challengers.gridHtml === "function")
+      grid = C.challengers.gridHtml(api, sel, gate, bossMOpenId, {});
+  } catch (e) { grid = null; }
+  var h = '<div class="c5cw-bhd" style="margin-top:0"><b>깬 보스 미션</b><span>보스를 눌러 깬 난이도를 고르면 그 이하 난이도까지 자동으로 체크돼요</span></div>';
+  h += '<div class="c5bm-grid">' + (grid && grid.html ? grid.html : '<div class="c5c-warn">보스 목록을 불러오지 못했어요 — 잠시 뒤 다시 열어 주세요</div>') + '</div>';
+  var n = 0, k2;
+  for (k2 in sel) if (Object.prototype.hasOwnProperty.call(sel, k2) && sel[k2]) n++;
+  if (n) {
+    var pt = (window.C5_TAB_DASH && typeof window.C5_TAB_DASH.bossSelPoint === "function") ? window.C5_TAB_DASH.bossSelPoint(C, sel) : 0;
+    h += '<div class="c5bm-sum">· 체크한 보스 <b>' + n + '종</b> · 보스 미션 <b>+' + comma(pt) + '점</b> <i style="font-style:normal;color:#7e8699">· 누르는 즉시 저장돼요</i></div>';
+    h += '<div class="c5bm-acts"><button type="button" class="c5bm-clr" data-bossmclear="1" title="체크한 클리어 보스를 모두 지워요">전체 초기화</button></div>';
+  } else {
+    h += '<div class="c5bm-sum">· 아직 체크한 보스가 없어요 — 보스를 눌러 깬 난이도를 고르면 바로 저장되고 점수에 더해져요</div>';
+  }
+  h += '<div class="c5bm-note">· 실제로 1인 격파한 보스만 찍어 주세요 · 체크한 내용은 이 캐릭터에만 저장되고, 계산기의 목표 보스와는 따로예요</div>';
+  body.innerHTML = h;
+  try { bossMTipPos(); } catch (eTP) {}
+  try { syncBossBtnSummary(); } catch (eSB) {}
+}
+/* 열린 난이도 툴팁을 보스 타일 위/아래에 띄운다 — 계산기(paintCw)와 같은 계산 */
+function bossMTipPos() {
+  try {
+    var box = document.getElementById("bossmbody");
+    if (!box || !bossMOpenId) return;
+    var secEl = box.querySelector(".c5bm-grid");
+    var tipEl = box.querySelector(".c5cw-tip");
+    var tileEl = box.querySelector('.c5cw-btile[data-boss="' + bossMOpenId + '"]');
+    if (!secEl || !tipEl || !tileEl || !secEl.getBoundingClientRect || !tileEl.getBoundingClientRect || !tipEl.getBoundingClientRect) return;
+    var sr = secEl.getBoundingClientRect(), tr = tileEl.getBoundingClientRect();
+    var tpr = tipEl.getBoundingClientRect();
+    var tw = tpr.width || 260, th = tpr.height || 100;
+    var cx = (tr.left - sr.left) + tr.width / 2;
+    var lx = Math.max(6, Math.min((sr.width || 320) - tw - 6, cx - tw / 2));
+    var tyAbove = (tr.top - sr.top) - th - 9;
+    var tyBelow = (tr.bottom - sr.top) + 9;
+    var placeBelow = (tr.bottom - sr.top) + th + 14 <= (sr.height || 600);
+    var placeAbove = !placeBelow && (tyAbove >= 4);
+    tipEl.style.left = Math.round(lx) + "px";
+    tipEl.style.top = Math.round(placeAbove ? tyAbove : tyBelow) + "px";
+    tipEl.classList.add(placeAbove ? "above" : "below");
+    var arrX = Math.max(16, Math.min(tw - 16, cx - lx));
+    tipEl.style.setProperty("--arr-x", Math.round(arrX) + "px");
+  } catch (e) {}
+}
+function openBossModal() {
+  var el = document.getElementById("c5bossm");
+  if (!el) return;
+  state.bossOpen = true;
+  bossMOpenId = null;
+  el.hidden = false;
+  paintBossModal();
+  try { syncModalScrollLock(); } catch (e1) {}
+}
+function closeBossModal() {
+  var el = document.getElementById("c5bossm");
+  state.bossOpen = false;
+  bossMOpenId = null;
+  if (el) el.hidden = true;
+  try { syncModalScrollLock(); } catch (e1) {}
+}
+function onBossModalClick(ev) {
+  var t = ev && ev.target;
+  if (!t || !t.closest) return;
+  if (t.closest('[data-bossmclear]')) {
+    try { if (window.C5_TAB_DASH && window.C5_TAB_DASH.bossSelManualClear) window.C5_TAB_DASH.bossSelManualClear(); } catch (e0) {}
+    bossMOpenId = null;
+    paintBossModal();
+    try { paint(); } catch (e1) {}
+    try { setHint("클리어 보스 입력을 <b>모두 비웠어요</b> — 다시 찍으면 그대로 저장돼요"); } catch (e2) {}
+    return;
+  }
+  var actEl = t.closest('[data-a]');
+  if (!actEl) {
+    if (bossMOpenId && !(t.closest && t.closest(".c5cw-tip"))) { bossMOpenId = null; paintBossModal(); }
+    return;
+  }
+  var act = actEl.getAttribute('data-a');
+  if (act === "bosstile") {
+    var bid = actEl.getAttribute('data-boss');
+    bossMOpenId = (bossMOpenId === bid) ? null : bid;
+    paintBossModal();
+  } else if (act === "closetip") {
+    bossMOpenId = null;
+    paintBossModal();
+  } else if (act === "bossdiff") {
+    var bid2 = actEl.getAttribute('data-boss');
+    var diff2 = actEl.getAttribute('data-diff') || "";
+    try {
+      if (window.C5_TAB_DASH && window.C5_TAB_DASH.bossSelManualSet) window.C5_TAB_DASH.bossSelManualSet(bid2, diff2);
+    } catch (e3) {}
+    bossMOpenId = bid2;
+    paintBossModal();
+    try { paint(); } catch (e4) {}
+  }
+}
 function bind(){
   var app = document.getElementById('app');
   if (app && app.addEventListener){
@@ -5652,6 +5840,16 @@ function bind(){
     try { applyManualAll(true); } catch (e) {}
   });
   if (maccBox && maccBox.addEventListener) maccBox.addEventListener('click', function(ev){ if (ev.target === maccBox) closeManualModal(); });
+  /* v148 — ⚔️ 클리어 보스 입력 팝업 (#c5bossm) 리스너 */
+  var bmBox = document.getElementById('c5bossm');
+  var bmX = document.getElementById('bossmx');
+  var bmOk = document.getElementById('bossmok');
+  if (bmX && bmX.addEventListener) bmX.addEventListener('click', function(){ closeBossModal(); });
+  if (bmOk && bmOk.addEventListener) bmOk.addEventListener('click', function(){ closeBossModal(); });
+  if (bmBox && bmBox.addEventListener) bmBox.addEventListener('click', function(ev){
+    if (ev.target === bmBox) { closeBossModal(); return; }
+    onBossModalClick(ev);
+  });
   syncKeyBtn();
 
   var go = document.getElementById('go');
@@ -6723,6 +6921,11 @@ if (window.CH5) {
   window.CH5.applyManualAll = applyManualAll;   /* 52차 (v131 P1) — [적용]·[완료] 저장 요약을 테스트가 직접 확인 */
   window.CH5.syncMaccPrefs = syncMaccPrefs;
   window.CH5.maccPrefClick = onMaccPrefClick;
+  /* v148 — 클리어 보스 입력 팝업 (테스트·다른 모듈 공용) */
+  window.CH5.openBossModal = openBossModal;
+  window.CH5.closeBossModal = closeBossModal;
+  window.CH5.paintBossModal = paintBossModal;
+  window.CH5.onBossModalClick = onBossModalClick;
 }
 
 if (document.readyState === "loading"){
@@ -6827,6 +7030,8 @@ document.addEventListener("keydown", function (ev) {
       if (el.id === "c5-setup-modal") { try { cancelSetupRestore(); } catch (e0) {} }
       /* 수동입력 모달은 «진짜 닫기»(초안 버리기·버튼 상태 동기화)를 같이 탄다 — 트랙1 P1 */
       if (el.id === "macc") { try { if (window.CH5 && window.CH5.closeManualModal) window.CH5.closeManualModal(); } catch (e1) {} }
+      /* v148 — 클리어 보스 입력 팝업은 닫기만(이미 찍는 순간 자동 저장돼 있어요) */
+      if (el.id === "c5bossm") { try { closeBossModal(); } catch (eB) { el.hidden = true; } }
       break;
     }
   }
@@ -6887,6 +7092,21 @@ document.addEventListener("click", function (ev) {
         }
       }
     } catch(e){}
+    return;
+  }
+  /* v148 — 현황판 «⚔️ 클리어 보스 입력» 버튼(주 진입) · 작은 «초기화» 버튼 */
+  var bopen = t.closest("[data-c5bossopen]");
+  if (bopen) {
+    try { if (ev.preventDefault) ev.preventDefault(); } catch (eBo) {}
+    openBossModal();
+    return;
+  }
+  var bclr = t.closest("[data-c5bossclear]");
+  if (bclr) {
+    try { if (window.C5_TAB_DASH && window.C5_TAB_DASH.bossSelManualClear) window.C5_TAB_DASH.bossSelManualClear(); } catch (eBc) {}
+    paint();
+    try { syncBossBtnSummary(); } catch (eBc2) {}
+    try { setHint("클리어 보스 입력을 <b>모두 비웠어요</b> — 다시 찍으면 그대로 저장돼요"); } catch (eBc3) {}
     return;
   }
   /* 현황판 내 점수 직접 입력 — 적용 / 자동 (#82533·#82544·#82553) */

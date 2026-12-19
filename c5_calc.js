@@ -1487,7 +1487,10 @@
     },
     /* 입장 레벨 — 티어 루트가 입장할 수 없는 보스를 넣지 않도록 (2026-12-17 트랙2) */
     BOSS_LV: CW_BOSS_LV, enterLv: cwEnterLv, enterLvKr: cwEnterLvKr, canEnter: cwCanEnter, lockedFor: cwLockedFor,
-    presetFor: cwPresetFor, presetTarget: CW_PRESET_TARGET, hildeOrder: CW_HILDE_ORDER, hildeLabel: CW_HILDE_LABEL
+    presetFor: cwPresetFor, presetTarget: CW_PRESET_TARGET, hildeOrder: CW_HILDE_ORDER, hildeLabel: CW_HILDE_LABEL,
+    /* v148 — 계산기 «목표 보스 미션» 타일 그리드를 공용으로(현황판 «클리어 보스 입력» 팝업도 같은 함수) */
+    gridHtml: function (api, sel, gateLv, openBossId, opts) { style(); return cwBossGridHtml(api || C5._api, sel || {}, num(gateLv, 0), openBossId || null, opts || {}); },
+    diffLabel: diffLabel, cumPoint: cwBossCumPoint
   };
   C5.crystals = {
     WEEKLY: CRYSTAL_WEEKLY, MONTHLY: CRYSTAL_MONTHLY, LIMIT: CRYSTAL_LIMIT, ID_LIMIT: CRYSTAL_ID_LIMIT,
@@ -1695,6 +1698,20 @@
       var prev = st.bosses[id];
       if (!prev || cwDiffIndex(b, key) > cwDiffIndex(b, prev)) st.bosses[id] = key;
     }
+    /* v148 — 현황판 «클리어 보스 입력» 기록도 합친다(더 높은 난이도 하나만) */
+    try {
+      var dashB = root.C5_TAB_DASH;
+      if (dashB && typeof dashB.bossSelManual === "function") {
+        var manB = dashB.bossSelManual(d && d.name, C5) || {};
+        for (var midB in manB) {
+          if (!Object.prototype.hasOwnProperty.call(manB, midB) || !manB[midB]) continue;
+          var mbB = cwBoss(midB); if (!mbB) continue;
+          var mkB = cwDiffKeyOf(mbB, manB[midB]); if (!mkB) continue;
+          var mpB = st.bosses[midB];
+          if (!mpB || cwDiffIndex(mbB, mkB) > cwDiffIndex(mbB, mpB)) st.bosses[midB] = mkB;
+        }
+      }
+    } catch (eManB) {}
     return st;
   };
   /* 현황판용 계산 결과(편의) — C5._cwBoardState 로 챌린저스 점수·티어를 계산한다 */
@@ -1942,6 +1959,21 @@
       var prev = st.bosses[id];
       if (!prev || cwDiffIndex(b, key) > cwDiffIndex(b, prev)) st.bosses[id] = key;
     }
+    /* v148 (단방향 디폴트) — 현황판 «클리어 보스 입력» 에 찍어 둔 보스 기록을 계산기 기본값으로.
+       · 계산기 저장값(c5c_cw_v1)과는 분리된 키(ch5_boss_sel)를 «읽기만» 해요 — 계산기에서 만져도 그쪽은 안 바뀌어요. */
+    try {
+      var dash0 = root.C5_TAB_DASH;
+      if (dash0 && typeof dash0.bossSelManual === "function") {
+        var man0 = dash0.bossSelManual(d && d.name, C5) || {};
+        for (var mid0 in man0) {
+          if (!Object.prototype.hasOwnProperty.call(man0, mid0) || !man0[mid0]) continue;
+          var mb0 = cwBoss(mid0); if (!mb0) continue;
+          var mk0 = cwDiffKeyOf(mb0, man0[mid0]); if (!mk0) continue;
+          var mp0 = st.bosses[mid0];
+          if (!mp0 || cwDiffIndex(mb0, mk0) > cwDiffIndex(mb0, mp0)) st.bosses[mid0] = mk0;
+        }
+      }
+    } catch (eMan0) {}
     return st;
   };
   C5._defaultCwState = function () {
@@ -3302,7 +3334,8 @@
       ? "자동(내 캐릭터) Lv." + comma(rl.level) + " · 이번 주 " + cwBossCount(rl.bosses) + "종"
       : "자동 기록 없음(닉네임 미등록)";
     if (st.cleared === true) {
-      return "초기화됨 · 목표 레벨·보스 선택 없음(0점) · " + autoTxt;
+      var cbn0 = cwBossCount(st.bosses);
+      return "초기화됨 · " + (cbn0 ? ("클리어 보스 입력 " + cbn0 + "종만 기본값") : "목표 레벨·보스 선택 없음(0점)") + " · " + autoTxt;
     }
     if (!st.touched) {
       return hasAuto
@@ -3333,6 +3366,122 @@
       try { if (C5._api && typeof C5._api.rerender === 'function') C5._api.rerender(); } catch (e2) {}
     };
     try { setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 15000); } catch (e3) {}
+  }
+  /* ── 보스 미션 타일 그리드 (계산기 «목표 보스 미션» · 현황판 «클리어 보스 입력» 팝업 공용 · v148) ──
+     · 목록·순서·이미지·✓·난이도 뱃지·팝오버 툴팁·입장 레벨 잠금까지 한 함수로 그려 두 화면이 똑같아요.
+     · sel = { bossId: diff } · gateLvNow = 입장 레벨 기준 · openBossId = 열린 난이도 툴팁 보스
+     · opts.unknownLevel = 계산기의 «목표 레벨이 비어 있음» 경고를 같이 그릴지 */
+  function cwBossCumPoint(b, idx) {
+    var p = 0;
+    for (var j = 0; j <= idx && j < b.diffs.length; j++) p += num(b.diffs[j][1]);
+    return p;
+  }
+  function cwBossGridHtml(api, sel, gateLvNow, openBossId, opts) {
+    opts = opts || {};
+    sel = sel || {};
+    var h = [];
+    h.push('<div class="c5cw-bgrid">');
+    for (var i = 0; i < CW_BOSSES.length; i++) {
+      var b = CW_BOSSES[i], bd = sel[b.id];
+      var selIdx = bd ? cwDiffIndex(b, bd) : -1;
+      var isFull = selIdx >= 0 && selIdx === b.diffs.length - 1;
+      /* 입장 레벨 — 지금 레벨로 들어갈 수 없는 보스는 잠금 표시(점수는 그대로 계산) */
+      var needLvNow = bd ? cwEnterLv(b.id, bd) : 0;
+      var lockNow = !!bd && !cwCanEnter(b.id, bd, gateLvNow);
+      /* 선택하지 않은 보스도 "지금 레벨로는 어떤 난이도도 못 간다"면 카드에 입장 레벨 배지를 단다 */
+      var minNeed = 0;
+      if (!bd) {
+        for (var md = 0; md < b.diffs.length; md++) {
+          var ml = cwEnterLv(b.id, b.diffs[md][0]);
+          if (ml && (!minNeed || ml < minNeed)) minNeed = ml;
+        }
+      }
+      var impossible = !!minNeed && !!gateLvNow && num(gateLvNow, 0) < minNeed;
+      /* v136 — 입장 레벨 미달이면 체크(✓)·선택 색을 걷어낸다(선택값은 기억 — 레벨을 올리면 그대로 돌아와요) */
+      var selOn = !!bd && !lockNow;
+      var cls = "c5cw-btile" + (selOn ? " done" : "") + (selOn && isFull ? " full" : (selOn ? " part" : "")) + (lockNow ? " lock" : "") + (impossible ? " lock" : "") + (openBossId === b.id ? " is-open" : "");
+      h.push('<button type="button" class="' + cls + '" data-a="bosstile" data-boss="' + b.id + '" title="' + esc(b.name + (bd ? " · " + diffLabel(bd) + " (" + (selIdx + 1) + "/" + b.diffs.length + "단계)" : " · 미선택") + (needLvNow ? " · 입장 Lv." + needLvNow : "") + (lockNow ? " — 지금 Lv." + gateLvNow + " 에서는 체크 제외(선택은 기억 · 레벨을 올리면 복귀)" : "") + (impossible ? " · 지금 Lv." + gateLvNow + " 입장 불가(최저 Lv." + minNeed + ")" : "")) + '">');
+      h.push('<div class="c5cw-bimg">' + icon(api, b.id));
+      if (selOn) {
+        h.push('<span class="c5cw-chk">✓</span>');
+      } else if (!bd && b.diffs.length > 1) {
+        h.push('<span class="c5cw-dots">');
+        for (var di = 0; di < b.diffs.length; di++) h.push('<i></i>');
+        h.push('</span>');
+      }
+      if (lockNow) h.push('<span class="c5cw-lock2">Lv.' + needLvNow + '</span>');
+      else if (impossible) h.push('<span class="c5cw-lock2">Lv.' + minNeed + '+</span>');
+      h.push('</div>');
+      h.push('<span class="c5cw-bnm">' + esc(b.name) + '</span>');
+      if (b.id === "meilin") {
+        var meilinLv = cwEnterLv(b.id, "normal");
+        if (meilinLv) h.push('<span class="c5cw-blv" style="display:block;font-size:9px;color:#8b93a6;margin-top:1px">입장 Lv.' + meilinLv + '</span>');
+      }
+      if (bd) h.push('<span class="c5cw-bdif' + (isFull ? ' full' : '') + (lockNow ? ' lock' : '') + '">' + esc(diffLabel(bd)) + ' · ' + (selIdx + 1) + '/' + b.diffs.length + (lockNow ? ' · Lv.' + needLvNow + ' 필요' : '') + '</span>');
+      h.push('</button>');
+    }
+    h.push('</div>');
+    /* 입장 레벨 경고 — 레벨 기준으로 들어갈 수 없는 보스는 점수에서 뺐다(아래 총 획득과 일치) */
+    var lockList = cwLockedFor(sel, gateLvNow);
+    if (opts.unknownLevel) {
+      h.push('<div class="c5c-warn">⚠ <b>목표 레벨이 비어 있어요</b> — 레벨을 넣어야 <b>입장 레벨 게이트</b>(대적자 270 · 카링 275 · 벨로나 280 · 힐데 270/280/285)를 계산할 수 있어요. 지금은 레벨 미션 0점으로만 계산했어요.</div>');
+    }
+    if (lockList.length) {
+      var lockPts = 0;
+      for (var lq = 0; lq < lockList.length; lq++) {
+        var lb2 = cwBoss(lockList[lq].id), lix2 = lb2 ? cwDiffIndex(lb2, lockList[lq].diff) : -1;
+        if (lix2 >= 0) lockPts += cwBossCumPoint(lb2, lix2);
+      }
+      h.push('<div class="c5c-warn">⚠ Lv.' + (gateLvNow || "—") + '에서는 ' +
+        lockList.map(function (x) { return '<b>' + esc(x.name) + ' ' + esc(diffLabel(x.diff)) + '</b>(입장 Lv.' + x.needLv + ')'; }).join(" · ") +
+        '에 입장할 수 없어요 — <b>점수·코인 합계에서 뺐어요</b>(아래 총 획득에 안 들어 있어요' +
+        (lockPts ? ' · 뺀 점수 <b>' + comma(lockPts) + '점</b>' : '') + '). ' +
+        '타일의 <b>✓</b> 도 지금 레벨에서는 그리지 않았어요 — <b>고른 값은 지우지 않고 기억</b>하므로 ' +
+        '<b>목표 레벨을 올리면 그대로 다시 반영</b>돼요(다른 보스로 바꿔도 돼요).</div>');
+    }
+
+    /* 열린 보스 툴팁 */
+    var ob = openBossId ? cwBoss(openBossId) : null;
+    if (ob) {
+      var osel = sel[ob.id] || "";
+      var oselIdx = osel ? cwDiffIndex(ob, osel) : -1;
+      var oPtSel = oselIdx >= 0 ? cwBossCumPoint(ob, oselIdx) : 0;
+      h.push('<div class="c5cw-tip open" data-cw-tip="' + ob.id + '">');
+      h.push('<div class="c5cw-tiphd">' + icon(api, ob.id) + '<b>' + esc(cwFullName(ob)) + '</b>');
+      h.push('<span>' + (osel ? (esc(diffLabel(osel)) + ' · +' + comma(oPtSel) + '점') : '미선택') + '</span>');
+      h.push('<button type="button" class="c5cw-tipx" data-a="closetip" aria-label="닫기">✕</button></div>');
+      h.push('<div class="c5cw-diffs">');
+      h.push('<button type="button" class="c5cw-dbtn' + (!osel ? ' sel' : '') + '" data-a="bossdiff" data-boss="' + ob.id + '" data-diff="">미격파<i>0점</i></button>');
+      var accPt = 0;
+      for (var d2 = 0; d2 < ob.diffs.length; d2++) {
+        var df2 = ob.diffs[d2];
+        accPt += df2[1];
+        var dNeed = cwEnterLv(ob.id, df2[0]);
+        var dLock = !!dNeed && !cwCanEnter(ob.id, df2[0], gateLvNow);
+        var dCls = "c5cw-dbtn" + (d2 === oselIdx ? " sel" : (oselIdx >= 0 && d2 < oselIdx ? " sub" : "")) + (dLock ? " lock" : "");
+        h.push('<button type="button" class="' + dCls + '" data-a="bossdiff" data-boss="' + ob.id + '" data-diff="' + df2[0] + '" title="' +
+          esc(diffLabel(df2[0]) + (dNeed ? " · 입장 Lv." + dNeed + (dLock ? " (지금 Lv." + gateLvNow + ")" : "") : "")) + '">' +
+          esc(diffLabel(df2[0])) + '<i>+' + comma(accPt) + '점</i>' +
+          (dNeed ? '<em class="c5cw-dlv">Lv.' + dNeed + '</em>' : '') + '</button>');
+      }
+      h.push('</div>');
+      var oBits = [], oLvShow = 0, oPt = 0, oCoin = 0;
+      var oShowDiff = osel || (ob.diffs.length ? ob.diffs[0][0] : null);
+      oLvShow = cwEnterLv(ob.id, oShowDiff);
+      for (var oq = 0; oq < ob.diffs.length; oq++) {
+        oPt += ob.diffs[oq][1]; oCoin += ob.diffs[oq][2];
+        if (ob.diffs[oq][0] === oShowDiff) break;
+      }
+      if (oLvShow) oBits.push("입장 <b>Lv." + oLvShow + "</b>");
+      oBits.push("1인 격파만 인정");
+      oBits.push("코인 <b>" + comma(oCoin) + "</b>");
+      oBits.push("<b>+" + comma(oPt) + "점</b>");
+      if (CW_BOSS_NOTE[ob.id]) oBits.push("<b>" + esc(CW_BOSS_NOTE[ob.id]) + "</b>");
+      h.push('<div class="c5c-note">· <b>' + esc(cwFullName(ob)) + (oShowDiff ? " " + esc(diffLabel(oShowDiff)) : "") +
+        '</b> — ' + oBits.join(" · ") + '</div>');
+      h.push('</div>');
+    }
+    return { html: h.join(""), ob: ob };
   }
   function paintCw(api, box, openBossId) {
     /* 일반 월드 — 챌린저스 포인트·티어 계산기는 이 캐릭터에 해당하지 않는다 (P0 · 2026-12-17 v124)
@@ -3406,126 +3555,9 @@
         (gateLvNow ? '<b>캐릭터 Lv.' + gateLvNow + '</b>' : '<b>알 수 없음</b>') + ' 기준으로 계산해요(총 획득 · 아래 티어 게이지 모두 같은 기준)</div>');
     }
 
-    h.push('<div class="c5cw-bhd"><b>목표 보스 미션</b><span>클리어 난이도 이하 자동 완료 · 보스 이미지를 눌러 체크</span></div>');
-    h.push('<div class="c5cw-bgrid">');
-    for (var i = 0; i < CW_BOSSES.length; i++) {
-      var b = CW_BOSSES[i], sel = st.bosses[b.id];
-      var selIdx = sel ? cwDiffIndex(b, sel) : -1;
-      var isFull = selIdx >= 0 && selIdx === b.diffs.length - 1;
-      /* 입장 레벨 — 지금 목표 레벨로 들어갈 수 없는 보스는 잠금 표시(점수는 그대로 계산) */
-      var needLvNow = sel ? cwEnterLv(b.id, sel) : 0;
-      var lockNow = !!sel && !cwCanEnter(b.id, sel, gateLvNow);
-      /* 선택하지 않은 보스도 "지금 레벨로는 어떤 난이도도 못 간다"면 카드에 입장 레벨 배지를 단다
-         (P1 · 2026-12-17 v124 — 입장 불가 카드에 배지가 없어 왜 점수가 안 오르는지 몰랐어요) */
-      var minNeed = 0;
-      if (!sel) {
-        for (var md = 0; md < b.diffs.length; md++) {
-          var ml = cwEnterLv(b.id, b.diffs[md][0]);
-          if (ml && (!minNeed || ml < minNeed)) minNeed = ml;
-        }
-      }
-      var impossible = !!minNeed && !!gateLvNow && num(gateLvNow, 0) < minNeed;
-      /* v136 — 입장 레벨 미달이면 **체크(✓)·선택 색을 걷어낸다**(선택값은 기억 — 레벨을 올리면 그대로 돌아와요) */
-      var selOn = !!sel && !lockNow;
-      var cls = "c5cw-btile" + (selOn ? " done" : "") + (selOn && isFull ? " full" : (selOn ? " part" : "")) + (lockNow ? " lock" : "") + (impossible ? " lock" : "") + (openBossId === b.id ? " is-open" : "");
-      h.push('<button type="button" class="' + cls + '" data-a="bosstile" data-boss="' + b.id + '" title="' + esc(b.name + (sel ? " · " + diffLabel(sel) + " (" + (selIdx + 1) + "/" + b.diffs.length + "단계)" : " · 미선택") + (needLvNow ? " · 입장 Lv." + needLvNow : "") + (lockNow ? " — 지금 Lv." + gateLvNow + " 에서는 체크 제외(선택은 기억 · 레벨을 올리면 복귀)" : "") + (impossible ? " · 지금 Lv." + gateLvNow + " 입장 불가(최저 Lv." + minNeed + ")" : "")) + '">');
-      h.push('<div class="c5cw-bimg">' + icon(api, b.id));
-      /* ✓ = 그 보스를 지금 고른 난이도로 '잡은' 상태. 전에는 최고 난이도(isFull)일 때만 ✓ 가 떠서
-         중간 난이도(예: 힐데 노멀 · 세렌 노멀)를 골라도 미달성처럼 보였다 (P1 · 2026-12-17)
-         v136 — 입장 레벨 미달(lockNow)이면 ✓ 를 그리지 않는다(합계에서 빠진 보스를 «체크된 채로» 두지 않아요) */
-      if (selOn) {
-        h.push('<span class="c5cw-chk">✓</span>');
-      } else if (!sel && b.diffs.length > 1) {
-        h.push('<span class="c5cw-dots">');
-        for (var di = 0; di < b.diffs.length; di++) h.push('<i></i>');
-        h.push('</span>');
-      }
-      if (lockNow) h.push('<span class="c5cw-lock2">Lv.' + needLvNow + '</span>');
-      else if (impossible) h.push('<span class="c5cw-lock2">Lv.' + minNeed + '+</span>');
-      h.push('</div>');
-      h.push('<span class="c5cw-bnm">' + esc(b.name) + '</span>');
-      /* 메이린 — 입장 Lv.260을 타일에서도 보이게 (v126 · 2026-12-17)
-         · 타일의 Lv 배지는 '지금 레벨로 못 들어갈 때'만 떠서, Lv.260 이상 캐릭터에게는
-           메이린이 Lv.260부터라는 사실이 툴팁 밖에서 보이지 않았다 */
-      if (b.id === "meilin") {
-        var meilinLv = cwEnterLv(b.id, "normal");
-        if (meilinLv) h.push('<span class="c5cw-blv" style="display:block;font-size:9px;color:#8b93a6;margin-top:1px">입장 Lv.' + meilinLv + '</span>');
-      }
-      /* 선택 난이도 + 단계(n/m) — 점(●)만으로는 어느 난이도인지 알 수 없다 (P1) */
-      if (sel) h.push('<span class="c5cw-bdif' + (isFull ? ' full' : '') + (lockNow ? ' lock' : '') + '">' + esc(diffLabel(sel)) + ' · ' + (selIdx + 1) + '/' + b.diffs.length + (lockNow ? ' · Lv.' + needLvNow + ' 필요' : '') + '</span>');
-      h.push('</button>');
-    }
-    h.push('</div>');
-    /* 입장 레벨 경고 — 목표 레벨로 들어갈 수 없는 보스는 점수에서 뺐다(아래 총 획득과 일치)
-       · 게이트 레벨은 계산 결과가 쓴 값 그대로(빈 칸이면 캐릭터 레벨) — 경고와 합계가 같은 기준
-       · v136 — «체크는 걷어냈지만 선택은 기억한다» 는 사실을 같이 적는다(레벨을 올리면 그대로 복귀) */
-    var gateLvNow2 = gateLvNow;
-    var lockList = cwLockedFor(st.bosses, gateLvNow2);
-    if (res.levelUnknown) {
-      h.push('<div class="c5c-warn">⚠ <b>목표 레벨이 비어 있어요</b> — 레벨을 넣어야 <b>입장 레벨 게이트</b>(대적자 270 · 카링 275 · 벨로나 280 · 힐데 270/280/285)를 계산할 수 있어요. 지금은 레벨 미션 0점으로만 계산했어요.</div>');
-    }
-    if (lockList.length) {
-      var lockPts = 0;
-      for (var lq = 0; lq < lockList.length; lq++) {
-        var lr = res.lockedBosses || [];
-        for (var lr2 = 0; lr2 < lr.length; lr2++) if (lr[lr2].id === lockList[lq].id) lockPts += num(lr[lr2].point, 0);
-      }
-      h.push('<div class="c5c-warn">⚠ Lv.' + (gateLvNow || "—") + '에서는 ' +
-        lockList.map(function (x) { return '<b>' + esc(x.name) + ' ' + esc(diffLabel(x.diff)) + '</b>(입장 Lv.' + x.needLv + ')'; }).join(" · ") +
-        '에 입장할 수 없어요 — <b>점수·코인 합계에서 뺐어요</b>(아래 총 획득에 안 들어 있어요' +
-        (lockPts ? ' · 뺀 점수 <b>' + comma(lockPts) + '점</b>' : '') + '). ' +
-        '타일의 <b>✓</b> 도 지금 레벨에서는 그리지 않았어요 — <b>고른 값은 지우지 않고 기억</b>하므로 ' +
-        '<b>목표 레벨을 올리면 그대로 다시 반영</b>돼요(다른 보스로 바꿔도 돼요).</div>');
-    }
-
-    /* 열린 보스 툴팁 */
-    var ob = openBossId ? cwBoss(openBossId) : null;
-    if (ob) {
-      var osel = st.bosses[ob.id] || "";
-      var oselIdx = osel ? cwDiffIndex(ob, osel) : -1;
-      var orow = null;
-      /* calc 결과의 보스별 줄은 bossRows (bosses 가 아니어요) — 잘못된 이름 때문에
-         보스 타일을 누를 때 TypeError 로 툴팁이 아예 안 뜨던 버그 수정 */
-      var orows = res.bossRows || [];
-      for (var ri = 0; ri < orows.length; ri++) if (orows[ri].id === ob.id) { orow = orows[ri]; break; }
-      h.push('<div class="c5cw-tip open" data-cw-tip="' + ob.id + '">');
-      h.push('<div class="c5cw-tiphd">' + icon(api, ob.id) + '<b>' + esc(cwFullName(ob)) + '</b>');
-      h.push('<span>' + (osel ? (esc(diffLabel(osel)) + ' · +' + comma(orow ? orow.point : 0) + '점') : '미선택') + '</span>');
-      h.push('<button type="button" class="c5cw-tipx" data-a="closetip" aria-label="닫기">✕</button></div>');
-      h.push('<div class="c5cw-diffs">');
-      h.push('<button type="button" class="c5cw-dbtn' + (!osel ? ' sel' : '') + '" data-a="bossdiff" data-boss="' + ob.id + '" data-diff="">미격파<i>0점</i></button>');
-      var accPt = 0;
-      for (var d = 0; d < ob.diffs.length; d++) {
-        var df = ob.diffs[d];
-        accPt += df[1];
-        var dNeed = cwEnterLv(ob.id, df[0]);
-        var dLock = !!dNeed && !cwCanEnter(ob.id, df[0], gateLvNow);
-        var dCls = "c5cw-dbtn" + (d === oselIdx ? " sel" : (oselIdx >= 0 && d < oselIdx ? " sub" : "")) + (dLock ? " lock" : "");
-        h.push('<button type="button" class="' + dCls + '" data-a="bossdiff" data-boss="' + ob.id + '" data-diff="' + df[0] + '" title="' +
-          esc(diffLabel(df[0]) + (dNeed ? " · 입장 Lv." + dNeed + (dLock ? " (지금 Lv." + gateLvNow + ")" : "") : "")) + '">' +
-          esc(diffLabel(df[0])) + '<i>+' + comma(accPt) + '점</i>' +
-          (dNeed ? '<em class="c5cw-dlv">Lv.' + dNeed + '</em>' : '') + '</button>');
-      }
-      h.push('</div>');
-      /* 입장 조건 한 줄 — 레벨·인원·코인·점수와 보스별 특수 조건을 같이 적는다 (v125 · 2026-12-17)
-         · 메이린: Lv.260 + '챌린저스 월드 또는 아이템 버닝 미션 진행 중 캐릭터만 입장'
-         · 가엔슬: 노멀·카오스 모두 Lv.190 (전에는 선택했을 때만 레벨이 보였어요) */
-      var oBits = [], oLvShow = 0, oPt = 0, oCoin = 0;
-      var oShowDiff = osel || (ob.diffs.length ? ob.diffs[0][0] : null);
-      oLvShow = cwEnterLv(ob.id, oShowDiff);
-      for (var oq = 0; oq < ob.diffs.length; oq++) {
-        oPt += ob.diffs[oq][1]; oCoin += ob.diffs[oq][2];
-        if (ob.diffs[oq][0] === oShowDiff) break;
-      }
-      if (oLvShow) oBits.push("입장 <b>Lv." + oLvShow + "</b>");
-      oBits.push("1인 격파만 인정");
-      oBits.push("코인 <b>" + comma(oCoin) + "</b>");
-      oBits.push("<b>+" + comma(oPt) + "점</b>");
-      if (CW_BOSS_NOTE[ob.id]) oBits.push("<b>" + esc(CW_BOSS_NOTE[ob.id]) + "</b>");
-      h.push('<div class="c5c-note">· <b>' + esc(cwFullName(ob)) + (oShowDiff ? " " + esc(diffLabel(oShowDiff)) : "") +
-        '</b> — ' + oBits.join(" · ") + '</div>');
-      h.push('</div>');
-    }
+    var gridOut = cwBossGridHtml(api, st.bosses, gateLvNow, openBossId, { unknownLevel: !!res.levelUnknown });
+    h.push(gridOut.html);
+    var ob = gridOut.ob;
     h.push('</div>');
 
     /* 3. 포인트 계산 결과 — 티어 아이콘 5×2 게이지 + 총 획득 + 획득 포인트 출처 */
@@ -3741,9 +3773,19 @@
            처치: 초기화는 레벨·보스·점수를 정말로 비우고(0점), touched:true + cleared:true 로 저장해
                  새로고침·탭 이동 뒤에도 «번 상태»가 유지돼요. 현황판(캐릭터 기록)은 안 봐요. */
         if (pkey === "reset") {
-          st = { level: 0, exp: 0, bosses: {}, touched: true, cleared: true, mission: prev.mission };
+          /* v148 — 초기화 시에도 현황판 «클리어 보스 입력» 기록은 기본값(초기 체크)으로 넣어 둠(단방향) */
+          var manR = {};
+          try {
+            var dR = c5CharData() || {};
+            var dashR = root.C5_TAB_DASH;
+            if (dashR && typeof dashR.bossSelManual === "function") manR = dashR.bossSelManual(dR.name, C5) || {};
+          } catch (eR) { manR = {}; }
+          var hasManR = cwBossCount(manR) > 0;
+          st = { level: 0, exp: 0, bosses: hasManR ? manR : {}, touched: true, cleared: true, mission: prev.mission };
           box._cwLvMsg = "";
-          box._cwPresetNote = "초기화 — 목표 레벨·보스 선택·점수를 모두 비웠어요 (0점 · 레벨을 넣어 주세요)";
+          box._cwPresetNote = hasManR
+            ? ("초기화 — 목표 레벨·보스 선택을 비웠어요 (클리어 보스 입력 " + cwBossCount(manR) + "종은 기본값으로 유지)")
+            : "초기화 — 목표 레벨·보스 선택·점수를 모두 비웠어요 (0점 · 레벨을 넣어 주세요)";
           try { C5._write(C5._KEY_CW, st); } catch (eW) {}
           paintCw(api, box, null);
           if (had) showUndo(box, prev, p.label);   /* 초기화도 되돌리기 한 번 */

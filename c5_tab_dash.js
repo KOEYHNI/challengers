@@ -153,6 +153,118 @@
     if (o.name && curName && String(o.name) !== String(curName)) return null;   /* 캐릭터가 바뀌면 섞지 않는다 */
     return o;
   }
+  /* 63차 (v148) — «내 점수» 직접 입력 폐지(사용자 지시 «수동입력버튼을 보스찍는거로하자 점수빼고»).
+     · 예전 버전이 남긴 저장값(ch5_point_man)은 더 이상 점수에 쓰지 않아요.
+     · applyPointManual 로 같은 세션에서 명시 호출한 경우만(옛 회귀 테스트 호환) 스냅샷 계산을 써요. */
+  var POINT_MAN_ACTIVE = false;
+  function pointManualActive() { return POINT_MAN_ACTIVE; }
+
+  /* ══════════════════════════════════════════════════════════════════
+   * 63차 (v148) — 클리어 보스 입력 (수동 보스 미션 · 캐릭터별 «실제 클리어 기록»)
+   *   · 티어·계산 탭 계산기(c5c_cw_v1 · 목표 보스 미션)와 저장 키·상태가 완전히 분리돼요.
+   *   · 계산기 «목표 보스 미션»의 기본값(초기 체크)으로만 들어가요 — 단방향(계산기에서 만져도 이 값은 그대로).
+   *   · 저장 키 ch5_boss_sel 은 PC_KEYS 로 캐릭터별로 격리돼요(쿠키 + IndexedDB 백업).
+   * ══════════════════════════════════════════════════════════════════ */
+  var KEY_BOSS_SEL = "ch5_boss_sel";
+  function bossListOf(CALC) {
+    var C = CALC || null;
+    if (!C) { try { C = root.C5_CALC || null; } catch (e) { C = null; } }
+    return (C && C.challengers && Array.isArray(C.challengers.BOSSES)) ? C.challengers.BOSSES : [];
+  }
+  function bossDiffIdx(list, id, diff) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id !== id) continue;
+      var ds = list[i].diffs || [];
+      for (var j = 0; j < ds.length; j++) if (ds[j][0] === diff) return j;
+      return -1;
+    }
+    return -1;
+  }
+  function bossSelManualInfo(curName) {
+    var raw = dvGet(KEY_BOSS_SEL), o = null;
+    try { o = raw ? JSON.parse(raw) : null; } catch (e) { o = null; }
+    if (!o || typeof o !== "object") return null;
+    if (o.name && curName && String(o.name) !== String(curName)) return null;
+    var b = (o.bosses && typeof o.bosses === "object") ? o.bosses : null;
+    if (!b) return null;
+    return { bosses: b, at: String(o.at || ""), name: String(o.name || "") };
+  }
+  function bossSelManual(curName, CALC) {
+    var info = bossSelManualInfo(curName);
+    var out = {}, list = bossListOf(CALC), i, k, d;
+    if (!info) return out;
+    for (k in info.bosses) {
+      if (!Object.prototype.hasOwnProperty.call(info.bosses, k)) continue;
+      d = String(info.bosses[k] || "");
+      if (!d) continue;
+      if (list.length && bossDiffIdx(list, k, d) < 0) continue;
+      out[k] = d;
+    }
+    return out;
+  }
+  function bossSelManualSet(id, diff) {
+    if (!id) return {};
+    var B = bridge({});
+    var d = (B && B.data) || null;
+    var curName = String((d && d.name) || (root.CH5 && root.CH5.state && root.CH5.state.name) || "");
+    var list = bossListOf(B && B.CALC);
+    var map = bossSelManual(curName, B && B.CALC);
+    var df = String(diff || "");
+    if (df && list.length && bossDiffIdx(list, id, df) < 0) return map;
+    if (df) map[id] = df; else delete map[id];
+    var t = todayD();
+    try {
+      dvSet(KEY_BOSS_SEL, JSON.stringify({ name: curName, bosses: map, at: (t.getMonth() + 1) + "/" + t.getDate() }));
+    } catch (e) {}
+    return map;
+  }
+  function bossSelManualClear() {
+    try { dvDel(KEY_BOSS_SEL); } catch (e) {}
+    try { lsDel(KEY_BOSS_SEL); } catch (e2) {}
+    return {};
+  }
+  /* API 격파(이번 주) ∪ 클리어 보스 입력 — 같은 보스는 더 높은 난이도 하나만 */
+  function bossSelMerge(CALC, apiSel, manSel) {
+    var out = {}, list = bossListOf(CALC), k;
+    if (apiSel) for (k in apiSel) if (Object.prototype.hasOwnProperty.call(apiSel, k) && apiSel[k]) out[k] = apiSel[k];
+    if (manSel) for (k in manSel) {
+      if (!Object.prototype.hasOwnProperty.call(manSel, k) || !manSel[k]) continue;
+      if (!out[k] || (list.length && bossDiffIdx(list, k, manSel[k]) > bossDiffIdx(list, k, out[k]))) out[k] = manSel[k];
+    }
+    return out;
+  }
+  /* 보스 선택의 보스 미션 점수 합계 (난이도 이하 누적) */
+  function bossSelPoint(CALC, sel) {
+    var list = bossListOf(CALC), total = 0, i, j, idx, k;
+    if (!list.length || !sel) return 0;
+    for (i = 0; i < list.length; i++) {
+      var b = list[i];
+      k = sel[b.id];
+      if (!k) continue;
+      idx = bossDiffIdx(list, b.id, k);
+      if (idx < 0) continue;
+      for (j = 0; j <= idx; j++) total += num(b.diffs[j][1]);
+    }
+    return total;
+  }
+  function bossSelCount(sel) { var n = 0, k; for (k in (sel || {})) if (Object.prototype.hasOwnProperty.call(sel, k) && sel[k]) n++; return n; }
+
+  /* 63차 (v148) — 챌린저스 주간 미션 풀참 누적 점수 (사용자 지시 «기준은 챌섭주간미션풀참+레벨»)
+     · 주간 미션은 미션당 100점 × 주 최대 5개 = 주 500점(WEEKLY_MISSION_CAP)
+     · 시즌5 12/17(목) 시작 · 매주 목요일 0시 초기화 · 마지막 주간 초기화 3/11(목) → 13주
+     · «현재 주차까지 풀참»: 이번 주를 포함한 지난 주차 수 × 500점 */
+  var SEASON_TOTAL_WEEKS = 13;
+  function weeklyMissionWeeks() {
+    if (!openPassed()) return 0;
+    var t = todayD(), s = new Date(SP_START[0], SP_START[1], SP_START[2]);
+    var diff = Math.floor((t.getTime() - s.getTime()) / 86400000);
+    if (diff < 0) return 0;
+    return Math.min(SEASON_TOTAL_WEEKS, Math.floor(diff / 7) + 1);
+  }
+  function weeklyMissionInfo() {
+    var w = weeklyMissionWeeks();
+    return { weeks: w, point: w * WEEKLY_MISSION_CAP, cap: WEEKLY_MISSION_CAP, totalWeeks: SEASON_TOTAL_WEEKS };
+  }
   /* 보스 하나의 누적 미션 점수(그 난이도까지 합산) */
   function bossPtOf(CALC, id, diff) {
     if (!CALC || !CALC.challengers || typeof CALC.challengers.boss !== "function") return 0;
@@ -427,7 +539,8 @@
   function emptyCompute() {
     return {
       has: false, lv: 0, loading: false, hasName: false,
-      points: 0, levelPoint: 0, bossPoint: 0,
+      points: 0, levelPoint: 0, bossPoint: 0, weeklyPoint: 0, weeklyWeeks: 0,
+      bossManCount: 0, bossManPoint: 0, bossSelManual: null,
       tier: null, next: null, blocked: null, hilde: "",
       tierManual: 0, tierFromPoint: 0, tierLifted: false, tierFixedDown: false, tierAutoN: 0, tierBuffApplied: false, gwManual: null, cwBuffTier: null,
       challengersWorld: true, generalWorld: false,
@@ -498,25 +611,35 @@
           at: (gwP && gwP.at) || "" };
       }
     } else {
+      /* 63차 (v148) — 내 총점 = 레벨 점수(API) + 주간 미션 풀참 누적 점수(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력)
+         · 클리어 보스 입력(bossSelManual)은 계산기(c5c_cw_v1)와 저장·상태가 분리된 «실제 클리어 기록»이에요
+         · «내 점수» 직접 입력은 폐지(사용자 지시 «점수빼고») — 예전 저장값은 쓰지 않아요 */
+      var apiSel0 = apiBossSel(B.CALC, d);
+      var manSel0 = bossSelManual(d.name, B.CALC);
+      var mergedSel0 = bossSelMerge(B.CALC, apiSel0, manSel0);
+      c.bossSelManual = manSel0;
+      c.bossManCount = bossSelCount(manSel0);
+      c.bossManPoint = bossSelPoint(B.CALC, manSel0);
+      var wm0 = weeklyMissionInfo();
+      /* 주간 미션은 Lv.260+ 챌린저스 패스 참여부터 — 260 미만은 주간 미션 점수를 더하지 않음 */
+      c.weeklyWeeks = (c.lv >= 260) ? wm0.weeks : 0;
+      c.weeklyPoint = (c.lv >= 260) ? wm0.point : 0;
       if (B.CALC && B.CALC.challengers && typeof B.CALC.challengers.calc === "function") {
         res = safe(function () {
-          return B.CALC.challengers.calc({ level: c.lv, exp: num(d.exp), bosses: apiBossSel(B.CALC, d) });
+          return B.CALC.challengers.calc({ level: c.lv, exp: num(d.exp), bosses: mergedSel0 });
         }, null);
       }
       if (res && typeof res.totalPoint === "number") {
-        c.points = res.totalPoint;
         c.levelPoint = res.level ? res.level.point : 0;
         c.bossPoint = res.boss ? res.boss.point : 0;
+        c.points = res.totalPoint + c.weeklyPoint;
       } else {
         c.levelPoint = levelPoints(c.lv, num(d.exp));
-        c.points = c.levelPoint;
+        c.points = c.levelPoint + c.weeklyPoint;
       }
 
-      /* 수동 점수 — 입력 시점 스냅샷 + "그 이후" 증가분만 더한다 (#82533·#82544·#82553)
-       *   기준 시점에 이미 깨져 있던 보스는 savedBossMap 에 있어 중복 합산되지 않아요.
-       *   현재 점수 = 기준 + max(0, 지금 레벨점수 − 입력시점 레벨점수)
-       *                + Σ max(0, 지금 그 보스 점수 − 입력시점 그 보스 점수) */
-      var manP = pointManualInfo(d.name);
+      /* (옛 회귀 호환) 같은 세션에서 applyPointManual 로 명시 호출된 경우만 — 예전 스냅샷 계산 그대로 */
+      var manP = POINT_MAN_ACTIVE ? pointManualInfo(d.name) : null;
       if (manP) {
         var savedMap = manP.bossMap || {};
         var nowMap = bossMapOf(B, d);
@@ -1263,23 +1386,21 @@
         + '</span>';
     }
     h += "</div>";
-    /* 60차 (v143) — 0차 스킬 티어·«현재» 배지 바로 아래에 내 점수 입력칸을 둔다.
-       (플로팅 버튼과 겹치지 않는 첫 화면 위치이자, 티어를 보자마자 점수를 넣을 수 있는 자리) */
-    if (c && c.generalWorld !== true) h += pointInputHtml(c);
+    /* 63차 (v148) — 티어 사다리 바로 아래 «⚔️ 클리어 보스 입력» 버튼 (기존 «내 점수» 입력칸 자리)
+       · 누르면 #c5bossm 팝업이 열려 계산기 «목표 보스 미션»과 같은 4열 타일로 깬 보스를 찍어요
+       · 내 점수 직접 입력(숫자칸)은 폐지했어요(사용자 지시 «점수빼고») */
+    if (c && c.generalWorld !== true) h += bossInputHtml(c);
     /* 56차 (v137 P1) — 수동 티어를 고정해 둔 동안에는 «지금은 계산으로 매긴 티어» 문구를 남기지 않아요.
-       (화면의 현재 티어는 직접 고른 값인데 바로 아래 안내가 «계산으로 매긴 티어»라고 말하던 모순) */
+       (화면의 현재 티어는 직접 고른 값인데 바로 아래 안내가 «계산으로 매긴 티어»라고 말하던 모순)
+       63차 (v148) — 큰 «자동으로» 버튼은 뺐어요(사용자 지시 «밑에자동으로는빼») — 작은 인라인 칩만 남겨요 */
     var hintT, autoChipT = "";
     if (manN){
       var autoN0 = (c && c.tierAutoN != null) ? num(c.tierAutoN) : num(c && c.tierFromPoint);
       var autoT0 = autoN0 ? tierByNo(autoN0) : null;
-      /* 61차 (v144) — 내 점수 미입력이면 계산 점수로 «다음 티어까지 N점»을 말하지 않는다 */
-      var autoNext0 = (c && c.pointsManual) ? nextTierAbove(num(autoN0), c.points) : null;
-      /* 60차 (v143) — «자동으로» 칩을 안내 문장 안 인라인에 두면 inline-flex + min-height 44px 탓에
-         동그란 원처럼 찌그러졌다 → 안내줄 아래 자기 줄에 알약 버튼으로 따로 둔다 */
+      var autoNext0 = nextTierAbove(num(autoN0), c ? c.points : 0);
       hintT = '· 지금은 <b>직접 고른 티어</b>로 표시 · 점수로 계산한 티어는 <b>' + (autoT0 ? esc(autoT0.name) : '아직 없음') + '</b>'
         + (autoNext0 ? '<br>· 지금 <b>' + esc(autoT0 ? autoT0.name : '브론즈 전') + ' → ' + esc(autoNext0.name) + '까지 ' + comma(autoNext0.need) + '점</b>' : '')
-        + '<br>· 같은 아이콘을 다시 누르거나 아래 <b>자동으로</b>를 누르면 <b>자동 계산</b>으로 돌아가요 — 그때 다음 티어도 점수 기준으로 다시 잡혀요';
-      autoChipT = '<div class="c5d-tierauto"><span class="c5d-manchip" data-c5dtier="0" role="button" tabindex="0" title="직접 고른 티어를 지우고 계산 점수로 매긴 티어로 돌아가요">자동으로</span></div>';
+        + '<br>· 같은 아이콘을 다시 누르거나 <span class="c5d-manchip c5d-manchip-in" data-c5dtier="0" role="button" tabindex="0" title="직접 고른 티어를 지우고 계산 점수로 매긴 티어로 돌아가요">자동으로</span>를 누르면 <b>자동 계산</b>으로 돌아가요 — 그때 다음 티어도 점수 기준으로 다시 잡혀요';
     } else if (c && c.tierBuffApplied && c.cwBuffTier){
       var ptT0b = c.tierAutoN ? tierByNo(c.tierAutoN) : null;
       var cbHintName = c.cwBuffTier.exact ? c.cwBuffTier.name : '사파이어 이상';
@@ -1351,6 +1472,8 @@
       o = { t: mix ? "수동 티어 · 수동 Lv + API" : "수동 티어", k: "man", tip: "현재 티어는 직접 고른 값, 점수는 " + (mix ? "수동 Lv." + lv + " + API 기록" : "API 기록") + " 기준이에요" };
     } else if (kind === "tier" && c && c.tierBuffApplied){
       o = { t: "스킬 자동", k: "api", tip: "게임 0차 스킬(챌린저스 버프) 이름으로 확인한 티어를 현재 티어에 자동 적용했어요 — 점수는 " + (mix ? "수동 Lv." + lv + " + API 기록" : "API 기록") + " 기준이에요" };
+    } else if (kind === "tier" && c && c.bossManCount > 0){
+      o = { t: "수동 보스 " + c.bossManCount + "종", k: "man", tip: "「클리어 보스 입력」 " + c.bossManCount + "종(보스 미션 " + comma(c.bossManPoint) + "점) + 레벨·주간 미션·API 격파 기록으로 계산했어요" };
     } else if (manOnly){
       o = { t: "수동 입력", k: "man", tip: "게임 기록 없이 직접 넣은 레벨만으로 그린 카드예요" };
     } else if (mix){
@@ -1416,30 +1539,21 @@
       + '</svg>';
   }
 
-  /* 60차 (v143) — 내 점수 직접 입력칸. 게임에 챌린저스 점수가 보이면 바로 넣을 수 있도록
-     현황판 캐릭터 카드의 0차 스킬 티어·점수 안내 바로 아래에 둔다.
-     (전에는 «내 진행도» 섹션의 티어 카드 맨 아래에야 있어 첫 화면에서 안 보였다)
-     · 입력 시점 스냅샷 + 그 뒤 증가분만 자동 합산 (#82533·#82544·#82553) */
-  function pointInputHtml(c) {
+  /* 63차 (v148) — «⚔️ 클리어 보스 입력» 버튼 (기존 «내 점수» 직접 입력칸을 대신하는 자리 · 티어 사다리 바로 아래)
+     · «아이템 탭 ✨ 추천받기» 와 같은 검버 배너 모양 — 누르면 #c5bossm 팝업(계산기 «목표 보스 미션»과 같은 4열 타일)
+     · 찍는 순간 자동 저장·점수 반영 · 체크한 보스가 있으면 개수·보스 점수 요약과 작은 초기화 버튼을 옆에 둬요 */
+  function bossInputHtml(c) {
     if (c && c.generalWorld === true) return "";
-    /* 54차 (v134) — 입력칸을 type=number 로 두면 «50,000» 같은 붙여넣기가 브라우저에서
-       조용히 버려져 빈 칸이 되고, 적용 시 «자동»으로 되돌아가 버렸어요.
-       → 글자 입력칸 + inputmode=numeric 으로 바꾸고 숫자는 applyPointFromInput 이 파싱해요. */
-    return '<div class="c5d-man c5d-mantop">'
-      + '<span class="lb">내 점수</span>'
-      + '<input class="c5d-manin" id="c5ptin" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"'
-      + ' placeholder="0 ~ 150,000" value="' + (c.pointsManual ? String(c.pointBase) : "") + '"'
-      + ' aria-label="내 챌린저스 점수 직접 입력">'
-      + '<button type="button" class="c5d-manbtn" data-c5ptgo="1">적용</button>'
-      + (c.pointsManual ? '<button type="button" class="c5d-manbtn auto" data-c5ptauto="1" title="직접 입력한 점수를 지우고 레벨·보스 기록 자동 계산으로 돌아가요">초기화</button>' : "")
+    var n = num(c && c.bossManCount), pt = num(c && c.bossManPoint);
+    var has = n > 0;
+    return '<div class="c5d-bossin' + (has ? ' has' : '') + '">'
+      + '<button type="button" class="c5d-bossin-btn" data-c5bossopen="1" aria-haspopup="dialog" aria-controls="c5bossm" title="클리어한 보스를 난이도까지 찍으면 그 이하 난이도와 합쳐서 보스 미션 점수를 계산해요">⚔️ 클리어 보스 입력</button>'
+      + (has ? '<button type="button" class="c5d-bossin-clr" data-c5bossclear="1" title="체크한 클리어 보스를 모두 지워요">초기화</button>' : '')
       + '</div>'
-      + (c.pointsManual
-        ? '<div class="c5d-mannt">기준 <b>' + comma(c.pointBase) + '</b>'
-          + (c.pointAt ? ' <i>(' + esc(c.pointAt) + ' 입력)</i>' : "")
-          + ' + 이후 레벨 <b>+' + comma(c.pointAddLv) + '</b>'
-          + ' + 이후 보스 <b>+' + comma(c.pointAddBoss) + '</b>'
-          + ' = <b class="now">' + comma(c.points) + '</b>점</div>'
-        : '<div class="c5d-mannt">게임에 실제 점수가 보이면 직접 넣어 주세요 — 넣은 시점을 기준으로 저장하고, 이후 레벨·보스 기록은 자동으로 더해요.</div>');
+      + '<div class="c5d-bossin-sum">' + (has
+          ? '· 체크한 보스 <b>' + n + '종</b> · 보스 미션 <b>+' + comma(pt) + '점</b>'
+          : '· 아직 체크한 보스가 없어요 — 깬 보스를 찍으면 정확한 점수가 계산돼요') + '</div>'
+      + '<div class="c5d-bossin-note">· 깬 보스를 찍으면 레벨 점수 · 주간 미션 풀참 점수까지 합쳐서 자동으로 계산돼요</div>';
   }
   function charCard(B, c) {
     var d = B.data;
@@ -1664,13 +1778,12 @@
          어느 목표 기준인지 «목표 그랜드마스터 110,000점» 으로 적는다(목표가 챌린저면 150,000 그대로). */
     var giTop = goalInfo(B);
     var denom = Math.max(1000, Math.min(MAX_POINT, num(giTop.pt) || MAX_POINT));
-    /* 61차 (v144) — 내 점수 미입력 상태: Open API 로 실제 챌린저스 점수를 알 수 없어
-       레벨·보스 계산값을 «내 점수»·진행도百分比로 내보내지 않는다(게이지 «—», 0%) */
-    var noPt = c.has && !c.pointsManual;
-    var gaugePts = noPt ? 0 : pts;
+    /* 63차 (v148) — 내 점수 = 레벨 점수 + 주간 미션 풀참 누적(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력).
+       «내 점수» 직접 입력이 없어졌어도 계산된 점수와 게이지를 그대로 보여 줘요. */
+    var gaugePts = c.has ? pts : 0;
     var h = head
-      + '<div class="c5d-big"><b>' + (c.has && !noPt ? comma(pts) : "—") + '</b><i>/' + comma(denom) + '</i>'
-      + '<span class="c5d-pc">' + (c.has && !noPt ? pct(pts, denom) + '%' : '—') + '</span></div>'
+      + '<div class="c5d-big"><b>' + (c.has ? comma(pts) : "—") + '</b><i>/' + comma(denom) + '</i>'
+      + '<span class="c5d-pc">' + (c.has ? pct(pts, denom) + '%' : '—') + '</span></div>'
       + '<div class="c5d-sub2" style="margin:-2px 0 5px">목표 <b>' + esc(giTop.name) + " " + comma(denom) + '점</b> 기준'
       + (denom < MAX_POINT ? " · 최고 티어 챌린저는 <b>150,000점</b>" : "") + '</div>'
       + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + pct(gaugePts, denom) + '%"></i>';
@@ -1682,22 +1795,6 @@
     h += '<div class="c5d-pbf">';
     if (!c.has) {
       h += "닉네임을 등록하면 <b>레벨 점수</b>와 <b>보스 점수</b>가 자동으로 더해져요";
-    } else if (!c.pointsManual) {
-      /* 61차 (v144) — 내 점수 미입력: 레벨 점수만으로 «다음 티어까지 N점»을 계산하지 않는다.
-         · 0차 스킬/직접 고른 티어로 확인되는 «현재 티어»만 보여 주고, 남은 점수는 점수 입력 후에 계산해요. */
-      var curBits = "";
-      if (c.tierManual && t) curBits = '현재 <b class="red">' + esc(t.name) + '</b> <i>· 직접 고름</i>';
-      else if (c.tierBuffApplied && t) curBits = '현재 <b class="red">' + esc(t.name) + '</b> <i>· 0차 스킬 자동 적용</i>';
-      h += (curBits ? curBits + ' · ' : '')
-        + '<b>점수 입력 필요</b> — 점수를 입력해 줘야 남은 점수와 티어 진행도를 계산할 수 있어요';
-      if (c.tierManual) {
-        h += '<span class="c5d-warn">' + (c.tierFixedDown
-          ? '직접 고른 티어로 표시 중이에요 — 점수를 입력하면 남은 점수도 계산해요'
-          : (c.tierLifted
-            ? '직접 고른 티어로 표시 중이에요 — 점수를 입력하면 다음 티어까지 남은 점수도 계산해요'
-            : '직접 고른 티어예요 — 점수를 입력하면 남은 점수도 계산해요')) + '</span>';
-      }
-      h += buffTierLine(c);
     } else {
       var ptT0 = c.tierFromPoint ? tierByNo(c.tierFromPoint) : null;
       if (c.tierFixedDown) {
@@ -1734,34 +1831,19 @@
           : (c.tierLifted
             ? '직접 고른 티어로 표시 중이에요 — 다음 티어와 코멘트도 직접 고른 티어 기준으로 계산해요'
             : '직접 고른 티어예요 — 실제 티어가 더 높으면 올려 주세요')) + '</span>';
-        /* 57차 (v138 P0) — «내 점수 자동»과 «티어 자동»은 다른 일이어요.
-           점수만 자동으로 돌리면 티어 고정은 그대로라 «자동을 눌렀는데 브론즈 고정»으로 보였어요. */
-        if (c.pointsManual) h += '<span class="c5d-warn">내 점수만 <b>자동</b>으로 돌리면 티어 고정은 그대로예요 — 티어도 계산대로 돌리려면 위 <b>자동으로</b>를 눌러 주세요</span>';
       }
       if (c.blocked && !(c.next && c.next.gated)) h += '<span class="c5d-warn">⚠️ 힐데(' + (HILDE_KR[c.blocked.hilde] || c.blocked.hilde) + ') 미격파 → ' + esc(c.blocked.name) + ' 잠김</span>';
       h += buffTierLine(c);
+      if (!c.bossManCount) h += '<span class="c5d-sub2" style="display:block;margin-top:4px">· 깬 보스를 찍으면 정확한 점수가 계산돼요 — 위 <b>⚔️ 클리어 보스 입력</b></span>';
     }
     h += '</div>';
 
-    /* 60차 (v143) — 점수 입력칸은 위 캐릭터 카드(0차 스킬 티어 안내 바로 아래)로 옮겼다.
-       여기에는 직접 넣은 기준과 그 뒤 자동 증가분만 한 줄로 남긴다. */
-    if (!g && c.pointsManual) {
-      h += '<div class="c5d-mannt c5d-mansum">기준 <b>' + comma(c.pointBase) + '</b>'
-        + (c.pointAt ? ' <i>(' + esc(c.pointAt) + ' 입력)</i>' : "")
-        + ' + 이후 레벨 <b>+' + comma(c.pointAddLv) + '</b>'
-        + ' + 이후 보스 <b>+' + comma(c.pointAddBoss) + '</b>'
-        + ' = <b class="now">' + comma(pts) + '</b>점'
-        + ' <i>· 점수 입력은 위 캐릭터 카드에서</i></div>';
-    }
-
     h += '<div class="c5d-kvrow">'
-      + (c.pointsManual
-        ? '<span class="c5d-kv2">기준 점수 <b>' + comma(c.pointBase) + '</b></span>'
-          + '<span class="c5d-kv2">그 뒤 +' + comma(num(c.pointAddLv) + num(c.pointAddBoss)) + '</b></span>'
-          + '<span class="c5d-kv2">🙍 수동 기준 + 자동 증가</span>'
-        : '<span class="c5d-kv2">레벨 점수 <b>' + (c.has ? comma(c.levelPoint) : "—") + '</b></span>'
-          + '<span class="c5d-kv2">보스 점수 <b>' + (c.has ? comma(c.bossPoint) : "—") + '</b></span>'
-          + '<span class="c5d-kv2">' + (g ? "챌린저스 시즌 아님 · 계산 안 함" : "점수 입력 전 참고값") + '</span>')
+      + '<span class="c5d-kv2">레벨 점수 <b>' + (c.has ? comma(c.levelPoint) : "—") + '</b></span>'
+      + '<span class="c5d-kv2">주간 미션 <b>' + (c.has ? comma(c.weeklyPoint) : "—") + '</b>'
+        + (c.has && c.weeklyWeeks ? ' <i class="c5d-est2">' + num(c.weeklyWeeks) + '주 풀참</i>' : '') + '</span>'
+      + '<span class="c5d-kv2">보스 점수 <b>' + (c.has ? comma(c.bossPoint) : "—") + '</b>'
+        + (c.bossManCount ? ' <i class="c5d-est2">클리어 입력 ' + num(c.bossManCount) + '종 포함</i>' : '') + '</span>'
       + '</div>'
       + '</div>';
     return h;
@@ -5013,6 +5095,18 @@
     ".c5d-mannt b{color:#dfe4ee}",
     ".c5d-mannt b.now{color:#86efac}",
     ".c5d-mannt i{font-style:normal;color:#5c6478}",
+    /* 63차 (v148) — 티어 사다리 아래 «⚔️ 클리어 보스 입력» 버튼 (아이템 탭 ✨ 추천받기와 같은 검버 배너 톤) */
+    ".c5d-bossin{display:flex;align-items:center;gap:7px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);min-width:0}",
+    ".c5d-bossin-btn{flex:1 1 auto;min-width:0;font:inherit;font-size:13px;font-weight:800;color:#ffe1e1;padding:10px 14px;border-radius:9px;",
+    "border:1px solid #ef4444;background:linear-gradient(180deg,#3a1418,#221013);cursor:pointer;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5d-bossin-btn:active{background:linear-gradient(180deg,#4a181d,#2a1418)}",
+    ".c5d-bossin-clr{flex:0 0 auto;font:inherit;font-size:10.5px;font-weight:800;color:#c8cfdd;padding:6px 10px;border-radius:8px;border:1px solid #2b2f3c;",
+    "background:#171a21;cursor:pointer;white-space:nowrap}",
+    ".c5d-bossin-sum{margin-top:6px;font-size:10.5px;color:#aab2c5;line-height:1.5;text-align:center}",
+    ".c5d-bossin-sum b{color:#ffd7d7}",
+    ".c5d-bossin-note{margin-top:2px;font-size:10px;color:#7e8699;line-height:1.5;text-align:center}",
+    /* 인라인 «자동으로» 칩(수동 티어 고정 해제) — 큰 버튼 대신 문장 안 작은 칩 */
+    ".c5d-manchip-in{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin:0 2px;padding:1px 6px;font-size:9px;line-height:1.4}",
 
     /* 티어 뱃지 줄 — 항상 1줄 칼정렬 */
     ".c5d-tiers{display:flex;gap:1px;justify-content:space-between;margin-top:10px;padding-top:10px;",
@@ -5957,12 +6051,14 @@
     /* 2) «현재» 배지 — 칸 안에서 줄바꿈 없이 한 줄 */
     ".c5d-tb .c5d-tbsel{display:inline-block;max-width:100%;white-space:nowrap;font-size:8px !important;line-height:1.15 !important;",
     "padding:1px 4px;letter-spacing:-.04em;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}",
-    /* 3) «자동으로» — 안내줄 안 인라인이 아니라 자기 줄의 알약 버튼으로
-        (inline-flex + min-height 44px 가 폭 좁은 인라인에서 원처럼 보였어요) */
-    ".c5d-tierauto{display:flex;justify-content:center;margin-top:9px}",
-    "html body .c5d-tierauto .c5d-manchip{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:0;padding:0 18px;",
-    "min-height:40px;font-size:12px !important;line-height:1;font-weight:800;border-radius:99px;letter-spacing:0;vertical-align:middle}",
-    "@media(pointer:coarse),(max-width:640px){html body .c5d-tierauto .c5d-manchip{min-height:44px}}",
+    /* 3) «자동으로» — v148부터 큰 버튼을 빼고 안내 문장 안 작은 인라인 칩만 둔다 */
+    "html body .c5d-tiers-h .c5d-manchip-in{min-height:0;height:auto;padding:1px 7px;font-size:10px !important;line-height:1.4;vertical-align:middle}",
+    /* 4) v148 — 클리어 보스 입력 버튼·터치 타깃 */
+    "@media(pointer:coarse),(max-width:640px){",
+    "html body .c5d-bossin-btn{min-height:44px;font-size:13px}",
+    "html body .c5d-bossin-clr{min-height:36px}",
+    "}",
+    ".c5d-bossin-sum,.c5d-bossin-note{font-size:11px !important;line-height:1.5}",
     /* 4) 내 점수 입력 — 캐릭터 카드(0차 스킬 티어 안내 바로 아래) · 좁은 화면에서도 한 줄에 깔끔하게 */
     ".c5d-charcard .c5d-mantop{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);flex-wrap:nowrap;gap:6px}",
     ".c5d-charcard .c5d-mantop .lb{font-size:11px !important;flex:0 0 auto;color:#c3cad8}",
@@ -6463,8 +6559,9 @@
       return { v: "—", m: "일반 월드 캐릭터 — 챌린저스 시즌 점수·주간 미션 계획은 쓰지 않아요" };
     }
     var wb = etaWeeklyBoss(B, c);
-    /* 수동 점수를 넣었으면 그 점수(자동 증가분 포함)가 '지금 내 점수'다 (#82533) */
-    var total = c.pointsManual ? num(c.points) : (num(c.levelPoint) + wb.point);
+    /* 63차 (v148) — 내 점수 = 레벨 점수 + 주간 미션 풀참 누적(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력) */
+    var total = num(c.points);
+    var noBossHint = (c && !c.bossManCount && !c.pointsManual) ? " · 깬 보스를 찍으면 정확한 점수가 계산돼요" : "";
     /* 54차 (v134) — 직접 고른 티어가 목표 티어 이상이면 «달성»으로 봐요.
        (점수 카드는 «현재 챌린저»인데 코멘트만 «+60,000점 필요»라 반대가 되던 자리.
         티어를 바꾸면 다음 paint 에서 코멘트도 바로 다시 계산돼요) */
@@ -6482,29 +6579,16 @@
       var TG = TIERS[gi];
       if (TG.point && TG.point <= target && !TG.rank) goalNo = TG.n;
     }
-    /* 61차 (v144) — 내 점수를 직접 입력하지 않았으면 남은 점수·주수·가능/어려움을 계산하지 않는다
-       · Open API 로는 챌린저스 점수·보스 1인 격파 점수를 받을 수 없어, 레벨 점수만으로
-         «+100,000점 · 주간 미션 주 500 → 171주 · 시즌 내 어려움» 같은 잘못된 예측이 나왔어요(뢰잔 Lv.274).
-       · 다만 0차 스킬/직접 고른 티어로 이미 목표 이상인 게 확인되면 «완료»는 그대로 적어요.
-       · 그 밖에는 «점수 입력 필요» + «점수를 입력해 줘야 계산이 돼요» 로 안내하고 목표 조건만 참고로 적어요. */
+    /* 63차 (v148) — 내 점수를 직접 입력하지 않아도 레벨 + 주간 미션 풀참 + 보스 점수로 계속 계산해요
+       · 깬 보스를 하나도 체크하지 않았으면 설명 끝에 «깬 보스를 체크하면 정확한 점수가 계산돼요» 안내를 붙여요 */
     var knownNo = 0;
     if (c.tierManual) knownNo = num(c.tierManual);
     else if (c.tierBuffApplied && c.tier) knownNo = num(c.tier.n);
-    var nowNo = c.pointsManual ? (c.tier ? num(c.tier.n) : 0) : knownNo;
+    var nowNo = c.tier ? num(c.tier.n) : knownNo;
     if (goalNo && nowNo >= goalNo) {
       return { v: "완료", m: gName + " 달성"
         + (c.tierLifted ? " (직접 고른 티어 <b>" + esc(c.tier ? c.tier.name : manTierName) + "</b> 기준"
-          + (c.pointsManual ? " · 점수 " + comma(total) + "점" : "") + ")" : "") };
-    }
-    if (!c.pointsManual) {
-      var noPtBits = ["점수를 입력해 줘야 계산이 돼요", "목표 " + esc(gName) + " " + comma(target) + "점"];
-      if (needHilde && !hildeDone(c, needHilde)) noPtBits.push(hildeTxt + " 힐데 1인 격파");
-      if (c.tierBuffApplied && c.cwBuffTier) {
-        noPtBits.push("0차 스킬 확인 티어 " + esc(c.cwBuffTier.exact ? c.cwBuffTier.name : "사파이어 이상"));
-      } else if (c.tierManual && manTierName) {
-        noPtBits.push("직접 고른 티어 " + esc(manTierName));
-      }
-      return { v: "점수 입력 필요", m: noPtBits.join(" · ") };
+          + " · 점수 " + comma(total) + "점)" : "") };
     }
     if (total >= target) {
       /* 점수는 찼는데 게이트에서 막힌 경우 — 티어 카드와 같은 말로 적어요.
@@ -6516,12 +6600,12 @@
       return { v: "힐데 대기", m: "점수 <b>" + comma(total) + "</b>점은 넘었지만 "
         + (gateBits.length ? "<b>" + gateBits.join(" · ") + "</b> 조건을 아직 못 넘어 " : "")
         + (c.tier ? "지금 티어는 <b>" + esc(c.tier.name) + "</b>" : "아직 티어 미달")
-        + " — 넘으면 " + gName };
+        + " — 넘으면 " + gName + noBossHint };
     }
     var needPts = Math.max(0, target - total);
     /* 260 미만 — 레벨 · 보스 점수는 1회성이라 주 1,500 같은 고정값을 쓰지 않는다 */
     if (!c.lv || c.lv < 260) {
-      return { v: "Lv.260 후", m: "+" + comma(needPts) + "점 · 레벨 260 달성 후 계산 (주간 미션 상한 주 " + WEEKLY_MISSION_CAP + "점)" + needHildeTxt };
+      return { v: "Lv.260 후", m: "+" + comma(needPts) + "점 · 레벨 260 달성 후 계산 (주간 미션 상한 주 " + WEEKLY_MISSION_CAP + "점)" + needHildeTxt + noBossHint };
     }
     /* 62차 (v145) — 목표 레벨까지 남은 레벨 미션 점수 + 목표 레벨 예상일까지의 주간 출석 + 보스 미션 필요분으로 나눠 계산
        · 61차(v144)까지는 레벨 점수만 빼고 «주간 미션 주 500»으로 나눠(weeks=Math.ceil(afterLv/500)) 40주가 넘으면
@@ -6551,7 +6635,7 @@
         v: weeks <= 0 ? "1주 내" : etaMd(etaNextReset(weeks)),
         m: "남은 +" + comma(needPts) + "점" + (fillBits.length ? " (" + fillBits.join(" · ") + ")" : "")
           + (weeks > 0 ? " · 주간 미션 주 " + WEEKLY_MISSION_CAP + " → " + weeks + "주" : " · 레벨 미션으로 채워요")
-          + needHildeTxt
+          + needHildeTxt + noBossHint
       };
     }
     /* 보스 미션으로 채워야 하는 구간 — 상태(v)는 «목표 레벨이 찍히는 예상 날짜»(예: 예상 1/9(토)),
@@ -6574,12 +6658,12 @@
     if (total + lvRest + weeklyByGoal + remainBoss < target) {
       return {
         v: "시즌 내 어려움",
-        m: remainMemo + " · 보스 +" + comma(bossNeed) + "점 필요 — 남은 보스 미션 최대 +" + comma(remainBoss) + "점이라 부족해요" + needHildeTxt
+        m: remainMemo + " · 보스 +" + comma(bossNeed) + "점 필요 — 남은 보스 미션 최대 +" + comma(remainBoss) + "점이라 부족해요" + needHildeTxt + noBossHint
       };
     }
     return {
       v: goalDate ? ("예상 " + goalDateTxt) : ("보스 +" + comma(bossNeed) + "점"),
-      m: remainMemo + " · 보스 +" + comma(bossNeed) + "점 필요" + needHildeTxt
+      m: remainMemo + " · 보스 +" + comma(bossNeed) + "점 필요" + needHildeTxt + noBossHint
     };
   }
   function etaBlock(B, c) {
@@ -7086,8 +7170,8 @@
     return v;
   }
   function clearTierManual() { tierManClear(); return 0; }
-  function clearPointManual() { dvDel(KEY_POINT_MAN); }
-  /* 점수 직접 입력 — 지금 시점 스냅샷(레벨 점수 · 보스별 점수)을 같이 저장한다 */
+  function clearPointManual() { POINT_MAN_ACTIVE = false; dvDel(KEY_POINT_MAN); }
+  /* (v148 — 화면에서는 폐지된 옛 «내 점수» 훅. 회귀 테스트 호환으로만 남겨 둠) */
   function applyPointManual(ptRaw) {
     var B = bridge({});
     var d = B.data;
@@ -7111,6 +7195,7 @@
       name: d.name || ""
     };
     try { dvSet(KEY_POINT_MAN, JSON.stringify(snap)); } catch (e) { return false; }
+    POINT_MAN_ACTIVE = true;
     return true;
   }
 
@@ -7213,6 +7298,17 @@
     applyPointManual: applyPointManual,
     clearPointManual: clearPointManual,
     pointManualInfo: pointManualInfo,
+    pointManualActive: pointManualActive,
+    /* 63차 (v148) — 클리어 보스 입력 (캐릭터별 실제 클리어 기록 · 계산기와 분리) + 주간 미션 풀참 누적 */
+    bossSelManual: bossSelManual,
+    bossSelManualInfo: bossSelManualInfo,
+    bossSelManualSet: bossSelManualSet,
+    bossSelManualClear: bossSelManualClear,
+    bossSelMerge: bossSelMerge,
+    bossSelPoint: bossSelPoint,
+    bossSelCount: bossSelCount,
+    weeklyMissionInfo: weeklyMissionInfo,
+    weeklyMissionWeeks: weeklyMissionWeeks,
     /* 62차 (v145) — 캐릭터 이미지 가운데 정렬 (아바타 img onload · paintBody 후 호출) */
     centerAva: centerAva,
     centerAvaImg: centerAvaImg,
