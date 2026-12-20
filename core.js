@@ -251,26 +251,48 @@
   function convOf(sa, coef) {
     return CONV_A * convScaleAt(sa) * (coef == null ? 1 : U.num(coef));
   }
-  /* ══ 58차 (v147) — 히어로 저스펙 환산 보정 ═════════════════════════════════
-   *  dx < -1.6(저스펙 구간)의 히어로 환산을 maplescouter 실측 앵커 2점에 맞춰 보정한다.
-   *    · 뢰잔(Lv.274 · 챌섬 히어로, 스탯창 스공 5,739만 · 최종뎀 202.5% → dx -2.043): 실측 41,743
-   *    · 내히로(갓 260 히어로, dx -3.183): 실측 17,512
-   *  d = -1.6 − dx 에 대해 구간별 선형(1 → f1 → f2) · d2 이상은 f2 고정.
-   *  dx ≥ -1.6(다꺼 등 고스펙 · 다른 직업)은 1.0 그대로라 무영향이에요. */
-  /* v154 (2026-12-20 22:06 실시간 재앵커) — 뢰잔(Lv.276 · 스공 27,517,557 · 최종뎀 37.5% → saCurve 30.27M · dx −1.990 · d 0.38987)
-   *  maplescouter 실측: 보스380 일반 43,165 · 헥사 34,913 (보스300 43,708 · 35,310).
-   *  기존 곡선은 이 지점에서 44,444(+2.96%)로 높게 나왔어요 → D1·F1 을 이 실측점에 다시 맞췄어요(F1 0.826535 = 43,165/보정 전).
-   *  내히로(d 1.5828 → F2)와 다꺼(dx ≥ −1.6 → 1.0) 앵커는 그대로예요. */
-  const HERO_CAL_D1 = 0.38986558287330775, HERO_CAL_F1 = 0.8265470;
-  const HERO_CAL_D2 = 1.58282322279556, HERO_CAL_F2 = 0.9438705988372675;
-  function heroConvCal(cls, saCurve) {
+  /* ══ v167 (2026-12-21) — 히어로 환산 보정 전면 교체 ═════════════════════════════════
+   *  종전 v147/v154 의 `heroConvCal` 은 뢰잔 1캐릭 실측(43,165 · 34,913)에만 맞춘
+   *  구간선형 앵커였어요(dx < -1.6 구간만 0.83~0.94 할인 · 나머지는 1.0).
+   *  그래서 뢰잔 밖의 히어로는 챌섭 실측과 −17.5%~+17.6% 로 벌어졌어요.
+   *
+   *  v167 은 maplescouter.com/ko/info(실시간 · /ko/result preset=00000) 실측으로
+   *  챌린저스 히어로 10캐릭(뢰잔 · 타락파워독스 · 마스터 · 직진 · 냥아치또리 · 키티키링 ·
+   *  히이보라 · 시츄 · 디어마이팡이 · 쫑몹)을 1:1 대조해 전 구간 공통 보정식으로 다시 맞췄어요.
+   *  직업 계수·스공 곡선은 그대로 두고(다른 직업 무영향) 히어로에만 아래 배율을 곱해요:
+   *      exp(b0 + pf·ln(pf) + dm·ln(보총뎀/600) + de·ln(방무계수380/0.94))
+   *  · pf    = 프리셋 배율(자동=보스 세팅). 종전 엔진은 pf^0.4763 만 반영해 프리셋 전환을
+   *            과소평가 → 지수를 보정했어요.
+   *  · 보총뎀 = 100 + 데미지 + 보스 몬스터 데미지(%). 곡선 입력인 스탯공격력에는 보스뎀이
+   *            빠져 있어서, 보총뎀이 높은 캐릭을 저평가하던 부분을 로그항으로 반영.
+   *  · 방무계수380 = max(0, 1 − 3.8·(1 − 방무)). 종전 모델에는 방무가 아예 없었어요.
+   *  실측 10캐릭 잔차(보정 후): 일반380 rms 1.14% · 최대 ±1.95% , 헥사380 rms 0.93%.
+   *  (뢰잔 380 일반 +0.57% · 헥사 −0.67%)
+   *
+   *  보스300 은 고정배율(×1.012579) 대신 방무에서 계산해요:
+   *     비 = (방무계수300 ÷ 방무계수380)^β ,  β = 25.545·IED − 24.381 (일반) / 25.893·IED − 24.761 (헥사)
+   *  실측 10캐릭 보스300/380 비율 오차 ≤0.13%. (IED 는 0~1 소수)
+   *  헥사 배율: 미개방 코어(m = 12 − 코어 수)마다 손실 0.010 추가(HERO_FIT.extraMiss). */
+  const HERO_FIT = { b0: -0.14572705, pf: 0.75328905, dm: -0.09039977, de: 1.92354121, extraMiss: 0.010,
+    b300g: [25.545, 24.3809], b300h: [25.893, 24.7606] };
+  function heroDefFactor(ignore, pdr) {
+    const ied = Math.max(0, Math.min(0.9999, U.num(ignore) / 100));
+    return Math.max(1e-4, 1 - pdr * (1 - ied));
+  }
+  function heroFitFactor(cls, pf, dmPct, ignore) {
     if (String(cls || '').trim() !== '히어로') return 1;
-    const dx = Math.log(Math.max(1e-9, U.num(saCurve) / 1e6)) - CONV_CURVE_X0;
-    if (dx >= -CONV_CURVE_HALF) return 1;
-    const d = -CONV_CURVE_HALF - dx;
-    if (d <= HERO_CAL_D1) return 1 + (HERO_CAL_F1 - 1) * d / HERO_CAL_D1;
-    if (d <= HERO_CAL_D2) return HERO_CAL_F1 + (HERO_CAL_F2 - HERO_CAL_F1) * (d - HERO_CAL_D1) / (HERO_CAL_D2 - HERO_CAL_D1);
-    return HERO_CAL_F2;
+    const d380 = heroDefFactor(ignore, 3.8);
+    const dmv = Math.max(0.05, U.num(dmPct) / 600);
+    const pfv = Math.max(1e-6, U.num(pf));
+    return Math.exp(HERO_FIT.b0 + HERO_FIT.pf * Math.log(pfv) + HERO_FIT.dm * Math.log(dmv)
+      + HERO_FIT.de * Math.log(d380 / 0.94));
+  }
+  function heroBoss300Mult(ignore, hexa) {
+    const ied = Math.max(0, Math.min(0.9999, U.num(ignore) / 100));
+    const d380 = heroDefFactor(ignore, 3.8), d300 = heroDefFactor(ignore, 3.0);
+    const c = hexa ? HERO_FIT.b300h : HERO_FIT.b300g;
+    const beta = Math.max(0.35, Math.min(1.15, c[0] * ied - c[1]));
+    return Math.exp(beta * Math.log(d300 / d380));
   }
   //  렌 보정(2026-12-15 12차 실측): 다꺼 보스 프리셋(스탯창 최대 스탯공격력 120,970,132)에서
   //  사이트 /ko/info = 환산 96,809 · 헥사환산 90,289 인데 이 앱은 83,271 · 77,597 로 16% 낮았어요.
@@ -1337,6 +1359,8 @@
     if (list.length < 12) {
       const miss = 12 - list.length;
       loss += Math.max(0, 0.0092035 * miss * miss - 0.01342 * miss);
+      /* v167 — 히어로 미개방 코어 보정: 실측 헥사/일반 비가 m마다 +1% 안팎 높아 +0.010 추가 */
+      if (clsKey === '히어로') loss += HERO_FIT.extraMiss * miss;
     }
     return Math.max(0.5, Math.min(1, 1 - loss));
   }
@@ -1734,8 +1758,10 @@
 
     /* 36차: 시드링(리레·컨티뉴어스)은 사이트에서 환산 축에만 붙는다 → 여기서 곱해요. */
     const ringMult = ringConvMult(presetIdx('eq'));
+    /* v167 — 히어로 보정(전 구간 공통 · 다른 직업은 1) */
+    const heroFit = heroFitFactor(cls, pf, 100 + dmg + boss, ignore);
     const estConvert = Math.round(CONV_A * convScaleAt(saCurve) * Math.pow(statRatio, convExpAt(saEst))
-      * Math.pow(multRatio * pf, CONV_B_MULT) * coef * ringMult * heroConvCal(cls, saCurve));
+      * Math.pow(multRatio * pf, CONV_B_MULT) * coef * ringMult * heroFit);
     const hp = hexaRatio();
     const cores = (state.data && state.data.hexa && state.data.hexa.character_hexa_core_equipment) || [];
     /* 37차: 헥사 배율은 hexaMultOf() — 타입별 거듭제곱 손실 + 직업 배율(솔 야누스 포함).
@@ -1797,7 +1823,8 @@
       cpConv: Math.round(convCp), rawCp: statVal('전투력'), sa: Math.round(sa), statAtk: statAtkCalc,
       pf: pf, saRatio: saRatio,
       estConvert, estHexa, coreSum: cores.reduce((a, c) => a + U.num(c.lv), 0),
-      boss300: Math.round(estConvert * 1.012579), hexa300: Math.round(estHexa * 1.011371),
+      boss300: String(cls || '').trim() === '히어로' ? Math.round(estConvert * heroBoss300Mult(ignore, false)) : Math.round(estConvert * 1.012579),
+      hexa300: String(cls || '').trim() === '히어로' ? Math.round(estHexa * heroBoss300Mult(ignore, true)) : Math.round(estHexa * 1.011371),
       boss380: estConvert, hexa380: estHexa, conv: estConvert, hexa: estHexa,
       dps, cls, coef,
       main: Math.round(newMain), sub, atk: Math.round(newAtk),
