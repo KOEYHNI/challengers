@@ -119,6 +119,24 @@
     if (_forceMemo.name === ST.name) return _forceMemo.v;
     var arc = 0, aut = 0, has = false;
     var d = ST.payload;
+    /* v154 — 스탯창의 아케인포스·어센틱포스(하이퍼 스탯·이벤트 포함)가 가장 정확해요.
+       심볼 합만으로는 200 vs 330 처럼 어긋날 수 있어요(maplescouter 도 스탯창 값 사용). */
+    try {
+      var fs = (d && d.stat && d.stat.final_stat) || null;
+      if (fs) {
+        var sa = null, sb = null;
+        for (var fi2 = 0; fi2 < fs.length; fi2++) {
+          var snm = String(fs[fi2].stat_name || "");
+          if (snm === "아케인포스") sa = num(fs[fi2].stat_value, NaN);
+          else if (snm === "어센틱포스") sb = num(fs[fi2].stat_value, NaN);
+        }
+        if ((sa != null && isFinite(sa)) || (sb != null && isFinite(sb))) {
+          var o2 = { arc: (sa != null && isFinite(sa)) ? sa : 0, aut: (sb != null && isFinite(sb)) ? sb : 0 };
+          _forceMemo = { name: ST.name, v: o2 };
+          return o2;
+        }
+      }
+    } catch (eFs) {}
     var sym = d && (d.symbols || d.symbol);
     if (sym) {
       for (var k in { arcane: 1, authentic: 1, grand: 1, prime: 1 }) {
