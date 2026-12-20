@@ -169,12 +169,14 @@ function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return n
 function isCk(id) { return lsGet(LS_PREFIX + "ck_" + id) === "1"; }
 
 /* ══════════════════════════════════════════════════════════════════
-   ★ 3야누스 + 파운틴 배치도 — 사냥터 이름을 누르면 «그 이름 위로» 뜨는 팝업 (v135)
+   ★ 3야누스 + 파운틴 배치도 — 사냥터 이름을 누르면 «그 이름 위로» 뜨는 팝업 (v135 · v168 전 맵 최신화)
    ══════════════════════════════════════════════════════════════════
-   데이터 c5_janus_imgs.js (window.C5_JANUS_IMGS)
-     · maplebuild.kr/janus 의 「운영자 추천」 빌드를 「이미지 저장」한 결과물(2026-12-17)
+   데이터 c5_janus_imgs.js · c5_janus_imgs2.js · c5_janus_imgs3.js (window.C5_JANUS_IMGS)
+     · maplebuild.kr/janus 의 「운영자 추천」 빌드를 「이미지 저장」한 결과물(2026-12-21 v168)
        — 지도 + 3누스 범위 3곳 + 파운틴 + 직접 사냥 구역만 잘라 담았어요.
-     · 배치도가 없는 맵(카르시온 285+, 최하층 통로 6, 색깔이 옅은 가을 4)은 글자 그대로 둬요.
+     · 260~304 전 사냥터(카르시온·탈라하트·기어드락·울티마 폴리스 포함) 중 운영자 추천 빌드가 있는 142곳
+       + 유저 커뮤니티 빌드 1곳(잠긴 문 뒤 실험실 2 · rec.cm=1) = 143곳.
+     · maplebuild.kr 에 운영자 추천 빌드가 없는 맵은 점선 글자(배치도 없음)로 둬요.
    팝업은 화면을 덮는 모달이 아니다 — 누른 이름 바로 위에 카드처럼 붙고(backdrop 없음),
    화면 좌우·상단으로 잘리지 않게 안쪽으로 밀어 넣어요. 바깥 탭 · ✕ · ESC 로 닫혀요.
    v138 — 상단은 상태바·다이나믹 아일랜드 아래(env(safe-area-inset-top)+12, 최소 56px)에서만 띄우고,
@@ -193,28 +195,37 @@ function janusRec(name) {
   if (!M) return null;
   return M[janusKey(name)] || null;
 }
+/* 배치도 이름 — 파운틴·직접 사냥 구역 유무·개수까지 반영 (v168) */
+function janusTag(rec) {
+  var j = rec && rec.j ? rec.j : 3, f = rec && rec.f ? rec.f : 0;
+  var s = j >= 3 ? "3야누스" : (j ? j + "야누스" : "야누스");
+  if (f) s += " + 파운틴";
+  return s + " 배치도";
+}
 /* 사냥터 칩 — 배치도가 있으면 누를 수 있는 버튼(+🗺️), 없으면 지금처럼 글자 칩 */
 function mapChip(name, style, dim) {
   var st = style || "font-size:11px;padding:2px 6px;font-weight:500;color:#cfd6e6";
-  if (!janusRec(name)) {
-    /* 260+ 구간인데 maplebuild.kr 에 3야누스 빌드가 없는 맵 — 눌러도 배치도가 없으니 점선으로 구분한다 */
+  var rec = janusRec(name);
+  if (!rec) {
+    /* 260+ 구간인데 maplebuild.kr 에 운영자 추천 빌드가 없는 맵 — 눌러도 배치도가 없으니 점선으로 구분한다 */
     if (dim) st += ";border-style:dashed;color:#8b93a5";
     return '<span class="map" style="' + st + '"'
-      + (dim ? ' title="maplebuild.kr에 3야누스 배치도가 없는 맵"' : "") + ">" + esc(name) + "</span>";
+      + ' title="maplebuild.kr에 운영자 추천 배치도가 없는 맵">' + esc(name) + "</span>";
   }
   return '<button type="button" class="map c5j-hit" style="' + st + ';display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 4px;white-space:normal"'
     + ' data-janus="' + esc(janusKey(name)) + '"'
-    + ' aria-label="' + esc(name) + ' 3야누스 배치도 보기"'
+    + ' aria-label="' + esc(name) + ' ' + esc(janusTag(rec)) + ' 보기"'
     + ' onclick="C5_JANUS.open(event,this)">' + esc(name) + C5J_HINT + '</button>';
 }
 /* 구간 메인 사냥터 이름 — 큰 제목 자리에 그대로 들어가도록 버튼만 감싼다 */
 var C5J_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block" aria-hidden="true"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074Z"/></svg>';
 var C5J_HINT = '<span class="c5j-pill" style="display:inline-flex;align-items:center;gap:3px;margin-left:5px;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:#0f1a16;border:1px solid rgba(52,211,153,.45);color:#a7f3d0;vertical-align:middle;white-space:nowrap">' + C5J_SVG + '배치도</span>';
 function mapTitle(name) {
-  if (!janusRec(name)) return esc(name);
+  var rec = janusRec(name);
+  if (!rec) return esc(name);
   return '<button type="button" class="c5j-hit c5j-title"'
     + ' data-janus="' + esc(janusKey(name)) + '"'
-    + ' aria-label="' + esc(name) + ' 3야누스 배치도 보기"'
+    + ' aria-label="' + esc(name) + ' ' + esc(janusTag(rec)) + ' 보기"'
     + ' onclick="C5_JANUS.open(event,this)">' + esc(name)
     + '<span class="c5j-ic" aria-hidden="true">🗺️</span>' + C5J_HINT + '</button>';
 }
@@ -418,28 +429,34 @@ var C5_JANUS = (function () {
       pop.id = "c5j-pop";
       pop.className = "c5j-pop";
       pop.setAttribute("role", "dialog");
-      pop.setAttribute("aria-label", "3야누스 + 파운틴 배치도");
+      pop.setAttribute("aria-label", janusTag(rec));
       pop.hidden = true;
       d.body.appendChild(pop);
     }
     host = btn;
     var url = "https://maplebuild.kr/janus?m=" + encodeURIComponent(rec.m || "");
+    var jn = rec.j ? rec.j : 3, fn = rec.f ? rec.f : 0, zn = rec.z ? rec.z : 0;
+    var tag = rec.cm ? "커뮤니티 빌드 배치도" : janusTag(rec);
+    pop.setAttribute("aria-label", tag);
     pop.innerHTML =
       '<button type="button" class="c5j-x" aria-label="닫기" onclick="C5_JANUS.close()">✕</button>'
-      + '<div class="c5j-hd"><div class="c5j-k">3야누스 + 파운틴 배치도</div>'
+      + '<div class="c5j-hd"><div class="c5j-k">' + esc(tag) + '</div>'
       + '<div class="c5j-t">' + esc(key) + "</div>"
       + '<div class="c5j-s">' + esc(rec.reg || "") + " · 몹 Lv." + esc(rec.lv) + " · " + esc(rec.mobs)
-      + "마리 · 솔 야누스 30레벨(3개) + 파운틴</div></div>"
-      + '<img class="c5j-img" src="' + rec.src + '" alt="' + esc(key) + ' 3야누스+파운틴 배치도"'
+      + "마리 · 솔 야누스 30레벨(" + jn + "개)" + (fn ? " + 파운틴" : " · 파운틴 없음") + "</div></div>"
+      + '<img class="c5j-img" src="' + rec.src + '" alt="' + esc(key) + ' ' + esc(tag) + '"'
       + ' onload="C5_JANUS.place()">'
       /* v138 — 범례를 색·의미까지 또렷하게 (보라 ①②③ = 야누스 범위·설치 자리, 청록 = 파운틴 범위, 빨강 = 직접 사냥) */
       + '<div class="c5j-lg">'
       + '<span class="c5j-li"><i class="jn"></i><b>①②③</b> 야누스 범위</span>'
-      + '<span class="c5j-li"><i class="fn"></i><b>파운틴</b> 범위</span>'
-      + '<span class="c5j-li"><i class="hn"></i><b>직접 사냥</b> 구역</span>'
+      + (fn ? '<span class="c5j-li"><i class="fn"></i><b>파운틴</b> 범위</span>' : "")
+      + (zn ? '<span class="c5j-li"><i class="hn"></i><b>직접 사냥</b> 구역</span>' : "")
       + '<a href="' + esc(url) + '">원본 보기 ↗</a></div>'
-      + '<div class="c5j-tip">🟪 칸 아래 <b>진한 원</b>이 야누스 설치 자리 · 🟦 가운데 <b>파란 표식</b>이 파운틴 자리'
-      + '<br>👉 <b>①②③이 겹치는 가운데</b>에 서서 제자리·반제자리로 도세요(야누스 3개가 모두 닿는 자리).</div>'
+      + '<div class="c5j-tip">🟪 칸 아래 <b>진한 원</b>이 야누스 설치 자리'
+      + (fn ? ' · 🟦 가운데 <b>파란 표식</b>이 파운틴 자리' : '')
+      + '<br>👉 <b>①②③이 겹치는 가운데</b>에 서서 제자리·반제자리로 도세요(야누스 3개가 모두 닿는 자리).'
+      + (rec.cm ? '<br>ℹ️ maplebuild.kr <b>유저 커뮤니티 빌드</b>예요 — 운영자 추천 빌드는 아직 없어요.' : '')
+      + '</div>'
       + '<i class="c5j-tail"></i>';
     pop.hidden = false;
     place();
@@ -650,7 +667,7 @@ var ARK = [
 
 /* ── 데이터: 그란디스 구간 (260~285+) ────────────────────────────────
    v135 — 챌섭 인기 1티어(자리 꽉 차는 맵)는 alts 로 내리고, 자리 남는 3야누스 맵을 main 으로 올렸어요.
-     main·alts 의 사냥터 이름을 누르면 3야누스+파운틴 배치도(c5_janus_imgs.js)가 그 이름 「위로」 떠요.
+     main·alts 의 사냥터 이름을 누르면 3야누스 배치도(c5_janus_imgs.js·2·3)가 그 이름 「위로」 떠요.
    v146 — 260~269(하이퍼 버닝 MAX 1+4)는 그대로, Lv.270~284(버닝 BEYOND 1+1, 2레벨 단위)는
      270~271 / 272~273 / 274 · 275~276 / 277~278 / 279 · 280~281 / 282~283 / 284 로 잘랐어요.
      · 모든 main·alts 는 c5_janus_imgs.js 보유 사냥터 — 이름을 누르면 배치도가 떠요.
@@ -659,40 +676,198 @@ var ARK = [
    min — 1소재(30분) 단위 · 1업에 드는 소재 수(가성비 도핑 기준, v146 재계산 — 아래 granExpText 가 캐릭터 레벨 기준으로 동적 계산)
      · mobExp(몹 기본 경험치) · spawn(젠당 마릿수) · mobLv 로 레벨별 1업 소재 수와 1소재당 %를 계산 */
 var GRAN_MAPS = {
-  "해변 암석 지대 3": { lv: 260, exp: 1725461, spawn: 38, force: 30 },
-  "해변 암석 지대 4": { lv: 260, exp: 1725461, spawn: 38, force: 30 },
-  "왕립 도서관 제1구역": { lv: 261, exp: 1750290, spawn: 34, force: 30 },
-  "왕립 도서관 제4구역": { lv: 261, exp: 1750290, spawn: 34, force: 30 },
-  "무법자들이 지배하는 황야 4": { lv: 265, exp: 2056974, spawn: 39, force: 70 },
-  "낭만이 저무는 자동차 극장 3": { lv: 266, exp: 2085219, spawn: 39, force: 70 },
-  "종착지 없는 횡단열차 6": { lv: 269, exp: 2174274, spawn: 38, force: 100 },
-  "성문으로 가는 길 4": { lv: 270, exp: 2445217, spawn: 39, force: 130 },
-  "성문으로 가는 길 5": { lv: 270, exp: 2445217, spawn: 39, force: 130 },
-  "점령당한 골목 1": { lv: 271, exp: 2481337, spawn: 34, force: 160 },
-  "점령당한 골목 2": { lv: 271, exp: 2481337, spawn: 34, force: 160 },
-  "점령당한 골목 3": { lv: 271, exp: 2481337, spawn: 39, force: 160 },
-  "점령당한 골목 4": { lv: 271, exp: 2481337, spawn: 39, force: 160 },
-  "볕 드는 실험실 1": { lv: 272, exp: 2513634, spawn: 34, force: 180 },
-  "잠긴 문 뒤 실험실 1": { lv: 273, exp: 2546149, spawn: 34, force: 200 },
-  "잠긴 문 뒤 실험실 2": { lv: 274, exp: 2582906, spawn: 39, force: 200 },
-  "잠긴 문 뒤 실험실 3": { lv: 274, exp: 2582906, spawn: 39, force: 200 },
-  "잠긴 문 뒤 실험실 4": { lv: 274, exp: 2582906, spawn: 39, force: 200 },
-  "생기가 돌아오는 봄 1": { lv: 275, exp: 2903024, spawn: 34, force: 230 },
-  "빛이 약한 여름 2": { lv: 276, exp: 2939616, spawn: 39, force: 260 },
-  "빛이 약한 여름 4": { lv: 276, exp: 2939616, spawn: 39, force: 260 },
-  "빛이 약한 여름 5": { lv: 276, exp: 2939616, spawn: 39, force: 260 },
-  "색깔이 옅은 가을 3": { lv: 277, exp: 2981010, spawn: 39, force: 280 },
-  "참혹한 흔적의 겨울 1": { lv: 278, exp: 3017988, spawn: 34, force: 300 },
-  "참혹한 흔적의 겨울 2": { lv: 278, exp: 3017988, spawn: 39, force: 300 },
-  "서쪽 외곽지역": { lv: 280, exp: 3436027, spawn: 40, force: 330 },
-  "동쪽 외곽지역": { lv: 281, exp: 3482914, spawn: 40, force: 330 },
-  "최하층 통로 1": { lv: 282, exp: 3524768, spawn: 36, force: 360 },
-  "최하층 통로 2": { lv: 282, exp: 3524768, spawn: 40, force: 360 },
-  "최하층 통로 4": { lv: 283, exp: 3572010, spawn: 36, force: 360 },
-  "최상층 통로 1": { lv: 284, exp: 3614278, spawn: 36, force: 400 },
-  "최상층 통로 2": { lv: 284, exp: 3614278, spawn: 40, force: 400 },
-  "최상층 통로 4": { lv: 284, exp: 3614278, spawn: 40, force: 400 },
-  "잔잔한 해안가 2": { lv: 286, exp: 4110304, spawn: 40, force: 430 }
+  "세르니움 서쪽 성벽 1": { lv: 260, exp: 1725461, spawn: 34, force: 30, reg: "세르니움" },
+  "세르니움 서쪽 성벽 2": { lv: 260, exp: 1725461, spawn: 34, force: 30, reg: "세르니움" },
+  "세르니움 서쪽 성벽 3": { lv: 260, exp: 1725461, spawn: 39, force: 30, reg: "세르니움" },
+  "해변 암석 지대 1": { lv: 260, exp: 1725461, spawn: 34, force: 30, reg: "세르니움" },
+  "해변 암석 지대 2": { lv: 260, exp: 1725461, spawn: 34, force: 30, reg: "세르니움" },
+  "해변 암석 지대 3": { lv: 260, exp: 1725461, spawn: 38, force: 30, reg: "세르니움" },
+  "해변 암석 지대 4": { lv: 260, exp: 1725461, spawn: 38, force: 30, reg: "세르니움" },
+  "세르니움 동쪽 성벽 1": { lv: 261, exp: 1750290, spawn: 34, force: 30, reg: "세르니움" },
+  "세르니움 동쪽 성벽 2": { lv: 261, exp: 1750290, spawn: 34, force: 30, reg: "세르니움" },
+  "세르니움 동쪽 성벽 3": { lv: 261, exp: 1750290, spawn: 38, force: 30, reg: "세르니움" },
+  "왕립 도서관 제1구역": { lv: 261, exp: 1750290, spawn: 34, force: 30, reg: "세르니움" },
+  "왕립 도서관 제2구역": { lv: 261, exp: 1750290, spawn: 33, force: 30, reg: "세르니움" },
+  "왕립 도서관 제3구역": { lv: 261, exp: 1750290, spawn: 38, force: 30, reg: "세르니움" },
+  "왕립 도서관 제4구역": { lv: 261, exp: 1750290, spawn: 34, force: 30, reg: "세르니움" },
+  "왕립 도서관 제5구역": { lv: 261, exp: 1750290, spawn: 34, force: 30, reg: "세르니움" },
+  "왕립 도서관 제6구역": { lv: 261, exp: 1750290, spawn: 38, force: 30, reg: "세르니움" },
+  "격전의 서쪽 성벽 1": { lv: 262, exp: 1775159, spawn: 34, force: 50, reg: "불타는 세르니움" },
+  "격전의 서쪽 성벽 2": { lv: 262, exp: 1775159, spawn: 34, force: 50, reg: "불타는 세르니움" },
+  "격전의 서쪽 성벽 3": { lv: 262, exp: 1775159, spawn: 38, force: 50, reg: "불타는 세르니움" },
+  "격전의 서쪽 성벽 4": { lv: 262, exp: 1775159, spawn: 38, force: 50, reg: "불타는 세르니움" },
+  "격전의 동쪽 성벽 1": { lv: 263, exp: 1800203, spawn: 34, force: 50, reg: "불타는 세르니움" },
+  "격전의 동쪽 성벽 2": { lv: 263, exp: 1800203, spawn: 34, force: 50, reg: "불타는 세르니움" },
+  "격전의 동쪽 성벽 3": { lv: 263, exp: 1800203, spawn: 39, force: 50, reg: "불타는 세르니움" },
+  "격전의 동쪽 성벽 4": { lv: 263, exp: 1800203, spawn: 34, force: 50, reg: "불타는 세르니움" },
+  "격전의 동쪽 성벽 5": { lv: 263, exp: 1800203, spawn: 34, force: 50, reg: "불타는 세르니움" },
+  "격전의 동쪽 성벽 6": { lv: 263, exp: 1800203, spawn: 38, force: 50, reg: "불타는 세르니움" },
+  "불타는 왕립 도서관 제1구역": { lv: 264, exp: 1828409, spawn: 34, force: 50, reg: "불타는 세르니움" },
+  "불타는 왕립 도서관 제2구역": { lv: 264, exp: 1828409, spawn: 34, force: 50, reg: "불타는 세르니움" },
+  "불타는 왕립 도서관 제3구역": { lv: 264, exp: 1828409, spawn: 39, force: 50, reg: "불타는 세르니움" },
+  "불타는 왕립 도서관 제4구역": { lv: 264, exp: 1828409, spawn: 34, force: 50, reg: "불타는 세르니움" },
+  "불타는 왕립 도서관 제5구역": { lv: 264, exp: 1828409, spawn: 34, force: 50, reg: "불타는 세르니움" },
+  "불타는 왕립 도서관 제6구역": { lv: 264, exp: 1828409, spawn: 39, force: 50, reg: "불타는 세르니움" },
+  "무법자들이 지배하는 황야 1": { lv: 265, exp: 2056974, spawn: 34, force: 70, reg: "호텔 아르크스" },
+  "무법자들이 지배하는 황야 2": { lv: 265, exp: 2056974, spawn: 34, force: 70, reg: "호텔 아르크스" },
+  "무법자들이 지배하는 황야 3": { lv: 265, exp: 2056974, spawn: 38, force: 70, reg: "호텔 아르크스" },
+  "무법자들이 지배하는 황야 4": { lv: 265, exp: 2056974, spawn: 39, force: 70, reg: "호텔 아르크스" },
+  "낭만이 저무는 자동차 극장 1": { lv: 266, exp: 2085219, spawn: 34, force: 70, reg: "호텔 아르크스" },
+  "낭만이 저무는 자동차 극장 2": { lv: 266, exp: 2085219, spawn: 34, force: 70, reg: "호텔 아르크스" },
+  "낭만이 저무는 자동차 극장 3": { lv: 266, exp: 2085219, spawn: 39, force: 70, reg: "호텔 아르크스" },
+  "낭만이 저무는 자동차 극장 4": { lv: 267, exp: 2113572, spawn: 34, force: 70, reg: "호텔 아르크스" },
+  "낭만이 저무는 자동차 극장 5": { lv: 267, exp: 2113572, spawn: 33, force: 70, reg: "호텔 아르크스" },
+  "낭만이 저무는 자동차 극장 6": { lv: 267, exp: 2113572, spawn: 34, force: 70, reg: "호텔 아르크스" },
+  "종착지 없는 횡단열차 1": { lv: 268, exp: 2145596, spawn: 34, force: 100, reg: "호텔 아르크스" },
+  "종착지 없는 횡단열차 2": { lv: 268, exp: 2145596, spawn: 34, force: 100, reg: "호텔 아르크스" },
+  "종착지 없는 횡단열차 3": { lv: 268, exp: 2145596, spawn: 38, force: 100, reg: "호텔 아르크스" },
+  "종착지 없는 횡단열차 4": { lv: 269, exp: 2174274, spawn: 34, force: 100, reg: "호텔 아르크스" },
+  "종착지 없는 횡단열차 5": { lv: 269, exp: 2174274, spawn: 34, force: 100, reg: "호텔 아르크스" },
+  "종착지 없는 횡단열차 6": { lv: 269, exp: 2174274, spawn: 38, force: 100, reg: "호텔 아르크스" },
+  "성문으로 가는 길 1": { lv: 270, exp: 2445217, spawn: 34, force: 130, reg: "오디움" },
+  "성문으로 가는 길 2": { lv: 270, exp: 2445217, spawn: 34, force: 130, reg: "오디움" },
+  "성문으로 가는 길 3": { lv: 270, exp: 2445217, spawn: 37, force: 130, reg: "오디움" },
+  "성문으로 가는 길 4": { lv: 270, exp: 2445217, spawn: 39, force: 130, reg: "오디움" },
+  "성문으로 가는 길 5": { lv: 270, exp: 2445217, spawn: 39, force: 130, reg: "오디움" },
+  "점령당한 골목 1": { lv: 271, exp: 2481337, spawn: 34, force: 160, reg: "오디움" },
+  "점령당한 골목 2": { lv: 271, exp: 2481337, spawn: 34, force: 160, reg: "오디움" },
+  "점령당한 골목 3": { lv: 271, exp: 2481337, spawn: 39, force: 160, reg: "오디움" },
+  "점령당한 골목 4": { lv: 271, exp: 2481337, spawn: 39, force: 160, reg: "오디움" },
+  "볕 드는 실험실 1": { lv: 272, exp: 2513634, spawn: 34, force: 180, reg: "오디움" },
+  "볕 드는 실험실 2": { lv: 272, exp: 2513634, spawn: 39, force: 180, reg: "오디움" },
+  "볕 드는 실험실 3": { lv: 272, exp: 2513634, spawn: 39, force: 180, reg: "오디움" },
+  "잠긴 문 뒤 실험실 1": { lv: 273, exp: 2546149, spawn: 34, force: 200, reg: "오디움" },
+  "잠긴 문 뒤 실험실 2": { lv: 274, exp: 2582906, spawn: 39, force: 200, reg: "오디움" },
+  "잠긴 문 뒤 실험실 3": { lv: 274, exp: 2582906, spawn: 39, force: 200, reg: "오디움" },
+  "잠긴 문 뒤 실험실 4": { lv: 274, exp: 2582906, spawn: 39, force: 200, reg: "오디움" },
+  "생기가 돌아오는 봄 1": { lv: 275, exp: 2903024, spawn: 34, force: 230, reg: "도원경" },
+  "생기가 돌아오는 봄 2": { lv: 275, exp: 2903024, spawn: 39, force: 230, reg: "도원경" },
+  "생기가 돌아오는 봄 3": { lv: 275, exp: 2903024, spawn: 39, force: 230, reg: "도원경" },
+  "생기가 돌아오는 봄 4": { lv: 275, exp: 2903024, spawn: 39, force: 230, reg: "도원경" },
+  "생기가 돌아오는 봄 5": { lv: 275, exp: 2903024, spawn: 39, force: 230, reg: "도원경" },
+  "빛이 약한 여름 1": { lv: 276, exp: 2939616, spawn: 34, force: 260, reg: "도원경" },
+  "빛이 약한 여름 2": { lv: 276, exp: 2939616, spawn: 39, force: 260, reg: "도원경" },
+  "빛이 약한 여름 3": { lv: 276, exp: 2939616, spawn: 39, force: 260, reg: "도원경" },
+  "빛이 약한 여름 4": { lv: 276, exp: 2939616, spawn: 39, force: 260, reg: "도원경" },
+  "빛이 약한 여름 5": { lv: 276, exp: 2939616, spawn: 39, force: 260, reg: "도원경" },
+  "색깔이 옅은 가을 1": { lv: 277, exp: 2981010, spawn: 34, force: 280, reg: "도원경" },
+  "색깔이 옅은 가을 2": { lv: 277, exp: 2981010, spawn: 39, force: 280, reg: "도원경" },
+  "색깔이 옅은 가을 3": { lv: 277, exp: 2981010, spawn: 39, force: 280, reg: "도원경" },
+  "색깔이 옅은 가을 4": { lv: 277, exp: 2981010, spawn: 39, force: 280, reg: "도원경" },
+  "색깔이 옅은 가을 5": { lv: 277, exp: 2981010, spawn: 39, force: 280, reg: "도원경" },
+  "참혹한 흔적의 겨울 1": { lv: 278, exp: 3017988, spawn: 34, force: 300, reg: "도원경" },
+  "참혹한 흔적의 겨울 2": { lv: 278, exp: 3017988, spawn: 39, force: 300, reg: "도원경" },
+  "참혹한 흔적의 겨울 3": { lv: 278, exp: 3059716, spawn: 39, force: 300, reg: "도원경" },
+  "참혹한 흔적의 겨울 4": { lv: 278, exp: 3059716, spawn: 39, force: 300, reg: "도원경" },
+  "참혹한 흔적의 겨울 5": { lv: 278, exp: 3059716, spawn: 39, force: 300, reg: "도원경" },
+  "북쪽 외곽지역": { lv: 280, exp: 3436027, spawn: 36, force: 330, reg: "아르테리아" },
+  "서쪽 외곽지역": { lv: 280, exp: 3436027, spawn: 40, force: 330, reg: "아르테리아" },
+  "외곽 전투지역 1": { lv: 280, exp: 3436027, spawn: 40, force: 330, reg: "아르테리아" },
+  "남쪽 외곽지역": { lv: 281, exp: 3482914, spawn: 36, force: 330, reg: "아르테리아" },
+  "동쪽 외곽지역": { lv: 281, exp: 3482914, spawn: 40, force: 330, reg: "아르테리아" },
+  "외곽 전투지역 2": { lv: 281, exp: 3482914, spawn: 40, force: 330, reg: "아르테리아" },
+  "최하층 통로 1": { lv: 282, exp: 3524768, spawn: 36, force: 360, reg: "아르테리아" },
+  "최하층 통로 2": { lv: 282, exp: 3524768, spawn: 40, force: 360, reg: "아르테리아" },
+  "최하층 통로 3": { lv: 282, exp: 3524768, spawn: 40, force: 360, reg: "아르테리아" },
+  "최하층 통로 4": { lv: 283, exp: 3572010, spawn: 36, force: 360, reg: "아르테리아" },
+  "최하층 통로 5": { lv: 283, exp: 3572010, spawn: 40, force: 360, reg: "아르테리아" },
+  "최하층 통로 6": { lv: 283, exp: 3572010, spawn: 40, force: 360, reg: "아르테리아" },
+  "최상층 통로 1": { lv: 284, exp: 3614278, spawn: 36, force: 400, reg: "아르테리아" },
+  "최상층 통로 2": { lv: 284, exp: 3614278, spawn: 40, force: 400, reg: "아르테리아" },
+  "최상층 통로 3": { lv: 284, exp: 3614278, spawn: 36, force: 400, reg: "아르테리아" },
+  "최상층 통로 4": { lv: 284, exp: 3614278, spawn: 40, force: 400, reg: "아르테리아" },
+  "최상층 통로 5": { lv: 284, exp: 3614278, spawn: 36, force: 400, reg: "아르테리아" },
+  "최상층 통로 6": { lv: 284, exp: 3614278, spawn: 40, force: 400, reg: "아르테리아" },
+  "최상층 통로 7": { lv: 284, exp: 3614278, spawn: 40, force: 400, reg: "아르테리아" },
+  "최상층 통로 8": { lv: 284, exp: 3614278, spawn: 40, force: 400, reg: "아르테리아" },
+  "거대 산호 군락 1": { lv: 285, exp: 4062965, spawn: 36, force: 430, reg: "카르시온" },
+  "거대 산호 군락 2": { lv: 285, exp: 4062965, spawn: 40, force: 430, reg: "카르시온" },
+  "거대 산호 군락 3": { lv: 286, exp: 4110304, spawn: 40, force: 430, reg: "카르시온" },
+  "잔잔한 해안가 1": { lv: 286, exp: 4110304, spawn: 40, force: 430, reg: "카르시온" },
+  "잔잔한 해안가 2": { lv: 286, exp: 4110304, spawn: 40, force: 430, reg: "카르시온" },
+  "잔잔한 해안가 3": { lv: 286, exp: 4110304, spawn: 40, force: 430, reg: "카르시온" },
+  "휘감기는 숲 1": { lv: 287, exp: 4163751, spawn: 36, force: 460, reg: "카르시온" },
+  "휘감기는 숲 2": { lv: 287, exp: 4163751, spawn: 36, force: 460, reg: "카르시온" },
+  "어둠이 내리는 나무줄기 1": { lv: 288, exp: 4217526, spawn: 40, force: 460, reg: "카르시온" },
+  "어둠이 내리는 나무줄기 2": { lv: 288, exp: 4217526, spawn: 40, force: 460, reg: "카르시온" },
+  "어둠이 내리는 나무줄기 3": { lv: 288, exp: 4217526, spawn: 40, force: 460, reg: "카르시온" },
+  "휘감기는 숲 3": { lv: 288, exp: 4217526, spawn: 40, force: 460, reg: "카르시온" },
+  "가라앉은 유적지 1": { lv: 289, exp: 4265489, spawn: 36, force: 500, reg: "카르시온" },
+  "가라앉은 유적지 2": { lv: 289, exp: 4265489, spawn: 40, force: 500, reg: "카르시온" },
+  "가라앉은 유적지 3": { lv: 289, exp: 4265489, spawn: 40, force: 500, reg: "카르시온" },
+  "가라앉은 유적지 4": { lv: 289, exp: 4265489, spawn: 40, force: 500, reg: "카르시온" },
+  "숨이 멎어드는 동굴 1": { lv: 289, exp: 4265489, spawn: 36, force: 500, reg: "카르시온" },
+  "숨이 멎어드는 동굴 2": { lv: 289, exp: 4265489, spawn: 40, force: 500, reg: "카르시온" },
+  "숨이 멎어드는 동굴 3": { lv: 289, exp: 4265489, spawn: 40, force: 500, reg: "카르시온" },
+  "숨이 멎어드는 동굴 4": { lv: 289, exp: 4265489, spawn: 40, force: 500, reg: "카르시온" },
+  "재와 침묵의 땅 1": { lv: 290, exp: 4793318, spawn: 40, force: 630, reg: "탈라하트" },
+  "재와 침묵의 땅 2": { lv: 290, exp: 4793318, spawn: 40, force: 630, reg: "탈라하트" },
+  "재와 침묵의 땅 3": { lv: 290, exp: 4793318, spawn: 40, force: 630, reg: "탈라하트" },
+  "섭리와 운명의 전쟁터 1": { lv: 291, exp: 4847012, spawn: 40, force: 660, reg: "탈라하트" },
+  "섭리와 운명의 전쟁터 2": { lv: 291, exp: 4847012, spawn: 40, force: 660, reg: "탈라하트" },
+  "섭리와 운명의 전쟁터 3": { lv: 291, exp: 4847012, spawn: 40, force: 660, reg: "탈라하트" },
+  "재와 침묵의 땅 4": { lv: 291, exp: 4847012, spawn: 40, force: 630, reg: "탈라하트" },
+  "재와 침묵의 땅 5": { lv: 291, exp: 4847012, spawn: 40, force: 630, reg: "탈라하트" },
+  "심판과 운명의 전쟁터 1": { lv: 292, exp: 4907812, spawn: 40, force: 660, reg: "탈라하트" },
+  "심판과 운명의 전쟁터 2": { lv: 292, exp: 4907812, spawn: 40, force: 660, reg: "탈라하트" },
+  "심판과 운명의 전쟁터 3": { lv: 292, exp: 4907812, spawn: 40, force: 660, reg: "탈라하트" },
+  "영원과 운명의 전쟁터 1": { lv: 293, exp: 4968977, spawn: 40, force: 660, reg: "탈라하트" },
+  "영원과 운명의 전쟁터 2": { lv: 293, exp: 4968977, spawn: 40, force: 660, reg: "탈라하트" },
+  "영원과 운명의 전쟁터 3": { lv: 293, exp: 4968977, spawn: 40, force: 660, reg: "탈라하트" },
+  "밤의 길 1": { lv: 294, exp: 5023491, spawn: 40, force: 700, reg: "탈라하트" },
+  "밤의 길 2": { lv: 294, exp: 5023491, spawn: 40, force: 700, reg: "탈라하트" },
+  "밤의 길 3": { lv: 294, exp: 5023491, spawn: 40, force: 700, reg: "탈라하트" },
+  "밤의 길 4": { lv: 294, exp: 5023491, spawn: 40, force: 700, reg: "탈라하트" },
+  "환영의 길 1": { lv: 294, exp: 5023491, spawn: 40, force: 700, reg: "탈라하트" },
+  "환영의 길 2": { lv: 294, exp: 5023491, spawn: 40, force: 700, reg: "탈라하트" },
+  "환영의 길 3": { lv: 294, exp: 5023491, spawn: 40, force: 700, reg: "탈라하트" },
+  "환영의 길 4": { lv: 294, exp: 5023491, spawn: 40, force: 700, reg: "탈라하트" },
+  "지하 1층": { lv: 295, exp: 5643220, spawn: 40, force: 740, reg: "기어드락" },
+  "지하 2층 1구역": { lv: 295, exp: 5643220, spawn: 40, force: 740, reg: "기어드락" },
+  "지하 2층 2구역": { lv: 295, exp: 5643220, spawn: 40, force: 740, reg: "기어드락" },
+  "지하 3층 1구역": { lv: 296, exp: 5711948, spawn: 40, force: 740, reg: "기어드락" },
+  "지하 3층 2구역": { lv: 296, exp: 5711948, spawn: 40, force: 740, reg: "기어드락" },
+  "지하 4층": { lv: 296, exp: 5711948, spawn: 40, force: 740, reg: "기어드락" },
+  "로봇 창고 1": { lv: 297, exp: 5781080, spawn: 40, force: 770, reg: "기어드락" },
+  "로봇 창고 2": { lv: 297, exp: 5781080, spawn: 40, force: 770, reg: "기어드락" },
+  "로봇 창고 3": { lv: 297, exp: 5781080, spawn: 40, force: 770, reg: "기어드락" },
+  "로봇 창고 4": { lv: 297, exp: 5781080, spawn: 40, force: 770, reg: "기어드락" },
+  "로봇 창고 5": { lv: 298, exp: 5842650, spawn: 40, force: 770, reg: "기어드락" },
+  "로봇 창고 6": { lv: 298, exp: 5842650, spawn: 40, force: 770, reg: "기어드락" },
+  "로봇 창고 7": { lv: 298, exp: 5842650, spawn: 40, force: 770, reg: "기어드락" },
+  "로봇 창고 8": { lv: 298, exp: 5842650, spawn: 40, force: 770, reg: "기어드락" },
+  "고브의 작업실 1": { lv: 299, exp: 5912186, spawn: 40, force: 810, reg: "기어드락" },
+  "고브의 작업실 2": { lv: 299, exp: 5912186, spawn: 40, force: 810, reg: "기어드락" },
+  "고브의 작업실 3": { lv: 299, exp: 5912186, spawn: 40, force: 810, reg: "기어드락" },
+  "고브의 작업실 4": { lv: 299, exp: 5912186, spawn: 40, force: 810, reg: "기어드락" },
+  "고브의 작업실 5": { lv: 299, exp: 5912186, spawn: 40, force: 810, reg: "기어드락" },
+  "고브의 작업실 6": { lv: 299, exp: 5912186, spawn: 40, force: 810, reg: "기어드락" },
+  "고브의 작업실 7": { lv: 299, exp: 5912186, spawn: 40, force: 810, reg: "기어드락" },
+  "고브의 작업실 8": { lv: 299, exp: 5912186, spawn: 40, force: 810, reg: "기어드락" },
+  "오리엔스 뒤안길 1": { lv: 300, exp: 11964295, spawn: 40, force: 850, reg: "울티마 폴리스" },
+  "오리엔스 뒤안길 2": { lv: 300, exp: 11964295, spawn: 40, force: 850, reg: "울티마 폴리스" },
+  "오리엔스 뒤안길 3": { lv: 300, exp: 11964295, spawn: 40, force: 850, reg: "울티마 폴리스" },
+  "오리엔스 중심가 1": { lv: 300, exp: 11964295, spawn: 40, force: 850, reg: "울티마 폴리스" },
+  "오리엔스 중심가 2": { lv: 300, exp: 11964295, spawn: 40, force: 850, reg: "울티마 폴리스" },
+  "오리엔스 중심가 3": { lv: 300, exp: 11964295, spawn: 40, force: 850, reg: "울티마 폴리스" },
+  "칼리고 나루터 1": { lv: 301, exp: 12104986, spawn: 40, force: 880, reg: "울티마 폴리스" },
+  "칼리고 나루터 2": { lv: 301, exp: 12104986, spawn: 40, force: 880, reg: "울티마 폴리스" },
+  "칼리고 나루터 3": { lv: 301, exp: 12104986, spawn: 40, force: 880, reg: "울티마 폴리스" },
+  "칼리고 상점가 1": { lv: 302, exp: 12246162, spawn: 40, force: 880, reg: "울티마 폴리스" },
+  "칼리고 상점가 2": { lv: 302, exp: 12246162, spawn: 40, force: 880, reg: "울티마 폴리스" },
+  "칼리고 상점가 3": { lv: 302, exp: 12246162, spawn: 40, force: 880, reg: "울티마 폴리스" },
+  "비아노스 상부 궤도 1": { lv: 303, exp: 12371728, spawn: 40, force: 900, reg: "울티마 폴리스" },
+  "비아노스 상부 궤도 2": { lv: 303, exp: 12371728, spawn: 40, force: 900, reg: "울티마 폴리스" },
+  "비아노스 상부 궤도 3": { lv: 303, exp: 12371728, spawn: 40, force: 900, reg: "울티마 폴리스" },
+  "비아노스 하부 궤도 1": { lv: 303, exp: 12371728, spawn: 40, force: 900, reg: "울티마 폴리스" },
+  "비아노스 하부 궤도 2": { lv: 303, exp: 12371728, spawn: 40, force: 900, reg: "울티마 폴리스" },
+  "비아노스 하부 궤도 3": { lv: 303, exp: 12371728, spawn: 40, force: 900, reg: "울티마 폴리스" },
+  "생명의 탑 중층 1": { lv: 304, exp: 12514401, spawn: 40, force: 920, reg: "울티마 폴리스" },
+  "생명의 탑 중층 2": { lv: 304, exp: 12514401, spawn: 40, force: 920, reg: "울티마 폴리스" },
+  "생명의 탑 중층 3": { lv: 304, exp: 12514401, spawn: 40, force: 920, reg: "울티마 폴리스" },
+  "생명의 탑 중층 4": { lv: 304, exp: 12514401, spawn: 40, force: 920, reg: "울티마 폴리스" },
+  "생명의 탑 중층 5": { lv: 304, exp: 12514401, spawn: 40, force: 920, reg: "울티마 폴리스" },
+  "생명의 탑 중층 6": { lv: 304, exp: 12514401, spawn: 40, force: 920, reg: "울티마 폴리스" },
 };
 var GRAN = [
   { lo: 260, hi: 265, rew: ["260"], grants: "261·263 솔 에르다 1개 · 262·264 솔 에르다 조각 20개", min: "1업 약 20~32소재 (1소재당 약 3.2~4.9%)", days: "오픈 당일(12/17)", region: "세르니움", main: "왕립 도서관 제1구역", mob: "몹 Lv.261", mobLv: 261, mobExp: 1750290, spawn: 34, force: "어센틱 30", janus: 1,
@@ -751,13 +926,30 @@ var GRAN = [
     alts: ["최상층 통로 4 (400)", "최상층 통로 1 (400)"],
     low: ["최하층 통로 4 (360)", "최하층 통로 2 (360)"],
     memo: "284 — 몹 Lv.284 <b>최상층 통로 2·4</b> · 284→285 비약 트리거(추정)", gwMemo: "284 — 몹 Lv.284 <b>최상층 통로 2·4</b>" },
-  { lo: 285, hi: 999, rew: [], grants: "", min: "1업 약 425~714소재 (1소재당 약 0.14~0.24%)", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", mobLv: 286, mobExp: 4110304, spawn: 40, force: "어센틱 430", janus: 1,
-    /* v137 — 285+ 카르시온은 사용자 지시(260~284 사냥터만 배치도 제공)로 의도적으로 빼 둔 구간이어요.
-       침묵하지 않고 카드에 «285+ 구간 제외»를 적어 285+에도 배치도가 빠진 이유를 밝힌다 */
-    janusExcl: "285+ 구간 제외 (챌섭 260~284 사냥터만 제공)",
+  /* ── Lv.285~304 카르시온 → 탈라하트 → 기어드락 → 울티마 폴리스 (v168: 285+ 맵 배치도·추천맵 전부 포함) ── */
+  { lo: 285, hi: 289, rew: [], grants: "", min: "1업 약 425~714소재 (1소재당 약 0.14~0.24%)", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", mobLv: 286, mobExp: 4110304, spawn: 40, force: "어센틱 430", janus: 1,
     sym: "카르시온", emo: "🪸",
     alts: ["거대 산호 군락 2 (430)", "어둠이 내리는 나무줄기 3 (460)", "숨이 멎어드는 동굴 4 (500)"],
-    memo: "285레벨 미션·그랜드마스터 구간", gwMemo: "카르시온 어센틱포스 430~500 · 일퀘로 포스 따라가기" }
+    memo: "285레벨 미션·그랜드마스터 구간 · <b>배치도 버튼을 누르면 최신 배치도</b>가 떠요", gwMemo: "카르시온 어센틱포스 430~500 · 일퀘로 포스 따라가기" },
+  { lo: 290, hi: 294, rew: [], grants: "", min: "1업 약 700~1,100소재 (추정)", days: "", region: "탈라하트", main: "재와 침묵의 땅 2", mob: "몹 Lv.290", mobLv: 290, mobExp: 4793318, spawn: 40, force: "어센틱 630", janus: 1,
+    sym: "탈라하트", emo: "🔥",
+    alts: ["재와 침묵의 땅 1 (630)", "재와 침묵의 땅 3 (630)", "밤의 길 1 (700)"],
+    low: ["섭리와 운명의 전쟁터 3 (660)"],
+    memo: "290부터 <b>한계 수련</b> 시작 · 몹 Lv.294 <b>밤의 길·환영의 길</b>은 포스 700 · <b>배치도 버튼을 누르면 최신 배치도</b>가 떠요", gwMemo: "탈라하트 어센틱포스 630~700 · 일퀘로 포스 따라가기" },
+  { lo: 295, hi: 299, rew: [], grants: "", min: "1업 약 1,100~1,500소재 (추정)", days: "", region: "기어드락", main: "지하 1층", mob: "몹 Lv.295", mobLv: 295, mobExp: 5643220, spawn: 40, force: "어센틱 740", janus: 1,
+    sym: "기어드락", emo: "⚙️",
+    alts: ["지하 2층 1구역 (740)", "지하 2층 2구역 (740)", "고브의 작업실 2 (810)"],
+    low: ["로봇 창고 3 (770)"],
+    memo: "기어드락 어센틱포스 740~810 · <b>배치도 버튼을 누르면 최신 배치도</b>가 떠요", gwMemo: "기어드락 어센틱포스 740~810 · 일퀘로 포스 따라가기" },
+  { lo: 300, hi: 304, rew: [], grants: "", min: "1업 약 1,500~2,000소재 (추정)", days: "", region: "울티마 폴리스", main: "오리엔스 뒤안길 1", mob: "몹 Lv.300", mobLv: 300, mobExp: 11964295, spawn: 40, force: "어센틱 850", janus: 1,
+    sym: "울티마 폴리스", emo: "🏛️",
+    alts: ["오리엔스 중심가 3 (850)", "칼리고 나루터 1 (880)", "생명의 탑 중층 6 (920)"],
+    low: ["비아노스 하부 궤도 2 (900)"],
+    memo: "울티마 폴리스 어센틱포스 850~920 · <b>배치도 버튼을 누르면 최신 배치도</b>가 떠요", gwMemo: "울티마 폴리스 어센틱포스 850~920 · 일퀘로 포스 따라가기" },
+  { lo: 305, hi: 999, rew: [], grants: "", min: "", days: "", region: "울티마 폴리스", main: "생명의 탑 중층 6", mob: "몹 Lv.304", mobLv: 304, mobExp: 12514401, spawn: 40, force: "어센틱 920", janus: 1,
+    sym: "울티마 폴리스", emo: "🏛️",
+    alts: ["생명의 탑 중층 5 (920)", "생명의 탑 중층 2 (920)", "칼리고 상점가 3 (880)"],
+    memo: "지금 공개된 최고 레벨 사냥터는 <b>몹 Lv.304(울티마 폴리스)</b>까지예요", gwMemo: "몹 Lv.304(울티마 폴리스)가 최고 레벨 사냥터예요" }
 ];
 
 /* ── 데이터: 농장 2종 (황금 딸기는 제외 — 2026-12-16 지시 #80629) ────── */
@@ -1024,6 +1216,20 @@ var ROAD_CSS = [
   ".c5r-farmbox{margin-top:8px;padding:8px 10px;border-radius:9px;background:#121212;border:1px solid #272727}",
   ".c5r-farmrow{display:grid;grid-template-columns:24px minmax(0,1fr);gap:7px;align-items:start;padding:5px 0;border-top:1px solid rgba(255,255,255,.05)}",
   ".c5r-goalcut{margin-top:8px;padding:7px 9px;border-radius:9px;background:#131313;border:1px solid rgba(239,68,68,.28);font-size:10px;color:#cfd6e6;line-height:1.5}",
+  /* v168 — 지금 레벨 ±1레벨 추천 사냥터 목록 (젠 높은 순) */
+  ".c5r-rec-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}",
+  ".c5r-rec-head .mono{font-size:9.5px;letter-spacing:.14em;color:#fda4af;font-weight:700}",
+  ".c5r-rec-sort{font-size:9px;font-weight:800;color:#0b1a16;background:#86efac;border-radius:999px;padding:2px 6px;white-space:nowrap}",
+  ".c5r-reclist{margin-top:7px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:#121212;overflow:hidden}",
+  ".c5r-recrow{display:flex;align-items:flex-start;gap:8px;padding:8px 9px;border-top:1px solid rgba(255,255,255,.05);min-width:0}",
+  ".c5r-recrow:first-child{border-top:0}",
+  ".c5r-recno{flex:none;width:19px;height:19px;margin-top:1px;border-radius:6px;background:#1c1c1c;border:1px solid #333;color:#fda4af;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}",
+  ".c5r-recname{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:13px;font-weight:800;letter-spacing:-.01em;line-height:1.35;min-width:0}",
+  ".c5r-recmeta{font-size:10px;color:#98a0b3;margin-top:3px;line-height:1.5}",
+  ".c5r-recmeta b{color:#eef1f7}",
+  ".c5r-recwarn{font-size:9px;font-weight:800;padding:1px 5px;border-radius:6px;background:#2a1212;border:1px solid rgba(239,68,68,.45);color:#fecaca;white-space:nowrap}",
+  ".c5r-recnone{font-size:9px;font-weight:700;padding:1px 5px;border-radius:6px;background:#171717;border:1px dashed #3a3a3a;color:#8b93a5;white-space:nowrap}",
+  ".c5r-rec-none{font-size:11px;color:#98a0b3;line-height:1.5}"
 ].join("");
 function ensureRoadStyle() {
   try {
@@ -1369,9 +1575,15 @@ function toolsBlock(ctx) {
       + '</div>'
       + '</div>';
   } else {
-  var sM = granPickMain(ctx, s);
-  body += '<div style="padding:13px 2px 12px">'
-    + '<div class="mono" style="font-size:9.5px;letter-spacing:.16em;color:#fda4af">NOW · ' + esc(bandText(s)) + " · " + esc(s.region) + "</div>"
+  body += '<div style="padding:13px 2px 12px">';
+  if (lv >= 260) {
+    /* v168 — 260+는 지금 레벨 ±1레벨 사냥터 전부를 젠(마릿수) 높은 순으로 출력 */
+    body += granRecListHtml(ctx, lv, gw);
+    body += (((gw ? (s.gwMemo || "") : s.memo)) ? '<div class="ir-s" style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.06)"><b>' + esc(s.region) + " " + esc(bandText(s)) + "</b> · " + (gw ? (s.gwMemo || "") : s.memo) + "</div>" : "");
+    body += (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 기준 ±1레벨 사냥터로 자동으로 바뀌어요.</div>');
+  } else {
+    var sM = granPickMain(ctx, s);
+    body += '<div class="mono" style="font-size:9.5px;letter-spacing:.16em;color:#fda4af">NOW · ' + esc(bandText(s)) + " · " + esc(s.region) + "</div>"
     + '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0">'
     + icxBox(ctx, "symbols", s.sym, s.emo, 42, 12)
     + '<div style="min-width:0">'
@@ -1387,10 +1599,9 @@ function toolsBlock(ctx) {
     + altsBlock(sM.alts, !!s.janus, 10.5, sM._forceOk ? 0 : forceNum(sM.force))
     /* 지금 구간 카드 — 일반 월드면 gwMemo를 쓰고, 내부 데이터라 그대로 넣는다(<b> 태그) */
     + (((gw ? (s.gwMemo || "") : s.memo)) ? '<div class="ir-s" style="margin-top:7px">' + (gw ? (s.gwMemo || "") : s.memo) + "</div>" : "")
-    /* v137 — 카르시온(285+)은 배치도를 뺀 구간 — 왜 눌러도 배치도가 없는지 카드에 적는다 */
-    + (s.janusExcl ? '<div class="ir-s" style="margin-top:5px;padding:5px 8px;border:1px dashed rgba(239,68,68,.35);border-radius:7px;color:#fecaca">🗺️ <b>' + esc(s.janusExcl) + "</b> — 3야누스+파운틴 배치도는 260~284 구간에만 있어요.</div>" : "")
-    + (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 구간으로 자동으로 바뀌어요.</div>')
-    + "</div>";
+    + (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 구간으로 자동으로 바뀌어요.</div>');
+  }
+  body += "</div>";
   }
 
   /* ── D.Va 메카 가동 / 자폭 ── */
@@ -2143,6 +2354,51 @@ function granExpText(g, lv, gw) {
   return e ? granExpFmt(e, tag) : (g.min || "");
 }
 
+/* ── v168 · 현재 레벨 ±1레벨 사냥터 전부를 젠(마릿수) 높은 순으로 ──────
+   · maplebuild.kr/janus 전 맵(260~304 · 운영자 추천 빌드 유무무관)을 GRAN_MAPS 에서 모아
+     |몹 레벨 − 내 레벨| ≤ 1 인 맵을 젠(마릿수) 내림차순 → 몹 경험치 → 몹 레벨 → 이름 순으로 돌려준다.
+   · 포스가 확인되면( granAuthForce ) 들어갈 수 없는 맵에는 «포스 부족» 배지를, 배치도가 없는 맵에는
+     «배치도 없음» 칩을 붙인다. 배치도가 있는 맵은 mapTitle 로 «배치도» 팝업 버튼이 된다. */
+function granLevelList(lv) {
+  var out = [], k, m;
+  for (k in GRAN_MAPS) {
+    if (!Object.prototype.hasOwnProperty.call(GRAN_MAPS, k)) continue;
+    m = GRAN_MAPS[k];
+    if (Math.abs(m.lv - lv) <= 1) out.push({ name: k, m: m });
+  }
+  out.sort(function (a, b) {
+    return (b.m.spawn - a.m.spawn) || (b.m.exp - a.m.exp) || (b.m.lv - a.m.lv)
+      || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  });
+  return out;
+}
+function granRecListHtml(ctx, lv, gw) {
+  var list = granLevelList(lv), force = granAuthForce(ctx), h = "", i, r, m, e, lack, have;
+  if (!list.length) return '<div class="c5r-rec-none">Lv.' + lv + " ±1레벨 사냥터 정보가 아직 없어요 — 지금 공개된 최고 레벨 사냥터는 몹 Lv.304 (울티마 폴리스)예요.</div>";
+  h += '<div class="c5r-rec-head"><span class="mono">NOW · Lv.' + lv + ' 기준 · 몹 Lv.' + (lv - 1) + "~" + (lv + 1) + " 사냥터 " + list.length + '곳</span>'
+    + '<span class="c5r-rec-sort">젠(마릿수) 높은 순</span></div>'
+    + '<div class="ir-s" style="margin-top:3px">몹 레벨이 내 레벨 <b>±1</b>이면 경험치 <b>+20%</b>예요 · 사냥터 이름을 누르면 <b>배치도</b>가 떠요</div>';
+  h += '<div class="c5r-reclist">';
+  for (i = 0; i < list.length; i++) {
+    r = list[i]; m = r.m;
+    have = !!janusRec(r.name);
+    lack = (force !== null && m.force > force);
+    e = granExpOne({ mobExp: m.exp, spawn: m.spawn, mobLv: m.lv }, lv, gw);
+    h += '<div class="c5r-recrow">'
+      + '<span class="c5r-recno">' + (i + 1) + '</span>'
+      + '<div style="min-width:0;flex:1">'
+      + '<div class="c5r-recname">' + (have ? mapTitle(r.name)
+          : '<span style="color:#aeb6c8">' + esc(r.name) + '</span><span class="c5r-recnone">배치도 없음</span>')
+      + (lack ? '<span class="c5r-recwarn">포스 부족</span>' : '') + '</div>'
+      + '<div class="c5r-recmeta">몹 Lv.' + m.lv + ' · <b>' + m.spawn + '마리</b> · 어센틱 ' + m.force
+        + ' · ' + esc(m.reg || "")
+        + (e ? ' · ⏱ 1업 약 ' + Math.round(e.jaeLo) + (Math.round(e.jaeLo) === Math.round(e.jaeHi) ? '' : '~' + Math.round(e.jaeHi)) + '소재' : '')
+      + '</div></div></div>';
+  }
+  h += '</div>';
+  return h;
+}
+
 /* ── 그란디스 사냥터 한 칸 (수령 보상 + 구간 지급 포함) ─────────────── */
 function granRow(ctx, g, idx, now, opt) {
   opt = opt || {};
@@ -2154,7 +2410,7 @@ function granRow(ctx, g, idx, now, opt) {
     + '<span class="rlv" style="text-align:left">' + esc(bandText(g)) + "</span>"
     + '<span class="pill lv">' + esc(g.force) + "</span>"
     /* 솔 야누스 30레벨(야누스 3개 + 파운틴) 설치 사냥 기준 맵임을 카드마다 밝힌다 (v131) */
-    + (g.janus ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#0f1a16;border:1px solid rgba(52,211,153,.35);color:#a7f3d0;white-space:nowrap" title="솔 야누스 30레벨 설치 사냥 — 야누스 3개 + 파운틴">🌿 3야누스+파운틴</span>' : "")
+    + (g.janus ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#0f1a16;border:1px solid rgba(52,211,153,.35);color:#a7f3d0;white-space:nowrap" title="솔 야누스 30레벨 설치 사냥 — 배치도 버튼을 누르면 최신 배치도가 떠요">🌿 3야누스</span>' : "")
     + ((g.mobExp || g.min) ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#171717;border:1px solid #2f2f2f;color:#fda4af;white-space:normal;line-height:1.5;max-width:100%">⏱ ' + esc(granExpText(g, lvKnown(ctx) ? levelOf(ctx) : 0, !!opt.gw)) + "</span>" : "")
     + (now ? '<span class="nowtag">지금</span>' : "")
     + "</div>"
@@ -2439,9 +2695,10 @@ function node260(ctx) {
     + "· 1.2.422부터 <b>호텔 아르크스 · 오디움 · 도원경 일퀘 어센틱심볼 30개</b> (이전보다 상향)", { cls: "hot", done: ch && st.auth > 0 });
 
   body += subHead("🗺️ 사냥 블록 — 6차·HEXA·심볼 일퀘 끝내고 시작", "짝수 정렬 266→268→…→284 + 비약 285 · 270·272·274에 쿠폰 집중");
-  /* v131 — 260~285+ 사냥터는 사용자 지시대로 «솔 야누스 30레벨(3야누스+파운틴) 설치 사냥»에 좋은 맵만 골랐다 */
-  body += '<div class="snote" style="margin-top:6px">🌿 <b>사냥터 기준 — 솔 야누스 30레벨(야누스 3개 + 파운틴)</b>을 깔고 <b>제자리·반제자리</b>로 도는 맵만 골랐어요. 야누스 3개가 모두 닿는 자리에서 서서 사냥하세요. <b>사냥터 이름(🗺️)을 누르면 3야누스+파운틴 배치도가 그 이름 위에 떠요.</b></div>';
-  body += '<div class="snote" style="margin-top:6px">⏱ <b>1소재 = 30분</b> 기준 — 1업 소재 수는 <b>가성비 도핑(3배 경쿠 + 추경 50% + 익골 + VIP 경험 + 챌섭 1.5배 등, 약 +370~395%)</b> · <b>3야누스+파운틴 원젠컷</b>(젠당 마릿수 × 30분 240젠) · <b>렙차 보정</b>까지 넣어 레벨별로 계산했어요. 괄호는 <b>1소재당 오르는 경험치 비율</b>이에요.</div>';
+  /* v131 — 260~304 사냥터는 사용자 지시대로 «솔 야누스 30레벨(3야누스) 설치 사냥»에 좋은 맵만 골랐다
+     v168 — maplebuild.kr/janus 전 맵(260~304 · 카르시온·탈라하트·기어드락·울티마 폴리스 포함) 배치도를 붙였다 */
+  body += '<div class="snote" style="margin-top:6px">🌿 <b>사냥터 기준 — 솔 야누스 30레벨(야누스 3개)</b>을 깔고 <b>제자리·반제자리</b>로 도는 맵을 모았어요. 야누스 3개가 모두 닿는 자리에서 서서 사냥하세요. <b>사냥터 이름(🗺️)을 누르면 최신 배치도가 그 이름 위에 떠요</b> — 260~304 전 맵 수록(운영자 추천 빌드 142곳 + 커뮤니티 1곳).</div>';
+  body += '<div class="snote" style="margin-top:6px">⏱ <b>1소재 = 30분</b> 기준 — 1업 소재 수는 <b>가성비 도핑(3배 경쿠 + 추경 50% + 익골 + VIP 경험 + 챌섭 1.5배 등, 약 +370~395%)</b> · <b>3야누스 원젠컷</b>(젠당 마릿수 × 30분 240젠) · <b>렙차 보정</b>까지 넣어 레벨별로 계산했어요. 괄호는 <b>1소재당 오르는 경험치 비율</b>이에요.</div>';
   body += '<div class="snote" style="margin-top:6px"><b>200→266은 오픈 당일(12/17)</b> · 이 구간은 쿠폰·비약·사우나 <b>0</b> (예외: 260 아케인스톤 100억용 <b>4배 쿠폰 1장</b>)<br>'
     + "쿠폰·도핑은 <b>270·272·274</b> · 사우나는 패스분 2~14장(코인샵 30장 포함 최대 44장)을 <b>282·284</b>까지 보류</div>";
   body += granRow(ctx, GRAN[0], 0, isNow(ctx, GRAN[0].lo, GRAN[0].hi));
@@ -2567,7 +2824,9 @@ function node280(ctx) {
 function node285(ctx) {
   var st = roadDoneState(ctx), ch = st.ch, lv = st.lv, body = "";
   body += granRow(ctx, GRAN[11], 0, isNow(ctx, GRAN[11].lo, GRAN[11].hi));
-  body += '<div class="snote" style="margin-top:7px"><b>카르시온 포스 430~500</b> · 일퀘로 포스 따라가기</div>';
+  /* v168 — 285+ 카르시온·탈라하트·기어드락·울티마 폴리스 밴드도 모두 보여 준다 */
+  for (var gi = 12; gi < GRAN.length; gi++) body += granRow(ctx, GRAN[gi], gi - 11, isNow(ctx, GRAN[gi].lo, GRAN[gi].hi));
+  body += '<div class="snote" style="margin-top:7px"><b>카르시온 430~500 · 탈라하트 630~700 · 기어드락 740~810 · 울티마 폴리스 850~920</b> · 일퀘로 어센틱심볼·포스를 올려요</div>';
   body += trow("🧗 <b>한계 수련</b> — 290+ 사냥 경험치 1.5~2.5배 (1.2.422 신규)",
     "· <b>290레벨</b>부터 · [한계 수련] 작전본부의 소동(<b>탈라하트 퀘스트 완료 필요</b>) → 한계를 넘어서는 길 퀘스트로 해금 후 통합 메뉴·단축키<br>"
     + "· <b>에리온의 동력석 1개</b>로 시작 → 7단계 · 단계가 높을수록 <b>최종 데미지 -45%~-90%</b> 대신 <b>사냥 경험치 1.5배~2.5배</b>(목표 <b>9,000마리</b>는 전 단계 동일)<br>"
@@ -2612,7 +2871,7 @@ function buildGwNodes(ctx) {
   nodes.push({ n: 6, lo: 280, hi: 284, icon: imgTag(iconData(ctx, "symbols", "아르테리아"), 24, "🍒"),
     title: "Lv.280 ~ 284 · 아르테리아", sub: "아르테리아 어센틱심볼 · 일퀘", body: granBody[8] + granBody[9] + granBody[10] });
   nodes.push({ n: 7, lo: 285, hi: 999, icon: imgTag(iconData(ctx, "symbols", "카르시온"), 24, "🪸"),
-    title: "Lv.285+ · 카르시온", sub: "카르시온 어센틱심볼 · 일퀘 · 290+ 한계 수련", body: granBody[11]
+    title: "Lv.285+ · 카르시온 ~ 울티마 폴리스", sub: "카르시온·탈라하트·기어드락·울티마 폴리스 어센틱심볼 · 일퀘 · 290+ 한계 수련", body: granBody.slice(11).join("")
       + '<div class="snote" style="margin-top:7px">🧗 <b>한계 수련 (290+)</b> — 290+에서 <b>[한계 수련] 작전본부의 소동</b>(탈라하트 퀘스트 완료) → <b>한계를 넘어서는 길</b>로 해금. <b>에리온의 동력석 1개</b>로 1~7단계 수련을 시작하면 현재 레벨의 가장 높은 사냥터에서 <b>최종 데미지 -45%~-90%</b> 대신 <b>사냥 경험치 1.5~2.5배</b>(목표 9,000마리 · 다른 경험치 효과와 곱연산, 룬·버닝 필드엔 미적용). 동력석은 290+ 사냥터 레벨 범위 몹 100마리당 일 1개 또는 메포 1,000원(월드당 주 50개).</div>' });
   return nodes;
 }
@@ -2880,14 +3139,17 @@ function render(ctx) {
 }
 
 root.C5_TAB_ROAD = {
-  version: "2.6.0",   /* v140: 블루베리 농장 30분 1회 경험치 표(260~299) 반영 — 지금 레벨 1회·%
-                         + 6구간 요약 + 접이식 전체 표 · «270~278 효율 최고» 정정 */
+  version: "2.7.0",   /* v168: maplebuild.kr/janus 전 맵(260~304) 배치도 배치·최신화 + 지금 레벨 ±1레벨 사냥터 젠 높은 순 목록 */
   render: render,
   html: render,
   /* 디버그·재사용용 */
   stages: function () { return allStages(); },
   stageOf: stageOf,
-  levelOf: levelOf
+  levelOf: levelOf,
+  granMaps: function () { return GRAN_MAPS; },
+  granLevelList: granLevelList,
+  granRecListHtml: granRecListHtml,
+  janusTag: janusTag
 };
 
 })(typeof window !== "undefined" ? window : this);
