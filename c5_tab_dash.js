@@ -1460,9 +1460,9 @@
   }
   function silhouette() {
     return '<svg class="c5d-sil" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'
-      + '<circle cx="50" cy="33" r="16" fill="#1d212b" stroke="#333846" stroke-width="1.5"/>'
-      + '<path d="M16 98c0-18.5 15.2-33 34-33s34 14.5 34 33z" fill="#1d212b" stroke="#333846" stroke-width="1.5"/>'
-      + '<path d="M50 70v28" stroke="#2b2f3c" stroke-width="1"/>'
+      + '<circle cx="50" cy="33" r="16" fill="#212121" stroke="#383838" stroke-width="1.5"/>'
+      + '<path d="M16 98c0-18.5 15.2-33 34-33s34 14.5 34 33z" fill="#212121" stroke="#383838" stroke-width="1.5"/>'
+      + '<path d="M50 70v28" stroke="#2f2f2f" stroke-width="1"/>'
       + '</svg>';
   }
 
@@ -1595,18 +1595,19 @@
         + c.sc.clears + '/' + c.sc.limit + '</b></span>';
     }
 
-    /* v156 — 캐릭터 이미지 아래 「착용 장비」 버튼 → 티어표(브론즈~슈챌) 위 5×6 장비창 아코디언 복원
-       (v155의 화면 위 모달은 없앴어요 · 장비를 탭하면 그 위에 인게임 입체 툴팁 모달 .c5d-eqtov이 떠요) */
+    /* v158 — 캐릭터 이미지 아래 「착용 장비」 버튼 → 위쪽 캐릭터+스탯 영역(.c5d-who)이 인게임 최신 7×6 EQUIPMENT INVENTORY 뷰(.c5d-eqview)로 전환
+       (아코디언은 없애고, 다시 `장비 닫기`를 누르면 기본 컴팩트 뷰로 돌아와요 · 스탯 배지·문구·티어표는 7×6 장비창 아래에 그대로 유지) */
     EQ_LAST_D = d0;
-    var eqBtn = '<button type="button" class="c5d-eqbtn" data-eqacc-btn="1" aria-expanded="false" aria-controls="c5dEqAcc"'
+    var canEq = !manualOnly && !!(d0.items && d0.items.length);
+    var eqBtn = '<button type="button" class="c5d-eqbtn" data-eqtoggle="1" aria-expanded="false" aria-controls="c5dEqView"'
       + ' onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqToggle)window.C5_TAB_DASH.eqToggle(this)">'
       + C5D_PTR_SVG + '<span>착용 장비</span></button>';
-    var eqAcc = eqAccordionHtml(d0);
+    var eqView = canEq ? eqViewHtml(d0, chips, jobShown) : '';
     return '<section class="c5d-sec c5d-sec-first"><div class="c5d-card c5d-charcard">'
       + '<div class="c5d-who">'
       + '<div class="c5d-avaCol">'
       + '<div class="c5d-ava">' + (img ? '<img src="' + img + '" crossorigin="anonymous" referrerpolicy="no-referrer" alt="' + esc(d0.name) + '" onload="if(window.C5_TAB_DASH)window.C5_TAB_DASH.centerAvaImg(this)">' : silhouette()) + '</div>'
-      + (manualOnly ? '' : eqBtn)
+      + (canEq ? eqBtn : '')
       + '</div>'
       + '<div class="c5d-whoB">'
       + '<div class="c5d-wname">' + esc(d0.name) + '</div>'
@@ -1614,7 +1615,7 @@
       + (d0.guild ? " · " + esc(d0.guild) : "") + '</div>'
       + '<div class="c5d-wrow">' + chips + '</div>'
       + '</div></div>'
-      + (manualOnly ? '' : eqAcc)
+      + eqView
       + tierStrip(B, c.tier ? c.tier.n : 0, c)
       + (manualOnly
         ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로만 계산 중이에요. 장비·심볼·보스 기록은 <b>닉네임을 등록</b>하면 채워져요<br>· <b>환산·헥사·보스컷</b>은 등록 후 <b>실제 장착 장비 + 내실</b>로 계산해서 여기 보이는 추정과 다를 수 있어요</div>'
@@ -1658,7 +1659,7 @@
       + '<span style="color:#fca5a5;font-weight:700">🎯 목표 Lv.' + (g.lv || 285) + ' · ' + esc(g.name || "그랜드마스터") + '</span>'
       + '<span style="color:#8f96a6">· ' + (tags.length ? esc(tags.join(" · ")) : "패스 없음") + '</span>'
       + '<button type="button" class="c5d-prefbtn" onclick="window.CH5&&window.CH5.openSetup&&window.CH5.openSetup()" '
-      + 'style="margin-left:auto;background:#1b1d26;border:1px solid #303545;color:#dce2ef;border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer">목표·패스 변경</button>'
+      + 'style="margin-left:auto;background:#1d1d1d;border:1px solid #353535;color:#dce2ef;border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer">목표·패스 변경</button>'
       + '</div>';
   }
 
@@ -4747,7 +4748,7 @@
     /* 기본 */
     ".c5d{color:#e9ebf2;font-size:14px;line-height:1.45;min-width:0;max-width:100%;overflow-x:clip;",
     "--r:#ef4444;--r2:#dc2626;--r3:#7f1d1d;--rs:#fda4af;--tx:#e9ebf2;--dim:#98a0b3;--dim2:#6b7385;",
-    "--card:#14161d;--card2:#101218;--line:#262934;--line2:#2f3341;--ok:#22c55e}",
+    "--card:#161616;--card2:#121212;--line:#292929;--line2:#333333;--ok:#22c55e}",
     ".c5d *{box-sizing:border-box}",
     ".c5d .mono{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}",
 
@@ -4774,7 +4775,7 @@
     ".c5d-charcard{padding:12px 12px 10px}",
     ".c5d-who{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:start}",
     ".c5d-ava{width:132px;height:132px;border-radius:12px;border:1px solid var(--line2);overflow:hidden;",
-    "background:radial-gradient(120% 90% at 50% 20%,#151822,#0a0a0c 70%);display:flex;align-items:center;",
+    "background:radial-gradient(120% 90% at 50% 20%,#181818,#0a0a0c 70%);display:flex;align-items:center;",
     "justify-content:center;position:relative;flex:none}",
     /* 40차 추가 지시 — 아바타는 모바일·데스크톱 모두 «정확히 중앙» 정렬
        (예전 object-position·transform-origin 52% 는 세로 2% 치우침 + 크기별 오차) */
@@ -4785,32 +4786,46 @@
     "border:1px solid rgba(239,68,68,.5);border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}",
     ".c5d-eqbtn:active,.c5d-eqbtn.on{background:#2a1216;border-color:rgba(239,68,68,.75)}",
     ".c5d-eqbtn svg{color:#fca5a5}",
-    /* 1단 — 티어표 위 착용 장비 5×6 아코디언 (390px 화면 기준 v154 대비 약 15% 축소: 그리드 294px · 칸 54px · 가운데 정렬) */
-    ".c5d-eqacc{margin:10px 0 4px;padding:10px 10px 9px;border-radius:12px;background:#0c0e14;border:1px solid #252a38;min-width:0}",
-    ".c5d-eqacc[hidden]{display:none!important}",
-    ".c5d-eqacc-h{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}",
-    ".c5d-eqacc-h b{font-size:12px;font-weight:800;color:#f3f5fa}",
-    ".c5d-eqacc-h span{font-size:9.5px;color:#8b93a6}",
-    ".c5d-eqgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,minmax(0,1fr));grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:294px;max-width:100%;margin:0 auto}",
-    ".c5d-eqslot{position:relative;aspect-ratio:1/1;min-width:0;display:flex;align-items:center;justify-content:center;padding:0;",
-    "border-radius:8px;background:#11141c;border:1.5px solid #2a2f3d;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}",
+    /* 1단 — v158 「착용 장비」 → 위쪽 캐릭터+스탯 영역이 인게임 7×6 EQUIPMENT INVENTORY 뷰로 전환 (기본 .c5d-who 는 hidden) */
+    ".c5d-who[hidden],.c5d-eqview[hidden]{display:none!important}",
+    ".c5d-eqview{min-width:0}",
+    ".c5d-eqv-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}",
+    ".c5d-eqv-name{font-size:15px;font-weight:800;letter-spacing:-.02em;color:#f3f5fa}",
+    ".c5d-eqv-meta{font-size:10.5px;color:#8b93a6;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".c5d-eqv-close{margin-left:auto;font:inherit;font-size:10.5px;font-weight:800;color:#ffd0d0;background:#1a1114;border:1px solid rgba(239,68,68,.5);",
+    "border-radius:8px;padding:0 9px;min-height:30px;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;box-sizing:border-box}",
+    ".c5d-eqv-close:active{background:#2a1216;border-color:rgba(239,68,68,.75)}",
+    /* v158 — 인게임 7×6 EQUIPMENT INVENTORY (남색 없이 블랙/다크 차콜 그라데이션) */
+    ".c5d-eqbox{border-radius:12px;border:1px solid #27272a;background:linear-gradient(180deg,#161618 0%,#101012 58%,#0b0b0c 100%);padding:7px 6px 8px;min-width:0}",
+    ".c5d-eqbox-h{display:flex;align-items:center;gap:5px;margin:0 2px 5px;font-size:8.5px;font-weight:900;letter-spacing:.06em;color:#a3c76d;line-height:1}",
+    ".c5d-eq7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;min-width:0}",
+    ".c5d-eqslot{position:relative;aspect-ratio:1/1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:0;",
+    "border-radius:7px;background:#1c1c1f;border:1.5px solid #2e2e31;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5d-eqslot:active{filter:brightness(1.25)}",
-    ".c5d-eqempty{border-style:dashed;border-color:#1d212c;background:#0a0c11;cursor:default}",
+    ".c5d-eqempty{border-style:dashed;border-color:#232325;background:#0c0c0e;cursor:default}",
     ".c5d-eqempty:active{filter:none}",
     ".c5d-eqslot img{width:82%;height:82%;object-fit:contain;display:block;image-rendering:pixelated;pointer-events:none}",
-    ".c5d-eqslot.g-leg{border-color:#22c55e;background:radial-gradient(110% 90% at 50% 40%,#12301d,#0b0d13 78%)}",
-    ".c5d-eqslot.g-uniq{border-color:#eab308;background:radial-gradient(110% 90% at 50% 40%,#2c2610,#0b0d13 78%)}",
-    ".c5d-eqslot.g-epic{border-color:#a855f7;background:radial-gradient(110% 90% at 50% 40%,#221430,#0b0d13 78%)}",
-    ".c5d-eqslot.g-rare{border-color:#3b82f6;background:radial-gradient(110% 90% at 50% 40%,#101c34,#0b0d13 78%)}",
+    ".c5d-eqslot.g-leg{border-color:#22c55e;background:radial-gradient(110% 90% at 50% 40%,#12301d,#0d0d0e 78%)}",
+    ".c5d-eqslot.g-uniq{border-color:#eab308;background:radial-gradient(110% 90% at 50% 40%,#2c2610,#0d0d0e 78%)}",
+    ".c5d-eqslot.g-epic{border-color:#a855f7;background:radial-gradient(110% 90% at 50% 40%,#221430,#0d0d0e 78%)}",
+    ".c5d-eqslot.g-rare{border-color:#3b82f6;background:radial-gradient(110% 90% at 50% 40%,#101c34,#0d0d0e 78%)}",
     ".c5d-eqcorner{position:absolute;left:2px;top:2px;max-width:calc(100% - 4px);font-size:8px;font-weight:900;line-height:1;padding:2px 3px;border-radius:4px;",
-    "background:rgba(8,9,12,.82);color:#fde68a;letter-spacing:-.02em;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    "background:rgba(8,8,10,.82);color:#fde68a;letter-spacing:-.02em;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-eqcorner.lv{color:#fca5a5}",
+    /* v158 — SKILLRING(예비 특수 반지) 2열 6행 칸 라벨 */
+    ".c5d-eqskl{position:absolute;left:0;right:0;bottom:0;text-align:center;font-style:normal;font-size:6px;font-weight:900;letter-spacing:.03em;line-height:1.55;color:#cfe3ff;background:rgba(8,8,10,.84);border-top:1px solid rgba(125,211,252,.32);pointer-events:none;white-space:nowrap;overflow:hidden;z-index:1}",
+    /* v158 — 가운데 3×4 캐릭터 박스(인게임 비율 확대 scale(2) · 몸통(밀도) 중심 정렬 · 블랙/다크 차콜 그라데이션) */
+    ".c5d-eqava{position:relative;min-width:0;min-height:0;border-radius:9px;overflow:hidden;border:1px solid #2b2b2e;",
+    "background:linear-gradient(180deg,#27272b 0%,#1c1c20 38%,#2e2e2e 68%,#1e1e21 100%)}",
+    ".c5d-eqavain{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}",
+    ".c5d-eqavain img{position:absolute;left:50%;top:50%;width:100%;height:100%;object-fit:contain;object-position:center center;display:block;image-rendering:pixelated;transform:translate(-50%,-50%) scale(2);transform-origin:center center}",
+    ".c5d-eqavabadge{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);max-width:calc(100% - 8px);font-size:8.5px;font-weight:800;line-height:1.2;color:#f3f4f6;background:rgba(8,8,10,.78);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;letter-spacing:-.01em}",
+    ".c5d-eqv-chips{margin-top:9px}",
     ".c5d-eqnoic{font-size:14px;font-weight:800;color:#6b7385}",
     /* 2단 — 인게임 장비 툴팁 모달 (다꺼 스펙 & 환산 앱 IMG_4794 스타일) */
     ".c5d-eqtov{position:fixed;inset:0;z-index:1320;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px 14px}",
-    /* v155 — 메이플 실제 클라이언트 느낌의 입체 툴팁 창 (IMG_4805 · meaegi.com 스타일) */
-    /* v157 — 인게임처럼 푸른빛 다크 슬레이트 반투명 툴팁(뒤 장비창이 은은하게 비침 · backdrop blur) */
-    ".c5d-eqtcard{position:relative;width:100%;max-width:308px;max-height:84vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:linear-gradient(180deg,rgba(58,69,82,.88) 0%,rgba(38,45,54,.88) 45%,rgba(30,36,44,.88) 100%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:16px 14px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 40px rgba(0,0,0,.7);color:#f1f5f9}",
+    /* v158 — 까만 반투명 툴팁 창(뒤 장비창이 은은하게 비침 · backdrop blur) */
+    ".c5d-eqtcard{position:relative;width:100%;max-width:308px;max-height:84vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:linear-gradient(180deg,rgba(22,24,29,.84) 0%,rgba(12,13,17,.86) 50%,rgba(8,9,12,.88) 100%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px 14px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 16px 40px rgba(0,0,0,.7);color:#f1f5f9}",
     ".c5d-eqt-x{position:absolute;top:8px;right:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:0;border-radius:8px;color:#9ca3af;font-size:13px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}",
     ".c5d-eqt-x:active{color:#fff;background:rgba(255,255,255,.12)}",
     ".c5d-eqt-top{text-align:center;padding-bottom:8px;border-bottom:1px dashed rgba(255,255,255,.18);margin-bottom:8px}",
@@ -4832,7 +4847,7 @@
     ".c5d-eqt-ico.g-rare{border-color:#3b82f6;box-shadow:inset 0 1px 2px rgba(255,255,255,.6),inset 0 -2px 4px rgba(0,0,0,.45),0 0 8px rgba(59,130,246,.45)}",
     ".c5d-eqt-ico.g-normal{border-color:#8b93a1;box-shadow:inset 0 1px 2px rgba(255,255,255,.6),inset 0 -2px 4px rgba(0,0,0,.45)}",
     ".c5d-eqt-ico img{width:50px;height:50px;object-fit:contain;image-rendering:pixelated;position:relative;z-index:1}",
-    ".c5d-eqt-ico .c5d-eqnoic{position:relative;z-index:1;color:#1f2937;font-size:20px;font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.35)}",
+    ".c5d-eqt-ico .c5d-eqnoic{position:relative;z-index:1;color:#282828;font-size:20px;font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.35)}",
     ".c5d-eqt-pills{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin-left:auto;padding-bottom:2px}",
     ".c5d-eqt-pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#cbd5e1;font-size:10.5px;font-weight:700;line-height:1;white-space:nowrap}",
     ".c5d-eqt-lv{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:#94a3b8;margin:2px 0 0;line-height:1.4}",
@@ -4840,17 +4855,20 @@
     ".c5d-eqt-dash{border-top:1px dashed rgba(255,255,255,.18);margin:8px 0}",
     ".c5d-eqt-row{display:flex;align-items:baseline;gap:5px;font-size:12px;padding:1.5px 0;line-height:1.45;flex-wrap:wrap}",
     /* v157 — 강화가 붙어 오른 줄은 스탯명·합계 모두 하늘색, 순수 기본 스탯 줄(pb)은 흰색 */
-    ".c5d-eqt-row .k{color:#67e8f9;font-weight:600;min-width:34px}",
-    ".c5d-eqt-row b{font-weight:700;color:#38bdf8}",
-    ".c5d-eqt-row.pb .k{color:#f1f5f9}",
-    ".c5d-eqt-row.pb b{color:#f1f5f9;font-weight:600}",
+    ".c5d-eqt-row .k{color:#f8fafc;font-weight:600;min-width:34px}",
+    ".c5d-eqt-row b{font-weight:700;color:#ffffff}",
+    ".c5d-eqt-row.pb .k{color:#f8fafc}",
+    ".c5d-eqt-row.pb b{color:#ffffff;font-weight:600}",
+    ".c5d-eqt-desc{font-size:12px;color:#f1f5f9;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}",
+    ".c5d-eqt-dline{padding:1px 0}",
+    ".c5d-eqt-dgap{height:6px}",
     ".c5d-eqt-row b.plain{color:#ffffff;font-weight:600}",
     ".c5d-eqt-bp{font-style:normal;font-size:11.5px;font-weight:600;margin-left:2px}",
     ".c5d-eqt-bp .b0{color:#f1f5f9}.c5d-eqt-bp .b1{color:#4ade80}.c5d-eqt-bp .b2{color:#a78bfa}.c5d-eqt-bp .b3{color:#facc15}.c5d-eqt-bp .b4{color:#f1f5f9}",
     ".c5d-eqt-scroll{font-size:11.5px;color:#94a3b8;margin-top:5px;line-height:1.45}",
     ".c5d-eqt-hd{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#f1f5f9;margin-bottom:4px}",
     ".c5d-eqt-hd.g-leg{color:#4ade80}.c5d-eqt-hd.g-uniq{color:#facc15}.c5d-eqt-hd.g-epic{color:#c084fc}.c5d-eqt-hd.g-rare{color:#60a5fa}",
-    ".c5d-eqt-sqd{font-style:normal;width:14px;height:14px;min-width:14px;border-radius:3px;font-size:9.5px;font-weight:900;line-height:14px;padding:0;margin-right:1px;display:inline-flex;align-items:center;justify-content:center;color:#0b1220;background:#94a3b8}",
+    ".c5d-eqt-sqd{font-style:normal;width:14px;height:14px;min-width:14px;border-radius:3px;font-size:9.5px;font-weight:900;line-height:14px;padding:0;margin-right:1px;display:inline-flex;align-items:center;justify-content:center;color:#121212;background:#94a3b8}",
     ".c5d-eqt-sqd.L{background:#4ade80}.c5d-eqt-sqd.U{background:#facc15}.c5d-eqt-sqd.E{background:#c084fc}.c5d-eqt-sqd.R{background:#60a5fa}",
     ".c5d-eqt-pot{margin:0}",
     ".c5d-eqt-line{display:flex;align-items:baseline;gap:5px;font-size:12px;color:#f1f5f9;padding:1px 0;line-height:1.45;word-break:keep-all}",
@@ -4865,30 +4883,30 @@
     "object-position:center center;display:block;image-rendering:pixelated;",
     "transform:translate(-50%,-50%) scale(1.85);transform-origin:center center}",
     ".c5d-sil{width:86%;height:86%;opacity:.9}",
-    ".c5d-empty-ava{background:radial-gradient(120% 90% at 50% 18%,#141821,#090a0d 72%)}",
+    ".c5d-empty-ava{background:radial-gradient(120% 90% at 50% 18%,#181818,#090a0d 72%)}",
     ".c5d-ava-tag{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:8.5px;font-weight:700;",
-    "letter-spacing:.02em;color:#8b93a6;background:rgba(10,10,12,.72);border-top:1px solid #22252f;padding:3px 0}",
+    "letter-spacing:.02em;color:#8b93a6;background:rgba(10,10,12,.72);border-top:1px solid #252525;padding:3px 0}",
     "@media (min-width:720px){.c5d-who{grid-template-columns:152px minmax(0,1fr)}.c5d-ava{width:152px;height:152px}}",
     ".c5d-whoB{min-width:0}",
     ".c5d-wname{font-size:15px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
-    ".c5d-pill{font-size:9px;font-weight:700;color:#c2c9d8;background:#191c24;border:1px solid #2f3341;",
+    ".c5d-pill{font-size:9px;font-weight:700;color:#c2c9d8;background:#1c1c1c;border:1px solid #333333;",
     "border-radius:99px;padding:2px 6px;letter-spacing:0}",
     ".c5d-wmeta{font-size:11px;color:var(--dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".c5d-wrow,.c5d-slots{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}",
     ".c5d-lv{font-size:11.5px;font-weight:800;color:#ffc2c2;padding:3px 7px;border-radius:6px;",
     "background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.32)}",
-    ".c5d-cp{font-size:10.5px;color:#c3ccdd;padding:3px 7px;border-radius:6px;background:#12141a;border:1px solid var(--line)}",
+    ".c5d-cp{font-size:10.5px;color:#c3ccdd;padding:3px 7px;border-radius:6px;background:#141414;border:1px solid var(--line)}",
     ".c5d-cp b{color:#eef1f7;font-weight:700}",
     ".c5d-cp i{font-style:normal;color:var(--dim2);font-size:9px;margin-left:3px}",
     ".c5d-ps{font-size:10.5px;font-weight:700;color:#ffd0d0;padding:3px 7px;border-radius:6px;",
     "background:linear-gradient(180deg,#2a1113,#1b0d0f);border:1px solid #7f1d1d}",
-    ".c5d-ps-off{color:#9aa2b4;background:#15171e;border:1px solid #2f3441}",
+    ".c5d-ps-off{color:#9aa2b4;background:#171717;border:1px solid #343434}",
     ".c5d-ps-job{color:#ffd28a;background:#241a10;border:1px solid rgba(251,191,36,.42)}",
     ".c5d-ps-job b{color:#ffe0b2;font-weight:800}",
     ".c5d-jobre{min-height:22px;padding:1px 6px;margin-left:2px;border-radius:6px;border:1px solid rgba(251,191,36,.45);",
     "background:#241a10;color:#ffe0b2;font-family:inherit;font-size:9.5px;font-weight:800;cursor:pointer}",
     ".c5d-slot{display:flex;flex-direction:column;gap:1px;flex:1 1 0;min-width:0;padding:6px 8px;border-radius:8px;",
-    "border:1px dashed #333846;background:#0f1116}",
+    "border:1px dashed #383838;background:#111111}",
     ".c5d-slot i{font-style:normal;font-size:8.5px;color:var(--dim2)}",
     ".c5d-slot b{font-family:'JetBrains Mono',monospace;font-size:12px;color:#5f6779;font-weight:700}",
     ".c5d-de-b{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.5}",
@@ -4897,13 +4915,13 @@
     ".c5d-hint b{color:#dfe4ee}",
     ".c5d-snote{margin-top:9px;font-size:9.5px;color:var(--dim2);line-height:1.5}",
     ".c5d-snote b{color:#cfd4e0}",
-    ".c5d-snote-off{padding:7px 9px;border-radius:8px;background:#12141a;border:1px solid #2b2f3c;color:#a7aebf}",
+    ".c5d-snote-off{padding:7px 9px;border-radius:8px;background:#141414;border:1px solid #2f2f2f;color:#a7aebf}",
     /* 티어 수동 보정 · 점수 직접 입력 (#82512·#82522·#82533) */
     ".c5d-tiers-h{margin-top:6px;font-size:9.5px;color:#aab2c5;line-height:1.5;text-align:center}",
     ".c5d-tiers-h b{color:#e6e9f2}",
     /* 52차 (v131 P1) — 일반 월드 «미참여 — 티어/점수 해당 없음» 배지 */
     ".c5d-tiers-st{display:inline-block;margin:0 4px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.05);",
-    "border:1px solid #2f3444;color:#c3cad8;font-size:9px;font-weight:800;white-space:nowrap}",
+    "border:1px solid #343434;color:#c3cad8;font-size:9px;font-weight:800;white-space:nowrap}",
     /* 52차 (v131 P1) — 캐릭터 카드 «등록 취소» */
     ".c5d-unregrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;padding-top:8px;",
     "border-top:1px solid rgba(255,255,255,.06);min-width:0}",
@@ -4915,7 +4933,7 @@
     ".c5d-tiers-off{opacity:.85}",
     /* 56차 (v137 P1) — 카드 단위 출처 배지(수동·API·혼합) */
     ".c5d-src{font-size:8.5px;font-weight:800;letter-spacing:-.01em;border-radius:99px;padding:2px 6px;",
-    "white-space:nowrap;margin-left:4px;border:1px solid #2f3542;background:#171a21;color:#aab2c5}",
+    "white-space:nowrap;margin-left:4px;border:1px solid #353535;background:#1a1a1a;color:#aab2c5}",
     ".c5d-src.api{color:#bfd4ff;border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.12)}",
     ".c5d-src.man{color:#ffd0d0;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12)}",
     ".c5d-src.mix{color:#fde68a;border-color:rgba(250,204,21,.45);background:rgba(250,204,21,.12)}",
@@ -4927,12 +4945,12 @@
     "border-top:1px solid rgba(255,255,255,.06);min-width:0;flex-wrap:wrap}",
     ".c5d-man .lb{font-size:9px;font-weight:800;color:#8b93a6;white-space:nowrap}",
     ".c5d-manin{flex:1 1 90px;min-width:0;font:inherit;font-size:11.5px;font-weight:700;color:#eef1f7;",
-    "background:#0f1116;border:1px solid #2b2f3c;border-radius:7px;padding:5px 8px;",
+    "background:#111111;border:1px solid #2f2f2f;border-radius:7px;padding:5px 8px;",
     "font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}",
     ".c5d-manin:focus{outline:none;border-color:#7f1d1d}",
     ".c5d-manbtn{font:inherit;font-size:9.5px;font-weight:800;color:#052b1a;padding:5px 9px;border-radius:7px;",
     "border:1px solid transparent;background:linear-gradient(180deg,#4ade80,#16a34a);cursor:pointer;white-space:nowrap}",
-    ".c5d-manbtn.auto{color:#c8cfdd;background:#171a21;border-color:#2b2f3c}",
+    ".c5d-manbtn.auto{color:#c8cfdd;background:#1a1a1a;border-color:#2f2f2f}",
     ".c5d-mannt{margin-top:5px;font-size:8.5px;color:#6b7385;line-height:1.5}",
     ".c5d-mannt b{color:#dfe4ee}",
     ".c5d-mannt b.now{color:#86efac}",
@@ -4942,8 +4960,8 @@
     ".c5d-bossin-btn{flex:1 1 auto;min-width:0;font:inherit;font-size:13px;font-weight:800;color:#ffe1e1;padding:10px 14px;border-radius:9px;",
     "border:1px solid #ef4444;background:linear-gradient(180deg,#3a1418,#221013);cursor:pointer;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-bossin-btn:active{background:linear-gradient(180deg,#4a181d,#2a1418)}",
-    ".c5d-bossin-clr{flex:0 0 auto;font:inherit;font-size:10.5px;font-weight:800;color:#c8cfdd;padding:6px 10px;border-radius:8px;border:1px solid #2b2f3c;",
-    "background:#171a21;cursor:pointer;white-space:nowrap}",
+    ".c5d-bossin-clr{flex:0 0 auto;font:inherit;font-size:10.5px;font-weight:800;color:#c8cfdd;padding:6px 10px;border-radius:8px;border:1px solid #2f2f2f;",
+    "background:#1a1a1a;cursor:pointer;white-space:nowrap}",
     ".c5d-bossin-sum{margin-top:6px;font-size:10.5px;color:#aab2c5;line-height:1.5;text-align:center}",
     ".c5d-bossin-sum b{color:#ffd7d7}",
     ".c5d-bossin-note{margin-top:2px;font-size:10px;color:#7e8699;line-height:1.5;text-align:center}",
@@ -4974,20 +4992,20 @@
     ".c5d-phb b{display:block;color:#cfd6e6;font-size:11.5px;font-weight:800;margin-bottom:2px}",
     ".c5d-phb.is-load{border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.08)}",
     ".c5d-big-ph b{color:#5c6478}",
-    ".c5d-bar-ph{background:repeating-linear-gradient(90deg,rgba(148,163,184,.22) 0 6px,rgba(28,31,40,1) 6px 12px)}",
+    ".c5d-bar-ph{background:repeating-linear-gradient(90deg,rgba(148,163,184,.22) 0 6px,rgba(31,31,31,1) 6px 12px)}",
     ".c5d-sh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;min-width:0}",
     ".c5d-shi{display:flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none}",
     ".c5d-shi img{width:18px;height:18px;object-fit:contain;display:block}",
     ".c5d-gsv{width:18px;height:18px;display:block}",
     ".c5d-sh>b{font-size:12px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}",
     ".c5d-st{font-size:8.5px;font-weight:800;letter-spacing:0;padding:2px 6px;border-radius:99px;",
-    "white-space:nowrap;border:1px solid #2f3341;color:#c2c9d8;background:#191c24}",
+    "white-space:nowrap;border:1px solid #333333;color:#c2c9d8;background:#1c1c1c}",
     ".c5d-st.done{color:#86efac;background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.34)}",
     ".c5d-st.lock{color:#ffc2c2;background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.34)}",
     ".c5d-st.pre{color:#ffd0d0;background:linear-gradient(180deg,#2a1113,#1b0d0f);border-color:#7f1d1d}",
-    ".c5d-st.none{color:#8b93a6;background:#15171f;border-color:#262934}",
+    ".c5d-st.none{color:#8b93a6;background:#171717;border-color:#292929}",
     ".c5d-pass{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:8.5px;font-weight:800;",
-    "color:#8b93a6;background:#15171f;border:1px solid #262934;border-radius:99px;padding:2px 7px;white-space:nowrap}",
+    "color:#8b93a6;background:#171717;border:1px solid #292929;border-radius:99px;padding:2px 7px;white-space:nowrap}",
     ".c5d-pass.on{color:#ffd0d0;background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.34)}",
     ".c5d-pass img{width:13px;height:13px;border-radius:50%;object-fit:contain;object-position:center;display:block;margin:0 auto}",
     ".c5d-big{display:flex;align-items:baseline;gap:4px;margin-top:2px;min-width:0}",
@@ -5001,11 +5019,11 @@
     ".c5d-stageline b{color:#cfd4e0;font-weight:700}",
     ".c5d-kvrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;min-width:0}",
     ".c5d-kv2{display:inline-flex;align-items:center;gap:3px;font-size:8.5px;padding:3px 6px;border-radius:6px;",
-    "background:#12141a;border:1px solid #262934;color:#98a0b3;white-space:nowrap}",
+    "background:#141414;border:1px solid #292929;color:#98a0b3;white-space:nowrap}",
     ".c5d-kv2 b{color:#ffd0d0;font-family:'JetBrains Mono',monospace;font-weight:700}",
     ".c5d-corps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}",
     ".c5d-cp2{display:grid;grid-template-columns:17px minmax(0,1fr);grid-template-rows:auto auto;",
-    "column-gap:3px;align-items:center;padding:4px;border-radius:7px;background:#101218;border:1px solid #242835;min-width:0}",
+    "column-gap:3px;align-items:center;padding:4px;border-radius:7px;background:#121212;border:1px solid #282828;min-width:0}",
     ".c5d-cp2 img{width:17px;height:17px;border-radius:4px;object-fit:contain;object-position:center;display:block;margin:0 auto}",
     ".c5d-cp2n{font-size:8.5px;color:#c3ccdd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
     ".c5d-cp2s{grid-column:1/3;font-family:'JetBrains Mono',monospace;font-size:8px;color:#6b7385;",
@@ -5023,7 +5041,7 @@
     ".c5d-pbv{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#ffc2c2;",
     "font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}",
     ".c5d-pbv i{font-style:normal;color:var(--dim2);font-weight:500;font-size:9.5px;margin-left:1px}",
-    ".c5d-bar{position:relative;height:7px;border-radius:99px;background:#1c1f28;margin-top:7px;overflow:hidden}",
+    ".c5d-bar{position:relative;height:7px;border-radius:99px;background:#1f1f1f;margin-top:7px;overflow:hidden}",
     ".c5d-bar-lg{height:9px}",
     ".c5d-bar>i{display:block;height:100%;border-radius:99px;",
     "background:linear-gradient(90deg,#7f1d1d 0%,#ef4444 58%,#dc2626 100%);",
@@ -5038,7 +5056,7 @@
     ".c5d-warn{display:block;margin-top:4px;font-size:11px;color:#fca5a5}",
     ".c5d-symrow{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;align-items:center;margin-top:6px}",
     ".c5d-symrow>span{font-size:9.5px;color:var(--dim2);white-space:nowrap}",
-    ".c5d-minibar{display:block;height:5px;border-radius:99px;background:#1c1f28;overflow:hidden}",
+    ".c5d-minibar{display:block;height:5px;border-radius:99px;background:#1f1f1f;overflow:hidden}",
     ".c5d-minibar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444)}",
     ".c5d-chipw{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;min-width:0;max-width:100%}",
     ".c5d-chipw-core{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%}",
@@ -5050,7 +5068,7 @@
     ".c5d-core .c5d-cname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".c5d-core .c5d-cval{flex:none}",
     ".c5d-syc{display:inline-flex;align-items:center;gap:3px;font-size:9px;line-height:1;padding:3px 5px;",
-    "border-radius:6px;background:#12141a;border:1px solid var(--line);color:#98a0b3;white-space:nowrap}",
+    "border-radius:6px;background:#141414;border:1px solid var(--line);color:#98a0b3;white-space:nowrap}",
     ".c5d-syc img{width:14px;height:14px;object-fit:contain;display:block}",
     ".c5d-syc b{font-family:'JetBrains Mono',monospace;color:#c3ccdd;font-weight:700}",
     ".c5d-syc.max{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.1);color:#ffc2c2}",
@@ -5058,15 +5076,15 @@
     /* 장착 심볼 정보 — 한 그리드 6열 · 3줄(아케인 / 어센틱 / 그랜드) */
     ".c5d-sygrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px}",
     ".c5d-syt{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;",
-    "background:#12141b;border:1px solid #262934;border-radius:9px;padding:5px 3px 4px}",
+    "background:#141414;border:1px solid #292929;border-radius:9px;padding:5px 3px 4px}",
     ".c5d-syt.off{opacity:.55}",
     ".c5d-syt.g{border-color:#33304a;background:#131120}",
     ".c5d-syt.full{border-color:rgba(34,197,94,.42)}",
-    ".c5d-syi{width:26px;height:26px;border-radius:7px;background:#0c0e13;border:1px solid #222632;",
+    ".c5d-syi{width:26px;height:26px;border-radius:7px;background:#0e0e0e;border:1px solid #262626;",
     "display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}",
     ".c5d-syi img{width:22px;height:22px;object-fit:contain;display:block}",
     ".c5d-sylv{font-size:9.5px;font-weight:800;color:#cfd6e6;letter-spacing:-.02em;line-height:1}",
-    ".c5d-sybar{width:100%;height:3px;border-radius:99px;background:#1c1f28;overflow:hidden;margin-top:2px}",
+    ".c5d-sybar{width:100%;height:3px;border-radius:99px;background:#1f1f1f;overflow:hidden;margin-top:2px}",
     ".c5d-sybar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444)}",
     ".c5d-syt.full .c5d-sybar i{background:linear-gradient(90deg,#15803d,#22c55e)}",
     ".c5d-sypct{font-size:9px;font-weight:800;color:#e2e8f0;line-height:1.1;margin-top:2px}",
@@ -5081,12 +5099,12 @@
     ".c5d-hxrows{display:grid;gap:4px;margin-top:6px}",
     ".c5d-hxr{display:grid;grid-template-columns:42px minmax(0,1fr) 24px auto;align-items:center;gap:6px;font-size:9.5px;color:#8b93a6}",
     ".c5d-hxrn{font-weight:700;color:#c3ccdd}",
-    ".c5d-hxrb{display:block;height:5px;border-radius:99px;background:#1c1f28;overflow:hidden}",
+    ".c5d-hxrb{display:block;height:5px;border-radius:99px;background:#1f1f1f;overflow:hidden}",
     ".c5d-hxrb>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444)}",
     ".c5d-hxr>b{font-family:'JetBrains Mono',monospace;font-size:10px;color:#e9ebf2;text-align:right}",
     ".c5d-hxr>em{font-style:normal;color:#6b7385;white-space:nowrap;font-size:9px}",
     ".c5d-pips{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:8px}",
-    ".c5d-pip{height:24px;border-radius:5px;border:1px solid #242835;background:#0f1116;",
+    ".c5d-pip{height:24px;border-radius:5px;border:1px solid #282828;background:#111111;",
     "display:flex;align-items:center;justify-content:center;overflow:hidden}",
     /* ── 환산주스탯 헥사코어 순서(히어로 탭) ── */
     /* 1중 카드로 감싸고 390px 안에 가둬요. padding 중첩 제거 + 버튼 줄 줄바꿈 허용으로 가로 넘침 0 */
@@ -5106,34 +5124,34 @@
     "min-width:0;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}",
     ".c5hx-card>*{min-width:0;max-width:100%;box-sizing:border-box}",
     ".c5d-foldbtn{display:block;width:100%;margin-top:10px;padding:8px 10px;border-radius:8px;",
-    "border:1px solid #2b2f3c;background:#151821;color:#9aa3b8;font:inherit;font-size:10px;font-weight:700;cursor:pointer}",
+    "border:1px solid #2f2f2f;background:#181818;color:#9aa3b8;font:inherit;font-size:10px;font-weight:700;cursor:pointer}",
     ".c5hx-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}",
     ".c5hx-head b{font-size:12.5px;font-weight:800;letter-spacing:-.02em;color:#f1f3f8}",
     ".c5hx-fx{font-size:8.5px;color:#6b7385}",
-    ".c5hx-reset{margin-left:auto;width:24px;height:24px;border-radius:7px;border:1px solid #2f3341;",
-    "background:#171a23;color:#c3c9d6;font-size:12px;line-height:1;padding:0}",
+    ".c5hx-reset{margin-left:auto;width:24px;height:24px;border-radius:7px;border:1px solid #333333;",
+    "background:#1a1a1a;color:#c3c9d6;font-size:12px;line-height:1;padding:0}",
     ".c5hx-meta{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 2px;min-width:0}",
     ".c5hx-kv{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;line-height:1.2;padding:4px 7px;",
-    "border-radius:7px;background:#151821;border:1px solid #2b2f3c;color:#9aa2b5;white-space:nowrap}",
+    "border-radius:7px;background:#181818;border:1px solid #2f2f2f;color:#9aa2b5;white-space:nowrap}",
     ".c5hx-kv b{color:#e9ebf2;font-weight:700}",
     ".c5hx-row{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:7px;min-width:0;width:100%;max-width:100%;box-sizing:border-box}",
     ".c5hx-lb{flex:none;width:auto;font-size:9.5px;font-weight:700;color:#8b93a6}",
-    ".c5hx-seg{display:flex;gap:3px;flex-wrap:wrap;background:#151821;border:1px solid #242833;border-radius:9px;",
+    ".c5hx-seg{display:flex;gap:3px;flex-wrap:wrap;background:#181818;border:1px solid #282828;border-radius:9px;",
     "padding:3px;min-width:0;width:100%;max-width:100%;box-sizing:border-box}",
     ".c5hx-b{font:inherit;font-size:9.5px;font-weight:700;color:#98a0b3;background:transparent;border:0;",
     "border-radius:7px;padding:5px 8px;line-height:1.15;white-space:normal;flex:0 1 auto}",
     ".c5hx-b.on{background:#ef4444;color:#fff;box-shadow:0 1px 8px rgba(239,68,68,.4)}",
     ".c5hx-pricew{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;flex:1 1 auto}",
-    ".c5hx-num{width:58px;background:#0b0c10;border:1px solid #2f3341;border-radius:7px;color:#e9ebf2;",
+    ".c5hx-num{width:58px;background:#0c0c0c;border:1px solid #333333;border-radius:7px;color:#e9ebf2;",
     "font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;padding:4px 6px;text-align:right}",
     ".c5hx-unit,.c5hx-now{font-size:9px;color:#8b93a6}",
-    ".c5hx-apply{font:inherit;font-size:9.5px;font-weight:800;color:#fff;background:#3a3f4d;border:0;border-radius:7px;padding:5px 8px;line-height:1}",
+    ".c5hx-apply{font:inherit;font-size:9.5px;font-weight:800;color:#fff;background:#3f3f3f;border:0;border-radius:7px;padding:5px 8px;line-height:1}",
     ".c5hx-modes{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:0}",
     ".c5hx-mode{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:10.5px;font-weight:700;",
-    "color:#98a0b3;background:#151821;border:1px solid #242833;border-radius:8px;padding:6px 8px;line-height:1.1}",
+    "color:#98a0b3;background:#181818;border:1px solid #282828;border-radius:8px;padding:6px 8px;line-height:1.1}",
     ".c5hx-mode.on{color:#f1f3f8;border-color:#ef4444;background:#1b1216}",
     ".c5hx-ck{display:inline-block;position:relative;flex:none;width:13px;height:13px;border-radius:4px;",
-    "border:1.5px solid #4b5162;background:transparent}",
+    "border:1.5px solid #515151;background:transparent}",
     ".c5hx-ck.on{background:#ef4444;border-color:#ef4444}",
     ".c5hx-ck.on:after{content:'';position:absolute;left:3px;top:1px;width:4px;height:7px;border:2px solid #fff;",
     "border-top:0;border-left:0;transform:rotate(42deg)}",
@@ -5147,7 +5165,7 @@
     ".c5hx-fl{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:9px}",
     ".c5hx-f{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:9.5px;color:#c3c9d6;background:none;border:0;padding:0;line-height:1.2}",
     ".c5hx-off{font:inherit;font-size:8.5px;color:#98a0b3;background:none;border:0;padding:0;text-decoration:underline}",
-    ".c5hx-sel{margin-top:9px;border:1px solid #2b2f3c;background:#14171f;border-radius:9px;padding:7px 8px;",
+    ".c5hx-sel{margin-top:9px;border:1px solid #2f2f2f;background:#171717;border-radius:9px;padding:7px 8px;",
     "min-width:0;box-sizing:border-box;overflow-wrap:anywhere;",
     "font-size:9.5px;line-height:1.5;color:#c3c9d6;min-width:0}",
     ".c5hx-sel b{color:#fff;font-weight:800}",
@@ -5157,11 +5175,11 @@
     ".c5hx-tg.tS{background:#3a2f0a;color:#fde68a}",
     ".c5hx-tg.tR{background:#0f2547;color:#93c5fd}",
     ".c5hx-tg.tG{background:#0d2f1c;color:#86efac}",
-    ".c5hx-tg.tX{background:#22252e;color:#b6bcc9}",
+    ".c5hx-tg.tX{background:#252525;color:#b6bcc9}",
     ".c5hx-selr{margin-top:2px;font-size:9px;color:#9aa2b5}",
     ".c5hx-selr b{color:#fda4af}",
     ".c5hx-money{color:#facc15;font-weight:700}",
-    ".c5hx-accw{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px;padding-top:6px;border-top:1px dashed #2b2f3c}",
+    ".c5hx-accw{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px;padding-top:6px;border-top:1px dashed #2f2f2f}",
     ".c5hx-acc{display:inline-flex;align-items:center;gap:3px;font-size:8.5px;color:#b6bcc9;white-space:nowrap}",
     ".c5hx-acc b{color:#fff;font-weight:800}",
     ".c5hx-dot{display:inline-block;width:6px;height:6px;border-radius:50%;flex:none}",
@@ -5172,50 +5190,50 @@
     "min-width:0;width:100%;max-width:100%;box-sizing:border-box}",
     ".c5hx-cell{position:relative;display:flex;align-items:center;justify-content:center;",
     "padding:2px 0;min-width:0;justify-self:center;width:100%;max-width:100%}",
-    ".c5hx-cn{position:absolute;left:-2px;right:-2px;top:50%;height:3px;border-radius:2px;background:#3a3f4d;",
+    ".c5hx-cn{position:absolute;left:-2px;right:-2px;top:50%;height:3px;border-radius:2px;background:#3f3f3f;",
     "transform:translateY(-50%);pointer-events:none}",
     ".c5hx-cn.off{opacity:0}",
     ".c5hx-t{position:relative;display:flex;align-items:center;justify-content:center;width:100%;max-width:40px;",
     "aspect-ratio:1 / 1;min-width:0;box-sizing:border-box;",
-    "padding:0;border-radius:9px;border:1.5px solid #3a3f4d;background:#151821}",
+    "padding:0;border-radius:9px;border:1.5px solid #3f3f3f;background:#181818}",
     ".c5hx-t img{width:74%;height:74%;object-fit:contain;display:block}",
     ".c5hx-no{font-size:10px;color:#6b7385;font-weight:800}",
     ".c5hx-t.M{border-color:#a855f7;background:#2a1240}",
     ".c5hx-t.S{border-color:#eab308;background:#3a2f0a}",
     ".c5hx-t.R{border-color:#3b82f6;background:#0f2547}",
     ".c5hx-t.G{border-color:#22c55e;background:#0d2f1c}",
-    ".c5hx-t.X{border-color:#6b7385;background:#1b1e27}",
+    ".c5hx-t.X{border-color:#6b7385;background:#1e1e1e}",
     ".c5hx-t.dim{opacity:.3}",
     ".c5hx-t.met{opacity:.46;filter:grayscale(.35)}",
     ".c5hx-t.next{box-shadow:0 0 0 2px rgba(239,68,68,.55),0 0 10px rgba(239,68,68,.35)}",
     ".c5hx-my{position:absolute;left:1px;top:1px;font-size:8px;line-height:1;font-weight:800;",
-    "background:rgba(11,12,16,.85);border:1px solid #3a3f4f;color:#c3cad8;border-radius:4px;padding:1px 3px}",
+    "background:rgba(12,12,12,.85);border:1px solid #3f3f3f;color:#c3cad8;border-radius:4px;padding:1px 3px}",
     ".c5hx-my.ok{background:#052e16;border-color:#22c55e;color:#86efac}",
     ".c5hx-mine{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;padding:7px 9px;border-radius:9px;",
-    "background:#13151c;border:1px solid #262a36;font-size:9.5px;line-height:1.4;color:#98a0b3}",
+    "background:#151515;border:1px solid #2a2a2a;font-size:9.5px;line-height:1.4;color:#98a0b3}",
     ".c5hx-mine b{font-size:10px;color:#ffc2c2}",
     ".c5hx-mine em{font-style:normal;color:#e9ebf2}",
     ".c5hx-mine em b{color:#fff}",
     ".c5hx-mine i{font-style:normal;color:#6b7385;flex:1 1 100%;margin-top:2px}",
     ".c5hx-t.on{outline:2px solid #ef4444;outline-offset:1px}",
     ".c5hx-lv{position:absolute;right:1px;bottom:1px;display:flex;align-items:center;justify-content:center;",
-    "min-width:15px;height:13px;padding:0 3px;border-radius:4px;background:#0b0c10;color:#e9ebf2;",
+    "min-width:15px;height:13px;padding:0 3px;border-radius:4px;background:#0c0c0c;color:#e9ebf2;",
     "font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:8.5px;font-weight:800}",
     ".c5hx-lv.gold{background:#facc15;color:#1a1204}",
     ".c5hx-pb{position:absolute;right:-3px;top:-3px;display:flex;align-items:center;justify-content:center;",
     "width:13px;height:13px;border-radius:50%;background:#ef4444;color:#fff;font-size:9px;font-weight:900;",
-    "line-height:1;box-shadow:0 0 0 1.5px #101218}",
+    "line-height:1;box-shadow:0 0 0 1.5px #121212}",
     ".c5hx-foot{margin-top:9px;font-size:8.5px;line-height:1.55;color:#6b7385;min-width:0;overflow-wrap:anywhere}",
     ".c5hx-foot b{color:#c3c9d6}",
     ".c5d-pip img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;margin:0 auto}",
     ".c5d-pip b{font-size:9px;color:#ef4444;opacity:.55}",
     ".c5d-pip.on{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.12)}",
     ".c5d-dim{color:#6b7385}",
-    ".c5d-sep{color:#3a3f4d;margin:0 1px}",
+    ".c5d-sep{color:#3f3f3f;margin:0 1px}",
 
     /* 단계 */
     ".c5d-nowbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:#c8cfdd;",
-    "background:linear-gradient(90deg,rgba(34,197,94,.13),rgba(20,22,29,.2) 80%);",
+    "background:linear-gradient(90deg,rgba(34,197,94,.13),rgba(22,22,22,.2) 80%);",
     "border:1px solid rgba(34,197,94,.32);border-radius:10px;padding:8px 10px;margin-bottom:9px}",
     ".c5d-nowbar b{color:#bbf7d0;font-weight:800}",
     ".c5d-nowbar span{margin-left:auto;font-size:9.5px;color:#86efac;white-space:nowrap}",
@@ -5224,20 +5242,20 @@
     ".c5d-step.now{border-color:rgba(34,197,94,.4);box-shadow:inset 0 0 0 1px rgba(34,197,94,.08)}",
     ".c5d-step.done{opacity:.66}",
     ".c5d-step.past{opacity:.72}",
-    ".c5d-scond.past{color:#9aa2b4;background:#15171f;border:1px solid #2f3341}",
+    ".c5d-scond.past{color:#9aa2b4;background:#171717;border:1px solid #333333}",
     ".c5d-step>summary{list-style:none;display:flex;align-items:center;gap:7px;padding:9px 10px;",
-    "background:#12141a;cursor:pointer;min-width:0}",
+    "background:#141414;cursor:pointer;min-width:0}",
     ".c5d-step>summary::-webkit-details-marker{display:none}",
-    ".c5d-step.now>summary{background:linear-gradient(90deg,rgba(34,197,94,.14),rgba(18,20,26,1) 72%)}",
-    ".c5d-sn{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;color:#0b0c10;",
+    ".c5d-step.now>summary{background:linear-gradient(90deg,rgba(34,197,94,.14),rgba(20,20,20,1) 72%)}",
+    ".c5d-sn{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:800;color:#0c0c0c;",
     "background:#8b93a6;border-radius:5px;padding:3px 5px;line-height:1;flex:none}",
     ".c5d-step.now .c5d-sn{background:linear-gradient(180deg,#4ade80,#16a34a)}",
     ".c5d-stt{font-size:11.5px;font-weight:800;letter-spacing:-.02em;min-width:0;line-height:1.3;",
     "flex:1 1 auto;word-break:keep-all}",
     ".c5d-scond{font-size:9px;font-weight:700;padding:3px 6px;border-radius:99px;white-space:nowrap;flex:none}",
     ".c5d-scond.now{color:#86efac;background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.34)}",
-    ".c5d-scond.soon{color:#c2c9d8;background:#191c24;border:1px solid #2f3341}",
-    ".c5d-scond.done{color:#8b93a6;background:#15171f;border:1px solid var(--line)}",
+    ".c5d-scond.soon{color:#c2c9d8;background:#1c1c1c;border:1px solid #333333}",
+    ".c5d-scond.done{color:#8b93a6;background:#171717;border:1px solid var(--line)}",
     ".c5d-stepbody{padding:2px 10px 7px}",
     ".c5d-stepfoot{font-family:'JetBrains Mono',monospace;font-size:9px;color:#5c6478;text-align:right;",
     "padding-top:5px;border-top:1px solid rgba(255,255,255,.04)}",
@@ -5247,7 +5265,7 @@
     "padding:9px 0;border-top:1px solid rgba(255,255,255,.05)}",
     ".c5d .crow:first-child{border-top:0}",
     ".c5d .chk{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;flex:none;",
-    "border-radius:7px;border:1.5px solid #3a3f4d;background:#0d0f14;position:relative;cursor:pointer}",
+    "border-radius:7px;border:1.5px solid #3f3f3f;background:#0f0f0f;position:relative;cursor:pointer}",
     ".c5d .chk:checked{background:linear-gradient(180deg,#4ade80,#16a34a);border-color:#22c55e}",
     ".c5d .chk:checked::after{content:'';position:absolute;left:6.5px;top:2.5px;width:5px;height:10px;",
     "border-right:2px solid #04281b;border-bottom:2px solid #04281b;transform:rotate(40deg)}",
@@ -5262,9 +5280,9 @@
     ".c5d .badge{font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:700;letter-spacing:.05em;",
     "padding:3px 5px;border-radius:5px;white-space:nowrap;line-height:1;flex:none}",
     ".c5d .badge.clr{color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a)}",
-    ".c5d .badge.ing{color:#8b93a6;background:#191c24;border:1px solid #2b2f3c;font-family:inherit;",
+    ".c5d .badge.ing{color:#8b93a6;background:#1c1c1c;border:1px solid #2f2f2f;font-family:inherit;",
     "font-size:8.5px;font-weight:600;letter-spacing:0}",
-    ".c5d .badge.auto{color:#c2c9d8;background:#191c24;border:1px solid #2f3341;font-size:7.5px;",
+    ".c5d .badge.auto{color:#c2c9d8;background:#1c1c1c;border:1px solid #333333;font-size:7.5px;",
     "margin-left:3px;font-family:inherit;letter-spacing:0}",
 
     /* 히어로 세팅 */
@@ -5273,27 +5291,27 @@
     "background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.32);border-radius:99px;padding:2px 7px;",
     "white-space:nowrap;margin-left:auto}",
     ".c5d-hero-basis{font-size:11px;color:#9aa2b4;line-height:1.5;margin:0 2px 8px}",
-    ".c5d-jpick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#12141a;border:1px solid #242733;border-radius:10px;padding:10px;margin:2px 0 12px}",
-    ".c5d-jsel{flex:1 1 0;min-width:92px;background:#181b24;border:1px solid #2f3444;border-radius:7px;color:#eef1f7;font-family:inherit;font-size:13px;font-weight:700;padding:7px 10px;min-height:44px;cursor:pointer}",
+    ".c5d-jpick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#141414;border:1px solid #272727;border-radius:10px;padding:10px;margin:2px 0 12px}",
+    ".c5d-jsel{flex:1 1 0;min-width:92px;background:#1b1b1b;border:1px solid #343434;border-radius:7px;color:#eef1f7;font-family:inherit;font-size:13px;font-weight:700;padding:7px 10px;min-height:44px;cursor:pointer}",
     ".c5d-jsel-job{flex:1.6 1 0;min-width:130px}",
     ".c5d-jsel:focus{outline:none;border-color:#da2727}",
     ".c5d-jprow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;align-items:center}",
-    ".c5d-jpg,.c5d-jpj,.c5d-jpmy{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #2b2f3d;background:#171922;color:#b8c0d4;padding:6px 11px;font-size:12px;font-weight:700;min-height:34px}",
+    ".c5d-jpg,.c5d-jpj,.c5d-jpmy{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #2f2f2f;background:#191919;color:#b8c0d4;padding:6px 11px;font-size:12px;font-weight:700;min-height:34px}",
     ".c5d-jpg.on{background:#e11d48;border-color:#fb7185;color:#fff}",
     ".c5d-jpsub{display:flex;flex-wrap:wrap;gap:5px}",
     ".c5d-jpj{padding:5px 9px;font-size:11.5px;min-height:32px}",
     ".c5d-jpj.on{background:rgba(225,29,72,.22);border-color:#e11d48;color:#fecdd3}",
-    ".c5d-jpmy{margin-left:auto;background:#1d212d;border-color:#3b4257;color:#e2e8f0}",
+    ".c5d-jpmy{margin-left:auto;background:#212121;border-color:#424242;color:#e2e8f0}",
     ".c5d-hcard{padding:11px 12px}",
     ".c5d-lab{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:-.01em;",
     "margin:2px 0 7px;flex-wrap:wrap}",
     ".c5d-li{font-size:12px;line-height:1}",
     ".c5d-cnt{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;color:#8b93a6;",
-    "background:#191c24;border:1px solid #2b2f3c;border-radius:99px;padding:2px 6px;margin-left:auto}",
+    "background:#1c1c1c;border:1px solid #2f2f2f;border-radius:99px;padding:2px 6px;margin-left:auto}",
     ".c5d-osrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 3px}",
     ".c5d-os{font-size:9.5px;font-weight:700;line-height:1;padding:4px 6px;border-radius:6px;",
-    "background:#171a21;border:1px solid #2f3341;color:#cfd4e0;white-space:nowrap}",
-    ".c5d-osa{font-size:9px;color:#4b5162}",
+    "background:#1a1a1a;border:1px solid #333333;color:#cfd4e0;white-space:nowrap}",
+    ".c5d-osa{font-size:9px;color:#515151}",
     ".c5d-hps{display:flex;flex-direction:column;gap:1px}",
     ".c5d-hp{display:grid;grid-template-columns:17px minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;",
     "border-top:1px solid rgba(255,255,255,.045)}",
@@ -5304,7 +5322,7 @@
     ".c5d-hp b{display:block;font-size:11.5px;font-weight:700;letter-spacing:-.01em}",
     ".c5d-hp span{display:block;font-size:9.5px;color:#7c8398;margin-top:2px;line-height:1.4}",
     ".c5d-abs{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:6px}",
-    ".c5d-ab{background:#101218;border:1px solid #23262f;border-radius:9px;padding:8px 9px;min-width:0}",
+    ".c5d-ab{background:#121212;border:1px solid #262626;border-radius:9px;padding:8px 9px;min-width:0}",
     ".c5d-abh{display:flex;align-items:center;gap:5px;margin-bottom:5px}",
     ".c5d-abh b{font-size:10.5px;font-weight:800;letter-spacing:-.01em}",
     ".c5d-grade{font-size:8.5px;font-weight:800;color:#ffc2c2;background:rgba(239,68,68,.12);",
@@ -5315,7 +5333,7 @@
     ".c5d-grade.g-rare{color:#bae6fd;background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.45)}",
     ".c5d-ab ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}",
     ".c5d-ab li{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;padding:5px 8px;border-radius:7px;",
-    "background:#161922;border:1px solid rgba(255,255,255,.08);cursor:pointer;min-width:0}",
+    "background:#191919;border:1px solid rgba(255,255,255,.08);cursor:pointer;min-width:0}",
     ".c5d-ab li.g-legend{background:#0f4f33;border-color:rgba(52,211,153,.42);color:#ecfdf5}",
     ".c5d-ab li.g-uniq{background:#684b09;border-color:rgba(250,204,21,.42);color:#fef9c3}",
     ".c5d-ab li.g-epic{background:#421f66;border-color:rgba(192,132,252,.42);color:#f3e8ff}",
@@ -5329,19 +5347,19 @@
     ".c5d-sub b.no{color:#8b93a6}",
     ".c5d-sub em{font-style:normal;font-size:9px;color:#6b7385;line-height:1.4}",
     ".c5d-core{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;line-height:1.25;",
-    "padding:5px 7px;border-radius:7px;background:#171a21;border:1px solid #2f3341;color:#dfe4ee;",
+    "padding:5px 7px;border-radius:7px;background:#1a1a1a;border:1px solid #333333;color:#dfe4ee;",
     "white-space:nowrap;min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}",
     ".c5d-core .c5d-ski{flex:none}",
     ".c5d-core i{font-style:normal;font-family:'JetBrains Mono',monospace;font-size:8.5px;color:#8b93a6;flex:none}",
     ".c5d-core.req{border-color:rgba(239,68,68,.42);background:rgba(239,68,68,.1);color:#ffd0d0}",
     ".c5d-core.req i{color:#ff9c9c}",
-    ".c5d-core.no{color:#6b7385;background:#0f1116;border-color:#242835;text-decoration:line-through;",
+    ".c5d-core.no{color:#6b7385;background:#111111;border-color:#282828;text-decoration:line-through;",
     "text-decoration-color:rgba(239,68,68,.45)}",
     ".c5d-core.red{background:linear-gradient(180deg,#2a1113,#1b0d0f);border-color:#7f1d1d;color:#ffc2c2}",
     ".c5d-core.red i{color:#ff9c9c}",
     /* 극딜 순서 단계 — 번호 배지 + 스킬 아이콘 + 제목/설명 (36차) */
     ".c5d-sqstep{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:9px;",
-    "background:#12141a;border:1px solid #262934;min-width:0;box-sizing:border-box}",
+    "background:#141414;border:1px solid #292929;min-width:0;box-sizing:border-box}",
     ".c5d-sqstep .c5d-st{flex:none;min-width:20px;text-align:center}",
     ".c5d-sqstep .c5d-ski{margin:1px 0 0;width:20px;height:20px}",
     ".c5d-sqbody{min-width:0}",
@@ -5358,7 +5376,7 @@
     ".c5d-lknote{font-size:11.5px;line-height:1.55}",
     ".c5d-est{font-style:normal;font-size:10.5px;font-weight:800;color:#ffd28a;background:#241a10;",
     "border:1px solid rgba(251,191,36,.38);border-radius:4px;padding:0 3px;margin-left:3px;vertical-align:1px}",
-    ".c5d-est2{color:#c9d1e0;background:#1a1d25;border-color:#343a49}",
+    ".c5d-est2{color:#c9d1e0;background:#1d1d1d;border-color:#3a3a3a}",
     /* 실전 팁 — 번호와 문장을 나누어 줄바꿈이 자연스럽게 */
     ".c5d-tips li{display:flex;gap:6px;align-items:flex-start;padding-left:0}",
     ".c5d-tips li::before{display:none}",
@@ -5368,20 +5386,20 @@
     ".c5d-ul li{position:relative;font-size:9.5px;color:#8b93a6;line-height:1.5;padding:3px 0 3px 10px}",
     ".c5d-ul li::before{content:'';position:absolute;left:0;top:9px;width:3px;height:3px;border-radius:50%;",
     "background:#7f1d1d}",
-    ".c5d-det{margin-top:9px;border:1px solid #23262f;border-radius:9px;background:#101218;overflow:hidden}",
+    ".c5d-det{margin-top:9px;border:1px solid #262626;border-radius:9px;background:#121212;overflow:hidden}",
     ".c5d-det>summary{list-style:none;display:flex;align-items:center;gap:6px;padding:8px 9px;cursor:pointer;",
     "font-size:10.5px;color:#cfd4e0}",
     ".c5d-det>summary::-webkit-details-marker{display:none}",
     ".c5d-det>summary span{font-weight:700}",
     ".c5d-det>summary b{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:600;color:#8b93a6;",
-    "background:#191c24;border:1px solid #2b2f3c;border-radius:99px;padding:1px 6px}",
+    "background:#1c1c1c;border:1px solid #2f2f2f;border-radius:99px;padding:1px 6px}",
     ".c5d-det>summary i{font-style:normal;font-size:8.5px;color:#6b7385;margin-left:auto}",
-    ".c5d-det[open]>summary{border-bottom:1px solid #23262f}",
+    ".c5d-det[open]>summary{border-bottom:1px solid #262626}",
     /* 카드 전체를 접는 제목줄 (5차 코강 — 기본 접힘) */
     ".c5d-fold{margin-top:0;border:0;background:transparent;overflow:visible;border-radius:0}",
     ".c5d-fold>summary{padding:0 2px 2px;align-items:baseline}",
     ".c5d-fold>summary span{font-size:12px;font-weight:800;letter-spacing:-.01em}",
-    ".c5d-fold[open]>summary{border-bottom:1px solid #23262f;padding-bottom:6px}",
+    ".c5d-fold[open]>summary{border-bottom:1px solid #262626;padding-bottom:6px}",
     ".c5d-fold .c5d-detbody{padding:10px 0 0}",
     ".c5d-detbody{padding:10px 9px 10px}",
     ".c5d-cc{display:grid;grid-template-columns:16px 18px minmax(0,1fr) auto;gap:6px;align-items:center;",
@@ -5391,7 +5409,7 @@
     ".c5d-cc b{font-weight:600;color:#dfe4ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".c5d-ccl{font-family:'JetBrains Mono',monospace;font-size:8.5px;color:#8b93a6;white-space:nowrap}",
     ".c5d-ccu{grid-column:3/5;font-size:8px;color:#6b7385}",
-    ".c5d-gem{margin-top:6px;padding:8px 9px;border-radius:9px;background:#101218;border:1px solid #23262f}",
+    ".c5d-gem{margin-top:6px;padding:8px 9px;border-radius:9px;background:#121212;border:1px solid #262626}",
     ".c5d-gemh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
     ".c5d-gemh b{font-size:11px;font-weight:800;letter-spacing:-.01em}",
     ".c5d-lvpill{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:700;color:#ffc2c2;",
@@ -5404,13 +5422,13 @@
     "padding:7px 0;border-top:1px solid rgba(255,255,255,.045)}",
     ".c5d-hex:first-of-type{border-top:0}",
     ".c5d-hexn{width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;",
-    "font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;color:#0b0c10;",
+    "font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;color:#0c0c0c;",
     "background:linear-gradient(180deg,#ef4444,#b91c1c)}",
     ".c5d-hexb b{font-size:11px;font-weight:800;letter-spacing:-.01em;display:block}",
     ".c5d-ch{display:inline-block;font-size:9px;line-height:1;padding:4px 6px;border-radius:6px;",
-    "background:#171a21;border:1px solid #2f3341;color:#c8cfdd;white-space:nowrap}",
-    ".c5d-chart{display:block;width:100%;height:auto;margin-top:6px;border-radius:8px;border:1px solid #23262f;",
-    "background:#0b0c10}",
+    "background:#1a1a1a;border:1px solid #333333;color:#c8cfdd;white-space:nowrap}",
+    ".c5d-chart{display:block;width:100%;height:auto;margin-top:6px;border-radius:8px;border:1px solid #262626;",
+    "background:#0c0c0c}",
     ".c5d-chartnote{font-size:9px;color:#7c8398;line-height:1.45}",
     ".c5d-lk{margin-top:8px}",
     ".c5d-lkh{display:flex;align-items:center;gap:6px}",
@@ -5419,7 +5437,7 @@
     "background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:99px;padding:1px 6px;margin-left:auto}",
     ".c5d-lk .c5d-chipw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:6px;width:100%}",
     ".c5d-lchip{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:8.5px;line-height:1.15;",
-    "min-width:0;padding:5px 3px;border-radius:7px;background:#14171f;border:1px solid #2b2f3c;color:#cfd4e0}",
+    "min-width:0;padding:5px 3px;border-radius:7px;background:#171717;border:1px solid #2f2f2f;color:#cfd4e0}",
     ".c5d-lchip b{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}",
     ".c5d-lchip em{font-style:normal;font-size:7.5px;color:#6b7385;display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".c5d-seq{margin-top:8px}",
@@ -5428,9 +5446,9 @@
     ".c5d-seqh span{font-family:'JetBrains Mono',monospace;font-size:8.5px;color:#6b7385;margin-left:auto}",
     ".c5d-flow{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center}",
     ".c5d-fc{display:inline-flex;align-items:center;gap:3px;position:relative;font-size:10.5px;line-height:1.15;padding:4px 6px;border-radius:6px;",
-    "background:#171a21;border:1px solid #2f3341;color:#dfe4ee;white-space:nowrap;max-width:100%;min-width:0}",
+    "background:#1a1a1a;border:1px solid #333333;color:#dfe4ee;white-space:nowrap;max-width:100%;min-width:0}",
     ".c5d-fc::after{content:'→';position:absolute;right:-10px;top:50%;transform:translateY(-50%);",
-    "font-size:8px;color:#4b5162;line-height:1}",
+    "font-size:8px;color:#515151;line-height:1}",
     ".c5d-fc:last-child::after{content:''}",
     ".c5d-fc .c5d-ski{margin:0}",
     /* 42차 — 단계 제목이 길어도 카드 밖으로 넘치지 않게 줄바꿈 */
@@ -5442,24 +5460,24 @@
     ".c5d-cycc{align-items:center}",
     ".c5d-cycd{font-style:normal;font-size:8.5px;font-weight:700;color:#9aa2b4;margin-left:1px}",
     ".c5d-cycrow{display:flex;gap:6px;align-items:flex-start;margin-top:4px;min-width:0}",
-    ".c5d-cycrl{flex:0 0 44px;font-size:9.5px;font-weight:800;color:#c2c9d8;background:#191c24;border:1px solid #2f3341;",
+    ".c5d-cycrl{flex:0 0 44px;font-size:9.5px;font-weight:800;color:#c2c9d8;background:#1c1c1c;border:1px solid #333333;",
     "border-radius:5px;padding:3px 0;text-align:center;margin-top:2px}",
     ".c5d-cycrow .c5d-flow{flex:1 1 auto;min-width:0}",
     ".c5d-cycnotes li{font-size:9px;color:#7f879a}",
     ".c5d-ftag{font-style:normal;font-size:8px;font-weight:700;color:#fda4af;background:rgba(239,68,68,.12);",
     "border:1px solid rgba(239,68,68,.28);border-radius:4px;padding:1px 4px;margin-left:1px;white-space:nowrap}",
     ".c5d-srcs{font-size:8.5px;color:#5c6478;line-height:1.6;margin:8px 2px 0}",
-    ".c5d-srcs a{color:#8b93a6;text-decoration:none;border-bottom:1px dotted #3a3f4d}",
-    ".c5d-foot{margin:16px 2px 4px;font-size:9px;color:#4e5565;line-height:1.6}",
+    ".c5d-srcs a{color:#8b93a6;text-decoration:none;border-bottom:1px dotted #3f3f3f}",
+    ".c5d-foot{margin:16px 2px 4px;font-size:9px;color:#555555;line-height:1.6}",
 
     /* 히어로 탭 — 스킬 아이콘 · 6차 추천 · 아코디언 */
     ".c5d-ski{-width:18px;height:18px;object-fit:contain;object-position:center;display:block;margin:0 auto;flex:none;border-radius:4px}",
     ".c5d-ski.lg{width:22px;height:22px}",
-    ".c5d-ski-t{display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#8b93a6;background:#171a21;border:1px solid #2b2f3c}",
+    ".c5d-ski-t{display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#8b93a6;background:#1a1a1a;border:1px solid #2f2f2f}",
     /* 오늘의 코멘트 보드 · 예상 달성일 — 현황판 (#80786 · #80818) */
     ".c5d-eta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 8px;",
-    "padding-bottom:8px;border-bottom:1px solid #23262f;min-width:0;box-sizing:border-box}",
-    ".c5d-etac{background:#101218;border:1px solid #262934;border-radius:9px;padding:6px 6px 5px;",
+    "padding-bottom:8px;border-bottom:1px solid #262626;min-width:0;box-sizing:border-box}",
+    ".c5d-etac{background:#121212;border:1px solid #292929;border-radius:9px;padding:6px 6px 5px;",
     "min-width:0;text-align:center;box-sizing:border-box}",
     ".c5d-etal{display:block;font-size:9.5px;font-weight:800;letter-spacing:-.01em;color:#8b93a6;",
     "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -5474,17 +5492,17 @@
     ".c5d-eta.gw .c5d-etanote{grid-column:1/-1;font-size:9px;line-height:1.45;color:#6b7385;padding:1px 2px 0}",
     ".c5d-eta.gw .c5d-etam{white-space:normal;overflow:visible;text-overflow:clip}",
     ".c5d-diagsec{min-width:0}",
-    ".c5d-dtag{font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:99px;background:#191c24;border:1px solid #2b2f3c;color:#8b93a6;white-space:nowrap}",
+    ".c5d-dtag{font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:99px;background:#1c1c1c;border:1px solid #2f2f2f;color:#8b93a6;white-space:nowrap}",
     ".c5d-dtag.w{color:#ffd0d0;background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.42)}",
     ".c5d-dtag.g{color:#c8f7d8;background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.42)}",
-    ".c5d-diag-h{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;padding-bottom:7px;border-bottom:1px solid #23262f}",
+    ".c5d-diag-h{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;padding-bottom:7px;border-bottom:1px solid #262626}",
     ".c5d-diag-n{font-size:13px;line-height:1;flex:none}",
     ".c5d-diag-h b{flex:1 1 auto;min-width:0;font-size:11px;font-weight:800;letter-spacing:-.01em;line-height:1.35}",
     ".c5d-diag-wk{font-size:8.5px;color:#6b7385;flex:none}",
     ".c5d-di{display:grid;grid-template-columns:7px minmax(0,1fr);gap:7px;align-items:start;padding:7px 0;",
     "border-top:1px solid rgba(255,255,255,.045);min-width:0}",
     ".c5d-di:first-of-type{border-top:0}",
-    ".c5d-did{width:7px;height:7px;border-radius:50%;margin-top:4px;flex:none;background:#4b5162}",
+    ".c5d-did{width:7px;height:7px;border-radius:50%;margin-top:4px;flex:none;background:#515151}",
     ".c5d-did.w{background:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.18)}",
     ".c5d-did.i{background:#8b93a6}",
     ".c5d-did.g{background:#22c55e}",
@@ -5499,25 +5517,25 @@
 
     /* 겨울 보약(스페셜 드링크) — 현황판 (#80719) */
     ".c5d-potsec{min-width:0}",
-    ".c5d-potstat{background:#12141a;border:1px solid #262934;border-radius:11px;padding:9px 10px;margin-top:8px;min-width:0;box-sizing:border-box}",
-    ".c5d-potstat.on{border-color:rgba(34,197,94,.4);background:linear-gradient(180deg,rgba(34,197,94,.08),#12141a 72%)}",
+    ".c5d-potstat{background:#141414;border:1px solid #292929;border-radius:11px;padding:9px 10px;margin-top:8px;min-width:0;box-sizing:border-box}",
+    ".c5d-potstat.on{border-color:rgba(34,197,94,.4);background:linear-gradient(180deg,rgba(34,197,94,.08),#141414 72%)}",
     ".c5d-potrow{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}",
-    ".c5d-potbd{font-size:8px;font-weight:800;padding:2px 5px;border-radius:5px;background:#191c24;border:1px solid #2b2f3c;color:#8b93a6;flex:none}",
+    ".c5d-potbd{font-size:8px;font-weight:800;padding:2px 5px;border-radius:5px;background:#1c1c1c;border:1px solid #2f2f2f;color:#8b93a6;flex:none}",
     ".c5d-potbd.on{color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border-color:#22c55e}",
     ".c5d-potnm{font-size:11.5px;font-weight:800;letter-spacing:-.01em;min-width:0;overflow-wrap:anywhere}",
     ".c5d-potlv{margin-left:auto;font-size:9.5px;font-weight:700;color:#ffc2c2;white-space:nowrap}",
     ".c5d-poteff{font-size:9.5px;color:#9aa2b4;line-height:1.45;margin-top:4px;overflow-wrap:anywhere}",
-    ".c5d-potbar{height:5px;border-radius:99px;background:#1c1f28;overflow:hidden;margin-top:6px}",
+    ".c5d-potbar{height:5px;border-radius:99px;background:#1f1f1f;overflow:hidden;margin-top:6px}",
     ".c5d-potbar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444)}",
     ".c5d-potstat.on .c5d-potbar>i{background:linear-gradient(90deg,#166534,#4ade80)}",
     ".c5d-potwk{font-size:9.5px;color:#9aa2b4;line-height:1.5;margin-top:5px;overflow-wrap:anywhere}",
     ".c5d-potwk b{color:#ffd7d7;font-weight:700}",
     ".c5d-potwk b.ok{color:#86efac}",
     ".c5d-pots{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:6px;margin-top:8px;min-width:0}",
-    ".c5d-potd{background:#101218;border:1px solid #262934;border-radius:10px;padding:8px 9px;min-width:0;box-sizing:border-box}",
+    ".c5d-potd{background:#121212;border:1px solid #292929;border-radius:10px;padding:8px 9px;min-width:0;box-sizing:border-box}",
     ".c5d-potdh{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}",
     ".c5d-potdh b{font-size:10.5px;font-weight:800;letter-spacing:-.01em}",
-    ".c5d-potk{font-size:8px;color:#8b93a6;border:1px solid #2b2f3c;border-radius:99px;padding:1px 5px;flex:none}",
+    ".c5d-potk{font-size:8px;color:#8b93a6;border:1px solid #2f2f2f;border-radius:99px;padding:1px 5px;flex:none}",
     ".c5d-potbig{font-size:15px;font-weight:800;letter-spacing:.04em;color:#ffc2c2;margin-top:5px;line-height:1}",
     ".c5d-pottgt{font-size:10px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere}",
     ".c5d-pottgt b{color:#ffd7d7;font-weight:800}",
@@ -5536,7 +5554,7 @@
     ".c5d-potr{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:7px;align-items:center;padding:6px 0;",
     "border-top:1px solid rgba(255,255,255,.05);min-width:0}",
     ".c5d-potrn{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;",
-    "font-size:8.5px;font-weight:700;color:#0b0c10;background:linear-gradient(180deg,#ef4444,#b91c1c);flex:none}",
+    "font-size:8.5px;font-weight:700;color:#0c0c0c;background:linear-gradient(180deg,#ef4444,#b91c1c);flex:none}",
     ".c5d-potrnm{font-size:10.5px;font-weight:600;line-height:1.3;min-width:0;overflow-wrap:anywhere}",
     ".c5d-potrnm em{display:block;font-style:normal;font-size:9px;color:#6b7385;margin-top:1px}",
     ".c5d-potrv{text-align:right;white-space:nowrap}",
@@ -5546,9 +5564,9 @@
     /* 6차 코어 추천 — 3열 × 2줄 콤팩트 타일 (#80707) */
     ".c5d-sixs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;",
     "width:100%;max-width:100%;min-width:0;box-sizing:border-box}",
-    ".c5d-six{border:1px solid #262934;border-radius:10px;background:#101218;padding:6px 6px 7px;",
+    ".c5d-six{border:1px solid #292929;border-radius:10px;background:#121212;padding:6px 6px 7px;",
     "min-width:0;display:flex;flex-direction:column;box-sizing:border-box}",
-    ".c5d-six.now{border-color:rgba(239,68,68,.55);background:linear-gradient(180deg,rgba(239,68,68,.1),#101218 66%);",
+    ".c5d-six.now{border-color:rgba(239,68,68,.55);background:linear-gradient(180deg,rgba(239,68,68,.1),#121212 66%);",
     "box-shadow:inset 0 0 0 1px rgba(239,68,68,.12)}",
     ".c5d-sixh{display:flex;align-items:center;gap:3px;min-width:0}",
     ".c5d-sixh .c5d-st{font-size:7.5px;padding:1px 4px;flex:none;letter-spacing:-.02em}",
@@ -5559,7 +5577,7 @@
     ".c5d-sixn{font-size:9.5px;font-weight:800;letter-spacing:-.02em;line-height:1.25;text-align:center;color:#e6e9f2;",
     "display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;",
     "word-break:keep-all;overflow-wrap:anywhere;min-height:2.5em;min-width:0}",
-    ".c5d-sixc{margin-top:auto;padding-top:5px;border-top:1px solid #1d2029;font-size:8px;color:#9aa2b4;",
+    ".c5d-sixc{margin-top:auto;padding-top:5px;border-top:1px solid #202020;font-size:8px;color:#9aa2b4;",
     "text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;",
     "font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;letter-spacing:-.02em}",
     ".c5d-sixc b{color:#ffc2c2;font-weight:700}",
@@ -5567,7 +5585,7 @@
     ".c5d-hexacc{margin-top:6px}",
     ".c5d-hexacc>summary{align-items:center}",
     ".c5d-hexn{width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;",
-    "font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;color:#0b0c10;",
+    "font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;color:#0c0c0c;",
     "background:linear-gradient(180deg,#ef4444,#b91c1c);flex:none}",
     ".c5d-hexsum{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:#dfe4ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".c5d-hexmeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:9px;color:#8b93a6}",
@@ -5576,7 +5594,7 @@
     ".c5d-ch b{font-weight:600}",
     ".c5d-fc{display:inline-flex;align-items:center;gap:4px}",
     ".c5d-lchip{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;line-height:1.2;",
-    "padding:4px 6px;border-radius:7px;background:#14171f;border:1px solid #2b2f3c;color:#cfd4e0;white-space:nowrap}",
+    "padding:4px 6px;border-radius:7px;background:#171717;border:1px solid #2f2f2f;color:#cfd4e0;white-space:nowrap}",
     ".c5d-lchip b{font-weight:700}",
     ".c5d-lchip em{font-style:normal;font-size:8px;color:#6b7385}",
     ".c5d-core .c5d-ski{width:16px;height:16px}",
@@ -5667,18 +5685,18 @@
     ".c5d-jrow{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 100%}",
     ".c5d-jlab{flex:none;font-size:10px;font-weight:800;color:#98a0b3;letter-spacing:-.02em;white-space:nowrap;min-width:34px}",
     ".c5d-jfrow{margin-top:2px}",
-    ".c5d-jfind{flex:1 1 auto;min-width:0;min-height:44px;padding:7px 10px;border-radius:8px;border:1px solid #2f3444;background:#181b24;color:#eef1f7;font-family:inherit;font-size:16px;line-height:1.2}",
+    ".c5d-jfind{flex:1 1 auto;min-width:0;min-height:44px;padding:7px 10px;border-radius:8px;border:1px solid #343434;background:#1b1b1b;color:#eef1f7;font-family:inherit;font-size:16px;line-height:1.2}",
     ".c5d-jfind::placeholder{color:#6f778a;font-size:12.5px}",
     ".c5d-jfind:focus{outline:none;border-color:#da2727}",
     ".c5d-jhits{display:flex;flex-wrap:wrap;gap:5px;flex:1 1 100%;min-width:0}",
     ".c5d-jhits:empty{display:none}",
     ".c5d-jhit{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11.5px;font-weight:800;color:#dbe1ee;",
-    "background:#1b1e27;border:1px solid #333949;border-radius:99px;padding:8px 12px;min-height:40px;cursor:pointer}",
+    "background:#1e1e1e;border:1px solid #393939;border-radius:99px;padding:8px 12px;min-height:40px;cursor:pointer}",
     ".c5d-jhit em{font-style:normal;font-size:9px;font-weight:700;color:#8b93a6}",
     ".c5d-jhit.on{background:rgba(225,29,72,.2);border-color:#e11d48;color:#fecdd3}",
     ".c5d-jnone{font-size:10.5px;color:#8b93a6}",
     /* 52차 (v131 P1) — 직업 검색 결과가 «0건»일 때 이전 직업 상세 접기 안내 */
-    ".c5d-jempty{padding:10px 12px;border-radius:8px;border:1px dashed #343a4a;background:#14161d;",
+    ".c5d-jempty{padding:10px 12px;border-radius:8px;border:1px dashed #3a3a3a;background:#161616;",
     "color:#c3cad8;font-size:11.5px;line-height:1.5;margin-bottom:8px}",
     ".c5d-jempty b{color:#fecdd3}",
     "@media (max-width:359px){.c5d-jpick{min-width:0;max-width:100%}.c5d-jrow{flex-wrap:wrap;flex:1 1 100%;min-width:0;max-width:100%}.c5d-jlab{flex:1 1 100%;min-width:0}.c5d-jsel,.c5d-jsel-job{flex:1 1 100%;min-width:0;max-width:100%;width:100%}}",
@@ -5696,7 +5714,7 @@
     ".c5d-det.c5hx-fold>summary b{font-family:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:#dfe4ee;background:none;border:0;border-radius:0;padding:0;white-space:normal;line-height:1.3}",
     ".c5d-kgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 10px}",
     "@media (max-width:480px){.c5d-kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}",
-    ".c5d-kchip{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:9px 6px 8px;border-radius:10px;background:#13161f;border:1px solid #2b3040;min-width:0}",
+    ".c5d-kchip{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:9px 6px 8px;border-radius:10px;background:#161616;border:1px solid #303030;min-width:0}",
     ".c5d-kchip.none{opacity:.55;border-style:dashed}",
     ".c5d-ktag{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:-.01em;line-height:1.25;border:1px solid transparent}",
     ".c5d-ktag.k-main{background:rgba(248,113,113,.16);color:#ff9b9b;border-color:rgba(248,113,113,.42)}",
@@ -5706,7 +5724,7 @@
     ".c5d-ksub{font-size:9px;font-weight:700;opacity:.85}",
     ".c5d-kico{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px}",
     ".c5d-kico .c5d-ski{width:28px;height:28px;margin:0;border-radius:6px}",
-    ".c5d-kno{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:#1a1e29;color:#6b7385;font-size:12px;font-weight:800}",
+    ".c5d-kno{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:#1e1e1e;color:#6b7385;font-size:12px;font-weight:800}",
     ".c5d-kchip b{font-size:11px;font-weight:700;color:#f1f4fa;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;max-width:100%}",
     ".c5d-kchip.none b{color:#7c8398;font-weight:600}",
     ".c5d-sixc{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;overflow-wrap:anywhere}",
@@ -5727,7 +5745,7 @@
     /* 선택 상태 텍스트 배지 */
     ".c5hx-on{display:inline-block;margin-left:4px;font-size:8px;font-weight:800;line-height:1;padding:1px 4px;border-radius:99px;background:rgba(255,255,255,.2);color:#fff;vertical-align:1px}",
     ".c5hx-b.on .c5hx-on,.c5hx-mode.on .c5hx-on{background:#fff;color:#b91c1c}",
-    ".c5hx-fst{font-size:8px;font-weight:800;line-height:1;padding:1px 4px;border-radius:99px;margin-left:3px;background:#191c24;border:1px solid #2b2f3c;color:#8b93a6}",
+    ".c5hx-fst{font-size:8px;font-weight:800;line-height:1;padding:1px 4px;border-radius:99px;margin-left:3px;background:#1c1c1c;border:1px solid #2f2f2f;color:#8b93a6}",
     ".c5hx-fst.on{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);color:#ffd0d0}",
     ".c5hx-lbsub{display:block;font-size:8.5px;font-weight:500;color:#6b7385;line-height:1.35;margin-top:1px}",
     ".c5hx-selb{display:inline-block;font-size:8px;font-weight:800;color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border-radius:99px;padding:1px 5px;margin-left:5px;vertical-align:1px}",
@@ -5738,12 +5756,12 @@
     ".c5d-gloss div{font-size:9.5px;line-height:1.4;color:#9aa2b4;min-width:0;overflow-wrap:anywhere}",
     ".c5d-gloss b{color:#dfe4ee;font-weight:800;margin-right:4px}",
     /* 오늘의 코멘트 목록 — 길어지면 200px 안에서 스크롤 */
-    ".c5d-diag-list{max-height:200px;overflow-y:auto;padding-right:4px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#3a3f4d transparent}",
+    ".c5d-diag-list{max-height:200px;overflow-y:auto;padding-right:4px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#3f3f3f transparent}",
     ".c5d-diag-list::-webkit-scrollbar{width:5px}",
-    ".c5d-diag-list::-webkit-scrollbar-thumb{background:#3a3f4d;border-radius:99px}",
+    ".c5d-diag-list::-webkit-scrollbar-thumb{background:#3f3f3f;border-radius:99px}",
     /* 시즌 캘린더 — 오늘의 코멘트 아래 컴팩트 액션 행 */
     ".c5d-calsec{margin-top:8px}",
-    ".c5d-calrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#12141a;border:1px solid #262934;border-radius:11px;padding:8px 10px;min-width:0}",
+    ".c5d-calrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#141414;border:1px solid #292929;border-radius:11px;padding:8px 10px;min-width:0}",
     ".c5d-calb{flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:2px}",
     ".c5d-caldt{font-size:10.5px;font-weight:800;color:#dfe4ee;letter-spacing:-.01em;line-height:1.3}",
     ".c5d-calnm{font-size:9.5px;color:#8b93a6;line-height:1.35;overflow-wrap:anywhere}",
@@ -5754,10 +5772,10 @@
     ".c5d-sun-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}",
     ".c5d-sun-t{font-size:11.5px;font-weight:800;color:#fde68a;letter-spacing:-.01em}",
     ".c5d-sun-d{font-size:9.5px;font-weight:700;color:#fbbf24;white-space:nowrap}",
-    ".c5d-sun-img{display:block;width:100%;height:190px;object-fit:cover;object-position:top center;border-radius:8px;background:#0d0f15;border:1px solid rgba(255,255,255,.08);margin:0 0 6px}",
+    ".c5d-sun-img{display:block;width:100%;height:190px;object-fit:cover;object-position:top center;border-radius:8px;background:#0f0f0f;border:1px solid rgba(255,255,255,.08);margin:0 0 6px}",
     ".c5d-sun-ul{margin:0;padding-left:14px;font-size:10.5px;line-height:1.45;color:#eef1f6}",
     ".c5d-sun-ul li{margin:1px 0}",
-    ".c5d-sun-tip{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(15,17,24,.72);border:1px solid rgba(251,191,36,.25);font-size:10.5px;line-height:1.45;color:#fef3c7}",
+    ".c5d-sun-tip{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(17,17,17,.72);border:1px solid rgba(251,191,36,.25);font-size:10.5px;line-height:1.45;color:#fef3c7}",
     ".c5d-sun-tip b{color:#fbbf24;margin-right:4px}",
     ".c5d-sun-go{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;margin-top:7px;padding:8px 10px;border-radius:9px;background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5d-sun-go:active{background:#47161c}",
@@ -7102,12 +7120,12 @@
     } catch (e) {}
   }
   /* ══════════════════════════════════════════════════════════════════
-   * v156 — 현황판 「착용 장비」: 티어표 위 5×6 장비창 아코디언 복원 + 인게임 장비 툴팁 모달
+   * v158 — 현황판 「착용 장비」: 위쪽 캐릭터+스탯 영역이 인게임 최신 7×6 EQUIPMENT INVENTORY 뷰(.c5d-eqview)로 전환 + 인게임 장비 툴팁 모달
    *   · 버튼: 캐릭터 이미지 바로 아래 (사냥터 배치도와 같은 Lucide 클릭 포인터 아이콘)
-   *   · 버튼을 누르면 티어표(브론즈~슈챌) 위 아코디언(.c5d-eqacc)으로 5×6 장비창이 펼쳐져요
-   *     (v155의 화면 위 모달은 없앴어요). 그리드는 390px 화면에서 v154 대비 약 15% 줄인
-   *     가로 294px(칸 54px) · 가운데 정렬이에요.
-   *   · 장비를 탭하면 그리드 아래 인라인이 아니라 화면 위에 인게임 스타일 장비 툴팁 모달(.c5d-eqtov)이 떠요
+   *   · 버튼을 누르면 기본 컴팩트 뷰(.c5d-who)가 hidden 되고 7×6 장비창(.c5d-eqview)이 보여요
+   *     (아코디언은 없앴어요). `장비 닫기`를 누르면 원래 기본 뷰로 돌아오고,
+   *     스탯 배지·문구·티어표 등 기존 정보는 7×6 장비창 아래에 그대로 이어져요.
+   *   · 장비를 탭하면 화면 위에 인게임 스타일 장비 툴팁 모달(.c5d-eqtov)이 떠요
    *     (다꺼 스펙 & 환산 앱의 「제네시스 창세검」 툴팁 IMG_4794와 같은 구성).
    *     - 별: 5개씩 묶어 한 줄 15개(최대 2줄 30성) · 채워진 별 금색 ★ · 빈 별 회색 ☆ ·
    *       스타포스가 없는 장비(뱃지·훈장·포켓·엠블렘·시드링·방패가 아닌 보조무기)는 빈 별 줄
@@ -7119,12 +7137,23 @@
    *     - 바깥 탭 · ✕ · 닫기 · Esc 로 닫아요(툴팁 → 장비창 → 화면 순서).
    * ══════════════════════════════════════════════════════════════════ */
   var C5D_PTR_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block" aria-hidden="true"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074Z"/></svg>';
-  /* 5열 × 6행 — 열 우선(grid-auto-flow: column) 채움, 인게임 장비창 자리 그대로 */
-  var EQ_CELLS = ['반지1', '반지2', '반지3', '반지4', '벨트', '포켓 아이템',
-    '얼굴장식', '눈장식', '귀고리', '펜던트', '펜던트2', '',
-    '', '무기', '보조무기', '엠블렘', '', '',
-    '모자', '상의', '하의', '어깨장식', '', '',
-    '망토', '장갑', '신발', '훈장', '기계 심장', '뱃지'];
+  /* v158 — 인게임 최신 7×6 EQUIPMENT INVENTORY 배치 (열 1~7 × 행 1~6)
+     · 1열: 반지4 → 반지3 → 반지2 → 반지1 (인게임 순서 4→3→2→1) · 벨트 · 포켓 아이템
+     · 2열: 얼굴장식 · 눈장식 · 귀고리 · 펜던트 · 펜던트2 · 예비 특수 반지(SKILLRING)
+     · 3~5열 1~4행: 가운데 3×4 캐릭터 아바타 박스(비율 확대 scale 2 · 몸통 중심) · 3~5열 5행: 무기 · 보조무기 · 엠블렘 · 3~5열 6행: 빈칸 3개
+     · 6열: 모자 · 상의 · 하의 · 어깨장식 · 안드로이드 · 칭호
+     · 7열: 망토 · 장갑 · 신발 · 훈장 · 기계 심장 · 뱃지 */
+  var EQ7_CELLS = [
+    { slot: '반지4', col: 1, row: 1 }, { slot: '반지3', col: 1, row: 2 }, { slot: '반지2', col: 1, row: 3 },
+    { slot: '반지1', col: 1, row: 4 }, { slot: '벨트', col: 1, row: 5 }, { slot: '포켓 아이템', col: 1, row: 6 },
+    { slot: '얼굴장식', col: 2, row: 1 }, { slot: '눈장식', col: 2, row: 2 }, { slot: '귀고리', col: 2, row: 3 },
+    { slot: '펜던트', col: 2, row: 4 }, { slot: '펜던트2', col: 2, row: 5 }, { slot: '예비 특수 반지', col: 2, row: 6 },
+    { slot: '무기', col: 3, row: 5 }, { slot: '보조무기', col: 4, row: 5 }, { slot: '엠블렘', col: 5, row: 5 },
+    { slot: '모자', col: 6, row: 1 }, { slot: '상의', col: 6, row: 2 }, { slot: '하의', col: 6, row: 3 },
+    { slot: '어깨장식', col: 6, row: 4 }, { slot: '안드로이드', col: 6, row: 5 }, { slot: '칭호', col: 6, row: 6 },
+    { slot: '망토', col: 7, row: 1 }, { slot: '장갑', col: 7, row: 2 }, { slot: '신발', col: 7, row: 3 },
+    { slot: '훈장', col: 7, row: 4 }, { slot: '기계 심장', col: 7, row: 5 }, { slot: '뱃지', col: 7, row: 6 }
+  ];
   /* 등급 색 — 레전드리 초록 · 유니크 노랑 · 에픽 보라 · 레어 파랑 · 노말 회색 */
   var EQ_GRADE_KEY = { '레전드리': 'leg', '유니크': 'uniq', '에픽': 'epic', '레어': 'rare', '노멀': 'normal' };
   var EQ_POT_CHAR = { leg: 'L', uniq: 'U', epic: 'E', rare: 'R' };
@@ -7203,10 +7232,11 @@
     }
     return '<div class="c5d-eqt-stars">' + rows + '</div>';
   }
-  /* 스탯 줄 — v157 인게임 사진 그대로:
+  /* 스탯 줄 — v158 인게임 툴팁 그대로:
      · 괄호 분해 순서 기본(#f1f5f9 흰) → 스타포스(#facc15 노랑) → 주문서(#a78bfa 보라) → 추가옵션(#4ade80 연두) → 예외(#f1f5f9)
-     · 강화(스타포스/주문서/추가옵션)가 하나라도 붙은 줄은 항목명 #67e8f9 · 합계 #38bdf8 하늘색,
-       순수 기본 스탯만 있는 줄(.pb)은 항목명·합계 모두 #f1f5f9 흰색 */
+     · 스탯명(.k)과 합계 숫자(예: +175)는 전부 선명한 흰색(#f8fafc / #ffffff) — 괄호 안 +스타포스 노랑 · +주문서 보라 · +추옵 연두만 유지(v158)
+     · 올스탯 % 단위: 추가옵션(add.all_stat)이 붙으면 %(예: 올스탯 +6% (0% +6%)),
+       추가옵션 없이 base·etc 에만 있는 고정 올스탯(훈장·칭호·특수 장비)은 단위 없이 숫자만(+N) */
   function eqStatBreakHtml(it) {
     var base = it.base || {}, add = it.add || {}, etc = it.etc || {}, sf = it.sfopt || {}, exc = it.exc || {}, tot = it.total || {};
     var out = '', i;
@@ -7216,13 +7246,16 @@
       var total = eqNum(tot[k]) || (b + a + e + f + x);
       if (!total) continue;
       var unit = (k === 'boss_damage' || k === 'ignore_monster_armor' || k === 'damage') ? '%' : '';
+      /* v158 — 올스탯 % 단위 판별: 추가옵션 올스탯(add.all_stat) > 0 일 때만 %(괄호 안 숫자에도 %), add.all_stat === 0 이면 단위 없음 */
+      var punit = '';
+      if (k === 'all_stat' && a > 0) { unit = '%'; punit = '%'; }
       var enh = !!(a || e || f || x);
       var parts = (b || enh)
-        ? ' <i class="c5d-eqt-bp">(<span class="b0">' + comma(b) + '</span>'
-          + (f ? ' <span class="b3">+' + comma(f) + '</span>' : '')
-          + (e ? ' <span class="b2">+' + comma(e) + '</span>' : '')
-          + (a ? ' <span class="b1">+' + comma(a) + '</span>' : '')
-          + (x ? ' <span class="b4">+' + comma(x) + '</span>' : '')
+        ? ' <i class="c5d-eqt-bp">(<span class="b0">' + comma(b) + punit + '</span>'
+          + (f ? ' <span class="b3">+' + comma(f) + punit + '</span>' : '')
+          + (e ? ' <span class="b2">+' + comma(e) + punit + '</span>' : '')
+          + (a ? ' <span class="b1">+' + comma(a) + punit + '</span>' : '')
+          + (x ? ' <span class="b4">+' + comma(x) + punit + '</span>' : '')
           + ')</i>'
         : '';
       out += '<div class="c5d-eqt-row' + (enh ? '' : ' pb') + '"><span class="k">' + esc(label) + '</span><b>+' + comma(total) + unit + parts + '</b></div>';
@@ -7269,8 +7302,34 @@
     h += '</div>';
     return h;
   }
+  /* v158 — 안드로이드·칭호: 스타포스/잠재/주문서 없이 이름·부위·설명만 보여 줘요 */
+  function eqDescItem(it) {
+    var slot = String((it && it.slot) || '');
+    return slot === '안드로이드' || slot === '칭호';
+  }
+  function eqDescHtml(desc) {
+    var s = String(desc || '').replace(/\r/g, '');
+    var lines = s.split('\n'), out = '', i;
+    for (i = 0; i < lines.length; i++) {
+      var ln = String(lines[i]).replace(/\s+$/, '');
+      if (!ln.trim()) { if (out && i < lines.length - 1) out += '<div class="c5d-eqt-dgap"></div>'; continue; }
+      out += '<div class="c5d-eqt-dline">' + esc(ln) + '</div>';
+    }
+    return out ? '<div class="c5d-eqt-desc">' + out + '</div>' : '';
+  }
   function eqTooltipHtml(it) {
     if (!it) return '';
+    if (eqDescItem(it)) {
+      var dh = '<div class="c5d-eqt-top"><div class="c5d-eqt-name">' + esc(it.name || '') + '</div></div>';
+      dh += '<div class="c5d-eqt-iconrow">'
+        + '<div class="c5d-eqt-ico g-normal">' + (it.icon ? '<img src="' + esc(eqIconSrc(it.icon)) + '" alt="">' : '<span class="c5d-eqnoic">' + esc(String(it.name || '?').slice(0, 1)) + '</span>') + '</div>';
+      var dpills = eqPartPills(it), dpillH = '', dpi;
+      for (dpi = 0; dpi < dpills.length; dpi++) dpillH += '<span class="c5d-eqt-pill">' + esc(dpills[dpi]) + '</span>';
+      dh += '<div class="c5d-eqt-pills">' + dpillH + '</div></div>';
+      if (it.desc) dh += '<div class="c5d-eqt-dash"></div>' + eqDescHtml(it.desc);
+      dh += '<div class="c5d-eqt-foot"><button type="button" class="c5d-eqt-closebtn" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqTipClose)window.C5_TAB_DASH.eqTipClose()">닫기</button></div>';
+      return dh;
+    }
     var star = eqNum(it.star), srl = eqNum(it.srl), up = eqNum(it.up), cut = it.cut, lv = eqNum(it.lv);
     var maxStar = eqMaxStar(it);
     var pg = String(it.pot || '노멀');
@@ -7309,45 +7368,77 @@
     h += '<div class="c5d-eqt-foot"><button type="button" class="c5d-eqt-closebtn" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqTipClose)window.C5_TAB_DASH.eqTipClose()">닫기</button></div>';
     return h;
   }
+  /* v158 — 7×6 배치 모델: 27칸(설비 슬롯)을 위치(col·row)와 함께 돌려줘요 (가운데 3×4 아바타 박스는 eqGridHtml 이 그림) */
   function eqGridModel(items) {
     var list = items || [], out = [], i;
-    for (i = 0; i < EQ_CELLS.length; i++) {
-      var slot = EQ_CELLS[i];
-      if (!slot) { out.push({ slot: '', it: null }); continue; }
-      var it = null;
-      if (slot === '반지1') it = eqItemOfNamed(list, ['반지1']);
-      else if (slot === '반지2') it = eqItemOfNamed(list, ['반지2']);
-      else if (slot === '반지3') it = eqItemOfNamed(list, ['반지3']);
-      else if (slot === '반지4') it = eqItemOfNamed(list, ['반지4', '예비 특수 반지']);
-      else if (slot === '펜던트2') it = eqItemOfNamed(list, ['펜던트2']);
-      else it = eqItemOfNamed(list, [slot]);
-      out.push({ slot: slot, it: it });
+    for (i = 0; i < EQ7_CELLS.length; i++) {
+      var c = EQ7_CELLS[i];
+      out.push({ slot: c.slot, col: c.col, row: c.row, it: eqItemOfNamed(list, [c.slot]) });
     }
     return out;
+  }
+  /* v158 — 착용 장비 7×6 EQUIPMENT INVENTORY 그리드(가운데 3×4 캐릭터 박스 포함) */
+  function eqSlotTag(m, i) {
+    var slot = m.slot, it = m.it;
+    var pos = ' style="grid-column:' + m.col + ';grid-row:' + m.row + '"';
+    var skl = slot === '예비 특수 반지';
+    var sklLabel = skl ? '<i class="c5d-eqskl">SKILLRING</i>' : '';
+    if (!it) return '<span class="c5d-eqslot c5d-eqempty' + (skl ? ' c5d-eqsklslot' : '') + '" aria-hidden="true"' + pos + '>' + sklLabel + '</span>';
+    var gk = eqGradeKey(it.pot), st = eqNum(it.star), srl = eqNum(it.srl);
+    var corner = srl ? '<span class="c5d-eqcorner lv">Lv' + srl + '</span>' : (st ? '<span class="c5d-eqcorner">★' + st + '</span>' : '');
+    return '<button type="button" class="c5d-eqslot ' + (gk ? 'g-' + gk : '') + (skl ? ' c5d-eqsklslot' : '') + '" data-eq-i="' + i + '"' + pos
+      + ' aria-label="' + esc(it.name || slot) + ' 상세 보기"'
+      + ' onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqPick)window.C5_TAB_DASH.eqPick(this)">'
+      + corner + (it.icon ? '<img src="' + esc(eqIconSrc(it.icon)) + '" alt="' + esc(it.name || '') + '">' : '<span class="c5d-eqnoic">' + esc(String(it.name || '?').slice(0, 1)) + '</span>')
+      + sklLabel + '</button>';
+  }
+  /* v158 — 아바타 박스 아래 현재 기준 배지: «보스 세팅 자동(P2) 기준» → «보스 세팅(P2)» */
+  function eqBadgeText() {
+    var s = "";
+    try { s = String(specPresetLabel() || ""); } catch (e) { s = ""; }
+    s = s.replace(/\s*기준\s*$/, "").replace(/\s*자동\s*/, "");
+    s = s.replace(/^보스 세팅\s*P(\d)$/, "보스 세팅(P$1)").replace(/^지금 장착\s*P(\d)$/, "지금 장착(P$1)");
+    if (!s || s === "보스 세팅" || s === "지금 장착") {
+      var pn = 0;
+      try { pn = num((EQ_LAST_D && EQ_LAST_D.preset || {}).no); } catch (e2) { pn = 0; }
+      if (s === "보스 세팅" && pn) s = "보스 세팅(P" + pn + ")";
+      else if (!s && pn) s = "보스 세팅(P" + pn + ")";
+    }
+    return s;
   }
   function eqGridHtml(d0) {
     var model = eqGridModel(d0 && d0.items);
     var cells = '', i;
-    for (i = 0; i < model.length; i++) {
-      var slot = model[i].slot, it = model[i].it;
-      if (!slot || !it) { cells += '<span class="c5d-eqslot c5d-eqempty" aria-hidden="true"></span>'; continue; }
-      var gk = eqGradeKey(it.pot), st = eqNum(it.star), srl = eqNum(it.srl);
-      var corner = srl ? '<span class="c5d-eqcorner lv">Lv' + srl + '</span>' : (st ? '<span class="c5d-eqcorner">★' + st + '</span>' : '');
-      cells += '<button type="button" class="c5d-eqslot ' + (gk ? 'g-' + gk : '') + '" data-eq-i="' + i + '"'
-        + ' aria-label="' + esc(it.name || slot) + ' 상세 보기"'
-        + ' onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqPick)window.C5_TAB_DASH.eqPick(this)">'
-        + corner + (it.icon ? '<img src="' + esc(eqIconSrc(it.icon)) + '" alt="' + esc(it.name || '') + '">' : '<span class="c5d-eqnoic">' + esc(String(it.name || '?').slice(0, 1)) + '</span>')
-        + '</button>';
-    }
-    return '<div class="c5d-eqgrid">' + cells + '</div>';
+    for (i = 0; i < model.length; i++) cells += eqSlotTag(model[i], i);
+    var img = (d0 && d0.image) ? ("api/img?url=" + encodeURIComponent(d0.image)) : "";
+    var ava = img
+      ? '<img src="' + img + '" crossorigin="anonymous" referrerpolicy="no-referrer" alt="' + esc((d0 && d0.name) || "") + '" onload="if(window.C5_TAB_DASH)window.C5_TAB_DASH.centerAvaImg(this)">'
+      : silhouette();
+    var badge = eqBadgeText();
+    var mid = '<div class="c5d-eqava" style="grid-column:3/6;grid-row:1/5">'
+      + '<div class="c5d-eqavain">' + ava + '</div>'
+      + (badge ? '<span class="c5d-eqavabadge">' + esc(badge) + '</span>' : '')
+      + '</div>'
+      + '<span class="c5d-eqslot c5d-eqempty" aria-hidden="true" style="grid-column:3;grid-row:6"></span>'
+      + '<span class="c5d-eqslot c5d-eqempty" aria-hidden="true" style="grid-column:4;grid-row:6"></span>'
+      + '<span class="c5d-eqslot c5d-eqempty" aria-hidden="true" style="grid-column:5;grid-row:6"></span>';
+    return '<div class="c5d-eqbox"><div class="c5d-eqbox-h">EQUIPMENT INVENTORY</div>'
+      + '<div class="c5d-eq7">' + cells + mid + '</div></div>';
   }
-  /* v156 — 티어표 위 착용 장비 5×6 아코디언 (버튼을 누르면 펼쳐지고, 장비를 탭하면 화면 위 툴팁 모달) */
-  function eqAccordionHtml(d0) {
+  /* v158 — 「착용 장비」를 누르면 위쪽 캐릭터+스탯 영역이 이 7×6 인게임 장비창 뷰로 전환돼요(기본 .c5d-who 는 hidden) */
+  function eqViewHtml(d0, chips, jobShown) {
     var items = (d0 && d0.items) || [];
     if (!items.length) return '';
-    return '<div class="c5d-eqacc" id="c5dEqAcc" hidden>'
-      + '<div class="c5d-eqacc-h"><b>착용 장비</b><span>보스 세팅(P2) 기준 · 아이콘을 탭하면 상세 정보를 보여줘요</span></div>'
+    var meta = esc(d0.world || "챌린저스") + (jobShown ? ' · ' + esc(jobShown) : '') + (d0.guild ? ' · ' + esc(d0.guild) : '');
+    return '<div class="c5d-eqview" id="c5dEqView" hidden>'
+      + '<div class="c5d-eqv-head">'
+      + '<b class="c5d-eqv-name">' + esc(d0.name || '') + '</b>'
+      + '<span class="c5d-eqv-meta">' + meta + '</span>'
+      + '<button type="button" class="c5d-eqv-close" data-eqtoggle="1" aria-expanded="true" aria-controls="c5dEqView"'
+      + ' onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqToggle)window.C5_TAB_DASH.eqToggle(this)">장비 닫기</button>'
+      + '</div>'
       + eqGridHtml(d0)
+      + '<div class="c5d-wrow c5d-eqv-chips">' + (chips || '') + '</div>'
       + '</div>';
   }
   var EQ_LAST_D = null, EQ_TIP_ID = 'c5dEqTipModal';
@@ -7357,16 +7448,34 @@
       if (el && el.parentNode) el.parentNode.removeChild(el);
     } catch (e) {}
   }
+  /* v158 — 기본 컴팩트 뷰(.c5d-who) ↔ 7×6 인게임 장비창 뷰(.c5d-eqview) 전환 */
   function eqToggle(btn) {
     try {
       var card = btn && btn.closest ? btn.closest('.c5d-charcard') : null;
-      var acc = card ? card.querySelector('.c5d-eqacc') : null;
-      if (!acc) return;
-      var opening = acc.hasAttribute('hidden');
-      if (opening) acc.removeAttribute('hidden'); else { acc.setAttribute('hidden', ''); eqTipClose(); }
-      btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
-      if (btn.classList) btn.classList.toggle('on', opening);
-      if (opening) { try { acc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e2) {} }
+      if (!card) return;
+      var who = card.querySelector('.c5d-who'), view = card.querySelector('.c5d-eqview');
+      if (!who || !view) return;
+      var opening = view.hasAttribute('hidden');
+      if (opening) {
+        view.removeAttribute('hidden');
+        who.setAttribute('hidden', '');
+        try {
+          var avs = view.querySelectorAll('.c5d-eqava img');
+          for (var ai = 0; ai < avs.length; ai++) centerAvaImg(avs[ai]);
+        } catch (eA) {}
+      } else {
+        view.setAttribute('hidden', '');
+        who.removeAttribute('hidden');
+        eqTipClose();
+      }
+      try {
+        var bs = card.querySelectorAll('[data-eqtoggle]');
+        for (var bi = 0; bi < bs.length; bi++) {
+          bs[bi].setAttribute('aria-expanded', opening ? 'true' : 'false');
+          if (bs[bi].classList) bs[bi].classList.toggle('on', opening);
+        }
+      } catch (eB) {}
+      if (opening) { try { view.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e2) {} }
     } catch (e) {}
   }
   function eqPick(el) {
@@ -7452,9 +7561,12 @@
     eqPick: eqPick,
     eqTipOpen: eqTipOpen,
     eqTipClose: eqTipClose,
-    eqAccordionHtml: eqAccordionHtml,
+    eqViewHtml: eqViewHtml,
     eqGridHtml: eqGridHtml,
     eqGridModel: eqGridModel,
+    eqBadgeText: eqBadgeText,
+    eqDescItem: eqDescItem,
+    eqDescHtml: eqDescHtml,
     eqTooltipHtml: eqTooltipHtml,
     eqMaxStar: eqMaxStar,
     eqNoPotItem: eqNoPotItem,

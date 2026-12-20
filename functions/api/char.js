@@ -440,10 +440,36 @@ function pickBossEq(presets) {
   return { no: best[0], items: presets[String(best[0])] || presets[best[0]], score: best[2] };
 }
 
+function androidItem(androidRaw) {
+  /* v158 — 장착 안드로이드(character/android-equipment) → items 의 slot '안드로이드' 행 */
+  const a = obj(androidRaw);
+  const nm = String(a.android_name || "").trim();
+  if (!nm) return null;
+  return {
+    slot: "안드로이드",
+    name: nm,
+    icon: a.android_icon || "",
+    desc: String(a.android_description || "").trim()
+  };
+}
+
+function titleItem(eqRaw) {
+  /* v158 — item-equipment 응답의 title 객체 → items 의 slot '칭호' 행 */
+  const t = obj(obj(eqRaw).title);
+  const nm = String(t.title_name || "").trim();
+  if (!nm) return null;
+  return {
+    slot: "칭호",
+    name: nm,
+    icon: t.title_icon || "",
+    desc: String(t.title_description || "").replace(/\r/g, "").trim()
+  };
+}
+
 function publicItems(slim) {
   const keep = ["slot", "name", "star", "pot", "addpot", "lv", "srl", "icon", "part",
     "base", "add", "etc", "sfopt", "total", "up", "upable", "resil", "cut", "gold",
-    "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul"];
+    "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul", "desc"];
   const out = [];
   for (const it of slim || []) {
     const row = {};
@@ -626,7 +652,7 @@ function parseCwBuff(skill0) {
   return out;
 }
 
-function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, lk, skill0, skill4, skillHa, skill5, skill6, skill1, skill2, skill3, skillHp) {
+function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, lk, skill0, skill4, skillHa, skill5, skill6, skill1, skill2, skill3, skillHp, androidIn) {
   const basic = obj(basicIn);
 
   /* 장비: 저장 프리셋만 채점해 보스 세팅을 고른다 */
@@ -647,7 +673,15 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
     pItems = slimItems(eqRaw.item_equipment || []);
     pScore = pItems.length ? eqScore(eqMetrics(pItems)) : 0;
   }
-  const items = publicItems(pItems);
+  /* v158 — 안드로이드·칭호는 채점(환산·보스 세팅)과 무관하므로 고른 뒤에 items 끝에 붙여요 */
+  const extras = [];
+  try {
+    const an = androidItem(androidIn);
+    if (an) extras.push(an);
+    const tt = titleItem(eqRaw);
+    if (tt) extras.push(tt);
+  } catch (e) { /* extras 는 없어도 응답에 영향 없음 */ }
+  const items = publicItems(pItems.concat(extras));
   const available = Object.keys(presets).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
 
   const statsOut = parseStat(stat);
@@ -740,7 +774,7 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
       no: picked.no,
       available,
       farm_lines: farmItems(pItems),
-      items: items.length,
+      items: pItems.length,
       score: Math.round(pScore * 10) / 10,
       equipped_no: equippedNo,
       fallback
@@ -838,6 +872,7 @@ export async function onRequestGet(context) {
       basic: "character/basic" + q,
       stat: "character/stat" + q,
       equip: "character/item-equipment" + q,
+      android: "character/android-equipment" + q,
       symbol: "character/symbol-equipment" + q,
       hexa: "character/hexamatrix" + q,
       ability: "character/ability" + q,
@@ -869,7 +904,7 @@ export async function onRequestGet(context) {
     const payload = buildPayload(
       name, basic, data.stat, data.equip, data.symbol, data.sched, data.other,
       data.hexa, data.ability, data.link, data.skill0, data.skill4, data.skillHa, data.skill5, data.skill6,
-      data.skill1, data.skill2, data.skill3, data.skillHp
+      data.skill1, data.skill2, data.skill3, data.skillHp, data.android
     );
     const bodyStr = JSON.stringify(payload);
 

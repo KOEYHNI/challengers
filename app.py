@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v6"          # 36차: 4차·하이퍼(액티브) 스킬 아이콘까지 수집 — 옛 캐시 무효화
+CACHE_VER = "ch5-v7"          # v158: items 에 안드로이드·칭호(desc) 추가 — 옛 캐시 무효화
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -437,11 +437,39 @@ def _pick_boss_eq(presets):
     return best[0], presets[best[0]], best[2]
 
 
+def _android_item(android_raw):
+    """v158 — 장착 안드로이드(character/android-equipment) → items 의 slot '안드로이드' 행."""
+    a = _dict(android_raw)
+    nm = str(a.get("android_name") or "").strip()
+    if not nm:
+        return None
+    return {
+        "slot": "안드로이드",
+        "name": nm,
+        "icon": a.get("android_icon") or "",
+        "desc": str(a.get("android_description") or "").strip(),
+    }
+
+
+def _title_item(eq_raw):
+    """v158 — item-equipment 응답의 title 객체 → items 의 slot '칭호' 행."""
+    t = _dict(_dict(eq_raw).get("title"))
+    nm = str(t.get("title_name") or "").strip()
+    if not nm:
+        return None
+    return {
+        "slot": "칭호",
+        "name": nm,
+        "icon": t.get("title_icon") or "",
+        "desc": str(t.get("title_description") or "").replace("\r", "").strip(),
+    }
+
+
 def _public_items(slim):
     """페이지로 보내는 아이템 — 판정에 쓰는 값만(잠재 줄 텍스트는 빼서 용량 절약)."""
     keep = ("slot", "name", "star", "pot", "addpot", "lv", "srl", "icon", "part",
             "base", "add", "etc", "sfopt", "total", "up", "upable", "resil", "cut", "gold",
-            "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul")
+            "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul", "desc")
     out = []
     for it in (slim or []):
         out.append({k: it.get(k) for k in keep if it.get(k) not in (None, "", 0)})
@@ -480,6 +508,8 @@ def _compact(name, key=None):
     paths = {
         "basic": "character/basic" + q,
         "equip": "character/item-equipment" + q,
+        # v158 — 장착 안드로이드(7×6 장비창 6열 5행 · 안드로이드 슬롯)
+        "android": "character/android-equipment" + q,
         "symbol": "character/symbol-equipment" + q,
         "stat": "character/stat" + q,
         "hexa": "character/hexamatrix" + q,
@@ -531,7 +561,18 @@ def _compact(name, key=None):
         fallback = True
         p_items = _slim_items(eq_raw.get("item_equipment") or [])
         p_score = _eq_score(_eq_metrics(p_items)) if p_items else 0.0
-    items = _public_items(p_items)
+    # v158 — 안드로이드·칭호는 채점(환산·보스 세팅)과 무관하므로 고른 뒤에 items 끝에 붙여요
+    extras = []
+    try:
+        _an = _android_item(data.get("android"))
+        if _an:
+            extras.append(_an)
+        _tt = _title_item(eq_raw)
+        if _tt:
+            extras.append(_tt)
+    except Exception:
+        extras = []
+    items = _public_items(list(p_items) + extras)
 
     # ── 심볼(아이콘 포함) ──
     symbols = {"arcane": [], "authentic": [], "grand": [], "prime": []}
@@ -701,7 +742,7 @@ def _compact(name, key=None):
             "no": p_no,
             "available": sorted(presets.keys()),
             "farm_lines": _farm_items(p_items),
-            "items": len(items),
+            "items": len(p_items),
             "score": round(p_score, 1),
             "equipped_no": equipped_no,
             "fallback": fallback,
