@@ -9,6 +9,7 @@
   - 직업(히어로) 안내 «개인 스펙·강화 진행도에 따라…» → «개인 스펙·강화 정도에 따라…» (`c5_hero.js`).
   - `index.html` 의 상단 체크 표시 잔재 CSS(`.track`·`.fill`·`.plabel`) 제거, 상단 체크 표시 툴팁 문구 «진행도 N/N» → «체크 N/N». 섹션 머리의 체크 개수(N / M)·`CH5.progress` 집계는 체크 기능에 쓰여 그대로 둬요.
 - **검증**: 신규 `tests/c5/v153_test.py` 0 FAIL · `render_test.py` 168/0 · `dom_test.py` 실패 0 · `v142`~`v145`·`v148`~`v152`·`track1_v136/v137`·`track2_test`·`track2_v138`·`link_test` 35/0 통과. `?v=153` 24곳 · 미니앱=레포 동기화. 라이브 `https://c5s.pages.dev/?v=153` 390×844 뢰잔 확인 — 현황판 «📊 내 현황», 육성 «체크 집계에는 넣지 않아요», 아이템 «체크 집계는 1칸으로 세요», 앱 소스 «진행도» 0건, standalone 상단 여백 +32px 제거, 가로 넘침 0, JS 오류 0. 스크린샷 `browser/v153-live-dash-390.png`·`v153-live-road-390.png`·`v153-live-item-390.png`. 뮤즈 점검은 보내지 않음.
+- **배포**: `KOEYHNI/challengers` `main` `f9467b6` → `324c663` · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(77파일 · 백엔드 1 · 저장값 유지). 라이브 `https://c5s.pages.dev/?v=153` 390×844 뢰잔(Lv.276, 환산 50,812 · 헥사 40,893) 확인 — 6개 탭 DOM·속성 «진행도» 0건 · 현황판 H3 «📊 내 현황» · 육성 «이미 지나온 레벨 STEP — 눌러서 본문 다시 보기(체크 집계에는 넣지 않아요)» · 아이템 «여명 완작/직작은 택1 — 두 줄이지만 체크 집계는 1칸으로 세요» · 가로 넘침 0 · JS 오류 0 · standalone 상단 여백 규칙 제거(이전 +32px → 0px, 제목 줄 top 37→5px) · 스크린샷 `browser/v153-live-dash-390.png`·`v153-live-dash-mynaecs-390.png`·`v153-live-road-390.png`·`v153-live-road-seam-390.png`·`v153-live-item-390.png`. 뮤즈 점검은 보내지 않음.
 
 ## v152 (2026-12-20 KST · 추천 아이템 전면 개편 · 보스컷 배율 정상화 · 클리어 보스 입력 ↔ 보스·해방 탭 · 계산기 주간 미션 주차·현재 레벨 디폴트)
 
