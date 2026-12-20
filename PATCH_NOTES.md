@@ -1,3 +1,8 @@
+## v163 (2026-12-21 KST · 7×6 장비창 슬롯 블록 그대로 · 장비 아이콘 15% 축소 82%→69.7% · 홈 화면 웹앱 상단 바 +26px)
+
+- **🛡️ 7×6 장비창 슬롯 내부 장비 아이콘 15% 축소 (`c5_tab_dash.js` `.c5d-eqslot img`)**: 사용자 지시 «장비이미지조금만줄여 블럭크기는그대로두고15퍼만줄여볼래?» — 슬롯 블록(`.c5d-eqslot` 7열 `aspect-ratio:1/1` · 실측 약 44×44px · 테두리·등급 배경·★/Lv 코너 배지)은 **그대로 두고**, 슬롯 안 장비 아이콘 렌더링 크기만 `width/height:82%` → **`69.7%`**(82 × 0.85 = 69.7, 정확히 15% 축소)로 줄여 슬롯 안 여백이 여유롭게 보이도록 조정했어요.
+- **📱 홈 화면 웹앱(standalone) 상단 바 더 내림 (`index.html` `@media (display-mode:standalone)` `.topbar`)**: 사용자 지시 «헤더도 좀내려야함 블러약간생김» — `padding-top`을 `calc(env(safe-area-inset-top,0px) + 18px)` → **`+ 26px`**(+8px 추가)로 늘려 iOS 상단 시스템 블러 영역을 완전히 벗어나게 했어요.
+- **검증**: 신규 `tests/c5/v163_test.py` · 기존 테스트(v142~v162 기대값 `?v=163` 조정) 0 FAIL · `render_test.py` · `dom_test.py` 통과.
 ## v162 (2026-12-21 KST · 좌측 프로필 3줄 재배치 — 배지·히어로 한 줄 / 뢰잔 20px / Lv.276 (47.79%) · 줄 간격 8px)
 
 - **🧍 좌측 프로필 3줄 재배치 (`c5_tab_dash.js` `eqProfileHtml` · `.c5d-eqp-top`/`.c5d-eqp-dot`/`.c5d-eqp-job`/`.c5d-eqp-lvline`/`.c5d-eqp-exp`)**: 사용자 지시 «히어로는 레벨위로올리고레벨퍼센트는 레벨옆으로 가야지 그리고 뢰잔 상하자간더키우고 폰트2px더키워» — 1줄 **`[챌린저스@우주] · 히어로`**(배지 + 직업 한 줄 `inline-flex;align-items:center;gap:4px`), 2줄 **`뢰잔` 20px**(18px → +2px), 3줄 **`Lv.276 (47.79%)`**(레벨 옆에 레벨 퍼센트 `baseline` 나란히 · Lv 11px 800 · EXP% 10.5px 700). 좌측 줄 사이 `gap`을 5px → **8px**로 늘려 뢰잔 위아래 간격을 키웠고, v161의 `.c5d-eqp-nameline`·`.c5d-eqp-sub`는 제거했어요.

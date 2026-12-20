@@ -4837,7 +4837,7 @@
     ".c5d-eqslot:active{filter:brightness(1.25)}",
     ".c5d-eqempty{border-style:dashed;border-color:#232325;background:#0c0c0e;cursor:default}",
     ".c5d-eqempty:active{filter:none}",
-    ".c5d-eqslot img{width:82%;height:82%;object-fit:contain;display:block;image-rendering:pixelated;pointer-events:none}",
+    ".c5d-eqslot img{width:69.7%;height:69.7%;object-fit:contain;display:block;image-rendering:pixelated;pointer-events:none}",   /* v163 — 슬롯 블록(44px) 그대로, 장비 아이콘만 82% → 69.7% (×0.85, 15% 축소) */
     ".c5d-eqslot.g-leg{border-color:#22c55e;background:radial-gradient(110% 90% at 50% 40%,#12301d,#0d0d0e 78%)}",
     ".c5d-eqslot.g-uniq{border-color:#eab308;background:radial-gradient(110% 90% at 50% 40%,#2c2610,#0d0d0e 78%)}",
     ".c5d-eqslot.g-epic{border-color:#a855f7;background:radial-gradient(110% 90% at 50% 40%,#221430,#0d0d0e 78%)}",
