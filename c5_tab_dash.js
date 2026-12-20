@@ -4809,7 +4809,8 @@
     /* 2단 — 인게임 장비 툴팁 모달 (다꺼 스펙 & 환산 앱 IMG_4794 스타일) */
     ".c5d-eqtov{position:fixed;inset:0;z-index:1320;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px 14px}",
     /* v155 — 메이플 실제 클라이언트 느낌의 입체 툴팁 창 (IMG_4805 · meaegi.com 스타일) */
-    ".c5d-eqtcard{position:relative;width:100%;max-width:308px;max-height:84vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:linear-gradient(180deg,rgba(58,68,84,.96) 0%,rgba(28,33,43,.98) 28%,rgba(22,26,35,.98) 100%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:16px 14px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 40px rgba(0,0,0,.7);color:#f1f5f9}",
+    /* v157 — 인게임처럼 푸른빛 다크 슬레이트 반투명 툴팁(뒤 장비창이 은은하게 비침 · backdrop blur) */
+    ".c5d-eqtcard{position:relative;width:100%;max-width:308px;max-height:84vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:linear-gradient(180deg,rgba(58,69,82,.88) 0%,rgba(38,45,54,.88) 45%,rgba(30,36,44,.88) 100%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:16px 14px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 40px rgba(0,0,0,.7);color:#f1f5f9}",
     ".c5d-eqt-x{position:absolute;top:8px;right:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:0;border-radius:8px;color:#9ca3af;font-size:13px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}",
     ".c5d-eqt-x:active{color:#fff;background:rgba(255,255,255,.12)}",
     ".c5d-eqt-top{text-align:center;padding-bottom:8px;border-bottom:1px dashed rgba(255,255,255,.18);margin-bottom:8px}",
@@ -4838,11 +4839,14 @@
     ".c5d-eqt-lv b{color:#f1f5f9;font-weight:700;font-size:12.5px}",
     ".c5d-eqt-dash{border-top:1px dashed rgba(255,255,255,.18);margin:8px 0}",
     ".c5d-eqt-row{display:flex;align-items:baseline;gap:5px;font-size:12px;padding:1.5px 0;line-height:1.45;flex-wrap:wrap}",
-    ".c5d-eqt-row .k{color:#f8fafc;font-weight:600;min-width:34px}",
+    /* v157 — 강화가 붙어 오른 줄은 스탯명·합계 모두 하늘색, 순수 기본 스탯 줄(pb)은 흰색 */
+    ".c5d-eqt-row .k{color:#67e8f9;font-weight:600;min-width:34px}",
     ".c5d-eqt-row b{font-weight:700;color:#38bdf8}",
+    ".c5d-eqt-row.pb .k{color:#f1f5f9}",
+    ".c5d-eqt-row.pb b{color:#f1f5f9;font-weight:600}",
     ".c5d-eqt-row b.plain{color:#ffffff;font-weight:600}",
     ".c5d-eqt-bp{font-style:normal;font-size:11.5px;font-weight:600;margin-left:2px}",
-    ".c5d-eqt-bp .b0{color:#e2e8f0}.c5d-eqt-bp .b1{color:#4ade80}.c5d-eqt-bp .b2{color:#a78bfa}.c5d-eqt-bp .b3{color:#facc15}.c5d-eqt-bp .b4{color:#e2e8f0}",
+    ".c5d-eqt-bp .b0{color:#f1f5f9}.c5d-eqt-bp .b1{color:#4ade80}.c5d-eqt-bp .b2{color:#a78bfa}.c5d-eqt-bp .b3{color:#facc15}.c5d-eqt-bp .b4{color:#f1f5f9}",
     ".c5d-eqt-scroll{font-size:11.5px;color:#94a3b8;margin-top:5px;line-height:1.45}",
     ".c5d-eqt-hd{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#f1f5f9;margin-bottom:4px}",
     ".c5d-eqt-hd.g-leg{color:#4ade80}.c5d-eqt-hd.g-uniq{color:#facc15}.c5d-eqt-hd.g-epic{color:#c084fc}.c5d-eqt-hd.g-rare{color:#60a5fa}",
@@ -7145,6 +7149,8 @@
        128~137 20성 · 138↑ 30성
      · 스타포스 불가: 뱃지(창세의 뱃지 등)·훈장·포켓 아이템·엠블렘 · 시드링/특수반지(srl>0) ·
        방패가 아닌 보조무기 — 단 이미 별(star>0)이 붙어 있으면 스타포스 가능 장비로 봐요.
+     · v157 — 챌린저스 「도전자의」 장비는 최대 별 수 18성(20성 도달 시 그 별 수), 이벤트 링
+       (어웨이크 링·글로리온 링 : 슈프림·테네브리스 원정대 반지)은 스타포스 불가예요.
      · sfm 필드가 내려오면 그 값을 우선해요(0 이면 불가). */
   function eqMaxStar(it) {
     if (!it) return 0;
@@ -7154,6 +7160,9 @@
       if (isFinite(m0)) return m0 <= 0 ? 0 : Math.max(Math.round(m0), st);
     }
     if (eqNum(it.srl) > 0) return 0;
+    var nm = String(it.name || '');
+    if (nm.indexOf('도전자의 ') === 0) return st >= 20 ? 20 : Math.max(st, 18);
+    if (/^(어웨이크 링|글로리온 링|테네브리스 원정대 반지)/.test(nm)) return 0;
     var slot = String(it.slot || ''), part = String(it.part || '');
     if (st <= 0) {
       if (slot === '뱃지' || slot === '훈장' || slot === '포켓 아이템' || slot === '엠블렘') return 0;
@@ -7169,7 +7178,6 @@
     else if (lv <= 127) max = 15;
     else if (lv <= 137) max = 20;
     else max = 30;
-    var nm = String(it.name || '');
     if (nm.indexOf('아케인셰이드 블레이드') >= 0) max = 26;
     else if (nm.indexOf('데스티니') === 0 && part.indexOf('무기') >= 0) max = 25;
     if (st > max) max = st;
@@ -7195,7 +7203,10 @@
     }
     return '<div class="c5d-eqt-stars">' + rows + '</div>';
   }
-  /* 스탯 줄 — 인게임 색 분해: 항목명 흰(#f8fafc) · 합계 하늘(#38bdf8) · 기본 #e2e8f0 · 추가 #4ade80 · 주문서 #a78bfa · 스타포스 #facc15 · 예외 #e2e8f0 */
+  /* 스탯 줄 — v157 인게임 사진 그대로:
+     · 괄호 분해 순서 기본(#f1f5f9 흰) → 스타포스(#facc15 노랑) → 주문서(#a78bfa 보라) → 추가옵션(#4ade80 연두) → 예외(#f1f5f9)
+     · 강화(스타포스/주문서/추가옵션)가 하나라도 붙은 줄은 항목명 #67e8f9 · 합계 #38bdf8 하늘색,
+       순수 기본 스탯만 있는 줄(.pb)은 항목명·합계 모두 #f1f5f9 흰색 */
   function eqStatBreakHtml(it) {
     var base = it.base || {}, add = it.add || {}, etc = it.etc || {}, sf = it.sfopt || {}, exc = it.exc || {}, tot = it.total || {};
     var out = '', i;
@@ -7205,23 +7216,33 @@
       var total = eqNum(tot[k]) || (b + a + e + f + x);
       if (!total) continue;
       var unit = (k === 'boss_damage' || k === 'ignore_monster_armor' || k === 'damage') ? '%' : '';
-      var parts = (b || a || e || f || x)
+      var enh = !!(a || e || f || x);
+      var parts = (b || enh)
         ? ' <i class="c5d-eqt-bp">(<span class="b0">' + comma(b) + '</span>'
-          + (a ? ' <span class="b1">+' + comma(a) + '</span>' : '')
-          + (e ? ' <span class="b2">+' + comma(e) + '</span>' : '')
           + (f ? ' <span class="b3">+' + comma(f) + '</span>' : '')
+          + (e ? ' <span class="b2">+' + comma(e) + '</span>' : '')
+          + (a ? ' <span class="b1">+' + comma(a) + '</span>' : '')
           + (x ? ' <span class="b4">+' + comma(x) + '</span>' : '')
           + ')</i>'
         : '';
-      out += '<div class="c5d-eqt-row"><span class="k">' + esc(label) + '</span><b>+' + comma(total) + unit + parts + '</b></div>';
+      out += '<div class="c5d-eqt-row' + (enh ? '' : ' pb') + '"><span class="k">' + esc(label) + '</span><b>+' + comma(total) + unit + parts + '</b></div>';
     }
     return out;
   }
-  /* v155 — 잠재·주문서 강화가 없는 아이템(뱃지·훈장·포켓·엠블렘·시드링/특수반지) */
-  function eqNoEnhanceItem(it) {
+  /* v157 — 잠재능력·에디셔널 잠재능력이 없는 아이템(뱃지·훈장·포켓 아이템·시드링/특수반지 srl>0).
+     엠블렘(미트라의 분노)·보조무기(버츄스 메달)는 잠재능력이 있어요 — 절대 제외하지 않아요. */
+  function eqNoPotItem(it) {
     var slot = String((it && it.slot) || '');
     if (eqNum(it && it.srl) > 0) return true;
-    return slot === '뱃지' || slot === '훈장' || slot === '포켓 아이템' || slot === '엠블렘';
+    return slot === '뱃지' || slot === '훈장' || slot === '포켓 아이템';
+  }
+  /* v157 — 주문서 강화가 없는 아이템(뱃지·훈장·포켓 아이템·엠블렘·시드링/특수반지 srl>0)
+     또는 강화 적용·잔여·복구 횟수가 모두 0인 아이템 */
+  function eqNoScrollItem(it) {
+    var slot = String((it && it.slot) || '');
+    if (eqNum(it && it.srl) > 0) return true;
+    if (slot === '뱃지' || slot === '훈장' || slot === '포켓 아이템' || slot === '엠블렘') return true;
+    return eqNum(it && it.up) === 0 && eqNum(it && it.upable) === 0 && eqNum(it && it.resil) === 0;
   }
   /* 부위 알약 뱃지 — 아이콘 우측 (예: 장신구 · 눈장식 / 무기 · 장검) */
   function eqPartPills(it) {
@@ -7235,7 +7256,7 @@
     return out;
   }
   function eqPotBlockHtml(it, title, lines) {
-    if (eqNoEnhanceItem(it)) return '';
+    if (eqNoPotItem(it)) return '';
     if (!lines || !lines.length) return '';
     var grade = (title === '잠재능력') ? it.pot : it.addpot;
     var gk = eqGradeKey(grade), gc = eqGradeChar(grade), h = '', i;
@@ -7273,7 +7294,7 @@
     h += '<div class="c5d-eqt-lv"><span>요구 레벨</span><b>' + (lv ? 'Lv. ' + esc(String(lv)) : '—') + '</b></div>';
     h += '<div class="c5d-eqt-dash"></div>';
     h += eqStatBreakHtml(it);
-    if (!eqNoEnhanceItem(it) && (up > 0 || eqNum(it.upable) || eqNum(it.resil))) {
+    if (!eqNoScrollItem(it)) {
       h += '<div class="c5d-eqt-scroll">주문서 강화 ' + up + '회 (잔여 ' + eqNum(it.upable) + '회, 복구 가능 ' + eqNum(it.resil) + '회)</div>';
     }
     var pots = [], apots = [], i;
@@ -7436,6 +7457,8 @@
     eqGridModel: eqGridModel,
     eqTooltipHtml: eqTooltipHtml,
     eqMaxStar: eqMaxStar,
+    eqNoPotItem: eqNoPotItem,
+    eqNoScrollItem: eqNoScrollItem,
     eqStarsHtml: eqStarsHtml,
     eqStatBreakHtml: eqStatBreakHtml,
     eqGradeKey: eqGradeKey,
