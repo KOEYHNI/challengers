@@ -4814,13 +4814,16 @@
     ".c5d-avaCol{display:flex;flex-direction:column;gap:6px;width:132px;flex:none;min-width:0}",
     ".c5d-eqview{min-width:0}",
     ".c5d-eqprof{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.06);min-width:0}",
-    ".c5d-eqp-l{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}",
+    ".c5d-eqp-l{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}",   /* v162 — 줄 사이 상하 간격 5px → 8px (뢰잔 위아래 자간 확대) */
+    ".c5d-eqp-top{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%}",   /* v162 — 1줄: 배지 + 직업(히어로) 한 줄 */
     ".c5d-eqp-badge{flex:none;display:inline-flex;align-items:center;gap:2px;max-width:100%;font-size:8px;font-weight:800;line-height:1;letter-spacing:-.01em;color:#ffb0a6;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.32);border-radius:99px;padding:2px 5px 2px 3px;white-space:nowrap;box-sizing:border-box}",
     ".c5d-eqp-ico{width:10px;height:10px;display:block;flex:none;object-fit:contain}",
-    ".c5d-eqp-nameline{display:inline-flex;align-items:baseline;gap:5px;min-width:0;max-width:100%}",   /* v161 — 뢰잔 옆에 Lv.276 을 밑선(baseline)에 맞춰 나란히 */
-    ".c5d-eqp-name{flex:0 1 auto;min-width:0;max-width:100%;font-size:18px;font-weight:900;letter-spacing:-.03em;line-height:1.05;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".c5d-eqp-lv{flex:none;font-size:10.5px;font-weight:800;letter-spacing:-.02em;line-height:1;color:#b6bfd0;white-space:nowrap}",
-    ".c5d-eqp-sub{flex:0 1 auto;min-width:0;max-width:100%;font-size:8px;font-weight:700;color:#a8b0c0;line-height:1.15;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5d-eqp-dot{flex:none;font-style:normal;font-size:9px;font-weight:800;line-height:1;color:#6b7280}",
+    ".c5d-eqp-job{flex:0 1 auto;min-width:0;max-width:100%;font-size:9.5px;font-weight:800;line-height:1;letter-spacing:-.01em;color:#a8b0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5d-eqp-name{flex:0 1 auto;min-width:0;max-width:100%;font-size:20px;font-weight:900;letter-spacing:-.03em;line-height:1.05;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",   /* v162 — 뢰잔 18px → 20px (+2px) */
+    ".c5d-eqp-lvline{display:inline-flex;align-items:baseline;gap:4px;min-width:0;max-width:100%}",   /* v162 — 3줄: Lv.276 옆에 (47.79%) 나란히 */
+    ".c5d-eqp-lv{flex:none;font-size:11px;font-weight:800;letter-spacing:-.02em;line-height:1;color:#c3cbd9;white-space:nowrap}",
+    ".c5d-eqp-exp{flex:none;font-size:10.5px;font-weight:700;letter-spacing:-.02em;line-height:1;color:#9aa3b5;white-space:nowrap}",
     ".c5d-eqp-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;min-width:0;width:203px;max-width:100%;margin-left:auto;justify-self:end}",   /* v161 — 칩 1개 100px 고정(2×100+gap 3) · 우측 정렬 · 좁은 화면은 max-width:100% 로 비례 축소 */
     ".c5d-eqp-chip{display:inline-flex;align-items:center;justify-content:center;gap:3px;width:100%;padding:2px 5px;font-size:9.5px;font-weight:600;line-height:1.25;letter-spacing:-.025em;color:#ffc2c2;background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.32);border-radius:99px;white-space:nowrap;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-eqp-chip b{font-weight:800;color:#ffe1e1;font-variant-numeric:tabular-nums}",
@@ -7846,26 +7849,29 @@
      · 왼쪽: [서버@길드] 배지 + 큰 캐릭터 이름 · 오른쪽: 회색 라벨 + 흰 값 2열 스탯 그리드(IMG_4814 스타일)
      · 그 아래 7×6 EQUIPMENT INVENTORY — 예전 알약 배지 줄·토글 버튼은 없앴어요 */
   /* v160 — IMG_4814/4817 스타일 초슬림 프로필(검빨 다크 톤 · 좌우 배치)
-     · 왼쪽: [서버@길드] 배지 · 이름+Lv(baseline 나란히) · 직업·EXP% (v161)
+     · 왼쪽 3줄 (v162): [서버@길드] 배지 · 직업(히어로) / 뢰잔(20px) / Lv.276 (47.79%)
      · 오른쪽: 같은 크기 레드 틴트 알약 칩 4개 2×2 — v161: 전투력·보스컷 / 환산·헥사 (환산·헥사에 (추정) 꼬리표) */
   function eqProfileHtml(prof) {
     if (!prof) return "";
     var h = '<div class="c5d-eqprof">';
     h += '<div class="c5d-eqp-l">';
-    if (prof.badge) h += '<span class="c5d-eqp-badge"><img class="c5d-eqp-ico" src="assets/challengers-logo.png" alt="">' + esc(prof.badge) + '</span>';
-    /* v161 — 2줄: 이름(18px) 옆에 Lv.276(10.5px)을 baseline 맞춤으로 나란히 */
-    if (prof.name || prof.lv) {
-      h += '<span class="c5d-eqp-nameline">';
-      if (prof.name) h += '<span class="c5d-eqp-name">' + esc(prof.name) + '</span>';
-      if (prof.lv) h += '<span class="c5d-eqp-lv">' + esc(prof.lv) + '</span>';
+    /* v162 — 1줄: [서버@길드] 배지 옆에 직업(히어로)을 한 줄 정렬 */
+    if (prof.badge || prof.job) {
+      h += '<span class="c5d-eqp-top">';
+      if (prof.badge) h += '<span class="c5d-eqp-badge"><img class="c5d-eqp-ico" src="assets/challengers-logo.png" alt="">' + esc(prof.badge) + '</span>';
+      if (prof.badge && prof.job) h += '<i class="c5d-eqp-dot" aria-hidden="true">·</i>';
+      if (prof.job) h += '<span class="c5d-eqp-job">' + esc(prof.job) + '</span>';
       h += '</span>';
     }
-    /* v161 — 3줄: 직업 · 경험치%만 간결하게 (Lv 은 2줄로 옮김) */
-    var sub1 = [];
-    if (prof.job) sub1.push(esc(prof.job));
-    if (prof.exp) sub1.push(esc(prof.exp));
-    var subTxt = sub1.join(" · ");
-    if (subTxt) h += '<span class="c5d-eqp-sub"' + (prof.expApi ? ' title="' + esc(prof.expApi) + '"' : '') + '>' + subTxt + '</span>';
+    /* v162 — 2줄: 이름 뢰잔 20px (18px + 2px) */
+    if (prof.name) h += '<span class="c5d-eqp-name">' + esc(prof.name) + '</span>';
+    /* v162 — 3줄: Lv.276 (47.79%) — 레벨 옆에 레벨 퍼센트 나란히 */
+    if (prof.lv || prof.exp) {
+      h += '<span class="c5d-eqp-lvline"' + (prof.expApi ? ' title="' + esc(prof.expApi) + '"' : '') + '>';
+      if (prof.lv) h += '<span class="c5d-eqp-lv">' + esc(prof.lv) + '</span>';
+      if (prof.exp) h += '<span class="c5d-eqp-exp">(' + esc(prof.exp) + ')</span>';
+      h += '</span>';
+    }
     h += '</div>';
     /* v160 — 작은 검빨 다크 알약 칩(부연 문구 없이 핵심 수치만 짧게) */
     function chip(k, v, est, tip) {
