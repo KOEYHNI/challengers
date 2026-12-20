@@ -330,6 +330,9 @@
       var r = Math.round(p * 10) / 10;
       return (r % 1 === 0 ? r.toFixed(1) : String(r)) + "%";
     }
+    /* v152 — 저티어 보스(자쿰·매그너스·벨룸 등)는 요구 헥사환산이 낮아 배율이 수만~십만% 로 튀었어요.
+       «124,730%» 같은 숫자 대신 상한 «10,000%+» 로 적어 과대 오해를 없앴어요(실제로는 그 이상). */
+    if (p >= 10000) return "10,000%+";
     return Math.round(p).toLocaleString("en-US") + "%";
   }
   function fmtRatio(ratio) {
