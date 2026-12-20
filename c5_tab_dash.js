@@ -5508,7 +5508,8 @@
     ".c5d-did.g{background:#22c55e}",
     ".c5d-dib{min-width:0}",
     ".c5d-dib b{display:block;font-size:10.5px;font-weight:700;line-height:1.35;letter-spacing:-.01em;color:#e6e9f2;overflow-wrap:anywhere}",
-    ".c5d-dib b b,.c5d-dib b strong{color:#ffd0d0;font-weight:800}",
+    ".c5d-dib b b,.c5d-dib b strong{display:inline;color:#ffd0d0;font-weight:800}",   /* v159 — 제목 안 강조 <b> 는 줄바꿈 없이 인라인 */
+    ".c5d-dib em b{display:inline;color:#f1f5f9;font-weight:800}",
     ".c5d-dib em{display:block;font-style:normal;font-size:9.5px;color:#8b93a6;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}",
     ".c5d-diag-empty{min-width:0}",
     ".c5d-diag-empty b{display:block;font-size:11.5px;font-weight:800;letter-spacing:-.01em}",
