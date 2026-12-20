@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=150" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=150">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=150">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=150">
+<link rel="icon" href="favicon.ico?v=151" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=151">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=151">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=151">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -865,11 +865,8 @@ input[type=number]{font-variant-numeric:tabular-nums}
   html body .chk{width:26px;height:26px}
   html body .c5d-manchip, html body [data-c5spec-retry],
   html body [data-c5spec-ps], html body .c5d-sun-go{min-height:44px;min-width:44px}
-  /* 60차 (v143) — 티어 탭의 «자동으로 돌리기» 버튼은 44px 유지 */
-  html body button[data-c5dtier]{min-height:44px;min-width:44px}
-  /* 60차 (v143) — 티어 사다리 11칸은 min-width:44px 를 받으면 11×44=484px 로 넘쳐 뒤 2개가 잘려요.
-     한 줄에 11개가 들어가도록 최소 폭은 풀고 터치 높이만 44px 로 둬요 */
-  html body .c5d-tb[data-c5dtier]{min-width:0}
+  /* 64차 (v151) — 티어 사다리 아이콘을 눌러 수동 티어를 고정하던 기능을 없앴어요(표시 전용).
+     11칸 한 줄 배치는 c5_tab_dash.js 의 .c5d-tiers .c5d-tb{min-width:0;flex:1 1 0} 가 맡아요. */
   /* 4) 플로팅 TOP 버튼 — 62차 (v145) 사용자 지시 «뒤로가기버튼도없애탑버튼만남겨»
      · 뒤로가기(←) 버튼은 빼고 맨 위로(↑) 하나만 오른쪽 아래에 둬요
      · 아이콘은 버튼 정가운데(가로·세로 center · line-height:1) */
@@ -1018,7 +1015,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
   <header class="hero">
     <div class="hhead">
-      <h1><img class="hlogo" src="assets/challengers-logo.png?v=150" alt="챌린저스 월드">챌린저스 가이드</h1>
+      <h1><img class="hlogo" src="assets/challengers-logo.png?v=151" alt="챌린저스 월드">챌린저스 가이드</h1>
       <div class="hact">
         <span class="dday" id="dday">D-1</span>
         <button class="calbtn" id="calbtn" type="button" data-cal-open="1" aria-label="시즌 캘린더" title="시즌 캘린더"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17"/><path d="M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg></button>
@@ -1049,7 +1046,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <div class="c5m-bd" id="macc" hidden role="dialog" aria-modal="true" aria-label="레벨 · 목표 · 패스 설정">
     <div class="c5m-box">
       <div class="c5m-hd"><span class="c5m-t">✏️ 레벨 · 목표 · 패스 설정</span><button type="button" class="c5m-x" id="mclose" aria-label="닫기">✕</button></div>
-      <!-- v148 — 깬 보스 미션 찍기 팝업 진입 버튼 (현황판 티어 아래 버튼과 같은 팝업을 연다) -->
+      <!-- v148 — 클리어한 보스 미션 찍기 팝업 진입 버튼 (현황판 티어 아래 버튼과 같은 팝업을 연다) -->
       <div class="macc-bossrow">
         <button type="button" class="macc-bossbtn" id="macc-bossbtn" data-c5bossopen="1" aria-haspopup="dialog" aria-controls="c5bossm">⚔️ 클리어 보스 입력</button>
         <span class="macc-bosssum" id="macc-bosssum"></span>
@@ -1117,28 +1114,28 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=150" defer></script>
-<script src="c5_item_icons.js?v=150" defer></script>
-<script src="c5_skill_icons.js?v=150" defer></script>
-<script src="c5_calc.js?v=150" defer></script>
-<script src="c5_hero.js?v=150" defer></script>
+<script src="c5_icons.js?v=151" defer></script>
+<script src="c5_item_icons.js?v=151" defer></script>
+<script src="c5_skill_icons.js?v=151" defer></script>
+<script src="c5_calc.js?v=151" defer></script>
+<script src="c5_hero.js?v=151" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=150" defer></script>
-<script src="c5_jobs_p2.js?v=150" defer></script>
-<script src="c5_jobs_p3.js?v=150" defer></script>
-<script src="c5_jobs_hexa.js?v=150" defer></script>
+<script src="c5_jobs_data.js?v=151" defer></script>
+<script src="c5_jobs_p2.js?v=151" defer></script>
+<script src="c5_jobs_p3.js?v=151" defer></script>
+<script src="c5_jobs_hexa.js?v=151" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=150" defer></script>
-<script src="class_coef_extra.js?v=150" defer></script>
-<script src="core.js?v=150" defer></script>
-<script src="c5_spec.js?v=150" defer></script>
+<script src="job_cuts_extra.js?v=151" defer></script>
+<script src="class_coef_extra.js?v=151" defer></script>
+<script src="core.js?v=151" defer></script>
+<script src="c5_spec.js?v=151" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=150" defer></script>
-<script src="c5_tab_dash.js?v=150" defer></script>
-<script src="c5_gh_nexon.js?v=150" defer></script>
-<script src="c5_tab_road.js?v=150" defer></script>
-<script src="c5_janus_imgs.js?v=150" defer></script>
-<script src="c5_tab_rest.js?v=150" defer></script>
+<script src="c5_goal.js?v=151" defer></script>
+<script src="c5_tab_dash.js?v=151" defer></script>
+<script src="c5_gh_nexon.js?v=151" defer></script>
+<script src="c5_tab_road.js?v=151" defer></script>
+<script src="c5_janus_imgs.js?v=151" defer></script>
+<script src="c5_tab_rest.js?v=151" defer></script>
 <script>
 (function(){
 "use strict";
@@ -2441,16 +2438,16 @@ function scoreInfo(){
   out.generalWorld = !!world && world.indexOf("챌린저스") < 0 && d.manualOnly !== true;
   out.challengersWorld = !out.generalWorld;
   if (out.generalWorld){
-    /* 56차 (v137 P1) — 일반 월드 조회를 시도/실패해도 «저장된 수동 점수·고정 티어»는 지우지 않아요.
-       시즌 점수 계산에는 쓰지 않지만, 값이 살아 있음을 알려 챌린저스 캐릭터로 돌아오면 그대로 보여요. */
+    /* 56차 (v137 P1) — 일반 월드 조회를 시도/실패해도 «저장된 수동 점수»는 지우지 않아요.
+       시즌 점수 계산에는 쓰지 않지만, 값이 살아 있음을 알려 챌린저스 캐릭터로 돌아오면 그대로 보여요.
+       64차 (v151) — 수동 티어 고정은 없앴어요(manualTier 는 항상 0). */
     try {
-      if (DASH && typeof DASH.tierManualNo === "function") out.manualTier = DASH.tierManualNo(out.name) || 0;
       if (DASH && typeof DASH.pointManualInfo === "function"){
         var gm = DASH.pointManualInfo(out.name);
         if (gm && typeof gm.pt === 'number') { out.manualPoint = true; out.pointManualBase = Math.round(gm.pt); }
       }
     } catch (eGm0) {}
-    out.gwManualKept = !!(out.manualTier || out.manualPoint);
+    out.gwManualKept = !!(out.manualPoint);
     return out;
   }
   var sel = scoreBossSel(C, d);
@@ -2535,31 +2532,13 @@ function scoreInfo(){
     out.tiers.push({ n: _T.n, name: _T.name, point: _T.point,
       reached: out.point >= _T.point, gateOk: tierGateOf(res, _T.n), hilde: _T.hilde || null });
   }
-  /* 수동 티어 — 게임 화면의 실제 티어 보정.
-     56차 (v137 P1) — «위로 올릴 때만» 적용하던 것을 양방향으로 바꿨어요.
-     · 계산보다 낮은 티어로 내려 고정해도 현재 티어는 그 값이다(게임 화면의 실제 티어).
-     · 옮다 고정이면 tierFixedDown = true → 화면은 «점수 기준은 X» 를 따로 적어요. */
-  try {
-    if (DASH && typeof DASH.tierManualNo === 'function'){
-      var mt = DASH.tierManualNo(out.name) || 0;
-      out.manualTier = mt;
-      if (mt && mt >= 1 && mt <= TIERS.length){
-        out.tierShown = mt;
-        out.tierShownName = TIERS[mt - 1].name;
-        out.tierFixedDown = !!(_tg0.n && mt < _tg0.n);
-        out.tierLifted = !!(_tg0.n && mt > _tg0.n);
-      }
-    }
-  } catch (e) {}
-  /* 58차 (v142) — 0차 스킬(챌린저스 버프)에서 확인되는 티어가 계산 티어보다 높으면 표시 티어에 자동 적용 */
-  try {
-    if (!out.manualTier && DASH && typeof DASH.cwBuffFrom === 'function' && d.cw_buff_tier){
-      var bufI = DASH.cwBuffFrom(d);
-      if (bufI && bufI.floor && bufI.floor.n > (out.tierShown || 0)){
-        out.tierShown = bufI.floor.n; out.tierShownName = bufI.floor.name; out.tierBuffApplied = true;
-      }
-    }
-  } catch (e) {}
+  /* 64차 (v151) — 수동 티어 고정(올림·내림)과 0차 스킬 버프 덮어쓰기를 없앴어요.
+     현재 티어 = 레벨 점수 + 주간 미션 풀참 + 클리어 보스 입력 합산 점수 하나로만 매겨요.
+     (tierShown·tierAuto 등 예전 이름은 점수 기준 티어와 같은 값으로 남겨 둬요) */
+  out.manualTier = 0;
+  out.tierAuto = out.tierShown = out.tier;
+  out.tierAutoName = out.tierShownName = out.tierName;
+  out.tierFixedDown = false; out.tierLifted = false; out.tierBuffApplied = false;
   return out;
 }
 function cwTotal(){ return scoreInfo().point; }
@@ -5741,7 +5720,7 @@ function syncBossBtnSummary() {
   var el = document.getElementById("macc-bosssum");
   if (!el) return;
   var t = bossMSumHtml(bossMSel());
-  el.innerHTML = t || "깬 보스를 찍으면 레벨 점수 · 주간 미션 점수와 합쳐서 자동으로 계산돼요";
+  el.innerHTML = t || "클리어한 보스를 찍으면 레벨 점수 · 주간 미션 점수와 합쳐서 자동으로 계산돼요";
 }
 function paintBossModal() {
   var el = document.getElementById("c5bossm");
@@ -5757,7 +5736,7 @@ function paintBossModal() {
     if (C && C.challengers && typeof C.challengers.gridHtml === "function")
       grid = C.challengers.gridHtml(api, sel, gate, bossMOpenId, {});
   } catch (e) { grid = null; }
-  var h = '<div class="c5cw-bhd" style="margin-top:0"><b>깬 보스 미션</b><span>보스를 눌러 깬 난이도를 고르면 그 이하 난이도까지 자동으로 체크돼요</span></div>';
+  var h = '<div class="c5cw-bhd" style="margin-top:0"><b>클리어한 보스 미션</b><span>보스를 눌러 클리어한 난이도를 고르면 그 이하 난이도까지 자동으로 체크돼요</span></div>';
   h += '<div class="c5bm-grid">' + (grid && grid.html ? grid.html : '<div class="c5c-warn">보스 목록을 불러오지 못했어요 — 잠시 뒤 다시 열어 주세요</div>') + '</div>';
   var n = 0, k2;
   for (k2 in sel) if (Object.prototype.hasOwnProperty.call(sel, k2) && sel[k2]) n++;
@@ -5766,7 +5745,7 @@ function paintBossModal() {
     h += '<div class="c5bm-sum">· 체크한 보스 <b>' + n + '종</b> · 보스 미션 <b>+' + comma(pt) + '점</b> <i style="font-style:normal;color:#7e8699">· 누르는 즉시 저장돼요</i></div>';
     h += '<div class="c5bm-acts"><button type="button" class="c5bm-clr" data-bossmclear="1" title="체크한 클리어 보스를 모두 지워요">전체 초기화</button></div>';
   } else {
-    h += '<div class="c5bm-sum">· 아직 체크한 보스가 없어요 — 보스를 눌러 깬 난이도를 고르면 바로 저장되고 점수에 더해져요</div>';
+    h += '<div class="c5bm-sum">· 아직 체크한 보스가 없어요 — 보스를 눌러 클리어한 난이도를 고르면 바로 저장되고 점수에 더해져요</div>';
   }
   h += '<div class="c5bm-note">· 이번 주 API에서 클리어 기록이 확인된 보스는 미리 체크해 두었어요 · 1인 격파한 보스만 남기거나 추가해 주세요</div>';
   /* v149 — 보스 타일을 누를 때 그리드가 맨 위로 튀지 않게 스크롤 위치를 기억해요 */
@@ -7122,29 +7101,8 @@ document.addEventListener("click", function (ev) {
     try { if (state.name) loadSpec(state.name, true); } catch(e){}
     return;
   }
-  /* 현황판 티어 수동 보정 — 같은 티어를 다시 탭하거나 '자동으로'를 누르면 자동 (#82512·#82530)
-     57차 (v138 P0) — 한 번의 탭이 두 번 전달되면(이중 리스너·고스트 클릭) «해제 → 다시 고정»이 되어
-     '자동'을 눌렀는데 «브론즈 고정»으로 저장됐어요. 한 이벤트는 한 번만 처리해요. */
-  var tb = t.closest("[data-c5dtier]");
-  if (tb) {
-    try { if (ev.__c5TierPicked) return; ev.__c5TierPicked = 1; } catch (eT0) {}
-    var tn = tb.getAttribute("data-c5dtier");
-    try {
-      if (window.C5_TAB_DASH && window.C5_TAB_DASH.setTierManual) {
-        window.C5_TAB_DASH.setTierManual(tn);
-        paint();
-        var kindV = String(tn == null ? "" : tn).replace(/[^0-9]/g, "");
-        if (!kindV || kindV === "0"){
-          setHint("티어를 <b>자동 계산</b>으로 돌렸어요 — 점수로 매긴 티어와 다음 티어로 다시 계산해요");
-        } else {
-          var tname = "";
-          try { var T0 = (window.C5_TAB_DASH.tiers || [])[parseInt(kindV, 10) - 1]; tname = T0 ? T0.name : ""; } catch (eT1) {}
-          setHint("티어를 <b>" + esc(tname || (kindV + "단계")) + "</b>로 고정했어요 — 게임 화면의 실제 티어가 계산과 다를 때만 쓰세요 · <b>자동으로</b>를 누르면 돌아가요");
-        }
-      }
-    } catch(e){}
-    return;
-  }
+  /* 64차 (v151) — 티어 사다리 수동 고정 클릭 핸들러를 없앴어요(티어 사다리는 표시 전용).
+     아래 v152 등에서 다시 쓰지 마세요: 티어 고정 속성·«고정했어요» 배너·«자동으로» 칩 모두 제거. */
   /* v148 — 현황판 «⚔️ 클리어 보스 입력» 버튼(주 진입) · 작은 «초기화» 버튼 */
   var bopen = t.closest("[data-c5bossopen]");
   if (bopen) {

@@ -103,7 +103,7 @@
    *     이후에는 "기준 점수 + 레벨 증가분 + 새로 깬 보스/난이도 상승분"만 더해요.
    *     입력 시점에 이미 깨져 있던 보스는 savedBossMap 에 들어 있어 중복 합산되지 않아요.
    * ══════════════════════════════════════════════════════════════════ */
-  var KEY_TIER_MAN = "ch5_tier_man";        /* 직접 고른 티어 n (1~11) */
+  var KEY_TIER_MAN = "ch5_tier_man";        /* v151 — 예전 버전이 남긴 티어 고정값 정리용 키(읽지 않음) */
   var KEY_POINT_MAN = "ch5_point_man";      /* {pt, lvPt, bossMap:{id:{diff,pt}}, at, name} */
   /* 57차 (v138 P0) — 마지막 «자동 전환(해제)» 기록.
      · 한 번의 탭이 두 번 전달되거나(iOS 고스트 클릭·이중 리스너), 해제 직후 화면이 다시 그려지며
@@ -113,20 +113,14 @@
   var TIER_MAN_REL = { n: 0, at: 0 };
   var TIER_MAN_REL_MS = 1200;
 
-  function tierManualNo(curName) {
-    var raw = dvGet(KEY_TIER_MAN);
-    if (raw === null || raw === undefined || raw === "") return 0;
-    var s = String(raw), o = null, v = 0;
-    try { o = JSON.parse(s); } catch (e) { o = null; }
-    if (o && typeof o === "object") {
-      v = parseInt(String(o.n == null ? "" : o.n).replace(/[^0-9]/g, ""), 10);
-      if (!(v >= 1 && v <= TIERS.length)) return 0;
-      var nm = String(o.name || "");
-      if (nm && curName && nm !== String(curName)) return 0;   /* 다른 캐릭터의 수동 티어는 쓰지 않는다 */
-      return v;
-    }
-    v = parseInt(s.replace(/[^0-9]/g, ""), 10);
-    return (v >= 1 && v <= TIERS.length) ? v : 0;
+  /* 64차 (v151) — 티어 사다리 아이콘을 눌러 수동 티어를 고정하던 기능을 없앴어요(사용자 지시 «저거 눌러서 활성화하게하지말고»).
+     · 현재 티어는 항상 계산 점수(레벨 + 주간 미션 풀참 + 클리어 보스 입력) 기준이에요.
+     · 예전 버전이 남긴 티어 고정값(ch5_tier_man)은 읽지 않고 이 기기에서 지워요. */
+  var TIER_MAN_PURGED = false;
+  function tierManualNo(curName) { return 0; }
+  function tierManPurge() {
+    try { dvDel(KEY_TIER_MAN); } catch (e) {}
+    try { lsDel(KEY_TIER_MAN); } catch (e2) {}
   }
   /* «자동»·«수동 ✕»·0·빈 값 → 0(해제). 숫자(1~11)만 티어 번호로 봐요.
      (예전에는 'auto'·공백 같은 값이 parseInt 로 흘러 NaN→해제가 됐지만, 0 과 섞여
@@ -620,14 +614,9 @@
     c.generalWorld = !!world && world.indexOf("챌린저스") < 0 && d.manualOnly !== true;
     c.challengersWorld = !c.generalWorld;
 
-    /* (0-1) 58차 (v142) — «0차 스킬(챌린저스 버프)» 티어 감지 — API cw_buff_tier
-     *   · 챌린저스 월드 캐릭터는 게임 안 0차 스킬 이름에 «챌린저스 실버»처럼 지금 티어가 붙어요.
-     *     (에메랄드까지는 정확한 티어, 그 위는 «챌린저스» 한 단어라 사파이어 이상으로만 읽혀요)
-     *   · 확인되는 티어가 계산 점수 티어보다 높으면 «현재 티어»에 자동 적용한다(아래 (1) 끝).
-     *     사파이어 이상은 사파이어 하한까지만 자동 적용하고 그 위는 직접 고정해요.
-     *   · API 에 필드가 없거나(found 없음) 일반 월드면 종전 화면 그대로. */
-    var cwBuf0 = cwBuffFrom(d);
-    if (!c.generalWorld && cwBuf0) c.cwBuffTier = cwBuf0;
+    /* 64차 (v151) — 수동 티어 고정·0차 스킬 버프 덮어쓰기를 쓰지 않아요.
+       현재 티어는 레벨 점수 + 주간 미션 풀참 + 클리어 보스 입력 합산 점수 하나로만 정해요(사용자 지시). */
+    try { if (!TIER_MAN_PURGED) { TIER_MAN_PURGED = true; tierManPurge(); } } catch (eTp0) {}
 
     /* (1) 티어 포인트 — 실제 API 클리어(scheduler.cleared) + 실제 캐릭 레벨 (계산기 시뮬레이터와 분리) */
     var res = null;
@@ -637,11 +626,9 @@
       /* 56차 (v137 P1) — 일반 월드로 조회를 시도/실패해도 «이 기기에 저장해 둔» 수동 점수·고정 티어를
          지우지 않아요. 화면(시즌 점수)에는 쓰지 않지만, 값이 살아 있음을 카드에 한 줄로 남겨
          챌린저스 캐릭터로 돌아왔을 때 그대로 다시 보이게 해요. */
-      var gwP = pointManualInfo(d.name), gwT = tierManualNo(d.name);
-      if (gwP || gwT){
-        c.gwManual = { pt: gwP ? num(gwP.pt) : null, tier: gwT || 0,
-          tierName: gwT ? ((tierByNo(gwT) || {}).name || "") : "",
-          at: (gwP && gwP.at) || "" };
+      var gwP = pointManualInfo(d.name);
+      if (gwP){
+        c.gwManual = { pt: num(gwP.pt), tier: 0, tierName: "", at: gwP.at || "" };
       }
     } else {
       /* 63차 (v148) — 내 총점 = 레벨 점수(API) + 주간 미션 풀참 누적 점수(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력)
@@ -702,55 +689,20 @@
         c.points = Math.max(0, Math.min(150000, c.pointBase + addLv + addBoss));
       }
 
-      /* 티어 — 점수에서 산출(힐데 게이트 포함). 수동 티어는 "그 이상일 때만" 올린다 (#82522) */
+      /* 티어 — 점수(레벨 + 주간 미션 풀참 + 클리어 보스 입력)에서 산출(힐데 게이트 포함).
+         64차 (v151) — 수동 티어 고정과 0차 스킬 버프 덮어쓰기를 없앴어요. 점수 하나로만 매겨요. */
       var ti = tierInfoFrom(c.points, res);
       c.tier = ti.tier;
       c.next = ti.next;
       c.blocked = ti.blocked;
-      var manT = tierManualNo(d.name);
-      c.tierManual = manT || 0;
+      c.tierManual = 0;
       c.tierFromPoint = c.tier ? c.tier.n : 0;
-      if (manT) {
-        var mt = tierByNo(manT);
-        if (mt) {
-          /* 54차 (v134) — 직접 고른 티어가 점수보다 위면 «다음 티어»도 그 위에서 다시 잡아요.
-             (역전: 점수 50,000 · 직접 고른 챌린저인데 «다음 마스터까지»가 뜨던 자리)
-             56차 (v137 P1) — 아래로 고정(계산 점수보다 낮은 티어)도 그대로 현재 티어가 돼요.
-             · 전에는 «더 높을 때만» 올려서, 게임 화면의 실제 티어가 계산보다 낮을 때
-               수동 고정을 해도 현재 티어가 계산값으로 남았어요.
-             · 직접 고른 티어가 있으면 힐데 «잠김»도 그 티어 위에서만 본다(마스터 고정 + «힐데 대기» 동시 표기 제거). */
-          var autoN = c.tier ? c.tier.n : 0;
-          c.tier = { n: mt.n, name: mt.name, point: mt.point, manual: true };
-          c.tierLifted = mt.n > autoN;              /* 점수보다 위로 올려 고정 */
-          c.tierFixedDown = autoN > mt.n;           /* 점수보다 아래로 내려 고정 */
-          c.tierAutoN = autoN;
-          c.next = nextTierAbove(manT, c.points);
-          c.blocked = null;                    /* 직접 고른 티어는 게이트(힐데)도 함께 보정한 값 — «잠김»은 빼고 */
-        }
-      }
+      c.tierAutoN = c.tierFromPoint;
       /* 점수는 넘겼는데 힐데 게이트에 막힌 티어 — «다음 티어»로 그 티어를 가리키고 이유를 붙여요.
-         (전에는 막힌 티어를 건너뛰고 그 위 티어를 «다음»으로 적어 「잠김」과 따로 놀았어요) */
-      if (!c.tierManual && c.blocked) {
+         (전에는 막힌 티어를 건너뛰고 그 위 티어를 «다음»으로 적어 「잠김»과 따로 놀았어요) */
+      if (c.blocked) {
         var bt = tierByNo(c.blocked.n);
         if (bt) c.next = { n: bt.n, name: bt.name, point: bt.point, need: Math.max(0, num(bt.point) - c.points), hilde: bt.hilde || null, gated: true };
-      } else if (c.tierManual && c.blocked && num(c.blocked.n) > num(c.tierManual)) {
-        /* 직접 고른 티어보다 «위»에서 막힌 게이트는 남겨 둔다 — 다음 티어 안내가 그 자리를 가리킨다 */
-        var bt2 = tierByNo(c.blocked.n);
-        if (bt2) c.next = { n: bt2.n, name: bt2.name, point: bt2.point, need: Math.max(0, num(bt2.point) - c.points), hilde: bt2.hilde || null, gated: true };
-      }
-      /* 58차 (v142) — 0차 스킬(챌린저스 버프)로 확인한 티어를 현재 티어에 자동 적용
-         · 직접 고른 티어가 없을 때만 — 수동 고정이 항상 우선이어요.
-         · 확인 티어가 계산 점수 티어보다 높을 때만 올린다(계산 티어가 더 높으면 그대로 둬요). */
-      if (!c.tierManual && c.cwBuffTier && c.cwBuffTier.floor) {
-        var bf0 = c.cwBuffTier.floor;
-        var curN0 = c.tier ? num(c.tier.n) : 0;
-        if (num(bf0.n) > curN0) {
-          c.tierBuffApplied = true;
-          c.tierAutoN = curN0;
-          c.tier = { n: bf0.n, name: bf0.name, point: bf0.point, buff: true };
-          c.next = nextTierAbove(bf0.n, c.points);
-          c.blocked = null;
-        }
       }
     }
 
@@ -1387,9 +1339,10 @@
   /* 랭킹 표기 — 월드군별로 나뉘는 기준 (트랙1 P1)
      챌1~3과 챌4는 슈퍼챌린저·챌린저 경계가 달라서 한 줄로 뭉쳐 쓰면 틀려요. */
   var RANK_NOTE = "챌린저스 1~3월드: 슈퍼챌린저 1~999위, 챌린저 1,000위~ · 챌린저스 4월드: 슈퍼챌린저 1~50위, 챌린저 51위~";
-  /* 11단계 티어 뱃지 줄 — 슈퍼챌린저까지 전부 C5_ICONS */
+  /* 11단계 티어 뱃지 줄 — 슈퍼챌린저까지 전부 C5_ICONS
+     64차 (v151) — 표시 전용이에요. 아이콘을 눌러 수동 티어를 고정하던 기능을 없앴어요(사용자 지시 «저거 눌러서 활성화하게하지말고»).
+     · «현재» 뱃지와 컬러 활성화(on/cur)는 항상 계산 점수 기준 티어와 100% 같아요. */
   function tierStrip(B, cur, c) {
-    var manN = tierManualNo(B && B.data && B.data.name);
     var gw = !!(c && c.generalWorld === true);
     /* 43차 (v123 P0) — 일반 월드 캐릭터에는 챌린저스 티어 «사다리»를 그리지 않아요.
        (예전에는 「티어를 매기지 않아요」 안내 아래에 브론즈~챌린저 10개 아이콘이 그대로 남아
@@ -1404,60 +1357,28 @@
         + '</div>';
     }
     var h = '<div class="c5d-tiers">';
-    /* 56차 (v137 P1) — «지금 불이 들어올 티어»(달성 표시)와 «현재 티어»(직접 고정)를 나눠요.
-       · 점수보다 낮게 고정했을 때, 점수로 이미 달성한 티어들의 불이 꺼지면 카드의 «점수 기준은 X»와 어긋나요. */
-    var achv = (c && c.tierAutoN) ? Math.max(num(c.tierAutoN), num(cur)) : num(cur);
+    var achv = num(cur);
     for (var i = 0; i < TIERS.length; i++) {
       var t = TIERS[i];
       var cls = "c5d-tb";
       if (t.rank) cls += (achv >= 10 ? " next" : "");
       else if (cur && t.n === cur) cls += " cur";
       else if (achv && t.n <= achv) cls += " on";
-      if (manN && t.n === manN) cls += " man";
-      /* 55차 (v136) — 수동 티어를 고르면 «현재» 표시가 사라지고 «선택됨»만 남아, 헤더에서 지금 티어가
-         어느 것인지 읽히지 않았다 → 직접 고른 티어도 «현재 · 고정»으로 적는다
-         60차 (v143) — 30px 칸 안에서 «현재 · 고정»이 두 줄로 찌그러졌다 → 보이는 글자는 «현재»,
-         «현재 · 고정»은 title 툴팁과 빨간 채움(man)으로 남긴다 */
       var selTxt = (cur && t.n === cur) ? "현재" : "";
-      var selTip = (manN && t.n === manN && cur && t.n === cur) ? ' title="현재 · 고정 — 직접 고른 티어예요"' : '';
       h += '<span class="' + cls + '"'
-        + ' data-c5dtier="' + t.n + '" role="button" tabindex="0" aria-pressed="' + (cur && t.n === cur ? "true" : "false") + '"'
-        + ' title="' + esc(t.name) + (t.point ? " · " + comma(t.point) + "점" : " · 랭킹 — " + RANK_NOTE)
-        + " · 누르면 내 실제 티어로 바꿔요" + '">'
+        + ' title="' + esc(t.name) + (t.point ? " · " + comma(t.point) + "점" : " · 랭킹 — " + RANK_NOTE) + '">'
         + tierImg(B, t.key)
         + '<em>' + esc(t.short || t.name) + '</em>'
-        + (selTxt ? '<i class="c5d-tbsel"' + selTip + '>' + selTxt + '</i>' : '')
+        + (selTxt ? '<i class="c5d-tbsel">' + selTxt + '</i>' : '')
         + '</span>';
     }
     h += "</div>";
     /* 63차 (v148) — 티어 사다리 바로 아래 «⚔️ 클리어 보스 입력» 버튼 (기존 «내 점수» 입력칸 자리)
-       · 누르면 #c5bossm 팝업이 열려 계산기 «목표 보스 미션»과 같은 4열 타일로 깬 보스를 찍어요
+       · 누르면 #c5bossm 팝업이 열려 계산기 «목표 보스 미션»과 같은 4열 타일로 클리어한 보스를 찍어요
        · 내 점수 직접 입력(숫자칸)은 폐지했어요(사용자 지시 «점수빼고») */
     if (c && c.generalWorld !== true) h += bossInputHtml(c);
-    /* 56차 (v137 P1) — 수동 티어를 고정해 둔 동안에는 «지금은 계산으로 매긴 티어» 문구를 남기지 않아요.
-       (화면의 현재 티어는 직접 고른 값인데 바로 아래 안내가 «계산으로 매긴 티어»라고 말하던 모순)
-       63차 (v148) — 큰 «자동으로» 버튼은 뺐어요(사용자 지시 «밑에자동으로는빼») — 작은 인라인 칩만 남겨요 */
-    var hintT, autoChipT = "";
-    if (manN){
-      var autoN0 = (c && c.tierAutoN != null) ? num(c.tierAutoN) : num(c && c.tierFromPoint);
-      var autoT0 = autoN0 ? tierByNo(autoN0) : null;
-      var autoNext0 = nextTierAbove(num(autoN0), c ? c.points : 0);
-      hintT = '· 지금은 <b>직접 고른 티어</b>로 표시 · 점수로 계산한 티어는 <b>' + (autoT0 ? esc(autoT0.name) : '아직 없음') + '</b>'
-        + (autoNext0 ? '<br>· 지금 <b>' + esc(autoT0 ? autoT0.name : '브론즈 전') + ' → ' + esc(autoNext0.name) + '까지 ' + comma(autoNext0.need) + '점</b>' : '')
-        + '<br>· 같은 아이콘을 다시 누르거나 <span class="c5d-manchip c5d-manchip-in" data-c5dtier="0" role="button" tabindex="0" title="직접 고른 티어를 지우고 계산 점수로 매긴 티어로 돌아가요">자동으로</span>를 누르면 <b>자동 계산</b>으로 돌아가요 — 그때 다음 티어도 점수 기준으로 다시 잡혀요';
-    } else if (c && c.tierBuffApplied && c.cwBuffTier){
-      var ptT0b = c.tierAutoN ? tierByNo(c.tierAutoN) : null;
-      var cbHintName = c.cwBuffTier.exact ? c.cwBuffTier.name : '사파이어 이상';
-      hintT = '· 게임 <b>0차 스킬</b>에서 <b>' + esc(cbHintName) + '</b>' + josaRoOnly(cbHintName) + ' 확인돼 <b>현재 티어에 자동 적용</b>했어요'
-        + ' · 계산 점수(' + comma(c.points) + '점) 기준은 <b>' + (ptT0b ? esc(ptT0b.name) : '아직 없음') + '</b>'
-        + (c.cwBuffTier.exact ? '' : ' · 사파이어 위 티어는 아이콘을 눌러 직접 고정')
-        + '<br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산';
-    } else {
-      hintT = '· 지금은 <b>계산으로 매긴 티어</b><br>· 아이콘을 누르면 <b>내 실제 티어</b>로 고정 · 같은 아이콘을 다시 누르면 자동 계산';
-    }
-    h += '<div class="c5d-tiers-h">' + hintT + '</div>'
-      + autoChipT
-      + '<div class="c5d-tiers-h c5d-tiers-rank">· 랭킹 — ' + esc(RANK_NOTE) + '</div>';
+    /* 64차 (v151) — 수동 티어 고정 안내·«자동으로» 칩을 모두 뺐어요. 랭킹 안내만 남겨요. */
+    h += '<div class="c5d-tiers-h c5d-tiers-rank">· 랭킹 — ' + esc(RANK_NOTE) + '</div>';
     return h;
   }
 
@@ -1512,10 +1433,6 @@
     var o;
     if (kind === "tier" && c && c.pointsManual){
       o = { t: "수동 점수", k: "man", tip: "기준 점수 " + comma(c.pointBase) + "점(직접 입력) + 이후 레벨·보스 증가분으로 그린 카드예요" };
-    } else if (kind === "tier" && c && c.tierManual){
-      o = { t: mix ? "수동 티어 · 수동 Lv + API" : "수동 티어", k: "man", tip: "현재 티어는 직접 고른 값, 점수는 " + (mix ? "수동 Lv." + lv + " + API 기록" : "API 기록") + " 기준이에요" };
-    } else if (kind === "tier" && c && c.tierBuffApplied){
-      o = { t: "스킬 자동", k: "api", tip: "게임 0차 스킬(챌린저스 버프) 이름으로 확인한 티어를 현재 티어에 자동 적용했어요 — 점수는 " + (mix ? "수동 Lv." + lv + " + API 기록" : "API 기록") + " 기준이에요" };
     } else if (kind === "tier" && c && c.bossManCount > 0){
       o = { t: "수동 보스 " + c.bossManCount + "종", k: "man", tip: "「클리어 보스 입력」 " + c.bossManCount + "종(보스 미션 " + comma(c.bossManPoint) + "점) + 레벨·주간 미션·API 격파 기록으로 계산했어요" };
     } else if (manOnly){
@@ -1530,46 +1447,12 @@
     }
     return '<span class="c5d-src ' + o.k + '" title="' + esc(o.tip) + '">' + esc(o.t) + '</span>';
   }
-  /* 58차 (v142) — 0차 스킬(챌린저스 버프)로 읽은 «지금 티어» 배지
-     · 수동 티어 고정이 있으면 수동 고정이 이긴다(그때는 배지를 그리지 않아요)
-     · 확인 티어가 계산 티어보다 높으면 현재 티어에 자동 적용된다
-     · exact=false(사파이어 이상)는 사파이어 하한까지만 자동 적용하고 그 위는 직접 고정 */
-  function buffTierView(c){
-    var cb = c && c.cwBuffTier;
-    if (!cb || c.tierManual) return null;
-    var applied = !!c.tierBuffApplied;
-    var txt = cb.exact
-      ? ("스킬 감지: " + cb.name + (applied ? " · 적용" : ""))
-      : ("스킬 감지: 사파이어 이상" + (cb.minPoint > 0 ? "(" + comma(cb.minPoint) + "+)" : "") + (applied ? " · 적용" : ""));
-    var autoN = num(c.tierAutoN) || num(c.tierFromPoint);
-    var autoT = autoN ? tierByNo(autoN) : null;
-    var autoName = autoT ? esc(autoT.name) : "없음";
-    var memo = "";
-    if (applied) {
-      memo = "게임 <b>0차 스킬</b> 기준 " + (cb.exact ? "<b>" + esc(cb.name) + "</b>" : "<b>사파이어 이상</b>")
-        + " — 계산 점수(<b>" + comma(c.points) + "점</b> · " + autoName + ")보다 위라 <b>"
-        + (cb.exact ? esc(cb.name) : "사파이어") + josaRoOnly(cb.exact ? cb.name : "사파이어") + " 자동 적용</b>했어요"
-        + (cb.exact ? "" : " · 사파이어 위 티어는 티어 아이콘을 눌러 직접 고정해 주세요");
-    } else if (!cb.exact && cb.floor && num(c.tier ? c.tier.n : 0) > num(cb.floor.n)) {
-      memo = "게임 <b>0차 스킬</b>은 <b>사파이어 이상</b> · 계산 티어(" + (c.tier ? esc(c.tier.name) : "") + ")가 더 높아 계산 티어로 표시해요";
-    } else if (cb.exact && autoT && num(c.tier ? c.tier.n : 0) > num(cb.floor ? cb.floor.n : 0)) {
-      memo = "게임 <b>0차 스킬</b> 기준 " + esc(cb.name) + " · 계산 티어(" + (c.tier ? esc(c.tier.name) : "") + ")가 더 높아 계산 티어로 표시해요";
-    }
-    return { txt: txt, memo: memo, cb: cb, above: applied };
-  }
-  function buffTierBadge(c){
-    var v = buffTierView(c);
-    if (!v) return "";
-    var tip = v.cb.exact
-      ? "게임 안 0차 스킬 이름으로 읽은 지금 티어 — 계산 점수보다 높으면 현재 티어로 자동 적용해요"
-      : "게임 안 0차 스킬 이름이 「챌린저스」라 사파이어 이상으로만 확인돼요 — 사파이어까지 자동 적용 · 그 위는 직접 고정 (하한 " + comma(v.cb.minPoint) + "점)";
-    return '<span class="c5d-skilltag' + (v.above ? " up" : "") + '" title="' + esc(tip) + '">' + esc(v.txt) + '</span>';
-  }
-  function buffTierLine(c){
-    var v = buffTierView(c);
-    if (!v || !v.memo) return "";
-    return '<span class="c5d-warn c5d-skillm">' + v.memo + '</span>';
-  }
+  /* 64차 (v151) — 0차 스킬(챌린저스 버프) 자동 티어 배지·안내는 더 이상 쓰지 않아요.
+     현재 티어는 레벨 점수 + 주간 미션 풀참 + 클리어 보스 입력 합산 점수 하나로만 매겨요
+     (사용자 지시 «밑에클리어보스입력한거로반영되게해라» · 계산과 어긋나는 덮어쓰기 금지). */
+  function buffTierView(c){ return null; }
+  function buffTierBadge(c){ return ""; }
+  function buffTierLine(c){ return ""; }
   /* 54차 (v134) — 이 기기에 «마지막으로 등록했던» 캐릭터 이름이 있는지.
      등록 취소 뒤에는 비어 있으므로 «지난번에 등록한 캐릭터로 시작해요»를 띄우지 않아요. */
   function hasSavedChar() {
@@ -1598,8 +1481,8 @@
       + '</div>'
       + '<div class="c5d-bossin-sum">' + (has
           ? '· 체크한 보스 <b>' + n + '종</b> · 보스 미션 <b>+' + comma(pt) + '점</b>'
-          : '· 아직 체크한 보스가 없어요 — 깬 보스를 찍으면 정확한 점수가 계산돼요') + '</div>'
-      + '<div class="c5d-bossin-note">· 깬 보스를 찍으면 레벨 점수 · 주간 미션 풀참 점수까지 합쳐서 자동으로 계산돼요</div>';
+          : '· 아직 체크한 보스가 없어요 — 클리어한 보스를 찍으면 정확한 점수가 계산돼요') + '</div>'
+      + '<div class="c5d-bossin-note">· 클리어한 보스를 찍으면 레벨 점수 · 주간 미션 풀참 점수까지 합쳐서 자동으로 계산돼요</div>';
   }
   function charCard(B, c) {
     var d = B.data;
@@ -1842,45 +1725,15 @@
     if (!c.has) {
       h += "닉네임을 등록하면 <b>레벨 점수</b>와 <b>보스 점수</b>가 자동으로 더해져요";
     } else {
-      var ptT0 = c.tierFromPoint ? tierByNo(c.tierFromPoint) : null;
-      if (c.tierFixedDown) {
-        /* 56차 (v137 P1) — 계산 점수보다 «낮은» 티어를 직접 골랐을 때.
-           · 게임 화면의 실제 티어가 계산보다 낮은 경우가 있어(API 에 챌섭 티어가 없음) 내려 고정도 정상 동작이어요.
-           · 현재 티어는 «직접 고른» 값, 점수 기준은 따로 적어요. */
-        h += '현재 <b class="red">' + esc(t ? t.name : '') + '</b> <i>· 직접 내려 고정</i>'
-          + ' · 점수 <b>' + comma(pts) + '점</b> 기준은 <b>' + esc(ptT0 ? ptT0.name : '브론즈 전') + '</b>'
-          + (c.next
-            ? (c.next.gated
-              ? ' · 다음 <b>' + esc(c.next.name) + '</b> — <b>힐데(' + esc(HILDE_KR[c.next.hilde] || c.next.hilde) + ')</b> 격파 후'
-              : ' · 다음 <b>' + esc(c.next.name) + '</b>' + (num(c.next.need) > 0 ? '까지 <b class="red">' + comma(c.next.need) + '점</b>' : ' — 점수는 이미 넘음'))
-            : '');
-      } else if (c.tierLifted) {
-        /* 점수보다 위 티어를 직접 골랐을 때 — «다음 티어»는 직접 고른 티어 다음부터.
-           (점수 50,000 + 챌린저에서 «다음 마스터까지»가 뜨던 역전을 없애요) */
-        h += '현재 <b class="red">' + esc(t ? t.name : '') + '</b> <i>· 직접 고름</i>'
-          + ' · 점수 <b>' + comma(pts) + '점</b> 기준은 <b>' + esc(ptT0 ? ptT0.name : '브론즈 전') + '</b>'
-          + (c.next
-            ? ' · 다음 <b>' + esc(c.next.name) + '</b>까지 <b class="red">' + comma(c.next.need) + '점</b>'
-            : '');
-      } else {
-        h += (t ? '현재 <b class="red">' + esc(t.name) + '</b>' + (c.tierBuffApplied ? ' <i>· 0차 스킬 자동 적용</i>' : '') : "아직 브론즈 전")
-          + (c.next
-            ? (' · ' + (c.next.gated ? '다음 <b>' + esc(c.next.name) + '</b> — ' : '다음 <b>' + esc(c.next.name) + '</b>까지 ')
-              + (c.next.gated
-                ? '<b>힐데(' + esc(HILDE_KR[c.next.hilde] || c.next.hilde) + ')</b> 격파 후'
-                : '<b class="red">' + comma(c.next.need) + '점</b>'))
-            : ' · 지금이 최고 티어');
-      }
-      if (c.tierManual) {
-        h += '<span class="c5d-warn">' + (c.tierFixedDown
-          ? '계산 점수(<b>' + comma(pts) + '점</b>)보다 낮은 티어로 고정했어요 — 게임 화면의 실제 티어 기준으로 표시·코멘트를 계산해요'
-          : (c.tierLifted
-            ? '직접 고른 티어로 표시 중이에요 — 다음 티어와 코멘트도 직접 고른 티어 기준으로 계산해요'
-            : '직접 고른 티어예요 — 실제 티어가 더 높으면 올려 주세요')) + '</span>';
-      }
+      h += (t ? '현재 <b class="red">' + esc(t.name) + '</b>' : "아직 브론즈 전")
+        + (c.next
+          ? (' · ' + (c.next.gated ? '다음 <b>' + esc(c.next.name) + '</b> — ' : '다음 <b>' + esc(c.next.name) + '</b>까지 ')
+            + (c.next.gated
+              ? '<b>힐데(' + esc(HILDE_KR[c.next.hilde] || c.next.hilde) + ')</b> 격파 후'
+              : '<b class="red">' + comma(c.next.need) + '점</b>'))
+          : ' · 지금이 최고 티어');
       if (c.blocked && !(c.next && c.next.gated)) h += '<span class="c5d-warn">⚠️ 힐데(' + (HILDE_KR[c.blocked.hilde] || c.blocked.hilde) + ') 미격파 → ' + esc(c.blocked.name) + ' 잠김</span>';
-      h += buffTierLine(c);
-      if (!c.bossEffCount) h += '<span class="c5d-sub2" style="display:block;margin-top:4px">· 깬 보스를 찍으면 정확한 점수가 계산돼요 — 위 <b>⚔️ 클리어 보스 입력</b></span>';
+      if (!c.bossEffCount) h += '<span class="c5d-sub2" style="display:block;margin-top:4px">· 클리어한 보스를 찍으면 정확한 점수가 계산돼요 — 위 <b>⚔️ 클리어 보스 입력</b></span>';
     }
     h += '</div>';
 
@@ -5111,12 +4964,6 @@
     ".c5d-unregnote{flex:1 1 140px;min-width:0;font-size:9.5px;color:var(--dim2);line-height:1.45}",
     ".c5d-unregnote b{color:#cfd4e0}",
     ".c5d-tiers-off{opacity:.85}",
-    ".c5d-tb[role=button]{cursor:pointer}",
-    ".c5d-tb.man img{opacity:1;filter:none;outline:1px solid #f87171;border-radius:6px}",
-    ".c5d-manchip{font-size:8.5px;font-weight:800;color:#ffd0d0;background:rgba(239,68,68,.14);",
-    "border:1px solid rgba(239,68,68,.4);border-radius:99px;padding:2px 6px;white-space:nowrap;cursor:pointer}",
-    /* 57차 (v138 P0) — «자동으로» 칩은 사다리 아래 안내줄 안에 들어간다(사다리 위 머리에 두면 줄이 늘어 사다리가 밀려요) */
-    ".c5d-tiers-h .c5d-manchip{display:inline-flex;align-items:center;justify-content:center;vertical-align:-6px;margin:0 3px}",
     /* 56차 (v137 P1) — 카드 단위 출처 배지(수동·API·혼합) */
     ".c5d-src{font-size:8.5px;font-weight:800;letter-spacing:-.01em;border-radius:99px;padding:2px 6px;",
     "white-space:nowrap;margin-left:4px;border:1px solid #2f3542;background:#171a21;color:#aab2c5}",
@@ -5151,14 +4998,11 @@
     ".c5d-bossin-sum{margin-top:6px;font-size:10.5px;color:#aab2c5;line-height:1.5;text-align:center}",
     ".c5d-bossin-sum b{color:#ffd7d7}",
     ".c5d-bossin-note{margin-top:2px;font-size:10px;color:#7e8699;line-height:1.5;text-align:center}",
-    /* 인라인 «자동으로» 칩(수동 티어 고정 해제) — 큰 버튼 대신 문장 안 작은 칩 */
-    ".c5d-manchip-in{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin:0 2px;padding:1px 6px;font-size:9px;line-height:1.4}",
 
     /* 티어 뱃지 줄 — 항상 1줄 칼정렬 */
     ".c5d-tiers{display:flex;gap:1px;justify-content:space-between;margin-top:10px;padding-top:10px;",
     "border-top:1px solid rgba(255,255,255,.05);min-width:0;align-items:flex-start}",
     ".c5d-tb{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:2px 0;border-radius:7px}",
-    ".c5d-tb[role=button]:focus-visible{outline:1.5px solid #f87171;outline-offset:1px}",
     ".c5d-tb img{width:28px;max-width:100%;height:28px;object-fit:contain;object-position:center;display:block;margin:0 auto;",
     "opacity:.45;filter:grayscale(1) brightness(1.05)}",
     "@media(min-width:640px){.c5d-tb img{width:34px;height:34px}}",
@@ -5852,7 +5696,6 @@
     ".c5d-cp2s{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}",
     ".c5d-tb em{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.12;font-size:8.5px;letter-spacing:-.03em;word-break:keep-all;overflow-wrap:anywhere}",
     ".c5d-tbsel{display:block;font-style:normal;font-size:7.5px;font-weight:800;line-height:1;color:#ffd0d0;background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.45);border-radius:99px;padding:1px 3px;margin-top:1px}",
-    ".c5d-tb.man .c5d-tbsel{color:#052b1a;background:#f87171;border-color:#f87171}",
     ".c5d-jpick{align-items:stretch}",
     ".c5d-jsel{font-size:12.5px;padding:7px 8px;min-width:0;text-overflow:ellipsis}",
     ".c5d-jsel-job{flex:1.6 1 0;min-width:0}",
@@ -5998,7 +5841,7 @@
   CSS += [
     /* 터치 타깃 — 티어 스트립·칩·스텝 행·달력 이동 같은 손가락 대상 */
     "@media (pointer:coarse){",
-    ".c5d-tb,.c5d-ktag,.c5d-manchip,[data-c5spec-ps],[data-c5dtier],.c5d-calgo,.c5d-calbtn,.c5d-det>summary,.c5d-step>summary,.c5d .crow{min-height:44px}",
+    ".c5d-tb,.c5d-ktag,[data-c5spec-ps],.c5d-calgo,.c5d-calbtn,.c5d-det>summary,.c5d-step>summary,.c5d .crow{min-height:44px}",
     ".c5d-tb{padding:6px 2px}",
     ".c5d-manbtn,.c5hx-b{min-height:44px}",
     ".c5d-ul li{padding-top:5px;padding-bottom:5px}",
@@ -6053,7 +5896,7 @@
     "font-size:11.5px;font-weight:700;color:#b4bbc9;line-height:1.4}",
     ".c5-hx-hint.off{display:none}",
     /* 남은 작은 보조 글자 — 9~10px 대는 11.5px로, 회색은 한 단계 더 밝게 */
-    ".c5d-osa,.c5d-cnt,.c5d-potk,.c5d-pill,.c5d-man .lb,.c5d-ava-tag,.c5d-grade,.c5d-manchip{font-size:11px}",
+    ".c5d-osa,.c5d-cnt,.c5d-potk,.c5d-pill,.c5d-man .lb,.c5d-ava-tag,.c5d-grade{font-size:11px}",
     ".c5d-osa,.c5d-mannt i{color:#8b93a6}",
     ".c5d-cp i,.c5d-snote,.c5d-tiers-h,.c5d-syeta,.c5d-syetad,.c5d-sydays{color:#b0b8c8}",
     ".c5d-sypct,.c5d-sylv{color:#c3cad8}",
@@ -6077,7 +5920,7 @@
     "html body .c5d-snote,html body .c5d-lkn,html body .c5d-note2{font-size:11px !important}",
     "html body .c5d-lchip{min-height:40px}",
     /* 47차 (v127 P1) — 누를 수 있는 칩은 44px. v126 에서 .c5d-tb(티어 사다리)까지 40px 로 내려갔던 것을 되돌린다 */
-    "html body .c5d-jobre,html body .c5d-manchip,html body .c5d-tb{min-height:44px}",
+    "html body .c5d-jobre,html body .c5d-tb{min-height:44px}",
     "}",
     /* 47차 (v127 P1) — 일반 월드 티어 카드: 점수가 아니라 «시즌 점수 없음»임을 읽히게 */
     ".c5d-big-off b{font-size:17px;color:#9aa4b8}",
@@ -6098,7 +5941,6 @@
     ".c5d-tb .c5d-tbsel{display:inline-block;max-width:100%;white-space:nowrap;font-size:8px !important;line-height:1.15 !important;",
     "padding:1px 4px;letter-spacing:-.04em;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}",
     /* 3) «자동으로» — v148부터 큰 버튼을 빼고 안내 문장 안 작은 인라인 칩만 둔다 */
-    "html body .c5d-tiers-h .c5d-manchip-in{min-height:0;height:auto;padding:1px 7px;font-size:10px !important;line-height:1.4;vertical-align:middle}",
     /* 4) v148 — 클리어 보스 입력 버튼·터치 타깃 */
     "@media(pointer:coarse),(max-width:640px){",
     "html body .c5d-bossin-btn{min-height:44px;font-size:13px}",
@@ -6607,12 +6449,7 @@
     var wb = etaWeeklyBoss(B, c);
     /* 63차 (v148) — 내 점수 = 레벨 점수 + 주간 미션 풀참 누적(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력) */
     var total = num(c.points);
-    var noBossHint = (c && !c.bossEffCount && !c.pointsManual) ? " · 깬 보스를 찍으면 정확한 점수가 계산돼요" : "";
-    /* 54차 (v134) — 직접 고른 티어가 목표 티어 이상이면 «달성»으로 봐요.
-       (점수 카드는 «현재 챌린저»인데 코멘트만 «+60,000점 필요»라 반대가 되던 자리.
-        티어를 바꾸면 다음 paint 에서 코멘트도 바로 다시 계산돼요) */
-    var manTierPt = c.tierManual ? num((tierByNo(c.tierManual) || {}).point) : 0;
-    var manTierName = c.tierManual ? ((tierByNo(c.tierManual) || {}).name || "") : "";
+    var noBossHint = (c && !c.bossEffCount && !c.pointsManual) ? " · 클리어한 보스를 찍으면 정확한 점수가 계산돼요" : "";
     var needHilde = hildeNeedFor(target);
     var hildeTxt = { normal: "노멀", hard: "하드", extreme: "익스트림" }[needHilde] || "";
     var needHildeTxt = (needHilde && !hildeDone(c, needHilde)) ? " · " + hildeTxt + " 힐데 격파 필요" : "";
@@ -6626,15 +6463,10 @@
       if (TG.point && TG.point <= target && !TG.rank) goalNo = TG.n;
     }
     /* 63차 (v148) — 내 점수를 직접 입력하지 않아도 레벨 + 주간 미션 풀참 + 보스 점수로 계속 계산해요
-       · 깬 보스를 하나도 체크하지 않았으면 설명 끝에 «깬 보스를 체크하면 정확한 점수가 계산돼요» 안내를 붙여요 */
-    var knownNo = 0;
-    if (c.tierManual) knownNo = num(c.tierManual);
-    else if (c.tierBuffApplied && c.tier) knownNo = num(c.tier.n);
-    var nowNo = c.tier ? num(c.tier.n) : knownNo;
+       · 클리어한 보스를 하나도 체크하지 않았으면 설명 끝에 «클리어한 보스를 체크하면 정확한 점수가 계산돼요» 안내를 붙여요 */
+    var nowNo = c.tier ? num(c.tier.n) : 0;
     if (goalNo && nowNo >= goalNo) {
-      return { v: "완료", m: gName + " 달성"
-        + (c.tierLifted ? " (직접 고른 티어 <b>" + esc(c.tier ? c.tier.name : manTierName) + "</b> 기준"
-          + " · 점수 " + comma(total) + "점)" : "") };
+      return { v: "완료", m: gName + " 달성" };
     }
     if (total >= target) {
       /* 점수는 찼는데 게이트에서 막힌 경우 — 티어 카드와 같은 말로 적어요.
@@ -7198,24 +7030,11 @@
     return h + '</div>';
   }
 
-  /* ── 수동 보정 API — index.html 클릭 핸들러가 부른다 (#82512·#82522·#82533·#82544) ──
-     57차 (v138 P0) — «자동» 전환이 «브론즈 고정»으로 저장되던 경로를 막아요.
-       · 0/빈 값/'auto'/'자동' = 해제(저장값을 완전히 지워요)
-       · 같은 티어를 다시 누름 = 해제
-       · 방금 해제한 같은 티어가 곧바로 다시 들어오면(한 탭이 두 번 전달) 무시 */
-  function setTierManual(n) {
-    var v = tierArgN(n);
-    var curName = "";
-    try { var B0 = bridge({}); curName = String((B0 && B0.data && B0.data.name) || ""); } catch (e) { curName = ""; }
-    if (!curName) { try { curName = String((root.CH5 && root.CH5.state && root.CH5.state.name) || ""); } catch (e2) {} }
-    if (!v) { tierManClear(0); return 0; }                          /* '자동'·'수동 ✕' — 해제 */
-    if (v === tierManualNo(curName)) { tierManClear(v); return 0; }  /* 같은 아이콘 다시 탭 — 해제 */
-    if (TIER_MAN_REL.n === v && (Date.now() - TIER_MAN_REL.at) < TIER_MAN_REL_MS) return 0;  /* 해제 직후 중복 전달 */
-    dvSet(KEY_TIER_MAN, JSON.stringify({ n: v, name: curName, at: Date.now() }));
-    TIER_MAN_REL = { n: 0, at: 0 };
-    return v;
-  }
-  function clearTierManual() { tierManClear(); return 0; }
+  /* ── 수동 티어 고정 API — 64차 (v151) 티어 사다리에서 수동 고정 기능을 없앴어요.
+     · setTierManual 은 예전 호출과의 호환용으로 남겨 두고, 항상 0(고정 없음)을 돌려요.
+     · 저장된 예전 고정값(ch5_tier_man)은 지워요. */
+  function setTierManual(n) { tierManPurge(); return 0; }
+  function clearTierManual() { tierManPurge(); return 0; }
   function clearPointManual() { POINT_MAN_ACTIVE = false; dvDel(KEY_POINT_MAN); }
   /* (v148 — 화면에서는 폐지된 옛 «내 점수» 훅. 회귀 테스트 호환으로만 남겨 둠) */
   function applyPointManual(ptRaw) {

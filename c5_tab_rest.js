@@ -2159,15 +2159,8 @@
     var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
     /* 미참여 표기 단일 출처 — c5_goal 의 notParticipatingLabel 과 같은 글자 (v131) */
     var MI_LBL = (root.C5_GOAL && root.C5_GOAL.notParticipatingLabel) || "미참여 — 티어/점수 해당 없음";
-    /* 현황판 수동 티어 보정이 있으면 그 티어를 현재로 (#82512·#82522) */
-    var M = (root.C5_TAB_DASH && typeof root.C5_TAB_DASH.tierManualNo === "function") ? root.C5_TAB_DASH.tierManualNo() : 0;
-    if (M) tn = M;
-    /* 58차 (v142) — 0차 스킬(챌린저스 버프)에서 확인되는 티어가 계산 티어보다 높으면 현재 티어로 자동 적용 */
-    var bufAuto = null;
-    if (!M && d && root.C5_TAB_DASH && typeof root.C5_TAB_DASH.cwBuffFrom === "function") {
-      var cbA = root.C5_TAB_DASH.cwBuffFrom(d);
-      if (cbA && cbA.floor && cbA.floor.n > tn) { tn = cbA.floor.n; bufAuto = cbA; }
-    }
+    /* 64차 (v151) — 수동 티어 고정·0차 스킬 버프 덮어쓰기를 없앴어요.
+       현재 티어는 계산 점수(레벨 + 주간 미션 풀참 + 클리어 보스 입력) 기준 하나예요. */
     var cur = tn ? TIERS[tn - 1] : null;
     /* 게이트에 막혀도 "점수상 어디까지 왔는지"는 보여준다 */
     var scored = null;
@@ -2208,27 +2201,14 @@
     h += '<div class="c5r-board">'
       + '<div class="bl">' + bigIcon + "</div>"
       + '<div class="br">'
-      + '<div class="lab">내 현재 티어' + (M ? ' · 수동 <button type="button" data-c5dtier="0" title="수동 티어 보정을 지우고 자동 계산으로 돌아가요" style="margin-left:3px;padding:1px 6px;border-radius:6px;border:1px solid #3a3f4d;background:#171a21;color:#cfd6e6;font-size:9px;font-weight:700;cursor:pointer">자동으로</button>' : (bufAuto ? ' · <b>스킬 자동</b>' : "")) + '</div>'
+      + '<div class="lab">내 현재 티어</div>'
       + '<div class="tn">' + (cur ? cur.name
         : (base ? base.name + ' <span class="dim">힐데 대기</span>'
           : "<span class=\"dim\">아직 없음</span>")) + "</div>"
       + '<div class="pt"><b class="mono">' + comma(total) + "</b> 점"
-      + (cur ? (M && cur.point != null && total < cur.point
-          ? '<span class="c5r-chip warn">수동 지정 · 점수 미달</span>'
-          : (bufAuto ? '<span class="c5r-chip ok">스킬 자동</span>' : '<span class="c5r-chip ok">달성</span>'))
+      + (cur ? '<span class="c5r-chip ok">달성</span>'
         : (base ? '<span class="c5r-chip warn">힐데 게이트</span>' : (d ? "" : '<span class="c5r-chip dim">조회 전</span>'))) + "</div>"
       + "</div></div>";
-    if (bufAuto) {
-      var bufAutoName = bufAuto.name + (bufAuto.exact ? "" : " 이상");
-      var bufRo = (root.C5_TAB_DASH && typeof root.C5_TAB_DASH.josaRo === "function") ? root.C5_TAB_DASH.josaRo(bufAutoName) : "으로";
-      h += note("🎮 게임 <b>0차 스킬</b>에서 <b>" + esc(bufAutoName) + "</b>" + bufRo + " 확인돼 <b>현재 티어에 자동 적용</b>했어요 — 계산 점수는 <b>" + comma(total) + "점</b>"
-        + (autoTierN0 ? " (" + TIERS[autoTierN0 - 1].name + ")" : "") + "이에요."
-        + (bufAuto.exact ? "" : " 사파이어 위 티어는 현황판에서 티어 아이콘을 눌러 직접 고정해 주세요."));
-    }
-    if (M && cur && cur.point != null && total < cur.point) {
-      h += note("🎚️ <b>" + esc(cur.name) + "</b>은(는) <b>직접 고른 티어</b>예요 — 계산 점수는 <b>" + comma(total)
-        + "점</b>(필요 " + comma(cur.point) + "점)이라 아직 자동 계산으로는 도달하지 않았어요. 게임 화면의 실제 티어가 다를 때만 수동으로 올려 두세요.");
-    }
 
     /* 다음 티어까지 */
     if (nxt) {
@@ -2311,29 +2291,8 @@
     var res = cwCalc(ctx, null, true), total = res.totalPoint || 0;
     var autoN = res.tier ? res.tier.n : 0;
     var tn = autoN;
-    var dL = charData(ctx);
-    /* 현황판에서 직접 보정한 티어가 있으면 사다리도 그 티어를 현재로 본다 (#82512·#82522) */
-    var M = (root.C5_TAB_DASH && typeof root.C5_TAB_DASH.tierManualNo === "function") ? root.C5_TAB_DASH.tierManualNo() : 0;
-    if (M) tn = M;
-    var bufAuto = null;
-    if (!M && dL && root.C5_TAB_DASH && typeof root.C5_TAB_DASH.cwBuffFrom === "function"){
-      var cbL = root.C5_TAB_DASH.cwBuffFrom(dL);
-      if (cbL && cbL.floor && cbL.floor.n > tn){ tn = cbL.floor.n; bufAuto = cbL; }
-    }
-    /* 수동 티어가 실제 계산 점수보다 높으면 '달성'처럼 보이지 않게 따로 표시한다(37차) */
-    var manT = M ? TIERS[M - 1] : null;
-    var manLow = !!manT && manT.point != null && total < manT.point;
+    /* 64차 (v151) — 수동 티어 고정·0차 스킬 버프 덮어쓰기 없이 계산 점수 기준 티어만 써요. */
     var h = "";
-    if (M) {
-      h += '<div class="c5r-warn">🎚️ <b>수동으로 고른 티어: ' + esc(manT ? manT.name : "—") + "</b> — 지금 계산 점수는 <b>"
-        + comma(total) + "점</b>" + (autoN ? " (자동 계산: " + TIERS[autoN - 1].name + ")" : " (자동 계산: 아직 없음)")
-        + ". 수동 지정은 <b>게임 화면의 실제 티어</b>를 보정하는 값이고, 점수 계산은 그대로예요. "
-        + '<button type="button" data-c5dtier="0" style="margin-left:4px;padding:2px 7px;border-radius:6px;border:1px solid #3a3f4d;background:#171a21;color:#e9ebf2;font-size:10px;font-weight:700;cursor:pointer">자동으로 되돌리기</button></div>';
-    } else if (bufAuto) {
-      h += '<div class="c5r-warn">🎮 <b>0차 스킬 자동 적용: ' + esc(bufAuto.name) + (bufAuto.exact ? "" : " 이상") + "</b> — 게임 0차 스킬 이름으로 확인한 티어를 현재 티어로 쓰고 있어요 · 계산 점수는 <b>"
-        + comma(total) + "점</b>" + (autoN ? " (" + TIERS[autoN - 1].name + ")" : " (아직 없음)")
-        + (bufAuto.exact ? "" : " · 사파이어 위 티어는 현황판에서 아이콘을 눌러 직접 고정해 주세요") + "</div>";
-    }
     for (var i = 0; i < TIERS.length; i++) {
       var T = TIERS[i];
       var isCur = tn === T.n;
@@ -2343,7 +2302,7 @@
         gateOk = false;
         for (var j = 0; j < res.tiers.length; j++) if (res.tiers[j].n === T.n) gateOk = !!res.tiers[j].gateOk;
       }
-      var cls = isCur ? (M && (T.point == null || total < T.point) ? "cur manual" : "cur") : (done ? (gateOk ? "done" : "hold") : "off");
+      var cls = isCur ? "cur" : (done ? (gateOk ? "done" : "hold") : "off");
       var rw = TIER_REWARDS[T.n] || [], rwh = "";
       for (var k = 0; k < rw.length; k++) {
         rwh += '<span class="rw">' + ic(rewardKeyFix(rw[k][1]), "sm") + "<b>" + rw[k][0] + "</b></span>";
@@ -2355,10 +2314,8 @@
         + '<span class="badge">' + ic("t:" + T.key, "lg") + "</span>"
         + '<div class="body">'
         + '<div class="nm">' + T.name
-        + (isCur ? (M && (T.point == null || total < T.point) ? '<span class="c5r-chip warn">수동 지정 · 점수 미달</span>' : '<span class="c5r-chip ok">현재</span>')
+        + (isCur ? '<span class="c5r-chip ok">현재</span>'
           : (done && !gateOk ? '<span class="c5r-chip warn">힐데 대기</span>' : ""))
-        + (M && isCur ? '<span class="c5r-chip dim">수동</span>' : "")
-        + (bufAuto && isCur ? '<span class="c5r-chip ok">스킬 자동</span>' : "")
         + "</div>"
         + '<div class="sc">' + (T.rank ? "챌린저스 1~3월드: 슈퍼챌린저 1~999위, 챌린저 1,000위~ · 챌린저스 4월드: 슈퍼챌린저 1~50위, 챌린저 51위~" : comma(T.point) + "점")
         + (T.hilde ? " · " + HILDE_KR[T.hilde] + " 힐데" : "") + "</div>"
@@ -3996,7 +3953,7 @@
   /* 체크 행 전체가 라벨처럼 동작 — 제목·설명·여백 어디를 눌러도 체크된다(터치 타겟 44px 확보).
      실제 컨트롤(input·label·a·button·summary)은 건너뛴다 → 이중 토글 없음. */
   var ROW_SKIP = "input,label,a,button,select,textarea,summary,details,input[data-ck],"
-    + "[data-qchip],[data-step],[data-potion],[data-c5dtier],[data-c5spec-retry],[data-c5spec-ps]";
+    + "[data-qchip],[data-step],[data-potion],[data-c5spec-retry],[data-c5spec-ps]";
   function onRowTap(e) {
     var t = e.target;
     if (!t || !t.closest) return;
