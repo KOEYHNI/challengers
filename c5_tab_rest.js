@@ -709,7 +709,7 @@
     if (C && typeof C._cwEffective === "function") {
       try { var s = C._cwEffective(); if (s) return s; } catch (e) {}
     }
-    return { level: level(ctx), exp: expPct(ctx), bosses: {} };
+    return { level: level(ctx), exp: expPct(ctx), bosses: {}, weeks: (C && typeof C.cwWeekNow === "function" ? C.cwWeekNow() : 0) };
   }
   /* 계산 엔진이 캐릭터 레벨을 알도록 미리 물려 둔다 —
      index.html 의 mountCalcs 가 늦게 돌아도 첫 렌더부터 레벨 미션 점수가 맞는다 */
@@ -725,7 +725,7 @@
     primeCalc(ctx);
     var st = (board && C && typeof C._cwBoardState === "function")
       ? (C._cwBoardState(ctx) || cwState(ctx)) : cwState(ctx);
-    var opts = { level: int(st.level, 0), exp: num(st.exp, 0), bosses: st.bosses || {} };
+    var opts = { level: int(st.level, 0), exp: num(st.exp, 0), bosses: st.bosses || {}, weeks: (st.weeks == null ? 0 : num(st.weeks, 0)) };
     if (over) for (var k in over) opts[k] = over[k];
     var out = null;
     if (C && C.challengers && typeof C.challengers.calc === "function") {
@@ -751,6 +751,7 @@
           out.totalPoint = sc.point;
           if (out.level) out.level.point = sc.levelPoint != null ? sc.levelPoint : out.level.point;
           if (out.boss) out.boss.point = sc.bossPoint != null ? sc.bossPoint : out.boss.point;
+          if (sc.weeklyPoint != null) { out.weeklyPoint = Number(sc.weeklyPoint) || 0; if (out.weekly) out.weekly.point = out.weeklyPoint; }
           var reachedT = null, nextT = null;
           for (var ti = 0; ti < TIERS.length; ti++) {
             var T = TIERS[ti];
@@ -881,6 +882,74 @@
       if (gi >= 0 && gi > wi) return "완료";
     }
     return "";
+  }
+
+  /* ── v152 — 현황판 «⚔️ 클리어 보스 입력»(bossSelEffective)을 보스·해방 탭에 연결 ──
+     사용자 지시: «잡은보스 수동입력하면 보스탭에서는 왜이부분 클리어했다 했는데도 클리어처리안되어있냐»
+     · 보스 미션 21종 id 기준 최종 선택(API 격파 ∪ 수동 입력, 미격파 덮어쓰기 포함)을 만든다
+     · routeBody 카드(✓ 완료)와 «잡은 보스» 목록이 모두 이 목록 하나를 봐요 */
+  function effectiveClearSel(ctx) {
+    var d = charData(ctx), C = CALC(), D = root.C5_TAB_DASH;
+    if (!d || !D || typeof D.bossSelEffective !== "function") return null;
+    try { return D.bossSelEffective(d.name || "", C, d) || {}; } catch (e) { return null; }
+  }
+  function bossIdOfName(C, nm) {
+    var key = normName(nm);
+    if (!key) return null;
+    var list = (C && C.challengers && C.challengers.BOSSES) || [];
+    var alias = { "가디언엔젤슬라임": "가엔슬", "선택받은세렌": "세렌", "감시자칼로스": "칼로스",
+      "최초의대적자": "대적자", "찬란한흉성": "찬란한흉성", "시즌보스힐데": "힐데",
+      "거대괴수더스크": "더스크", "친위대장듄켈": "듄켈" };
+    key = alias[key] || key;   /* 값도 공백 없는 normName 형식 */
+    for (var i = 0; i < list.length; i++) if (normName(list[i].name) === key) return list[i].id;
+    return null;
+  }
+  /* «잡은 보스» 목록 — API 스케줄러 cleared 에 수동 입력(클리어 보스 입력)을 합친 최종 목록 */
+  function clearedListMerged(ctx) {
+    var s = sched(ctx), raw = (s && s.cleared) || [];
+    var C = CALC(), eff = effectiveClearSel(ctx);
+    if (!eff) {
+      var out0 = [];
+      for (var r0 = 0; r0 < raw.length; r0++) {
+        var p0 = String(raw[r0]).split("|");
+        out0.push({ name: p0[0] || "", diff: p0[1] || "", raw: true });
+      }
+      return out0;
+    }
+    var out = [], seenId = {}, list = (C && C.challengers && C.challengers.BOSSES) || [];
+    /* 21종 보스 — 최종 선택(eff) 하나만 (미격파로 내린 보스는 여기서도 빠져요) */
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      if (eff[b.id]) { out.push({ id: b.id, name: b.name, diff: diffKey(eff[b.id]) }); seenId[b.id] = 1; }
+    }
+    /* API cleared 중 21종 밖의 보스(있다면) 그대로 표시 */
+    for (var j = 0; j < raw.length; j++) {
+      var pp = String(raw[j]).split("|"), rn = (pp[0] || "").trim();
+      if (!rn) continue;
+      var id = bossIdOfName(C, rn);
+      if (id && seenId[id]) continue;
+      if (id && !eff[id]) continue;
+      out.push({ name: rn, diff: diffKey(pp[1] || ""), raw: true });
+    }
+    return out;
+  }
+  /* routeBody «완료» 색인 — API 스케줄러 + 현황판 클리어 보스 입력 최종 선택 */
+  function clearIdxMerged(ctx) {
+    var idx = schedClearIdx(ctx);
+    var eff = effectiveClearSel(ctx);
+    if (!eff) return idx;
+    var out = {}, k, C = CALC();
+    for (k in (idx || {})) if (Object.prototype.hasOwnProperty.call(idx, k)) out[k] = idx[k];
+    var list = (C && C.challengers && C.challengers.BOSSES) || [];
+    for (var i = 0; i < list.length; i++) {
+      var bid = list[i] && list[i].id;
+      if (!bid) continue;
+      if (out[bid]) delete out[bid];                 /* API 값은 eff 로 덮어쓴다(미격파 포함) */
+      var nk = "n:" + normName(list[i].name || "");
+      if (out[nk]) delete out[nk];                   /* API 이름 색인(n:이름)도 같이 지운다 — 미격파가 남지 않게 */
+      if (eff[bid]) out[bid] = [diffKey(eff[bid])];
+    }
+    return out;
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -1448,12 +1517,11 @@
       + "</div>"
       + bar(pct, left ? "" : "full");
 
-    var cl = s.cleared || [];
+    var cl = clearedListMerged(ctx);
     if (cl.length) {
-      h += '<div class="c5r-sub-h">잡은 보스 <b>' + cl.length + "</b>종 <span>자동 판정</span></div>";
+      h += '<div class="c5r-sub-h">잡은 보스 <b>' + cl.length + "</b>종 <span>자동 판정 · 클리어 입력</span></div>";
       for (var i = 0; i < cl.length; i++) {
-        var p = String(cl[i]).split("|");
-        var nm = p[0] || "", df = p[1] || "";
+        var p = cl[i], nm = p.name || "", df = p.diff || "";
         h += '<div class="c5r-brow">'
           + '<span class="c5r-ico">' + ic("b:" + nm, df) + "</span>"
           + '<div class="c5r-body"><div class="c5r-t">' + esc(nm) + "</div>"
@@ -1503,7 +1571,7 @@
   }
   function routeBody(ctx) {
     var C = CALC(), P = presets(), h = "";
-    var done = schedClearIdx(ctx);        /* 이번 주 격파 색인 — API 없으면 null(흐림 없음) */
+    var done = clearIdxMerged(ctx);       /* v152 — API 스케줄러 ∪ 현황판 «클리어 보스 입력» 색인 */
     var G = goalCtx(), gk = G.key || "gm285", gRank = routeRank(gk);
     var d = charData(ctx);
     var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
@@ -1613,7 +1681,7 @@
       h += toggleDetails(sum, body, o.open);
     }
     if (hitN) {
-      h = note("흐림 <b>완료</b> 표시는 <b>이번 주 이미 잡은 보스</b>예요 (인게임 스케줄러 기준 · "
+      h = note("흐림 <b>완료</b> 표시는 <b>이번 주 이미 잡은 보스</b>예요 (인게임 스케줄러 · 현황판 「클리어 보스 입력」 기준 · "
         + hitN + "종). 선명한 행부터 잡으면 돼요.") + h;
     }
     h += note(gw
@@ -1735,7 +1803,7 @@
 
     var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
     h += '<div class="fn" style="line-height:1.7">'
-      + '· 배율 = <b>내 헥사환산 ÷ 보스 요구 환산</b> (200%↑ 여유 · 100~199% 솔플 · 90~99% 최소컷 · 50~89% 파티)<br>'
+      + '· 배율 = <b>(내 헥사환산 ÷ 보스 요구 헥사환산)<sup>2.42</sup></b> — 환산주스탯 「보스컷 배율」 기준(100% = 솔플 최소컷 · 200%↑ 여유 · 100~199% 솔플 · 90~99% 최소컷 · 50~89% 파티)<br>'
       + '· ' + (gw ? '<b>일반 월드</b>: 유니온·링크·아티팩트(유니온·챌린저스 모두) 반영'
         : '<b>챌섭 가정</b>: 본섭 유니온·링크 <b>미연동</b>(챌섭 캐릭터끼리만 적용) · 티어 버프 미반영<br>'
           + '&nbsp;&nbsp;→ 챌린저스 아티팩트(도전자의 공훈)는 <b>별도 시스템</b>이고, 유니온 아티팩트는 <b>없는 것</b>이에요')
@@ -1799,7 +1867,7 @@
         + '</div>';
     }
     h += '</div>';
-    h += note("요구 환산은 <b>보스 380 · 20분 제한</b> 기준 공개 컷이고, <b>현재 환산 기준 참고 판정</b>이에요. 상단 <b>요구 환산</b>과 하단 <b>내 환산 배율(%)</b>을 함께 보여줘요.<br>"
+    h += note("요구 환산은 <b>보스 380 · 20분 제한 · 솔플 최소컷(100%)</b> 기준 헥사환산이에요(maplescouter 실측 2026-12-20 교정). 상단 <b>요구 환산</b>과 하단 <b>내 헥사환산 배율(%)</b>을 함께 보여줘요.<br>"
       + "<b>환산주스탯 기준을 참고해 자체 구현한 수치라 오차 범위가 있을 수 있어요.</b> 컷 경계에 걸친 보스는 여유를 두고 판단하세요.");
     return h;
   }
@@ -2273,6 +2341,7 @@
     h += '<div class="c5r-split">'
       + '<div class="s"><span>레벨 미션</span><b>' + comma(res.level ? res.level.point : 0) + "</b></div>"
       + '<div class="s"><span>보스 미션</span><b>' + comma(res.boss ? res.boss.point : 0) + "</b></div>"
+      + '<div class="s"><span>주간 미션</span><b>' + comma(res.weeklyPoint != null ? res.weeklyPoint : 0) + "</b></div>"
       + '<div class="s"><span>일반 코인 (레벨+보스)</span><b>' + comma(res.totalCoin) + "</b></div>"
       + '<div class="s"><span>주간·시즌 미션 코인</span><b>~' + comma(res.missionCoin || 0) + "</b></div>"
       + '<div class="s"><span>상급 코인</span><b>' + comma(res.totalAdvancedCoin) + "</b></div>"

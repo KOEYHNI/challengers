@@ -55,64 +55,69 @@
    * 1. 데이터 표
    * =======================================================*/
 
-  // 보스컷: 보스380 일반환산 요구치(환산주스탯 공개 컷). guard = 방어율(%)
+  /* 보스컷 요구 헥사환산 — `req` = 「솔플 100% (20분 최소컷)」 요구 헥사환산(보스380).
+   *  v152 (2026-12-20) 전면 교정: maplescouter.com /ko/result 실측(뢰잔·다꺼 2026-12-20, 보스컷 배율
+   *    = (내 헥사환산 ÷ 요구)^2.4248 · 나무위키 솔플 최소컷 표와 일치)에서 역산한 값이에요.
+   *    예) 하드 스우 12,480 · 하드 세렌 37,400 · 이지 칼로스 30,550 · 익스트림 검은마법사 95,000.
+   *  `preq` = 예전 파티 보스컷 모형(core.js partyCalc · job_cuts_extra)이 쓰던 「검마 107,500 기준 상대 요구치」.
+   *    파티 모형은 2026-12-15 실측으로 맞춘 값이라 그대로 보존해요(호환용). guard = 방어율(%) */
   const BOSSES = [
-    { name: '익스트림 발드릭스', req: 1050348, lv: 290, force: 830, guard: 380, party: 3, kind: 'aut' },
-    { name: '익스트림 림보', req: 668546, lv: 285, force: 810, guard: 380, party: 3, kind: 'aut' },
-    { name: '하드 유피테르', req: 500314, lv: 295, force: 810, guard: 380, party: 3, kind: 'aut' },
-    { name: '익스트림 카링', req: 642548, lv: 285, force: 480, guard: 380, party: 6, kind: 'aut' },
-    { name: '익스트림 대적자', req: 488638, lv: 290, force: 460, guard: 380, party: 3, kind: 'aut' },
-    { name: '익스트림 칼로스', req: 376657, lv: 285, force: 440, guard: 380, party: 6, kind: 'aut' },
-    { name: '하드 발드릭스', req: 318382, lv: 290, force: 700, guard: 380, party: 3, kind: 'aut' },
-    { name: '하드 벨로나', req: 266114, lv: 280, force: 550, guard: 380, party: 3, kind: 'aut' },
-    { name: '하드 림보', req: 216133, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
-    { name: '하드 흉성', req: 205762, lv: 280, force: 550, guard: 380, party: 3, kind: 'aut' },
-    { name: '노말 유피테르', req: 327146, lv: 295, force: 810, guard: 380, party: 3, kind: 'aut' },
-    { name: '하드 대적자', req: 148875, lv: 285, force: 340, guard: 380, party: 3, kind: 'aut' },
-    { name: '노말 발드릭스', req: 141841, lv: 290, force: 700, guard: 380, party: 3, kind: 'aut' },
-    { name: '하드 카링', req: 138899, lv: 285, force: 350, guard: 380, party: 6, kind: 'aut' },
-    { name: '익스트림 세렌', req: 135762, lv: 280, force: 200, guard: 380, party: 6, kind: 'aut' },
-    { name: '익스트림 검은 마법사', req: 107500, lv: 285, force: 1320, guard: 300, party: 6, kind: 'arc' },
-    { name: '노말 림보', req: 108694, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
-    { name: '카오스 칼로스', req: 91603, lv: 285, force: 330, guard: 380, party: 6, kind: 'aut' },
-    { name: '노말 벨로나', req: 78554, lv: 280, force: 450, guard: 380, party: 3, kind: 'aut' },
-    { name: '노말 카링', req: 47334, lv: 285, force: 330, guard: 380, party: 6, kind: 'aut' },
-    { name: '노말 흉성', req: 45488, lv: 280, force: 400, guard: 380, party: 3, kind: 'aut' },
-    { name: '익스트림 스우', req: 38502, lv: 285, force: 0, guard: 380, party: 2, kind: 'aut' },
-    { name: '노말 대적자', req: 23483, lv: 280, force: 320, guard: 380, party: 3, kind: 'aut' },
-    { name: '노말 칼로스', req: 19177, lv: 280, force: 300, guard: 380, party: 6, kind: 'aut' },
-    { name: '이지 벨로나', req: 14846, lv: 280, force: 400, guard: 380, party: 3, kind: 'aut' },
-    { name: '이지 카링', req: 12206, lv: 275, force: 230, guard: 380, party: 6, kind: 'aut' },
-    { name: '하드 세렌', req: 10726, lv: 275, force: 200, guard: 380, party: 6, kind: 'aut' },
-    { name: '이지 대적자', req: 8153, lv: 270, force: 220, guard: 380, party: 3, kind: 'aut' },
-    { name: '이지 칼로스', req: 6579, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
-    { name: '하드 검은 마법사', req: 5177, lv: 275, force: 1320, guard: 300, party: 6, kind: 'arc' },
-    { name: '노말 세렌', req: 4645, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
-    { name: '하드 진 힐라', req: 2778, lv: 250, force: 900, guard: 300, party: 6, kind: 'arc' },
-    { name: '하드 듄켈', req: 2430, lv: 265, force: 850, guard: 300, party: 6, kind: 'arc' },
-    { name: '카오스 더스크', req: 2306, lv: 255, force: 730, guard: 300, party: 6, kind: 'arc' },
-    { name: '카오스 가엔슬', req: 2790, lv: 285, force: 0, guard: 380, party: 6, kind: 'aut' },
-    { name: '하드 윌', req: 1941, lv: 250, force: 760, guard: 300, party: 6, kind: 'arc' },
-    { name: '하드 루시드', req: 4236, lv: 230, force: 360, guard: 300, party: 6, kind: 'arc' },
-    { name: '노말 진 힐라', req: 1389, lv: 250, force: 820, guard: 300, party: 6, kind: 'arc' },
-    { name: '하드 데미안', req: 1010, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
-    { name: '하드 스우', req: 756, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
-    { name: '노말 듄켈', req: 386, lv: 265, force: 850, guard: 300, party: 6, kind: 'arc' },
-    { name: '노말 더스크', req: 461, lv: 255, force: 730, guard: 300, party: 6, kind: 'arc' },
-    { name: '노말 루시드', req: 370, lv: 230, force: 360, guard: 300, party: 6, kind: 'arc' },
-    { name: '노말 윌', req: 388, lv: 250, force: 760, guard: 300, party: 6, kind: 'arc' },
-    { name: '이지 윌', req: 259, lv: 235, force: 560, guard: 300, party: 6, kind: 'arc' },
-    { name: '이지 루시드', req: 215, lv: 230, force: 360, guard: 300, party: 6, kind: 'arc' },
-    { name: '노말 가엔슬', req: 155, lv: 285, force: 0, guard: 380, party: 6, kind: 'aut' },
-    { name: '노말 스우', req: 35, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
-    { name: '노말 데미안', req: 34, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
-    { name: '카오스 파풀라투스', req: 97, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
-    { name: '카오스 벨룸', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
-    { name: '카오스 블러디 퀸', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
-    { name: '카오스 피에르', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
-    { name: '카오스 반반', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
-    { name: '하드 매그너스', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
-    { name: '카오스 자쿰', req: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' }
+    { name: '익스트림 발드릭스', req: 240000, preq: 1050348, lv: 290, force: 830, guard: 380, party: 3, kind: 'aut' },
+    { name: '익스트림 림보', req: 225000, preq: 668546, lv: 285, force: 810, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 유피테르', req: 215000, preq: 500314, lv: 295, force: 810, guard: 380, party: 3, kind: 'aut' },
+    { name: '익스트림 카링', req: 204000, preq: 642548, lv: 285, force: 480, guard: 380, party: 6, kind: 'aut' },
+    { name: '익스트림 대적자', req: 180600, preq: 488638, lv: 290, force: 460, guard: 380, party: 3, kind: 'aut' },
+    { name: '익스트림 칼로스', req: 163400, preq: 376657, lv: 285, force: 440, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 발드릭스', req: 151400, preq: 318382, lv: 290, force: 700, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 벨로나', req: 141700, preq: 266114, lv: 280, force: 550, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 림보', req: 129900, preq: 216133, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 흉성', req: 127300, preq: 205762, lv: 280, force: 550, guard: 380, party: 3, kind: 'aut' },
+    { name: '노말 유피테르', req: 118600, preq: 327146, lv: 295, force: 810, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 대적자', req: 111500, preq: 148875, lv: 285, force: 340, guard: 380, party: 3, kind: 'aut' },
+    { name: '노말 발드릭스', req: 108500, preq: 141841, lv: 290, force: 700, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 카링', req: 108400, preq: 138899, lv: 285, force: 350, guard: 380, party: 6, kind: 'aut' },
+    { name: '익스트림 세렌', req: 107400, preq: 135762, lv: 280, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '익스트림 검은 마법사', req: 95000, preq: 107500, lv: 285, force: 1320, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 림보', req: 97800, preq: 108694, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
+    { name: '카오스 칼로스', req: 91200, preq: 91603, lv: 285, force: 330, guard: 380, party: 6, kind: 'aut' },
+    { name: '노말 벨로나', req: 85700, preq: 78554, lv: 280, force: 450, guard: 380, party: 3, kind: 'aut' },
+    { name: '노말 카링', req: 69400, preq: 47334, lv: 285, force: 330, guard: 380, party: 6, kind: 'aut' },
+    { name: '노말 흉성', req: 68200, preq: 45488, lv: 280, force: 400, guard: 380, party: 3, kind: 'aut' },
+    { name: '익스트림 스우', req: 64000, preq: 38502, lv: 285, force: 0, guard: 380, party: 2, kind: 'aut' },
+    { name: '노말 대적자', req: 51700, preq: 23483, lv: 280, force: 320, guard: 380, party: 3, kind: 'aut' },
+    { name: '노말 칼로스', req: 47500, preq: 19177, lv: 280, force: 300, guard: 380, party: 6, kind: 'aut' },
+    { name: '이지 벨로나', req: 42800, preq: 14846, lv: 280, force: 400, guard: 380, party: 3, kind: 'aut' },
+    { name: '이지 카링', req: 39500, preq: 12206, lv: 275, force: 230, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 세렌', req: 37400, preq: 10726, lv: 275, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '이지 대적자', req: 33400, preq: 8153, lv: 270, force: 220, guard: 380, party: 3, kind: 'aut' },
+    { name: '이지 칼로스', req: 30550, preq: 6579, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 검은 마법사', req: 27000, preq: 5177, lv: 275, force: 1320, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 세렌', req: 26500, preq: 4645, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 진 힐라', req: 21340, preq: 2778, lv: 250, force: 900, guard: 300, party: 6, kind: 'arc' },
+    { name: '하드 듄켈', req: 20190, preq: 2430, lv: 265, force: 850, guard: 300, party: 6, kind: 'arc' },
+    { name: '카오스 더스크', req: 19760, preq: 2306, lv: 255, force: 730, guard: 300, party: 6, kind: 'arc' },
+    { name: '카오스 가엔슬', req: 21380, preq: 2790, lv: 285, force: 0, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 윌', req: 18400, preq: 1941, lv: 250, force: 760, guard: 300, party: 6, kind: 'arc' },
+    { name: '하드 루시드', req: 24970, preq: 4236, lv: 230, force: 360, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 진 힐라', req: 16030, preq: 1389, lv: 250, force: 820, guard: 300, party: 6, kind: 'arc' },
+    { name: '하드 데미안', req: 14060, preq: 1010, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
+    { name: '하드 스우', req: 12480, preq: 756, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 듄켈', req: 9450, preq: 386, lv: 265, force: 850, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 더스크', req: 10180, preq: 461, lv: 255, force: 730, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 루시드', req: 9300, preq: 370, lv: 230, force: 360, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 윌', req: 9480, preq: 388, lv: 250, force: 760, guard: 300, party: 6, kind: 'arc' },
+    { name: '이지 윌', req: 8020, preq: 259, lv: 235, force: 560, guard: 300, party: 6, kind: 'arc' },
+    { name: '이지 루시드', req: 7430, preq: 215, lv: 230, force: 360, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 가엔슬', req: 6490, preq: 155, lv: 285, force: 0, guard: 380, party: 6, kind: 'aut' },
+    { name: '노말 스우', req: 3530, preq: 35, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
+    { name: '노말 데미안', req: 3460, preq: 34, lv: 210, force: 0, guard: 300, party: 6, kind: 'arc' },
+    { name: '카오스 파풀라투스', req: 2500, preq: 97, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '카오스 벨룸', req: 2200, preq: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '카오스 블러디 퀸', req: 1800, preq: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '카오스 피에르', req: 1800, preq: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '카오스 반반', req: 1800, preq: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '하드 매그너스', req: 2000, preq: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' },
+    { name: '카오스 자쿰', req: 1500, preq: 95, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut' }
   ].map(b => Object.assign({}, b, {
     diff: (b.name.split(' ')[0] === '익스트림' ? '익스트림'
       : b.name.split(' ')[0] === '카오스' ? '카오스'
@@ -1847,14 +1852,25 @@
   /* =========================================================
    * 6. 보스컷
    * =======================================================*/
+  /* 보스컷 배율 지수 — 환산주스탯(maplescouter) 「보스컷 배율」은 실제 DPS 비율이에요.
+   *  헥사환산은 DPS의 2.4248제곱에 비례(core.js dps 식: 2.007 × 환산^2.4248)하므로,
+   *  배율(%) = (내 헥사환산 ÷ 요구 헥사환산)^2.4248 — 100% = 솔플 최소컷, 200% = 2배 딜(여유컷).
+   *  v152: 예전에는 hv/b.req 를 그대로 썼는데 b.req 가 「검마 기준 상대 요구치」라 하드 스우 5,017% 같은
+   *  과대 배율이 나왔어요. req 를 실제 요구 헥사환산으로 바꾸고 이 지수를 써요(maplescouter 실측 일치). */
+  const BOSS_CUT_EXP = 2.4248;
+  function bossCutRatio(hexaValue, req) {
+    const hv = U.num(hexaValue), r = U.num(req);
+    if (!(hv > 0) || !(r > 0)) return 0;
+    return Math.pow(hv / r, BOSS_CUT_EXP);
+  }
   function bossCutRows(hexaValue) {
     const hv = hexaValue || spec().hexa380;
     return state.bosses.map(b => {
-      const ratio = hv / b.req;
+      const ratio = bossCutRatio(hv, b.req);
       let verdict, cls;
-      if (ratio >= 1.6) { verdict = '솔플 여유컷'; cls = 'ok'; }
+      if (ratio >= 2.0) { verdict = '솔플 여유컷'; cls = 'ok'; }
       else if (ratio >= 1.0) { verdict = '솔플 가능'; cls = 'ok'; }
-      else if (ratio >= 0.95) { verdict = '솔플 최소컷'; cls = 'mid'; }
+      else if (ratio >= 0.9) { verdict = '솔플 최소컷'; cls = 'mid'; }
       else if (ratio >= 1 / PARTY_SCALE[b.party]) { verdict = '파티격 가능'; cls = 'mid'; }
       else { verdict = '불가능'; cls = 'no'; }
       return { boss: b.name, req: b.req, ratio, verdict, cls, party: b.party, lv: b.lv, force: b.force, guard: b.guard, kind: b.kind };
@@ -1878,7 +1894,8 @@
       const k = reqBase / SITE_JOB.base;
       const scale = PARTY_BOSS_SCALE[boss.name] || 1;
       const fm = forceMul(m.force, m.reqForce);
-      const reqJob = Math.round(reqBase * (boss.req / SITE_JOB.base) * scale * fm);
+      const preq = (boss.preq != null ? boss.preq : boss.req);   /* v152: req 는 요구 헥사환산 — 파티 모형은 preq(호환) */
+      const reqJob = Math.round(reqBase * (preq / SITE_JOB.base) * scale * fm);
       // 사이트 모형: 솔플배율 = 보스환산 ÷ (요구 환산 × 보스 계수 × 포스 미달 보정), 파티배율 = 그 합
       const solo = reqJob ? bv / reqJob : 0;
       return { name: m.name, cls: m.cls || '', lv: U.num(m.lv), fail: !!m.fail,
@@ -1892,7 +1909,7 @@
       totalHexa: rows.reduce((a, r) => a + r.hexa, 0),
       // 참고: 인원 배율·시너지 자체 모형(사이트에는 없는 값) — 화면에서 참고용으로만 쓴다
       scale: PARTY_SCALE[n] || 1, syn: PARTY_SYNERGY[n] || 1,
-      reqParty: Math.round(boss.req * (PARTY_SCALE[n] || 1) / (PARTY_SYNERGY[n] || 1))
+      reqParty: Math.round((boss.preq != null ? boss.preq : boss.req) * (PARTY_SCALE[n] || 1) / (PARTY_SYNERGY[n] || 1))
     };
   }
 
@@ -3302,7 +3319,7 @@
     JOB_EXTRA, partyReqOf, partyKOf, coreSum,
     CUBE_COST, CUBE_RATE_UP, ABILITY_COST, ABILITY_GRADE_UP, HYPER_POINT_PER_LV, CLASS_COEF, CLASS_STAT, mainStatPair, CONV_A, CONV_B, CONV_B_MULT,
     convOf, convExpAt, convScaleAt, ringConvMult,
-    EXP_TABLE, expNeed, BLUEBERRY, hexaRatio, hexaCoreRows, HEXA_TABLES, spec, radar, bossCutRows, partyCalc, sfExpect,
+    EXP_TABLE, expNeed, BLUEBERRY, hexaRatio, hexaCoreRows, HEXA_TABLES, spec, radar, bossCutRows, bossCutRatio, BOSS_CUT_EXP, partyCalc, sfExpect,
     optimizeHyper, optimizeUnion, damageIndex, applyHyper, applyUnion,
     sfBaseCost, sfGain, sfStepCost, sfRange, sfRates, sfTryCost, SF_EVENT, cubeExpect, abilityExpect,
     expOf, levelSim, huntExpPerHour, championInfo, legacyView, hexaCP, HEXA_CP_K, HEXA_CP_K_AVG, HEXA_POWER_MODEL: (typeof window !== 'undefined' && window.HEXA_POWER_MODEL) || null,

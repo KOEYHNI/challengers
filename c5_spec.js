@@ -63,11 +63,16 @@
   var NAME_ALIAS = {
     "챌린저스 흉성": "흉성",
     "찬란한 흉성": "흉성",
+    "노말 찬란한 흉성": "흉성",
+    "하드 찬란한 흉성": "흉성",
     "감시자 칼로스": "칼로스",
     "최초의 대적자": "대적자",
     "선택받은 세렌": "세렌",
     "가디언 엔젤 슬라임": "가엔슬",
-    "진 힐라": "진 힐라"
+    "진 힐라": "진 힐라",
+    /* v152 — 넥슨 스케줄러(API)는 힐데를 «시즌 보스 힐데» 로 내려줘요.
+       별칭이 없으면 «잡은 보스» 목록·보스 미션 카드에서 힐데 보스컷 배율 칩이 빠졌어요. */
+    "시즌 보스 힐데": "힐데"
   };
   /* 이 앱의 난이도 키(영문) → 다꺼 표의 한글 난이도. v138 — 표기는 «노멀» 로 통일해요.
      · core.js 의 컷 표는 «노말 세렌» 처럼 «노말» 로 적혀 있어서, 키를 만들 때만 normDiffKr() 로 «노멀» 로 맞춰요.
@@ -243,11 +248,20 @@
 
   /* 이 앱에서 직접 더한 컷 — 테섭(1.2.209) 실격파 후기·공식 비교 구간으로 잡은 추정치라
    * 표식(`src`)을 붙여서 다른 컷(공개 실측)과 섞이지 않게 한다 (#82587·#82590·#82595). */
+  /* v152 — 힐데(시즌 보스) 요구 헥사환산. 12/17 본서버 오픈 뒤 maplescouter.com /ko/result 실측
+   *  (2026-12-20 · 뢰잔)에서 역산한 「솔플 100% (20분 최소컷)」 값이에요(예전 테섭 추정 30,000/46,000/63,000 교체). */
   var EXTRA_CUTS = [
-    { diff: "노멀", name: "힐데", req: 30000, lv: 270, party: 1, src: "테섭 추정" },
-    { diff: "하드", name: "힐데", req: 46000, lv: 280, party: 1, src: "테섭 추정" },
-    { diff: "익스트림", name: "힐데", req: 63000, lv: 285, party: 1, src: "테섭 추정" }
+    { diff: "노멀", name: "힐데", req: 23600, lv: 270, party: 1, src: "환산주스탯 기준" },
+    { diff: "하드", name: "힐데", req: 46600, lv: 280, party: 1, src: "환산주스탯 기준" },
+    { diff: "익스트림", name: "힐데", req: 60500, lv: 285, party: 1, src: "환산주스탯 기준" }
   ];
+
+  /* 보스컷 배율 — core.js bossCutRatio(요구 헥사환산 대비 ^2.4248)를 그대로 써요 */
+  function cutRatioOf(hexa, req) {
+    var E = DK();
+    if (E && typeof E.bossCutRatio === "function") return E.bossCutRatio(hexa, req);
+    return num(req) > 0 ? num(hexa) / num(req) : 0;
+  }
 
   function calc(selValue) {
     var E = DK();
@@ -277,12 +291,13 @@
       if (!c || !c.boss) continue;
       rows[normBossLabel(c.boss)] = c;               /* "노말 하드 스우" → "노멀 스우" 키 (v138) */
     }
-    /* 힐데 — 테섭 추정 컷을 같은 모양으로 더한다(1인 전용 · 20분 · 방어옇 380%) */
+    /* 힐데 — 시즌 보스 컷을 같은 모양으로 더한다(1인 전용 · 20분 · 방어율 380%)
+       · 배율은 core.js bossCutRows 와 같은 지수(요구 헥사환산 대비 DPS 비율 ^2.4248)로 계산해요 */
     for (var x = 0; x < EXTRA_CUTS.length; x++) {
       var ex = EXTRA_CUTS[x];
       var key = ex.diff + " " + ex.name;
       rows[normBossLabel(key)] = {
-        boss: key, req: ex.req, ratio: num(s.estHexa) / ex.req,
+        boss: key, req: ex.req, ratio: cutRatioOf(s.estHexa, ex.req),
         party: ex.party, lv: ex.lv, force: 0, guard: 380, kind: "aut", src: ex.src
       };
     }
