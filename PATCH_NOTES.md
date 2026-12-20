@@ -3,6 +3,7 @@
 - **📏 우측 2×2 알약 칩 가로폭 축소 (`c5_tab_dash.js` `.c5d-eqp-chips`)**: 사용자 지시 «알약버튼 좌우좀더졸여도되지않나» — `width:100%`(각 117px)로 늘어나던 2×2 그리드를 `width:203px;max-width:100%;margin-left:auto;justify-self:end`(2열 `minmax(0,1fr)` + gap 3px → 칸당 **100px 고정**, 좁은 화면은 `max-width:100%`로 비례 축소)로 바꿔 우측 정렬했어요. 4칸 모두 **100×18px** 동일, 가장 긴 `환산 43,712 (추정)`(글자 폭 약 78px)도 1줄로 잘리지 않고 들어가요. 레드 틴트·`(추정)` 꼬리표·9.5px 폰트·`padding 2px 5px`·`radius 99px`는 그대로예요.
 - **🔀 알약 칩 순서 변경 (`c5_tab_dash.js` `eqProfileHtml`)**: 사용자 지시 «환산헥환을 밑에두고 보스컷을 위로올려» — 1행 **전투력 · 보스컷**, 2행 **환산 (추정) · 헥사 (추정)** 순서로 렌더해요.
 - **📱 홈 화면 웹앱 상단 바 더 내림 (`index.html` `@media (display-mode:standalone)` `.topbar`)**: 사용자 지시 «상단바 블러처리된다 더내려» — `padding-top`을 `calc(env(safe-area-inset-top,0px) + 10px)` → **`+ 18px`**(+8px)로 늘려 iOS 상단 시스템 블러(다이나믹 아일랜드) 아래로 헤더가 완전히 내려와요.
+- **🧍 좌측 프로필 3줄 재배치 (`c5_tab_dash.js` `eqProfileHtml` · `.c5d-eqp-nameline`/`.c5d-eqp-lv`)**: 사용자 지시 «레벨을 뢰잔옆에붙여도되지않냐 간격안되냐?» → «뢰잔밑부분에맞춰서» → «그러고 뢰잔 글씨크기를좀키워» — 1줄 `[챌린저스@우주]` 배지, 2줄 **`뢰잔`(18px) + `Lv.276`(10.5px) 한 줄 `align-items:baseline` 밑선 맞춤**, 3줄 **`히어로 · 47.77%`**(직업·경험치%만, Lv·괄호 제거).
 - **검증**: 신규 `tests/c5/v161_test.py` · 기존 테스트(v154~v160 기대값 v161 조정) 0 FAIL · `render_test.py` · `dom_test.py` 통과.
 
 ## v160 (2026-12-21 KST · 기본 화면 7×6 장비창 고정 · 초슬림 프로필(챌린저스@우주+알약 칩) · 프리셋 변경 버튼·팝오버 · 상단 바 컴팩트 · 랭킹 `<br>` 수정)
