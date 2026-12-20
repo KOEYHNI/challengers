@@ -4819,7 +4819,7 @@
     ".c5d-eqp-ico{width:10px;height:10px;display:block;flex:none;object-fit:contain}",
     ".c5d-eqp-name{flex:none;max-width:100%;font-size:16px;font-weight:900;letter-spacing:-.03em;line-height:1.05;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-eqp-sub{flex:0 1 auto;min-width:0;max-width:100%;font-size:8px;font-weight:700;color:#a8b0c0;line-height:1.15;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".c5d-eqp-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;min-width:0;width:100%}",
+    ".c5d-eqp-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;min-width:0;width:203px;max-width:100%;margin-left:auto;justify-self:end}",   /* v161 — 칩 1개 100px 고정(2×100+gap 3) · 우측 정렬 · 좁은 화면은 max-width:100% 로 비례 축소 */
     ".c5d-eqp-chip{display:inline-flex;align-items:center;justify-content:center;gap:3px;width:100%;padding:2px 5px;font-size:9.5px;font-weight:600;line-height:1.25;letter-spacing:-.025em;color:#ffc2c2;background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.32);border-radius:99px;white-space:nowrap;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-eqp-chip b{font-weight:800;color:#ffe1e1;font-variant-numeric:tabular-nums}",
     ".c5d-eqp-est{flex:none;font-style:normal;font-weight:600;font-size:8.5px;line-height:1;letter-spacing:-.02em;color:#ffb4b4}",
@@ -7845,7 +7845,7 @@
      · 그 아래 7×6 EQUIPMENT INVENTORY — 예전 알약 배지 줄·토글 버튼은 없앴어요 */
   /* v160 — IMG_4814/4817 스타일 초슬림 프로필(검빨 다크 톤 · 좌우 배치)
      · 왼쪽: [서버@길드] 배지 · 이름 · 직업·Lv·EXP
-     · 오른쪽: 같은 크기 레드 틴트 알약 칩 4개 2×2 — 전투력·환산 / 헥사·보스컷 (환산·헥사에 (추정) 꼬리표) */
+     · 오른쪽: 같은 크기 레드 틴트 알약 칩 4개 2×2 — v161: 전투력·보스컷 / 환산·헥사 (환산·헥사에 (추정) 꼬리표) */
   function eqProfileHtml(prof) {
     if (!prof) return "";
     var h = '<div class="c5d-eqprof">';
@@ -7864,12 +7864,13 @@
       return '<span class="c5d-eqp-chip"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + k + ' <b>' + v + '</b>' + (est ? ' <i class="c5d-eqp-est">(추정)</i>' : '') + '</span>';
     }
     var g = "";
+    /* v161 — 1행: 전투력 · 보스컷 / 2행: 환산 · 헥사 (사용자 지시 «환산헥환을 밑에두고 보스컷을 위로올려») */
     g += chip("전투력", prof.cp ? esc(prof.cp) : "", false, prof.cpTip || "");
-    g += chip("환산", prof.conv ? esc(prof.conv) : "", true, "실제 장착 장비(보스 세팅 프리셋) + 어빌·유니온·링크·심볼·6차를 넣은 엔진 추정값");
-    g += chip("헥사", prof.hexa ? esc(prof.hexa) : "", true, "헥사환산 — 6차 헥사코어 강화를 반영한 환산");
     var bossV = "";
     if (prof.boss) bossV = prof.bossOk ? esc(prof.boss) : (prof.bossSub ? esc(prof.bossSub) : esc(prof.boss));
     g += chip("보스컷", bossV, false, "지금 스펙으로 잡을 수 있는 최고 보스 기준" + (prof.bossTip ? " — " + prof.bossTip : ""));
+    g += chip("환산", prof.conv ? esc(prof.conv) : "", true, "실제 장착 장비(보스 세팅 프리셋) + 어빌·유니온·링크·심볼·6차를 넣은 엔진 추정값");
+    g += chip("헥사", prof.hexa ? esc(prof.hexa) : "", true, "헥사환산 — 6차 헥사코어 강화를 반영한 환산");
     if (g) h += '<div class="c5d-eqp-chips">' + g + '</div>';
     h += '</div>';
     return h;
