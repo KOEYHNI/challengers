@@ -2104,6 +2104,9 @@
     ".c5c-bg .it.done{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.08)}",
     /* ── [3] 메애기 스타일 챌섭 포인트 시뮬레이터 ── */
     ".c5cw-sec{position:relative;margin-top:10px;padding:12px 11px;border-radius:10px;background:#101218;border:1px solid #222632}",
+    /* v156 — 계산기 안에서도 보스 타일이 카드 가로폭을 꽉 채우도록 섹션·그리드를 좌우로 펼쳐요(타일 ~49px · 6열) */
+    "#calc-cw .c5cw-sec{margin-left:-11px;margin-right:-11px}",
+    "#calc-cw .c5cw-bgrid{margin-left:-11px;margin-right:-11px}",
     ".c5cw-lvwrap{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}",
     ".c5cw-lvtxt{text-align:right;line-height:1.25}",
     ".c5cw-lvtxt b{display:block;font-size:12px;color:#f2f4fa}",
@@ -2130,7 +2133,7 @@
     "@media(max-width:520px){.c5cw-bgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 4px}}",
     ".c5cw-btile{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;min-width:0;box-sizing:border-box;padding:3px 2px 5px;border:1.5px solid #262b38;border-radius:8px;background:#11141c;color:#aeb6c8;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5c button.c5cw-btile{padding:3px 2px 5px;border:1.5px solid #262b38;border-radius:8px;background:#11141c;color:#aeb6c8;font-size:9px;font-weight:700}",
-    ".c5cw-bimg{position:relative;width:100%;aspect-ratio:1/1;flex:none;border-radius:6px;overflow:hidden;border:1px solid #232836;background:#0c0e14;display:flex;align-items:center;justify-content:center}",
+    ".c5cw-bimg{position:relative;width:100%;max-width:44px;aspect-ratio:1/1;flex:none;border-radius:6px;overflow:hidden;border:1px solid #232836;background:#0c0e14;display:flex;align-items:center;justify-content:center}",
     ".c5cw-bimg img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.76);transition:filter .15s}",
     ".c5cw-btile.done .c5cw-bimg{border-color:#ef4444}",
     ".c5cw-btile.done.full .c5cw-bimg img{filter:brightness(.38)}",
