@@ -2784,6 +2784,10 @@ function roadmapBlock(ctx) {
   body += gw ? '' : basisBanner(ctx);
   body += gw ? '' : calendarBlock();
   body += stripBlock(ctx);
+  /* v150 — 공지 150683 (12/20 02:36): 챌린저스 1~3월드 260레벨 이상 그란디스 지역 사냥터 개인화 필드 8명 → 10명 */
+  if (!gw) {
+    body += '<div class="snote" style="margin-top:8px">👥 <b>그란디스 사냥터 정원 확대(12/20)</b> — 챌린저스 1~3월드 260레벨 이상 그란디스 지역 개인화 필드가 <b>8명 → 10명</b>까지 들어갈 수 있어요.</div>';
+  }
   /* v140 — 블루베리 농장 30분 1회 경험치 (지금 레벨 1회·% + 구간 요약 + 260~299 표)
      챌린저스 전용(패스 입장권)이라 일반 월드에는 그리지 않는다 */
   body += gw ? "" : blueberryCard(ctx);
