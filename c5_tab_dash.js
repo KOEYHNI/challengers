@@ -7,7 +7,7 @@
  *  render(ctx) 는 현황판 한 탭의 HTML 문자열을 돌려줘요. ctx 로 index.html 의
  *  전역 헬퍼를 받는다(없어도 동작하도록 전부 폴백을 둬요).
  *    ctx = { D(), CH5, state, esc, fmt, comma, questDone(id), C5_ICONS, C5_CALC, C5_HERO,
- *            ids: [] }        // 선택 — index.html 의 IDS 배열(상단 진행도 집계)
+ *            ids: [] }        // 선택 — index.html 의 IDS 배열(상단 체크 집계)
  *    (qrow·sec 는 받아도 되고 안 받아도 된다 — 탭 안에서는 자체 마크업을 써요)
  *
  *  구성(위에서부터)
@@ -15,7 +15,7 @@
  *                    조회 후: 132px 정사각 · 1.9배 캐릭터 이미지 + 레벨·직업·보스 세팅·전투력
  *                              + 이미지 아래 티어 11단계 뱃지(달성 흐림 / 현재 강조)
  *                    수동입력만 한 상태(d.manualOnly): 레벨 칩 + "수동 레벨" · 장비 판정 대신 안내문
- *   2. 내 진행도 — 두 장을 같은 비중으로 나란히(.c5d-duo)
+ *   2. 내 현황 — 두 장을 같은 비중으로 나란히(.c5d-duo)
  *      · 챌린저스 티어 현황: 현재 티어·포인트 / 150,000·다음 티어·힐데 게이트
  *      · 제네시스 해방 현황: 상태(미해방·봉인·해방 완료) + 흔적 0~6,500 게이지
  *        (단계 컷라인 · 진행률 %) + 패스 3배 배지 + 이번 주 자동 흔적/주간 예정
@@ -515,7 +515,7 @@
       fmt: typeof ctx.fmt === "function" ? ctx.fmt : fmtBig,
       comma: typeof ctx.comma === "function" ? ctx.comma : comma,
       questDone: qd,
-      /* index.html 의 진행도 집계(IDS)에 이 탭 항목을 넣고 싶을 때 배열을 넘긴다 */
+      /* index.html 의 체크 집계(IDS)에 이 탭 항목을 넣고 싶을 때 배열을 넘긴다 */
       ids: (ctx.ids && typeof ctx.ids.push === "function") ? ctx.ids : null,
       qrow: typeof ctx.qrow === "function" ? ctx.qrow : null,
       sec: typeof ctx.sec === "function" ? ctx.sec : null
@@ -1643,7 +1643,7 @@
       + '</div>';
   }
 
-  /* ── 7. 내 진행도 (현황판 핵심) ───────────────────────────────────────── */
+  /* ── 7. 내 현황 (현황판 핵심) ───────────────────────────────────────── */
   function progressSection(B, c) {
     /* 57차 (v138 P1) — 불러오기 전 안내를 카드 위 한 줄로 분명하게 (카드 안 «—»와 같은 말) */
     var phb = "";
@@ -1655,7 +1655,7 @@
       phb = '<div class="c5d-phb' + (c.loading ? " is-load" : "") + '"><b>' + t + '</b><span>' + s + '</span></div>';
     }
     return '<section class="c5d-sec c5d-prog">'
-      + sectionHead("📊", "내 진행도", c.has ? "불러온 값 그대로" : (c.loading ? "불러오는 중" : "불러오면 자동"), "")
+      + sectionHead("📊", "내 현황", c.has ? "불러온 값 그대로" : (c.loading ? "불러오는 중" : "불러오면 자동"), "")
       + phb
       + '<div class="c5d-duo">' + tierBlock(B, c) + libBlock(B, c) + '</div>'
       + '<div class="c5d-card c5d-progcard">' + symBlock(B, c) + '</div>'
@@ -1762,7 +1762,7 @@
       ? '<b>캐릭터 정보를 불러오는 중이에요</b><span class="c5d-sub2">보통 몇 초면 채워져요 — 지금 보이는 숫자는 내 기록이 아니에요</span>'
       : (named
         ? '<b>저장된 기록을 불러오지 못했어요</b><span class="c5d-sub2">위 <b>🔄 새로고침</b>으로 다시 조회해 주세요</span>'
-        : '<b>닉네임을 등록하면 계산돼요</b><span class="c5d-sub2">레벨·보스·심볼·해방 진행도를 내 기록으로 보여 줘요</span>');
+        : '<b>닉네임을 등록하면 계산돼요</b><span class="c5d-sub2">레벨·보스·심볼·해방 현황을 내 기록으로 보여 줘요</span>');
     return '<div class="c5d-card c5d-scard c5d-libcard c5d-phcard">'
       + '<div class="c5d-sh"><span class="c5d-shi">' + icon + '</span><b>' + esc(title) + '</b>'
       + '<span class="c5d-st none">' + esc(head) + '</span></div>'
@@ -1896,7 +1896,7 @@
     return src ? '<img class="c5d-mini" src="' + src + '" alt="" loading="lazy">' : "🎖️";
   }
 
-  /* 심볼 진행도 */
+  /* 심볼 현황 */
   var SYM_ALIAS = { "소멸의여로": "소멸의 여로", "츄츄아일랜드": "츄츄 아일랜드", "여로": "소멸의 여로",
     "츄츄": "츄츄 아일랜드", "호텔아르크스": "아르크스", "카로테": "기어드락" };
   function symCalcOne(B, c, s) {
@@ -1941,7 +1941,7 @@
         + num(B.data && B.data.level) + '</b> 로 바뀌고, 심볼 수치·EXP 를 수동 레벨 기준으로 다시 계산하지 않아요</div>' : '')
       + '<div class="c5d-pbf">';
     if (!c.has) {
-      h += "닉네임을 등록하면 <b>아케인 " + arcMax + " · 어센틱 " + autMax + " · 그랜드 " + grandMax + "</b> 진행도와 만렙까지 걸리는 날을 보여줘요";
+      h += "닉네임을 등록하면 <b>아케인 " + arcMax + " · 어센틱 " + autMax + " · 그랜드 " + grandMax + "</b>까지 얼마나 왔는지와 만렙까지 걸리는 날을 보여줘요";
     } else {
       h += '아케인 심볼 <b>' + S.arc + '</b>/' + arcMax + (S.arc < arcMax ? ' · 다음 목표 <b>' + S.arcNext + '</b>' : ' <b class="ok">완료</b>')
         + ' · 어센틱 심볼 <b>' + S.aut + '</b>/' + autMax + (S.aut < autMax ? ' · 다음 목표 <b>' + S.autNext + '</b>' : ' <b class="ok">완료</b>')
@@ -2064,7 +2064,7 @@
     return String(n || "").replace(/\s+/g, "").replace(/심볼$/, "");
   }
 
-  /* 이번 주 보스 진행도 */
+  /* 이번 주 보스 현황 */
   function bossBlock(B, c) {
     var sc = c.sc;
     var limit = sc.limit || 12;
@@ -2359,7 +2359,7 @@
   }
 
   /* STEP 체크박스 변경 직후 — 카드 하단 「N / M 완료」와 섹션 합계를 다시 계산해요.
-     index.html onChange/paint 가 호출해요. (전역 진행도만 갱신되던 문제 수정) */
+     index.html onChange/paint 가 호출해요. (전역 체크 집계만 갱신되던 문제 수정) */
   function refreshStepCounts(doc) {
     doc = doc || root.document || ((typeof document !== "undefined") ? document : null);
     if (!doc || !doc.querySelectorAll) return;
@@ -5015,7 +5015,7 @@
     ".c5d-tb.cur em{color:#ffc2c2;font-weight:800}",
     ".c5d-tno{font-size:8px;color:var(--dim2)}",
 
-    /* 진행도 */
+    /* 체크 집계 */
     ".c5d-progcard{padding:6px 12px 10px}",
     ".c5d-prog .c5d-progcard{margin-top:8px}",
     ".c5d-duo{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;min-width:0}",
@@ -6255,7 +6255,7 @@
   }
 
   /* ── 15. 🩺 오늘의 코멘트 보드 — 오늘 날짜·일차 기준으로 짚을 것만 (#80786 → #80807) ────
-     캐릭터 카드 바로 아래(내 진행도 위). 모든 판단은 조회된 API 값 + 오늘 날짜/일차만 써요. */
+     캐릭터 카드 바로 아래(내 현황 위). 모든 판단은 조회된 API 값 + 오늘 날짜/일차만 써요. */
   /* 43차 (v122) — lv = 입장 레벨(공식 표 기준) · bossLv = 보스 몬스터 레벨 */
   var DIAG_SMART = [
     { n: "스우", lv: 190, bossLv: 210 }, { n: "데미안", lv: 190, bossLv: 210 }, { n: "루시드", lv: 220, bossLv: 230 },

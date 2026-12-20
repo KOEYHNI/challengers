@@ -991,7 +991,7 @@
     opt = opt || {};
     var on = isCk(id);
     return '<div class="c5r-row' + (on ? " is-done" : "") + (opt.icon ? "" : " no-ico") + (opt.cls ? " " + opt.cls : "") + '" data-c5r-row="' + id + '"'
-      /* 마감 일정 줄은 진행도 분모에서 뺀다(다 채울 수 없는 분모 → 100% 불가 구조) (v123) */
+      /* 마감 일정 줄은 체크 집계 분모에서 뺀다(다 채울 수 없는 분모 → 100% 불가 구조) (v123) */
       + (opt.past ? ' data-c5r-auto="1"' : "") + ">"
       + '<input class="c5r-chk" type="checkbox" id="c5rck_' + id + '" data-ck="' + id + '"' + (on ? " checked" : "") + (opt.disabled ? " disabled" : "") + ">"
       + (opt.icon ? '<label class="c5r-ico" for="c5rck_' + id + '">' + opt.icon + "</label>" : "")
@@ -2296,7 +2296,7 @@
 
     /* 목표까지 — 분모를 «지금 목표 티어 점수»로 적는다 (v138 · 2026-12-18 P1)
        증상(음즈 v137 점검): 목표를 챌린저에서 내려도 이 줄이 계속 «/ 150,000» 으로 남아,
-         진행도가 내려간 목표가 아니라 챌린저 기준으로 채워지는 것처럼 보였어요.
+         게이지가 내려간 목표가 아니라 챌린저 기준으로 채워지는 것처럼 보였어요.
        처치: 분모·라벨을 goalCtx().goal.pt(지금 목표)로 쓰고, 목표를 내리면 그 점수로 바뀌어요.
          · 목표가 챌린저(150,000)면 지금가지 그대롸요.
          · 점수가 목표를 넘었으면 100%로 막고 «달성» 글자를 붙인다(넘은 뒤에도 100% 고정). */
@@ -3042,26 +3042,26 @@
     var gwOff = !!LAST_GW && gwRowOff(r);
     /* 38차 — 일정 시점별 라벨: 미래 일정 「예정」 · 진행 중 「진행 중」 · 지난 일정 「마감」
        · past 를 먼저 확정한다 — 아래 taskSkip 이 past 를 읽는데, 뒤에 선언하면
-         호이스팅으로 늘 undefined 라 «지난 줄»이 진행도에서 빠지지 않았다 (v125) */
+         호이스팅으로 늘 undefined 라 «지난 줄»이 체크 집계에서 빠지지 않았다 (v125) */
     var past = (phase === true || phase === "past");
     var soon = (phase === "soon");
     /* 일반 월드에서 해당 없는 줄은 예전에 저장된 체크가 남아 있어도 체크로 보이지 않는다 (v125)
-       · 코인샵·티어·패스 줄이 «체크된 채로 해당 없음» 으로 남아 진행도·구간 완료를 흔들었다 */
+       · 코인샵·티어·패스 줄이 «체크된 채로 해당 없음» 으로 남아 체크 집계·구간 완료를 흔들었다 */
     var on = isCk(id) && !gwOff;
     /* 택1 묶음(여명 직작/완작)은 한쪽만 — 둘 다 저장돼 있으면 고른(없으면 기본) 갈래만 완료로 보인다 (v125) */
     var pickLoser = !!(r.pick && pickChosenId && pickChosenId !== id);
     if (pickLoser) on = false;
     var aut = !on && !pickLoser && autoDone(r.auto, st);
-    /* 전역 진행도에서 빼는 줄 — 할 일이 아니거나 이미 자동으로 끝난 줄
+    /* 전역 체크 집계에서 빼는 줄 — 할 일이 아니거나 이미 자동으로 끝난 줄
        · 자동(API 확인)·지난 마감 줄은 분모에만 남아 100%를 막고, 체크하지 않아도 숫자가 올라간다
        · v129: 예정(soon) 구간의 항목도 «아직 할 일이 아니다» — 머리 체크만 잠그면
-         안쪽 행을 눌러 진행도·구간 완료가 올라가던 구멍이 남아서 분모·클릭 둘 다 잠근다 */
+         안쪽 행을 눌러 체크 집계·구간 완료가 올라가던 구멍이 남아서 분모·클릭 둘 다 잠근다 */
     var taskSkip = opt || r.no || depSkip || pickSkip || aut || past || gwOff || soon;
     var tx = rowText(r, G);
     var dim = on || aut || past || over;
     /* v137 — 택1 묶음(여명 완작/직작)의 두 줄이 같은 «진행 중»으로 보이면 지금 어느 갈래가 할 일인지 알 수 없다(QA P1)
        · 지금 세는 갈래 = «택1 · 기본»(아무것도 안 골랐을 때) / «택1 · 선택»(그 갈래를 골랐을 때)
-       · 나머지 갈래 = «택1 · 대안» + 흐림 — 누르면 그 갈래로 바뀐다(진행도 분모는 묶음당 1칸) */
+       · 나머지 갈래 = «택1 · 대안» + 흐림 — 누르면 그 갈래로 바뀐다(체크 집계 분모는 묶음당 1칸) */
     var pickLbl = r.pick ? (pickSkip ? "택1 · 대안" : (pickChosenId ? "택1 · 선택" : "택1 · 기본")) : "";
     var waitLbl = gwOff ? "해당 없음" : (pickLbl || (past ? "마감" : (soon ? "예정" : "진행 중")));
     var bd = on ? '<span class="c5r-bd clr">CLEAR</span>'
@@ -3072,14 +3072,14 @@
     return '<div class="c5r-row' + (dim ? " is-done" : "") + (past && !on ? " is-past" : "")
       + (over ? " is-over" : "") + '"'
       + (aut || past ? ' data-c5r-auto="1"' : "")
-      /* 진행도·「이 구간 완료」 계산용 표시 (v123)
+      /* 체크 집계·「이 구간 완료」 계산용 표시 (v123)
          · optrow = '선택' 줄 — 분모에서 빠지고 구간 완료가 건드리지 않는다
          · pick  = 택1 묶음(여명 직작/완작 등) — 묶음 전체가 1칸, 한쪽만 체크
-         · nocount = 구매 금지 안내 줄 — 진행도 분모에서 뺀다 */
+         · nocount = 구매 금지 안내 줄 — 체크 집계 분모에서 뺀다 */
       + (opt ? ' data-c5r-optrow="1"' : "") + (r.pick ? ' data-c5r-pick="' + esc(r.pick) + '"' : "")
       + (r.pickDefault ? ' data-c5r-pickdef="1"' : "")
       + ((r.no || depSkip || opt) ? ' data-c5r-nocount="1"' : "")
-      /* 전역 진행도(index.html)가 읽는 표시 — 할 일이 아닌 줄은 분모에서 뺀다 */
+      /* 전역 체크 집계(index.html)가 읽는 표시 — 할 일이 아닌 줄은 분모에서 뺀다 */
       + (taskSkip ? ' data-c5r-skip="1"' : "")
       /* v137 — 택1 배지의 «지금 세는 갈래» 표시는 행에서 바로 읽을 수 있게 남긴다(테스트·재그리기용) */
       + (r.pick ? ' data-c5r-picklbl="' + (pickSkip ? "alt" : (pickChosenId ? "chosen" : "default")) + '"' : "")
@@ -3372,7 +3372,7 @@
         rows += itemCkRow(r, st, ss.k);
         continue;
       }
-      if (rOpt || r.no || ((r.dep === "dawn-craft") && isCk("a_buy_dawn_done"))) { rows += itemCkRow(r, st, ss.k); continue; }   /* 선택·구매금지·갈래 생략 줄은 진행도에서 제외 */
+      if (rOpt || r.no || ((r.dep === "dawn-craft") && isCk("a_buy_dawn_done"))) { rows += itemCkRow(r, st, ss.k); continue; }   /* 선택·구매금지·갈래 생략 줄은 체크 집계에서 제외 */
       tot++;
       if (isCk(r.id) || autoDone(r.auto, st) || past) don++;
       rows += itemCkRow(r, st, ss.k);
@@ -3435,7 +3435,7 @@
       + "</span>"
       + '<span class="tl-h2">' + headSub
       + (tot ? '<em class="c5i-n"><b>' + don + "</b>/" + tot + "</em>" : "")
-      + (pickN ? '<span class="c5r-chip dim" style="margin-left:4px" title="택1 묶음은 둘 중 하나만 — 진행도에서 두 줄이 아니라 1칸으로 세요">택1 ' + pickN + '묶음 · ' + pickRowsN + '줄 = 1칸</span>' : "")
+      + (pickN ? '<span class="c5r-chip dim" style="margin-left:4px" title="택1 묶음은 둘 중 하나만 — 체크 집계에서 두 줄이 아니라 1칸으로 세요">택1 ' + pickN + '묶음 · ' + pickRowsN + '줄 = 1칸</span>' : "")
       + "</span>"
       + "</span>"
       + '<span class="tl-r">'
@@ -3457,7 +3457,7 @@
     var now = stepNowIdx(), h = d0Block(st), i;
     var G = goalCtx();
     /* 일반 월드 — 챌린저스 목표가 없으므로 목표 도달 칩·목표 구간 접힘을 쓰지 않는다 (v128)
-       · v136: 이 접힘은 «진행도»가 아니라 «이 목표에서 살 것인가» 기준이다 — 목표 레벨을 넘겼더라도
+       · v136: 이 접힘은 «체크 집계»가 아니라 «이 목표에서 살 것인가» 기준이다 — 목표 레벨을 넘겼더라도
          목표를 그대로 두면 접힘을 유지한다(v128 사양). 목표를 바꾸면 그 목표 기준으로 다시 접힌다 */
     var reach = st.gw ? -1 : goalReachIdx(G.key), foldFrom = st.gw ? -1 : goalFoldFrom(G.key);
     h += '<div class="c5i-wk">';
@@ -3670,7 +3670,7 @@
       + '<div class="c5r-steps c5i-tl">' + timelineHtml(ctx, st) + "</div>"
       + note("· 배지 = <b>획득처</b> · <b>→</b> 뒤 = 쓰는 곳<br>"
         + "· 지난 날짜·API 확인분(<b>자동</b>)은 흐림·취소선<br>"
-        + "· <b>여명 완작/직작은 택1</b> — 두 줄이지만 진행도는 <b>1칸</b>으로 세요(「택1 · 기본/선택」만 할 일, 「택1 · 대안」은 선택 안 한 갈래)<br>"
+        + "· <b>여명 완작/직작은 택1</b> — 두 줄이지만 체크 집계는 <b>1칸</b>으로 세요(「택1 · 기본/선택」만 할 일, 「택1 · 대안」은 선택 안 한 갈래)<br>"
         + "· 이 탭 <b>일정 STEP 1~7</b> / 육성 탭 <b>레벨 STEP 1~7</b>")
       + note(gw ? "<b>🌐 일반 월드</b> 기준 — 아래 일정은 <b>레벨·장비·사냥터 참고용</b>이고, 챌린저스 전용 줄(코인샵·티어·패스)은 해당 없어요."
         : "<b>🎯 " + esc(goalText(G)) + "</b> 기준 — <b>목표 필수</b>는 그대로 · <b>목표 밖</b>은 목표 올릴 때만<br>"
@@ -3791,7 +3791,7 @@
     var tab = DOC.querySelector('[data-c5r-tab="item"]');
     if (!tab) return;
     var steps = tab.querySelectorAll(".tlstep"), s, a, b, em, q;
-    /* 목표 밖(out) 줄은 .c5i-skip 안에 있으니 이 칸의 진행도에서는 뺀다 */
+    /* 목표 밖(out) 줄은 .c5i-skip 안에 있으니 이 칸의 체크 집계에서는 뺀다 */
     function inSkip(el) {
       try { return !!(el && el.closest && el.closest(".c5i-skip")); } catch (e) { return false; }
     }
@@ -3829,7 +3829,7 @@
         if ((ck && ck.checked) || rr.getAttribute("data-c5r-auto") === "1") bt++;
       }
       if (at) em.innerHTML = "<b>" + bt + "</b>/" + at;
-      /* 구간 완료 체크 ↔ 하위 진행도 동기화 (v122):
+      /* 구간 완료 체크 ↔ 하위 체크 집계 동기화 (v122):
          · 하위 항목을 모두 체크하면 구간 체크가 자동으로 켜지고
          · 하위를 하나라도 풀면 구간 체크도 풀린다 */
       var hd = s.querySelector('.tl-r input[aria-label="이 구간 완료"]');
@@ -3904,7 +3904,7 @@
         var sck = siblings[si2].querySelector("input[data-ck]");
         if (sck && sck.checked) { sck.checked = false; setCk(sck.getAttribute("data-ck"), false); syncRow(sck); }
       }
-      /* 전역 진행도는 「할 일」 줄만 세도록 — 고른 갈래만 남기고 나머지는 skip 표시 (v124)
+      /* 전역 체크 집계는 「할 일」 줄만 세도록 — 고른 갈래만 남기고 나머지는 skip 표시 (v124)
          · 다시 그리지 않고도 지금 상태가 반영되게 여기서 attr 을 바로 고친다 */
       var keepId = pickSkipId(pid);
       for (var sf = 0; sf < siblings.length; sf++) {
@@ -3982,7 +3982,7 @@
           }
         }
         /* 택1 묶음 — 아무 갈래도 안 고른 상태로 돌아가므로 «기본 갈래»만 할 일로 남긴다
-           (고른 갈래의 skip 표시가 그대로 남으면 그 부위가 전역 진행도 분모에서 통째로 사라져요) */
+           (고른 갈래의 skip 표시가 그대로 남으면 그 부위가 전역 체크 집계 분모에서 통째로 사라져요) */
         var pids = {}, r4, pid2, pid3;
         for (r4 = 0; r4 < offRows.length; r4++) {
           pid2 = offRows[r4].getAttribute("data-c5r-pick");
@@ -4003,13 +4003,13 @@
       }
     }
     syncCounters();
-    /* 상단 진행도·섹션 숫자를 그 자리에서 다시 계산한다 (v127)
+    /* 체크 집계·섹션 숫자를 그 자리에서 다시 계산한다 (v127)
        · 위에서 하위 체크를 코드로 바꿨기 때문에 그 입력들에는 change 이벤트가 따로 돌지 않는다
-         → 여기서 한 번 호출하지 않으면 4/4 완료·해제 뒤에도 진행도가 이전 숫자로 남는다 */
+         → 여기서 한 번 호출하지 않으면 4/4 완료·해제 뒤에도 체크 집계가 이전 숫자로 남는다 */
     paintTopProgress();
   }
 
-  /* 상단 진행도(progress) 갱신 — index.html 의 paintProgress 가 정본, 없으면 CH5.progress 로 폴백
+  /* 체크 집계(progress) 갱신 — index.html 의 paintProgress 가 정본, 없으면 CH5.progress 로 폴백
      · index.html 인라인 스크립트는 IIFE 안이라 window.paintProgress 가 «없을 수 있다» → CH5.progress() 가
        같은 paintProgress() 를 부르는 공식 통로(둘 다 시도해 어느 쪽이든 반영되게) */
   function paintTopProgress() {
@@ -4083,7 +4083,7 @@
       return { boss: renderBoss(ctx), tier: renderTier(ctx), item: renderItem(ctx) };
     },
     mount: mountCalcs,
-    /* 테스트 훅 — 체크 해제 동작(onDocChange)·진행도 갱신을 DOM 없이 검증한다 (v127) */
+    /* 테스트 훅 — 체크 해제 동작(onDocChange)·체크 집계 갱신을 DOM 없이 검증한다 (v127) */
     __onDocChange: onDocChange,
     __paintTopProgress: paintTopProgress,
     refresh: repaintOwn,

@@ -8,7 +8,7 @@
  *     ctx.D()            캐릭터 데이터 (없으면 window.CH5.data())
  *     ctx.lv             레벨 숫자 (없으면 D().level, 그것도 없으면 기본 200)
  *     ctx.esc            HTML escape
- *     ctx.qrow(id,t,m,o) 체크박스 한 줄 (진행도 집계용 IDS 등록)
+ *     ctx.qrow(id,t,m,o) 체크박스 한 줄 (체크 집계용 IDS 등록)
  *     ctx.sec(icon,t,sub,body,cls) 섹션 카드
  *     ctx.questDone(id)  체크 상태
  *     ctx.C5_ICONS       아이콘 번들(c5_icons.js)
@@ -539,7 +539,7 @@ function doneFn(ctx) {
   };
 }
 
-/* 체크박스 한 줄 — ctx.qrow 가 있으면 그걸 쓴다(진행도 IDS 등록 유지) */
+/* 체크박스 한 줄 — ctx.qrow 가 있으면 그걸 쓴다(체크 집계 IDS 등록 유지) */
 function row(ctx, id, title, memo, opt) {
   opt = opt || {};
   var q = helper(ctx, "qrow");
@@ -932,9 +932,9 @@ function stepWrap(ctx, icon, n, title, sub, now, body, future, ro) {
     + "</span>"
     + '<span class="tl-r">'
     + '<span class="tl-ck" onclick="event.stopPropagation()">'
-    /* 아직 닿지 않은 구간은 data-ck 를 달지 않는다 — 섹션 머리의 n/m(진행도)이
+    /* 아직 닿지 않은 구간은 data-ck 를 달지 않는다 — 섹션 머리의 n/m(체크 집계)이
        저장값이 아니라 «지금 화면에서 누를 수 있는 체크»만 세도록 (v125)
-       v136 — 이미 지난 구간(ro)은 본문만 보여 주는 «보기 전용»이에요. 체크를 달면 진행도 분모만 늘어난다 */
+       v136 — 이미 지난 구간(ro)은 본문만 보여 주는 «보기 전용»이에요. 체크를 달면 체크 집계 분모만 늘어난다 */
     + ((future || ro)
       ? '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" disabled aria-label="' + (future ? "레벨 구간 완료(예정)" : "레벨 구간 완료(지난 구간 · 보기 전용)") + '">'
       : '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (done ? " checked" : "")
@@ -2792,14 +2792,14 @@ function roadmapBlock(ctx) {
      챌린저스 전용(패스 입장권)이라 일반 월드에는 그리지 않는다 */
   body += gw ? "" : blueberryCard(ctx);
   /* v136 — 지난 레벨 STEP 은 지우지 않고 «보기 전용»으로 접어 둔다 (전에는 본문을 아예 볼 수 없었어요)
-     · 체크(data-ck)를 달지 않아 진행도 n/m 분모는 예전과 같다 */
+     · 체크(data-ck)를 달지 않아 체크 집계 n/m 분모는 예전과 같다 */
   if (pastBands.length) {
     var pastLbl = (pastLo || pastHi) ? (((pastHi < 999) ? ("Lv." + Math.max(1, pastLo) + " ~ " + pastHi) : ("Lv." + Math.max(1, pastLo) + "+"))) : "";
     body += '<details class="tlstep" style="opacity:.8;margin-bottom:6px">'
       + '<summary><div class="tl-hd"><span class="tl-ic">🗂️</span><span class="tl-l"><span class="tl-l1">'
       + '<b class="tl-t">지난 구간 — ' + pastLbl + '</b>'
       + '<span class="pill lv">' + pastBands.length + "개</span></span>"
-      + '<span class="tl-h2">이미 지나온 레벨 STEP — 눌러서 본문 다시 보기(체크·진행도에는 넣지 않아요)</span></span>'
+      + '<span class="tl-h2">이미 지나온 레벨 STEP — 눌러서 본문 다시 보기(체크 집계에는 넣지 않아요)</span></span>'
       + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span></div></summary>'
       + '<div class="tlbody"><div class="tl-rail">' + pastBands.join("") + "</div></div></details>";
   }

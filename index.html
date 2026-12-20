@@ -2,7 +2,7 @@
 <!-- 2026-12-16 · 39차 상태격리·패스·계산기 P0 수정 트랙1
      · 캐릭터별 상태 격리(설정·패스·체크·메모·계산기·수동 레벨/티어/점수)
      · 패스/해방 단일 출처(window.CH5.libPass·libEta·score) · 수동입력 모달 패스·목표 칩 수정
-     · 새로고침해도 마지막 등록 캐릭터 유지(스냅샷) · 진행도 중복 제거 · 캐릭터별 메모
+     · 새로고침해도 마지막 등록 캐릭터 유지(스냅샷) · 체크 항목 중복 제거 · 캐릭터별 메모
      · 상단 헤더: 제목 줄(제목 17px + D-1 + ↻ 26px) 한 줄 + 바로 검색창 · 시즌/갱신 메타는 푸터로
      · 탭: 한 줄 텍스트 탭 바(13px bold · 활성 밑줄 강조 · 아이콘 없음)
      · 「📅 시즌 캘린더」는 헤더에서 빠지고 현황판 카드([data-cal-open] / window.openSeasonCalendar)로 -->
@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=152" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=152">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=152">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=152">
+<link rel="icon" href="favicon.ico?v=153" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=153">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=153">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=153">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -51,19 +51,13 @@ img{image-rendering:-webkit-optimize-contrast}
 /* 상단 고정 */
 .topbar{position:sticky;top:0;z-index:30;background:#0b0c10;padding-top:env(safe-area-inset-top,0px);
   border-bottom:1px solid rgba(255,255,255,.08);min-width:0}
-@media (display-mode:standalone){.topbar{padding-top:calc(env(safe-area-inset-top,0px) + 32px)}}
+/* v153 — 상단 체크 표시 줄을 뺀 뒤 홈 화면 웹앱에 남던 +32px 빈 여백을 없앴어요 (safe-area 만큼만 띄움) */
 .pwrap{width:100%;max-width:980px;margin:0 auto;padding:0 12px;min-width:0}
 .pwrap:has(.mchip.on, .pundo:not([hidden])){padding-top:4px}
 .prow{display:flex;align-items:center;gap:9px;min-width:0}
-/* 62차 (v145) — 진행도 표시(#ptext · #ptrack) 제거로 빈 .prow 는 높이 0 (pwrap 패딩도 0) */
+/* 62차 (v145) — 상단 체크 표시(#ptext · #ptrack) 제거로 빈 .prow 는 높이 0 (pwrap 패딩도 0) */
 .prow:empty{display:none}
-.track{position:relative;flex:1 1 auto;height:6px;border-radius:99px;background:#1c1f28;overflow:hidden;min-width:0}
-.fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;
-  background:linear-gradient(90deg,#7f1d1d 0%,#ef4444 55%,#dc2626 100%);
-  box-shadow:0 0 10px rgba(239,68,68,.45);transition:width .25s ease}
-.plabel{flex:0 0 auto;font-size:10.5px;color:var(--dim);white-space:nowrap}
-.plabel b{color:#ffb4b4;font-weight:800}
-/* ↩ 되돌리기 — 진행도 줄에만 잠깐 나타난다 */
+/* ↩ 되돌리기 — 체크 줄에만 잠깐 나타난다 */
 .pundo{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;font-family:inherit;font-size:10.5px;font-weight:800;
   color:#dbe3f0;background:#181c26;border:1px solid #39404f;border-radius:99px;padding:3px 8px;line-height:1.15;
   cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
@@ -655,7 +649,6 @@ section[id],.sec,details{scroll-margin-top:64px}
 .hsync{font-size:9.5px;color:#98a0b3}
 .eb{font-size:9px;letter-spacing:.12em}
 .season{font-size:10px;color:#8b93a6}
-.plabel{font-size:10.5px;color:#aeb5c4}
 .mchip{font-size:10px}
 .mchip b{font-size:10px}
 .ct .badge{font-size:10px}
@@ -817,7 +810,7 @@ label.crow{display:grid;cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* 캡션 최소 12px */
 .cm,.snote,.de-b,.de-s,.ir-s,.ir-r,.tlr-m,.mnote,.keynote,.fd,.symgap,.note,
 .warnline,.tag,.c5m-sub,.c5m-note2,.macc-phint,.macc-pl,.qr,.sub-h{font-size:12px;line-height:1.5}
-.qc,.ss,.shint,.hmeta,.hnote,.season,.plabel,.foot,.credit .cr-sub,.keyhelp,.sh .scond{font-size:12px}
+.qc,.ss,.shint,.hmeta,.hnote,.season,.foot,.credit .cr-sub,.keyhelp,.sh .scond{font-size:12px}
 .badge,.badge.auto,.badge.ing,.pill,.sw,.nowtag,.mchip,.mchip b,.tb span,.sq,.c5t-st,.c5t-tip-s{font-size:11px}
 .mono,code,.qc b,.dday,.cprice b,.tscore,.q,.rlv,.rrg,.fl,.kv b{font-variant-numeric:tabular-nums}
 /* 개인정보·입력 16px */
@@ -884,7 +877,6 @@ input[type=number]{font-variant-numeric:tabular-nums}
 :root{--dim:#aab2c4;--dim2:#8f99ae}
 /* 11~12px 회색 보조 글자 — 최소 11.5~12px · 대비 한 단계 밝게 */
 .shint{font-size:11.5px;color:#9aa4b8}
-.plabel{font-size:11.5px;color:#aab2c4}
 .credit{font-size:11.5px;color:#9aa5b8}
 .credit .cr-sub{font-size:11px;color:#8f9ab0}
 .footmeta{font-size:11px;color:#93a0b4}
@@ -1006,8 +998,8 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
 
 <div class="topbar">
   <div class="pwrap">
-    <!-- 62차 (v145) — 사용자 지시 «위에진행도표시는없애버려»: 맨 위 «진행도 N / N» 텍스트·빨간 진행도 바(#ptext · #ptrack)는
-         화면에서 뺐어요. «수동 N» 칩·«↩ 되돌리기» 버튼은 필요할 때만 이 줄에 나타나며, 없을 때는 높이 0 -->
+    <!-- 62차 (v145) — 맨 위 «N / N» 체크 표시와 빨간 바(#ptext · #ptrack)는 화면에서 뺐어요.
+         «수동 N» 칩·«↩ 되돌리기» 버튼은 필요할 때만 이 줄에 나타나며, 없을 때는 높이 0 -->
     <div class="prow">
       <span class="mchip" id="mchip">수동 <b id="mchipv">0</b></span>
       <button class="pundo" id="pundo" type="button" hidden title="방금 한 체크를 되돌린다">↩ 되돌리기</button>
@@ -1015,7 +1007,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
   <header class="hero">
     <div class="hhead">
-      <h1><img class="hlogo" src="assets/challengers-logo.png?v=152" alt="챌린저스 월드">챌린저스 가이드</h1>
+      <h1><img class="hlogo" src="assets/challengers-logo.png?v=153" alt="챌린저스 월드">챌린저스 가이드</h1>
       <div class="hact">
         <span class="dday" id="dday">D-1</span>
         <button class="calbtn" id="calbtn" type="button" data-cal-open="1" aria-label="시즌 캘린더" title="시즌 캘린더"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17"/><path d="M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg></button>
@@ -1114,28 +1106,28 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=152" defer></script>
-<script src="c5_item_icons.js?v=152" defer></script>
-<script src="c5_skill_icons.js?v=152" defer></script>
-<script src="c5_calc.js?v=152" defer></script>
-<script src="c5_hero.js?v=152" defer></script>
+<script src="c5_icons.js?v=153" defer></script>
+<script src="c5_item_icons.js?v=153" defer></script>
+<script src="c5_skill_icons.js?v=153" defer></script>
+<script src="c5_calc.js?v=153" defer></script>
+<script src="c5_hero.js?v=153" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=152" defer></script>
-<script src="c5_jobs_p2.js?v=152" defer></script>
-<script src="c5_jobs_p3.js?v=152" defer></script>
-<script src="c5_jobs_hexa.js?v=152" defer></script>
+<script src="c5_jobs_data.js?v=153" defer></script>
+<script src="c5_jobs_p2.js?v=153" defer></script>
+<script src="c5_jobs_p3.js?v=153" defer></script>
+<script src="c5_jobs_hexa.js?v=153" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=152" defer></script>
-<script src="class_coef_extra.js?v=152" defer></script>
-<script src="core.js?v=152" defer></script>
-<script src="c5_spec.js?v=152" defer></script>
+<script src="job_cuts_extra.js?v=153" defer></script>
+<script src="class_coef_extra.js?v=153" defer></script>
+<script src="core.js?v=153" defer></script>
+<script src="c5_spec.js?v=153" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=152" defer></script>
-<script src="c5_tab_dash.js?v=152" defer></script>
-<script src="c5_gh_nexon.js?v=152" defer></script>
-<script src="c5_tab_road.js?v=152" defer></script>
-<script src="c5_janus_imgs.js?v=152" defer></script>
-<script src="c5_tab_rest.js?v=152" defer></script>
+<script src="c5_goal.js?v=153" defer></script>
+<script src="c5_tab_dash.js?v=153" defer></script>
+<script src="c5_gh_nexon.js?v=153" defer></script>
+<script src="c5_tab_road.js?v=153" defer></script>
+<script src="c5_janus_imgs.js?v=153" defer></script>
+<script src="c5_tab_rest.js?v=153" defer></script>
 <script>
 (function(){
 "use strict";
@@ -1378,7 +1370,7 @@ function ckMirror(id, on){
 /* 44차 (v124) — 「이 구간 완료」 같은 «파생 체크»는 공용 키→ 캐릭터 스코프로 접지 않아요.
    · 육성·아이템 탭 모듈(c5_tab_rest)은 단계의 하위 줄이 모두 끝났다고 판단하면
      「이 구간 완료」 머리 체크를 스스로 켜서 공용 키에 쓴다(사용자가 누른 것이 아니어요).
-   · 그 값을 그대로 접으면 진행도가 «체크하지 않았는데» 2/106 → 6/106 → 8/106 처럼 올라가요.
+   · 그 값을 그대로 접으면 체크 집계가 «체크하지 않았는데» 2/106 → 6/106 → 8/106 처럼 올라가요.
    · 화면에 실제로 그려진 체크가 `이 구간 완료`(aria-label)면 접지 않아요.
      (사용자가 직접 누를 때는 index.html 의 change 핸들러가 스코프 키에 저장해요) */
 function isDerivedMirrorId(id){
@@ -1393,7 +1385,7 @@ function isDerivedMirrorId(id){
   } catch (e) {}
   return false;
 }
-/* 진행도에서 빼는 «파생» 체크 id — 아이템 탭 단계 머리(i_stepN)는 하위 줄 합계로 자동으로 켜지는 값이다 */
+/* 체크 집계에서 빼는 «파생» 체크 id — 아이템 탭 단계 머리(i_stepN)는 하위 줄 합계로 자동으로 켜지는 값이다 */
 function isDerivedCkId(id){
   return /^i_step[0-9]+$/.test(String(id || ""));
 }
@@ -2076,7 +2068,7 @@ function badge(done, auto){
 function badgeSpan(id, done, auto){
   return '<span class="bd" data-bd="' + id + '">' + badge(done, auto) + '</span>';
 }
-/* 진행도 집계 배열 — 같은 키를 두 번 넣지 않는다 (P0 #8) */
+/* 체크 집계 배열 — 같은 키를 두 번 넣지 않는다 (P0 #8) */
 function pushId(id){
   if (!id) return;
   for (var i = 0; i < IDS.length; i++) if (IDS[i] === id) return;
@@ -3312,7 +3304,7 @@ function renderAll(){
   }
   return parts.join("");
 }
-/* ── 진행도 (40차 P0 #3) ──────────────────────────────────────────────
+/* ── 체크 집계 (40차 P0 #3) ────────────────────────────────────────────
    · 분모 = 이 캐릭터에서 **한 번이라도 그려진 체크 항목**의 합집합(기기에 저장)
      → 목표 티어를 바꾸거나 수동 레벨을 넣어도 분모가 튀지 않는다(항목이 늘기만 해요)
    · 분자 = 그중 **사용자가 직접 체크할 수 있는 항목**의 체크 수.
@@ -3320,7 +3312,7 @@ function renderAll(){
    · 같은 키가 여러 탭에 그려져도 1개로 센다 */
 var PROG_IDS_KEY = 'ch5k_prog_';     /* 체크 항목 합집합 — 캐릭터별 */
 /* 41차
-   · 「육성 STEP」 아코디언 체크(step2·i_step3 …)도 이제 전역 진행도에 들어간다 (사용자 P1)
+   · 「육성 STEP」 아코디언 체크(step2·i_step3 …)도 이제 전역 체크 집계에 들어간다 (사용자 P1)
      예전에는 분모가 흔들려 뺐지만, 합집합으로 고정해 두면 한 번 보인 항목은 계속 분모에 남아 흔들리지 않는다
    · 단, 아이템 탭의 「🚫 이 목표에서는 사지 않는 줄」 안에 접혀 있는 행은 «할 일»이 아니므로 분모·분자에서 뺍다
    · 예전 버전이 저장해 둔 «자동 판정» 키가 합집합에 남아 있으면, 아무것도 체크하지 않았는데 1/103 처럼
@@ -3380,7 +3372,7 @@ function progress(){
       id = els[i].getAttribute('data-ck');
       if (!id || seen[id]) continue;      /* 중복 키는 분자·분모 한 번만 (P0 #8) */
       seen[id] = 1;
-      if (isAuto(id) || els[i].disabled === true) continue;   /* 자동·잠금 항목은 진행도에서 제외 */
+      if (isAuto(id) || els[i].disabled === true) continue;   /* 자동·잠금 항목은 체크 집계에서 제외 */
       if (progSkipEl(els[i])) continue;                       /* 「사지 않는 줄」은 할 일이 아니다 */
       if (!knownMap[id]){ knownMap[id] = 1; known.push(id); added = true; }
     }
@@ -3420,7 +3412,7 @@ function paintProgress(){
   if (t){
     t.textContent = p.done + " / " + p.total;
     /* 계산 기준을 항상 볼 수 있게 — 탭 전체에서 서로 다른 체크 항목(같은 키는 1개) */
-    t.title = '진행도 ' + p.done + '/' + p.total + ' — 이 캐릭터의 체크 항목 ' + p.total + '개 중 ' + p.done + '개 완료 (같은 키는 1개, 자동 판정 항목 제외)';
+    t.title = '체크 ' + p.done + '/' + p.total + ' — 이 캐릭터의 체크 항목 ' + p.total + '개 중 ' + p.done + '개 완료 (같은 키는 1개, 자동 판정 항목 제외)';
   }
   if (bar){
     bar.setAttribute('aria-valuenow', String(p.done));
@@ -3711,7 +3703,7 @@ function polishWatch(){
    56차 (v137 P0) — 초기화가 끝나기 전의 «티어 빠른 설정(프리셋)» 조작·저장 차단
    · 부팅 직후(비동기 API 조회·기기 복원이 아직 안 끝난 상태)에 계산기 프리셋을 누르면
      캐릭터 기록이 비어 있는 상태로 계산기 상태가 저장되고, 그 저장값이 화면(수동 레벨·직업·
-     진행도)과 섞여 사용자가 넣은 값을 덮어썼어요.
+     체크 집계)과 섞여 사용자가 넣은 값을 덮어썼어요.
    · calcInitReady() 가 false 인 동안
        ① 프리셋·초기화 버튼 클릭을 막고 안내만 띄운다
        ② 계산기 저장 키(c5c_cw_v1) 쓰기를 건너뛴다
@@ -5294,11 +5286,11 @@ function snapshotCharState(){
     err: state.err || "",
     /* 53차 (v133 P1) — «100% 원복»용 스냅샷. 이 세 가지가 없어서 조회가 남긴 것이 그대로 남았어요.
        · st  : state 전부(이름·data·수동레벨·조회 플래그)
-       · ls  : localStorage 의 ch5_*(체크·메모·설정)·ch5k_prog_*(진행도 합집합)·ch5c_*(포인터·스냅샷)
+       · ls  : localStorage 의 ch5_*(체크·메모·설정)·ch5k_prog_*(체크 집계 합집합)·ch5c_*(포인터·스냅샷)
        · dev : 쿠키(name·nick·name_at·manual_lv·mlv_mig·설정 2종)
        · hint: 헤더 안내 배너(문구·닫기 버튼·클래스·종류)
        → v131 까지는 이름·data·수동레벨만 되돌려서, 같은 닉네임을 다시 조회했다가 [취소]하면
-         공용 체크 거울에 그 캐릭터 체크가 남아 진행도가 1/43 → 5/43 으로 올라가고
+         공용 체크 거울에 그 캐릭터 체크가 남아 체크 집계가 1/43 → 5/43 으로 올라가고
          «Lv.30 적용 중»·«등록을 취소했어요» 안내가 그대로 남았어요. */
     st: snapStateAll(),
     ls: snapLsAll(),
@@ -5322,7 +5314,7 @@ function restoreStateAll(o){
     for (k in o) if (Object.prototype.hasOwnProperty.call(o, k)) state[k] = o[k];
   } catch (e) {}
 }
-/* 사용자 값이 사는 localStorage 키 전부(체크·메모·진행도·포인터·스냅샷·설정) */
+/* 사용자 값이 사는 localStorage 키 전부(체크·메모·체크 집계·포인터·스냅샷·설정) */
 function snapLsAll(){
   var out = {}, i, k, n = 0;
   try { n = localStorage.length || 0; } catch (e) { n = 0; }
@@ -5397,10 +5389,10 @@ function cancelSetupRestore(){
   /* 53차 (v133 P1) — «조회 전 상태 100% 원복»
      ① state 전부(이름·data·수동레벨·조회 플래그·오류)
      ② 쿠키(name·nick·name_at·manual_lv·설정 2종)
-     ③ localStorage(체크·메모·진행도 합집합·포인터·스냅샷·설정)
+     ③ localStorage(체크·메모·체크 집계 합집합·포인터·스냅샷·설정)
      ④ 헤더 안내 배너(문구·종류·닫기 상태)
      → 순서가 중요하다: state 를 먼저 되돌려야 curChar() 가 «조회 전» 값을 보고,
-       그 뒤 저장소를 되돌리면 공용 체크 거울·진행도가 같이 제자리로 가요. */
+       그 뒤 저장소를 되돌리면 공용 체크 거울·체크 집계가 같이 제자리로 가요. */
   restoreStateAll(p.st);
   /* 46차 (v126) — 취소로 돌아갈 때 «그때의 실패 배너» 는 되살리지 않는다(사용자 결정).
      나머지(이름·data·수동레벨·안내 배너)는 조회 전 그대로. */
@@ -5452,7 +5444,7 @@ function registerNick(name){
   setupRestore = null;
   var prev = snapshotCharState();
   /* 취소되면 이번 조회가 남긴 것을 되돌리기 위해 «시도한 닉네임»을 적어 둬요.
-     (설정·진행도·체크·포인터는 snapshotCharState 가 통째로 담아 두고, 취소 때 통째로 되돌린다 — v133) */
+     (설정·체크 집계·체크·포인터는 snapshotCharState 가 통째로 담아 두고, 취소 때 통째로 되돌린다 — v133) */
   try { setupPurge = { name: name }; } catch (e0) { setupPurge = null; }
   var pr = query(name, false, { seed: true });     /* 새 캐릭터 등록 — 처음 한 번만 설정 시드 */
   var done = function(d){
