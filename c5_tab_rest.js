@@ -369,6 +369,42 @@
     ".c5r-scdiff.d-normal{background:rgba(8,145,178,.92)}",
     ".c5r-scdiff.d-hard{background:rgba(190,18,60,.92)}",
     ".c5r-scdiff.d-chaos{background:rgba(51,65,85,.94);border-color:rgba(248,113,113,.55)}",
+    /* v154 — LV/F 반감 뱃지 · 보스 상세 팝업 */
+    ".c5r-tap{cursor:pointer}",
+    ".c5r-scflags{position:absolute;left:2px;top:2px;display:flex;flex-direction:column;gap:2px;align-items:flex-start;pointer-events:none}",
+    ".c5r-scflags + .c5r-scdiff{}",
+    ".c5r-scflag{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:15px;padding:0 3px;border-radius:99px;background:#dc2626;color:#fff;font-size:8px;font-weight:900;line-height:1;border:1px solid rgba(255,255,255,.28);letter-spacing:.01em}",
+    ".c5r-scflag.f{background:#b91c1c}",
+    ".c5r-scimg:has(.c5r-scflags) .c5r-scdone{top:2px}",
+    ".c5binfo-ov{display:none;position:fixed;inset:0;z-index:120;background:rgba(3,4,8,.66);align-items:center;justify-content:center;padding:16px}",
+    ".c5binfo-ov.open{display:flex}",
+    ".c5binfo-box{width:min(360px,100%);max-height:86vh;overflow:auto;background:#14161d;border:1px solid #2c3140;border-radius:14px;padding:14px 14px 12px;box-shadow:0 18px 50px rgba(0,0,0,.55)}",
+    ".c5bi-hd{display:flex;align-items:center;gap:7px;margin-bottom:10px}",
+    ".c5bi-diff{font-size:10px;font-weight:900;padding:2px 6px;border-radius:5px;background:#475569;color:#fff;letter-spacing:.03em}",
+    ".c5bi-diff.d-easy{background:#475569}.c5bi-diff.d-normal{background:#0891b2}.c5bi-diff.d-hard{background:#be123c}.c5bi-diff.d-chaos{background:#334155;border:1px solid rgba(248,113,113,.55)}.c5bi-diff.d-extreme{background:#991b1b}",
+    ".c5bi-hd b{font-size:15px;font-weight:800;color:#f3f5fa;min-width:0;word-break:keep-all}",
+    ".c5bi-party{font-style:normal;font-size:11px;color:#9aa2b6;margin-left:2px}",
+    ".c5bi-x{margin-left:auto;background:none;border:0;color:#8e96a8;font-size:15px;padding:3px 6px;cursor:pointer}",
+    ".c5bi-cry{display:flex;align-items:center;justify-content:space-between;background:#0e1016;border:1px solid #242938;border-radius:9px;padding:9px 10px;margin-bottom:8px}",
+    ".c5bi-cry span{font-size:11px;color:#9aa2b6}",
+    ".c5bi-cry b{font-size:14px;color:#fde68a;font-weight:800}",
+    ".c5bi-tbl{background:#0e1016;border:1px solid #242938;border-radius:9px;padding:6px 10px;margin-bottom:8px}",
+    ".c5bi-r{display:grid;grid-template-columns:1.15fr .7fr .7fr .75fr;gap:4px;padding:5px 0;font-size:11.5px;color:#c9d0de;align-items:center}",
+    ".c5bi-r + .c5bi-r{border-top:1px solid #1c2030}",
+    ".c5bi-rh{font-size:10px;color:#7f879a;padding-bottom:2px}",
+    ".c5bi-r span:nth-child(n+2){text-align:right}",
+    ".c5bi-r .no{color:#f87171;font-weight:800}.c5bi-r .ok{color:#86efac;font-weight:800}",
+    ".c5bi-red{font-size:11.5px;font-weight:800;color:#f87171;text-align:center;padding:7px 6px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;margin-bottom:8px}",
+    ".c5bi-red i{font-style:normal;font-size:9px;padding:1px 4px;border-radius:99px;background:#dc2626;color:#fff;margin-left:3px}",
+    ".c5bi-full{font-size:11.5px;font-weight:800;color:#86efac;text-align:center;padding:7px 6px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);border-radius:8px;margin-bottom:8px}",
+    ".c5bi-lock{font-size:11px;color:#fca5a5;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.22);border-radius:8px;padding:6px 9px;margin-bottom:8px}",
+    ".c5bi-cut{background:#0e1016;border:1px solid #242938;border-radius:9px;padding:4px 10px;margin-bottom:8px}",
+    ".c5bi-cut div{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:11px;color:#9aa2b6}",
+    ".c5bi-cut div + div{border-top:1px solid #1c2030}",
+    ".c5bi-cut b{color:#e7ebf3;font-size:12.5px}",
+    ".c5bi-cut b.ok{color:#86efac}.c5bi-cut b.no{color:#f87171}",
+    ".c5bi-ft{font-size:9.5px;color:#6f7789;line-height:1.5}",
+    ".c5bi-none{font-size:11px;color:#9aa2b6;padding:8px 2px}",
     ".c5r-scdiff.d-extreme{background:rgba(153,27,27,.95);border-color:rgba(252,165,165,.6)}",
     ".c5r-scpill{width:100%;padding:2px 2px;border-radius:4px;font-size:9px;letter-spacing:-.04em;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5r-scpill.s-no{background:#374151;color:#e5e7eb}",
@@ -1569,6 +1605,135 @@
     if (key === "grand") return goalKey === "gm281" ? "gm281" : "gm285";
     return key;
   }
+  /* ═══════════════════════════════════════════════════════════════════
+   * v154 — 보스 타일 상세 팝업 (maplescouter 「선택받은 세렌」 팝업 구성)
+   *   · 난이도 뱃지 + 보스 이름 + 인원수 · 결정석 가격 · 보스/유저 레벨·포스와 배율
+   *   · 최종뎀 반감 % · 헥사환산(보스컷) 배율·요구 헥사환산·남은 환산
+   * ═══════════════════════════════════════════════════════════════════ */
+  var BI_CRYSTAL_ALIAS = { "가엔슬": "가디언 엔젤 슬라임", "블러디 퀸": "블러디퀸", "흉성": "찬란한 흉성",
+    "찬란한 흉성": "찬란한 흉성", "대적자": "최초의 대적자", "칼로스": "감시자 칼로스", "세렌": "선택받은 세렌" };
+  function biCrystalOf(name) {
+    try {
+      var CR = root.C5_CALC && root.C5_CALC.crystals;
+      if (!CR) return null;
+      var all = (CR.WEEKLY || []).concat(CR.MONTHLY || []);
+      var nm = String(name || "").replace(/^.*? /, "");
+      var want = BI_CRYSTAL_ALIAS[nm] || nm;
+      var i;
+      for (i = 0; i < all.length; i++) if (all[i].name === want) return all[i];
+      for (i = 0; i < all.length; i++) if (all[i].name.indexOf(want) >= 0 || want.indexOf(all[i].name) >= 0) return all[i];
+    } catch (e) {}
+    return null;
+  }
+  function biInfo(name, diff) {
+    var S = SPEC(), out = { name: String(name || ""), diff: String(diff || ""), ok: false };
+    try { out.diffKr = (root.C5_CALC && root.C5_CALC.cw && root.C5_CALC.cw.diffLabel) ? root.C5_CALC.cw.diffLabel(diff) : DIFF_KR(diff); } catch (e) { out.diffKr = DIFF_KR(diff); }
+    if (!S || (S.ready && !S.ready())) return out;
+    var c = null;
+    try { c = S.cutBadge(name, diff); } catch (e) { c = null; }
+    if (!c) return out;
+    out.ok = true; out.cut = c;
+    out.pct = c.pct; out.ratio = c.ratioRaw; out.req = c.req;
+    out.verdict = c.verdict; out.cls = c.cls; out.blocked = c.blocked; out.label = c.label;
+    out.bossFull = c.boss || (out.diffKr + " " + name);
+    out.base = String(out.bossFull).replace(/^(익스트림|카오스|하드|노말|이지)\s+/, "");
+    out.lv = c.lv; out.force = c.force; out.kind = c.kind;
+    out.party = c.party || 1;
+    out.lvMult = c.lvMult; out.forceMult = c.forceMult; out.forceMax = c.forceMax;
+    out.lvRatio = c.lvRatio; out.forceRatio = c.forceRatio; out.totalRatio = c.totalRatio;
+    out.lvBadge = c.lvBadge; out.fBadge = c.fBadge;
+    var fi = null; try { fi = S.force ? S.force() : null; } catch (e) { fi = null; }
+    out.userLv = 0; try { out.userLv = S.level ? S.level() : 0; } catch (e) {}
+    if (!out.userLv) { try { var ch = root.CH5 && root.CH5.state && root.CH5.state.data; out.userLv = num(ch && ch.level); } catch (e) {} }
+    out.userArc = num(fi && fi.arc); out.userAut = num(fi && fi.aut);
+    out.userForce = out.kind === "arc" ? out.userArc : out.userAut;
+    out.forceName = out.kind === "arc" ? "아케인포스" : "어센틱포스";
+    try { out.hexa = num(S.spec() && S.spec().hexa); } catch (e) { out.hexa = 0; }
+    var cr = biCrystalOf(out.base || name);
+    if (cr) {
+      out.crystalName = cr.name; out.crystalMaxParty = cr.maxParty;
+      try { out.crystal = (root.C5_CALC.crystals.price)(cr, out.diffKr); } catch (e2) { out.crystal = 0; }
+      if (cr.maxParty) out.party = cr.maxParty;
+    }
+    if (!out.party) out.party = 1;
+    return out;
+  }
+  function bossDetailHtml(name, diff) {
+    var I = biInfo(name, diff), c = I.cut || {};
+    var h = '<div class="c5bi-hd">'
+      + '<span class="c5bi-diff d-' + esc(String(I.diff || "").toLowerCase()) + '">' + esc(String(I.diff || "").toUpperCase()) + '</span>'
+      + '<b>' + esc(I.crystalName || I.base || I.name) + '</b>'
+      + '<em class="c5bi-party" title="파티 인원">👥 ' + esc(String(I.party || 1)) + '</em>'
+      + '<button type="button" class="c5bi-x" data-c5bi-close="1" aria-label="닫기">✕</button></div>';
+    if (!I.ok) {
+      h += '<div class="c5bi-none">이 보스의 컷(요구 헥사환산) 정보가 아직 없어요.</div></div>';
+      return h;
+    }
+    if (I.crystal) {
+      h += '<div class="c5bi-cry"><span>💠 결정석</span><b>' + esc(comma(I.crystal)) + ' 메소</b></div>';
+    }
+    var reductionPct = Math.max(0, (1 - num(I.totalRatio, 1)) * 100);
+    var lvPct = Math.round(num(I.lvMult, 1.2) * 1000) / 10;
+    var fPct = Math.round(num(I.forceMult, 1) * 1000) / 10;
+    h += '<div class="c5bi-tbl">'
+      + '<div class="c5bi-r c5bi-rh"><span></span><span>보스</span><span>유저</span><span>배율</span></div>'
+      + '<div class="c5bi-r"><span>레벨</span><span>' + esc(String(I.lv || "—")) + '</span><span>' + esc(String(I.userLv || "—")) + '</span>'
+      + '<span class="' + (I.lvBadge ? "no" : "ok") + '">' + esc(lvPct ? String(lvPct).replace(/\.0$/, "") + "%" : "—") + '</span></div>'
+      + '<div class="c5bi-r"><span>' + esc(I.forceName) + '</span><span>' + esc(String(I.force || 0)) + '</span><span>' + esc(String(I.userForce || 0)) + '</span>'
+      + '<span class="' + (I.fBadge ? "no" : "ok") + '">' + esc(I.force > 0 ? String(fPct).replace(/\.0$/, "") + "%" : "없음") + '</span></div>'
+      + '</div>';
+    if (reductionPct > 0.005) {
+      h += '<div class="c5bi-red">최종뎀 ' + esc((Math.round(reductionPct * 100) / 100).toFixed(2).replace(/0$/, "").replace(/\.$/, "")) + '% 반감 받는 중'
+        + (I.lvBadge ? ' <i>LV</i>' : '') + (I.fBadge ? ' <i>F</i>' : '') + '</div>';
+    } else {
+      h += '<div class="c5bi-full">풀 배율 — 레벨 ' + esc(String(lvPct).replace(/\.0$/, "")) + '% · ' + esc(I.forceName) + ' ' + esc(String(fPct).replace(/\.0$/, "")) + '%</div>';
+    }
+    if (I.blocked) {
+      h += '<div class="c5bi-lock">🔒 입장 조건 — ' + esc(I.label || "") + '</div>';
+    }
+    h += '<div class="c5bi-cut">'
+      + '<div><span>헥사환산 배율 (보스컷)</span><b class="' + (I.ratio >= 1 ? "ok" : "no") + '">' + esc(I.pct || "—") + '</b></div>'
+      + '<div><span>판정</span><b>' + esc(I.verdict || "—") + '</b></div>'
+      + '<div><span>요구 헥사환산</span><b>' + esc(I.req ? comma(I.req) : "—") + '</b></div>'
+      + (I.hexa ? '<div><span>내 헥사환산</span><b>' + esc(comma(I.hexa)) + '</b></div>' : '')
+      + (I.hexa && I.req ? '<div><span>' + (I.hexa >= I.req ? "여유" : "남은 헥사환산") + '</span><b>' + esc(comma(Math.abs(I.req - I.hexa))) + '</b></div>' : '')
+      + '</div>';
+    h += '<div class="c5bi-ft">레벨 배율 ' + esc(String(lvPct).replace(/\.0$/, "")) + '% / 최대 120% · ' + esc(I.forceName) + ' 배율 ' + esc(String(fPct).replace(/\.0$/, "")) + '% / 최대 ' + esc(String(Math.round(num(I.forceMax, 1.25) * 100))) + '% 를 반영한 배율이에요.</div>';
+    h += '</div>';
+    return h;
+  }
+  function closeBossInfo() {
+    try {
+      var el = DOC && DOC.getElementById("c5binfo");
+      if (el) { el.classList.remove("open"); el.innerHTML = ""; }
+    } catch (e) {}
+  }
+  function openBossInfo(name, diff) {
+    if (LAST_CTX && LAST_CTX.rerender) { /* 화면은 루트에서 직접 그려요 */ }
+    try {
+      if (!DOC || !DOC.body) return;
+      var el = DOC.getElementById("c5binfo");
+      if (!el) { el = DOC.createElement("div"); el.id = "c5binfo"; el.className = "c5binfo-ov"; DOC.body.appendChild(el); }
+      el.innerHTML = '<div class="c5binfo-box" role="dialog" aria-label="보스 상세 정보">' + bossDetailHtml(name, diff) + '</div>';
+      el.classList.add("open");
+    } catch (e) {}
+  }
+  function onBossInfoClick(e) {
+    try {
+      var t = e && e.target;
+      if (!t || !t.closest) return;
+      var cl = t.closest("[data-c5bi-close]");
+      if (cl) { e.preventDefault && e.preventDefault(); closeBossInfo(); return; }
+      if (t.closest(".c5binfo-ov") && !t.closest(".c5binfo-box")) { closeBossInfo(); return; }
+      var b = t.closest("[data-c5bi]");
+      if (b) {
+        var raw = String(b.getAttribute("data-c5bi") || "");
+        var i = raw.indexOf("|");
+        if (i > 0) { e.preventDefault && e.preventDefault(); openBossInfo(raw.slice(0, i), raw.slice(i + 1)); }
+      }
+    } catch (err) {}
+  }
+
   function routeBody(ctx) {
     var C = CALC(), P = presets(), h = "";
     var done = clearIdxMerged(ctx);       /* v152 — API 스케줄러 ∪ 현황판 «클리어 보스 입력» 색인 */
@@ -1628,9 +1793,19 @@
           cardCls = "s-over"; pillCls = "s-over"; pctCls = "s-over";
         }
         var dEn = has ? String(b.diff || "").toUpperCase() : "";
-        body += '<div class="c5r-sccard ' + cardCls + (has ? "" : " off") + (clr ? " is-clr" : "") + '" title="' + esc(b.name + (has ? " " + DIFF_KR(b.diff) : "")) + '">'
+        /* v154 — 레벨 반감(LV)·포스 반감(F) 빨간 뱃지 + 누르면 보스 상세 정보 팝업 */
+        var lvB = !!(c && c.lvBadge), fB = !!(c && c.fBadge);
+        var flagH = '';
+        if (has && specReady) {
+          if (lvB) flagH += '<span class="c5r-scflag lv" title="레벨 반감 — 보스 레벨 ' + esc(String(c.lv || 0)) + ' vs 내 Lv.' + esc(String(S.level ? S.level() : (d && d.level) || 0)) + ' · 레벨 배율 ' + esc(String(Math.round(num(c.lvMult, 1.2) * 100))) + '%">LV</span>';
+          if (fB) flagH += '<span class="c5r-scflag f" title="포스 반감 — 요구 ' + esc(String(c.force || 0)) + ' · 포스 배율 ' + esc(String(Math.round(num(c.forceMult, 1) * 100))) + '%">F</span>';
+        }
+        body += '<div class="c5r-sccard ' + cardCls + (has ? "" : " off") + (clr ? " is-clr" : "") + (has ? " c5r-tap" : "") + '"'
+          + (has ? ' role="button" tabindex="0" data-c5bi="' + esc(b.name) + '|' + esc(String(b.diff || "")) + '"' : '')
+          + ' title="' + esc(b.name + (has ? " " + DIFF_KR(b.diff) : "")) + '">'
           + '<div class="c5r-scimg">' + ic("b:" + b.name, has ? DIFF_KR(b.diff) : "")
           + (clr ? '<span class="c5r-scdone">✓ ' + esc(clr) + '</span>' : (c && c.lvNeed ? '<span class="c5r-sclv">LV</span>' : ''))
+          + (flagH ? '<span class="c5r-scflags">' + flagH + '</span>' : '')
           + (has ? '<span class="c5r-scdiff d-' + esc(String(b.diff || "").toLowerCase()) + '">' + esc(dEn) + '</span>' : '')
           + '</div>'
           + (pillTxt ? '<div class="c5r-scpill ' + pillCls + '">' + esc(pillTxt) + '</div>' : "")
@@ -4045,6 +4220,7 @@
     try {
       DOC.addEventListener("change", onDocChange, true);
       DOC.addEventListener("click", onRowTap, false);
+      DOC.addEventListener("click", onBossInfoClick, false);
     } catch (e) {}
     /* 아이콘·계산기 모듈이 늦게 붙으면 한 번만 다시 그린다 */
     if (root.addEventListener) {
@@ -4071,6 +4247,8 @@
       { id: "item", n: 5, title: "🎯 아이템 루트" }
     ],
     renderBoss: renderBoss,
+    bossDetailHtml: bossDetailHtml,
+    bossDetailInfo: biInfo,
     renderTier: renderTier,
     renderItem: renderItem,
     render: function (which, ctx) {

@@ -1540,8 +1540,16 @@
       /* 43차 (v123 P1) — 「· 최근 접속」 라벨만 있고 날짜가 비어 있던 칸.
          오픈 API에는 «최근 접속일» 필드가 없으므로, 실제로 받은 <b>데이터 기준일</b>을 명시해요. */
       var seenTxt = shortDate(d0.date || "");
-      chips += '<span class="c5d-cp">전투력 <b>' + esc(B.fmt(d0.combat)) + '</b>'
-        + (seenTxt ? '<i> · ' + esc(seenTxt) + ' 기준</i>' : '') + '</span>';
+      /* v154 — 환산에 쓴 장비 프리셋(보스 세팅 P2)이 지금 접속한 장비와 다르면, API 전투력 대신
+         그 프리셋 기준으로 계산한 전투력을 보여 줘요. 같으면 API 전투력 그대로(오차 0). */
+      var cpShow = d0.combat, cpBoss = false;
+      try {
+        var spP = (root.C5_SPEC && root.C5_SPEC.ready && root.C5_SPEC.ready()) ? root.C5_SPEC.spec() : null;
+        var eqP = spP ? num(spP.eq) : 0, eqC0 = num(preset.equipped_no || 0);
+        if (spP && spP.cp > 0 && eqP && eqC0 && eqP !== eqC0) { cpShow = spP.cp; cpBoss = true; }
+      } catch (eCp) {}
+      chips += '<span class="c5d-cp"' + (cpBoss ? ' title="보스 세팅 장비 기준으로 계산한 전투력이에요 — 지금 접속 장비 기준 API 전투력은 ' + esc(B.fmt(d0.combat)) + '"' : '') + '>전투력 <b>' + esc(B.fmt(cpShow)) + '</b>'
+        + (cpBoss ? '<i> · 보스 세팅 기준</i>' : (seenTxt ? '<i> · ' + esc(seenTxt) + ' 기준</i>' : '')) + '</span>';
     }
     if (generalWorld) chips += '<span class="c5d-ps c5d-ps-off">일반 월드 · 챌린저스 미참여 — 티어/점수 해당 없음</span>';
     if (jobPicked) chips += '<span class="c5d-ps c5d-ps-job" title="수동입력에서 직접 고른 직업 — 직업정보·극딜은 이 직업 기준">직업정보 기준 <b>' + esc(jobEff) + '</b>'
@@ -1587,15 +1595,24 @@
         + c.sc.clears + '/' + c.sc.limit + '</b></span>';
     }
 
+    /* v154 — 캐릭터 이미지 아래 「착용 장비」 버튼 + 티어표 위 아코디언(보스 세팅 P2 5×6 장비창 + 상세 툴팁) */
+    var eqBtn = '<button type="button" class="c5d-eqbtn" data-eqacc-btn="1" aria-expanded="false" aria-controls="c5dEqAcc"'
+      + ' onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqToggle)window.C5_TAB_DASH.eqToggle(this)">'
+      + C5D_PTR_SVG + '<span>착용 장비</span></button>';
+    var eqAcc = eqAccordionHtml(d0);
     return '<section class="c5d-sec c5d-sec-first"><div class="c5d-card c5d-charcard">'
       + '<div class="c5d-who">'
-      + '<div class="c5d-ava">' + (img ? '<img src="' + img + '" alt="' + esc(d0.name) + '" onload="if(window.C5_TAB_DASH)window.C5_TAB_DASH.centerAvaImg(this)">' : silhouette()) + '</div>'
+      + '<div class="c5d-avaCol">'
+      + '<div class="c5d-ava">' + (img ? '<img src="' + img + '" crossorigin="anonymous" referrerpolicy="no-referrer" alt="' + esc(d0.name) + '" onload="if(window.C5_TAB_DASH)window.C5_TAB_DASH.centerAvaImg(this)">' : silhouette()) + '</div>'
+      + (manualOnly ? '' : eqBtn)
+      + '</div>'
       + '<div class="c5d-whoB">'
       + '<div class="c5d-wname">' + esc(d0.name) + '</div>'
       + '<div class="c5d-wmeta">' + esc(d0.world || "챌린저스") + (jobShown ? ' · ' + esc(jobShown) : '')
       + (d0.guild ? " · " + esc(d0.guild) : "") + '</div>'
       + '<div class="c5d-wrow">' + chips + '</div>'
       + '</div></div>'
+      + (manualOnly ? '' : eqAcc)
       + tierStrip(B, c.tier ? c.tier.n : 0, c)
       + (manualOnly
         ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로만 계산 중이에요. 장비·심볼·보스 기록은 <b>닉네임을 등록</b>하면 채워져요<br>· <b>환산·헥사·보스컷</b>은 등록 후 <b>실제 장착 장비 + 내실</b>로 계산해서 여기 보이는 추정과 다를 수 있어요</div>'
@@ -1603,7 +1620,7 @@
           ? '<div class="c5d-snote c5d-snote-off">' + esc(d0.world || "일반 월드") + ' 캐릭터는 <b>챌린저스 시즌 대상이 아니에요</b> — 챌린저스 티어·시즌 점수는 <b>계산하지 않아요</b>.<br>· 가이드·해방 계산기는 그대로 쓸 수 있어요</div>'
           : '<div class="c5d-snote">환산에 쓴 장비: <b>' + esc(specPresetLabel() || (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중")) + '</b>'
             + (typeof preset.farm_lines === "number" ? " · 사냥 줄 " + preset.farm_lines + "개" : "")
-            + ' · 전투력은 <b>지금 접속한 장비</b> 기준이라 보스 세팅과 다를 수 있어요'
+            + ' · 전투력은 <b>보스 세팅 기준</b>으로 계산해 표시해요(지금 접속 장비가 보스 세팅이면 API 전투력 그대로)'
             + (sp0 ? '<br>· 위 <b>환산·보스컷</b>은 ' + esc(specPresetLabel() || "자동 판정") + ' 장비로 계산한 추정값 — 장비 탭에서 프리셋을 바꾸면 같이 바뀌어요' : '')
             + (specPresetNote() ? '<br>· <b>' + esc(specPresetNote()) + '</b>' : '')
             + '<br>· <b>환산 기준</b> — 실제 장착 장비 + 어빌·유니온·링크·심볼·6차 반영(목표·대표 장비 <b>미리보기</b>와는 기준이 달라요)'
@@ -2923,6 +2940,141 @@
     return '<div class="c5d-card c5d-hcard">' + out + '</div>';
   }
 
+  /* ── v154 · 48직업 극딜 순서 · 평딜 사이클 ──────────────────────────────
+     출처: 인벤 「전 직업 극딜, 준극딜, 평딜 방법 모음」(2026-12-19) +
+           메이플의 정석(maplejs.kr) 「챌린저스 월드」 기준(2026-12-20).
+     데이터: jd.cycles { seq · seqSplit · semiSeq · burstOrigin · burst · semi · semiBase ·
+                        normalMain · normalCombo · normalShort · util · soulOff }
+     · 챌섭 기준 시퀀스에서는 소울 컨트랙트를 빼고, 리스트레인트 링에는 실버 티어 안내를 붙여요.
+     · 오리진(6분) 극딜과 2분 극딜을 나란히, 챌섭 준극딜 사이클과 평딜(주력기·짧쿨기)까지 보여줘요. */
+  function cycChip(B, it) {
+    var nm = String((it && it.name) || "").trim();
+    if (!nm) return "";
+    var inner = (nm === "시퀀스") ? seqIcon("극딜 시퀀스") : skIcon(B, nm);
+    var tip = nm + (it.grade ? " (" + it.grade + ")" : "");
+    var tag = "";
+    if (it.o) tag = '<i class="c5d-ftag">오리진</i>';
+    else if (it.m) tag = '<i class="c5d-ftag c5d-ftag-m">평딜</i>';
+    var sub = it.cd ? '<em class="c5d-cycd">' + esc(it.cd) + (it.note ? "*" : "") + '</em>' : "";
+    return '<span class="c5d-fc wrap c5d-cycc" title="' + esc(tip) + '" data-grade="' + esc(it.grade || "") + '">'
+      + inner + '<b>' + esc(nm) + '</b>' + tag + sub + '</span>';
+  }
+  function cycFlow(B, list) {
+    var out = "", i;
+    for (i = 0; i < (list || []).length; i++) out += cycChip(B, list[i]);
+    return out;
+  }
+  function cycBlock(label, cnt, inner) {
+    return '<div class="c5d-seq c5d-cycb"><div class="c5d-seqh"><b>' + esc(label) + '</b>'
+      + '<span>' + esc(cnt || "") + '</span></div>' + inner + '</div>';
+  }
+  function cycNotes(list) {
+    /* 스킬별 조작·쿨타임·특이사항 — 원문 그대로 작은 글씨로 (누락 없이) */
+    var seen = {}, out = [], i, k, it, nm, parts;
+    for (i = 0; i < (list || []).length; i++) {
+      it = list[i] || {}; nm = String(it.name || "").trim();
+      if (!nm || nm === "시퀀스") continue;
+      parts = [];
+      if (it.chip || it.ctrl) parts.push((it.chip || "조작") + (it.ctrl ? ": " + it.ctrl : ""));
+      if (it.cd) parts.push(it.cd + (it.note ? "*" : ""));
+      if (it.note) parts.push(it.note);
+      if (it.ex) parts.push(it.ex);
+      if (it.o) parts.push("오리진(6분)");
+      if (it.m) parts.push("평딜 주력기");
+      if (it.grade) parts.push(it.grade);
+      if (!parts.length) continue;
+      var line = "· " + nm + " — " + parts.join(" · ");
+      if (seen[line]) continue;
+      seen[line] = 1; out.push(line);
+    }
+    if (!out.length) return "";
+    return '<ul class="c5d-ul c5d-cycnotes">' + out.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>";
+  }
+  function burstCycleCard(B, jd, isOwn, s6Cores) {
+    var cy = (jd && jd.cycles) || null;
+    var head = '<div class="c5d-lab"><span class="c5d-li">⚔️</span>' + esc((jd && jd.branch) ? "" : "") + '극딜 순서 · 평딜 사이클'
+      + '<span class="c5d-cnt">' + (cy ? "챌섭 기준 · 오리진(6분) · 2분 · 준극딜 · 평딜" : "정리 중") + '</span></div>';
+    if (!cy) {
+      return '<div class="c5d-card c5d-hcard">' + head
+        + '<div class="c5d-note">이 직업의 극딜·평딜 사이클 데이터를 불러오지 못했어요. 직업 데이터가 갱신되면 여기에 표시돼요.</div></div>';
+    }
+    var H = head;
+    H += '<div class="c5d-note c5d-seqnote"><div class="c5d-nl">· 인벤 「전 직업 극딜, 준극딜, 평딜 방법 모음」(2026-12-19)을 그대로 옮기고, 챌린저스 월드 기준(메이플의 정석)으로 맞췄어요.</div>'
+      + '<div class="c5d-nl">· 연무장 데이터에서 극딜·준극딜 패턴을 뽑고, 그 사이에 많이 쓰는 스킬을 <b>평딜 주력기</b>, 60초 미만을 <b>짧쿨기</b>로 묶었어요. 평타는 빼고 셌어요.</div>'
+      + '<div class="c5d-nl">· 챌섭 기준 <b>소울 컨트랙트는 시퀀스에서 뺐고</b>(엔젤릭버스터처럼 직업 자체 소울 컨트랙트가 있는 경우는 남겨요), <b>리스트레인트 링</b>은 <b>실버 티어 보상 수령 후</b> 적용할 수 있어요.</div></div>';
+
+    /* ① 극딜 시퀀스 (버프) */
+    var seqLists = [];
+    if (cy.seqSplit) {
+      if ((cy.seqSplit.normal || []).length) seqLists.push({ label: "① 극딜 시퀀스 — 일반(2분)", list: cy.seqSplit.normal });
+      if ((cy.seqSplit.origin || []).length) seqLists.push({ label: "① 극딜 시퀀스 — 오리진(6분)", list: cy.seqSplit.origin });
+    } else if ((cy.seq || []).length) {
+      seqLists.push({ label: "① 극딜 시퀀스 (버프 · 1키)", list: cy.seq });
+    }
+    for (var si = 0; si < seqLists.length; si++) {
+      H += cycBlock(seqLists[si].label, seqLists[si].list.length + "개 · 시퀀스", '<div class="c5d-flow">' + cycFlow(B, seqLists[si].list) + "</div>");
+    }
+    if ((cy.semiSeq || []).length) {
+      H += cycBlock("①-2 준극딜 시퀀스 (쿨마다)", cy.semiSeq.length + "개", '<div class="c5d-flow">' + cycFlow(B, cy.semiSeq) + "</div>");
+    }
+    if ((cy.util || []).length) {
+      for (var ui = 0; ui < cy.util.length; ui++) {
+        var u0 = cy.util[ui] || {};
+        H += cycBlock("보조 시퀀스 · " + (u0.label || "보조"), (u0.skills || []).length + "개", '<div class="c5d-flow">' + cycFlow(B, u0.skills) + "</div>");
+      }
+    }
+
+    /* ② 오리진 극딜 · ③ 2분 극딜 */
+    if ((cy.burstOrigin || []).length) {
+      H += cycBlock("② 극딜 사이클 · 오리진 ON (6분)", cy.burstOrigin.length + "단계", '<div class="c5d-flow">' + cycFlow(B, cy.burstOrigin) + "</div>");
+    }
+    if ((cy.burst || []).length) {
+      H += cycBlock("③ 극딜 사이클 · 오리진 OFF (2분)", cy.burst.length + "단계", '<div class="c5d-flow">' + cycFlow(B, cy.burst) + "</div>");
+    }
+
+    /* ④ 준극딜 사이클 (챌섭) */
+    if ((cy.semi || []).length) {
+      H += cycBlock("④ 준극딜 사이클 (챌섭 기준)", cy.semi.length + "단계", '<div class="c5d-flow">' + cycFlow(B, cy.semi) + "</div>");
+    } else {
+      H += cycBlock("④ 준극딜 사이클", "따로 없음", '<div class="c5d-note">따로 묶어 둔 준극딜 사이클은 없어요 — 2분·1분 쿨 스킬을 쿨마다 돌려요.</div>');
+    }
+    if ((cy.semiBase || []).length) {
+      H += '<div class="c5d-note">· 본섭 기준 준극딜 사이클은 <b>' + esc(cy.semiBase.map(function (x) { return x.name; }).join(" → ")) + '</b>예요. 챌섭에서는 위 순서로 돌려요.</div>';
+    }
+
+    /* ⑤ 평딜 사이클 — 주력기 + 짧쿨기 */
+    var nh = "";
+    if ((cy.normalCombo || []).length) {
+      for (var ci = 0; ci < cy.normalCombo.length; ci++) {
+        var cr = cy.normalCombo[ci] || {};
+        nh += '<div class="c5d-cycrow"><span class="c5d-cycrl">' + esc(cr.label || "") + '</span><div class="c5d-flow">' + cycFlow(B, cr.skills) + "</div></div>";
+      }
+    } else if ((cy.normalMain || []).length) {
+      nh += '<div class="c5d-cycrow"><span class="c5d-cycrl">주력기</span><div class="c5d-flow">' + cycFlow(B, cy.normalMain) + "</div></div>";
+    }
+    if ((cy.normalShort || []).length) {
+      nh += '<div class="c5d-cycrow"><span class="c5d-cycrl">짧쿨기</span><div class="c5d-flow">' + cycFlow(B, cy.normalShort) + "</div></div>";
+    }
+    H += cycBlock("⑤ 평딜 사이클", ((cy.normalMain || []).length + (cy.normalShort || []).length) + "스킬", nh || '<div class="c5d-note">평딜 주력기 정보가 없어요.</div>');
+
+    /* 스킬 메모 (조작·쿨·특이사항·등급) */
+    var allItems = []
+      .concat(cy.seq || [], cy.seqSplit ? (cy.seqSplit.normal || []).concat(cy.seqSplit.origin || []) : [])
+      .concat(cy.semiSeq || [], cy.burstOrigin || [], cy.burst || [], cy.semi || [], cy.semiBase || [])
+      .concat(cy.normalMain || [], cy.normalShort || [])
+      .concat(cy.normalCombo ? cy.normalCombo.reduce(function (a, r) { return a.concat(r.skills || []); }, []) : []);
+    H += cycNotes(allItems);
+    H += '<div class="c5d-note">· 짧쿨기 쿨타임에 붙은 <b>*</b>는 위 메모에 이유가 적혀 있어요 · 연무장 표본에서 뽑아 스킬 순서가 뒤섞였을 수 있고, 연계 직업은 더 어색하게 보일 수 있어요 · 다다익쿨 직업은 고쿨뚝 사이클이 잡혔을 수 있어요.</div>';
+    if (isOwn && (s6Cores || []).length) {
+      H += '<div class="c5d-note">내 기록 연동 — '
+        + (s6Cores[0] ? "오리진 <b>" + esc(s6Cores[0].name) + " Lv." + hxInt(s6Cores[0].level) + "</b>" : "6차 오리진 미습득")
+        + (s6Cores[1] ? " · 어센트 <b>" + esc(s6Cores[1].name) + " Lv." + hxInt(s6Cores[1].level) + "</b>" : "")
+        + "</div>";
+    }
+    H += '<div class="c5d-srcs">출처 <a href="https://m.inven.co.kr/board/maple/5974/7574251?iskin=maple" target="_blank" rel="noopener noreferrer">인벤 · 전 직업 극딜, 준극딜, 평딜 방법 모음</a> · <a href="https://maplejs.kr/class-guide/" target="_blank" rel="noopener noreferrer">메이플의 정석 직업 공략(챌린저스 월드)</a></div>';
+    return '<div class="c5d-card c5d-hcard">' + H + "</div>";
+  }
+
   function renderJobGeneric(B, job, finalJob) {
     var d = B.data || {};
     MY_JOB_OK = true;               /* 아래에서 isOwn 으로 다시 정한다 */
@@ -3531,279 +3683,12 @@
       + "<br>챌린저스 서버는 <b>본섭 유니온·링크가 연동되지 않고</b> <b>챌린저스 월드 내 캐릭터끼리만</b> 적용돼요 — 위 링크 추천은 <b>본섭 기준 참고용</b>이에요 · 챌린저스 아티팩트(도전자의 공훈)는 별도 적용이에요.</div>";
     /* (링크 블록은 page 끝에서 붙인다 — 40차 추가 지시) */
 
-    /* ⑤ 극딜 순서 — 히어로 카드(heroBurstCard)와 같은 구성·같은 밀도
-         ① 극딜 시퀀스(묶는 버프) → ② 6분 오리진 극딜 → ③ 2분 극딜 → ④ 1분 극딜 + 핵심 팁
-       오리진 쿨은 6분(360초) 기준으로 통일해요. */
-    var s5 = isOwn ? (d.skills5 || []) : [];       /* 40차 — 다른 직업 탭에 내 5차 스킬을 섮지 않는다 */
+    /* ⑤ 극딜 순서 · 평딜 사이클 — v154 (48직업 전수 · 인벤 글 + 메이플의 정석 챌린저스 월드 기준) */
     var s6Cores = [];
     for (j = 0; j < cores.length; j++) {
       if (coreTypeKey(cores[j].type) === "스킬") s6Cores.push(cores[j]);
     }
-    var seqRx = /여신의 축복|초월자 시그너스의 축복|이계 여신의 축복|레디 투 다이|오버드라이브|오라 웨폰|메이플월드|그란디스|에픽 어드벤처|소울 컨트랙트|바디 오브 스틸|라스트 리조트|크리티컬 리인포스|로디드 다이스|웨폰 버라이어티/;
-    var bindSkill = null, seedRing = "";
-    for (j = 0; j < s5.length; j++) {
-      if (/에르다 노바/.test(s5[j].name || "")) { bindSkill = s5[j]; break; }
-    }
-    var eqItems = isOwn ? (d.items || []) : [];   /* 40차 — 내 장비(시드링)를 다른 직업 화면에 쓰지 않는다 */
-    for (j = 0; j < eqItems.length; j++) {
-      var iname = String((eqItems[j] && eqItems[j].name) || "");
-      if (/리스트레인트|웨폰퍼프|컨티뉴어스/.test(iname)) { seedRing = iname; break; }
-    }
-    var seqNames = (jd && (jd.sequence || jd.sequenceSkills || jd.seq)) || [];
-    var seqNameSet = {};
-    for (j = 0; j < seqNames.length; j++) {
-      var sN0 = jdName(seqNames[j]);
-      if (sN0) seqNameSet[normSkill(sN0)] = 1;
-    }
-
-    /* ── 42차 · 극딜 시퀀스 단일 출처 ────────────────────────
-       ①(시퀀스 목록)과 ②③(극딜 시퀀스 단계)이 서로 다른 목록을 보여 주던 문제를 없애요.
-       · sequences[0](6분)을 ①과 ②·③의 «극딜 시퀀스» 단계가 같이 쓴다
-       · 리스트레인트 링·컨티뉴어스 링(링 액티베이션)은 ① 시퀀스 안에 포함되어 1키로 함께 발동한다
-       · 오리진·어센트 등 6차 스킬은 ②·③에서 이어서 사용한다
-       · 1분 준극 시퀀스에는 시드링을 넣지 않는다 */
-    var RING_RX = /리스트레인트 링|컨티뉴어스 링|링 액티베이션/;
-    function ringNameOf(){
-      var txt = "";
-      try { txt = JSON.stringify([jd && jd.burst, jd && jd.sequences, jd && jd.sequence, jd && jd.miniBurst]) || ""; } catch (e) { txt = ""; }
-      return /컨티뉴어스 링/.test(txt) ? "컨티뉴어스 링" : "리스트레인트 링";
-    }
-    var myRing = ringNameOf();
-    function isOneMin(name){ return /1분|준극/.test(String(name || "")); }
-    function seqWithRing(list, name){
-      var arr = [], sx = {}, q0, nm0;
-      for (q0 = 0; q0 < (list || []).length; q0++) {
-        nm0 = jdName(list[q0]);
-        if (!nm0 || sx[normSkill(nm0)]) continue;
-        sx[normSkill(nm0)] = 1; arr.push(nm0);
-      }
-      if (!isOneMin(name) && !RING_RX.test(arr.join(" "))) arr.push(myRing);
-      return arr;
-    }
-    var seqMulti0 = (jd && Array.isArray(jd.sequences) && jd.sequences.length) ? jd.sequences : null;
-    var seqGroups = [], seqBase = [];
-    if (seqMulti0) {
-      for (j = 0; j < seqMulti0.length; j++) {
-        var g0 = seqMulti0[j] || {};
-        var gName = String(g0.name || ("극딜 시퀀스" + (j ? " " + (j + 1) : "")));
-        var gSk = seqWithRing(g0.skills || [], gName);
-        if (gSk.length) seqGroups.push({ name: gName, skills: gSk });
-        if (!seqBase.length && !isOneMin(gName)) seqBase = gSk;
-      }
-    } else if (seqNames.length) {
-      var baseSk = seqWithRing(seqNames, "");
-      if (baseSk.length) { seqGroups.push({ name: "극딜 시퀀스 (묶는 버프)", skills: baseSk }); seqBase = baseSk; }
-    }
-
-    /* 시드링만 적힌 단계는 빼고, "시드링 — 링 · 다른 스킬" 은 링만 도려낸다 (링은 시퀀스 안으로) */
-    function cleanStepTitle(t){
-      var s0 = String(t || "").trim();
-      if (!s0) return "";
-      if (/^(?:리스트레인트|컨티뉴어스) 링\s*(?:\([^)]*\))?$/.test(s0)) return "";
-      if (/^(?:시드링|링 액티베이션)\s*(?:\([^)]*\))?$/.test(s0)) return "";
-      var m0 = s0.match(/^시드링\s*[—\-:·]?\s*(?:리스트레인트|컨티뉴어스) 링\s*[·,+—\-]\s*(.+)$/);
-      if (m0 && m0[1]) return m0[1].trim();
-      return s0;
-    }
-
-    /* 데이터의 극딜 단계 → 화면용 (제목·설명·시퀀스/오리진 표시) */
-    var rawSteps = (jd && (jd.burst || jd.burstOrder || jd.bursts)) || [];
-    if (!rawSteps.length) {
-      rawSteps = [
-        { step: "1", title: "시퀀스 1키 + 엔버 링크" + (seedRing ? " + " + seedRing : " + 시드링"),
-          desc: "공용 극딜 버프를 시퀀스로 한 번에 올리고 시작해요." },
-        { step: "2", title: "바인드" + (bindSkill ? " (" + bindSkill.name + ")" : " (직업 바인드 / 에르다 노바)"),
-          desc: "보스 패턴을 끊고 시드링(15초) 안에 극딜을 다 넣어요." },
-        { step: "3", title: "오리진" + (s6Cores[0] ? " · " + s6Cores[0].name : " 스킬 (6차)"),
-          desc: s6Cores[0]
-            ? "6차 오리진(절대 바인드 포함, Lv." + hxInt(s6Cores[0].level) + ") — 6분(360초) 쿨마다 시드링과 함께."
-            : "6차 전직 후 열린 첫 번째 스킬 코어를 6분(360초)마다 사용해요." },
-        { step: "4", title: "어센트 · 주력기 반복 (240초)",
-          desc: s6Cores[1]
-            ? "두 번째 6차 스킬 코어(" + s6Cores[1].name + " Lv." + hxInt(s6Cores[1].level) + ") — 6분 오리진 극딜에 맞춰 시드링과 함께."
-            : "어센트 스킬은 4분(240초) 쿨 — 6분 오리진 극딜에 맞춰 쓰고 ③ 2분 극딜에서는 빼요." }];
-    }
-    var stepList = [];
-    for (j = 0; j < rawSteps.length; j++) {
-      var rs = rawSteps[j] || {};
-      var rT = cleanStepTitle(String(rs.title || rs.t || "").trim());
-      var rD = String(rs.desc || rs.s || "").trim();
-      if (!rT && !rD) continue;
-      if (!rT) continue;                    /* 시드링만 있던 단계 — 시퀀스 안으로 합쳤으니 뺀다 */
-      var isSeq = /시퀀스/.test(rT);
-      stepList.push({
-        n: String(stepList.length + 1),
-        t: isSeq ? "극딜 시퀀스 (1키)" : rT,
-        d: rD,
-        seq: isSeq,
-        org: /오리진|6분|360/.test(rT),
-        asc: /어센트|240초/.test(rT)
-      });
-    }
-    var hasSeqStep = false;
-    for (j = 0; j < stepList.length; j++) if (stepList[j].seq) { hasSeqStep = true; break; }
-    if (!hasSeqStep) {
-      stepList = [{ n: "1", t: "극딜 시퀀스 발동", seq: true, org: false, asc: false,
-        d: "①의 시퀀스를 1키로 발동하면 시드링까지 함께 켜져요." }].concat(stepList);
-    }
-    /* 오리진·어센트 단계가 없으면 자리를 잡아 ②/③을 가른다 */
-    var hasOrgStep = false, hasAscStep = false;
-    for (j = 0; j < stepList.length; j++) {
-      if (stepList[j].org) hasOrgStep = true;
-      if (stepList[j].asc) hasAscStep = true;
-    }
-
-    function flowGroup(label, cnt, chipHtml) {
-      return '<div class="c5d-seq"><div class="c5d-seqh"><b>' + esc(label) + "</b>"
-        + "<span>" + esc(cnt || "") + "</span></div>"
-        + '<div class="c5d-flow">' + chipHtml + "</div></div>";
-    }
-    function stepChip(st) {
-      var ic = "";
-      if (st.seq) {
-        /* 42차 — 칩은 ①과 «가튼 목록»을 그대로 그린다(제목 글자 파싱 X) */
-        var seqIc = "", sq0;
-        for (sq0 = 0; sq0 < seqBase.length && sq0 < 12; sq0++) seqIc += skIcon(B, seqBase[sq0]);
-        ic = seqIc || seqIcon(st.t);
-      } else {
-        var pts = String(st.t || "").replace(/\([^)]*\)/g, " ").split(/[·,+—→]/);
-        var icons = [], seenIc = {}, pi;
-        for (pi = 0; pi < pts.length && icons.length < 6; pi++) {
-          var pn = pts[pi].replace(/^(?:오리진|어센트|바인드|설치|극딜|준극딜|시퀀스|사전\s*준비)\s*[:\-—]?\s*/g, "").trim();
-          if (!pn || pn.length < 2) continue;
-          var h = skIcon(B, pn);
-          if (h && h.indexOf("c5d-ski-t") < 0 && !seenIc[h]) {
-            seenIc[h] = 1;
-            icons.push(h);
-          }
-        }
-        if (icons.length) ic = icons.join("");
-        else {
-          var found = iconInText(B, st.t + " " + st.d);
-          if (found) ic = skIcon(B, st.t, "", found);
-        }
-      }
-      return '<span class="c5d-fc wrap">' + ic + "<b>" + esc(st.t) + "</b>"
-        + (st.seq ? '<i class="c5d-ftag">재발동</i>' : (st.org ? '<i class="c5d-ftag">오리진</i>' : (st.asc ? '<i class="c5d-ftag">240초</i>' : "")))
-        + "</span>";
-    }
-    function stepsChips(list) {
-      var out = "", k2;
-      for (k2 = 0; k2 < list.length; k2++) out += stepChip(list[k2]);
-      return out;
-    }
-
-    var sqH = '<div class="c5d-lab"><span class="c5d-li">⚔️</span>극딜 순서'
-      + '<span class="c5d-cnt">2분 · 6분(오리진) 기준</span></div>'
-      /* 42차 — 안내문이 한 덩어리로 길게 붙어 잘려 보이던 것을 두 줄로 나눠 그대로 보이게 */
-      + '<div class="c5d-note c5d-seqnote">'
-      + '<div class="c5d-nl">· ①은 1키로 발동하는 극딜 시퀀스예요 — 시드링(링 액티베이션)이 포함되어 1키로 함께 켜지고, 오리진·어센트 등 6차 스킬은 ②·③에서 이어서 사용해요.</div>'
-      + '<div class="c5d-nl">· ②는 ① 시퀀스 발동 직후 시드링 15초 안에 바인드 → 오리진 → 어센트(6분 오리진 극딜에 맞춰 사용)를 몰아넣는 순서예요.</div>'
-      + '<div class="c5d-nl">· 어센트(240초)는 <b>오리진(6분)에 맞출 땐 6·12분</b>에 오리진과 함께 쓰고(2·4·8분은 아껴요), <b>쿨마다 돌릴 땐 4·8·12분 주기</b>로 써요 — ③ 2분 극딜에서는 빼요.</div>'
-      + '</div>';
-
-    /* ① 극딜 시퀀스 — 42차 단일 출처(seqGroups) 우선, 없으면 내 5차 스킬 중 공용 버프 */
-    if (seqGroups.length) {
-      for (var sm = 0; sm < seqGroups.length; sm++) {
-        var sqObj = seqGroups[sm];
-        var sqSk = sqObj.skills || [];
-        var smChips = "", smCnt = 0, seenSm = {}, smq;
-        for (j = 0; j < sqSk.length; j++) {
-          var smn = jdName(sqSk[j]);
-          if (!smn || seenSm[normSkill(smn)]) continue;
-          seenSm[normSkill(smn)] = 1;
-          smChips += '<span class="c5d-fc">' + skIcon(B, smn) + "<b>" + esc(smn) + "</b></span>";
-          smCnt++;
-        }
-        if (smChips) {
-          sqH += flowGroup((sm === 0 ? "① " : "") + (sqObj.name || "극딜 시퀀스"), smCnt + "개 · 1키", smChips);
-        }
-      }
-    } else {
-      var seqChips = "", seqCnt = 0;
-      for (j = 0; j < s5.length && seqCnt < 8; j++) {
-        if (!seqRx.test(s5[j].name || "")) continue;
-        seqChips += '<span class="c5d-fc">' + skIcon(B, s5[j].name, "", s5[j].icon)
-          + "<b>" + esc(s5[j].name) + "</b></span>";
-        seqCnt++;
-      }
-      if (seqChips) {
-        sqH += flowGroup("① 극딜 시퀀스 (묶는 버프)", seqCnt + "개 · 내 5차 기준", seqChips);
-      }
-    }
-
-    /* ② 6분 오리진 극딜 — 데이터의 전체 순서 */
-    sqH += flowGroup("② 6분 오리진 극딜", stepList.length + "단계", stepsChips(stepList));
-
-    /* ③ 2분 극딜 — 오리진·어센트(240초)를 뺀 순서(오리진 단계가 없으면 오리진 자리를 하나 빼고) */
-    var twoMin = [], k3;
-    for (k3 = 0; k3 < stepList.length; k3++) if (!stepList[k3].org && !stepList[k3].asc && !/^1분 준극딜/.test(stepList[k3].t)) twoMin.push(stepList[k3]);
-    if (!hasOrgStep) {
-      twoMin = [];
-      var orgCut = -1;
-      for (k3 = 0; k3 < stepList.length; k3++) if (!stepList[k3].seq && !stepList[k3].asc && !/^1분 준극딜/.test(stepList[k3].t)) { orgCut = k3; break; }
-      for (k3 = 0; k3 < stepList.length; k3++) if (k3 !== orgCut && !stepList[k3].asc && !/^1분 준극딜/.test(stepList[k3].t)) twoMin.push(stepList[k3]);
-    }
-    if (twoMin.length) {
-      sqH += flowGroup("③ 2분 극딜", (hasAscStep ? "오리진·어센트 빼고 " : "오리진 빼고 ") + twoMin.length + "단계", stepsChips(twoMin));
-    }
-
-    /* ④ 1분 준극딜 — 데이터의 miniBurst 우선, 없으면 공용/유틸 코어를 제외한 5차 공격 스킬 */
-    var oneMinChips = "", oneMinCnt = 0;
-    var miniB = (jd && Array.isArray(jd.miniBurst) && jd.miniBurst.length) ? jd.miniBurst : [];
-    if (miniB.length) {
-      for (j = 0; j < miniB.length; j++) {
-        var mbN = jdName(miniB[j]);
-        if (!mbN) continue;
-        oneMinChips += '<span class="c5d-fc">' + skIcon(B, mbN) + "<b>" + esc(mbN) + "</b></span>";
-        oneMinCnt++;
-      }
-    } else {
-      var utilRx = /쓸만한|로프|블링크|에르다 노바|스파이더|솔 야누스|에르다 샤워|크레스트|의지/;
-      for (j = 0; j < s5.length && oneMinCnt < 4; j++) {
-        var om = s5[j] || {};
-        var omN = String(om.name || "");
-        if (!omN || seqNameSet[normSkill(omN)] || seqRx.test(omN) || utilRx.test(omN)) continue;
-        oneMinChips += '<span class="c5d-fc">' + skIcon(B, omN, "", om.icon) + "<b>" + esc(omN) + "</b></span>";
-        oneMinCnt++;
-      }
-    }
-    if (oneMinChips) {
-      sqH += flowGroup("④ 1분 준극딜", miniB.length ? (oneMinCnt + "개 · 쿨마다") : "쿨 사이 채우기", oneMinChips);
-    }
-
-    sqH += '<ul class="c5d-ul">'
-      + "<li><b>극딜 시퀀스</b>는 ①을 1키로 발동 — 시드링(링 액티베이션)이 함께 켜지고, 시작할 때 한 번, <b>6분·2분 극딜 중간에 한 번 더</b> 눌러요.</li>"
-      + "<li><b>오리진</b>은 <b>6분(360초)</b> 쿨 — 2분 극딜에서는 오리진을 빼고 돌려요.</li>"
-      + "<li><b>어센트</b>는 <b>4분(240초)</b> 쿨 — <b>오리진(6분)에 맞출 땐 6·12분</b>(2·4·8분은 아껴요), <b>쿨마다 돌릴 땐 4·8·12분</b>. <b>③ 2분 극딜에서는 빼요</b>.</li>"
-      + "<li><b>바인드</b>" + (bindSkill ? "(" + esc(bindSkill.name) + ")" : "(직업 바인드 · 에르다 노바)") + "로 패턴을 끊고, <b>시드링 15초</b> 안에 오리진·어센트를 몰아쳐요.</li>"
-      + "<li><b>시드링</b> — ① 시퀀스에 시드링(리스트레인트 링)이 포함돼 1키로 함께 켜져요. 별도 단계는 없어요. 그 15초 안에 바인드 → 오리진 → 어센트를 넣어요.</li>"
-      + "<li><b>1분 극딜</b>은 쿨이 짧은 5차 스킬로 6분·2분 사이를 메워요.</li>"
-      + "<li>직업 고유 극딜 버프·설치기(도깨비·소환수 등)도 <b>시퀀스</b>에 묶어 두면 1키로 시작할 수 있어요.</li>"
-      + "</ul>";
-
-    /* 단계별 설명 — 칩에는 제목만, 자세한 내용은 접이식으로 (히어로 카드와 같은 밀도 유지) */
-    var stDesc = "";
-    for (j = 0; j < stepList.length; j++) {
-      var sd = stepList[j];
-      if (!sd.d) continue;
-      stDesc += '<div class="c5d-cc" style="grid-template-columns:16px minmax(0,1fr)">'
-        + '<span class="c5d-ccn">' + esc(sd.n) + "</span>"
-        + '<div style="min-width:0"><b style="white-space:normal;overflow:visible">' + esc(sd.t) + "</b>"
-        + '<em style="display:block;font-style:normal;font-size:9px;color:#8b93a6;line-height:1.45;margin-top:2px">'
-        + esc(sd.d) + "</em></div></div>";
-    }
-    if (stDesc) {
-      sqH += '<details class="c5d-det"><summary><span>단계별 설명</span><b>' + stepList.length + "단계</b><i>펼치기</i></summary>"
-        + '<div class="c5d-detbody">' + stDesc + "</div></details>";
-    }
-    if (isOwn && s6Cores.length) {
-      sqH += '<div class="c5d-note">내 기록 연동 — '
-        + (s6Cores[0] ? "오리진 <b>" + esc(s6Cores[0].name) + " Lv." + hxInt(s6Cores[0].level) + "</b>" : "6차 오리진 미습득")
-        + (s6Cores[1] ? " · 어센트 <b>" + esc(s6Cores[1].name) + " Lv." + hxInt(s6Cores[1].level) + "</b>" : "")
-        + "</div>";
-    }
-    h += '<div class="c5d-card c5d-hcard">' + sqH + "</div>";
+    h += burstCycleCard(B, jd, isOwn, s6Cores);
 
     /* ⑥ 5차 코어 강화 — 트라이노드 필수 스킬 + 5차 스킬 코어 순서 + 공용 쓸만한 코어 (heroCoreCard 와 같은 틀) */
     var vc = (jd && jd.vCores) || {};
@@ -4836,33 +4721,12 @@
   }
 
   function heroBurstCard(B) {
-    var body = '<div class="c5d-lab"><span class="c5d-li">⚔️</span>히어로 극딜 순서'
-      + '<span class="c5d-cnt">극딜 시퀀스 → 6분 · 2분 · 1분</span></div>'
-      + '<div class="c5d-note c5d-seqnote">'
-      + '<div class="c5d-nl">· ①은 1키로 발동하는 극딜 시퀀스예요 — 시드링(리스트레인트 링)이 포함되어 1키로 함께 켜지고, 오리진·어센트 등 6차 스킬은 ②에서 이어서 사용해요.</div>'
-      + '<div class="c5d-nl">· ②는 ① 시퀀스 발동 직후 시드링 15초 안에 바인드 → 오리진을 몰아넣는 순서예요.</div>'
-      + '<div class="c5d-nl">· 버프를 한 번에 깔고 → 소드 일루전 → 다시 극딜 시퀀스 순서로 몰아쳐요.</div>'
-      + '<div class="c5d-nl">· 6분마다 오리진을 함께 터뜨리고, 남는 시간은 2분·1분 극딜로 채워요.</div>'
-      + '</div>';
-    for (var i = 0; i < BURST_GROUPS.length; i++) {
-      var g = BURST_GROUPS[i], flow = "";
-      for (var j = 0; j < g.steps.length; j++) flow += burstChip(B, g.steps[j]);
-      body += '<div class="c5d-seq"><div class="c5d-seqh"><b>' + (i + 1) + ". " + esc(g.label) + "</b>"
-        + '<span>' + esc(g.cnt || (g.steps.length + "단계")) + '</span></div>'
-        + '<div class="c5d-flow">' + flow + '</div></div>';
-    }
-    var seqBuffs = [], sg = BURST_GROUPS[0];
-    for (var s = 0; s < ((sg && sg.steps) || []).length; s++) seqBuffs.push(sg.steps[s].t);
-    if (seqBuffs.length) {
-      body += '<div class="c5d-note">극딜 시퀀스에 묶는 버프 — <b>' + esc(seqBuffs.join(" → ")) + '</b>'
-        + '<br>게임 내 <b>스킬 시퀀스</b>에 이 순서를 그대로 넣어 두고, 극딜 시작과 2분·6분(오리진) 극딜 중간에 1키로 발동해요.</div>';
-    }
-    body += '<ul class="c5d-ul">'
-      + '<li><b>사일런트 클리브</b>는 극딜 버프가 안 붙어서 <b>극딜이 끝난 뒤</b>에 써요.</li>'
-      + '<li><b>2분 극딜</b>은 6분 오리진에서 <b>스피릿 칼리버</b>만 빼면 순서가 같아요.</li>'
-      + '<li><b>1분 극딜</b>은 소울 컨트랙트와 레이지 익스플로전으로 긴 쿨 사이를 메워요.</li>'
-      + '<li><b>리스트레인트 링</b>은 가지고 있을 때만 — ① 시퀀스에 함께 묶여 1키로 켜지고, 15초 안에 바인드·오리진을 넣어요.</li>'
-      + '</ul>';
+    /* v154 — 히어로 탭도 48직업과 같은 데이터(c5_jobs_data.js "히어로".cycles)로 그려요.
+       (예전 BURST_GROUPS 하드코딩은 메이플의 정석 챌린저스 월드 사이클로 교체) */
+    var jd = (root.C5_JOBS_DATA && root.C5_JOBS_DATA["히어로"]) || null;
+    if (jd && jd.cycles) return burstCycleCard(B, jd, false, []);
+    var body = '<div class="c5d-lab"><span class="c5d-li">⚔️</span>히어로 극딜 순서<span class="c5d-cnt">정리 중</span></div>'
+      + '<div class="c5d-note">히어로 극딜·평딜 사이클 데이터를 불러오지 못했어요.</div>';
     return '<div class="c5d-card c5d-hcard">' + body + '</div>';
   }
 
@@ -4912,6 +4776,67 @@
     "justify-content:center;position:relative;flex:none}",
     /* 40차 추가 지시 — 아바타는 모바일·데스크톱 모두 «정확히 중앙» 정렬
        (예전 object-position·transform-origin 52% 는 세로 2% 치우침 + 크기별 오차) */
+    /* v154 — 착용 장비 버튼 · 5×6 장비창 아코디언 · 인게임 상세 툴팁 */
+    ".c5d-avaCol{display:flex;flex-direction:column;gap:6px;width:132px;flex:none;min-width:0}",
+    ".c5d-eqbtn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:30px;box-sizing:border-box;",
+    "font:inherit;font-size:11px;font-weight:800;letter-spacing:-.01em;color:#ffd0d0;background:#1a1114;",
+    "border:1px solid rgba(239,68,68,.5);border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}",
+    ".c5d-eqbtn.on{background:#2a1216;border-color:rgba(239,68,68,.75)}",
+    ".c5d-eqbtn svg{color:#fca5a5}",
+    ".c5d-eqacc{margin:10px 0 4px;padding:10px 10px 8px;border-radius:12px;background:#0c0e14;border:1px solid #252a38;min-width:0}",
+    ".c5d-eqacc[hidden]{display:none!important}",
+    ".c5d-eqacc-h{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}",
+    ".c5d-eqacc-h b{font-size:12px;font-weight:800;color:#f3f5fa}",
+    ".c5d-eqacc-h span{font-size:9.5px;color:#8b93a6}",
+    ".c5d-eqgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,minmax(0,1fr));grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}",
+    ".c5d-eqslot{position:relative;aspect-ratio:1/1;min-width:0;display:flex;align-items:center;justify-content:center;padding:0;",
+    "border-radius:8px;background:#11141c;border:1.5px solid #2a2f3d;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}",
+    ".c5d-eqempty{border-style:dashed;border-color:#1d212c;background:#0a0c11;cursor:default}",
+    ".c5d-eqslot img{width:84%;height:84%;object-fit:contain;display:block;image-rendering:pixelated}",
+    ".c5d-eqslot.g-leg{border-color:#22c55e;background:radial-gradient(110% 90% at 50% 40%,#12301d,#0b0d13 78%)}",
+    ".c5d-eqslot.g-uniq{border-color:#eab308;background:radial-gradient(110% 90% at 50% 40%,#2c2610,#0b0d13 78%)}",
+    ".c5d-eqslot.g-epic{border-color:#a855f7;background:radial-gradient(110% 90% at 50% 40%,#221430,#0b0d13 78%)}",
+    ".c5d-eqslot.g-rare{border-color:#3b82f6;background:radial-gradient(110% 90% at 50% 40%,#101c34,#0b0d13 78%)}",
+    ".c5d-eqslot.on{box-shadow:0 0 0 2px rgba(239,68,68,.75) inset}",
+    ".c5d-eqcorner{position:absolute;left:2px;top:2px;font-size:8px;font-weight:900;line-height:1;padding:2px 3px;border-radius:4px;",
+    "background:rgba(8,9,12,.82);color:#fde68a;letter-spacing:-.01em;pointer-events:none}",
+    ".c5d-eqcorner.lv{color:#fca5a5}",
+    ".c5d-eqnoic{font-size:14px;font-weight:800;color:#6b7385}",
+    ".c5d-eqtip{margin-top:9px}",
+    ".c5d-eqtip[hidden]{display:none!important}",
+    ".c5d-eqt-box{border-radius:10px;background:linear-gradient(180deg,#15171e,#101218);border:1px solid #303549;padding:10px 11px;box-shadow:0 10px 26px rgba(0,0,0,.4)}",
+    ".c5d-eqt-stars{display:flex;flex-wrap:wrap;gap:1px;font-size:10px;line-height:1;margin-bottom:4px}",
+    ".c5d-eqt-stars i{font-style:normal;color:#3a3f4f}",
+    ".c5d-eqt-stars i.on{color:#facc15;text-shadow:0 0 4px rgba(250,204,21,.45)}",
+    ".c5d-eqt-nm{font-size:13.5px;font-weight:800;color:#f3f5fa;line-height:1.3;word-break:keep-all}",
+    ".c5d-eqt-nm b{font-weight:800;color:#fde68a}",
+    ".c5d-eqt-cut{font-size:10px;color:#9aa2b6;margin-top:2px}",
+    ".c5d-eqt-sub{display:flex;align-items:center;gap:8px;margin:8px 0 6px;padding:6px 7px;border-radius:8px;background:#0b0d12;border:1px solid #232836}",
+    ".c5d-eqt-sub img{width:38px;height:38px;object-fit:contain;image-rendering:pixelated;flex:none}",
+    ".c5d-eqt-noicon{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#171a21;border:1px solid #2b2f3c;font-weight:800;color:#8b93a6;flex:none}",
+    ".c5d-eqt-req{font-size:11px;font-weight:800;color:#e7ebf3}",
+    ".c5d-eqt-part{font-size:10px;color:#9aa2b6}",
+    ".c5d-eqt-sf{margin-left:auto;font-size:11px;font-weight:800;color:#facc15}",
+    ".c5d-eqt-stats{display:flex;flex-direction:column;gap:2px}",
+    ".c5d-eqt-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;line-height:1.45}",
+    ".c5d-eqt-k{color:#c9d0de;font-weight:700}",
+    ".c5d-eqt-v{color:#e7ebf3;text-align:right;min-width:0}",
+    ".c5d-eqt-v b{font-weight:800}",
+    ".c5d-eqt-bd{font-style:normal;font-size:9.5px;color:#8b93a6;white-space:nowrap}",
+    ".c5d-eqt-bd i{font-style:normal}",
+    ".c5d-eqt-bd i.b{color:#e7ebf3}.c5d-eqt-bd i.a{color:#4ade80}.c5d-eqt-bd i.e{color:#fb7185}.c5d-eqt-bd i.f{color:#38bdf8}",
+    ".c5d-eqt-up{font-size:10px;color:#c9d0de;margin-top:5px}",
+    ".c5d-eqt-up span{color:#8b93a6}",
+    ".c5d-eqt-pot{margin-top:8px;padding-top:7px;border-top:1px solid #232836}",
+    ".c5d-eqt-ph{font-size:10.5px;font-weight:800;color:#c9d0de;display:flex;align-items:center;gap:5px;margin-bottom:3px}",
+    ".c5d-eqt-ph i{font-style:normal;width:14px;height:14px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;background:#2a2f3d;color:#fff}",
+    ".c5d-eqt-ph em{font-style:normal;font-weight:700;font-size:9px;color:#8b93a6}",
+    ".c5d-eqt-pot.leg .c5d-eqt-ph i{background:#16a34a}.c5d-eqt-pot.uniq .c5d-eqt-ph i{background:#ca8a04}",
+    ".c5d-eqt-pot.epic .c5d-eqt-ph i{background:#9333ea}.c5d-eqt-pot.rare .c5d-eqt-ph i{background:#2563eb}",
+    ".c5d-eqt-pot.leg .c5d-eqt-pl{color:#86efac}.c5d-eqt-pot.uniq .c5d-eqt-pl{color:#fde047}",
+    ".c5d-eqt-pot.epic .c5d-eqt-pl{color:#d8b4fe}.c5d-eqt-pot.rare .c5d-eqt-pl{color:#93c5fd}",
+    ".c5d-eqt-pl{font-size:10.5px;line-height:1.55;color:#c9d0de}",
+    "@media (min-width:720px){.c5d-avaCol{width:152px}.c5d-eqgrid{gap:6px}}",
     ".c5d-ava img{position:absolute;left:50%;top:50%;width:100%;height:100%;object-fit:contain;",
     "object-position:center center;display:block;image-rendering:pixelated;",
     "transform:translate(-50%,-50%) scale(1.85);transform-origin:center center}",
@@ -5487,6 +5412,16 @@
     /* 42차 — 단계 제목이 길어도 카드 밖으로 넘치지 않게 줄바꿈 */
     ".c5d-fc.wrap{flex-wrap:wrap;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}",
     ".c5d-fc.wrap b{white-space:normal;font-weight:700;min-width:0}",
+    /* v154 — 극딜 순서 · 평딜 사이클 카드 */
+    ".c5d-ftag-m{color:#bae6fd;background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.3)}",
+    ".c5d-cycb{margin-top:9px}",
+    ".c5d-cycc{align-items:center}",
+    ".c5d-cycd{font-style:normal;font-size:8.5px;font-weight:700;color:#9aa2b4;margin-left:1px}",
+    ".c5d-cycrow{display:flex;gap:6px;align-items:flex-start;margin-top:4px;min-width:0}",
+    ".c5d-cycrl{flex:0 0 44px;font-size:9.5px;font-weight:800;color:#c2c9d8;background:#191c24;border:1px solid #2f3341;",
+    "border-radius:5px;padding:3px 0;text-align:center;margin-top:2px}",
+    ".c5d-cycrow .c5d-flow{flex:1 1 auto;min-width:0}",
+    ".c5d-cycnotes li{font-size:9px;color:#7f879a}",
     ".c5d-ftag{font-style:normal;font-size:8px;font-weight:700;color:#fda4af;background:rgba(239,68,68,.12);",
     "border:1px solid rgba(239,68,68,.28);border-radius:4px;padding:1px 4px;margin-left:1px;white-space:nowrap}",
     ".c5d-srcs{font-size:8.5px;color:#5c6478;line-height:1.6;margin:8px 2px 0}",
@@ -7132,6 +7067,167 @@
       if (img.setAttribute) img.setAttribute("data-c5ava", Math.round(tx) + "," + Math.round(ty));
     } catch (e) {}
   }
+  /* ══════════════════════════════════════════════════════════════════
+   * v154 — 현황판 「착용 장비」 아코디언
+   *   · 버튼: 캐릭터 이미지 바로 아래 (사냥터 배치도와 같은 Lucide 클릭 포인터 아이콘)
+   *   · 티어표(브론즈~슈챌) 윗부분에 보스 세팅(P2) 기준 5×6 장비창 그리드
+   *   · 잠재 등급 테두리 색(레전드리 초록 · 유니크 노랑 · 에픽 보라 · 레어 파랑) · 좌상단 ★스타포스/시드링 LvN
+   *   · 장비를 누르면 바로 아래에 인게임 스타일 상세 툴팁 (별·이름(+강화)·가위 횟수·REQ LEV·부위·
+   *     기본/추가/주문서/스타포스 색 분해 스탯·주문서 강화 잔여/복구·잠재능력 3줄·에디셔널 3줄)
+   * ══════════════════════════════════════════════════════════════════ */
+  var C5D_PTR_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block" aria-hidden="true"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074Z"/></svg>';
+  /* 5열 × 6행 — 열 우선(grid-auto-flow: column) 채움, 인게임 장비창 자리 그대로 */
+  var EQ_CELLS = ['반지1', '반지2', '반지3', '반지4', '벨트', '포켓 아이템',
+    '얼굴장식', '눈장식', '귀고리', '펜던트', '펜던트2', '',
+    '', '무기', '보조무기', '엠블렘', '', '',
+    '모자', '상의', '하의', '어깨장식', '', '',
+    '망토', '장갑', '신발', '훈장', '기계 심장', '뱃지'];
+  var EQ_OPT_LABEL = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', max_hp: '최대 HP', max_mp: '최대 MP',
+    attack_power: '공격력', magic_power: '마력', armor: '방어력', speed: '이동속도', jump: '점프력',
+    all_stat: '올스탯', boss_damage: '보스 몬스터 공격 시 데미지', ignore_monster_armor: '몬스터 방어율 무시', damage: '데미지' };
+  var EQ_OPT_PCT = { all_stat: 1, boss_damage: 1, ignore_monster_armor: 1, damage: 1 };
+  var EQ_POT_CLS = { '레전드리': 'leg', '유니크': 'uniq', '에픽': 'epic', '레어': 'rare' };
+  function eqGradeKey(g) { return EQ_POT_CLS[String(g || '')] || ''; }
+  function eqPotChar(g) {
+    var k = eqGradeKey(g);
+    return k === 'leg' ? 'L' : k === 'uniq' ? 'U' : k === 'epic' ? 'E' : k === 'rare' ? 'R' : '·';
+  }
+  function eqNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function eqItemOfSlot(items, slot) {
+    var list = items || [], i;
+    for (i = 0; i < list.length; i++) {
+      var it = list[i] || {};
+      var s = String(it.slot || '');
+      if (slot === '반지') { if (/^반지/.test(s)) return it; }
+      else if (s === slot) return it;
+      else if (slot === '포켓 아이템' && /^포켓/.test(s)) return it;
+      else if (slot === '기계 심장' && /^(기계|심장)/.test(s)) return it;
+    }
+    return null;
+  }
+  function eqStatRows(it) {
+    var tot = it.total || {}, base = it.base || {}, add = it.add || {}, etc = it.etc || {}, sf = it.sfopt || {};
+    var keys = ['str', 'dex', 'int', 'luk', 'max_hp', 'max_mp', 'attack_power', 'magic_power', 'armor', 'speed', 'jump',
+      'all_stat', 'boss_damage', 'ignore_monster_armor', 'damage'];
+    var h = '', i;
+    for (i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var tv = eqNum(tot[k]);
+      var b = eqNum(base[k]), a = eqNum(add[k]), e = eqNum(etc[k]), f = eqNum(sf[k]);
+      if (!tv && !b && !a && !e && !f) continue;
+      var pct = EQ_OPT_PCT[k] ? '%' : '';
+      var parts = [b, a, e, f];
+      var hasBreak = (a || e || f || (b !== tv && tv));
+      h += '<div class="c5d-eqt-row"><span class="c5d-eqt-k">' + esc(EQ_OPT_LABEL[k] || k) + '</span><span class="c5d-eqt-v">'
+        + '<b>' + comma(tv) + pct + '</b>';
+      if (hasBreak) {
+        h += ' <em class="c5d-eqt-bd">(<i class="b">' + comma(b) + pct + '</i> <i class="a">+' + comma(a) + pct + '</i> <i class="e">+' + comma(e) + pct + '</i> <i class="f">+' + comma(f) + pct + '</i>)</em>';
+      }
+      h += '</span></div>';
+    }
+    return h;
+  }
+  function eqTooltipHtml(it) {
+    if (!it) return '';
+    var star = eqNum(it.star), up = eqNum(it.up), cut = it.cut, srl = eqNum(it.srl);
+    var maxStar = star > 22 ? 25 : (eqNum(it.lv) >= 150 ? 25 : (eqNum(it.lv) >= 140 ? 20 : 15));
+    if (maxStar < star) maxStar = star;
+    var stars = '';
+    for (var si = 0; si < maxStar; si++) stars += '<i class="' + (si < star ? 'on' : '') + '">★</i>';
+    var h = '<div class="c5d-eqt-box">';
+    h += '<div class="c5d-eqt-stars">' + stars + '</div>';
+    h += '<div class="c5d-eqt-nm">' + esc(it.name || '') + (up > 0 ? ' <b>(+' + up + ')</b>' : '') + (srl ? ' <b>Lv.' + srl + '</b>' : '') + '</div>';
+    if (cut != null && cut !== '') h += '<div class="c5d-eqt-cut">가위 사용 잔여 횟수 : ' + esc(String(cut)) + '회</div>';
+    h += '<div class="c5d-eqt-sub">'
+      + (it.icon ? '<img src="' + esc(it.icon) + '" crossorigin="anonymous" referrerpolicy="no-referrer" alt="">' : '<span class="c5d-eqt-noicon">' + esc(String(it.name || '?').slice(0, 1)) + '</span>')
+      + '<div><div class="c5d-eqt-req">REQ LEV : ' + esc(String(eqNum(it.lv) || '—')) + '</div><div class="c5d-eqt-part">' + esc(it.part || it.slot || '') + '</div></div>'
+      + (star > 0 ? '<span class="c5d-eqt-sf">★' + star + '</span>' : '')
+      + '</div>';
+    var rows = eqStatRows(it);
+    h += '<div class="c5d-eqt-stats">' + (rows || '<div class="c5d-eqt-row"><span class="c5d-eqt-k">옵션</span><span class="c5d-eqt-v"><b>기록 없음</b></span></div>') + '</div>';
+    if (up > 0 || eqNum(it.upable) || eqNum(it.resil)) {
+      h += '<div class="c5d-eqt-up">주문서 강화 ' + up + '회 <span>(잔여 ' + eqNum(it.upable) + '회, 복구 가능 ' + eqNum(it.resil) + '회)</span></div>';
+    }
+    var p1 = it.p1 || '', p2 = it.p2 || '', p3 = it.p3 || '', q1 = it.q1 || '', q2 = it.q2 || '', q3 = it.q3 || '';
+    h += '<div class="c5d-eqt-pot ' + eqGradeKey(it.pot) + '"><div class="c5d-eqt-ph"><i>' + eqPotChar(it.pot) + '</i> 잠재능력' + (it.pot ? ' <em>' + esc(it.pot) + '</em>' : '') + '</div>'
+      + '<div class="c5d-eqt-pl">' + esc(p1 || '—') + '</div><div class="c5d-eqt-pl">' + esc(p2 || '—') + '</div><div class="c5d-eqt-pl">' + esc(p3 || '—') + '</div></div>';
+    h += '<div class="c5d-eqt-pot ' + eqGradeKey(it.addpot) + '"><div class="c5d-eqt-ph"><i>' + eqPotChar(it.addpot) + '</i> 에디셔널 잠재능력' + (it.addpot ? ' <em>' + esc(it.addpot) + '</em>' : '') + '</div>'
+      + '<div class="c5d-eqt-pl">' + esc(q1 || '—') + '</div><div class="c5d-eqt-pl">' + esc(q2 || '—') + '</div><div class="c5d-eqt-pl">' + esc(q3 || '—') + '</div></div>';
+    h += '</div>';
+    return h;
+  }
+  function eqAccordionHtml(d0) {
+    var items = (d0 && d0.items) || [];
+    if (!items.length) return '';
+    var seen = {}, cells = '', tpls = '', i;
+    for (i = 0; i < EQ_CELLS.length; i++) {
+      var slot = EQ_CELLS[i];
+      if (!slot) { cells += '<span class="c5d-eqslot c5d-eqempty" aria-hidden="true"></span>'; continue; }
+      var n = (seen[slot] = (seen[slot] || 0) + 1);
+      var want = slot;
+      if (slot === '반지') want = '반지' + n;
+      else if (slot === '펜던트2') want = '펜던트2';
+      var it = null, list = items, k;
+      if (slot === '반지1') { it = eqItemOfNamed(list, ['반지1']); }
+      else if (slot === '반지2') { it = eqItemOfNamed(list, ['반지2']); }
+      else if (slot === '반지3') { it = eqItemOfNamed(list, ['반지3']); }
+      else if (slot === '반지4') { it = eqItemOfNamed(list, ['반지4', '예비 특수 반지']); }
+      else if (slot === '펜던트2') { it = eqItemOfNamed(list, ['펜던트2']); }
+      else { it = eqItemOfNamed(list, [slot]); }
+      if (!it) { cells += '<span class="c5d-eqslot c5d-eqempty" aria-hidden="true"></span>'; continue; }
+      var gk = eqGradeKey(it.pot), st = eqNum(it.star), srl = eqNum(it.srl);
+      var corner = srl ? '<span class="c5d-eqcorner lv">Lv' + srl + '</span>' : (st ? '<span class="c5d-eqcorner">★' + st + '</span>' : '');
+      cells += '<button type="button" class="c5d-eqslot ' + (gk ? 'g-' + gk : '') + '" data-eq-i="' + i + '"'
+        + ' aria-label="' + esc(it.name || slot) + ' 상세 보기"'
+        + ' onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqPick)window.C5_TAB_DASH.eqPick(this)">'
+        + corner + (it.icon ? '<img src="' + esc(it.icon) + '" crossorigin="anonymous" referrerpolicy="no-referrer" alt="' + esc(it.name || '') + '">' : '<span class="c5d-eqnoic">' + esc(String(it.name || '?').slice(0, 1)) + '</span>')
+        + '</button>';
+      tpls += '<template class="c5d-eqtpl" data-i="' + i + '">' + eqTooltipHtml(it) + '</template>';
+    }
+    return '<div class="c5d-eqacc" id="c5dEqAcc" hidden>'
+      + '<div class="c5d-eqacc-h"><b>착용 장비</b><span>보스 세팅(P2) 기준 · 아이콘을 탭하면 상세 정보를 보여줘요</span></div>'
+      + '<div class="c5d-eqgrid">' + cells + '</div>'
+      + '<div class="c5d-eqtip" data-eqtipbox="1" hidden></div>'
+      + '<div class="c5d-eqtplwrap" hidden>' + tpls + '</div>'
+      + '</div>';
+  }
+  function eqItemOfNamed(items, names) {
+    var list = items || [], i, j;
+    for (j = 0; j < names.length; j++) for (i = 0; i < list.length; i++) if (String((list[i] || {}).slot || '') === names[j]) return list[i];
+    return null;
+  }
+  function eqPick(el) {
+    try {
+      var acc = el.closest ? el.closest('.c5d-eqacc') : null;
+      if (!acc) return;
+      var idx = el.getAttribute('data-eq-i');
+      var tpl = acc.querySelector('.c5d-eqtpl[data-i="' + idx + '"]');
+      var box = acc.querySelector('.c5d-eqtip');
+      var cells = acc.querySelectorAll('.c5d-eqslot');
+      var i;
+      for (i = 0; i < cells.length; i++) if (cells[i].classList) cells[i].classList.remove('on');
+      if (el.classList) el.classList.add('on');
+      if (box) {
+        var same = box.getAttribute('data-eq-sel') === idx && !box.hidden;
+        if (same) { box.hidden = true; box.setAttribute('data-eq-sel', ''); if (el.classList) el.classList.remove('on'); return; }
+        box.innerHTML = tpl ? tpl.innerHTML : '';
+        box.hidden = false; box.setAttribute('data-eq-sel', idx);
+      }
+    } catch (e) {}
+  }
+  function eqToggle(btn) {
+    try {
+      var card = btn.closest ? btn.closest('.c5d-charcard') : null;
+      var acc = card ? card.querySelector('.c5d-eqacc') : null;
+      if (!acc) return;
+      var opening = acc.hasAttribute('hidden');
+      if (opening) acc.removeAttribute('hidden'); else acc.setAttribute('hidden', '');
+      btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      if (btn.classList) btn.classList.toggle('on', opening);
+      if (opening) { try { acc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e2) {} }
+    } catch (e) {}
+  }
+
   function centerAva(rootEl) {
     try {
       var el = rootEl || root.document || null;
@@ -7180,6 +7276,9 @@
     /* 62차 (v145) — 캐릭터 이미지 가운데 정렬 (아바타 img onload · paintBody 후 호출) */
     centerAva: centerAva,
     centerAvaImg: centerAvaImg,
+    eqPick: eqPick,
+    eqToggle: eqToggle,
+    eqTooltipHtml: eqTooltipHtml,
     refreshStepCounts: refreshStepCounts,
     /* 48차 (v128 P1) — 직업 검색(줄임말·하위 전직명 별칭 포함) 결과를 테스트가 직접 확인할 수 있게 노출.
        화면은 jobPickerHtml→jobHitsHtml 경로로 같은 함수를 쓴다(런타임 영향 없음) */

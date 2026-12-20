@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=153" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=153">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=153">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=153">
+<link rel="icon" href="favicon.ico?v=154" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=154">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=154">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=154">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -52,6 +52,8 @@ img{image-rendering:-webkit-optimize-contrast}
 .topbar{position:sticky;top:0;z-index:30;background:#0b0c10;padding-top:env(safe-area-inset-top,0px);
   border-bottom:1px solid rgba(255,255,255,.08);min-width:0}
 /* v153 — 상단 체크 표시 줄을 뺀 뒤 홈 화면 웹앱에 남던 +32px 빈 여백을 없앴어요 (safe-area 만큼만 띄움) */
+/* v154 — 홈 화면 웹앱(standalone)에서는 다이나믹 아일랜드·상태바 블러 영역에 헤더 윗부분이 걸려 흐려져요 → +10px만 내려요 */
+@media (display-mode:standalone){.topbar{padding-top:calc(env(safe-area-inset-top,0px) + 10px)}}
 .pwrap{width:100%;max-width:980px;margin:0 auto;padding:0 12px;min-width:0}
 .pwrap:has(.mchip.on, .pundo:not([hidden])){padding-top:4px}
 .prow{display:flex;align-items:center;gap:9px;min-width:0}
@@ -131,6 +133,9 @@ img{image-rendering:-webkit-optimize-contrast}
 .hhead{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;min-width:0;padding:6px 0;overflow:hidden}
 h1{margin:0;font-size:17px;line-height:1.15;letter-spacing:-.025em;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hlogo{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;flex:none}
+.htitle{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto;overflow:hidden}
+.htitle h1{flex:0 1 auto;min-width:0}
+.htitle .dday{flex:0 0 auto;margin:0;align-self:center;line-height:1.25;box-sizing:border-box}
 .hact{display:flex;align-items:center;gap:5px;flex:0 0 auto;margin-left:auto;min-width:0}
 .hmeta{display:flex;align-items:center;gap:0;flex-wrap:nowrap;min-width:0;margin-top:1px;
   font-size:8.5px;line-height:1.25;color:#6f7789}
@@ -541,7 +546,9 @@ section[id],.sec,details{scroll-margin-top:64px}
 .tlstep.done .tl-t{color:#8b93a6}
 .c5t-wrap{margin-top:8px}
 .c5t-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.c5t-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 4px 7px;border-radius:10px;background:#12141b;border:1px solid #242834;color:#e8ecf5;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
+.c5t-btn{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:8px 4px 7px;border-radius:10px;background:#12141b;border:1px solid #242834;color:#e8ecf5;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s;box-sizing:border-box;min-height:100%}
+.c5t-btn .c5t-nm{display:flex;align-items:center;justify-content:center;height:2.4em;min-height:2.4em;width:100%;margin:0;padding:0}
+.c5t-btn .c5t-st{margin-top:0;flex:none}
 .c5t-btn.is-sel{border-color:#ef4444;background:#1b1216}
 .c5t-ico{width:34px;height:34px;border-radius:8px;background:#0c0e13;border:1px solid #222632;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex:none;transition:opacity .15s,filter .15s}
 .c5t-ico img,.c5t-ico svg{width:24px;height:24px;display:block;object-fit:contain}
@@ -1007,9 +1014,11 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
   <header class="hero">
     <div class="hhead">
-      <h1><img class="hlogo" src="assets/challengers-logo.png?v=153" alt="챌린저스 월드">챌린저스 가이드</h1>
-      <div class="hact">
+      <div class="htitle">
+        <h1><img class="hlogo" src="assets/challengers-logo.png?v=154" alt="챌린저스 월드">챌린저스 가이드</h1>
         <span class="dday" id="dday">D-1</span>
+      </div>
+      <div class="hact">
         <button class="calbtn" id="calbtn" type="button" data-cal-open="1" aria-label="시즌 캘린더" title="시즌 캘린더"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3.2v3.4M16 3.2v3.4M3.5 10h17"/><path d="M7.5 13.5h3M13.5 13.5h3M7.5 17h3"/></svg></button>
         <button class="goref" id="rf" type="button" aria-label="API 새로고침" title="API 새로고침"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M7 6.5A7 7 0 0 1 18.8 11.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="21.5,10 18.6,14.5 15.7,10.4" fill="currentColor"/><path d="M17 17.5A7 7 0 0 1 5.2 12.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="butt"/><polygon points="2.5,14 5.4,9.5 8.3,13.6" fill="currentColor"/></svg></button>
       </div>
@@ -1106,28 +1115,28 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=153" defer></script>
-<script src="c5_item_icons.js?v=153" defer></script>
-<script src="c5_skill_icons.js?v=153" defer></script>
-<script src="c5_calc.js?v=153" defer></script>
-<script src="c5_hero.js?v=153" defer></script>
+<script src="c5_icons.js?v=154" defer></script>
+<script src="c5_item_icons.js?v=154" defer></script>
+<script src="c5_skill_icons.js?v=154" defer></script>
+<script src="c5_calc.js?v=154" defer></script>
+<script src="c5_hero.js?v=154" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=153" defer></script>
-<script src="c5_jobs_p2.js?v=153" defer></script>
-<script src="c5_jobs_p3.js?v=153" defer></script>
-<script src="c5_jobs_hexa.js?v=153" defer></script>
+<script src="c5_jobs_data.js?v=154" defer></script>
+<script src="c5_jobs_p2.js?v=154" defer></script>
+<script src="c5_jobs_p3.js?v=154" defer></script>
+<script src="c5_jobs_hexa.js?v=154" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=153" defer></script>
-<script src="class_coef_extra.js?v=153" defer></script>
-<script src="core.js?v=153" defer></script>
-<script src="c5_spec.js?v=153" defer></script>
+<script src="job_cuts_extra.js?v=154" defer></script>
+<script src="class_coef_extra.js?v=154" defer></script>
+<script src="core.js?v=154" defer></script>
+<script src="c5_spec.js?v=154" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=153" defer></script>
-<script src="c5_tab_dash.js?v=153" defer></script>
-<script src="c5_gh_nexon.js?v=153" defer></script>
-<script src="c5_tab_road.js?v=153" defer></script>
-<script src="c5_janus_imgs.js?v=153" defer></script>
-<script src="c5_tab_rest.js?v=153" defer></script>
+<script src="c5_goal.js?v=154" defer></script>
+<script src="c5_tab_dash.js?v=154" defer></script>
+<script src="c5_gh_nexon.js?v=154" defer></script>
+<script src="c5_tab_road.js?v=154" defer></script>
+<script src="c5_janus_imgs.js?v=154" defer></script>
+<script src="c5_tab_rest.js?v=154" defer></script>
 <script>
 (function(){
 "use strict";

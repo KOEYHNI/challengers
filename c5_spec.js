@@ -256,11 +256,25 @@
     { diff: "익스트림", name: "힐데", req: 60500, lv: 285, party: 1, src: "환산주스탯 기준" }
   ];
 
-  /* 보스컷 배율 — core.js bossCutRatio(요구 헥사환산 대비 ^2.4248)를 그대로 써요 */
-  function cutRatioOf(hexa, req) {
+  /* 보스컷 배율 — core.js bossCutRatio(요구 헥사환산 대비 ^2.4248) × 레벨·포스 배율 (v154) */
+  function cutMultOf(opts, boss) {
     var E = DK();
-    if (E && typeof E.bossCutRatio === "function") return E.bossCutRatio(hexa, req);
-    return num(req) > 0 ? num(hexa) / num(req) : 0;
+    if (E && typeof E.bossCutMult === "function") {
+      try { return E.bossCutMult(opts, boss) || null; } catch (e) { return null; }
+    }
+    return null;
+  }
+  function cutRatioOf(hexa, req, opts, boss) {
+    var E = DK();
+    var wm = opts ? cutMultOf(opts, boss || {}) : null;
+    var m = wm ? wm.totalRatio : 1;
+    if (E && typeof E.bossCutRatio === "function") return E.bossCutRatio(hexa, req, m);
+    return num(req) > 0 ? num(hexa) / num(req) * m : 0;
+  }
+  /* 내 레벨·포스 — 레벨 배율·포스 배율 계산에 쓰는 입력값 */
+  function cutOptsNow() {
+    var fi = forceInfo();
+    return { level: charLv(), arc: fi ? num(fi.arc) : null, aut: fi ? num(fi.aut) : null };
   }
 
   function calc(selValue) {
@@ -284,7 +298,8 @@
     if (!s) return null;
 
     var cuts = [];
-    try { cuts = E.bossCutRows(s.estHexa) || []; } catch (e) { cuts = []; }
+    var cutO = cutOptsNow();
+    try { cuts = E.bossCutRows(s.estHexa, cutO) || []; } catch (e) { cuts = []; }
     var rows = {};
     for (var i = 0; i < cuts.length; i++) {
       var c = cuts[i];
@@ -296,13 +311,18 @@
     for (var x = 0; x < EXTRA_CUTS.length; x++) {
       var ex = EXTRA_CUTS[x];
       var key = ex.diff + " " + ex.name;
+      var wmx = cutMultOf(cutO, { lv: ex.lv, force: 0, kind: "aut" }) || {};
       rows[normBossLabel(key)] = {
-        boss: key, req: ex.req, ratio: cutRatioOf(s.estHexa, ex.req),
-        party: ex.party, lv: ex.lv, force: 0, guard: 380, kind: "aut", src: ex.src
+        boss: key, req: ex.req, ratio: cutRatioOf(s.estHexa, ex.req, cutO, { lv: ex.lv, force: 0, kind: "aut" }),
+        party: ex.party, lv: ex.lv, force: 0, guard: 380, kind: "aut", src: ex.src,
+        lvMult: wmx.lvMult, lvRatio: wmx.lvRatio, forceMult: wmx.forceMult, forceMax: wmx.forceMax,
+        forceRatio: wmx.forceRatio, totalRatio: wmx.totalRatio, lvBadge: !!wmx.lvBadge, fBadge: !!wmx.fBadge
       };
     }
     return {
       conv: num(s.estConvert), hexa: num(s.estHexa), cls: s.cls || "", pf: num(s.pf, 1),
+      cp: num(s.cp), rawCp: num(s.rawCp), cpAnchored: !!s.cpAnchored, sa: num(s.sa),
+      boss300: num(s.boss300), hexa300: num(s.hexa300),
       eq: eq, pick: pick, cuts: cuts, byFull: rows,
       level: charLv(), world: worldName(),
       notes: notes(), note: notes()[0] || "",
@@ -380,7 +400,10 @@
              req: num(c.req), party: num(c.party, 1), boss: c.boss,
              blocked: g ? g.blocked : "", needLv: num(g && g.needLv), needForce: num(g && g.needForce),
              haveForce: num(g && g.haveForce), forceKind: (g && g.forceKind) || "",
-             lv: num(c.lv), force: num(c.force),
+             lv: num(c.lv), force: num(c.force), kind: String(c.kind || ""),
+             lvMult: num(c.lvMult, 1.2), lvRatio: num(c.lvRatio, 1), forceMult: num(c.forceMult, 1),
+             forceMax: num(c.forceMax, 1), forceRatio: num(c.forceRatio, 1), totalRatio: num(c.totalRatio, 1),
+             lvBadge: !!c.lvBadge, fBadge: !!c.fBadge,
              verdict: v.label };
   }
 
@@ -548,6 +571,9 @@
         left: req - hx,                 /* +면 부족, -면 여유 */
         src: r.src || "", boss: r.boss || nm,
         lv: num(r.lv), force: num(r.force), kind: String(r.kind || ""),
+        lvMult: num(r.lvMult, 1.2), lvRatio: num(r.lvRatio, 1), forceMult: num(r.forceMult, 1),
+        forceMax: num(r.forceMax, 1), forceRatio: num(r.forceRatio, 1), totalRatio: num(r.totalRatio, 1),
+        lvBadge: !!r.lvBadge, fBadge: !!r.fBadge, ratioRaw: num(r.ratioRaw, num(r.ratio)),
         eligible: !g, blocked: g ? g.blocked : "",
         needLv: num(g && g.needLv), needForce: num(g && g.needForce),
         haveForce: num(g && g.haveForce), forceKind: (g && g.forceKind) || "",

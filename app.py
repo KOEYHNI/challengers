@@ -387,7 +387,20 @@ def _slim_items(raw_items):
             "pot": it.get("potential_option_grade") or "",
             "addpot": it.get("additional_potential_option_grade") or "",
             "total": tot,
+            # v154 — 착용 장비 상세 툴팁(인게임 스타일)용 필드
+            "icon": it.get("item_icon") or "",
+            "part": it.get("item_equipment_part") or "",
+            "base": base, "add": add, "etc": etc, "sfopt": sf,
+            "up": _int(it.get("scroll_upgrade")),
+            "upable": _int(it.get("scroll_upgradeable_count")),
+            "resil": _int(it.get("scroll_resilience_count")),
+            "cut": _int(it.get("cuttable_count")),
         }
+        try:
+            if str(it.get("golden_hammer_flag") or "") in ("1", "true", "True"):
+                row["gold"] = 1
+        except Exception:
+            pass
         srl = _int(it.get("special_ring_level"))
         if srl:
             row["srl"] = srl
@@ -417,7 +430,9 @@ def _pick_boss_eq(presets):
 
 def _public_items(slim):
     """페이지로 보내는 아이템 — 판정에 쓰는 값만(잠재 줄 텍스트는 빼서 용량 절약)."""
-    keep = ("slot", "name", "star", "pot", "addpot", "lv", "srl")
+    keep = ("slot", "name", "star", "pot", "addpot", "lv", "srl", "icon", "part",
+            "base", "add", "etc", "sfopt", "total", "up", "upable", "resil", "cut", "gold",
+            "p1", "p2", "p3", "q1", "q2", "q3")
     out = []
     for it in (slim or []):
         out.append({k: it.get(k) for k in keep if it.get(k) not in (None, "", 0)})

@@ -396,8 +396,20 @@ function slimItems(rawItems) {
       star: intVal(it.starforce),
       pot: it.potential_option_grade || "",
       addpot: it.additional_potential_option_grade || "",
-      total: tot
+      total: tot,
+      /* v154 — 착용 장비 상세 툴팁(인게임 스타일)용 필드 */
+      icon: it.item_icon || "",
+      part: it.item_equipment_part || "",
+      base: base,
+      add: add,
+      etc: etc,
+      sfopt: sf,
+      up: intVal(it.scroll_upgrade),
+      upable: intVal(it.scroll_upgradeable_count),
+      resil: intVal(it.scroll_resilience_count),
+      cut: intVal(it.cuttable_count)
     };
+    if (String(it.golden_hammer_flag || "") === "1" || it.golden_hammer_flag === true) row.gold = 1;
     const srl = intVal(it.special_ring_level);
     if (srl) row.srl = srl;
     for (const k of [
@@ -426,7 +438,9 @@ function pickBossEq(presets) {
 }
 
 function publicItems(slim) {
-  const keep = ["slot", "name", "star", "pot", "addpot", "lv", "srl"];
+  const keep = ["slot", "name", "star", "pot", "addpot", "lv", "srl", "icon", "part",
+    "base", "add", "etc", "sfopt", "total", "up", "upable", "resil", "cut", "gold",
+    "p1", "p2", "p3", "q1", "q2", "q3"];
   const out = [];
   for (const it of slim || []) {
     const row = {};
