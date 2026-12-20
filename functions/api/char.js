@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v2/char";
+const CACHE_PATH = "/__ch5_cache/v3/char";
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -683,6 +683,17 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
   } catch (e) { /* extras 는 없어도 응답에 영향 없음 */ }
   const items = publicItems(pItems.concat(extras));
   const available = Object.keys(presets).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+  /* v160 — 프리셋 변경 버튼용: 프리셋 1~3 각각의 전체 장비(아이콘·툴팁 필드 포함) + 지금 장착 장비 */
+  const presetsOut = {};
+  for (const no of available) {
+    const list = presets[no];
+    if (list && list.length) presetsOut[String(no)] = publicItems(list.concat(extras));
+  }
+  let equippedItems = [];
+  try {
+    const eqNow = slimItems(eqRaw.item_equipment || []);
+    if (eqNow.length) equippedItems = publicItems(eqNow.concat(extras));
+  } catch (e) { equippedItems = []; }
 
   const statsOut = parseStat(stat);
   const skillIcons = {};
@@ -780,6 +791,8 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
       fallback
     },
     items,
+    presets: presetsOut,
+    equipped_items: equippedItems,
     symbols: parseSymbols(sym),
     hexa: { cores: cores.length, level_sum: totalLv, list: hexaList },
     ability,

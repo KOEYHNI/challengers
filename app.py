@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v7"          # v158: items 에 안드로이드·칭호(desc) 추가 — 옛 캐시 무효화
+CACHE_VER = "ch5-v8"          # v160: 프리셋별 장비 목록(presets·equipped_items) 추가 — 옛 캐시 무효화
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -573,6 +573,21 @@ def _compact(name, key=None):
     except Exception:
         extras = []
     items = _public_items(list(p_items) + extras)
+    # v160 — 프리셋 변경 버튼용: 프리셋 1~3 각각의 전체 장비(아이콘·툴팁 필드 포함) + 지금 장착 장비
+    presets_out = {}
+    try:
+        for _no in sorted(presets.keys()):
+            if presets.get(_no):
+                presets_out[str(_no)] = _public_items(list(presets[_no]) + extras)
+    except Exception:
+        presets_out = {}
+    equipped_items = []
+    try:
+        _eq_now = _slim_items(eq_raw.get("item_equipment") or [])
+        if _eq_now:
+            equipped_items = _public_items(list(_eq_now) + extras)
+    except Exception:
+        equipped_items = []
 
     # ── 심볼(아이콘 포함) ──
     symbols = {"arcane": [], "authentic": [], "grand": [], "prime": []}
@@ -748,6 +763,8 @@ def _compact(name, key=None):
             "fallback": fallback,
         },
         "items": items,
+        "presets": presets_out,
+        "equipped_items": equipped_items,
         "symbols": symbols,
         "hexa": hexa,
         "ability": ability,

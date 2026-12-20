@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=159" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=159">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=159">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=159">
+<link rel="icon" href="favicon.ico?v=160" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=160">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=160">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=160">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -129,8 +129,8 @@ img{image-rendering:-webkit-optimize-contrast}
 .tlstep>.tlbody{padding-top:10px}
 .tlstep>summary+ .tlbody{border-top-color:rgba(255,255,255,.06)}
 /* 상단 헤더 — 제목 줄(제목 + D-day + 새로고침) 한 줄 + 아주 얇은 메타 한 줄 (세로 2줄 절약) */
-.hero{width:100%;max-width:980px;margin:0 auto;padding:5px 12px 2px}
-.hhead{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;min-width:0;padding:6px 0;overflow:hidden}
+.hero{width:100%;max-width:980px;margin:0 auto;padding:2px 12px 0}
+.hhead{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;min-width:0;padding:2px 0;overflow:hidden}
 h1{margin:0;font-size:17px;line-height:1.15;letter-spacing:-.025em;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hlogo{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;flex:none}
 .htitle{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto;overflow:hidden}
@@ -179,7 +179,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .memocard .msave.on{color:#8fc9a0}
 
 /* 닉네임 등록 */
-.search{display:flex;gap:4px;margin-top:4px;min-width:0}
+.search{display:flex;gap:4px;margin-top:2px;min-width:0}
 .nick{flex:1 1 auto;min-width:0;background:#0d0d0d;border:1px solid var(--line2);border-radius:4px;
   color:var(--txt);font-family:inherit;font-size:13px;padding:3px 8px;min-height:28px;height:28px;-webkit-appearance:none}
 .nick::placeholder{color:#5a6172;font-size:12px}
@@ -744,7 +744,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 }
 @media (pointer:coarse){.mchip2{min-height:38px}}
 /* 📅 시즌 일정 캘린더 (38차) */
-.calbtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:0;padding:0;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:12px;border:1px solid rgba(239,68,68,.42);background:#1b1216;color:#ffd0d0;font-size:10px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.calbtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:0;padding:0;width:36px;height:36px;min-width:36px;min-height:36px;border-radius:10px;border:1px solid rgba(239,68,68,.42);background:#1b1216;color:#ffd0d0;font-size:10px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .calbtn svg{width:16px;height:16px;display:block}
 .calbtn:active{background:#2a1418}
 .tl-ck{gap:4px}
@@ -799,12 +799,14 @@ body{word-break:keep-all;overflow-wrap:break-word;font-variant-numeric:tabular-n
 :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{
   outline:2px solid rgba(239,68,68,.55);outline-offset:2px}
 :where(button,a):focus-visible{box-shadow:0 0 0 3px rgba(239,68,68,.18)}
-/* 터치 타깃 44px */
-.tab{min-height:44px;padding-top:12px;padding-bottom:12px}
-.go,.mbtn,.apibtn{min-height:44px;height:auto;padding-top:0;padding-bottom:0}
-.goref{min-width:44px;min-height:44px;width:auto;height:auto;border-radius:12px}
-.nick{min-height:44px;height:auto;font-size:16px}
-.keyhelp,.mapply,.mclear,.c5m-ok,.c5m-cancel,.c5m-mini,.c5m-link,.calbtn,.mchip2,.c5m-chip,.macc-prow .mchip2{min-height:44px}
+/* v160 — 상단 바 컴팩트: 기본 안내 힌트는 숨기고 에러·중요 알림만 표시 */
+.shint.hide{display:none}
+/* 터치 타깃 40px (컴팩트 상단 바) */
+.tab{min-height:36px;padding-top:8px;padding-bottom:8px}
+.go,.mbtn,.apibtn{min-height:40px;height:auto;padding-top:0;padding-bottom:0}
+.goref{min-width:36px;min-height:36px;width:36px;height:36px;border-radius:10px}
+.nick{min-height:40px;height:auto;font-size:16px}
+.keyhelp,.mapply,.mclear,.c5m-ok,.c5m-cancel,.c5m-mini,.c5m-link,.mchip2,.c5m-chip,.macc-prow .mchip2{min-height:44px}
 .c5m-x{min-width:44px;min-height:44px}
 /* 체크 행 전체가 누르는 영역 (label) */
 label.crow{display:grid;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -966,7 +968,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
 #mjob{min-height:44px}
 .shint{font-size:11px}
 @media (pointer:coarse),(max-width:640px){
-  #go,#mbtn{min-width:44px;min-height:44px}
+  #go,#mbtn{min-width:44px;min-height:40px}
   #mjob{min-height:44px;font-size:16px}
   .keyhelp{min-height:44px}
   .macc-phint,.c5m-note2{line-height:1.55}
@@ -1014,7 +1016,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" src="assets/challengers-logo.png?v=159" alt="챌린저스 월드">챌린저스 가이드</h1>
+        <h1><img class="hlogo" src="assets/challengers-logo.png?v=160" alt="챌린저스 월드">챌린저스 가이드</h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1028,7 +1030,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
       <button class="mbtn" id="mbtn" type="button" aria-expanded="false" aria-controls="macc" aria-label="수동입력 및 목표·패스 설정" title="레벨 · 목표 · 패스 설정"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
       <button class="apibtn" id="apibtn" type="button" aria-label="넥슨 Open API 키 설정" hidden>🔑 API</button>
     </div>
-    <div class="shint" id="shint"><span id="shintm">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></span><button class="shintx" id="shintx" type="button" aria-label="안내 닫기" title="이 안내 닫기" hidden>닫기</button></div>
+    <div class="shint hide" id="shint"><span id="shintm">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></span><button class="shintx" id="shintx" type="button" aria-label="안내 닫기" title="이 안내 닫기" hidden>닫기</button></div>
   </header>
   <nav class="tabs" id="tabs" role="tablist" aria-label="챌린저스 가이드 탭">
     <button class="tab on" id="tb1" data-tab="1" type="button" role="tab" aria-selected="true" aria-controls="p1" title="현황판">현황판</button>
@@ -1114,28 +1116,28 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=159" defer></script>
-<script src="c5_item_icons.js?v=159" defer></script>
-<script src="c5_skill_icons.js?v=159" defer></script>
-<script src="c5_calc.js?v=159" defer></script>
-<script src="c5_hero.js?v=159" defer></script>
+<script src="c5_icons.js?v=160" defer></script>
+<script src="c5_item_icons.js?v=160" defer></script>
+<script src="c5_skill_icons.js?v=160" defer></script>
+<script src="c5_calc.js?v=160" defer></script>
+<script src="c5_hero.js?v=160" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=159" defer></script>
-<script src="c5_jobs_p2.js?v=159" defer></script>
-<script src="c5_jobs_p3.js?v=159" defer></script>
-<script src="c5_jobs_hexa.js?v=159" defer></script>
+<script src="c5_jobs_data.js?v=160" defer></script>
+<script src="c5_jobs_p2.js?v=160" defer></script>
+<script src="c5_jobs_p3.js?v=160" defer></script>
+<script src="c5_jobs_hexa.js?v=160" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=159" defer></script>
-<script src="class_coef_extra.js?v=159" defer></script>
-<script src="core.js?v=159" defer></script>
-<script src="c5_spec.js?v=159" defer></script>
+<script src="job_cuts_extra.js?v=160" defer></script>
+<script src="class_coef_extra.js?v=160" defer></script>
+<script src="core.js?v=160" defer></script>
+<script src="c5_spec.js?v=160" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=159" defer></script>
-<script src="c5_tab_dash.js?v=159" defer></script>
-<script src="c5_gh_nexon.js?v=159" defer></script>
-<script src="c5_tab_road.js?v=159" defer></script>
-<script src="c5_janus_imgs.js?v=159" defer></script>
-<script src="c5_tab_rest.js?v=159" defer></script>
+<script src="c5_goal.js?v=160" defer></script>
+<script src="c5_tab_dash.js?v=160" defer></script>
+<script src="c5_gh_nexon.js?v=160" defer></script>
+<script src="c5_tab_road.js?v=160" defer></script>
+<script src="c5_janus_imgs.js?v=160" defer></script>
+<script src="c5_tab_rest.js?v=160" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3528,6 +3530,13 @@ function syncModalScrollLock(){
     if (document.body.classList) document.body.classList.toggle('c5-modal-open', any);
   } catch (e) {}
 }
+/* v160 — 현황판 7×6 장비창의 프리셋 변경 팝오버(c5_tab_dash.js eqPresetPick)가 화면을 다시 그릴 수 있게 여는 훅 */
+window.__c5Paint = function(){ paint(); };
+window.__c5PresetHint = function(){
+  try {
+    if (state.data && state.data.ok && !manualLv()) setHint(specPresetHint(state.data.name, state.data.level), "preset");
+  } catch (e) {}
+};
 function paint(){
   var app = document.getElementById('app');
   if (!app) return;
@@ -4058,7 +4067,10 @@ function setHint(msg, kind){
   var x = document.getElementById('shintx');
   if (x) x.hidden = !(msg && manual);
   var box = document.getElementById('shint');
-  if (box) box.className = 'shint' + (manual ? ' on' : '');
+  /* v160 — 기본 안내(프리셋·등록 완료 등)는 숨기고, 수동 레벨 배지·에러·중요 알림만 한 줄을 차지하게 */
+  var HINT_ALERT_RE = /(실패|못 했|못했|못합|없어요|없어\b|필요|점검|오류|잠시 뒤|다시 시도|다시 불러오|조회 중|불러오는 중|입력해|입력한|넣을 수|적용 —|적용 중|확인해|지원되지|불가|막혀|잠겨|초과|한도)/;
+  var hintShow = !!msg && (manual || kind === "unreg" || HINT_ALERT_RE.test(String(msg)));
+  if (box) box.className = 'shint' + (manual ? ' on' : '') + (hintShow ? '' : ' hide');
   _HINT_KIND = kind;
 }
 /* 배너 «닫기» — 헤더 안내를 지우고, 같은 수동 레벨에서는 다시 그리지 않는다 */
