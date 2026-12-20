@@ -1338,7 +1338,7 @@
   }
   /* 랭킹 표기 — 월드군별로 나뉘는 기준 (트랙1 P1)
      챌1~3과 챌4는 슈퍼챌린저·챌린저 경계가 달라서 한 줄로 뭉쳐 쓰면 틀려요. */
-  var RANK_NOTE = "챌린저스 1~3월드: 슈퍼챌린저 1~999위, 챌린저 1,000위~<br>챌린저스 4월드: 슈퍼챌린저 1~50위, 챌린저 51위~";
+  var RANK_NOTE = "1~3월드 슈챌 1~999위 · 챌린저 1,000위~<br>4월드 슈챌 1~50위 · 챌린저 51위~";
   /* 11단계 티어 뱃지 줄 — 슈퍼챌린저까지 전부 C5_ICONS
      64차 (v151) — 표시 전용이에요. 아이콘을 눌러 수동 티어를 고정하던 기능을 없앴어요(사용자 지시 «저거 눌러서 활성화하게하지말고»).
      · «현재» 뱃지와 컬러 활성화(on/cur)는 항상 계산 점수 기준 티어와 100% 같아요. */
@@ -1481,8 +1481,8 @@
       + '</div>'
       + '<div class="c5d-bossin-sum">' + (has
           ? '· 체크한 보스 <b>' + n + '종</b> · 보스 미션 <b>+' + comma(pt) + '점</b>'
-          : '· 아직 체크한 보스가 없어요 — 클리어한 보스를 찍으면 정확한 점수가 계산돼요') + '</div>'
-      + '<div class="c5d-bossin-note">· 클리어한 보스를 찍으면 레벨 점수 · 주간 미션 풀참 점수까지 합쳐서 자동으로 계산돼요</div>';
+          : '· 체크한 보스 없음 — 클리어한 보스를 찍으면 점수가 정확해져요') + '</div>'
+      + '<div class="c5d-bossin-note">· 클리어한 보스를 찍으면 레벨·주간 미션 점수까지 자동 계산돼요</div>';
   }
   function charCard(B, c) {
     var d = B.data;
@@ -1649,22 +1649,22 @@
       + eqView
       + tierStrip(B, c.tier ? c.tier.n : 0, c)
       + (manualOnly
-        ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로만 계산 중이에요<br>닉네임을 등록하면 장비·심볼·보스 기록이 채워져요<br>· <b>환산·헥사·보스컷</b>은 등록 후 실제 장비 기준이라 지금 추정과 다를 수 있어요</div>'
+        ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로 계산 중이에요<br>닉네임을 등록하면 장비·심볼·보스 기록이 채워져요<br>· <b>환산·헥사·보스컷</b>은 등록 후 실제 장비 기준이라 다를 수 있어요</div>'
         : (generalWorld
           ? '<div class="c5d-snote c5d-snote-off">' + esc(d0.world || "일반 월드") + ' 캐릭터는 <b>챌린저스 시즌 대상이 아니에요</b><br>티어·시즌 점수는 계산하지 않아요 · 가이드·해방 계산기는 그대로 써요</div>'
           : '<div class="c5d-snote">환산에 쓴 장비: <b>' + esc(specPresetLabel() || (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중")) + '</b>'
             + (typeof preset.farm_lines === "number" ? " · 사냥 줄 " + preset.farm_lines + "개" : "")
-            + '<br>전투력은 <b>보스 세팅 기준</b>이에요(지금 접속 장비가 보스 세팅이면 API 전투력 그대로)'
-            + (sp0 ? '<br>· 위 <b>환산·보스컷</b>은 ' + esc(specPresetLabel() || "자동 판정") + ' 장비 추정값 — 장비 탭에서 프리셋을 바꾸면 같이 바뀌어요' : '')
+            + '<br>전투력은 <b>보스 세팅 기준</b>(접속 장비가 보스 세팅이면 API 그대로)'
+            + (sp0 ? '<br>· <b>환산·보스컷</b>은 ' + esc(specPresetLabel() || "자동 판정") + ' 장비 추정값 — 프리셋을 바꾸면 같이 바뀌어요' : '')
             + (specPresetNote() ? '<br>· <b>' + esc(specPresetNote()) + '</b>' : '')
-            + '<br>· <b>환산 기준</b>: 실제 장비 + 어빌·유니온·링크·심볼·6차 (미리보기와는 기준이 달라요)'
+            + '<br>· <b>기준</b>: 실제 장비 + 어빌·유니온·링크·심볼·6차 (미리보기와 달라요)'
             + '</div>'))
       + prefsBarHtml(B, c)
       /* 52차 (v131 P1) — 등록 취소 버튼 (등록된 캐릭터에만 · 수동 전용 카드에는 없음).
          처리: index.html onAppClick → unregisterChar() */
       + (manualOnly ? '' : ('<div class="c5d-unregrow">'
-        + '<button type="button" class="c5d-unreg" data-unreg="1" title="등록한 캐릭터를 지우고 수동 입력 상태로 돌아가요 — 체크·메모·수동 레벨과 그 캐릭터의 패스·목표·직업 설정은 이 기기에 남아 있어요">등록 취소</button>'
-        + '<span class="c5d-unregnote">등록을 지우고 <b>수동 입력</b>으로 돌아가요<br>체크·메모·레벨·패스·목표는 이 기기에 남아요</span>'
+        + '<button type="button" class="c5d-unreg" data-unreg="1" title="등록을 지우고 수동 입력으로 돌아가요 — 체크·메모·수동 레벨과 그 캐릭터의 패스·목표·직업 설정은 이 기기에 남아요">등록 취소</button>'
+        + '<span class="c5d-unregnote">등록을 지우고 <b>수동 입력</b>으로 돌아가요<br>체크·메모·레벨·패스·목표는 기기에 남아요</span>'
         + '</div>'))
       + '</div></section>';
   }
@@ -1765,7 +1765,7 @@
       + '<div class="c5d-big"><b>' + (c.has ? comma(pts) : "—") + '</b><i>/' + comma(denom) + '</i>'
       + '<span class="c5d-pc">' + (c.has ? pct(pts, denom) + '%' : '—') + '</span></div>'
       + '<div class="c5d-sub2" style="margin:-2px 0 5px">목표 <b>' + esc(giTop.name) + " " + comma(denom) + '점</b> 기준'
-      + (denom < MAX_POINT ? " · 최고 티어 챌린저는 <b>150,000점</b>" : "") + '</div>'
+      + (denom < MAX_POINT ? " · 최고 티어 챌린저 <b>150,000점</b>" : "") + '</div>'
       + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + pct(gaugePts, denom) + '%"></i>';
     for (var i = 0; i < TIERS.length; i++) {
       if (!TIERS[i].point || TIERS[i].point >= denom) continue;
@@ -1784,7 +1784,7 @@
               : '<b class="red">' + comma(c.next.need) + '점</b>'))
           : ' · 지금이 최고 티어');
       if (c.blocked && !(c.next && c.next.gated)) h += '<span class="c5d-warn">⚠️ 힐데(' + (HILDE_KR[c.blocked.hilde] || c.blocked.hilde) + ') 미격파 → ' + esc(c.blocked.name) + ' 잠김</span>';
-      if (!c.bossEffCount) h += '<span class="c5d-sub2" style="display:block;margin-top:4px">· 클리어한 보스를 찍으면 정확한 점수가 계산돼요 — 위 <b>⚔️ 클리어 보스 입력</b></span>';
+      if (!c.bossEffCount) h += '<span class="c5d-sub2" style="display:block;margin-top:4px">· 클리어한 보스를 찍으면 점수가 정확해져요 — 위 <b>⚔️ 클리어 보스 입력</b></span>';
     }
     h += '</div>';
 
@@ -1851,7 +1851,7 @@
       return h + '<div class="c5d-big"><b>Lv.255</b><i>해금</i><span class="c5d-pc">Lv.' + c.lv + '</span></div>'
         + '<div class="c5d-bar c5d-bar-lg"><i style="width:0%"></i></div>'
         + '<div class="c5d-pbf"><b>해방 퀘스트는 Lv.255부터</b>'
-        + '<span class="c5d-sub2">지금 Lv.' + c.lv + ' — Lv.255를 달성하면 흔적 게이지와 예상 해방일을 계산해요</span></div>'
+        + '<span class="c5d-sub2">지금 Lv.' + c.lv + ' — Lv.255가 되면 흔적·예상 해방일을 계산해요</span></div>'
         + '</div>';
     }
     h += '<div class="c5d-big"><b>' + comma(L.held) + '</b><i>/6,500</i>'
@@ -1876,7 +1876,7 @@
     h += '<div class="c5d-pbf">';
     if (L.done) {
       h += '<b class="ok">해방 완료</b>' + (L.weapon ? ' · ' + esc(L.weapon) : '')
-        + '<span class="c5d-sub2">흔적 6,500을 다 모아 해방 퀘스트가 끝났어요</span>';
+        + '<span class="c5d-sub2">흔적 6,500을 모아 해방 완료</span>';
     } else if (L.remaining <= 0) {
       h += '<b class="ok">흔적 6,500 도달</b> · 해방 퀘스트 마무리만 남았어요';
     } else {
@@ -1890,18 +1890,18 @@
         + (L.manual ? ' · 보유 흔적 직접 입력' : (c.has ? ' · 이번 주 기록으로 계산' : ' · 불러오기 전 예상'))
         + (c.has && !L.weapon ? ' · 제네시스 무기 없음' : '') + '</span>';
       /* 일반 월드 — 보유 흔적을 게임에서 읽어 오지 못하므로 «주차·날짜»를 확정 일정으로 쓰지 않는다 */
-      if (c.generalWorld) h += '<span class="c5d-note2">일반 월드 — 해방 계산기의 <b>보유 흔적</b>에 실제 값을 넣으면 주차·날짜가 그 값으로 다시 계산돼요</span>';
-      if (L.manual) h += '<span class="c5d-note2">해방 계산기에서 입력한 <b>보유 흔적</b>을 그대로 쓰고 있어요</span>';
+      if (c.generalWorld) h += '<span class="c5d-note2">일반 월드 — 계산기에 <b>보유 흔적</b>을 넣으면 날짜가 다시 계산돼요</span>';
+      if (L.manual) h += '<span class="c5d-note2">계산기에 입력한 <b>보유 흔적</b> 그대로예요</span>';
       else if (L.estimated) {
         h += '<span class="c5d-note2">'
           + (!c.has
-            ? '닉네임을 등록하면 내 흔적·현재 단계로 다시 계산해요 · 지금은 주간 보스(검은 마법사·스우·데미안·루시드·윌) 주 ' + comma(L.base) + ' 기준 예상'
+            ? '닉네임을 등록하면 내 흔적으로 다시 계산해요 · 지금은 주간 보스(검은 마법사·스우·데미안·루시드·윌) 주 ' + comma(L.base) + ' 기준 예상'
             : (L.auto > 0
               ? '이번 주 격파분 <b>' + comma(L.auto) + ' 흔적</b> · 주 ' + comma(L.base) + ' 기준 추정'
               : '이번 주 격파 기록이 없어 <b>주간 보스 주 ' + comma(L.base) + '</b> 기준으로만 계산'))
-          + (c.has ? ' · 격파가 잡히면 바로 다시 계산돼요' : '') + '</span>';
+          + (c.has ? ' · 격파가 잡히면 바로 갱신돼요' : '') + '</span>';
       }
-      else h += '<span class="c5d-note2">보유 흔적은 게임에서 알 수 없어<br><b>이번 주 격파 기록</b>으로 대신 계산했어요<br>실제 보유량이 더 많으면 해방이 더 빨라요</span>';
+      else h += '<span class="c5d-note2">보유 흔적을 게임에서 알 수 없어<br><b>이번 주 격파 기록</b>으로 계산했어요<br>실제 보유량이 더 많으면 더 빨라요</span>';
     }
     h += '</div>';
 
@@ -1998,8 +1998,8 @@
         + ' · 어센틱 심볼 <b>' + S.aut + '</b>/' + autMax + (S.aut < autMax ? ' · 다음 목표 <b>' + S.autNext + '</b>' : ' <b class="ok">완료</b>')
         + (S.grand > 0 ? ' · 그랜드 심볼 <b>' + S.grand + '</b>/' + grandMax + (S.grand < grandMax ? '' : ' <b class="ok">완료</b>') : '')
         + (last > 0
-          ? '<span class="c5d-sub2">가장 늦는 심볼은 <b>' + esc(lastName) + '</b> — ' + symEtaShort(last) + '에 만렙 (' + last + '일) · 하루 30개씩 받는다고 계산</span>'
-          : '<span class="c5d-sub2">하루 30개씩 받는다고 계산</span>');
+          ? '<span class="c5d-sub2">가장 늦는 심볼은 <b>' + esc(lastName) + '</b> — ' + symEtaShort(last) + ' 만렙(' + last + '일) · 하루 30개 기준</span>'
+          : '<span class="c5d-sub2">하루 30개 기준</span>');
     }
     h += '</div></div>';
     return h;
@@ -2135,7 +2135,7 @@
     var slotGap = doneN > clears;         /* 격파는 결정석 칸보다 많다(칸을 안 쓰는 보스 포함) */
     var slotGap2 = clears > doneN;        /* 칸 기록이 격파 목록보다 많다(API 목록 축약) */
     var gapNote = slotGap
-      ? ' · <b>' + esc(String(doneN - clears)) + '마리</b>는 결정석 칸을 쓰지 않는 격파(힐데 등)라 「보스 완료」에만 세요'
+      ? ' · <b>' + esc(String(doneN - clears)) + '마리</b>는 결정석 없는 격파(힐데 등)라 「보스 완료」에만 세요'
       : (slotGap2 ? ' · 결정석 칸은 스케줄러 집계(격파 목록보다 많을 수 있어요)' : '');
     var bossLine = (c.has && B.data && B.data.scheduler)
       ? '보스 완료 <b>' + doneN + '</b>/등록 <b>' + regN + '</b>'
@@ -2324,9 +2324,9 @@
     /* 일반 월드 — 챌린저스 시즌 전용 STEP(테라 블링크·시즌 루트·보약 SP)은 이 캐릭터에 해당하지 않는다 */
     if (c && c.generalWorld === true) {
       return section("🧭", "일반 월드 캐릭터", "챌린저스 시즌 대상 아님",
-        '<div class="c5d-note">이 캐릭터는 <b>' + esc((B.data && B.data.world) || "일반 월드") + '</b> 소속이라 <b>챌린저스 시즌5 전용 STEP</b>(테라 블링크·시즌 루트·보약 SP 계획)을 보여 주지 않아요.'
-        + '<br>· 티어·시즌 점수는 <b>계산하지 않아요</b> — 티어 목표·주간 예상 점수도 표시하지 않아요'
-        + '<br>· <b>육성·아이템 루트</b>의 레벨·장비 기준과 사냥터·구매 순서는 <b>어느 월드에서나 그대로 참고</b>할 수 있어요(도전자 장비·코인샵·패스·티어 보상은 챌린저스 전용) · <b>직업정보</b>·<b>해방 계산기</b>도 그대로 써요</div>',
+        '<div class="c5d-note">이 캐릭터는 <b>' + esc((B.data && B.data.world) || "일반 월드") + '</b> 소속이라 <b>챌린저스 시즌5 전용 STEP</b>은 보여 주지 않아요.'
+        + '<br>· 티어·시즌 점수는 <b>계산하지 않아요</b> — 티어 목표·주간 예상 점수도 없어요'
+        + '<br>· <b>육성·아이템 루트</b>의 레벨·사냥터·구매 순서는 <b>어느 월드에서나 그대로</b> 써요<br>&nbsp;&nbsp;(도전자 장비·코인샵·패스·티어 보상은 챌린저스 전용)<br>· <b>직업정보</b>·<b>해방 계산기</b>도 그대로예요</div>',
         "c5d-gwsec");
     }
     CURRENT_DONE = B.questDone;
@@ -3033,9 +3033,9 @@
         + '<div class="c5d-note">이 직업의 극딜·평딜 사이클 데이터를 불러오지 못했어요. 직업 데이터가 갱신되면 여기에 표시돼요.</div></div>';
     }
     var H = head;
-    H += '<div class="c5d-note c5d-seqnote"><div class="c5d-nl">· 인벤 「전 직업 극딜, 준극딜, 평딜 방법 모음」(2026-12-19)을 챌섭 기준으로 옮겼어요.</div>'
-      + '<div class="c5d-nl">· 연무장 데이터에서 극딜·준극딜 패턴을 뽑고<br>많이 쓰는 스킬은 <b>평딜 주력기</b>, 60초 미만은 <b>짧쿨기</b>로 묶었어요(평타 제외).</div>'
-      + '<div class="c5d-nl">· 챌섭에서는 <b>소울 컨트랙트를 뺐어요</b>(직업 자체 보유는 유지)<br><b>리스트레인트 링</b>은 <b>실버 티어 보상 수령 후</b> 적용해요.</div></div>';
+    H += '<div class="c5d-note c5d-seqnote"><div class="c5d-nl">· 인벤 「전 직업 극딜, 준극딜, 평딜 방법 모음」(2026-12-19) 기준</div>'
+      + '<div class="c5d-nl">· 연무장 패턴에서 뽑고<br>많이 쓰는 스킬=<b>평딜 주력기</b>, 60초 미만=<b>짧쿨기</b>(평타 제외)</div>'
+      + '<div class="c5d-nl">· 챌섭은 <b>소울 컨트랙트 제외</b>(보유는 유지)<br><b>리스트레인트 링</b>은 <b>실버 티어 보상 후</b> 적용해요</div></div>';
 
     /* ① 극딜 시퀀스 (버프) */
     var seqLists = [];
@@ -3070,10 +3070,10 @@
     if ((cy.semi || []).length) {
       H += cycBlock("④ 준극딜 사이클 (챌섭 기준)", cy.semi.length + "단계", '<div class="c5d-flow">' + cycFlow(B, cy.semi) + "</div>");
     } else {
-      H += cycBlock("④ 준극딜 사이클", "따로 없음", '<div class="c5d-note">따로 묶어 둔 준극딜 사이클은 없어요 — 2분·1분 쿨 스킬을 쿨마다 돌려요.</div>');
+      H += cycBlock("④ 준극딜 사이클", "따로 없음", '<div class="c5d-note">준극딜 묶음 없음 — 2분·1분 쿨 스킬을 쿨마다 돌려요</div>');
     }
     if ((cy.semiBase || []).length) {
-      H += '<div class="c5d-note">· 본섭 기준 준극딜 사이클은 <b>' + esc(cy.semiBase.map(function (x) { return x.name; }).join(" → ")) + '</b>예요. 챌섭에서는 위 순서로 돌려요.</div>';
+      H += '<div class="c5d-note">· 본섭 준극딜은 <b>' + esc(cy.semiBase.map(function (x) { return x.name; }).join(" → ")) + '</b>예요. 챌섭은 위 순서로 돌려요</div>';
     }
 
     /* ⑤ 평딜 사이클 — 주력기 + 짧쿨기 */
@@ -3098,7 +3098,7 @@
       .concat(cy.normalMain || [], cy.normalShort || [])
       .concat(cy.normalCombo ? cy.normalCombo.reduce(function (a, r) { return a.concat(r.skills || []); }, []) : []);
     H += cycNotes(allItems);
-    H += '<div class="c5d-note">· <b>*</b>는 위 메모에 이유가 있어요<br>· 연무장 표본에서 뽑아 순서가 섞일 수 있어요(연계 직업은 더 어색할 수 있어요)<br>· 다다익쿨 직업은 고쿨뚝 사이클이 잡혔을 수 있어요</div>';
+    H += '<div class="c5d-note">· <b>*</b>는 위 메모 참고<br>· 연무장 표본이라 순서가 섞일 수 있어요<br>· 다다익쿨 직업은 고쿨뚝 사이클이 잡힐 수 있어요</div>';
     if (isOwn && (s6Cores || []).length) {
       H += '<div class="c5d-note">내 기록 연동 — '
         + (s6Cores[0] ? "오리진 <b>" + esc(s6Cores[0].name) + " Lv." + hxInt(s6Cores[0].level) + "</b>" : "6차 오리진 미습득")
@@ -3475,7 +3475,7 @@
         ? safe(function () {
           return coreStatusHtml(B, "6차 코어 기록이 없어요 — 260 이후 <b>6차 전직(아케인 스톤 100억)</b>을 마치면 여기에 채워져요.");
         }, "")
-        : '<div class="c5d-note">내 6차 코어 진행 상태는 <b>내 캐릭터(' + esc(d.job || "직업 미등록") + ')</b> 화면에만 보여요 — 다른 직업을 보는 중이라 섞지 않았어요.</div>')
+        : '<div class="c5d-note">내 6차 코어 진행 상태는 <b>내 캐릭터(' + esc(d.job || "직업 미등록") + ')</b> 화면에만 보여요</div>')
       + "</div>";
 
     /* ③ 어빌리티 — 일반(유니크) / 고급(레전드리) 추천 + 내 API 어빌리티 (heroBasicCard 와 같은 틀) */
@@ -3840,7 +3840,7 @@
         '<span class="c5d-tag">최신 패치 반영</span>')
       + '<div class="c5d-hero-basis">' + esc(meta.basis || "") + "</div>"
       + (B.data ? "" : '<div class="c5d-note">닉네임을 등록하지 않아 <b>히어로</b> 기준으로 보여줘요. 다른 직업을 등록하면 그 직업에 맞게 바뀌어요.</div>')
-      + '<div class="c5d-note">※ <b>메카닉</b>은 12/17(목) 본섭 <b>1.2.422 리마스터</b>로 반영했어요 — 직업 탭에서 메카닉을 고르면 새 스킬·코강·극딜이 나와요.</div>';
+      + '<div class="c5d-note">※ <b>메카닉</b>은 12/17(목) 본섭 <b>1.2.422 리마스터</b> 반영 — 메카닉을 고르면 새 스킬·코강·극딜이 나와요.</div>';
     /* 36차 — 위에서부터: 6차 코어 → 6차 강화 순서 → 어빌리티 → 링크 → 극딜 → 5차 코강(접힘, 맨 아래)
        사용자 지시: "6차 코어/6차 강화 순서/다음에 올릴 6차 코어를 맨 위로", "5차 코강은 접어서 아래로" */
     h += heroSixthCard(B, H);        /* 다음에 올릴 6차 코어(내 코어 레벨 기준) — 맨 위 */
@@ -4617,11 +4617,11 @@
     for (i = 0; i < steps.length && picks < 6; i++) pickStep(i, true);
     if (!picks) h += '<div class="c5d-note c5d-sixnone">지금은 더 강화할 단계가 없어요.</div>';
     h += '</div>'
-      + '<div class="c5d-note">· 환산주스탯 계산기(히어로)에서 <b>' + (st.eff === "P" ? "솔 에르다 조각" : "솔 에르다 기운") + '</b>을 아끼는 순서로 매긴 1~6순위<br>'
-      + (myAny ? '· <b>내 6차 코어 레벨</b>과 비교해 <b>이미 끝낸 단계는 건너뛰고</b> 다음 단계부터 <br>'
-               : '· 닉네임을 등록하면 <b>내 6차 코어 레벨</b>과 비교해 끝난 단계는 건너뛰어요<br>')
-      + '· 아래 <b>6차 강화 순서</b>를 펼치면 전체 순서·기준 변경<br>'
-      + '<span style="color:#8b93a6">· 환산주스탯 기반 추천 — <b>실제 세팅·직업</b>에 따라 오차가 있을 수 있어요</span></div>';
+      + '<div class="c5d-note">· 환산주스탯 기준 <b>' + (st.eff === "P" ? "솔 에르다 조각" : "솔 에르다 기운") + '</b>을 아끼는 1~6순위<br>'
+      + (myAny ? '· <b>내 코어 레벨</b>과 비교해 끝낸 단계는 건너뛰고 다음부터<br>'
+               : '· 닉네임을 등록하면 내 코어 레벨과 비교해 끝난 단계를 건너뛰어요<br>')
+      + '· <b>6차 강화 순서</b>를 펼치면 전체 순서·기준을 바꿔요<br>'
+      + '<span style="color:#8b93a6">· 환산주스탯 기반 추천 — 실제 세팅·직업에 따라 오차가 있을 수 있어요</span></div>';
     return h;
   }
   function heroSixthCard(B, H) {
@@ -4663,7 +4663,7 @@
     }
     var body = '<div class="c5d-lab"><span class="c5d-li">🛡️</span>생존 · 방어 스킬 순서'
       + '<span class="c5d-cnt">' + presets.length + '가지 · 보스 패턴 대처용</span></div>'
-      + '<div class="c5d-note">보스 즉사기나 위험한 패턴을 버틸 때 쓰는 <b>실드·무적기·상태이상 방어</b> 순서예요.</div>';
+      + '<div class="c5d-note">즉사기·위험 패턴을 버틸 때 쓰는 <b>실드·무적기·상태이상 방어</b> 순서예요</div>';
     if (S.basis) body += '<div class="c5d-note">' + esc(S.basis) + '</div>';
     for (var i = 0; i < presets.length; i++) {
       var p = presets[i];
@@ -6273,11 +6273,12 @@
       + '<div class="c5d-nl">· 한 레벨에 드는 재료는 <b>1·3·7·14·20·25개</b> (누적 1·4·11·25·45·70)예요.</div>'
       + '<div class="c5d-nl">· <b>주 25개면 한 능력치를 4레벨</b>까지 올릴 수 있어요.</div>'
       + '<div class="c5d-nl">· 남는 재료는 다음 주로 넘어가고, 8주가 끝나면 <b>6·6·5·3·2 = 200개</b>가 딱 맞아요.</div>'
-      + '<div class="c5d-nl">· 이벤트는 <b>2/17 23:59</b>까지라 <b>9주차(2/11~2/17)</b>가 한 주 더 있어요 — 계획(드링크별 200개)은 8주에 끝나고 9주차는 <b>놓친 주를 메우는 여유분</b>이에요.</div>'
+      + '<div class="c5d-nl">· 이벤트는 <b>2/17 23:59</b>까지라 <b>9주차(2/11~2/17)</b>가 한 주 더 있어요<br>&nbsp;&nbsp;→ 계획(드링크별 200개)은 8주에 끝나고, 9주차는 <b>놓친 주를 메우는 여유분</b>이에요</div>'
       + '</div>'
-      + '<div class="c5d-note">260레벨 전에는 어센틱 심볼과 그란디스 일일 퀘스트가 없으니 <b>선인장(보스 데미지·방어율 무시)</b>부터 찍으세요. '
-      + '대추야자는 <b>몬스터 파크 6Lv</b>를 먼저 올리면 주간 미션 6회와 같이 쓸 수 있어요. '
-      + '재료는 <b>레벨 범위 몬스터 2,000마리</b>마다 [완료하기] 1회 = <b>선인장 5 + 대추야자 5</b> · 주 5회(주 10,000마리) · 최대 40회 = 드링크마다 200개예요.</div>';
+      + '<div class="c5d-note">260 전에는 선인장(보스 데미지·방무)부터 찍어요<br>'
+      + '대추야자는 <b>몬스터 파크 6Lv</b>면 주간 미션 6회와 같이 써요<br>'
+      + '재료: <b>레벨 범위 몹 2,000마리</b>마다 [완료하기] 1회 → <b>선인장 5 + 대추야자 5</b><br>'
+      + '주 5회(1만 마리) · 최대 40회 = 드링크마다 200개</div>';
 
     /* v139 (뮤즈 v138 P1) — 위 순서와 주차 계획(SP_BLOCKS)이 달랐어요.
        계획은 보스 데미지 4 → (다음 주) 방어율 무시 4 → 보스 데미지 5·6 → 방어율 무시 5·6 → … 순으로 올려요. */
@@ -6484,7 +6485,7 @@
     var wb = etaWeeklyBoss(B, c);
     /* 63차 (v148) — 내 점수 = 레벨 점수 + 주간 미션 풀참 누적(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력) */
     var total = num(c.points);
-    var noBossHint = (c && !c.bossEffCount && !c.pointsManual) ? " · 클리어한 보스를 찍으면 정확한 점수가 계산돼요" : "";
+    var noBossHint = (c && !c.bossEffCount && !c.pointsManual) ? " · 클리어한 보스를 찍으면 점수가 정확해져요" : "";
     var needHilde = hildeNeedFor(target);
     var hildeTxt = { normal: "노멀", hard: "하드", extreme: "익스트림" }[needHilde] || "";
     var needHildeTxt = (needHilde && !hildeDone(c, needHilde)) ? " · " + hildeTxt + " 힐데 격파 필요" : "";
@@ -7317,8 +7318,8 @@
     /* 일반 월드 — 챌린저스 시즌 전용 보약 SP 계획 카드는 STEP 안내 바로 아래에도 두지 않는다 (트랙1 P0) */
     if (!(c && c.generalWorld === true)) h += safe(function () { return potionSection(B); });
     h += safe(function () { return '<div class="c5d-card c5d-hcard" style="margin-top:8px">' + glossaryCard() + '</div>'; });
-    h += '<div class="c5d-foot">직업별 세팅과 6차 강화는 <b>⚔️ 직업정보</b> 탭에 모아 뒀어요.<br>'
-      + '체크한 것은 항목마다 저장돼서 탭을 옮겨도 그대로 남아요.</div>';
+    h += '<div class="c5d-foot">직업 세팅·6차 강화는 <b>⚔️ 직업정보</b> 탭에 모아 뒀어요.<br>'
+      + '체크는 항목마다 저장돼 탭을 옮겨도 남아요.</div>';
     return h + '</div>';
   }
 
@@ -7817,7 +7818,7 @@
       ov.innerHTML = '<div class="c5d-eqpscard">'
         + '<div class="c5d-eqps-h"><b>장비 프리셋 변경</b><button type="button" class="c5d-eqps-x" aria-label="닫기" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqPresetClose)window.C5_TAB_DASH.eqPresetClose()">✕</button></div>'
         + '<div class="c5d-eqps-list">' + rows + '</div>'
-        + '<div class="c5d-eqps-note">고른 프리셋의 장비로 7×6 장비창 · 툴팁 · 전투력 · 환산 · 보스컷이 바로 바뀌어요</div>'
+        + '<div class="c5d-eqps-note">고른 프리셋 장비로 장비창·툴팁·전투력·환산·보스컷이 바로 바뀌어요</div>'
         + '</div>';
       if (ov.addEventListener) ov.addEventListener('click', function (ev) { if (ev && ev.target === ov) eqPresetClose(); });
       doc.body.appendChild(ov);

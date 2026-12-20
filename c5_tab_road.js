@@ -879,7 +879,7 @@ var GRAN = [
     alts: ["낭만이 저무는 자동차 극장 3 (70)", "무법자들이 지배하는 황야 4 (70)"],
     memo: "<b>200→266을 오픈 당일에</b> 끝내기 · 포스 70이면 <b>무법자들이 지배하는 황야 4</b>부터", gwMemo: "아르크스 어센틱포스 70~100 · 포스 100부터 횡단열차 6" },
   /* ── Lv.270~274 오디움 — 버닝 BEYOND 2레벨 단위 (270~271 → 272~273 → 274) ── */
-  { lo: 270, hi: 271, rew: ["270"], grants: "271 솔 에르다 2개", min: "1업 약 39~42소재 (1소재당 약 2.4~2.5%)", days: "일일 퀘스트·몬스터파크·블루베리 농장을 함께 하면 2~4일차(추정)", region: "오디움", main: "점령당한 골목 4", mob: "몹 Lv.271", mobLv: 271, mobExp: 2481337, spawn: 39, force: "어센틱 160", janus: 1,
+  { lo: 270, hi: 271, rew: ["270"], grants: "271 솔 에르다 2개", min: "1업 약 39~42소재 (1소재당 약 2.4~2.5%)", days: "일퀘·몬스터파크·블루베리 합치면 2~4일차(추정)", region: "오디움", main: "점령당한 골목 4", mob: "몹 Lv.271", mobLv: 271, mobExp: 2481337, spawn: 39, force: "어센틱 160", janus: 1,
     sym: "오디움", emo: "🧪",
     alts: ["점령당한 골목 3 (160)", "점령당한 골목 2 (160)", "점령당한 골목 1 (160)"],
     low: ["성문으로 가는 길 4 (130)", "성문으로 가는 길 5 (130)"],
@@ -895,7 +895,7 @@ var GRAN = [
     low: ["볕 드는 실험실 1 (180)", "점령당한 골목 4 (160)", "성문으로 가는 길 5 (130)"],
     memo: "<b>Lv.274 사냥 블록</b> — 몹 Lv.274 <b>잠긴 문 뒤 실험실 3·4</b>가 ±0 보정 · 274 이후 착지 레벨은 추정", gwMemo: "<b>Lv.274</b> — 몹 Lv.274 <b>잠긴 문 뒤 실험실 3·4</b>" },
   /* ── Lv.275~279 도원경 — 275~276 → 277~278 → 279 ── */
-  { lo: 275, hi: 276, rew: ["275"], grants: "276 솔 에르다 2개", min: "1업 약 70~81소재 (1소재당 약 1.2~1.4%)", days: "상급 EXP를 함께 쓰면 1~2주 안에(추정)", region: "도원경", main: "빛이 약한 여름 5", mob: "몹 Lv.276", mobLv: 276, mobExp: 2939616, spawn: 39, force: "어센틱 260", janus: 1,
+  { lo: 275, hi: 276, rew: ["275"], grants: "276 솔 에르다 2개", min: "1업 약 70~81소재 (1소재당 약 1.2~1.4%)", days: "상급 EXP 쓰면 1~2주 안(추정)", region: "도원경", main: "빛이 약한 여름 5", mob: "몹 Lv.276", mobLv: 276, mobExp: 2939616, spawn: 39, force: "어센틱 260", janus: 1,
     sym: "도원경", emo: "🌅",
     alts: ["빛이 약한 여름 4 (260)", "빛이 약한 여름 2 (260)"],
     low: ["생기가 돌아오는 봄 1 (230)", "잠긴 문 뒤 실험실 4 (200)", "잠긴 문 뒤 실험실 2 (200)"],
@@ -911,7 +911,7 @@ var GRAN = [
     low: ["빛이 약한 여름 5 (260)", "빛이 약한 여름 4 (260)", "빛이 약한 여름 2 (260)"],
     memo: "275 착지 · 279→280 비약 트리거는 <b>추정</b> · 몹 Lv.278 <b>겨울 2</b>가 +1 보정", gwMemo: "279 — 몹 Lv.278 <b>참혹한 흔적의 겨울 2</b>" },
   /* ── Lv.280~284 아르테리아 — 280~281 → 282~283 → 284 ── */
-  { lo: 280, hi: 281, rew: ["280"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개", min: "1업 약 183~194소재 (1소재당 약 0.52~0.55%)", days: "280은 12/30 23:59까지(크림슨 수령 마감) — 사냥·일퀘·농장을 합치면 2주차 안(추정)", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", mobLv: 282, mobExp: 3524768, spawn: 40, force: "어센틱 360", janus: 1,
+  { lo: 280, hi: 281, rew: ["280"], grants: "280 솔 에르다 2개 · 281 조각 60개+선택 어센틱 100개", min: "1업 약 183~194소재 (1소재당 약 0.52~0.55%)", days: "사냥·일퀘·농장 합치면 2주차 안(추정) · 12/30 23:59 크림슨 마감", region: "아르테리아", main: "최하층 통로 2", mob: "몹 Lv.282", mobLv: 282, mobExp: 3524768, spawn: 40, force: "어센틱 360", janus: 1,
     sym: "아르테리아", emo: "🏗️",
     alts: ["최하층 통로 1 (360)"],
     low: ["동쪽 외곽지역 (330)", "서쪽 외곽지역 (330)"],
@@ -927,7 +927,7 @@ var GRAN = [
     low: ["최하층 통로 4 (360)", "최하층 통로 2 (360)"],
     memo: "284 — 몹 Lv.284 <b>최상층 통로 2·4</b> · 284→285 비약 트리거(추정)", gwMemo: "284 — 몹 Lv.284 <b>최상층 통로 2·4</b>" },
   /* ── Lv.285~304 카르시온 → 탈라하트 → 기어드락 → 울티마 폴리스 (v168: 285+ 맵 배치도·추천맵 전부 포함) ── */
-  { lo: 285, hi: 289, rew: [], grants: "", min: "1업 약 425~714소재 (1소재당 약 0.14~0.24%)", days: "일일 퀘스트를 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", mobLv: 286, mobExp: 4110304, spawn: 40, force: "어센틱 430", janus: 1,
+  { lo: 285, hi: 289, rew: [], grants: "", min: "1업 약 425~714소재 (1소재당 약 0.14~0.24%)", days: "일퀘 함께 하면 3~5주차(추정)", region: "카르시온", main: "잔잔한 해안가 2", mob: "몹 Lv.286", mobLv: 286, mobExp: 4110304, spawn: 40, force: "어센틱 430", janus: 1,
     sym: "카르시온", emo: "🪸",
     alts: ["거대 산호 군락 2 (430)", "어둠이 내리는 나무줄기 3 (460)", "숨이 멎어드는 동굴 4 (500)"],
     memo: "285레벨 미션·그랜드마스터 구간 · <b>배치도 버튼을 누르면 최신 배치도</b>가 떠요", gwMemo: "카르시온 어센틱포스 430~500 · 일퀘로 포스 따라가기" },
@@ -1350,25 +1350,25 @@ var EXP_BANDS = [
   { key: "hold", lo: 200, hi: 259, label: "Lv.200~259", emo: "🚫", tone: "hold",
     title: "사우나·상급 EXP 모두 아끼기 — 0 사용",
     sauna: "아끼기", exp: "사용 불가",
-    desc: "상급 EXP는 <b>260부터</b> · 이 구간은 <b>하이퍼 블링크(200~260 · +5,000%)</b>가 올려 줘요(쿠폰 효과 약 +4%)." },
+    desc: "상급 EXP는 <b>260부터</b><br>이 구간은 <b>하이퍼 블링크(200~260 · +5,000%)</b>가 올려 줘요(쿠폰 효과 약 +4%)" },
   { key: "semi", lo: 260, hi: 269, label: "Lv.260~269", emo: "♨️", tone: "semi",
     title: "266까지 오픈 당일 · 사우나·상급 EXP 보류",
     sauna: "아끼기", exp: "보류",
-    desc: "<b>6차 전직</b>만 끝내고, 사우나는 282·284 · 상급 EXP는 270·272·274로.<br>"
-      + "<b>블루베리 농장은 이 구간이 가장 이득</b> — 1회가 62~72%라 <b>2장이면 1업</b>(25장이면 260에서 Lv.273)." },
+    desc: "<b>6차 전직</b>만 끝내고, 사우나는 282·284 · 상급 EXP는 270·272·274로<br>"
+      + "<b>블루베리 농장은 이 구간이 가장 이득</b> — 1회 62~72% → <b>2장이면 1업</b>(25장이면 Lv.273)" },
   { key: "blue", lo: 270, hi: 278, label: "Lv.270~278", emo: "🫐", tone: "main",
     title: "상급 EXP 몰아쓰기 — 270·272·274",
     sauna: "아끼기", exp: "몰아쓰기",
-    desc: "블루베리 농장 = <b>260~350 미만</b> 30분(추가 경험치·멀티킬 미적용) · <b>1회 270~274 32%대 / 275~279 13~18%</b><br>"
-      + "상급 EXP는 <b>서플라이 주간 적립</b>이라 초반엔 <b>패스분 8,200점</b>뿐." },
+    desc: "블루베리 농장 = <b>260~350 미만</b> 30분(추가 경험치·멀티킬 미적용)<br><b>1회 270~274 32%대 / 275~279 13~18%</b><br>"
+      + "상급 EXP는 <b>서플라이 주간 적립</b>이라 초반엔 <b>패스분 8,200점</b>뿐" },
   { key: "push", lo: 279, hi: 279, label: "Lv.279", emo: "🔥", tone: "push",
     title: "279 → 280 직전",
     sauna: "급할 때만", exp: "남은 만큼",
-    desc: "<b>12/30 23:59까지 280</b>이어야 크림슨 수령 — 그럴 때만 사우나 앞당기기." },
+    desc: "<b>12/30 23:59까지 280</b>이어야 크림슨 수령<br>그럴 때만 사우나 앞당기기" },
   { key: "crim", lo: 280, hi: 284, label: "Lv.280~284", emo: "🍒", tone: "main",
     title: "크림슨 + VIP 사우나 (282·284)",
     sauna: "282·284에 패스분", exp: "남은 만큼",
-    desc: "사우나는 <b>패스분 2장(무료)~14장(EXP 패스)</b>이 기본이고, <b>코인샵 30장(150코인)</b>까지 사면 최대 <b>44장(22시간)</b>이에요 — 코인샵분은 코인 계획을 확인한 뒤. <b>282·284 병목</b>에 쓰고, 크림슨은 280 넘으면 바로(12/31 02:00 만료)." }
+    desc: "사우나 = <b>패스분 2장(무료)~14장(EXP 패스)</b> + 코인샵 30장(150코인) = 최대 <b>44장(22시간)</b><br>코인샵분은 코인 계획 확인 후 · <b>282·284 병목</b>에 쓰고 크림슨은 280 넘으면 바로(12/31 02:00 만료)" }
 ];
 var BAND_TONE = {
   hold: { line: "#2f2f2f", bg: "#111111", chip: "#6b7385" },
@@ -1580,7 +1580,7 @@ function toolsBlock(ctx) {
     /* v168 — 260+는 지금 레벨 ±1레벨 사냥터 전부를 젠(마릿수) 높은 순으로 출력 */
     body += granRecListHtml(ctx, lv, gw);
     body += (((gw ? (s.gwMemo || "") : s.memo)) ? '<div class="ir-s" style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.06)"><b>' + esc(s.region) + " " + esc(bandText(s)) + "</b> · " + (gw ? (s.gwMemo || "") : s.memo) + "</div>" : "");
-    body += (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 기준 ±1레벨 사냥터로 자동으로 바뀌어요.</div>');
+    body += (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 ±1 사냥터로 자동으로 바뀌어요</div>');
   } else {
     var sM = granPickMain(ctx, s);
     body += '<div class="mono" style="font-size:9.5px;letter-spacing:.16em;color:#fda4af">NOW · ' + esc(bandText(s)) + " · " + esc(s.region) + "</div>"
@@ -1599,7 +1599,7 @@ function toolsBlock(ctx) {
     + altsBlock(sM.alts, !!s.janus, 10.5, sM._forceOk ? 0 : forceNum(sM.force))
     /* 지금 구간 카드 — 일반 월드면 gwMemo를 쓰고, 내부 데이터라 그대로 넣는다(<b> 태그) */
     + (((gw ? (s.gwMemo || "") : s.memo)) ? '<div class="ir-s" style="margin-top:7px">' + (gw ? (s.gwMemo || "") : s.memo) + "</div>" : "")
-    + (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 구간으로 자동으로 바뀌어요.</div>');
+    + (known ? "" : '<div class="shint" style="margin-top:6px">닉네임을 등록하면 내 레벨 구간으로 자동으로 바뀌어요</div>');
   }
   body += "</div>";
   }
@@ -1634,7 +1634,7 @@ function toolsBlock(ctx) {
       st: "ON",
       stCls: "on",
       sum: "레벨 범위 몬스터 500마리마다 1회 · 캐릭터당 매일 10회 충전(최대 50회) · 200~260에서도 ON",
-      note: "사냥 중 상시 켜 두면 경험치·사냥 속도를 보태 줘요. (게이지는 캐릭별 충전)",
+      note: "항상 켜 두면 경험치·사냥 속도를 도와줘요<br>(게이지는 캐릭별 충전)",
       link: EV.dvaMeka,
       linkLbl: "D.Va와 함께 MEKA 출격"
     },
@@ -1707,7 +1707,7 @@ function toolsBlock(ctx) {
       + '</button>';
   }
   body += '</div><div class="c5t-tip" role="region" aria-live="polite"></div></div>'
-    + '<div class="c5t-cap"><span class="c5t-cap-i">ⓘ</span> 타일을 누르면 사용법·쓰는 타이밍과 <b>공식 직링크</b>가 열려요.</div>';
+    + '<div class="c5t-cap"><span class="c5t-cap-i">ⓘ</span> 타일을 누르면 사용법·타이밍·<b>공식 링크</b>가 열려요.</div>';
 
   /* ── 가성비 사냥 도핑 — 챌섭은 챌섭 적용분만 (유니온·타 직업 링크 제외) / 일반 월드는 1.5배 빼고 기준 그대로 ── */
   body += '<div style="margin-top:10px;padding:10px 11px;border-radius:10px;background:#131313;border:1px solid #262626">'
@@ -2050,7 +2050,7 @@ function blueberryCard(ctx) {
 
   h += '<div class="ir-s" style="margin-top:6px;line-height:1.6">'
     + '· 입장권은 챌린저스 패스 — <b>무료 1장 + EXP 패스 24장 = 최대 25장</b><br>'
-    + '· 레벨업만 보면 <b>260~269가 1장 62~72%로 가장 이득</b> — <b>285+는 284와 같은 경험치</b>라 1장이 0.2~2.6%로 떨어져요(285에서 25장을 다 써도 64.7%, 1업도 안 됨)<br>'
+    + '· 레벨업만 보면 <b>260~269가 1장 62~72%로 가장 이득</b><br>· <b>285+는 284와 같은 경험치</b>라 1장 0.2~2.6%(25장을 다 써도 64.7%)<br>'
     + '· 270~284 전용이 아니고 260부터 쓸 수 있어요</div>';
 
   return '<div class="c5r-farmbox" style="margin:10px 0 2px">' + head
@@ -2190,7 +2190,7 @@ function altsBlock(alts, dim, size, maxForce) {
   for (hi = 0; hi < alts.length; hi++) if (janusRec(alts[hi])) { hasJ = true; break; }
   var h = '<div style="margin-top:6px">'
     + '<div style="font-size:9.5px;color:' + DIM2 + '">대체 · 자리 없을 때'
-    + (hasJ ? '<span style="margin-left:5px;font-weight:700;color:#a7f3d0">· 배치도 버튼을 누르면 배치도가 떠요</span>' : '') + '</div>'
+    + (hasJ ? '<span style="margin-left:5px;font-weight:700;color:#a7f3d0">· 배치도 버튼으로 배치도 열기</span>' : '') + '</div>'
     + '<div style="display:grid;grid-template-columns:repeat(' + cols + ',minmax(0,1fr));gap:4px;margin-top:3px">';
   var over = [];
   for (var i = 0; i < alts.length; i++) {
@@ -2377,11 +2377,12 @@ function granRecListHtml(ctx, lv, gw) {
   if (!list.length) return '<div class="c5r-rec-none">Lv.' + lv + " ±1레벨 사냥터 정보가 아직 없어요 — 지금 공개된 최고 레벨 사냥터는 몹 Lv.304 (울티마 폴리스)예요.</div>";
   var st = stageOf(lv);
   /* v169 — 지금 카드: 1위 사냥터 1곳만 크게(본문 카드) + 나머지는 가로 스크롤 미니 카드.
-     선정: ① 포스 충족 ② 야누스 배치도 있음 ③ 젠(마릿수) → 경험치 → 몹 레벨 큰 순
-           ④ 동급이면 파운틴 없이 3야누스만 가능한 맵(배치도 메타 f 없음) 우선 ⑤ 이름 순 */
+     선정: ① 포스 충족 ② 야누스 배치도 있음 ③ 젠(마릿수) → 경험치 큰 순
+           ④ 파운틴 없이 3야누스만 가능한 맵(배치도 메타 f 없음) 우선 ⑤ 몹 레벨 큰 순 ⑥ 이름 순
+     (v170 — 동률일 때 몹 레벨보다 «파운틴 없음»을 먼저 본다) */
   function rankOf(x) {
     var mm = x.m, rc = janusRec(x.name);
-    return [ (force === null || mm.force <= force) ? 1 : 0, rc ? 1 : 0, mm.spawn, mm.exp, mm.lv, (rc && !rc.f) ? 1 : 0 ];
+    return [ (force === null || mm.force <= force) ? 1 : 0, rc ? 1 : 0, mm.spawn, (rc && !rc.f) ? 1 : 0, mm.exp, mm.lv ];
   }
   function better(a, b) {
     var A = rankOf(a), B = rankOf(b);
@@ -2392,7 +2393,7 @@ function granRecListHtml(ctx, lv, gw) {
   for (i = 1; i < list.length; i++) if (better(list[i], mainShot)) mainShot = list[i];
   h += '<div class="c5r-rec-head"><span class="mono">NOW · Lv.' + lv + ' 기준 · 몹 Lv.' + (lv - 1) + "~" + (lv + 1) + " 사냥터 " + list.length + '곳' + (st.region ? ' · ' + esc(st.region) : '') + '</span>'
     + '<span class="c5r-rec-sort">젠(마릿수) 높은 순</span></div>'
-    + '<div class="ir-s" style="margin-top:3px">몹 레벨이 내 레벨 <b>±1</b>이면 경험치 <b>+20%</b>예요 · 사냥터 이름을 누르면 <b>배치도</b>가 떠요</div>';
+    + '<div class="ir-s" style="margin-top:3px">몹 레벨 <b>±1</b>이면 경험치 <b>+20%</b> · 사냥터 이름을 누르면 <b>배치도</b>가 떠요</div>';
 
   /* ── 본문 카드 — 1위 1곳 ── */
   m = mainShot.m;
@@ -3065,7 +3066,7 @@ function roadmapBlock(ctx) {
   }
   var body = "";
   body += '<div class="ir-s" style="margin:9px 0 0;line-height:1.62"><b>Lv.' + shownTop
-    + (shownPlus ? "+" : "") + '</b> 목표까지, 위에서 아래 순서대로 진행해요.<br>'
+    + (shownPlus ? "+" : "") + '</b> 목표까지 위에서 아래 순서대로 가요<br>'
     + (beyondGoal
       ? '· 🎯 목표는 <b>' + esc(goalLabel(G)) + '</b>인데 지금 <b>Lv.' + curLv + '</b>이라, 현재 구간(<b>Lv.'
         + shownTop + (shownPlus ? "+" : "") + '</b>)까지 함께 보여 줘요.<br>'
@@ -3073,9 +3074,9 @@ function roadmapBlock(ctx) {
     + (gw
       ? '· <b>일반 월드</b>라 사냥터·레벨 구간·심볼만 담았어요 — 챌린저스 전용 STEP(패스·티어·아이템 버닝·서플라이·리프)은 넣지 않았어요.<br>· 날짜가 박힌 이벤트(크리스마스 등)는 게임 이벤트 리스트에서 확인하세요.'
       : '· 각 칸에는 사냥터 · 보상 · 농장/사우나/EXP · 비약 · 꼭 챙길 것을 담았어요.<br>'
-        + '· 번호는 이 탭의 <b>레벨 STEP 1~7</b>, 🎯 아이템 탭의 <b>일정 STEP 1~7</b>이에요.<br>'
-        + '· 날짜·리프·서플라이는 아래 <b>📌 마감 캘린더</b> 한 곳에서 확인하세요.')
-    + (lvKnown(ctx) ? '<br>· <b>내 레벨보다 위 구간</b>은 「예정」으로 잠기고 완료로 세지 않아요 — 레벨이 그 구간에 닿으면 다시 열려요.' : '')
+        + '· 번호는 육성 <b>레벨 STEP 1~7</b> · 아이템 <b>일정 STEP 1~7</b>이에요<br>'
+        + '· 날짜·리프·서플라이는 아래 <b>📌 마감 캘린더</b>에 모았어요')
+    + (lvKnown(ctx) ? '<br>· <b>내 레벨보다 위 구간</b>은 「예정」으로 잠겨요 — 레벨이 닿으면 열려요' : '')
     + (goalPassed ? '<br>· ✅ 이미 <b>Lv.' + curLv + '</b> — 목표 <b>Lv.' + goalLv + (goalLv >= 285 ? '+' : '') + '</b> 구간이에요. 지난 목표로 접지 않고 지금 구간부터 그대로 보여 줘요.' : '')
     + '</div>';
   body += gw ? '' : todayCloseBanner();
@@ -3084,7 +3085,7 @@ function roadmapBlock(ctx) {
   body += stripBlock(ctx);
   /* v150 — 공지 150683 (12/20 02:36): 챌린저스 1~3월드 260레벨 이상 그란디스 지역 사냥터 개인화 필드 8명 → 10명 */
   if (!gw) {
-    body += '<div class="snote" style="margin-top:8px">👥 <b>그란디스 사냥터 정원 확대(12/20)</b> — 챌린저스 1~3월드 260레벨 이상 그란디스 지역 개인화 필드가 <b>8명 → 10명</b>까지 들어갈 수 있어요.</div>';
+    body += '<div class="snote" style="margin-top:8px">👥 <b>그란디스 사냥터 정원 확대(12/20)</b> — 챌스 1~3월드 260+ 개인화 필드 <b>8명 → 10명</b></div>';
   }
   /* v140 — 블루베리 농장 30분 1회 경험치 (지금 레벨 1회·% + 구간 요약 + 260~299 표)
      챌린저스 전용(패스 입장권)이라 일반 월드에는 그리지 않는다 */
@@ -3097,7 +3098,7 @@ function roadmapBlock(ctx) {
       + '<summary><div class="tl-hd"><span class="tl-ic">🗂️</span><span class="tl-l"><span class="tl-l1">'
       + '<b class="tl-t">지난 구간 — ' + pastLbl + '</b>'
       + '<span class="pill lv">' + pastBands.length + "개</span></span>"
-      + '<span class="tl-h2">이미 지나온 레벨 STEP — 눌러서 본문 다시 보기(체크 집계에는 넣지 않아요)</span></span>'
+      + '<span class="tl-h2">지난 레벨 STEP — 눌러서 다시 보기(체크 집계 제외)</span></span>'
       + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span></div></summary>'
       + '<div class="tlbody"><div class="tl-rail">' + pastBands.join("") + "</div></div></details>";
   }
@@ -3122,7 +3123,7 @@ function roadmapBlock(ctx) {
     + linkTag(UPD_CONTENT, "1.2.422 컨텐츠·개선", " 공식")
     + linkTag(UPD_MECHANIC, "메카닉 리마스터", " 공식")
     + "</div>"
-    + '<div class="snote" style="margin-top:6px">🔧 <b>1.2.422 반영</b> — 48직업 극딜 시퀀스·헥사 순서는 본섭 1.2.422 기준이에요. <b>메카닉 리마스터</b>(신규 스킬 7종·삭제 7종·코강 재편)도 반영했으니 메카닉은 ' + linkTag(UPD_MECHANIC, "1.2.422 메카닉 리마스터 ↗", "") + "와 함께 보세요.</div>"
+    + '<div class="snote" style="margin-top:6px">🔧 <b>1.2.422 반영</b> — 48직업 사이클·헥사 순서는 본섭 1.2.422 기준<br><b>메카닉 리마스터</b>(신규 7·삭제 7·코강 재편)도 반영했어요 · ' + linkTag(UPD_MECHANIC, "메카닉 리마스터 ↗", "") + "</div>"
     + '<div class="snote">' + (gw
       ? '🌐 일반 월드 캐릭터 — 챌린저스 전용 패스·티어·서플라이는 적용되지 않아요.'
       : esc(G.pass || "패스 없음(무과금)") + (G.lib ? " · " + G.lib : "")) + "</div>";
@@ -3178,7 +3179,7 @@ function render(ctx) {
 }
 
 root.C5_TAB_ROAD = {
-  version: "2.8.0",   /* v169: maplebuild.kr/janus 전 맵(260~304) 배치도 배치·최신화 + 지금 레벨 ±1레벨 사냥터 젠 높은 순 목록 */
+  version: "2.9.0",   /* v170: 전체 텍스트 축약·줄바꿈 정리 + NOW 동률 시 파운틴 없음 우선 */
   render: render,
   html: render,
   /* 디버그·재사용용 */

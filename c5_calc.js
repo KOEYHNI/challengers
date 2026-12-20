@@ -1227,8 +1227,8 @@
     if (!s) return 0;
     var v = schedView(s), L = crystalLabels(s);
     var txt = "이번 주 <b>" + L.boss + "</b>"
-      + ' <span class="c5p-sub">— 결정석 판매 칸(' + v.weekly_clears + "/" + v.weekly_limit
-      + ")과 다른 숫자 · 스케줄러 등록 기준</span>";
+      + ' <span class="c5p-sub">— 결정석 칸(' + v.weekly_clears + "/" + v.weekly_limit
+      + ")과 다른 숫자 · 스케줄러 기준</span>";
     var added = 0;
     function addAfter(el) {
       try {
@@ -2684,7 +2684,7 @@
            v138 — «1,410»이 어디서 나왔는지 화면에서 검산할 수 있게 보스별 값을 그대로 적는다 */
         var refParts = libHardParts();
         var refDeriv = refParts.map(function (x) { return x.name + " " + x.diffKr + " " + x.val; }).join(" + ");
-        var refLine = "전체 하드 기준 참고(1인 · 계산기 설정과 무관) — 주간 7종 <b>" + comma(ref.weekly * 3) + "</b> / 검은 마법사 <b>" +
+        var refLine = "전체 하드 참고(1인 · 설정 무관) — 주간 7종 <b>" + comma(ref.weekly * 3) + "</b> / 검은 마법사 <b>" +
           comma(ref.monthly * 3) + "</b> / 합계 <b>" + comma((ref.weekly + ref.monthly) * 3) + "</b> (패스 ON ×3 기준) · 패스 없음: 주간 <b>" +
           comma(ref.weekly) + "</b> / 검은 마법사 <b>" + comma(ref.monthly) + "</b> / 합계 <b>" +
           comma(ref.weekly + ref.monthly) + "</b>" +
@@ -2751,15 +2751,15 @@
     var charDate = (charEta && charEta.endDate) ? (charEta.endLabel || charEta.endDate) : "—";
     var s = "· <b>일정 두 기준</b> — <b>" + calcLabel + "</b> <b>" + esc(calcDate) + "</b> · <b>" + charLabel + "</b> <b>" + esc(charDate) + "</b>" +
       (calcDate !== charDate
-        ? "<br>· 설정 패스 기준은 <b>계산기에 넣은 난이도·인원·주 가정은 그대로</b> 두고 <b>패스만 " + (gw ? "이 캐릭터 값" : "설정값") + "</b>으로 맞춘 값이에요 — 패스를 같은 쪽으로 맞추면 두 날짜가 같아져요."
+        ? "<br>· 설정 패스 기준 = 난이도·인원·주 가정은 그대로 두고 <b>패스만 " + (gw ? "이 캐릭터 값" : "설정값") + "</b>으로 맞춘 값이에요 — 패스를 맞추면 두 날짜가 같아져요."
         : (calcDate === "—" && charDate === "—"
           ? " — 지금은 두 기준 모두 일정을 계산할 수 없어요(레벨·격파 기록을 확인해 주세요)."
           : " — 지금은 두 기준의 날짜가 같아요.")) + "<br>" +
-      "· 근거 — 이 화면의 해방 날짜·주차 표는 <b>" + calcTxt + "</b> 기준이에요.<br>" +
-      "· 현황판 「예상 해방」은 <b>" + setTxt + "</b> 으로 계산해요 — " +
+      "· 근거 — 이 화면의 날짜·주차 표는 <b>" + calcTxt + "</b> 기준이에요<br>" +
+      "· 현황판 「예상 해방」은 <b>" + setTxt + "</b>으로 계산해요 — " +
       (touched
-        ? "계산기를 건드린 뒤에는 <b>두 날짜가 달라도 정상</b>이에요. 계산기 설정은 현황판·설정에 반영되지 않아요."
-        : "아직 계산기를 건드리지 않아 같은 기록 기준이에요 — 보스 체크·패스가 다르면 그때 달라져요.");
+        ? "계산기를 건드리면 <b>두 날짜가 달라도 정상</b>이에요 · 계산기 설정은 현황판·설정에 반영되지 않아요"
+        : "아직 계산기를 건드리지 않아 같은 기록 기준이에요 — 보스·패스가 다르면 그때 달라져요");
     if (gw) {
       s += "<br>· <b>일반 월드</b> — 제네시스 패스는 <b>Lv." + LIB_PASS_BUY_LV + "+</b> 해방 진행 캐릭터면 일반 월드에서도 구매할 수 있어요(30,000넥스케시·명의당 1회). 샀다면 계산기 패스를 <b>ON</b>으로 두세요 — 흔적이 ×3로 계산돼요.";
       if (passUnbuyable) {
@@ -2767,12 +2767,11 @@
       }
     }
     if (touched) {
-      s += "<br>· 계산기를 건드리면 계산기는 <b>체크한 보스만</b> 근거로 삼고(스케줄러 기록은 더 보지 않음) " +
-        "시작일·단계도 계산기 값을 써요 — 현황판은 계속 캐릭터 기록을 봐요.";
+      s += "<br>· 계산기를 건드리면 <b>체크한 보스만</b> 근거로 삼아요(스케줄러 기록 무시)<br>&nbsp;&nbsp;시작일·단계도 계산기 값 · 현황판은 캐릭터 기록 그대로예요";
     }
     if (calcPass !== setPass) {
-      s += "<br>· <b>계산기 패스가 설정 패스와 달라요</b> — 계산기 " + calcPassTxt + " · 설정 " + setPassTxt +
-        "<br>&nbsp;&nbsp;위 ②(설정 패스)와 화면 위 「② 현재 캐릭터 기준」 줄(계산기 패스)이 다른 날짜를 가리켜요<br>&nbsp;&nbsp;계산기 「제네시스 패스」 버튼이나 설정 탭에서 한쪽으로 맞추면 같아져요";
+      s += "<br>· <b>계산기 패스 ≠ 설정 패스</b> — 계산기 " + calcPassTxt + " · 설정 " + setPassTxt +
+        "<br>&nbsp;&nbsp;계산기와 화면 위 ②가 다른 날짜를 가리켜요 — 한쪽으로 맞추면 같아져요";
     }
     return s;
   }
@@ -3585,7 +3584,7 @@
     ["emerald", "diamond", "master", "gm281", "gm285", "challenger", "reset"].forEach(function (k) {
       var pv = CW_PRESETS[k] || {};
       var tip = (k === "reset")
-        ? "계산기의 목표 레벨·보스 선택·점수를 모두 비워요(0점) — 저장값도 함께 비우고, 현황판·캐릭터 기록·설정은 바뀌지 않아요"
+        ? "목표 레벨·보스 선택·점수를 모두 비움(0점 · 저장값도 비움) — 현황판·캐릭터 기록·설정은 그대로예요"
         : (pv.note || "");
       h.push('<button type="button" data-a="preset" data-p="' + k + '"' +
         (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(pv.label) + '</button>');
@@ -3606,9 +3605,9 @@
         + ((k === "emerald" || k === "diamond" || k === "master") ? ' <span class="c5c-sub">· 메이린(노멀) <b>입장 Lv.260</b></span>' : '')
         + '<br>');
     });
-    h.push('· <b>메이린(노멀)</b> = <b>입장 Lv.260</b> + <b>챌린저스 월드·아이템 버닝 미션 진행 중 캐릭터만</b> · 1인 격파만 인정 (에메랄드·다이아·마스터 루트에 포함)<br>');
-    h.push('· 위 조합은 <b>그 목표 레벨에서 입장할 수 있는 보스만</b> 써요 — 입장 레벨이 모자라면 빼고 대체 보스로 다시 계산해요<br>'
-      + '· <b>초기화</b> = 계산기의 <b>목표 레벨·보스 선택·점수를 모두 비워요</b>(0점 · 저장값도 함께 비움) — 현황판·캐릭터 기록·설정·다른 탭은 바뀌지 않아요</div>');
+    h.push('· <b>메이린(노멀)</b> = 입장 <b>Lv.260</b> + 챌린저스 월드·아이템 버닝 미션 진행 캐릭터만 · 1인 격파만 인정<br>');
+    h.push('· 위 조합은 <b>목표 레벨에서 입장 가능한 보스만</b> 써요 — 모자라면 빼고 대체 보스로 다시 계산해요<br>'
+      + '· <b>초기화</b> = 목표 레벨·보스 선택·점수를 모두 비움(0점 · 저장값도 비움)<br>&nbsp;&nbsp;현황판·캐릭터 기록·설정·다른 탭은 그대로예요</div>');
     if (box._cwPresetNote) h.push('<div class="c5c-note">✔ 적용: ' + esc(box._cwPresetNote) + '</div>');
 
     /* 2. 목표 레벨 + 목표 보스 미션 (메애기 화면 구성 그대로) */
@@ -3670,7 +3669,7 @@
       h.push('<span> ' + comma(T.point) + '</span>' + (reached && !gateOk ? '<b class="c5cw-lock">🔒</b>' : '') + '</div>');
     }
     h.push('</div>');
-    h.push('<div class="c5c-note" style="margin:-4px 0 8px">· 게이지 %는 <b>소수점 버림</b> · 🔒 = 점수는 찼지만 <b>힐데 게이트 미통과</b>(게이지를 99%로 막아 둬요) · 티어 점수는 공식 표(브론즈 5,000 ~ 챌린저 150,000)</div>');
+    h.push('<div class="c5c-note" style="margin:-4px 0 8px">· 게이지 %는 <b>버림</b> · 🔒 = 점수는 찼지만 <b>힐데 게이트 미통과</b>(99%에서 멈춤)<br>· 티어 점수는 공식 표(브론즈 5,000 ~ 챌린저 150,000)</div>');
 
     /* 헤드라인 — '지금 티어' + '다음 티어까지 얼마'를 한 가지 말투로 통일.
        (전에는 티어가 있으면 다음 티어를 안 적고, 없을 때만 브론즈 5,000을 하드코딩했다 — 구간마다 문구가 달랐어요) */
@@ -3700,7 +3699,7 @@
         hd.push('<b>목표 레벨을 먼저 넣어 주세요</b> — Lv.260~295를 입력하면 입장 게이트까지 계산해요');
       } else if (gateTop) {
         /* 점수는 찼는데 게이트(힐데 난이도·입장 레벨)로 잠긴 경우 — '다음 브론즈' 안내를 대신한다 */
-        hd.push('점수로는 <b>' + esc(gateTop.name) + '</b>까지 가지만 <b>힐데 게이트</b>로 잠겼어요 — 아래 게이트 안내를 보세요');
+        hd.push('점수로는 <b>' + esc(gateTop.name) + '</b>까지 가능하지만 <b>힐데 게이트</b>에 막혔어요 — 아래 게이트를 보세요');
       } else {
         hd.push('다음 ' + esc((nextT && nextT.name) || '브론즈') + '(' + comma((nextT && nextT.point) || 5000) + ')까지 <b>+' +
           comma(Math.max(0, ((nextT && nextT.point) || 5000) - res.totalPoint)) + '점</b>');
@@ -3731,11 +3730,11 @@
         btxt.push('<b>' + esc(bl.name) + '</b>(힐데 ' + esc(diffLabel(bl.hilde)) + ' · ' +
           esc(gateWhyShort(bl.hilde, bl.have, gateLvNow)) + ')');
       }
-      h.push('<div class="c5c-warn">⚠ 점수는 찼지만 게이트가 막혀 있어요 — 순서: ' + btxt.join(' → ') +
-        '. 지금 선택은 <b>' + esc(hsel ? CW_HILDE_LABEL[hsel] : '힐데 미선택') + '</b> — <b>' + esc(res.blockedAll[0].name) + '</b>부터 받을 수 없어요.</div>');
+      h.push('<div class="c5c-warn">⚠ 점수는 찼지만 게이트에 막혔어요 — 순서: ' + btxt.join(' → ') +
+        '<br>지금 선택 <b>' + esc(hsel ? CW_HILDE_LABEL[hsel] : '힐데 미선택') + '</b> → <b>' + esc(res.blockedAll[0].name) + '</b>부터 받을 수 없어요</div>');
     }
     h.push('<div class="c5c-note">· 기준: <b>계산기에 켜 둔 목표·보스</b> (내 캐릭터 기록 아님)' +
-      (C5._hasChar && C5._hasChar() ? '' : '<br>· <b>닉네임을 등록하기 전</b>에는 이 계산기 설정을 저장하지 않아요(다른 캐릭터로 새지 않게) — 지금 화면에서만 유지돼요') + '</div>');
+      (C5._hasChar && C5._hasChar() ? '' : '<br>· <b>등록 전</b>에는 계산기 설정을 저장하지 않아요 — 지금 화면에서만 유지돼요') + '</div>');
 
     h.push('<div class="c5cw-sumbox">');
     h.push('<div class="c5cw-sumh">총 획득 <i class="c5cw-max">최대 · 지금 선택 기준</i></div>');
@@ -3753,9 +3752,9 @@
     var coinAcq = num(res.totalCoin, 0) + (missOn ? mission : 0);
     h.push('<div class="c5c-note" style="margin:2px 0 0">· <b>일반 코인 획득 ' + comma(coinAcq) + '</b> = 레벨+보스 <b>' + comma(res.totalCoin) + '</b>' +
       (missOn ? ' + 주간·시즌 미션 최대 <b>' + comma(mission) + '</b>' : ' (주간·시즌 미션 미포함)') + '<br>' +
-      '· 상급 코인 <b>' + comma(res.totalAdvancedCoin) + '개</b>(지금 선택 기준) — 시즌 상한 <b>620</b>은 전 보스 미션을 다 잡았을 때의 이론값이에요<br>' +
-      '· 코인샵에서 <b>1회만 살 수 있는 상품(택1)</b>과 <b>가격이 공개되지 않은 상품</b>은 이 합계에서 빼고 계산해요<br>' +
-      '· 레벨·보스 코인은 격파/레벨 달성분이고, 주간·시즌 미션 코인은 <b>시즌 동안 다 채웠을 때의 최대치</b>예요</div>');
+      '· 상급 코인 <b>' + comma(res.totalAdvancedCoin) + '개</b>(지금 선택 기준) — 시즌 상한 <b>620</b>은 전 보스 이론값<br>' +
+      '· 1회 택1·가격 미공개 상품은 이 합계에서 제외했어요<br>' +
+      '· 레벨·보스 코인은 달성분 · 주간·시즌 미션 코인은 <b>시즌 최대치</b>예요</div>');
     h.push('<div class="c5cw-sumh" style="margin-top:8px">획득 포인트 출처</div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl">레벨 미션</span><b>' + comma(res.level.point) + '</b></div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl">보스 미션</span><b>' + comma(res.boss.point) + '</b></div>');

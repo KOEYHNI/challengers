@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=169" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=169">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=169">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=169">
+<link rel="icon" href="favicon.ico?v=170" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=170">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=170">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=170">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1018,7 +1018,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" src="assets/challengers-logo.png?v=169" alt="챌린저스 월드">챌린저스 가이드</h1>
+        <h1><img class="hlogo" src="assets/challengers-logo.png?v=170" alt="챌린저스 월드">챌린저스 가이드</h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1062,16 +1062,16 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
           <button class="mapply" id="mapply" type="button" title="레벨·패스·목표·직업을 모두 저장하고 창은 열어 둬요">적용</button>
           <button class="mclear" id="mclear" type="button" disabled title="수동 레벨만 지우고 API 레벨로 돌아가요 — 패스·목표 설정은 그대로예요" aria-label="수동 레벨만 해제">레벨 해제</button>
         </div>
-        <div class="mnote" id="mnote">레벨을 넣고 <b>적용</b>하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀌어요. <b>Enter</b>는 레벨만 적용해요. API 점검 중에도 쓸 수 있어요.</div>
+        <div class="mnote" id="mnote">레벨을 넣고 <b>적용</b>하면 <b>루트·현황판·계산기</b>가 이 레벨 기준으로 바뀌어요<br><b>Enter</b>는 레벨만 적용 · API 점검 중에도 돼요</div>
       </div>
       <div class="macc-prefs" id="mprefs" aria-label="패스 · 목표 설정" style="margin-top:4px">
         <div class="macc-prow"><span class="macc-pl">패스 선택</span><div class="macc-pchips" id="mprefs-pass"></div></div>
         <div class="macc-prow"><span class="macc-pl">목표 티어</span><div class="macc-pchips" id="mprefs-goal"></div></div>
         <div class="macc-prow"><span class="macc-pl">직업</span><div class="macc-pchips" style="flex:1 1 auto"><select id="mjob" aria-label="직업 직접 선택"></select></div></div>
-        <div class="macc-phint" id="mprefs-hint">💡 구매하거나 구매 예정인 패스를 고르세요 · <b>적용</b>은 저장하고 창을 열어 두고, <b>완료</b>는 저장하고 닫아요</div>
+        <div class="macc-phint" id="mprefs-hint">💡 구매(예정) 패스를 고르세요 · <b>적용</b>=저장 후 창 유지 · <b>완료</b>=저장 후 닫기</div>
       </div>
       <!-- 46차 (v126) — 환산 숫자의 기준을 모달에서 먼저 밝힌다(미리보기 ≠ 등록 후) -->
-      <div class="c5m-note2" id="macc-specnote" style="margin-top:6px"><b>환산 기준</b> — 등록 전·수동 레벨 상태의 숫자는 <b>레벨·목표 기준 추정</b>이고, 닉네임을 등록하면 <b>실제 장착 장비 + 어빌·유니온·링크·심볼·6차</b>를 넣은 엔진 값으로 다시 계산돼요. 그래서 두 숫자가 다를 수 있어요.</div>
+      <div class="c5m-note2" id="macc-specnote" style="margin-top:6px"><b>환산 기준</b> — 등록 전·수동 레벨 숫자는 <b>레벨·목표 기준 추정</b>이에요<br>닉네임을 등록하면 <b>실제 장비 + 어빌·유니온·링크·심볼·6차</b> 엔진 값으로 다시 계산해요</div>
       <div class="c5m-ft"><button type="button" class="c5m-ok" id="mok" title="레벨·패스·목표·직업을 모두 저장하고 창을 닫아요">완료</button></div>
     </div>
   </div>
@@ -1099,8 +1099,8 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     <span class="hsync" id="last-sync"></span>
   </div>
   <footer class="foot">
-    2026-12-18 기준 정리 · 최종 수치는 게임 내 공지·이벤트 페이지에서 확인<br>
-    체크는 항목별로, 메모는 <b>캐릭터별로</b> 자동 저장돼요. 탭 위치도 기억해요.
+    2026-12-18 기준 · 최종 수치는 게임 공지·이벤트에서 확인<br>
+    체크·메모는 자동 저장돼요(메모는 캐릭터별) · 탭 위치도 기억해요
   </footer>
   <div class="offlinks" aria-label="메이플스토리 공식 링크">
     <a href="https://maplestory.nexon.com/News/Event/Ongoing/1449" target="_blank" rel="noopener">시즌5 SELECTION 이벤트 ↗</a>
@@ -1113,35 +1113,35 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     <div class="cr-row"><span>제작</span><span class="cr-sep">·</span><span class="cr-name">엘리시움 다꺼</span></div>
     <div class="cr-sub">챌린저스 시즌5 SELECTION · 육성 2026.12.17 ~ 2027.03.18 점검 전 · 이벤트 적립 ~2027.03.17 23:59</div>
     <div class="cr-sub">데이터 기준 : 넥슨 오픈 API · 본섭 1.2.422 · 환산주스탯(maplescouter.com) 엔진</div>
-    <div class="cr-sub">환산·헥사환산·보스컷은 환산주스탯 사이트를 참고해 자체 구현한 수치로, 실제와 소폭 오차가 있을 수 있어요</div>
+    <div class="cr-sub">환산·헥사환산·보스컷은 환산주스탯 참고 자체 구현 수치예요 — 실제와 소폭 차이가 있을 수 있어요</div>
     <div class="cr-sub">이 앱은 넥슨과 무관한 개인 제작 도구예요</div>
   </div>
 </div>
 
-<script src="c5_icons.js?v=169" defer></script>
-<script src="c5_item_icons.js?v=169" defer></script>
-<script src="c5_skill_icons.js?v=169" defer></script>
-<script src="c5_calc.js?v=169" defer></script>
-<script src="c5_hero.js?v=169" defer></script>
+<script src="c5_icons.js?v=170" defer></script>
+<script src="c5_item_icons.js?v=170" defer></script>
+<script src="c5_skill_icons.js?v=170" defer></script>
+<script src="c5_calc.js?v=170" defer></script>
+<script src="c5_hero.js?v=170" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=169" defer></script>
-<script src="c5_jobs_p2.js?v=169" defer></script>
-<script src="c5_jobs_p3.js?v=169" defer></script>
-<script src="c5_jobs_hexa.js?v=169" defer></script>
+<script src="c5_jobs_data.js?v=170" defer></script>
+<script src="c5_jobs_p2.js?v=170" defer></script>
+<script src="c5_jobs_p3.js?v=170" defer></script>
+<script src="c5_jobs_hexa.js?v=170" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=169" defer></script>
-<script src="class_coef_extra.js?v=169" defer></script>
-<script src="core.js?v=169" defer></script>
-<script src="c5_spec.js?v=169" defer></script>
+<script src="job_cuts_extra.js?v=170" defer></script>
+<script src="class_coef_extra.js?v=170" defer></script>
+<script src="core.js?v=170" defer></script>
+<script src="c5_spec.js?v=170" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=169" defer></script>
-<script src="c5_tab_dash.js?v=169" defer></script>
-<script src="c5_gh_nexon.js?v=169" defer></script>
-<script src="c5_tab_road.js?v=169" defer></script>
-<script src="c5_janus_imgs.js?v=169" defer></script>
-<script src="c5_janus_imgs2.js?v=169" defer></script>
-<script src="c5_janus_imgs3.js?v=169" defer></script>
-<script src="c5_tab_rest.js?v=169" defer></script>
+<script src="c5_goal.js?v=170" defer></script>
+<script src="c5_tab_dash.js?v=170" defer></script>
+<script src="c5_gh_nexon.js?v=170" defer></script>
+<script src="c5_tab_road.js?v=170" defer></script>
+<script src="c5_janus_imgs.js?v=170" defer></script>
+<script src="c5_janus_imgs2.js?v=170" defer></script>
+<script src="c5_janus_imgs3.js?v=170" defer></script>
+<script src="c5_tab_rest.js?v=170" defer></script>
 <script>
 (function(){
 "use strict";
@@ -5035,8 +5035,8 @@ function syncManualUI(light){
       + (api ? ('API Lv.' + api + ' — <b>해제</b>하면 API 값으로 돌아가요.')
              : 'API 값이 없어 수동 값만 써요.'));
   } else {
-    setManualNote('레벨을 넣고 <b>적용</b>하면 <b>루트 · 현황판 · 계산기</b>가 이 레벨 기준으로 바뀌어요. '
-      + '<b>Enter</b>는 <b>레벨만</b> 적용하고(창은 열어 둠), 패스·목표는 <b>적용</b>·<b>완료</b>로 저장해요. API 점검 중에도 쓸 수 있어요.');
+    setManualNote('레벨을 넣고 <b>적용</b>하면 <b>루트·현황판·계산기</b>가 이 레벨 기준으로 바뀌어요<br>'
+      + '<b>Enter</b>=레벨만 적용 · 패스·목표는 <b>적용</b>·<b>완료</b>로 저장해요');
   }
 }
 function toggleManual(){
@@ -7422,10 +7422,10 @@ function openSetupModal(pendingName, opts) {
     + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>';
   if (gw) {
     h += '<div class="c5m-sec"><div class="c5m-warnbox" style="background:rgba(255,255,255,.04)">'
-      + '<b>일반 월드 캐릭터예요</b> — 챌린저스 시즌5 전용 <b>패스 4종</b>과 <b>목표 티어</b>는 쓰지 않아요.\n'
-      + '이 캐릭터는 레벨·직업만 넣어 가이드·해방 계산기를 보면 돼요.'
+      + '<b>일반 월드 캐릭터예요</b> — 챌린저스 시즌5 전용 <b>패스 4종</b>과 <b>목표 티어</b>는 쓰지 않아요\n'
+      + '레벨·직업만 넣어 가이드·해방 계산기를 보면 돼요'
       + '</div>'
-      + '<div class="c5m-note2" style="margin-top:6px">· 육성·아이템 루트와 직업정보, 해방 계산기는 어느 월드에서나 그대로 쓸 수 있어요</div>'
+      + '<div class="c5m-note2" style="margin-top:6px">· 육성·아이템 루트·직업정보·해방 계산기는 어느 월드에서나 그대로 써요</div>'
       + '</div>'
       + '<div class="c5m-ft"><button type="button" class="c5m-cancel">취소</button>'
       + '<button type="button" class="c5m-ok" data-open-manual="1">레벨 · 직업 설정 열기</button></div></div>';
