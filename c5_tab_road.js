@@ -2375,27 +2375,66 @@ function granLevelList(lv) {
 function granRecListHtml(ctx, lv, gw) {
   var list = granLevelList(lv), force = granAuthForce(ctx), h = "", i, r, m, e, lack, have;
   if (!list.length) return '<div class="c5r-rec-none">Lv.' + lv + " ±1레벨 사냥터 정보가 아직 없어요 — 지금 공개된 최고 레벨 사냥터는 몹 Lv.304 (울티마 폴리스)예요.</div>";
-  h += '<div class="c5r-rec-head"><span class="mono">NOW · Lv.' + lv + ' 기준 · 몹 Lv.' + (lv - 1) + "~" + (lv + 1) + " 사냥터 " + list.length + '곳</span>'
+  var st = stageOf(lv);
+  /* v169 — 지금 카드: 1위 사냥터 1곳만 크게(본문 카드) + 나머지는 가로 스크롤 미니 카드.
+     선정: ① 포스 충족 ② 야누스 배치도 있음 ③ 젠(마릿수) → 경험치 → 몹 레벨 큰 순
+           ④ 동급이면 파운틴 없이 3야누스만 가능한 맵(배치도 메타 f 없음) 우선 ⑤ 이름 순 */
+  function rankOf(x) {
+    var mm = x.m, rc = janusRec(x.name);
+    return [ (force === null || mm.force <= force) ? 1 : 0, rc ? 1 : 0, mm.spawn, mm.exp, mm.lv, (rc && !rc.f) ? 1 : 0 ];
+  }
+  function better(a, b) {
+    var A = rankOf(a), B = rankOf(b);
+    for (var k = 0; k < A.length; k++) { if (A[k] !== B[k]) return A[k] > B[k]; }
+    return a.name < b.name;
+  }
+  var mainShot = list[0];
+  for (i = 1; i < list.length; i++) if (better(list[i], mainShot)) mainShot = list[i];
+  h += '<div class="c5r-rec-head"><span class="mono">NOW · Lv.' + lv + ' 기준 · 몹 Lv.' + (lv - 1) + "~" + (lv + 1) + " 사냥터 " + list.length + '곳' + (st.region ? ' · ' + esc(st.region) : '') + '</span>'
     + '<span class="c5r-rec-sort">젠(마릿수) 높은 순</span></div>'
     + '<div class="ir-s" style="margin-top:3px">몹 레벨이 내 레벨 <b>±1</b>이면 경험치 <b>+20%</b>예요 · 사냥터 이름을 누르면 <b>배치도</b>가 떠요</div>';
-  h += '<div class="c5r-reclist">';
-  for (i = 0; i < list.length; i++) {
-    r = list[i]; m = r.m;
-    have = !!janusRec(r.name);
-    lack = (force !== null && m.force > force);
-    e = granExpOne({ mobExp: m.exp, spawn: m.spawn, mobLv: m.lv }, lv, gw);
-    h += '<div class="c5r-recrow">'
-      + '<span class="c5r-recno">' + (i + 1) + '</span>'
-      + '<div style="min-width:0;flex:1">'
-      + '<div class="c5r-recname">' + (have ? mapTitle(r.name)
-          : '<span style="color:#aeb6c8">' + esc(r.name) + '</span><span class="c5r-recnone">배치도 없음</span>')
-      + (lack ? '<span class="c5r-recwarn">포스 부족</span>' : '') + '</div>'
-      + '<div class="c5r-recmeta">몹 Lv.' + m.lv + ' · <b>' + m.spawn + '마리</b> · 어센틱 ' + m.force
-        + ' · ' + esc(m.reg || "")
-        + (e ? ' · ⏱ 1업 약 ' + Math.round(e.jaeLo) + (Math.round(e.jaeLo) === Math.round(e.jaeHi) ? '' : '~' + Math.round(e.jaeHi)) + '소재' : '')
-      + '</div></div></div>';
+
+  /* ── 본문 카드 — 1위 1곳 ── */
+  m = mainShot.m;
+  have = !!janusRec(mainShot.name);
+  lack = (force !== null && m.force > force);
+  e = granExpOne({ mobExp: m.exp, spawn: m.spawn, mobLv: m.lv }, lv, gw);
+  var expTxt = e ? ('1업 약 ' + Math.round(e.jaeLo) + (Math.round(e.jaeLo) === Math.round(e.jaeHi) ? '' : '~' + Math.round(e.jaeHi)) + '소재') : '';
+  h += '<div class="c5r-maincard" style="display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0">'
+    + icxBox(ctx, "symbols", st.sym, st.emo, 42, 12)
+    + '<div style="min-width:0;flex:1">'
+    + '<div style="font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15">' + (have ? mapTitle(mainShot.name) : esc(mainShot.name)) + '</div>'
+    + '<div style="font-size:11px;color:' + DIM + ';margin-top:4px">' + esc(m.reg || st.region || '')
+      + ' · 몹 Lv.' + m.lv + ' · <b>' + m.spawn + '마리</b> · 어센틱 ' + m.force
+      + (expTxt ? ' · ⏱ ' + esc(expTxt) : '') + '</div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">'
+      + (have ? '<span style="font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#0f1a16;border:1px solid rgba(52,211,153,.35);color:#a7f3d0">🌿 ' + esc(janusTag(janusRec(mainShot.name))) + '</span>'
+        : '<span class="c5r-recnone">배치도 없음</span>')
+      + (lack ? '<span class="c5r-recwarn">포스 부족</span>' : '')
+    + '</div></div></div>';
+
+  /* ── 나머지 — 1줄 가로 스크롤 미니 카드 ── */
+  if (list.length > 1) {
+    h += '<div class="c5r-altstrip" style="display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:9px;-webkit-overflow-scrolling:touch;padding-bottom:3px">';
+    for (i = 0; i < list.length; i++) {
+      r = list[i]; if (r === mainShot) continue;
+      m = r.m; have = !!janusRec(r.name); lack = (force !== null && m.force > force);
+      h += '<div class="c5r-altcard" style="flex:0 0 auto;min-width:112px;max-width:168px;padding:7px 8px;border:1px solid rgba(255,255,255,.09);border-radius:9px;background:#14151a">'
+        + '<div class="c5r-altname" style="font-size:11.5px;font-weight:700;line-height:1.28">'
+        + (have
+            ? '<button type="button" class="c5j-hit" style="font-size:11.5px;font-weight:700;line-height:1.28;color:#eef1f7"'
+              + ' data-janus="' + esc(janusKey(r.name)) + '" aria-label="' + esc(r.name) + ' ' + esc(janusTag(janusRec(r.name))) + ' 보기"'
+              + ' onclick="C5_JANUS.open(event,this)">' + esc(r.name) + ' <span class="c5j-ic" aria-hidden="true">🗺️</span>' + C5J_HINT + '</button>'
+            : '<span style="color:#aeb6c8">' + esc(r.name) + '</span>')
+        + '</div>'
+        + (have ? '' : '<span class="c5r-recnone" style="margin-left:0">배치도 없음</span>')
+        + '<div class="c5r-recmeta" style="margin-top:3px;font-size:10px;line-height:1.35;color:' + DIM2 + '">'
+          + '몹 Lv.' + m.lv + ' · <b>' + m.spawn + '마리</b><br>어센틱 ' + m.force
+          + (lack ? ' · <span class="c5r-recwarn">포스 부족</span>' : '')
+        + '</div></div>';
+    }
+    h += '</div>';
   }
-  h += '</div>';
   return h;
 }
 
@@ -3139,7 +3178,7 @@ function render(ctx) {
 }
 
 root.C5_TAB_ROAD = {
-  version: "2.7.0",   /* v168: maplebuild.kr/janus 전 맵(260~304) 배치도 배치·최신화 + 지금 레벨 ±1레벨 사냥터 젠 높은 순 목록 */
+  version: "2.8.0",   /* v169: maplebuild.kr/janus 전 맵(260~304) 배치도 배치·최신화 + 지금 레벨 ±1레벨 사냥터 젠 높은 순 목록 */
   render: render,
   html: render,
   /* 디버그·재사용용 */

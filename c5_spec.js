@@ -266,12 +266,13 @@
 
   /* 이 앱에서 직접 더한 컷 — 테섭(1.2.209) 실격파 후기·공식 비교 구간으로 잡은 추정치라
    * 표식(`src`)을 붙여서 다른 컷(공개 실측)과 섞이지 않게 한다 (#82587·#82590·#82595). */
-  /* v152 — 힐데(시즌 보스) 요구 헥사환산. 12/17 본서버 오픈 뒤 maplescouter.com /ko/result 실측
-   *  (2026-12-20 · 뢰잔)에서 역산한 「솔플 100% (20분 최소컷)」 값이에요(예전 테섭 추정 30,000/46,000/63,000 교체). */
+  /* v169 — 힐데(시즌 보스) 요구 헥사환산을 IMG_4826(2026-12-21 04:20 · 뢰잔) 20타일 실측에 맞춰 재보정.
+   *  타일 아이콘이 힐데(회색머리·노란눈)임을 확인: 익스트림 18.33% · 하드 41.79% · 노멀 278.2%.
+   *  종전값 60,500 / 46,600 / 23,600 은 타일 표시환산(E)을 그대로 분자로 쓴 역산이라 어긋났어요. */
   var EXTRA_CUTS = [
-    { diff: "노멀", name: "힐데", req: 23600, lv: 270, party: 1, src: "환산주스탯 기준" },
-    { diff: "하드", name: "힐데", req: 46600, lv: 280, party: 1, src: "환산주스탯 기준" },
-    { diff: "익스트림", name: "힐데", req: 60500, lv: 285, party: 1, src: "환산주스탯 기준" }
+    { diff: "노멀", name: "힐데", req: 22849, lv: 270, party: 1, src: "환산주스탯 기준" },
+    { diff: "하드", name: "힐데", req: 44712, lv: 280, party: 1, src: "환산주스탯 기준" },
+    { diff: "익스트림", name: "힐데", req: 58573, lv: 285, party: 1, src: "환산주스탯 기준" }
   ];
 
   /* 보스컷 배율 — core.js bossCutRatio(요구 헥사환산 대비 ^2.4248) × 레벨·포스 배율 (v154) */
@@ -418,7 +419,7 @@
              req: num(c.req), party: num(c.party, 1), boss: c.boss,
              blocked: g ? g.blocked : "", needLv: num(g && g.needLv), needForce: num(g && g.needForce),
              haveForce: num(g && g.haveForce), forceKind: (g && g.forceKind) || "",
-             lv: num(c.lv), force: num(c.force), kind: String(c.kind || ""),
+             lv: num(c.lv), bossLv: num(c.bossLv != null ? c.bossLv : c.lv), force: num(c.force), kind: String(c.kind || ""),
              lvMult: num(c.lvMult, 1.2), lvRatio: num(c.lvRatio, 1), forceMult: num(c.forceMult, 1),
              forceMax: num(c.forceMax, 1), forceRatio: num(c.forceRatio, 1), totalRatio: num(c.totalRatio, 1),
              lvBadge: !!c.lvBadge, fBadge: !!c.fBadge,
@@ -588,7 +589,7 @@
         req: req, ratio: num(r.ratio), party: num(r.party, 1),
         left: req - hx,                 /* +면 부족, -면 여유 */
         src: r.src || "", boss: r.boss || nm,
-        lv: num(r.lv), force: num(r.force), kind: String(r.kind || ""),
+        lv: num(r.lv), bossLv: num(r.bossLv != null ? r.bossLv : r.lv), force: num(r.force), kind: String(r.kind || ""),
         lvMult: num(r.lvMult, 1.2), lvRatio: num(r.lvRatio, 1), forceMult: num(r.forceMult, 1),
         forceMax: num(r.forceMax, 1), forceRatio: num(r.forceRatio, 1), totalRatio: num(r.totalRatio, 1),
         lvBadge: !!r.lvBadge, fBadge: !!r.fBadge, ratioRaw: num(r.ratioRaw, num(r.ratio)),

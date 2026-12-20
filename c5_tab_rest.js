@@ -1648,7 +1648,7 @@
     out.verdict = c.verdict; out.cls = c.cls; out.blocked = c.blocked; out.label = c.label;
     out.bossFull = c.boss || (out.diffKr + " " + name);
     out.base = String(out.bossFull).replace(/^(익스트림|카오스|하드|노말|이지)\s+/, "");
-    out.lv = c.lv; out.force = c.force; out.kind = c.kind;
+    out.lv = (c.bossLv != null ? c.bossLv : c.lv); out.force = c.force; out.kind = c.kind;
     out.party = c.party || 1;
     out.lvMult = c.lvMult; out.forceMult = c.forceMult; out.forceMax = c.forceMax;
     out.lvRatio = c.lvRatio; out.forceRatio = c.forceRatio; out.totalRatio = c.totalRatio;
@@ -1808,7 +1808,7 @@
         var lvB = !!(c && c.lvBadge), fB = !!(c && c.fBadge);
         var flagH = '';
         if (has && specReady) {
-          if (lvB) flagH += '<span class="c5r-scflag lv" title="레벨 반감 — 보스 레벨 ' + esc(String(c.lv || 0)) + ' vs 내 Lv.' + esc(String(S.level ? S.level() : (d && d.level) || 0)) + ' · 레벨 배율 ' + esc(String(Math.round(num(c.lvMult, 1.2) * 100))) + '%">LV</span>';
+          if (lvB) flagH += '<span class="c5r-scflag lv" title="레벨 반감 — 보스 레벨 ' + esc(String(c.bossLv != null ? c.bossLv : (c.lv || 0))) + ' vs 내 Lv.' + esc(String(S.level ? S.level() : (d && d.level) || 0)) + ' · 레벨 배율 ' + esc(String(Math.round(num(c.lvMult, 1.2) * 100))) + '%">LV</span>';
           if (fB) flagH += '<span class="c5r-scflag f" title="포스 반감 — 요구 ' + esc(String(c.force || 0)) + ' · 포스 배율 ' + esc(String(Math.round(num(c.forceMult, 1) * 100))) + '%">F</span>';
         }
         body += '<div class="c5r-sccard ' + cardCls + (has ? "" : " off") + (clr ? " is-clr" : "") + (has ? " c5r-tap" : "") + '"'
