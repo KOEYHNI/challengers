@@ -7138,7 +7138,7 @@
     var h = '<div class="c5d-eqt-box">';
     h += '<div class="c5d-eqt-stars">' + stars + '</div>';
     h += '<div class="c5d-eqt-nm">' + esc(it.name || '') + (up > 0 ? ' <b>(+' + up + ')</b>' : '') + (srl ? ' <b>Lv.' + srl + '</b>' : '') + '</div>';
-    if (cut != null && cut !== '') h += '<div class="c5d-eqt-cut">가위 사용 잔여 횟수 : ' + esc(String(cut)) + '회</div>';
+    if (cut != null && cut !== '' && Number(cut) < 100) h += '<div class="c5d-eqt-cut">가위 사용 잔여 횟수 : ' + esc(String(cut)) + '회</div>';
     h += '<div class="c5d-eqt-sub">'
       + (it.icon ? '<img src="' + esc(eqIconSrc(it.icon)) + '" alt="">' : '<span class="c5d-eqt-noicon">' + esc(String(it.name || '?').slice(0, 1)) + '</span>')
       + '<div><div class="c5d-eqt-req">REQ LEV : ' + esc(String(eqNum(it.lv) || '—')) + '</div><div class="c5d-eqt-part">' + esc(it.part || it.slot || '') + '</div></div>'
