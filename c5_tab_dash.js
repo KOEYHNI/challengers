@@ -4813,7 +4813,7 @@
     /* v160 — 7×6 장비창 기본 화면 · 「착용 장비」/「장비 닫기」 토글 버튼 제거 · IMG_4814 컴팩트 프로필(검버 다크 + 은은한 레드 포인트) */
     ".c5d-avaCol{display:flex;flex-direction:column;gap:6px;width:132px;flex:none;min-width:0}",
     ".c5d-eqview{min-width:0}",
-    ".c5d-eqprof{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.06);min-width:0}",
+    ".c5d-eqprof{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:end;margin-bottom:10px;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.06);min-width:0}",   /* v165 — 우측 2×2 칩을 배지가 아닌 뢰잔·히어로/Lv.276 블록에 세로 중앙 정렬(하단 -7.9px 내림) · 환산 줄 아래 여백 10px → 18px */
     ".c5d-eqp-l{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}",   /* v162 — 줄 사이 상하 간격 5px → 8px (뢰잔 위아래 자간 확대) */
     ".c5d-eqp-top{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%}",   /* v164 — 1줄: [서버@길드] 배지만 */
     ".c5d-eqp-badge{flex:none;display:inline-flex;align-items:center;gap:2px;max-width:100%;font-size:9.5px;font-weight:800;line-height:1.1;letter-spacing:-.01em;color:#ffb0a6;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.32);border-radius:99px;padding:3px 6px 3px 4px;white-space:nowrap;box-sizing:border-box}",   /* v164 — 배지 폰트 8px → 9.5px (우측 알약 칩 환산·헥사와 같은 크기) */
@@ -4825,7 +4825,7 @@
     ".c5d-eqp-lvline{display:inline-flex;align-items:baseline;gap:3px;min-width:0;max-width:100%;white-space:nowrap}",   /* v164 — 레벨 옆에 (47.79%) · 절대 2줄로 깨지지 않게 nowrap */
     ".c5d-eqp-lv{flex:none;font-size:10px;font-weight:800;letter-spacing:-.02em;line-height:1;color:#c3cbd9;white-space:nowrap}",   /* v164 — 11px → 10px (뢰잔 옆 127px 폭에 들어가게) */
     ".c5d-eqp-exp{flex:none;font-size:9.5px;font-weight:700;letter-spacing:-.02em;line-height:1;color:#9aa3b5;white-space:nowrap}",   /* v164 — 10.5px → 9.5px */
-    ".c5d-eqp-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;min-width:0;width:203px;max-width:100%;margin-left:auto;justify-self:end}",   /* v161 — 칩 1개 100px 고정(2×100+gap 3) · 우측 정렬 · 좁은 화면은 max-width:100% 로 비례 축소 */
+    ".c5d-eqp-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;min-width:0;width:203px;max-width:100%;margin-left:auto;justify-self:end;align-self:end;margin-bottom:-7.9px}",   /* v165 — 뢰잔 블록(c5d-eqp-main) 세로 중앙에 맞춤: 하단 정렬 후 (칩 38.8 − 본문 23)÷2 = 7.9px 내려 1행=히어로·뢰잔 / 2행=Lv.276 줄에 맞춤 */   /* v161 — 칩 1개 100px 고정(2×100+gap 3) · 우측 정렬 · 좁은 화면은 max-width:100% 로 비례 축소 */
     ".c5d-eqp-chip{display:inline-flex;align-items:center;justify-content:center;gap:3px;width:100%;padding:2px 5px;font-size:9.5px;font-weight:600;line-height:1.25;letter-spacing:-.025em;color:#ffc2c2;background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.32);border-radius:99px;white-space:nowrap;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-eqp-chip b{font-weight:800;color:#ffe1e1;font-variant-numeric:tabular-nums}",
     ".c5d-eqp-est{flex:none;font-style:normal;font-weight:600;font-size:8.5px;line-height:1;letter-spacing:-.02em;color:#ffb4b4}",
@@ -4878,8 +4878,6 @@
     ".c5d-eqtov{position:fixed;inset:0;z-index:1320;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px 14px}",
     /* v158 — 까만 반투명 툴팁 창(뒤 장비창이 은은하게 비침 · backdrop blur) */
     ".c5d-eqtcard{position:relative;width:100%;max-width:308px;max-height:84vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:linear-gradient(180deg,rgba(22,24,29,.84) 0%,rgba(12,13,17,.86) 50%,rgba(8,9,12,.88) 100%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px 14px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 16px 40px rgba(0,0,0,.7);color:#f1f5f9}",
-    ".c5d-eqt-x{position:absolute;top:8px;right:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:0;border-radius:8px;color:#9ca3af;font-size:13px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}",
-    ".c5d-eqt-x:active{color:#fff;background:rgba(255,255,255,.12)}",
     ".c5d-eqt-top{text-align:center;padding-bottom:8px;border-bottom:1px dashed rgba(255,255,255,.18);margin-bottom:8px}",
     ".c5d-eqt-stars{color:#facc15;font-size:12px;letter-spacing:.3px;line-height:1.45;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.55)}",
     ".c5d-eqt-stars .st-on{color:#facc15}",
@@ -7950,8 +7948,7 @@
       ov.setAttribute('role', 'dialog');
       ov.setAttribute('aria-modal', 'true');
       ov.setAttribute('aria-label', String(it.name || '장비') + ' 상세 정보');
-      ov.innerHTML = '<div class="c5d-eqtcard">' + eqTooltipHtml(it)
-        + '<button type="button" class="c5d-eqt-x" aria-label="닫기" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqTipClose)window.C5_TAB_DASH.eqTipClose()">✕</button></div>';
+      ov.innerHTML = '<div class="c5d-eqtcard">' + eqTooltipHtml(it) + '</div>';   /* v165 — 우측 상단 모서리 ✕ 닫기 버튼 제거(하단 닫기 · 배경 탭 · Esc 로 닫아요) */
       if (ov.addEventListener) ov.addEventListener('click', function (ev) {
         if (ev && ev.target === ov) eqTipClose();
       });

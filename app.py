@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v8"          # v160: 프리셋별 장비 목록(presets·equipped_items) 추가 — 옛 캐시 무효화
+CACHE_VER = "ch5-v9"          # v165: 프리셋별 칭호(title_preset1~3) 반영 — 옛 캐시 무효화
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -451,9 +451,28 @@ def _android_item(android_raw):
     }
 
 
-def _title_item(eq_raw):
-    """v158 — item-equipment 응답의 title 객체 → items 의 slot '칭호' 행."""
-    t = _dict(_dict(eq_raw).get("title"))
+def _title_item(eq_raw, preset_no=None):
+    """v158 — item-equipment 응답의 title 객체 → items 의 slot '칭호' 행.
+
+    v165 — 프리셋별 칭호: title_preset{no}(또는 title_preset_{no}) 객체가 있으면 그 칭호를 쓰고,
+    그 키가 아예 없을 때만 최상위 title(현재 장착 프리셋)로 폴백해요.
+    (칭호가 없는 프리셋은 title_presetN 의 title_name 이 null → 칭호 행 없음)
+    """
+    eq = _dict(eq_raw)
+    t = None
+    if preset_no:
+        try:
+            n = int(preset_no)
+        except Exception:
+            n = 0
+        if n:
+            for pk in ("title_preset%d" % n, "title_preset_%d" % n):
+                v = eq.get(pk)
+                if isinstance(v, dict):
+                    t = v
+                    break
+    if t is None:
+        t = _dict(eq.get("title"))
     nm = str(t.get("title_name") or "").strip()
     if not nm:
         return None
@@ -562,30 +581,40 @@ def _compact(name, key=None):
         p_items = _slim_items(eq_raw.get("item_equipment") or [])
         p_score = _eq_score(_eq_metrics(p_items)) if p_items else 0.0
     # v158 — 안드로이드·칭호는 채점(환산·보스 세팅)과 무관하므로 고른 뒤에 items 끝에 붙여요
-    extras = []
+    # v165 — 칭호는 프리셋마다 달라요(title_preset1~3): 각 프리셋·기본 items 에 그 프리셋의 칭호를 붙여요
+    _an = None
     try:
         _an = _android_item(data.get("android"))
-        if _an:
-            extras.append(_an)
-        _tt = _title_item(eq_raw)
-        if _tt:
-            extras.append(_tt)
     except Exception:
-        extras = []
-    items = _public_items(list(p_items) + extras)
+        _an = None
+
+    def _extras_for(no=None):
+        ex2 = []
+        if _an:
+            ex2.append(_an)
+        try:
+            _tt = _title_item(eq_raw, no)
+            if _tt:
+                ex2.append(_tt)
+        except Exception:
+            pass
+        return ex2
+
+    # 기본 items — 보스 세팅으로 고른 프리셋(p_no)의 칭호 (프리셋 저장이 없으면 최상위 title)
+    items = _public_items(list(p_items) + _extras_for(p_no or None))
     # v160 — 프리셋 변경 버튼용: 프리셋 1~3 각각의 전체 장비(아이콘·툴팁 필드 포함) + 지금 장착 장비
     presets_out = {}
     try:
         for _no in sorted(presets.keys()):
             if presets.get(_no):
-                presets_out[str(_no)] = _public_items(list(presets[_no]) + extras)
+                presets_out[str(_no)] = _public_items(list(presets[_no]) + _extras_for(_no))
     except Exception:
         presets_out = {}
     equipped_items = []
     try:
         _eq_now = _slim_items(eq_raw.get("item_equipment") or [])
         if _eq_now:
-            equipped_items = _public_items(list(_eq_now) + extras)
+            equipped_items = _public_items(list(_eq_now) + _extras_for(None))
     except Exception:
         equipped_items = []
 

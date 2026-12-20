@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v3/char";
+const CACHE_PATH = "/__ch5_cache/v4/char";   /* v165 — 프리셋별 칭호(title_preset1~3) 반영: v3 → v4 */
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -453,9 +453,23 @@ function androidItem(androidRaw) {
   };
 }
 
-function titleItem(eqRaw) {
-  /* v158 — item-equipment 응답의 title 객체 → items 의 slot '칭호' 행 */
-  const t = obj(obj(eqRaw).title);
+function titleItem(eqRaw, presetNo) {
+  /* v158 — item-equipment 응답의 title 객체 → items 의 slot '칭호' 행
+     v165 — 프리셋별 칭호: title_preset{no}(또는 title_preset_{no}) 객체가 있으면 그 칭호를 쓰고,
+     키가 아예 없을 때만 최상위 title(현재 장착 프리셋)로 폴백해요.
+     (칭호가 없는 프리셋은 title_presetN 의 title_name 이 null → 칭호 행 없음) */
+  const eq = obj(eqRaw);
+  let t = null;
+  if (presetNo) {
+    const n = intVal(presetNo);
+    if (n) {
+      for (const k of ["title_preset" + n, "title_preset_" + n]) {
+        const v = eq[k];
+        if (v && typeof v === "object" && !Array.isArray(v)) { t = v; break; }
+      }
+    }
+  }
+  if (!t) t = obj(eq.title);
   const nm = String(t.title_name || "").trim();
   if (!nm) return null;
   return {
@@ -673,26 +687,32 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
     pItems = slimItems(eqRaw.item_equipment || []);
     pScore = pItems.length ? eqScore(eqMetrics(pItems)) : 0;
   }
-  /* v158 — 안드로이드·칭호는 채점(환산·보스 세팅)과 무관하므로 고른 뒤에 items 끝에 붙여요 */
-  const extras = [];
-  try {
-    const an = androidItem(androidIn);
-    if (an) extras.push(an);
-    const tt = titleItem(eqRaw);
-    if (tt) extras.push(tt);
-  } catch (e) { /* extras 는 없어도 응답에 영향 없음 */ }
-  const items = publicItems(pItems.concat(extras));
+  /* v158 — 안드로이드·칭호는 채점(환산·보스 세팅)과 무관하므로 고른 뒤에 items 끝에 붙여요
+     v165 — 칭호는 프리셋마다 달라요(title_preset1~3): 각 프리셋·기본 items 에 그 프리셋의 칭호를 붙여요 */
+  let androidExtra = null;
+  try { androidExtra = androidItem(androidIn); } catch (e) { androidExtra = null; }
+  const extrasFor = (no) => {
+    const ex = [];
+    if (androidExtra) ex.push(androidExtra);
+    try {
+      const tt = titleItem(eqRaw, no);
+      if (tt) ex.push(tt);
+    } catch (e) { /* 칭호 없이도 응답에 영향 없음 */ }
+    return ex;
+  };
+  /* 기본 items — 보스 세팅으로 고른 프리셋(picked.no)의 칭호 (프리셋 저장이 없으면 최상위 title) */
+  const items = publicItems(pItems.concat(extrasFor(picked.no || null)));
   const available = Object.keys(presets).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
   /* v160 — 프리셋 변경 버튼용: 프리셋 1~3 각각의 전체 장비(아이콘·툴팁 필드 포함) + 지금 장착 장비 */
   const presetsOut = {};
   for (const no of available) {
     const list = presets[no];
-    if (list && list.length) presetsOut[String(no)] = publicItems(list.concat(extras));
+    if (list && list.length) presetsOut[String(no)] = publicItems(list.concat(extrasFor(no)));
   }
   let equippedItems = [];
   try {
     const eqNow = slimItems(eqRaw.item_equipment || []);
-    if (eqNow.length) equippedItems = publicItems(eqNow.concat(extras));
+    if (eqNow.length) equippedItems = publicItems(eqNow.concat(extrasFor(null)));
   } catch (e) { equippedItems = []; }
 
   const statsOut = parseStat(stat);
