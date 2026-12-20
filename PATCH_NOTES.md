@@ -3,7 +3,7 @@
 - **🧍 좌측 프로필 3줄 재배치 (`c5_tab_dash.js` `eqProfileHtml` · `.c5d-eqp-top`/`.c5d-eqp-dot`/`.c5d-eqp-job`/`.c5d-eqp-lvline`/`.c5d-eqp-exp`)**: 사용자 지시 «히어로는 레벨위로올리고레벨퍼센트는 레벨옆으로 가야지 그리고 뢰잔 상하자간더키우고 폰트2px더키워» — 1줄 **`[챌린저스@우주] · 히어로`**(배지 + 직업 한 줄 `inline-flex;align-items:center;gap:4px`), 2줄 **`뢰잔` 20px**(18px → +2px), 3줄 **`Lv.276 (47.79%)`**(레벨 옆에 레벨 퍼센트 `baseline` 나란히 · Lv 11px 800 · EXP% 10.5px 700). 좌측 줄 사이 `gap`을 5px → **8px**로 늘려 뢰잔 위아래 간격을 키웠고, v161의 `.c5d-eqp-nameline`·`.c5d-eqp-sub`는 제거했어요.
 - **📐 우측 2×2 알약 칩은 v161 그대로**: `width:203px`(칸당 100×18px) · 1행 전투력·보스컷 / 2행 환산(추정)·헥사(추정) · `.c5d-eqprof{align-items:center}`으로 좌측 3줄 블록과 세로 중앙 정렬을 맞춰요.
 - **검증**: 신규 `tests/c5/v162_test.py` · 기존 테스트(v154~v161 기대값 v162 조정) 0 FAIL · `render_test.py`(168/0) · `dom_test.py`(실패 0) 통과.
-- **배포·라이브 검증**: (배포 후 기록)
+- **배포·라이브 검증**: GitHub `KOEYHNI/challengers` `main` `77d0913`→`6261e90` 푸시 → `https://c5s.pages.dev/?v=162`(스크립트 24곳 `?v=162` · `?v=161` 0곳 · `c5_tab_dash.js?v=162`에 `font-size:20px`·`gap:8px`·`c5d-eqp-top`·`c5d-eqp-lvline` 포함 확인) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(페이지+77파일·백엔드 1파일·저장값 11개 유지·`GET api/load` 200·262ms). 라이브 390×844 뢰잔 실측: 1줄 `챌린저스@우주` 배지(70.5×16) + `·` + `히어로`(9.5px) 한 줄(y 158~174) · 2줄 `뢰잔` **20px**(높이 21, y 182~203) · 3줄 `Lv.276`(11px) + `(47.79%)`(10.5px) baseline 나란히(y 211~222.5) · 줄 간격 **8px/8px**(row-gap 8px) · 좌측 블록 세로 중심 190.3 = 칩 블록 중심 190.3(차 0) · 우측 칩 4개 각 **100×17.9**(x 162~262 / 265~365, 전투력 7,940만·보스컷 대적자 이지 / 환산 43,712 (추정)·헥사 35,356 (추정)) · 가로 넘침 0(`scrollW 390`) · JS 오류 0. 스크린샷 `/workspace/browser/v162-live-top-390.png`(로컬 `browser/v162-local-top-390.png`·`v162-local-view-390.png`).
 
 ## v161 (2026-12-21 KST · 알약 칩 좌우 너비 축소(100×18px · 우측 정렬) · 칩 순서 전투력·보스컷 / 환산·헥사)
 
