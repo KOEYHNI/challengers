@@ -7093,6 +7093,7 @@
     return k === 'leg' ? 'L' : k === 'uniq' ? 'U' : k === 'epic' ? 'E' : k === 'rare' ? 'R' : '·';
   }
   function eqNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function eqIconSrc(u) { u = String(u || ''); return u ? ("api/img?url=" + encodeURIComponent(u)) : ""; }
   function eqItemOfSlot(items, slot) {
     var list = items || [], i;
     for (i = 0; i < list.length; i++) {
@@ -7139,7 +7140,7 @@
     h += '<div class="c5d-eqt-nm">' + esc(it.name || '') + (up > 0 ? ' <b>(+' + up + ')</b>' : '') + (srl ? ' <b>Lv.' + srl + '</b>' : '') + '</div>';
     if (cut != null && cut !== '') h += '<div class="c5d-eqt-cut">가위 사용 잔여 횟수 : ' + esc(String(cut)) + '회</div>';
     h += '<div class="c5d-eqt-sub">'
-      + (it.icon ? '<img src="' + esc(it.icon) + '" crossorigin="anonymous" referrerpolicy="no-referrer" alt="">' : '<span class="c5d-eqt-noicon">' + esc(String(it.name || '?').slice(0, 1)) + '</span>')
+      + (it.icon ? '<img src="' + esc(eqIconSrc(it.icon)) + '" alt="">' : '<span class="c5d-eqt-noicon">' + esc(String(it.name || '?').slice(0, 1)) + '</span>')
       + '<div><div class="c5d-eqt-req">REQ LEV : ' + esc(String(eqNum(it.lv) || '—')) + '</div><div class="c5d-eqt-part">' + esc(it.part || it.slot || '') + '</div></div>'
       + (star > 0 ? '<span class="c5d-eqt-sf">★' + star + '</span>' : '')
       + '</div>';
@@ -7180,7 +7181,7 @@
       cells += '<button type="button" class="c5d-eqslot ' + (gk ? 'g-' + gk : '') + '" data-eq-i="' + i + '"'
         + ' aria-label="' + esc(it.name || slot) + ' 상세 보기"'
         + ' onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqPick)window.C5_TAB_DASH.eqPick(this)">'
-        + corner + (it.icon ? '<img src="' + esc(it.icon) + '" crossorigin="anonymous" referrerpolicy="no-referrer" alt="' + esc(it.name || '') + '">' : '<span class="c5d-eqnoic">' + esc(String(it.name || '?').slice(0, 1)) + '</span>')
+        + corner + (it.icon ? '<img src="' + esc(eqIconSrc(it.icon)) + '" alt="' + esc(it.name || '') + '">' : '<span class="c5d-eqnoic">' + esc(String(it.name || '?').slice(0, 1)) + '</span>')
         + '</button>';
       tpls += '<template class="c5d-eqtpl" data-i="' + i + '">' + eqTooltipHtml(it) + '</template>';
     }
