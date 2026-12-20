@@ -1595,12 +1595,13 @@
         + c.sc.clears + '/' + c.sc.limit + '</b></span>';
     }
 
-    /* v155 — 캐릭터 이미지 아래 「착용 장비」 버튼 → 육성 「배치도」처럼 화면 위 5×6 장비창 모달
-       (v154의 티어표 위 아코디언은 없앴어요 · 장비를 누르면 그 위에 인게임 툴팁 모달이 떠요) */
+    /* v156 — 캐릭터 이미지 아래 「착용 장비」 버튼 → 티어표(브론즈~슈챌) 위 5×6 장비창 아코디언 복원
+       (v155의 화면 위 모달은 없앴어요 · 장비를 탭하면 그 위에 인게임 입체 툴팁 모달 .c5d-eqtov이 떠요) */
     EQ_LAST_D = d0;
-    var eqBtn = '<button type="button" class="c5d-eqbtn" data-eqopen-btn="1" aria-haspopup="dialog" aria-controls="c5dEqModal"'
-      + ' onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqOpen)window.C5_TAB_DASH.eqOpen(this)">'
+    var eqBtn = '<button type="button" class="c5d-eqbtn" data-eqacc-btn="1" aria-expanded="false" aria-controls="c5dEqAcc"'
+      + ' onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqToggle)window.C5_TAB_DASH.eqToggle(this)">'
       + C5D_PTR_SVG + '<span>착용 장비</span></button>';
+    var eqAcc = eqAccordionHtml(d0);
     return '<section class="c5d-sec c5d-sec-first"><div class="c5d-card c5d-charcard">'
       + '<div class="c5d-who">'
       + '<div class="c5d-avaCol">'
@@ -1613,6 +1614,7 @@
       + (d0.guild ? " · " + esc(d0.guild) : "") + '</div>'
       + '<div class="c5d-wrow">' + chips + '</div>'
       + '</div></div>'
+      + (manualOnly ? '' : eqAcc)
       + tierStrip(B, c.tier ? c.tier.n : 0, c)
       + (manualOnly
         ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로만 계산 중이에요. 장비·심볼·보스 기록은 <b>닉네임을 등록</b>하면 채워져요<br>· <b>환산·헥사·보스컷</b>은 등록 후 <b>실제 장착 장비 + 내실</b>로 계산해서 여기 보이는 추정과 다를 수 있어요</div>'
@@ -4776,24 +4778,22 @@
     "justify-content:center;position:relative;flex:none}",
     /* 40차 추가 지시 — 아바타는 모바일·데스크톱 모두 «정확히 중앙» 정렬
        (예전 object-position·transform-origin 52% 는 세로 2% 치우침 + 크기별 오차) */
-    /* v155 — 착용 장비 버튼 · 화면 위 5×6 장비창 모달(배치도처럼) · 인게임 장비 툴팁 모달 */
+    /* v156 — 착용 장비 버튼 · 티어표 위 5×6 장비창 아코디언 복원 · 인게임 장비 툴팁 모달 */
     ".c5d-avaCol{display:flex;flex-direction:column;gap:6px;width:132px;flex:none;min-width:0}",
     ".c5d-eqbtn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:30px;box-sizing:border-box;",
     "font:inherit;font-size:11px;font-weight:800;letter-spacing:-.01em;color:#ffd0d0;background:#1a1114;",
     "border:1px solid rgba(239,68,68,.5);border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}",
-    ".c5d-eqbtn:active{background:#2a1216;border-color:rgba(239,68,68,.75)}",
+    ".c5d-eqbtn:active,.c5d-eqbtn.on{background:#2a1216;border-color:rgba(239,68,68,.75)}",
     ".c5d-eqbtn svg{color:#fca5a5}",
-    /* 1단 — 착용 장비 5×6 그리드 모달 (390px 화면 기준 약 25% 축소: 그리드 256px · 칸 ≈47px · 가운데 정렬) */
-    ".c5d-eqov{position:fixed;inset:0;z-index:1250;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}",
-    ".c5d-eqm-box{position:relative;width:min(300px,100%);max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:#0e1016;border:1px solid #2c3140;border-radius:14px;padding:11px 12px 13px;box-shadow:0 18px 50px rgba(0,0,0,.6)}",
-    ".c5d-eqm-hd{display:flex;align-items:center;gap:7px}",
-    ".c5d-eqm-hd b{font-size:13px;font-weight:800;color:#f3f5fa}",
-    ".c5d-eqm-x{margin-left:auto;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:8px;color:#8e96a8;font-size:15px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}",
-    ".c5d-eqm-x:active{background:rgba(255,255,255,.08);color:#fff}",
-    ".c5d-eqm-sub{font-size:9.5px;color:#8b93a6;line-height:1.4;margin:1px 0 9px;text-align:center}",
-    ".c5d-eqgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,minmax(0,1fr));grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:256px;max-width:100%;margin:0 auto}",
+    /* 1단 — 티어표 위 착용 장비 5×6 아코디언 (390px 화면 기준 v154 대비 약 15% 축소: 그리드 294px · 칸 54px · 가운데 정렬) */
+    ".c5d-eqacc{margin:10px 0 4px;padding:10px 10px 9px;border-radius:12px;background:#0c0e14;border:1px solid #252a38;min-width:0}",
+    ".c5d-eqacc[hidden]{display:none!important}",
+    ".c5d-eqacc-h{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}",
+    ".c5d-eqacc-h b{font-size:12px;font-weight:800;color:#f3f5fa}",
+    ".c5d-eqacc-h span{font-size:9.5px;color:#8b93a6}",
+    ".c5d-eqgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,minmax(0,1fr));grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:294px;max-width:100%;margin:0 auto}",
     ".c5d-eqslot{position:relative;aspect-ratio:1/1;min-width:0;display:flex;align-items:center;justify-content:center;padding:0;",
-    "border-radius:7px;background:#11141c;border:1.5px solid #2a2f3d;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}",
+    "border-radius:8px;background:#11141c;border:1.5px solid #2a2f3d;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5d-eqslot:active{filter:brightness(1.25)}",
     ".c5d-eqempty{border-style:dashed;border-color:#1d212c;background:#0a0c11;cursor:default}",
     ".c5d-eqempty:active{filter:none}",
@@ -4802,10 +4802,10 @@
     ".c5d-eqslot.g-uniq{border-color:#eab308;background:radial-gradient(110% 90% at 50% 40%,#2c2610,#0b0d13 78%)}",
     ".c5d-eqslot.g-epic{border-color:#a855f7;background:radial-gradient(110% 90% at 50% 40%,#221430,#0b0d13 78%)}",
     ".c5d-eqslot.g-rare{border-color:#3b82f6;background:radial-gradient(110% 90% at 50% 40%,#101c34,#0b0d13 78%)}",
-    ".c5d-eqcorner{position:absolute;left:2px;top:2px;max-width:calc(100% - 4px);font-size:7.5px;font-weight:900;line-height:1;padding:1.5px 2.5px;border-radius:3px;",
+    ".c5d-eqcorner{position:absolute;left:2px;top:2px;max-width:calc(100% - 4px);font-size:8px;font-weight:900;line-height:1;padding:2px 3px;border-radius:4px;",
     "background:rgba(8,9,12,.82);color:#fde68a;letter-spacing:-.02em;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-eqcorner.lv{color:#fca5a5}",
-    ".c5d-eqnoic{font-size:13px;font-weight:800;color:#6b7385}",
+    ".c5d-eqnoic{font-size:14px;font-weight:800;color:#6b7385}",
     /* 2단 — 인게임 장비 툴팁 모달 (다꺼 스펙 & 환산 앱 IMG_4794 스타일) */
     ".c5d-eqtov{position:fixed;inset:0;z-index:1320;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px 14px}",
     /* v155 — 메이플 실제 클라이언트 느낌의 입체 툴팁 창 (IMG_4805 · meaegi.com 스타일) */
@@ -7098,12 +7098,12 @@
     } catch (e) {}
   }
   /* ══════════════════════════════════════════════════════════════════
-   * v155 — 현황판 「착용 장비」: 화면 위 5×6 장비창 모달 + 인게임 장비 툴팁 모달
-   *   · 버튼: 캐릭터 이미지 바로 아래 (육성 탭 「배치도」와 같은 Lucide 클릭 포인터 아이콘)
-   *   · 버튼을 누르면 배치도처럼 화면 위 모달(.c5d-eqov)이 떠요 — v154의 티어표 위
-   *     아코디언은 없앴어요. 그리드는 390px 화면에서 약 25% 줄여 가로 256px(칸 ≈47px) ·
-   *     가운데 정렬이에요.
-   *   · 장비를 탭하면 그 위에 인게임 스타일 장비 툴팁 모달(.c5d-eqtov)이 떠요
+   * v156 — 현황판 「착용 장비」: 티어표 위 5×6 장비창 아코디언 복원 + 인게임 장비 툴팁 모달
+   *   · 버튼: 캐릭터 이미지 바로 아래 (사냥터 배치도와 같은 Lucide 클릭 포인터 아이콘)
+   *   · 버튼을 누르면 티어표(브론즈~슈챌) 위 아코디언(.c5d-eqacc)으로 5×6 장비창이 펼쳐져요
+   *     (v155의 화면 위 모달은 없앴어요). 그리드는 390px 화면에서 v154 대비 약 15% 줄인
+   *     가로 294px(칸 54px) · 가운데 정렬이에요.
+   *   · 장비를 탭하면 그리드 아래 인라인이 아니라 화면 위에 인게임 스타일 장비 툴팁 모달(.c5d-eqtov)이 떠요
    *     (다꺼 스펙 & 환산 앱의 「제네시스 창세검」 툴팁 IMG_4794와 같은 구성).
    *     - 별: 5개씩 묶어 한 줄 15개(최대 2줄 30성) · 채워진 별 금색 ★ · 빈 별 회색 ☆ ·
    *       스타포스가 없는 장비(뱃지·훈장·포켓·엠블렘·시드링·방패가 아닌 보조무기)는 빈 별 줄
@@ -7320,53 +7320,33 @@
     }
     return '<div class="c5d-eqgrid">' + cells + '</div>';
   }
-  function eqModalHtml(d0) {
-    var has = d0 && d0.items && d0.items.length;
-    return '<div class="c5d-eqm-box" role="document">'
-      + '<div class="c5d-eqm-hd"><b>착용 장비</b><button type="button" class="c5d-eqm-x" aria-label="닫기" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqClose)window.C5_TAB_DASH.eqClose()">✕</button></div>'
-      + '<div class="c5d-eqm-sub">보스 세팅(P2) 기준 · 아이콘을 탭하면 상세 정보를 보여줘요</div>'
-      + (has ? eqGridHtml(d0) : '<div class="c5d-eqt-meta" style="text-align:center;padding:14px 0">표시할 착용 장비가 없어요</div>')
+  /* v156 — 티어표 위 착용 장비 5×6 아코디언 (버튼을 누르면 펼쳐지고, 장비를 탭하면 화면 위 툴팁 모달) */
+  function eqAccordionHtml(d0) {
+    var items = (d0 && d0.items) || [];
+    if (!items.length) return '';
+    return '<div class="c5d-eqacc" id="c5dEqAcc" hidden>'
+      + '<div class="c5d-eqacc-h"><b>착용 장비</b><span>보스 세팅(P2) 기준 · 아이콘을 탭하면 상세 정보를 보여줘요</span></div>'
+      + eqGridHtml(d0)
       + '</div>';
   }
-  var EQ_LAST_D = null, EQ_MODAL_ID = 'c5dEqModal', EQ_TIP_ID = 'c5dEqTipModal';
-  function eqScrollLock(on) {
-    try {
-      var b = root.document && root.document.body;
-      if (!b || !b.style) return;
-      b.style.overflow = on ? 'hidden' : '';
-    } catch (e) {}
-  }
+  var EQ_LAST_D = null, EQ_TIP_ID = 'c5dEqTipModal';
   function eqRemove(id) {
     try {
       var doc = root.document, el = doc && doc.getElementById ? doc.getElementById(id) : null;
       if (el && el.parentNode) el.parentNode.removeChild(el);
     } catch (e) {}
   }
-  function eqOpen(btn) {
+  function eqToggle(btn) {
     try {
-      var doc = root.document;
-      if (!doc || !doc.body) return;
-      var cur = doc.getElementById ? doc.getElementById(EQ_MODAL_ID) : null;
-      if (cur && cur.parentNode) { eqClose(); return; }
-      eqRemove(EQ_TIP_ID);
-      var ov = doc.createElement('div');
-      ov.id = EQ_MODAL_ID;
-      ov.className = 'c5d-eqov';
-      ov.setAttribute('role', 'dialog');
-      ov.setAttribute('aria-modal', 'true');
-      ov.setAttribute('aria-label', '착용 장비');
-      ov.innerHTML = eqModalHtml(EQ_LAST_D);
-      if (ov.addEventListener) ov.addEventListener('click', function (ev) {
-        if (ev && ev.target === ov) eqClose();
-      });
-      doc.body.appendChild(ov);
-      eqScrollLock(true);
+      var card = btn && btn.closest ? btn.closest('.c5d-charcard') : null;
+      var acc = card ? card.querySelector('.c5d-eqacc') : null;
+      if (!acc) return;
+      var opening = acc.hasAttribute('hidden');
+      if (opening) acc.removeAttribute('hidden'); else { acc.setAttribute('hidden', ''); eqTipClose(); }
+      btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      if (btn.classList) btn.classList.toggle('on', opening);
+      if (opening) { try { acc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e2) {} }
     } catch (e) {}
-  }
-  function eqClose() {
-    eqRemove(EQ_TIP_ID);
-    eqRemove(EQ_MODAL_ID);
-    eqScrollLock(false);
   }
   function eqPick(el) {
     try {
@@ -7446,14 +7426,12 @@
     /* 62차 (v145) — 캐릭터 이미지 가운데 정렬 (아바타 img onload · paintBody 후 호출) */
     centerAva: centerAva,
     centerAvaImg: centerAvaImg,
-    /* v155 — 착용 장비 5×6 모달 + 인게임 장비 툴팁 모달 */
-    eqOpen: eqOpen,
-    eqClose: eqClose,
-    eqToggle: eqOpen,
+    /* v156 — 착용 장비 5×6 아코디언(티어표 위) + 인게임 장비 툴팁 모달 */
+    eqToggle: eqToggle,
     eqPick: eqPick,
     eqTipOpen: eqTipOpen,
     eqTipClose: eqTipClose,
-    eqModalHtml: eqModalHtml,
+    eqAccordionHtml: eqAccordionHtml,
     eqGridHtml: eqGridHtml,
     eqGridModel: eqGridModel,
     eqTooltipHtml: eqTooltipHtml,
@@ -7485,7 +7463,7 @@
     });
   }
 
-  /* v155 — 열린 착용 장비 모달/툴팁 모달을 Esc 로 닫아요(툴팁 → 장비창 순서) */
+  /* v156 — 열린 착용 장비 툴팁 모달을 Esc 로 닫아요 */
   if (typeof document !== "undefined" && !root.__C5_EQ_ESC_BOUND) {
     root.__C5_EQ_ESC_BOUND = true;
     document.addEventListener("keydown", function (ev) {
@@ -7494,9 +7472,7 @@
       if (k !== "Escape" && k !== "Esc" && ev.keyCode !== 27) return;
       try {
         var tip = document.getElementById ? document.getElementById(EQ_TIP_ID) : null;
-        if (tip && tip.parentNode) { eqTipClose(); if (ev.preventDefault) ev.preventDefault(); return; }
-        var m = document.getElementById ? document.getElementById(EQ_MODAL_ID) : null;
-        if (m && m.parentNode) { eqClose(); if (ev.preventDefault) ev.preventDefault(); }
+        if (tip && tip.parentNode) { eqTipClose(); if (ev.preventDefault) ev.preventDefault(); }
       } catch (eEsc) {}
     });
   }
