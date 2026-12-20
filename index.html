@@ -2516,8 +2516,8 @@ function scoreInfo(){
   /* 55차 (v136) — «점수로 자동 계산한 티어»(tier)와 «수동 보정을 반영한 표시 티어»(tierShown)를 나눠요.
      · 전에는 수동 티어를 고르면 tier 자체가 수동 값으로 올라가, 4탭 사다리의
        «자동 계산: …» 라벨까지 수동 티어를 따라갔다(점수 50,000 + 직접 고른 챌린저 → «자동 계산: 챌린저»).
-     · 이제 tier/tierAuto = 점수 기준(게이트 포함), tierShown = 화면 표시용(수동 보정 포함).
-       현황판·사다리는 수동 티어를 자기 자리(직접 고른 티어)에서 따로 얹어 써요. */
+     · 이제 tier/tierAuto = 점수 기준(게이트 포함), tierShown = 화면 표시용.
+       64차 (v151) — 수동 티어 고정을 없앴으므로 tierShown 은 늘 점수 기준 tier 와 같아요. */
   out.tierAuto = _tg0.n; out.tierAutoName = _tg0.name;
   out.tierShown = _tg0.n; out.tierShownName = _tg0.name;
   /* 56차 (v137 P1) — 티어 경계 표를 «한 출처(점수)»로 같이 돌려줘요.
