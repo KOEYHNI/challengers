@@ -2123,19 +2123,22 @@
     ".c5cw-bhd{text-align:center;margin-bottom:8px}",
     ".c5cw-bhd b{display:block;font-size:12.5px;color:#f3f5fa}",
     ".c5cw-bhd span{font-size:10px;color:#8a92a6}",
-    ".c5cw-bgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 8px}",
-    "@media(max-width:520px){.c5cw-bgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}",
-    ".c5cw-btile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;color:#aeb6c8;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}",
-    ".c5cw-bimg{position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1.5px solid #272b38;background:#141720;display:flex;align-items:center;justify-content:center}",
+    /* v155 — 보스 타일 그리드 통일(보스·해방 목표 루트 · 티어·계산 목표 미션 · 클리어 보스 입력) · 약 25% 축소
+       타일 45px · 이미지 38px · 이름 8.5px · 난이도 7px (가운데 정렬 5열 = 241px) */
+    ".c5cw-bgrid{display:grid;grid-template-columns:repeat(5,45px);gap:5px 4px;justify-content:center;margin:0 auto}",
+    "@media(max-width:520px){.c5cw-bgrid{grid-template-columns:repeat(5,45px);gap:5px 4px}}",
+    ".c5cw-btile{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:45px;min-width:0;box-sizing:border-box;padding:3px 2px 5px;border:1.5px solid #262b38;border-radius:8px;background:#11141c;color:#aeb6c8;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}",
+    ".c5c button.c5cw-btile{padding:3px 2px 5px;border:1.5px solid #262b38;border-radius:8px;background:#11141c;color:#aeb6c8;font-size:8.5px;font-weight:700}",
+    ".c5cw-bimg{position:relative;width:38px;height:38px;flex:none;border-radius:6px;overflow:hidden;border:1px solid #232836;background:#0c0e14;display:flex;align-items:center;justify-content:center}",
     ".c5cw-bimg img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.76);transition:filter .15s}",
     ".c5cw-btile.done .c5cw-bimg{border-color:#ef4444}",
     ".c5cw-btile.done.full .c5cw-bimg img{filter:brightness(.38)}",
     ".c5cw-btile.is-open .c5cw-bimg{border-color:#fca5a5;box-shadow:0 0 0 1.5px rgba(239,68,68,.55)}",
-    ".c5cw-chk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fecdd3;text-shadow:0 1px 6px rgba(0,0,0,.85);pointer-events:none}",
-    ".c5cw-dots{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:3px;pointer-events:none}",
-    ".c5cw-dots i{width:7px;height:7px;transform:rotate(45deg);border-radius:1.5px;background:rgba(255,255,255,.22);border:1px solid rgba(0,0,0,.6)}",
+    ".c5cw-chk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fecdd3;text-shadow:0 1px 5px rgba(0,0,0,.85);pointer-events:none}",
+    ".c5cw-dots{position:absolute;left:0;right:0;bottom:2px;display:flex;justify-content:center;gap:2px;pointer-events:none}",
+    ".c5cw-dots i{width:4px;height:4px;transform:rotate(45deg);border-radius:1px;background:rgba(255,255,255,.22);border:1px solid rgba(0,0,0,.6)}",
     ".c5cw-dots i.on{background:#ef4444;border-color:#7f1d1d}",
-    ".c5cw-bnm{font-size:10px;font-weight:600;letter-spacing:-.05em;line-height:1.2;max-width:100%;white-space:nowrap;text-align:center}",
+    ".c5cw-bnm{font-size:8.5px;font-weight:700;letter-spacing:-.04em;line-height:1.15;height:10px;width:100%;white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis}",
     ".c5cw-btile.done .c5cw-bnm{color:#f3f5fa;font-weight:700}",
     ".c5cw-tip{display:none;position:absolute;z-index:45;left:6px;top:6px;width:min(260px,calc(100% - 12px));padding:9px 10px;border-radius:10px;background:#151821;border:1px solid rgba(239,68,68,.55);box-shadow:0 12px 28px rgba(0,0,0,.68)}",
     ".c5cw-tip.open{display:block}",
@@ -2192,12 +2195,13 @@
     ".c5cw-tcell.on .c5cw-tnm{color:#e2e8f0}",
     ".c5cw-tcell.hold .c5cw-tnm{color:#fca5a5}",
     /* 보스 타일 — 부분 난이도를 글자로 (P1 · 2026-12-17) */
-    ".c5cw-bdif{font-size:8.5px;font-weight:800;color:#fca5a5;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:4px;padding:0 4px;line-height:1.55;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".c5cw-bdif{display:block;width:100%;box-sizing:border-box;height:12px;font-size:6.5px;font-weight:800;color:#fca5a5;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:3px;padding:0 1px;line-height:10px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".c5cw-bdif:empty{border-color:transparent;background:transparent}",
     ".c5cw-bdif.full{color:#bbf7d0;background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.35)}",
     ".c5cw-btile.part .c5cw-bimg{border-color:#b45309}",
     ".c5cw-btile.lock .c5cw-bimg{opacity:.55}",
     ".c5cw-btile.lock .c5cw-bnm{color:#94a3b8}",
-    ".c5cw-lock2{position:absolute;right:-2px;bottom:-2px;padding:0 4px;border-radius:6px;background:#7f1d1d;border:1px solid #ef4444;color:#fee2e2;font-size:8.5px;font-weight:800;letter-spacing:-.02em}",
+    ".c5cw-lock2{position:absolute;right:0;bottom:0;padding:0 2px;border-radius:4px;background:#7f1d1d;border:1px solid #ef4444;color:#fee2e2;font-size:6.5px;font-weight:800;line-height:1.4;letter-spacing:-.02em;white-space:nowrap}",
     ".c5cw-headline{font-size:14.5px;font-weight:800;color:#4ade80;line-height:1.4;margin:8px 0 11px}",
     ".c5cw-headline.none{color:#fca5a5}",
     ".c5cw-sumbox{display:inline-flex;flex-direction:column;gap:4px;min-width:210px;margin:0 auto;text-align:left}",
@@ -3482,11 +3486,8 @@
       else if (impossible) h.push('<span class="c5cw-lock2">Lv.' + minNeed + '+</span>');
       h.push('</div>');
       h.push('<span class="c5cw-bnm">' + esc(b.name) + '</span>');
-      if (b.id === "meilin") {
-        var meilinLv = cwEnterLv(b.id, "normal");
-        if (meilinLv) h.push('<span class="c5cw-blv" style="display:block;font-size:9px;color:#8b93a6;margin-top:1px">입장 Lv.' + meilinLv + '</span>');
-      }
-      if (bd) h.push('<span class="c5cw-bdif' + (isFull ? ' full' : '') + (lockNow ? ' lock' : '') + '">' + esc(diffLabel(bd)) + ' · ' + (selIdx + 1) + '/' + b.diffs.length + (lockNow ? ' · Lv.' + needLvNow + ' 필요' : '') + '</span>');
+      if (bd) h.push('<span class="c5cw-bdif' + (isFull ? ' full' : '') + (lockNow ? ' lock' : '') + '">' + esc(diffLabel(bd)) + '·' + (selIdx + 1) + '/' + b.diffs.length + (lockNow ? '·Lv.' + needLvNow : '') + '</span>');
+      else h.push('<span class="c5cw-bdif" aria-hidden="true"></span>');
       h.push('</button>');
     }
     h.push('</div>');

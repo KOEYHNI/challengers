@@ -349,33 +349,35 @@
     ".c5r-acc[open]>summary .c5r-acc-h .tot.c5r-tgl::before{content:\"닫기\"}",
     ".c5r-acc-h .tot::after{content:\" \\25be\";color:#6b7385;font-size:9px}",
     ".c5r-acc[open]>summary .c5r-acc-h .tot::after{content:\" \\25b4\"}",
-    ".c5r-scgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 4px;margin-bottom:10px}",
-    "@media(max-width:520px){.c5r-scgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px 4px}.c5r-sccard{padding:4px 3px 6px}.c5r-scnm{font-size:9px}.c5r-scpill{font-size:8.5px}.c5r-screq{font-size:9.5px}.c5r-scpct{font-size:9px}}",
-    ".c5r-sccard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px 7px;border-radius:9px;background:#11141c;border:1.5px solid #262b38;min-width:0;text-align:center}",
+    /* v155 — 보스 타일 그리드 통일(보스·해방 목표 루트 · 티어·계산 목표 미션 · 클리어 보스 입력) · 약 25% 축소
+       타일 45px(5열 × 45 + 간격 4 = 241px 가운데 정렬) · 이미지 38px · 이름 8.5px · 뱃지 8px */
+    ".c5r-scgrid{display:grid;grid-template-columns:repeat(5,45px);gap:5px 4px;justify-content:center;margin:0 auto 10px}",
+    "@media(max-width:520px){.c5r-scgrid{grid-template-columns:repeat(5,45px);gap:5px 4px}.c5r-sccard{padding:3px 2px 5px;gap:2px}.c5r-scnm{font-size:8.5px;height:19.5px}.c5r-scpill{font-size:7px}.c5r-screq{font-size:8.5px}.c5r-scpct{font-size:8px}}",
+    ".c5r-sccard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 2px 5px;border-radius:8px;background:#11141c;border:1.5px solid #262b38;min-width:0;width:45px;box-sizing:border-box;text-align:center}",
     ".c5r-sccard.off{opacity:.36}",
     ".c5r-sccard.is-clr .c5r-scimg img,.c5r-sccard.is-clr .c5r-scimg .c5r-i{filter:brightness(.42)}",
-    ".c5r-scdone{position:absolute;left:3px;top:3px;padding:1px 4px;border-radius:4px;background:#16a34a;color:#fff;font-size:8px;font-weight:900;border:1px solid rgba(255,255,255,.3)}",
-    ".c5r-scnm{font-size:10px;font-weight:700;color:#cfd5e4;letter-spacing:-.02em;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;max-width:100%;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+    ".c5r-scdone{position:absolute;right:2px;top:2px;padding:0 2px;border-radius:3px;background:#16a34a;color:#fff;font-size:6px;font-weight:900;line-height:1.5;border:1px solid rgba(255,255,255,.3);white-space:nowrap;z-index:2}",
+    ".c5r-scnm{font-size:8.5px;font-weight:700;color:#cfd5e4;letter-spacing:-.03em;line-height:1.15;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;max-width:100%;text-align:center;height:19.5px;display:flex;align-items:center;justify-content:center;overflow:hidden}",
     ".c5r-sccard.s-no{border-color:rgba(239,68,68,.55);background:linear-gradient(180deg,rgba(127,29,29,.22),#11141c 58%)}",
     ".c5r-sccard.s-party{border-color:rgba(99,102,241,.5);background:linear-gradient(180deg,rgba(49,46,129,.2),#11141c 58%)}",
     ".c5r-sccard.s-min{border-color:rgba(202,138,4,.6);background:linear-gradient(180deg,rgba(113,63,18,.22),#11141c 58%)}",
     ".c5r-sccard.s-ok{border-color:rgba(34,197,94,.48);background:linear-gradient(180deg,rgba(20,83,45,.2),#11141c 58%)}",
     ".c5r-sccard.s-over{border-color:rgba(239,68,68,.42)}",
-    ".c5r-scimg{position:relative;width:100%;aspect-ratio:1/1;border-radius:7px;overflow:hidden;background:#0c0e14;border:1px solid #232836}",
+    ".c5r-scimg{position:relative;width:38px;height:38px;flex:none;border-radius:6px;overflow:hidden;background:#0c0e14;border:1px solid #232836}",
     ".c5r-scimg img,.c5r-scimg .c5r-i{width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center;display:block;border-radius:0}",
-    ".c5r-sclv{position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:99px;background:#dc2626;color:#fff;font-size:8px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35)}",
-    ".c5r-scdiff{position:absolute;right:3px;bottom:3px;padding:1px 4px;border-radius:4px;font-size:8px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;color:#fff;background:rgba(12,14,20,.88);border:1px solid rgba(255,255,255,.22)}",
+    ".c5r-sclv{position:absolute;left:2px;top:2px;width:14px;height:12px;border-radius:99px;background:#dc2626;color:#fff;font-size:6.5px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35);z-index:2}",
+    ".c5r-scdiff{position:absolute;right:1px;bottom:1px;padding:0 1px;border-radius:3px;font-size:6px;font-weight:900;line-height:1.5;letter-spacing:0;text-transform:uppercase;color:#fff;background:rgba(14,16,22,.9);border:1px solid rgba(255,255,255,.22);max-width:calc(100% - 2px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".c5r-scdiff.d-easy{background:rgba(71,85,105,.92)}",
     ".c5r-scdiff.d-normal{background:rgba(8,145,178,.92)}",
     ".c5r-scdiff.d-hard{background:rgba(190,18,60,.92)}",
     ".c5r-scdiff.d-chaos{background:rgba(51,65,85,.94);border-color:rgba(248,113,113,.55)}",
     /* v154 — LV/F 반감 뱃지 · 보스 상세 팝업 */
     ".c5r-tap{cursor:pointer}",
-    ".c5r-scflags{position:absolute;left:2px;top:2px;display:flex;flex-direction:column;gap:2px;align-items:flex-start;pointer-events:none}",
+    ".c5r-scflags{position:absolute;left:2px;top:2px;display:flex;flex-direction:column;gap:1px;align-items:flex-start;pointer-events:none;z-index:2}",
+    ".c5r-scflags .c5r-sclv{position:static}",
     ".c5r-scflags + .c5r-scdiff{}",
-    ".c5r-scflag{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:15px;padding:0 3px;border-radius:99px;background:#dc2626;color:#fff;font-size:8px;font-weight:900;line-height:1;border:1px solid rgba(255,255,255,.28);letter-spacing:.01em}",
+    ".c5r-scflag{display:inline-flex;align-items:center;justify-content:center;min-width:14px;height:12px;padding:0 2px;border-radius:99px;background:#dc2626;color:#fff;font-size:6.5px;font-weight:900;line-height:1;border:1px solid rgba(255,255,255,.28);letter-spacing:.01em}",
     ".c5r-scflag.f{background:#b91c1c}",
-    ".c5r-scimg:has(.c5r-scflags) .c5r-scdone{top:2px}",
     ".c5binfo-ov{display:none;position:fixed;inset:0;z-index:120;background:rgba(3,4,8,.66);align-items:center;justify-content:center;padding:16px}",
     ".c5binfo-ov.open{display:flex}",
     ".c5binfo-box{width:min(360px,100%);max-height:86vh;overflow:auto;background:#14161d;border:1px solid #2c3140;border-radius:14px;padding:14px 14px 12px;box-shadow:0 18px 50px rgba(0,0,0,.55)}",
@@ -406,15 +408,15 @@
     ".c5bi-ft{font-size:9.5px;color:#6f7789;line-height:1.5}",
     ".c5bi-none{font-size:11px;color:#9aa2b6;padding:8px 2px}",
     ".c5r-scdiff.d-extreme{background:rgba(153,27,27,.95);border-color:rgba(252,165,165,.6)}",
-    ".c5r-scpill{width:100%;padding:2px 2px;border-radius:4px;font-size:9px;letter-spacing:-.04em;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5r-scpill{width:100%;height:12px;padding:0 1px;box-sizing:border-box;border-radius:3px;font-size:7px;letter-spacing:-.05em;font-weight:800;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5r-scpill.s-no{background:#374151;color:#e5e7eb}",
     ".c5r-scpill.s-pmin{background:#4f46e5;color:#eef2ff}",
     ".c5r-scpill.s-party{background:#2563eb;color:#eff6ff}",
     ".c5r-scpill.s-min{background:#a16207;color:#fef9c3}",
     ".c5r-scpill.s-ok{background:#16a34a;color:#f0fdf4}",
     ".c5r-scpill.s-over{background:#b91c1c;color:#fef2f2}",
-    ".c5r-screq{font-size:11.5px;font-weight:800;color:#eef1f7;font-variant-numeric:tabular-nums;line-height:1.15}",
-    ".c5r-scpct{font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}",
+    ".c5r-screq{font-size:8.5px;font-weight:800;color:#eef1f7;font-variant-numeric:tabular-nums;line-height:1.2;height:10px}",
+    ".c5r-scpct{font-size:8px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;height:10px}",
     ".c5r-scpct.s-no{color:#fca5a5}",
     ".c5r-scpct.s-party{color:#93c5fd}",
     ".c5r-scpct.s-min{color:#fde047}",
@@ -901,6 +903,14 @@
       }
     }
     return out;
+  }
+  /* v155 — 45px 타일에 들어가게 긴 상태 라벨만 줄여요(전체 문구는 카드 title 에 그대로 있어요) */
+  function eqPillShort(txt, c) {
+    var t = String(txt || "");
+    if (!c || t !== c.label) return t;
+    if (/^아케인포스 \d+ 필요$/.test(t)) return "포스 부족";
+    if (/^Lv\.\d+ 필요$/.test(t)) return t.replace(" 필요", " 부족");
+    return t;
   }
   /* 루트 행(b = bossRows 한 줄)이 이번 주 격파분이면 "완료", 아니면 ""
      · 같은 난이도를 잡았으면 완료
@@ -1804,15 +1814,14 @@
           + (has ? ' role="button" tabindex="0" data-c5bi="' + esc(b.name) + '|' + esc(String(b.diff || "")) + '"' : '')
           + ' title="' + esc(b.name + (has ? " " + DIFF_KR(b.diff) : "")) + '">'
           + '<div class="c5r-scimg">' + ic("b:" + b.name, has ? DIFF_KR(b.diff) : "")
-          + (clr ? '<span class="c5r-scdone">✓ ' + esc(clr) + '</span>' : (c && c.lvNeed ? '<span class="c5r-sclv">LV</span>' : ''))
-          + (flagH ? '<span class="c5r-scflags">' + flagH + '</span>' : '')
+          + (clr ? '<span class="c5r-scdone">✓ ' + esc(clr) + '</span>' : '')
+          + (flagH || (c && c.lvNeed && !clr) ? '<span class="c5r-scflags">' + ((c && c.lvNeed && !clr) ? '<span class="c5r-sclv" title="입장 레벨 ' + esc(String(c.lvNeed)) + ' 필요">LV</span>' : '') + flagH + '</span>' : '')
           + (has ? '<span class="c5r-scdiff d-' + esc(String(b.diff || "").toLowerCase()) + '">' + esc(dEn) + '</span>' : '')
           + '</div>'
-          + (pillTxt ? '<div class="c5r-scpill ' + pillCls + '">' + esc(pillTxt) + '</div>' : "")
+          + (pillTxt ? '<div class="c5r-scpill ' + pillCls + '">' + esc(eqPillShort(pillTxt, c)) + '</div>' : "")
           + '<div class="c5r-scnm">' + esc(b.name) + '</div>'
-          + (b.id === "meilin" ? '<div style="font-size:10px;color:#8b93a6">입장 Lv.' + (b.needLv || 260) + '</div>' : '')
           + '<div class="c5r-screq">' + (has ? "+" + comma(b.point) : "—") + '</div>'
-          + (c && c.pct ? '<div class="c5r-scpct ' + pctCls + '">' + esc(c.pct) + '</div>' : '')
+          + '<div class="c5r-scpct ' + pctCls + '">' + (c && c.pct ? esc(c.pct) : '&nbsp;') + '</div>'
           + '</div>';
       }
       body += '</div>';

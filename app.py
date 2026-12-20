@@ -401,6 +401,15 @@ def _slim_items(raw_items):
                 row["gold"] = 1
         except Exception:
             pass
+        # v155 — 인게임 툴팁 색 분해용 예외 옵션·소울(노란 소울명·하단 소울 적용)
+        if exc:
+            row["exc"] = exc
+        try:
+            _soul = it.get("soul_name") or ""
+            if _soul:
+                row["soul"] = [str(_soul).replace("의 소울", "").strip(), it.get("soul_option") or ""]
+        except Exception:
+            pass
         srl = _int(it.get("special_ring_level"))
         if srl:
             row["srl"] = srl
@@ -432,7 +441,7 @@ def _public_items(slim):
     """페이지로 보내는 아이템 — 판정에 쓰는 값만(잠재 줄 텍스트는 빼서 용량 절약)."""
     keep = ("slot", "name", "star", "pot", "addpot", "lv", "srl", "icon", "part",
             "base", "add", "etc", "sfopt", "total", "up", "upable", "resil", "cut", "gold",
-            "p1", "p2", "p3", "q1", "q2", "q3")
+            "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul")
     out = []
     for it in (slim or []):
         out.append({k: it.get(k) for k in keep if it.get(k) not in (None, "", 0)})

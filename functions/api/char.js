@@ -410,6 +410,9 @@ function slimItems(rawItems) {
       cut: intVal(it.cuttable_count)
     };
     if (String(it.golden_hammer_flag || "") === "1" || it.golden_hammer_flag === true) row.gold = 1;
+    /* v155 — 인게임 툴팁 색 분해용 예외 옵션·소울 */
+    if (exc && Object.keys(exc).length) row.exc = exc;
+    if (it.soul_name) row.soul = [String(it.soul_name).replace("의 소울", "").trim(), it.soul_option || ""];
     const srl = intVal(it.special_ring_level);
     if (srl) row.srl = srl;
     for (const k of [
@@ -440,7 +443,7 @@ function pickBossEq(presets) {
 function publicItems(slim) {
   const keep = ["slot", "name", "star", "pot", "addpot", "lv", "srl", "icon", "part",
     "base", "add", "etc", "sfopt", "total", "up", "upable", "resil", "cut", "gold",
-    "p1", "p2", "p3", "q1", "q2", "q3"];
+    "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul"];
   const out = [];
   for (const it of slim || []) {
     const row = {};
