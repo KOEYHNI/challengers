@@ -16,7 +16,7 @@
   - 「오늘의 코멘트」 전 항목(기존 일정·할 일 + 새 맞춤 피드백)을 짧은 해요체로 다듬고 핵심/수치/액션 줄을 `<br>`로 분리했어요.
   - 현황판(환산에 쓴 장비·등록 취소·해방 흔적·랭킹 안내·직업 시퀀스 메모) · 보스·해방(보스컷 배율·패스 기준 일정) · 육성(사냥터 경험치·VIP 사우나/상급 EXP·링크 안내) · 아이템(시세표 안내) · 계산기(해방 흔적 합계·패스 안내)의 대표 안내·팁 문구를 짧게 줄이고 의미 단위로 줄을 나눴어요.
 - **검증**: 신규 `tests/c5/v159_test.py` · 기존 테스트(v142~v158 포함) 0 FAIL · `render_test.py` 168/0 · `dom_test.py` 실패 0.
-- **배포·라이브 검증**: (배포 후 기록)
+- **배포·라이브 검증**: `KOEYHNI/challengers` `main` `f95629c`→`abb99a4`(+`898a885` 코멘트 제목·설명 인라인 `<b>` CSS 수정) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트 · 라이브 `https://c5s.pages.dev/?v=159` 390×844 뢰잔 — 오늘의 코멘트 「오늘 참고할 일 10개」(기존 3 + 맞춤 7: 추옵·잠재·스타포스 1순위·6차 코어 1순위·심볼·어빌리티·환산 기준 미격파 보스) · `.c5d-diag-list` 340×200(`max-height:200px` 유지 · scrollHeight 750 · clientHeight 200) · `.c5d-diag-fade` 340×26 `opacity 1` 「▾ 아래로 스크롤해서 더 보기」 · 목록 맨 아래로 스크롤(scrollTop 550) → `.at-end` `opacity 0` · 가로 넘침 0(scrollW 390) · JS 오류 0. 7×6 장비창 `.c5d-eqview` 340×513 · 그리드 326×284 · 슬롯 27개 · 빈 박스(`c5d-eqempty`) 0개 · 6행은 1·2·6·7열만(3~5열 빈 공간) · `장비 닫기` 정상. pull-to-refresh — v159_test 동작 시뮬레이션: dy 40 미표시 · dy 60 on(shift 5px·51deg) · dy 149 미발동 · dy 150 ready→놓으면 reload 1회 · 대각선 dx 131 취소 · 내부 스크롤 박스(scrollTop 0·80)·페이지 getY() 3 비활성. 테스트 `v159_test.py` 68 PASS · `v158` 79 · `v157` 122 · `v156` 61 · `v155` 108 · `v154` 81 · `v142~v153` 0 FAIL · `render_test.py` 168/0 · `dom_test.py` 실패 0. 스크린샷 `browser/v159-live-comment-390.png` · `v159-live-comment-scrollend-390.png` · `v159-live-gear7x6-390.png` · `v159-live-dashboard-390.png`. 뮤즈 점검 없음.
 
 ## v158 (2026-12-21 KST · 「착용 장비」 → 인게임 최신 7×6 EQUIPMENT INVENTORY 전환 · 안드로이드·칭호 연동 · SKILLRING · 툴팁 스탯 글씨 흰색·올스탯 % · 까만 반투명 툴팁 · 앱 전체 블랙/다크 차콜 톤 · 육성 배치도 알약 클릭 수정)
 
