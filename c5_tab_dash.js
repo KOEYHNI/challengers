@@ -4879,10 +4879,12 @@
     /* v158 — 까만 반투명 툴팁 창(뒤 장비창이 은은하게 비침 · backdrop blur) */
     ".c5d-eqtcard{position:relative;width:100%;max-width:308px;max-height:84vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:linear-gradient(180deg,rgba(22,24,29,.84) 0%,rgba(12,13,17,.86) 50%,rgba(8,9,12,.88) 100%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px 14px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 16px 40px rgba(0,0,0,.7);color:#f1f5f9}",
     ".c5d-eqt-top{text-align:center;padding-bottom:8px;border-bottom:1px dashed rgba(255,255,255,.18);margin-bottom:8px}",
-    ".c5d-eqt-stars{color:#facc15;font-size:12px;letter-spacing:.3px;line-height:1.45;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.55)}",
+    ".c5d-eqt-stars{color:#facc15;font-size:12px;letter-spacing:0;line-height:1.5;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.55)}",   /* v166 — IMG_4824(meaegi 플라즈마 하트 15·5) 밸런스: 한 줄 전용 nowrap 행 · 별 12px · 그룹 간 8px */
+    ".c5d-eqt-srow{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;height:18px}",   /* v166 — 한 줄(최대 15개 = 5·5·5)을 한 덩어리로 고정해 13+5 같은 자동 줄바꿈이 생기지 않아요 */
+    ".c5d-eqt-srow .st-on,.c5d-eqt-srow .st-off{display:inline-block;width:12.4px;text-align:center;letter-spacing:0}",   /* v166 — 글꼴이 달라도 별 한 칸 폭 12.4px 로 통일(iOS·데스크톱 같은 간격) */
     ".c5d-eqt-stars .st-on{color:#facc15}",
-    ".c5d-eqt-stars .st-off{color:#7c8597}",
-    ".c5d-eqt-sg{display:inline-block;width:5px}",
+    ".c5d-eqt-stars .st-off{color:#4b5563}",   /* v166 — IMG_4824 처럼 빈 별은 어두운 회색 윤곽선(#7c8597 → #4b5563) */
+    ".c5d-eqt-sg{display:inline-block;width:8px;flex:0 0 8px}",   /* v166 — 5개 묶음 사이 간격 5px → 8px */
     ".c5d-eqt-soul{color:#fef08a;font-size:11.5px;font-weight:700;margin-top:4px}",
     ".c5d-eqt-name{font-size:16px;font-weight:700;line-height:1.3;color:#ffffff;margin-top:2px;word-break:keep-all;text-shadow:0 1px 2px rgba(0,0,0,.5)}",
     ".c5d-eqt-grade{font-size:11.5px;font-weight:500;color:#9ca3af;margin-top:1px}",
@@ -7524,7 +7526,10 @@
     if (st > max) max = st;
     return max;
   }
-  /* 별 줄 — 5개씩 한 묶음(간격), 한 줄 최대 15개, 두 줄이면 <br>. 총 개수는 최대 별 수와 정확히 같아요. */
+  /* 별 줄 (v166) — IMG_4824(meaegi Lv.130 플라즈마 하트 18/20성) 기준:
+     · 5개씩 한 묶음(간격 8px), 한 줄 최대 15개(5·5·5), 두 줄째는 나머지(최대 15개)를 5개씩 묶어 줄 전체 가운데 정렬
+     · 줄마다 전용 nowrap 행(.c5d-eqt-srow)에 넣어 308px 툴팁 안에서 별 15개가 13+5 처럼 애매하게 줄바꿈되지 않아요
+     · 총 개수는 최대 별 수(최대 30)와 정확히 같아요 */
   function eqStarsHtml(star, maxStar) {
     var mx = Math.round(Number(maxStar) || 0);
     if (mx <= 0) return '';
@@ -7539,7 +7544,7 @@
         if (i % 5 === 4 && i !== cnt - 1) row += '<i class="c5d-eqt-sg"></i>';
         idx++;
       }
-      rows += (rows ? '<br>' : '') + row;
+      rows += (rows ? '<br>' : '') + '<span class="c5d-eqt-srow">' + row + '</span>';
       left -= cnt;
     }
     return '<div class="c5d-eqt-stars">' + rows + '</div>';
