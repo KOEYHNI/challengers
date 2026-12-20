@@ -4831,7 +4831,7 @@
     ".c5d-eqp-est{flex:none;font-style:normal;font-weight:600;font-size:8.5px;line-height:1;letter-spacing:-.02em;color:#ffb4b4}",
     /* v158 — 인게임 7×6 EQUIPMENT INVENTORY (남색 없이 블랙/다크 차콜 그라데이션) */
     ".c5d-eqbox{border-radius:12px;border:1px solid #27272a;background:linear-gradient(180deg,#161618 0%,#101012 58%,#0b0b0c 100%);padding:7px 6px 8px;min-width:0}",
-    ".c5d-eqbox-h{display:flex;align-items:center;gap:5px;margin:0 2px 5px;font-size:8.5px;font-weight:900;letter-spacing:.06em;color:#a3c76d;line-height:1}",
+    ".c5d-eqbox-h{display:flex;align-items:center;gap:5px;margin:0 2px 5px;font-size:8.5px;font-weight:900;letter-spacing:.06em;color:#f87171;line-height:1}",   /* v164 — EQUIPMENT INVENTORY 라벨 초록(#a3c76d) → 검버 레드(#f87171) */
     ".c5d-eq7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;min-width:0}",
     ".c5d-eqslot{position:relative;aspect-ratio:1/1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:0;",
     "border-radius:7px;background:#1c1c1f;border:1.5px solid #2e2e31;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}",
