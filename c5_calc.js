@@ -4905,10 +4905,31 @@
     return Math.round(((cumCost[t] - cumCost[f]) / 1e8) * 10) / 10;
   }
   var PRICE_POT = { epi9: 0.6, uni15: 5.5, leg21: 26, leg27: 72, ae1: 3.5, ae2: 14 };
+  /* v186 — 스타포스·잠재 강화 가능 부위 판별(아이템 추천·직작 계산 공용)
+     · 스타포스 불가: 엠블렘(미트라), 뱃지(창세의 뱃지), 포켓(마도서), 일반 보조무기
+     · 스타포스 가능 예외: 아스트라 보조무기, 실제 방패류(데이모스·피어리스·터미너스·루인 포스 실드 등), 듀얼블레이드 블레이드
+     · 잠재 불가: 뱃지·훈장·포켓(마도서) / 엠블렘·보조무기는 잠재 가능 */
+  function priceCanStarforceName(name, slot) {
+    var nm = String(name || ""), sl = String(slot || "");
+    if (!nm) return false;
+    if (/마도서|뱃지|훈장|칭호|포켓/.test(sl) || /마도서|뱃지|훈장|칭호/.test(nm)) return false;
+    if (sl === "엠블렘" || /엠블렘|미트라/.test(nm)) return false;
+    if (/보조무기/.test(sl) || /보조무기|블레이드|실드|방패|아스트라/.test(nm)) {
+      if (/아스트라/.test(nm)) return true;
+      if (/블레이드|실드|방패/.test(nm)) return true;
+      return false;
+    }
+    return true;
+  }
+  function priceCanPotentialName(name, slot) {
+    var nm = String(name || ""), sl = String(slot || "");
+    if (/뱃지|훈장|칭호|포켓/.test(sl) || /뱃지|마도서|훈장|칭호/.test(nm)) return false;
+    return true;
+  }
   function priceItemLevel(name) {
     var n = String(name || "");
     if (n.indexOf("에테르넬") === 0) return 250;
-    if (/아케인/.test(n)) return 200;
+    if (/아케인|아스트라|블레이드/.test(n)) return 200;
     if (/칠흑|마력이 깃든 안대|루즈 컨트롤|커맨더 포스|몽환의 벨트|고통의 근원|창세의 뱃지|마도서|컴플리트|블랙 하트|거대한 공포|미트라/.test(n)) return 150;
     if (/트왈마|트와일라이트|에스텔라|가디언 엔젤|데이브레이크|블랙빈|도미네이터|파풀라투스/.test(n)) return 160;
     if (/리스트레인트|컨티뉴어스/.test(n)) return 0;      /* 시드링은 강화 개념 없음 */
@@ -4921,8 +4942,9 @@
     if (!lv) return null;
     var isShata = (evMode === "shata");
     var potMult = (evMode === "miracle") ? 0.68 : 1;
-    var s18 = sfExpectedEok(lv, 0, 18, isShata, base);
-    var s22 = sfExpectedEok(lv, 0, 22, isShata, base);
+    var canSf = priceCanStarforceName(it && it.name, it && it.slot);
+    var s18 = canSf ? sfExpectedEok(lv, 0, 18, isShata, base) : 0;
+    var s22 = canSf ? sfExpectedEok(lv, 0, 22, isShata, base) : 0;
     var e9 = Math.round((PRICE_POT.epi9 * potMult) * 10) / 10;
     var u15 = Math.round((PRICE_POT.uni15 * potMult) * 10) / 10;
     var l21 = Math.round((PRICE_POT.leg21 * potMult) * 10) / 10;
@@ -4936,12 +4958,19 @@
       u18: base + s18 + u15,
       l18: base + s18 + l21,
       l22: base + s22 + l21,
-      l22h: base + s22 + l27
+      l22h: base + s22 + l27,
+      e0: base + e9,
+      u0: base + u15,
+      l0: base + l21,
+      l0h: base + l27
     };
   }
   function priceEstText(it) {
     var e = priceEstTiers(it);
     if (!e) return "";
+    if (!priceCanStarforceName(it && it.name, it && it.slot)) {
+      return "0성 유닉 15% " + fmtEokNum(e.u0) + " · 0성 레전 21% " + fmtEokNum(e.l0);
+    }
     return "18성 유닉 15% " + fmtEokNum(e.u18) + " · 18성 레전 21% " + fmtEokNum(e.l18)
       + " · 22성 레전 21~27% " + fmtEokNum(e.l22) + "~" + fmtEokNum(e.l22h);
   }
@@ -4956,6 +4985,14 @@
       /* 강화 개념이 없는 것(시드링) — 이름에 단계만 붙인다 */
       var ringLv = (/리스트레인트|컨티뉴어스/.test(nm) && !/Lv\./.test(nm)) ? " Lv.4" : "";
       out.push({ title: nm + ringLv, eok: num(it.meso, 0) / 1e8, est: false, gain: g0, mult: 1, mode: "price", star: 0, potRank: 0 });
+      return out;
+    }
+    var canSf = priceCanStarforceName(nm, it && it.slot);
+    var canPot = priceCanPotentialName(nm, it && it.slot);
+    if (!canPot) {
+      /* v186 — 뱃지·포켓(마도서)은 스타포스도 잠재도 불가: 0성·강화비 0, 잠재 옵션 없음 */
+      out.push({ title: "0성 " + nm, mode: "price", eok: e.base, est: false,
+        gain: g0, mult: 1, star: 0, potRank: 0, sfEok: 0, potEok: 0 });
       return out;
     }
     var fin = (finishedMap && finishedMap[nm]) ? finishedMap[nm] : null;
@@ -5009,10 +5046,18 @@
       var r2 = range ? [range[0] + e.ae2, range[1] + e.ae2] : null;
       pushBoth(key + "_a2", title + " · 에디 에픽 2줄+", estEok + e.ae2, sfEok, potEok + e.ae2, potMax ? potMax + e.ae2 : 0, mult + 0.16, star, potRank, r2);
     }
-    pushAddTiers("e18", "18성 " + nm + " · 에픽 2줄 (9%)", e.e18, e.s18, e.e9, 0, PRICE_SPEC_MULT.u18 * 0.78, 18, 2);
-    pushAddTiers("u18", "18성 " + nm + " · 유니크 2줄 (15%)", e.u18, e.s18, e.u15, 0, PRICE_SPEC_MULT.u18, 18, 3);
-    pushAddTiers("l18", "18성 " + nm + " · 레전드리 2줄 (21%)", e.l18, e.s18, e.l21, 0, PRICE_SPEC_MULT.l18, 18, 4);
-    pushAddTiers("l22", "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", e.l22, e.s22, e.l21, e.l27, PRICE_SPEC_MULT.l22, 22, 4, [e.l22, e.l22h]);
+    if (!canSf) {
+      /* v186 — 엠블렘·일반 보조무기: 스타포스 불가 → 0성 고정, 강화비 0. 잠재 옵션만 계산 */
+      pushAddTiers("e0", "0성 " + nm + " · 에픽 2줄 (9%)", e.e0, 0, e.e9, 0, PRICE_SPEC_MULT.u18 * 0.78, 0, 2);
+      pushAddTiers("u0", "0성 " + nm + " · 유니크 2줄 (15%)", e.u0, 0, e.u15, 0, PRICE_SPEC_MULT.u18, 0, 3);
+      pushAddTiers("l0", "0성 " + nm + " · 레전드리 2줄 (21%)", e.l0, 0, e.l21, 0, PRICE_SPEC_MULT.l18, 0, 4);
+      pushAddTiers("l0h", "0성 " + nm + " · 레전드리 2~3줄 (21~27%)", e.l0h, 0, e.l21, e.l27, PRICE_SPEC_MULT.l22, 0, 4, [e.l0, e.l0h]);
+    } else {
+      pushAddTiers("e18", "18성 " + nm + " · 에픽 2줄 (9%)", e.e18, e.s18, e.e9, 0, PRICE_SPEC_MULT.u18 * 0.78, 18, 2);
+      pushAddTiers("u18", "18성 " + nm + " · 유니크 2줄 (15%)", e.u18, e.s18, e.u15, 0, PRICE_SPEC_MULT.u18, 18, 3);
+      pushAddTiers("l18", "18성 " + nm + " · 레전드리 2줄 (21%)", e.l18, e.s18, e.l21, 0, PRICE_SPEC_MULT.l18, 18, 4);
+      pushAddTiers("l22", "22성 " + nm + " · 레전드리 2~3줄 (21~27%)", e.l22, e.s22, e.l21, e.l27, PRICE_SPEC_MULT.l22, 22, 4, [e.l22, e.l22h]);
+    }
     return out;
   }
 
@@ -5049,6 +5094,7 @@
   function itemTierRank(nm) {
     nm = String(nm || "");
     if (/근원의 속삭임|죽음의 맹세|불멸의 유산|황홀한 악몽|굶주리는/.test(nm)) return 5;
+    if (/아스트라|데이모스|터미너스|피어리스|루인 포스/.test(nm)) return 4;
     if (/마력이 깃든 안대|루즈 컨트롤|커맨더 포스|몽환의 벨트|고통의 근원|거대한 공포|창세의 뱃지|마도서|컴플리트|블랙 하트|미트라/.test(nm)) return 4;
     if (/에테르넬/.test(nm)) return 4;
     if (/트와일라이트|에스텔라|데이브레이크|가디언 엔젤/.test(nm)) return 3;
@@ -5075,6 +5121,7 @@
     if (/글러브/.test(nm)) return "장갑";
     if (/슈즈/.test(nm)) return "신발";
     if (/케이프/.test(nm)) return "망토";
+    if (/아스트라|블레이드|실드|방패/.test(nm)) return "보조무기";
     return "";
   }
   function curJobStatInfo() {
@@ -5209,10 +5256,12 @@
     var seen = {};
     for (i = 0; i < eqList.length; i++) {
       var eq = eqList[i], nm = String(eq.name || ""), sl = String(eq.slot || "");
-      if (!nm || /칭호|훈장|뱃지|포켓|엠블렘|보조무기|하트|안드로이드/.test(sl)) {
-        if (evMode === "shata") continue;
-        if (!/엠블렘|보조무기/.test(sl)) continue;
-      }
+      if (!nm) continue;
+      if (/칭호|훈장|뱃지|포켓|하트|안드로이드/.test(sl)) continue;
+      if (evMode === "shata") {
+        /* v186 — 아스트라·실드·블레이드 보조무기는 스타포스 가능, 엠블렘·일반 보조무기는 제외 */
+        if (!priceCanStarforceName(nm, sl)) continue;
+      } else if (!/엠블렘|보조무기/.test(sl)) continue;
       if (seen[nm + "@" + sl]) continue;
       seen[nm + "@" + sl] = 1;
       var lv = priceItemLevel(nm) || num(eq.lv, 160);
@@ -5224,7 +5273,7 @@
         if (!cap.dawn && /트와일라이트|트왈마|에스텔라|가디언 엔젤|데이브레이크|여명/.test(nm)) continue;
         if (!cap.chilheuk && /마력이 깃든|루즈 컨트롤|커맨더 포스|거대한 공포|몽환의 벨트|고통의 근원|창세의 뱃지/.test(nm)) continue;
         var st = num(eq.star, 0);
-        var isCoreGear = /에테르넬|마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원|커맨더 포스|가디언 엔젤|아케인/.test(nm);
+        var isCoreGear = /에테르넬|마력이 깃든|루즈 컨트롤|거대한 공포|몽환의 벨트|고통의 근원|커맨더 포스|가디언 엔젤|아케인|아스트라|블레이드|실드|방패/.test(nm);
         if (st >= 12 && st < 18) {
           var cost18 = sfExpectedEok(lv, st, 18, true, 0);
           var gain18 = sfStarRangeGain(lv, st, 18);
@@ -5339,7 +5388,8 @@
       var eq = eqList[i] || {}, nm = String(eq.name || ""), sl = String(eq.slot || "");
       if (!nm || !sl) continue;
       if (evMode === "shata") {
-        if (/칭호|훈장|뱃지|포켓|엠블렘|보조무기|하트|안드로이드/.test(sl)) { add("부위 기준 밖(엠블렘·보조무기 등)"); continue; }
+        if (/칭호|훈장|뱃지|포켓|하트|안드로이드/.test(sl)) { add("부위 기준 밖"); continue; }
+        if (!priceCanStarforceName(nm, sl)) { add(/엠블렘|보조무기/.test(sl) ? "부위 기준 밖(엠블렘·일반 보조무기)" : "강화 불가 부위"); continue; }
         if (/제네시스|데스티니|리스트레인트|컨티뉴어스|웨폰퍼프|리스크테이커/.test(nm)) { add("강화 대상 아님(제네시스·시드링)"); continue; }
         if (!cap.eternal && /에테르넬/.test(nm)) { add("목표 밖(에테르넬)"); continue; }
         if (!cap.dawn && /트와일라이트|트왈마|에스텔라|가디언 엔젤|데이브레이크|여명/.test(nm)) { add("목표 밖(여명)"); continue; }
@@ -5381,11 +5431,17 @@
       var eClean = normEquipName(en);
       if (en === nm || eClean === nClean || (/리스트레인트/.test(nm) && /리스트레인트/.test(en)) || (/컨티뉴어스/.test(nm) && /컨티뉴어스/.test(en))) {
         if (/리스트레인트|컨티뉴어스/.test(nm)) return true;    /* 이미 보유한 시드링 — 추천에서 제외 */
-        var eqStar0 = num(eq.star, 0);
+        /* v186 — 스타포스·잠재 불가 부위는 현재 성수/잠재를 0으로 봐야 엠블렘 하위 잠재(유니크 2줄 등)가
+           같은 엠블렘의 스펙업으로 잘못 추천되지 않아요. */
+        var ess = String(eq.slot || candSlot || "");
+        var eqCanSf = priceCanStarforceName(en, ess);
+        var eqCanPot = priceCanPotentialName(en, ess);
+        var eqStar0 = eqCanSf ? num(eq.star, 0) : 0;
+        var eqPot0 = eqCanPot ? potRankOf(eq.potGrade || eq.pot_grade || eq.pot || "") : 0;
         /* v152 — 이미 쓰는 같은 아이템도 «더 높은 성수»(18성→22성) 또는 «더 높은 잠재»(유니크→레전)는
            업그레이드 후보로 남긴다(전에는 18성 이상이면 통째로 숨겨 22성 직작이 빠졌어요). */
         if ((optStar || 0) < eqStar0) return true;
-        if ((optStar || 0) === eqStar0 && (optPotRank || 0) <= potRankOf(eq.potGrade || eq.pot_grade || eq.pot || "")) return true;
+        if ((optStar || 0) === eqStar0 && (optPotRank || 0) <= eqPot0) return true;
         continue;
       }
       var eqSlot = eqSlotNorm(eq.slot, en);
@@ -6551,7 +6607,9 @@
     setEvent: function (m) { PRICE.eventMode = m || ""; PRICE._fiveH = 0; },
     /* 진단용(내부) — 테스트가 착용 목록·이벤트 후보를 그대로 볼 수 있게 */
     _debug: { equipped: curEquippedList, eventUnits: buildEventUpgradeUnits, goalCap: sfGoalCap,
-      eternalStats: priceEternalStats, eternalHtml: renderEternalTableHtml, renderCount: priceRenderCount, skipReason: eventSkipReasonText },
+      eternalStats: priceEternalStats, eternalHtml: renderEternalTableHtml, renderCount: priceRenderCount, skipReason: eventSkipReasonText,
+      canStarforce: priceCanStarforceName, canPotential: priceCanPotentialName,
+      specOptions: priceSpecOptions, filtered: isFilteredByJobOrEquip },
     reset: function () { PRICE.data = null; PRICE.error = ""; PRICE.loading = false; PRICE.loadedAt = 0; }
   };
 

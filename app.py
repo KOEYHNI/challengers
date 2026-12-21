@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v13"         # v180: 솔 야누스 헥사 코어 레벨 보정(hexamatrix lv0 → skills6) — 옛 캐시 무효화
+CACHE_VER = "ch5-v14"         # v186: 칭호 만료 일시(date_option_expire·date_expire) 포함 — 옛 캐시 무효화
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -533,19 +533,28 @@ def _title_item(eq_raw, preset_no=None):
     nm = str(t.get("title_name") or "").strip()
     if not nm:
         return None
-    return {
+    out = {
         "slot": "칭호",
         "name": nm,
         "icon": t.get("title_icon") or "",
         "desc": str(t.get("title_description") or "").replace("\r", "").strip(),
     }
+    # v186 — 칭호 옵션 만료 일시(우선 date_option_expire, 없으면 date_expire)
+    oe = t.get("date_option_expire")
+    de = t.get("date_expire")
+    if oe:
+        out["date_option_expire"] = str(oe)
+    if de:
+        out["date_expire"] = str(de)
+    return out
 
 
 def _public_items(slim):
     """페이지로 보내는 아이템 — 판정에 쓰는 값만(잠재 줄 텍스트는 빼서 용량 절약)."""
     keep = ("slot", "name", "star", "pot", "addpot", "lv", "srl", "icon", "part",
             "base", "add", "etc", "sfopt", "total", "up", "upable", "resil", "cut", "gold",
-            "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul", "desc")
+            "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul", "desc",
+            "date_option_expire", "date_expire")
     out = []
     for it in (slim or []):
         out.append({k: it.get(k) for k in keep if it.get(k) not in (None, "", 0)})
@@ -897,6 +906,22 @@ def _compact(name, key=None):
     union_artifact = _dict(data.get("union_artifact"))
     union_raider = _dict(data.get("union_raider"))
 
+    # v186 — CP36 전투력 계산용 상위 sets·hyper (RECON 경로와 같은 원천에서 전체 임계값·하이퍼 프리셋 포함)
+    top_sets = []
+    for se in _rows(_dict(data.get("set")).get("set_effect")):
+        full_rows = _rows(se.get("set_option_full")) or _rows(se.get("set_effect_info"))
+        top_sets.append({
+            "name": se.get("set_name") or "",
+            "count": _int(se.get("total_set_count")),
+            "full": [{"set_count": _int(e.get("set_count")), "set_option": str(e.get("set_option") or "")} for e in full_rows],
+        })
+    hr0 = _dict(data.get("hyper"))
+    top_hyper = {"equipped_no": _int(hr0.get("use_preset_no"), 1) or 1, "presets": {}}
+    for no in (1, 2, 3):
+        rows_ = _rows(hr0.get("hyper_stat_preset_%d" % no))
+        if rows_:
+            top_hyper["presets"][str(no)] = [[r.get("stat_type") or "", _int(r.get("stat_level")), str(r.get("stat_increase") or "")] for r in rows_]
+
     payload = {
         "ok": True,
         "name": basic.get("character_name"),
@@ -1130,7 +1155,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec2"          # v176: recon 블록 추가 — 옛 캐시 무효화
+SPEC_KEY_VER = "spec3"          # v186: 상위 sets·hyper 추가(RECON 전투력 보정) — 옛 캐시 무효화
 
 
 def _spec_ability(lst):
@@ -1227,7 +1252,9 @@ def _recon_block(data, basic, guild_basic):
                              "s2": c.get("sub_stat_name_2") or "", "l2": _int(c.get("sub_stat_level_2"))})
     sets = []
     for se in _rows(_dict(data.get("set")).get("set_effect")):
-        opts = [[_int(e.get("set_count")), _flat_eff(e.get("set_option"))] for e in _rows(se.get("set_effect_info"))]
+        # v186 — CP36 세트 델타가 프리셋 9·10셋 등 현재 미적용 임계값까지 보려면 set_option_full 이 필요해요
+        full_rows = _rows(se.get("set_option_full")) or _rows(se.get("set_effect_info"))
+        opts = [[_int(e.get("set_count")), _flat_eff(e.get("set_option"))] for e in full_rows]
         sets.append({"n": se.get("set_name") or "", "c": _int(se.get("total_set_count")), "o": opts})
     hr = _dict(data.get("hyper"))
     hyper = {"no": _int(hr.get("use_preset_no"), 1) or 1, "p": {}}
@@ -1257,9 +1284,12 @@ def _recon_block(data, basic, guild_basic):
     for no in (1, 2, 3):
         t = eq_raw.get("title_preset%d" % no)
         if t:
-            titles[str(no)] = {"n": t.get("title_name") or "", "d": str(t.get("title_description") or "")}
+            titles[str(no)] = {"n": t.get("title_name") or "", "d": str(t.get("title_description") or ""),
+                               "exp": t.get("date_option_expire") or t.get("date_expire") or ""}
     if eq_raw.get("title"):
-        titles["0"] = {"n": eq_raw["title"].get("title_name") or "", "d": str(eq_raw["title"].get("title_description") or "")}
+        t0 = eq_raw["title"]
+        titles["0"] = {"n": t0.get("title_name") or "", "d": str(t0.get("title_description") or ""),
+                       "exp": t0.get("date_option_expire") or t0.get("date_expire") or ""}
     artifact = [e.get("name") or "" for e in _rows(_dict(data.get("artifact")).get("union_artifact_effect"))]
     ur = _dict(data.get("union"))
     strl = lambda v: [str(x) for x in (v or []) if x]
@@ -1396,6 +1426,22 @@ def _spec_payload(name, key=None):
         cores.append({"name": nm, "lv": _int(c.get("hexa_core_level")),
                       "type": c.get("hexa_core_type") or ""})
 
+    # v186 — CP36 전투력 계산용 상위 sets·hyper (RECON 경로와 같은 원천에서 전체 임계값·하이퍼 프리셋 포함)
+    top_sets = []
+    for se in _rows(_dict(data.get("set")).get("set_effect")):
+        full_rows = _rows(se.get("set_option_full")) or _rows(se.get("set_effect_info"))
+        top_sets.append({
+            "name": se.get("set_name") or "",
+            "count": _int(se.get("total_set_count")),
+            "full": [{"set_count": _int(e.get("set_count")), "set_option": str(e.get("set_option") or "")} for e in full_rows],
+        })
+    hr0 = _dict(data.get("hyper"))
+    top_hyper = {"equipped_no": _int(hr0.get("use_preset_no"), 1) or 1, "presets": {}}
+    for no in (1, 2, 3):
+        rows_ = _rows(hr0.get("hyper_stat_preset_%d" % no))
+        if rows_:
+            top_hyper["presets"][str(no)] = [[r.get("stat_type") or "", _int(r.get("stat_level")), str(r.get("stat_increase") or "")] for r in rows_]
+
     payload = {
         "ok": True,
         "name": basic.get("character_name"),
@@ -1432,6 +1478,8 @@ def _spec_payload(name, key=None):
             "equipped_no": lk_equipped,
         }, **lk_presets),
         "hexa": {"character_hexa_core_equipment": cores},
+        "sets": top_sets,
+        "hyper": top_hyper,
     }
     # v176 — 길드 공통 스킬(guild/id → guild/basic) + RECON 블록
     guild_basic = {}

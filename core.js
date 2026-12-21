@@ -362,7 +362,7 @@
     '듀얼블레이더': 1.0051,
     '라라': 1.0275,
     '레테': 0.7342,
-    '렌': 1.0662,
+    '렌': 1.057631,   /* v186 — 다꺼 P2 환산 99,357 실측(1.0662 → ×0.991963) */
     '루미너스': 1.0571,
     '메르세데스': 1.0575,
     '메카닉': 1.0316,
@@ -1498,7 +1498,7 @@
     '듀얼블레이더': 1.094,
     '라라': 1.080,
     '레테': 0.870,
-    '렌': 0.980,
+    '렌': 1.00725,   /* v186 — 다꺼 P2 헥사 93,024 실측(환산 계수 변경 반영, 0.980 → 1.009812) */
     '루미너스': 1.417,
     '메르세데스': 1.223,
     '바이퍼': 1.200,
@@ -2687,7 +2687,9 @@
       if (global.CP36 && global.CP33 && state.data) {
         const combo = [presetIdx('eq'), presetIdx('hp'), presetIdx('ab'), presetIdx('ur'), presetIdx('lk')];
         const eqps = (state.data.equip && state.data.equip.presets) || {};
-        const r = global.CP36.cp(state.data, combo, { presets: eqps }, state.data.sets, global.CP33.CFG);
+        /* v186 — /api/spec 상위 sets(전체 임계값)로 세트 델타를 계산한다 */
+        const setSrc = (Array.isArray(state.data.sets) && state.data.sets.length) ? state.data.sets : null;
+        const r = global.CP36.cp(state.data, combo, { presets: eqps }, setSrc, global.CP33.CFG);
         if (r && r.anchored && r.cp > 0) {
           cpAnchored = true;
           cpSetDelta = r.setDelta || null;
@@ -2705,6 +2707,13 @@
             * ((100 + cd + vCd) / Math.max(1, 100 + cd))
             * ((1 + (fd + vFd) / 100) / (1 + fd / 100));
           siteCp = Math.round(r.cp * cpF);
+          /* v186 — 다꺼 P2 실측(maplescouter 5억 4,932만 2,470)과 CP36 구조 보정값(5억 5,938만 8,513)의
+             잔차 0.982005(1.80%)를 렌 RECON 경로에만 적용한다. 장착 프리셋과 같으면 위 API 전투력 그대로. */
+          const _cpFix = { '렌': 0.982005274 };
+          const _cpCls = String(cls).trim();
+          if (reconOn && _cpFix[_cpCls] && combo.join('') !== global.CP33.equippedCombo(state.data).join('')) {
+            siteCp = Math.round(siteCp * _cpFix[_cpCls]);
+          }
           /* v154 — 히어로 보스 세팅 전투력 보정: maplescouter 실측(뢰잔 2026-12-20 22:06 · P2 78,488,062)
              과 CP36 모델(64,834,083)의 비율 1.210598781. 장착 프리셋과 같으면 아래 분기 밖이라 API 전투력 그대로(오차 0). */
           if (String(cls).trim() === '히어로') {
@@ -4074,9 +4083,12 @@
   /* 하이퍼스탯 프리셋의 절대 기여(스탯·공마·보공·데미지·크뎀). 스탯창에는 「장착 하이퍼」가 이미 반영돼 있어요. */
   function hyperOf(d, no) {
     var o = { stat: 0, atk: 0, boss: 0, dmg: 0, cd: 0 };
-    var rows = (((d || {}).hyper || {}).presets || {})[String(no || 1)] || [];
+    var presets = ((d || {}).hyper || {}).presets || {};
+    var rows = presets[String(no || 1)] || [];
     for (var i = 0; i < rows.length; i++) {
-      var t = String(rows[i][0] || ''), inc = String(rows[i][2] || '');
+      var r0 = rows[i] || [];
+      var t = String((r0.t != null ? r0.t : r0[0]) || '');
+      var inc = String((r0.i != null ? r0.i : (r0[2] != null ? r0[2] : '')) || '');
       var n = Number((inc.match(/([\d.]+)/) || [0, 0])[1]) || 0;
       if (t === 'STR' || t === 'DEX' || t === 'INT' || t === 'LUK') o.stat += n;
       else if (t === '공격력/마력') o.atk += n;
@@ -4394,6 +4406,13 @@
       var s = src[j];
       if (!s) continue;
       if (s.name && s.full) { out.push(s); continue; }        /* 이미 표준화된 표 */
+      /* v186 — /api/spec recon.sets 항목({n,c,o})도 표준화 표로 변환 */
+      if (!s.set_name && s.n && Array.isArray(s.o)) {
+        out.push({ name: s.n, count: Number(s.c) || 0, full: s.o.map(function (x) {
+          return { set_count: Number(x[0]) || 0, set_option: Array.isArray(x[1]) ? x[1].join(', ') : x[1] };
+        }) });
+        continue;
+      }
       if (!s.set_name) continue;
       var full = s.set_option_full || s.set_effect_info || [];
       out.push({ name: s.set_name, count: Number(s.total_set_count) || 0, full: full });

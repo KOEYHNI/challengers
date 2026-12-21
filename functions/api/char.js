@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v8/char";   /* v180 — 솔 야누스 헥사 코어 레벨 보정(hexamatrix lv0 → skills6 레벨): v7 → v8 */
+const CACHE_PATH = "/__ch5_cache/v9/char";   /* v186 — 칭호 만료 일시(date_option_expire·date_expire) 포함: v8 → v9 */
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -493,18 +493,23 @@ function titleItem(eqRaw, presetNo) {
   if (!t) t = obj(eq.title);
   const nm = String(t.title_name || "").trim();
   if (!nm) return null;
-  return {
+  const out = {
     slot: "칭호",
     name: nm,
     icon: t.title_icon || "",
     desc: String(t.title_description || "").replace(/\r/g, "").trim()
   };
+  /* v186 — 칭호 옵션 만료 일시(우선 date_option_expire, 없으면 date_expire) */
+  if (t.date_option_expire) out.date_option_expire = String(t.date_option_expire);
+  if (t.date_expire) out.date_expire = String(t.date_expire);
+  return out;
 }
 
 function publicItems(slim) {
   const keep = ["slot", "name", "star", "pot", "addpot", "lv", "srl", "icon", "part",
     "base", "add", "etc", "sfopt", "total", "up", "upable", "resil", "cut", "gold",
-    "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul", "desc"];
+    "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul", "desc",
+    "date_option_expire", "date_expire"];
   const out = [];
   for (const it of slim || []) {
     const row = {};

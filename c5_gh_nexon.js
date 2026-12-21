@@ -365,6 +365,31 @@
     }
     return out;
   }
+  /* v186 — item-equipment 응답의 title/title_preset1~3 → items 의 slot '칭호' 행
+     · date_option_expire 우선, 없으면 date_expire (칭호 옵션 만료 일시) */
+  function titleItem(eqRaw, presetNo) {
+    var eq = obj(eqRaw), t = null;
+    if (presetNo) {
+      var n = intVal(presetNo);
+      if (n) {
+        var keys = ["title_preset" + n, "title_preset_" + n];
+        for (var ki = 0; ki < keys.length; ki++) {
+          var v = eq[keys[ki]];
+          if (v && typeof v === "object" && Object.prototype.toString.call(v) !== "[object Array]") { t = v; break; }
+        }
+      }
+    }
+    if (!t) t = obj(eq.title);
+    var nm = String(t.title_name || "").trim();
+    if (!nm) return null;
+    var row = {
+      slot: "칭호", name: nm, icon: t.title_icon || "",
+      desc: String(t.title_description || "").replace(/\r/g, "").trim()
+    };
+    if (t.date_option_expire) row.date_option_expire = String(t.date_option_expire);
+    if (t.date_expire) row.date_expire = String(t.date_expire);
+    return row;
+  }
   function pickBossEq(presets) {
     var cands = [];
     var nos = [];
@@ -381,7 +406,10 @@
     return { no: best[0], items: presets[String(best[0])] || presets[best[0]], score: best[2] };
   }
   function publicItems(slim) {
-    var keep = ["slot", "name", "star", "pot", "addpot", "lv", "srl"], out = [];
+    var keep = ["slot", "name", "star", "pot", "addpot", "lv", "srl", "icon", "desc", "part",
+      "base", "add", "etc", "sfopt", "total", "up", "upable", "resil", "cut", "gold",
+      "p1", "p2", "p3", "q1", "q2", "q3", "exc", "soul",
+      "date_option_expire", "date_expire"], out = [];
     for (var i = 0; i < (slim || []).length; i++) {
       var it = slim[i], row = {};
       for (var j = 0; j < keep.length; j++) {
@@ -561,10 +589,22 @@
       pItems = slimItems(eqRaw.item_equipment || []);
       pScore = pItems.length ? eqScore(eqMetrics(pItems)) : 0;
     }
-    var items = publicItems(pItems);
+    /* v186 — 칭호 행(만료 일시 포함)을 기본 items 와 프리셋마다 붙인다 */
+    function extrasFor(no) {
+      var ex = [], tt = null;
+      try { tt = titleItem(eqRaw, no); } catch (eT) { tt = null; }
+      if (tt) ex.push(tt);
+      return ex;
+    }
+    var items = publicItems(pItems.concat(extrasFor(picked.no || null)));
     var available = [];
     for (var pk in presets) if (Object.prototype.hasOwnProperty.call(presets, pk)) available.push(Number(pk));
     available.sort(function (a, b) { return a - b; });
+    var presetsOut = {};
+    for (var ai = 0; ai < available.length; ai++) {
+      var pno = available[ai], pl = presets[pno] || presets[String(pno)] || [];
+      if (pl.length) presetsOut[String(pno)] = publicItems(pl.concat(extrasFor(pno)));
+    }
 
     var statsOut = parseStat(stat);
     var skillIcons = {};
@@ -629,6 +669,7 @@
         fallback: fallback
       },
       items: items,
+      presets: presetsOut,
       symbols: parseSymbols(sym),
       hexa: { cores: cores.length, level_sum: totalLv, list: hexaList },
       ability: { grade: abD.ability_grade || "", lines: abList },

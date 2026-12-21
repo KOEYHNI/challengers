@@ -1168,7 +1168,9 @@
     "가엔슬": 1, "가디언 엔젤 슬라임": 1, "세렌": 1, "선택받은 세렌": 1, "칼로스": 1, "감시자 칼로스": 1,
     /* v174 — 듄켈은 주간 결정석 보스라 넣고, 검은 마법사는 월간이라 주간 12칸에서 빼요 */
     "카링": 1, "림보": 1, "발드릭스": 1, "대적자": 1, "최초의 대적자": 1,
-    "찬란한 흉성": 1, "흉성": 1, "메이린": 1, "유피테르": 1, "카이": 1
+    "찬란한 흉성": 1, "흉성": 1, "메이린": 1, "유피테르": 1, "카이": 1,
+    /* v186 — 벨로나(이지/노멀/하드)도 주간 결정석 12칸 대상 — 누락으로 12/12에 빈 ✓ 1칸이 생겼어요 */
+    "벨로나": 1
   };
   function isWeeklyCrystalBoss(name, diff) {
     var nm = String(name || "").replace(/\s+/g, " ").trim();
@@ -1623,6 +1625,7 @@
       }
     }
     var prof = {
+      world: d0.world || "챌린저스",
       badge: (d0.world || "챌린저스") + (d0.guild ? "@" + d0.guild : ""),
       name: d0.name || "",
       job: jobShown || "",
@@ -5132,6 +5135,7 @@
     ".c5d-eqt-sg{display:inline-block;width:8px;flex:0 0 8px}",   /* v166 — 5개 묶음 사이 간격 5px → 8px */
     ".c5d-eqt-soul{color:#fef08a;font-size:11.5px;font-weight:700;margin-top:4px}",
     ".c5d-eqt-name{font-size:16px;font-weight:700;line-height:1.3;color:#ffffff;margin-top:2px;word-break:keep-all;text-shadow:0 1px 2px rgba(0,0,0,.5)}",
+    ".c5d-eqt-expire{font-size:11px;font-weight:700;line-height:1.45;color:#fde68a;margin-top:4px;word-break:keep-all;text-shadow:0 1px 2px rgba(0,0,0,.45)}",
     ".c5d-eqt-grade{font-size:11.5px;font-weight:500;color:#9ca3af;margin-top:1px}",
     ".c5d-eqt-grade.g-leg{color:#4ade80}.c5d-eqt-grade.g-uniq{color:#facc15}.c5d-eqt-grade.g-epic{color:#c084fc}.c5d-eqt-grade.g-rare{color:#60a5fa}.c5d-eqt-grade.g-normal{color:#9ca3af}",
     ".c5d-eqt-cut{font-size:12px;font-weight:700;color:#fb923c;margin-top:5px;text-align:center;letter-spacing:-.01em}",
@@ -7927,10 +7931,28 @@
     }
     return out ? '<div class="c5d-eqt-desc">' + out + '</div>' : '';
   }
+  /* v186 — 칭호 옵션 만료 일시: date_option_expire 우선, 없으면 date_expire */
+  function eqTitleExpireText(it) {
+    if (!it) return "";
+    var raw = String(it.date_option_expire || it.date_expire || "").trim();
+    if (!raw) return "";
+    if (/만료/.test(raw)) return "옵션 적용 기간 만료";
+    var m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);
+    if (!m) return "";
+    var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    var hh = (m[4] != null) ? Number(m[4]) : 0, mm = (m[5] != null) ? Number(m[5]) : 0;
+    var expMs = Date.UTC(y, mo - 1, d, hh, mm) - 9 * 3600000;
+    if (isFinite(expMs) && Date.now() > expMs) return "옵션 적용 기간 만료";
+    function p2(n) { return (n < 10 ? "0" : "") + n; }
+    return y + "년 " + mo + "월 " + d + "일 " + p2(hh) + "시 " + p2(mm) + "분까지 사용가능";
+  }
   function eqTooltipHtml(it) {
     if (!it) return '';
     if (eqDescItem(it)) {
-      var dh = '<div class="c5d-eqt-top"><div class="c5d-eqt-name">' + esc(it.name || '') + '</div></div>';
+      var dh = '<div class="c5d-eqt-top"><div class="c5d-eqt-name">' + esc(it.name || '') + '</div>';
+      var tExp = (String(it.slot || '') === '칭호') ? eqTitleExpireText(it) : "";
+      if (tExp) dh += '<div class="c5d-eqt-expire">' + esc(tExp) + '</div>';
+      dh += '</div>';
       dh += '<div class="c5d-eqt-iconrow">'
         + '<div class="c5d-eqt-ico g-normal">' + (it.icon ? '<img src="' + esc(eqIconSrc(it.icon)) + '" alt="">' : '<span class="c5d-eqnoic">' + esc(String(it.name || '?').slice(0, 1)) + '</span>') + '</div>';
       var dpills = eqPartPills(it), dpillH = '', dpi;
@@ -8148,14 +8170,43 @@
   /* v160 — IMG_4814/4817 스타일 초슬림 프로필(검빨 다크 톤 · 좌우 배치)
      · 왼쪽 (v164): 1줄 [서버@길드] 배지 / 2줄 뢰잔(20px) 옆에 히어로 위 · Lv.276 (47.79%) 아래 스택
      · 오른쪽: 같은 크기 레드 틴트 알약 칩 4개 2×2 — v161: 전투력·보스컷 / 환산·헥사 (환산·헥사에 (추정) 꼬리표) */
+  /* v186 — 월드별 공식 아이콘(maplescouter files.maplescouter.com/next/world/*.png 원본) — 80파일 한도 때문에 데이터 URI로 번들.
+     * 챌린저스(1~4)만 챌린저스 로고를 쓰고, 나머지 월드는 각 월드 아이콘을 표시해요.
+     * 같은 원본은 repos/challengers/assets/world-*.png 에도 저장해 둬요. */
+  var WORLD_ICON_DATA = {
+    "스카니아": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAUCAIAAAAP9fodAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGdFJOUwABAAEAASUDdIAAAAMKSURBVHjafZRZSFRxFMa/e2e83hoVndTKaaWGJGyzqKRFrGiCiBYKy3ZCM3oI2mijvcB2soKaqIyih4iIgqbd0kxILcvSnBJ3HZfR8V5n5t6Z+Z/cMLCm39t5+L1853wHnB+8Hq+HiPMD+szkbSHyKF4Z0AABbmIqqU5V/p9GrIJDD3aiFiJ0I8BF3n9rRC5oUFT/td7XJBGdfZJ9M+tbmWRvJ0etuxwaOFlbX41IRSDey0pM6s7YLTvXXTIvP3VuzcWr5sKq9WfOx6+Zlv05AwCR849GRDoBxc1Vxs1Hxu69vvrS3VKiSpKsVH8zP9O0bdXrLzeihiD9ZEooB2JKh8Kji3YVGp2gcgOmjp+dvjXJiJrB3pxBbY+XDM+PDysQakv1DNXWMkboplPzgQAIgSHz55jipxsFwN305d2D0/evbLcVv1g2L67qV42Wh6IoIg+A9WhexkEQIiAuThgdpIUl95VbVCdPH+5WpYNplnO38kpsYrMqREYNkhnQnbWPCBBkomclvx5XKIcfWlKPJh84Hvc9d1FjUdKnFztSEicbwvvFjDGMG4bThxJFDYiIb1ccCPY0Q35b+LSg4N7C2YODfJWN5T+fPLfaG0JrsvInCQFzo40DRW1ouEbQCcQDQGeSPnIgBFb6tvbYakuh+VPe/hN7RplmYd3coIxE453l465sWrLBNCE9bYU+DERST5I8XDofdC3Ftp95Ok6Gw5oQG+2U8KNY5pnAXO08cxpHRk2bGWdv6UoQ0KILzgm5zsY5+ZysIqn049BIw4IFK6Xq1lZnXWiYvsJWsXHPrnqPnQ/sVHoXwFgAfpS4beXi7YySGxbfw1yOKIwAR1BIpVZrmBRjnDVDUcC8ADQAeo+rQQCS16eOGDFRb4jWRxhGhgdHR/Dzpwx48yhNac3KfHlB7A+ixr9OWbEHA/uSk46kJp7anWKaEbtyaUL2W3Pm6/M5Hy4H9gNRg5/iuBoHAgYgEjh7bL/52kXw0IqApsfxX1N3GzGZVAldEKmMSURufzXtC3Xg/yn8Br1dgPgV3vX4AAAAAElFTkSuQmCC",
+    "베라": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAUCAIAAAALACogAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGdFJOUwABAAEAASUDdIAAAALKSURBVHjabZNbiIxhGMd/8818M998O6ddg7XrtA5rJRcibhY5E+uwbiRJS0mthEQ2LhAuiAubQ4kl3JCbzSnlUJSQU4kthxjWLjuz85nzzvc9vllpw7y99b69z//3/Ht7ngdHsfVTxBQpGuL3ke3JFTRm3OqJilgu8INIp0i3SEysmEiiDxARj8frdmDrfDAM5OlVeXKiEspdBFXKvZSqiBgFIJMUDV0Sdo60fP8iRkSiLw+OZf94fl5ouL237vTWuWe2L9+9biFgiiAiZSCxtnP1k41Tux411F6dqFwYSfNgDpSxzc0mjQ0B9s2bovUCChnDAThSFVrKP8S27l7asHrlkhmr6mrVDP1x+jIOTwrLMFRIYyKpWBjEeNK6pkruN8qjnTfH0KJyLMDDRdU7oCng29KPpqmjfJArOHhDGpCN55JfyH4g9UEv0wNhPAFUv56ApOTiFl2plP3hZC6NWFIFcufArTkkzw6SZ/VyellXY+3rtROv19U0utjgo15j7aThWsEh7QJ6gLZ38QjRd+36iNSlQzc6I/SotMeZMbPm+r03TtCcmi3LWxkFCxM+RYxkho43EC21PlNpEkozQEE3E84clV6G6mENvIqumHkcYGTxB3n/Eh5/VBU7E06nyw26pYwIUqGqg30+GwC3gsMA2mM/uqKYcdKdxoTZo8ctmjBu1qTpC6Y9vftpqMsZVmTl4vn9gDyIdJdA84rJB6tpDhKprzmkcTjIfo0jbq6VB8/rnBxWIg9aB4LkpLeXzI4QbJwycM8gjqicK+G8m8s6V9zcDmmt1UPk7cP+INnOvm4VKZTv4uoFO/ycrPAe99KiqWe8npZwqbx9UVFQd/zV3gXG+loObZf2vDq6fnOVs2l4lbz/Jt+67EdJx/+dhz8+n31QUPx4LkbCvgRQTNMsMkB9TN6wdymEQDKWiBSfuP8wkUy+aOgXT6xOX+YnFWYAAAAASUVORK5CYII=",
+    "루나": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABRElEQVR42rXVDc0DIQwGYCyg5SzUAhawgAUsYAELaKkFLLzfBzSUS65blmwkpLfd+uRd2Y97tWAs9+k6Gp/2Z/AJ6YoA0q7n/XeYDXWp7NZGVPQdxu1CIo9MblduBHQBq6BIij5izYErIZFDJg90h3gN0OtzSAtrZlIFuUiiMJDVEAcWHNAJUdAJadITvKfLs0EAQBo1ZZSkJfj5+l5miDuqoM5lLx4N/ry35jpAXhhn/wxyWUkUTWjRo/5vLpo0koyjE9hOqPOLMjvOThvawlKQkYyE/ZrpajQTaiNYr7n4fZ1ldiN5b25izQDnzUzSxLdE+lgOrQ6wrp6avHHSgsrQBV+IVgE03YTtz2GjA72/1UyC8YJqWtiZzvjqhQnLCe8KXPMgehnpbMxEAZIaNqSYNzAbHXsjvcpWSLFf/8B+/S/gD7kNCN4KemZyAAAAAElFTkSuQmCC",
+    "제니스": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAACXBIWXMAAAsTAAALEwEAmpwYAAABZElEQVR4nLXVAY3FIAwG4FqYhVnAAhawUAtYwAIWsIAFLGChFv5L4R5vb7DdLpcjabK3bF8K7foIAN3E1bp8h+4gIlrGHUwr7PViFSBVIBcgZIGLApvkDNMdOB4UoIGlArEIOAlcqnCxwgaNskTpEqsAGTdtd9sdbKzYOYFcnNAltoLOsVsLMgyy/gOdQN3mT9gI4zt6AtuNXDu2fWfH7CG19MdEkHNuUUqB547s1vUMD+gA9fCP2TEzSqnjt2NGTqnd/8ySP7Z9CR6j4wXs/VwkF7BznEFtjVRkiel6bXMqDqde8TPYmjbWNXbIrGV6wG3I8Flm0IQC49OhKIyqzdh6sjYotaLkAWpRQpYWR/CN+jzSfxLaGbou+5BcgNEzsQ8a27j2EcgFONDNeZANrR1WsEI6MN4CjcvL4TB6yzA2ju0odBho0XRI5CpTZngyvhTdXWznqqBOG//L8fUvA/ZPfwFfUzrD3mZzrxkAAAAASUVORK5CYII=",
+    "크로아": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAASCAYAAAC5DOVpAAAA9ElEQVR42q2UARHDIAxFsTALtTALWIgFLMwCFmIBC1jAQixg4W85Nii7bOXW/bt/bWn7uAQ+bkXYyf2qHaD7JWuiJQgqA+KBYkHHswmaf6gI3iFSM8RNUIkmbICeUoh6KjN6B1Zofpgt2ACZkJ36GPsGkttXmHTQANj95Kt6hg1QJXAwe4DhJmuV+2Br7GbBAJUE1PQGHJphCpGsQAMmBGHt0wFMtQeinCjz/aWWgry2AKgF4PAZxuSgJSF93xqQAqSISgebln0zUgBKMrNZboTCDKHFOMXNgbcRK1WmK1Kg/k1u9+tBD+qLXpeDfv4I+uvheAcrDFg8N2/AaAAAAABJRU5ErkJggg==",
+    "유니온": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAUCAMAAABYi/ZGAAAAaVBMVEUBAQH//////0T/7kT/7jP/zAD/uwDumQDdmQDMmRHMiBHMiAD/RHf/RGa7dxH/M2a7ZhG7ZgCqZhGqZgC7ADO7ACJmESJmERFVESIzIhFmACJmABEiIhFVACJVABEzEREiEREREREAAADQ6szcAAAAAXRSTlMAQObYZgAAAMBJREFUeNpVzIFywyAIBuChJWvSOVlb7QS3Mt//IUdJLr3+dyJ8J755AGCre2AM2K4nHWyA9X4hP9Gq0wUH+AgDL4420W5k1TdRxxgHOFv9i7j+sWiIcYKv5YQaJrdf6kqnGc+E2knchLTrPKFRu3+yW/7mrhh1XlpnSW4x37QFezM3reloZhiO3O/NohWdzITxvT8ooLCZY+Yf5sDC8mG0WknpFiaqKRc3Ry5XIbmW+qRswyO1pH3XAhZvNrO8dP+2axQ6wr64/gAAAABJRU5ErkJggg==",
+    "엘리시움": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAVCAYAAACkCdXRAAABRklEQVR42t2TYW3EMAyFS8EUTKEUQiEUjkIomEIphEIomMJRCAUvfpJPs9a1O22/ZtVKbTlf/Jx2+4nZsu1XlkHm9pcgrP8AZtkAkNb8FetJiV12ER7x6B3vvR+Iz+ouJOkXac/n0+bynB+v+Bykm5WdrO4chQ4BrB+HO/I706pj1CdggnWHMYoDVMputRS4SFsuxkQrJps9wwKEjqQSQGEOUmGzsdkQAvBoDR0SbSaVsS+AL5jN9czpYXSFzaaYD9ZHrX4RkK1jwNMsc2fsEnwDTi8LpkIADWHA4iAi1GMsZ1IhZWcAfTaQ9KjFIVjDmDEO1N/dqBcCGJI+mecBU+H772w0SsA5ZwA9Rj6kfwvL3YVkwmwYHtL4DZAN08Ym1Z0Qx20KcoyDbCTgKQiF+d9TgLTlvMrNHxAe9kY+wZKlrnP+cs8H0d+9TuM83pkAAAAASUVORK5CYII=",
+    "이노시스": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAUCAMAAABVlYYBAAAAVFBMVEUBAQH////u7v///1X/7lX/3UTMzMz/uyL/uxGqqqrdiBHMiBHMiACIiIh3d3eqZhFmZmZ3VRF3VQAzMzMzIjMiIiIRIiIiESIREREAEREAABEAAAByapScAAAAAXRSTlMAQObYZgAAAKlJREFUeNpl0eEOwiAMBGCrnVVxm1hx077/e3o3AyF6CdB+IeUHO0b6EBiJPlJRQ47ncZqmm7L+oslspRQuyTKTRcABYZw1ZBuqoy28666vjJ6qc3YDqroPa54NCr6bG9BFoSm353workC3NQGrKmc69H1pOlAYTupUKD+qVAv70wc6cK+H5WABDet1eGp2qOde7RRp0xSp09jHFWpcTUO4tbP+D3eI1O4DJDQSIhlnYM4AAAAASUVORK5CYII=",
+    "레드": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAATCAIAAAAf7rriAAAABnRSTlMAAQABAAElA3SAAAABRUlEQVR42pWTAY2EMBBFZyV8C9/CWKiFWhgLtYAFLGChFrBQC1joTabZ7i0HJPcy27DQl0cgyOuK/sjcJv0KeWT6crm119asVimb2Cp5k+zrPHj7IQPoztpa2nZZVjF33poZEgCSVaxK3sU+sv9mHAPC2T0b8jAd13xWSV/y9FWVJIAmi2s1siRANjGf41f2LOecR+eQ1SNtZpVdSovbvpVLKaRHSkSKQQGqqh/vkqskgz7KsXUMSFUfdW0V9QHwJB/xSLaIgPC1SXZtEzUoyVvZzJrYFjKALjbudhtZQlVv5UOKa/UdIbjH38gSYHqQm3hHPQWC5HhzxzgZfsr5JE/ThhkRkJFKiWSLfhUaeC17YRf1AbgsSylW3pDsMq6GHHw+jJ7WnhZf5RtAJuGzic5va8gf+i3nRsjfvO75m5HXfzhlfgCPpW420VP38QAAAABJRU5ErkJggg==",
+    "오로라": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAIAAAAC64paAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGdFJOUwABAAEAASUDdIAAAAMpSURBVHjalZRJaBNhFMdfZibTGNMo7qAiLicP3hWvXgStFKUKCiouiIJWqCB6qFpwxYVWoqJ1abWCxVrUg1qxSutGMSmltnZJSZeQZSbJzCRfZn9+qWibQlt8p/l47zfv/5bvA8fkZmDOpgiAKUjIudmUZkwD46hpiEm06VGhJOuMakZj8xdwzkyN5hd1jEiZrIWptDYRBs4FLAccS0Oz9FjgkhHfBXoBPPQjbFAhLuDd4PLIup0P2wjAiqr2IeAHjgGe+/ijPYMYEPH80w9QuAq8y4LJbEcwBAyvI+bBum6Dg6PR1NHU7j/rq+qPiQnE96FsRUNb0Snf46/Bz92DldUPARzjZP811UTq6IlFJcQuIRomWRHxzaBx4W3voTtNTwKRsks3ASCdMf8hY7KpUd+tR0+6wpGhDOmORGnxX5NY2RIuPld7pLIBwAsFs00Ljew42WgZFPM4C9BEomH7r1BfOBFXDSr7uT908cX38rqPrzsTTT8i/m6BtgaAkyU1B6OquYGVBcU20bRzNSc0pKMio5MLCOhPYPMAtgZxQMRwHImKGWIxrJuoNqcX8MQ572VrB7I80S0la5nAElkxJWlHSXF7p3Cv5umK5Svnery8yczz2jw/bBhx29IB7JxsmbaKXwrskoq770qvviivbnnWIgyLmEijryZUtOfZuo0Ptmx/Xn6mrfRoLTjm0BrH1pYelIyNLBS6F5XsP7R33wEpntywdjUh0PxtuL7+UyzMRIZDixckW1rrdCuk6kqhexalcpnHLdl8ycBXzZ3HT1eNDCKRsbqme9/hxrXr723ZXL9t02WAhcmEMnFUtGEMeAKdQzX170+c823aWjrUh5F+fHB/oGTH/aLim7d9wYqy1t3F12mrDczkwZZuO9mZUYHsPlgGQCUtaKhr6wngjSufj5XWAbOahTWNtbFrZ5roTNNqKj+zLMOoOfgZFqKUsRjwxsL2yRNV9EdZDWUJqWYWlgDwYiqZB8eE6EhkhE5aUlJ/6mc418+ugV07j7DsXCWdu9J0twRBVXVDTCrTPAY0v4NxORxeQvC/X5I0UWlCy8J4nEwW8xsQXg0iGs8PfgAAAABJRU5ErkJggg==",
+    "아케인": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAVCAYAAABCIB6VAAAACXBIWXMAAAsTAAALEwEAmpwYAAAB2klEQVR4nJWUDbHsIAyFawELWIgFLGABC1jAAhawgIVawAIWzpuTtH3sz93dMpOBtuHjJKTZAGw3DL/63oJu6v4b/BZ03oB/CvkaJ5TjCb6Or2BszsE5p7P3/oL6XNAANb7nAac9w99CvQi8F92Q+35B5TCCQ+vqwwNO3xX+JpdOHZ33ahz7AQ5jKjgDSIB+VxHyC9ht6igxI/eOsaiNc9q6VAXH1uEO1Z/AYBpC6ZBU1JkhE0CoLxWVa35LRd+nabn2If0JBj8wZFUggth33UyFmuOU9RI523NZVHuNcIU/QP2ZMy+m6FSYK8JutRH6VLjEgrhPNfpLKO/BdcxFbTe1BBxQAokObSC0qQp9anYQFef2UHoXOHUDU0ma81JLaFt+Dg4rN8KrgiVUu/Bk8LWgofAJUxILQm1XGmKfqtQUc00Y/RpCnfChqepQ9hfwdsLjmEhjIO5D1RNMJYRpjhtBzHFVMNVKCBCJSPv/3/2ljp1zEC05KrY8almlahGFgjRsNrBBy3hsUG+7mA9J4QxfVfMQ5rMyBcWgqrRCJLxA/wQ7vWUDGSybpXpAM0IZGjqhXuJX8HbCT9PLqhOxAbFDYYlzf/T71t1e+vG6+dnu9uOPTf8TbAX/A9HL17ZhTrtaAAAAAElFTkSuQmCC",
+    "노바": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAVCAYAAACg/AXsAAAA8klEQVR42rXUbRHDIAwG4FqYhWmpBSxgAQtYwEIsYAELsYCFd0dpEzjW9sa2/OkH8PTlmna5KjS1zNa+GIf3FYLMn0OQGpGJLSgSg+ugWyCnKAt4v8cp3kMKUAeEIw1qmuDsewjN07w15VyApyeFMm/j5BU6S6FAIEAgmVOgHoHGPQYlQakMIJU51guUYoA3DYQu6qpIoA14eMKaGItxIEW6NF0STlGQsjgBBajX1jVbivLAZktjP4R9C7Qdawo+bb4eGaCHqQlyM4cTXb1mnUS1HwSQcWAATvslM9XzG+AaGvth6iMUREqASeTvf7Wf/GNfp+xNFLMPm6gAAAAASUVORK5CYII=",
+    "에오스": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAB1ElEQVR42qWUAdEjIQyFsRALsRALWFgLWMACFrCABSxgAQuxkGPfdCns9fbv3J+ZN6QlfLwGqPsphImZyTO7S+J+E0LEQs4PBbuFkDuE/mMDZiLmN9A5t+kKgfvvoQzoAqzFpkrR+f3XcGEiWaC9KUAxbJobfA0Xdv4NxRqM8ehGnM1xxuh9sxg6NnjDiR7c0nRbyoB2s5zUvNQJdgQ4FI8vXAvRdFsLXA4p3AH6Uq92fcaGOW1wukHd5jYnALEYkM/CXAormGRvAU0olKJei+E++GaQnGNFjg2XdqxwOB/J+8Aym2dCG0QKAGmoHs3KUIWqtaQWfUNNDGpeyFrmvSW8gK3KC6x2LNCe6tAYY0VeD8yNmnqCsUbrBoZjucBaR9o8Cleo5jLVT014N2HCGtvARNf9XeCMwsD5dAmYlWTWkmlLyPUFD5JRqzuU7/fYb3ANWJhDNOvBVMcIBSshYuOR707pn4/EyR0+AqCW+RRyhB6bU2bHPz3rY70lhg3M4kEQogrm9p//DCVeHkqNZIBruO4q8p5pzG1g/wzerh4OcUJfMeHboe3P+fn/Ymr2kFj4cR7gx8O7hywHI+T8xxqAH4LZERN6TVf+Vw3mUUPIP7ThD4YSA59CPut0AAAAAElFTkSuQmCC",
+    "핼리오스": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAVCAYAAACpF6WWAAABd0lEQVR42r2U0ZHDIAxE1cK2sC2oBVpwC24hLdACLVwtaSEtpAVdQAM6iM/x3MdpZgfbjN8si0D+rZTAEIRmUYQkn5M2fxVIW0pEhtZSQj8AhQEJbfVzYRvXOQeLfgSaVRXLhG2iZjvM7j5WcCaGAoz0luEEvMGsNLADCx1a6O+7A63oCtYjqIOymH2Jtbon11PiubCO526VMqCZcLBZc3TzCCq0jZlwcK5x0DJ5DGXk2TLzDFNfYs/Y3Rb690dq0E10QElspKBBF+BY3iYdGNUdewy+eQtYJ6gVjdxMKsAdRoVjmzJeIghobx+HP5I7fx45nbthk4ASSD3TNIP5e6ZZHF70LVOF7CTg0Hn3I9eH9gMQDs2iQ/alpfBz9zFBo23mjGPJVkYXZL3ap0XDcWTcl9wdjqMcUFmPqmgH35oD18nZn1yS2BWArKUY4EkVfHpLBfC4SOjF+/TQ4SmYRCLlJWyB8LZ5KSmroEpA/lL+MxIJveLqG39e4aG7vq4AAAAAAElFTkSuQmCC",
+    "리부트": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAUCAIAAADtKeFkAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGdFJOUwABAAEAASUDdIAAAAPeSURBVHjahdNdaFtlHMfx33nOW06SJmmztKnN2sW+rO3s2wpOa+zFNjd3J8qg4lCoggPXWRCHrANZZzcvxAuRUUpvHL5sMrTgpGituFEZVp3sQoadKNtct65pT5ImJ+c85zzPow2tvRDc9/r5wPO7+EMqJUTu9sJVat0Tws6tpAtuxhKZIrM8W3gF4TlcuEyUKnBuMy4cIZVCCVOogIbViAwAwTA0FaoBuRxKHFoMSgUQAHRIAUANQPMWs/9YBYBTdCFhwU6/fnw02bzD9mCtWAFFAbgrgzGIIue2x6kD15XhDb/RH/VLss4AKHbG0/3yh+fHstnchanpmrm7iqA6txWWh2S7CuVMyEVDEmVcjRLZUDm/eSc7NvaeHqrgTEA4QobS1/fk1PcXIi0Pbe7q8rwbwrko+Dlunpr/7aWl6wN0buStQ4929LT19vVXdfZ+OTO7v+8JjcBcXlnd7xa4JuHT82cCieS27lax/MX4UN03H6cmP+qcPts+Pd50/WzKuXp8eKQ/1tG0defu8YkJyBBiZW0/AfcEBPUHjLhgGdi3PVo4+OZMUQccElN4/155TzT/7HP7z3w1GwgZiuYHk4Bgya7GDchOwZOY6pNlmLfKNMqBx3Y9Ha59OCdFL81euzF/s6q6Kl/MU8H0oB/QrBxd80QhDMzQdTAquxYIE7lc0yYMHNjBCr9sbSKHBvfVJiOq5pf0UDRR093zCEB9igRAwWqMA4yAy4LBhaChMDKL0Lx7x155Jh4Lb2sIR2vaGlP7mK/e9ZVZEoGqE1399/+eB1JUiasKahCbUF+8nPhgLeZTycrtdQ9sqn+8cffLNNwqyhtMEswRCbLPNLPrXuJc4p4EpghP19MkQKNJtRpLQmNEr6ium7j4k1HT7I8lYjWbKcdfd5fgsVAkvOaF8CAga4pjUU8OZ4MtC4EWpblLb+1Rtu+aY8aW7q7ht4+letsDGo36DYOoUORsPr++X1NBUFtZFY9WVcbjPU8dCVb6503n24ETQVDXWYEqSXLE72uIRZPRSLmXNsF5KBJc8wwKONobG6c+n3xh8LW6jufTKNa3hc18BlxoMkk8WKdBzf65vCUUO7Bn5yaXglPGRWl7qYy5WNpS8cMf7rQpEi8OJV49Gjp4uPHEO53vjjYcPZk6dfr9K7c+uPw75ArAuLOwtH6/6xUt5nIBqCChn5ftr9Nm++DhjqEje0+OfHLpyrnJy1CigJGxRb4oSmLDb+Ry18wWYAShyJ9d+/X0jzOj300BehmCdl4U6Ybc8P/N5mLJZSiLQNWgqJyJQtqSSt3Xb+QKkaM8Z7P/efM3rBvPLx+Js00AAAAASUVORK5CYII=",
+    "리부트2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAUCAIAAADtKeFkAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGdFJOUwABAAEAASUDdIAAAAPeSURBVHjahdNdaFtlHMfx33nOW06SJmmztKnN2sW+rO3s2wpOa+zFNjd3J8qg4lCoggPXWRCHrANZZzcvxAuRUUpvHL5sMrTgpGituFEZVp3sQoadKNtct65pT5ImJ+c85zzPow2tvRDc9/r5wPO7+EMqJUTu9sJVat0Tws6tpAtuxhKZIrM8W3gF4TlcuEyUKnBuMy4cIZVCCVOogIbViAwAwTA0FaoBuRxKHFoMSgUQAHRIAUANQPMWs/9YBYBTdCFhwU6/fnw02bzD9mCtWAFFAbgrgzGIIue2x6kD15XhDb/RH/VLss4AKHbG0/3yh+fHstnchanpmrm7iqA6txWWh2S7CuVMyEVDEmVcjRLZUDm/eSc7NvaeHqrgTEA4QobS1/fk1PcXIi0Pbe7q8rwbwrko+Dlunpr/7aWl6wN0buStQ4929LT19vVXdfZ+OTO7v+8JjcBcXlnd7xa4JuHT82cCieS27lax/MX4UN03H6cmP+qcPts+Pd50/WzKuXp8eKQ/1tG0defu8YkJyBBiZW0/AfcEBPUHjLhgGdi3PVo4+OZMUQccElN4/155TzT/7HP7z3w1GwgZiuYHk4Bgya7GDchOwZOY6pNlmLfKNMqBx3Y9Ha59OCdFL81euzF/s6q6Kl/MU8H0oB/QrBxd80QhDMzQdTAquxYIE7lc0yYMHNjBCr9sbSKHBvfVJiOq5pf0UDRR093zCEB9igRAwWqMA4yAy4LBhaChMDKL0Lx7x155Jh4Lb2sIR2vaGlP7mK/e9ZVZEoGqE1399/+eB1JUiasKahCbUF+8nPhgLeZTycrtdQ9sqn+8cffLNNwqyhtMEswRCbLPNLPrXuJc4p4EpghP19MkQKNJtRpLQmNEr6ium7j4k1HT7I8lYjWbKcdfd5fgsVAkvOaF8CAga4pjUU8OZ4MtC4EWpblLb+1Rtu+aY8aW7q7ht4+letsDGo36DYOoUORsPr++X1NBUFtZFY9WVcbjPU8dCVb6503n24ETQVDXWYEqSXLE72uIRZPRSLmXNsF5KBJc8wwKONobG6c+n3xh8LW6jufTKNa3hc18BlxoMkk8WKdBzf65vCUUO7Bn5yaXglPGRWl7qYy5WNpS8cMf7rQpEi8OJV49Gjp4uPHEO53vjjYcPZk6dfr9K7c+uPw75ArAuLOwtH6/6xUt5nIBqCChn5ftr9Nm++DhjqEje0+OfHLpyrnJy1CigJGxRb4oSmLDb+Ry18wWYAShyJ9d+/X0jzOj300BehmCdl4U6Ybc8P/N5mLJZSiLQNWgqJyJQtqSSt3Xb+QKkaM8Z7P/efM3rBvPLx+Js00AAAAASUVORK5CYII=",
+  };
+  function worldIconSrc(world) {
+    var w = String(world || "").trim();
+    if (!w) return "";
+    if (/^챌린저스/.test(w)) return "assets/challengers-logo.png";
+    return WORLD_ICON_DATA[w] || "";
+  }
   function eqProfileHtml(prof) {
     if (!prof) return "";
     var h = '<div class="c5d-eqprof">';
     h += '<div class="c5d-eqp-l">';
     /* v164 — 1줄: [서버@길드] 배지만 (직업은 뢰잔 옆으로) */
     if (prof.badge) {
+      var wName = prof.world || String(prof.badge).split("@")[0] || "챌린저스";
+      var wSrc = worldIconSrc(wName);
       h += '<span class="c5d-eqp-top">';
-      h += '<span class="c5d-eqp-badge"><img class="c5d-eqp-ico" src="assets/challengers-logo.png" alt="">' + esc(prof.badge) + '</span>';
+      h += '<span class="c5d-eqp-badge">' + (wSrc ? '<img class="c5d-eqp-ico" src="' + esc(wSrc) + '" alt="' + esc(wName) + '">' : '') + esc(prof.badge) + '</span>';
       h += '</span>';
     }
     /* v164 — 2줄: 왼쪽 뢰잔(20px) · 오른쪽 2줄 스택(윗줄 히어로 / 아랫줄 Lv.276 (47.79%)) */
@@ -8200,6 +8251,7 @@
     try { cpTxt = d.combat ? String(fmtBig(d.combat)).replace(/\d+/g, function (x) { return comma(Number(x)); }) : ""; } catch (e2) { cpTxt = ""; }
     var sc = d.scheduler || null;
     return {
+      world: d.world || "챌린저스",
       badge: (d.world || "챌린저스") + (d.guild ? "@" + d.guild : ""),
       name: d.name || "", job: jobShown || "",
       lv: d.level ? ("Lv." + num(d.level)) : "",
@@ -8310,6 +8362,8 @@
     eqTipClose: eqTipClose,
     eqViewHtml: eqViewHtml,
     eqProfileHtml: eqProfileHtml,
+    worldIconSrc: worldIconSrc,
+    eqTitleExpireText: eqTitleExpireText,
     eqGridHtml: eqGridHtml,
     /* v160 — 프리셋 변경 버튼·팝오버(자동 · 프리셋 1~3 · 지금 장착) */
     eqItemsFor: eqItemsFor,

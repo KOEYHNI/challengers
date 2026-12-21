@@ -23,7 +23,7 @@
 
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 480;			/* 초 — 5~10분 사이(계획서 300~600) */
-const CACHE_PATH = "/__ch5_cache/v4/spec";   /* v176 — recon 블록 추가 */
+const CACHE_PATH = "/__ch5_cache/v5/spec";   /* v186 — 상위 sets·hyper 추가, recon.sets 전체 임계값 */
 
 /* 넥슨 호출 타임아웃·재시도 */
 const NX_TIMEOUT_MS = 8000;		/* 이 시간이 지나면 끊고 오류로 돌려준다 */
@@ -578,6 +578,20 @@ function buildPayload(name, data) {
     stat_value: s.stat_value
   }));
 
+  /* v186 — CP36 전투력 계산용 상위 sets(전체 임계값)·hyper(프리셋) */
+  const topSets = [];
+  for (const se of rows(obj(data.set).set_effect)) {
+    const full = rows(se.set_option_full);
+    const src = full.length ? full : rows(se.set_effect_info);
+    topSets.push({ name: se.set_name || "", count: intVal(se.total_set_count),
+      full: src.map((e) => ({ set_count: intVal(e.set_count), set_option: String(e.set_option || "") })) });
+  }
+  const hr0 = obj(data.hyper), topHyper = { equipped_no: intVal(hr0.use_preset_no, 1) || 1, presets: {} };
+  for (const no of [1, 2, 3]) {
+    const lst = rows(hr0["hyper_stat_preset_" + no]);
+    if (lst.length) topHyper.presets[String(no)] = lst.map((r) => [r.stat_type || "", intVal(r.stat_level), String(r.stat_increase || "")]);
+  }
+
   const out = {
     ok: true,
     name: basic.character_name || name,
@@ -605,7 +619,9 @@ function buildPayload(name, data) {
       union_state_stat_preset: urRows
     },
     links,
-    hexa: { character_hexa_core_equipment: cores }
+    hexa: { character_hexa_core_equipment: cores },
+    sets: topSets,
+    hyper: topHyper
   };
   return out;
 }
@@ -650,7 +666,9 @@ function buildRecon(data, guildBasic) {
   const sets = [];
   for (const se of rows(obj(data.set).set_effect)) {
     const opts = [];
-    for (const e of rows(se.set_effect_info)) opts.push([intVal(e.set_count), flatEff(e.set_option)]);
+    /* v186 — CP36 델타용 전체 임계값(9·10셋 포함). 없으면 기존 set_effect_info 폴백 */
+    const full = rows(se.set_option_full);
+    for (const e of (full.length ? full : rows(se.set_effect_info))) opts.push([intVal(e.set_count), flatEff(e.set_option)]);
     sets.push({ n: se.set_name || "", c: intVal(se.total_set_count), o: opts });
   }
   const hr = obj(data.hyper), hyper = { no: intVal(hr.use_preset_no, 1) || 1, p: {} };
@@ -678,9 +696,11 @@ function buildRecon(data, guildBasic) {
   const eqRaw = obj(data.equip), titles = {};
   for (const no of [1, 2, 3]) {
     const t = eqRaw["title_preset" + no];
-    if (t) titles[String(no)] = { n: t.title_name || "", d: String(t.title_description || "") };
+    if (t) titles[String(no)] = { n: t.title_name || "", d: String(t.title_description || ""),
+      exp: t.date_option_expire || t.date_expire || "" };
   }
-  if (eqRaw.title) titles["0"] = { n: eqRaw.title.title_name || "", d: String(eqRaw.title.title_description || "") };
+  if (eqRaw.title) titles["0"] = { n: eqRaw.title.title_name || "", d: String(eqRaw.title.title_description || ""),
+    exp: eqRaw.title.date_option_expire || eqRaw.title.date_expire || "" };
   const artifact = [];
   for (const e of rows(obj(data.artifact).union_artifact_effect)) artifact.push(e.name || "");
   const ur = obj(data.union);
