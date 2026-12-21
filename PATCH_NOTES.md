@@ -13,8 +13,13 @@
 - **⭐ 스타포스·잠재 불가 부위 구분 (`c5_calc.js` `priceCanStarforceName`·`priceCanPotentialName`·`priceSpecOptions`·`buildEventUpgradeUnits`·`isFilteredByJobOrEquip`)** — `IMG_4869` «미분은 스타포스강화가안되는데» «창뱃도임» «보조무기는 아스트라 보조무기는 가능이야» «아스트라아니여도방패류도되는거있을거임» «그런거잘체크해서 로직변경해라».
   - **스타포스 불가** 부위인 엠블렘(`미트라의 분노` 등)·뱃지(`창세의 뱃지`)·포켓(`저주받은 마도서`)·일반 보조무기는 **`0성` 고정 · 강화비 `sfEok 0`**으로 계산하고 `18성`/`22성` 문구가 붙지 않아요. 뱃지·포켓은 잠재도 불가라 잠재 옵션 후보를 만들지 않아요. **아스트라 보조무기·실제 방패류(데이모스/피어리스/터미너스/루인 포스 실드 등)·듀얼블레이드 블레이드**는 18·22성과 스타포스 비용을 그대로 계산하고, 샤타포스 직작 후보에도 포함해요.
   - 이미 레전드리 `미트라의 분노`를 착용 중이면 같은 엠블렘의 `0성 유니크 2줄` 등 하위·동급 잠재와 스타포스 0 차이는 `isFilteredByJobOrEquip`에서 제외돼요.
-- **검증**: 신규 `tests/c5/v186_test.py` — 결과는 배포 뒤 이 줄에 기록할게요. 기존 회귀 v142~v185 · `render_test.py` · `dom_test.py` · `link_test.py` 통과 확인.
-- **배포**: (배포 뒤 해시·URL·미니앱 저장값으로 갱신)
+- **검증**: 신규 `tests/c5/v186_test.py` **56 PASS · 0 FAIL** · 기존 회귀 v142~v185 전부 0 FAIL · `render_test.py` report 168 / fail 0 / jserrors 0 · `dom_test.py` 실패 0 · `link_test.py` OK 35 / FAIL 0.
+- **배포**: KOEYHNI/challengers `main` `7a8d04b`→`54ae9bc` 푸시 → `https://c5s.pages.dev/?v=186` (`?v=186` 26곳 · `?v=185` 0곳 · `core.js?v=186` 에 `1.057631`·`1.00725`·`0.982005274` · `c5_tab_dash.js?v=186` 에 `WORLD_ICON_DATA`·`벨로나`·`c5d-eqt-expire` · `assets/world-elysium.png` 200) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(백엔드 `GET api/load` 200 · `api/char` `date_option_expire` 반환 · `api/spec` 상위 `sets`·`hyper` 반환 · **저장값 11개 유지** · 페이지+79파일).
+- **라이브 검증(390×844 · Playwright · JS 오류 0 · 문서 sw 390 = cw 390)** (`work_v186/live186.json`):
+  - `다꺼` 현황판 — 엘리시움 실제 월드 아이콘(data URI · `alt="엘리시움"` · 챌린저스 로고 아님) · 전투력 **5억 4,932만** · 환산 **99,357**(추정) · 헥사 **93,025**(추정) · 일반 월드 힐데 문구 0건 · 스크린샷 `browser/v186-live-m390-dakko-top.png`.
+  - 주간 결정석 — 12칸 모두 portrait(빈 `✓` 0칸) · `12/12` · `총 약 35.4억 메소 (1인 기준 · 12마리 · 다 잡았을 때)` · `data-crytot="3538800000"` · 스크린샷 `browser/v186-live-m390-crystal-12.png`.
+  - 칭호 모달 — `MYSTERY SPELL` 제목 바로 아래(아이콘 위) `2026년 12월 26일 17시 30분까지 사용가능` · `월드 내 나의 캐릭터 간 이동만 가능` 문구 없음 · 스크린샷 `browser/v186-live-m390-title-expire.png`.
+  - 아이템 탭 — 추천 45개 전체 펼침에도 `미트라` 0건(착용 레전드리 엠블렘의 하위 잠재 제외) · 일반 월드 힐데 0건 · 스크린샷 `browser/v186-live-m390-item-mitra-absent.png` (라이브 시세 스냅샷 150줄에 아스트라가 없어 아스트라 행은 픽스처 검증으로 확인 — 아스트라·실드·블레이드 18/22성 허용, 샤타 직작 후보 포함).
 
 ## v185 (2026-12-21 KST · 히어로 6차 강화 순서 뢰잔 실측 최신화 · 타일 탭 플로팅 툴팁 · 헥사스탯3 떡작 (주보크) 0→20 비용)
 
