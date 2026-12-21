@@ -4,8 +4,9 @@
   - 원인: 모바일 `html body .tab{min-height:44px}` 로 탭이 44px 이 되어, 글씨가 세로 가운데여도 검색창 하단↔글씨 위 **12.84px** 보다 글씨 아래↔빨간 밑줄 위 **14.16px** 이 1.32px 더 넓어 글씨가 위로 떠 보였어요.
   - `@media(max-width:460px)` 44px 묶음에서 `html body .tab` 을 분리해 `html body .tab{min-height:36px}` 로 낮추고(터치 44px 는 `.qchip`·`.c5d-calgo`·`.c5d-sun-go` 등 그대로), `.tabs` 윗여백을 `margin:1px auto 0` 로 1px 띄웠어요. `.tab{min-height:36px;padding-top:8px;padding-bottom:8px}` · `align-items:center` · 활성 밑줄 `.tab.on{border-bottom-color:var(--acc)}`(2px `border-bottom`) 는 그대로예요.
   - 로컬 390×844 실측: 탭 6개 각 62.3×**36px** · 검색창 하단 89 → 글씨 위 **98.84**(간격 **9.84px**) · 글씨 아래 **113.84** → 밑줄 위 **124**(간격 **10.16px**) · 두 간격 차이 **0.32px**(v182 12.84 vs 14.16 · 차이 1.32px).
-- **검증**: 신규 `tests/c5/v183_test.py` · v142~v182 전부 0 FAIL · `render_test.py` · `dom_test.py` · `link_test.py` 0 FAIL.
-- **배포**: `?v=183` 26곳 · KOEYHNI/challengers `main` 푸시 → `https://c5s.pages.dev/?v=183` · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(저장값 11개 유지).
+- **검증**: 신규 `tests/c5/v183_test.py` **36 PASS · 0 FAIL** · v142~v182 전부 0 FAIL(v154 81 · v155 108 · v156 61 · v157 122 · v158 76 · v159 68 · v160 50 · v161 40 · v162 46 · v163 37 · v164 57 · v165 61 · v166 66 · v167 42 · v168 79 · v169 80 · v170 67 · v171 45 · v172 56 · v173 75 · v174 111 · v175 68 · v176 61 · v177 36 · v178 71 · v179 69 · v180 64 · v181 67 · v182 32 PASS) · `render_test.py` report 168 / fail 0 / jserrors 0 · `dom_test.py` 실패 0 · `link_test.py` OK 35 / FAIL 0.
+- **배포**: KOEYHNI/challengers `main` `b083999`→`ae85f92` 푸시 → `https://c5s.pages.dev/?v=183` (`?v=183` 26곳 · `?v=182` 0곳 · `html body .tab{min-height:36px}` · `.tabs{...margin:1px auto 0}` 포함) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(백엔드 `GET api/load` 200 · 351ms · **저장값 11개 유지** · 페이지+79개 파일).
+- **라이브 검증(390×844 · Playwright · JS 오류 0 · 문서 sw 390 = cw 390)** (`work_v183/live183.json`): 상단 탭 6개 각 **62.3×36px** · `align-items:center` · padding `8px 2px` · `min-height:36px` · 검색창 하단(**89**) → 글씨 위(**98.84**) 간격 **9.84px** · 글씨 아래(**113.84**) → 빨간 밑줄 위(**124**) 간격 **10.16px** · 두 간격 차이 **0.31px**(v182 12.84 vs 14.16 · 1.32px) · 활성 밑줄 `border-bottom` 2px `rgb(218,39,39)` y 124–126(헤더 바닥 127) · `::after` none · `보스·해방` 탭 클릭 후에도 같은 위치에서 밑줄 이동 · 스크린샷 `browser/v183-live-m390-top.png`.
 
 ## v182 (2026-12-21 KST · 상단 탭 CSS v180 원복 — 밑줄 올리기(::after)·글씨 하단 정렬 모두 제거)
 
