@@ -2402,7 +2402,7 @@
     h += '<div class="c5r-intro">'
       + '<b>이번 주에 뭘 잡고, 언제 해방하는지</b>'
       + (gwNameOf(ctx)
-        ? "<span>스케줄러 → 보스 조합 → 주차별 보스 → 해방 계산기 순서</span>"
+        ? "<span>스케줄러 → 주차별 보스 → 해방 계산기 순서</span>"
         : "<span>스케줄러 → 그랜드마스터 루트 → 주차별 보스 → 해방 계산기 순서</span>")
       + (d ? '<em>' + esc(d.name) + " · Lv." + lv + " 기준</em>" : '<em>닉네임 등록 전 — 가이드는 그대로 쓸 수 있어요</em>')
       + "</div>";
@@ -2411,9 +2411,9 @@
     var GB = goalCtx();
     /* 일반 월드 — 챌린저스 티어 목표(그랜드마스터·힐데 하드 1인 등)를 «지금 목표»로 내걸지 않는다 (v129) */
     var gwBoss = !!gwNameOf(ctx);
-    h += sec("👑", gwBoss ? "보스 조합 참고 (챌린저스 티어별)" : "목표 보스 루트",
-      gwBoss ? "일반 월드 — 이 캐릭터의 목표 아님 · 참고용"
-        : (GB.goal && GB.goal.label ? esc(goalText(GB)) + " · " : "") + comma(GB.goal && GB.goal.pt ? GB.goal.pt : 110000) + "점 · " + ((GB.prof && GB.prof.gateLabel) || ""),
+    /* v173 — 일반 월드: 챌린저스 티어 점수 기반 '보스 조합 참고'는 챌섭 전용이라 아예 그리지 않아요 */
+    if (!gwBoss) h += sec("👑", "목표 보스 루트",
+      (GB.goal && GB.goal.label ? esc(goalText(GB)) + " · " : "") + comma(GB.goal && GB.goal.pt ? GB.goal.pt : 110000) + "점 · " + ((GB.prof && GB.prof.gateLabel) || ""),
       routeBody(ctx), { card: "pad" });
     h += sec("⚖️", "보스컷 배율", "내 환산 ÷ 보스 요구 환산",
       toggleDetails('<span class="c5r-acc-h"><b>보스컷 기준표</b>'
@@ -2654,6 +2654,13 @@
     ensureCss();
     var h = "";
     var gwName = gwNameOf(ctx);
+    /* v173 — 일반 월드: 챌린저스 티어 현황판·계산기·점수표는 챌섭 전용이라 아예 그리지 않고 한 줄 안내만 */
+    if (gwName) {
+      return '<div class="c5r" data-c5r-tab="tier"><section class="c5r-sec" data-c5r-board="1">'
+        + secHead("🌐", esc(gwName) + " 캐릭터", "일반 월드")
+        + '<div class="c5r-card pad"><div class="c5r-note" style="margin:0;line-height:1.7">· 챌린저스 티어·점수 계산기는 <b>챌린저스 월드 전용</b>이라 일반 월드 캐릭터에게는 표시하지 않아요.<br>· <b>보스컷</b>은 <b>보스·해방</b> 탭, <b>스펙업 추천</b>은 <b>아이템</b> 탭에서 그대로 봐요.</div></div>'
+        + '</section></div>';
+    }
     /* 1) 현황판 (맨 위) */
     h += '<section class="c5r-sec" data-c5r-board="1">'
       + secHead("🏆", "티어 현황판", "현재 티어 · 남은 점수")
@@ -3240,9 +3247,9 @@
     /* v131 — 힐데 게이트는 챌린저스 티어 게이트라 일반 월드 제목에 남기지 않는다
        v137 — 머리에 «칠흑»을 남기면 아래에서 칠흑 줄을 «해당 없음»으로 내린 것과 충돌한다 → 제목·부제에서 뺈다 */
     w913: { title: "9~13주차 · 에테르넬 마무리",
-      sub: "에테르넬 2~3부위 · 남은 강화 재료 정리 (칠흑은 이 탭에서 챌린저스 전용 — 구매 목록 제외)" },
+      sub: "에테르넬 2~3부위 · 남은 강화 재료 정리" },
     wri: { title: "3/18~3/31 · 이벤트 보상 정리",
-      sub: "일반 월드 — 리프·챌린저스 전용 보상 없음 · 이벤트 보상 수령·사용 마감만" }
+      sub: "일반 월드 — 이벤트 보상 수령·사용 마감만" }
   };
   function itemCkRow(r, st, phase) {
     var id = r.id;
@@ -3365,12 +3372,8 @@
     var pf = G && G.prof;
     if (!pf || !pf.plan) return "";
     var pl = pf.plan || {}, gate = pf.gate || {};
-    if (gw) {
-      /* 일반 월드 — 챌린저스 전용 '구매 필수' 목록은 권하지 않는다 (P1 · 2026-12-17 v123) */
-      return '<div class="c5r-warn" style="border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.07);color:#dbeafe">'
-        + '🌐 <b>일반 월드 캐릭터</b> — <b>챌린저스 월드 목표</b>의 <b>구매 필수(완작·직작·코인샵)</b> 목록은 이 캐릭터에 해당되지 않아 표시하지 않아요. '
-        + '일반 월드에서는 <b>옥션 시세</b>(위 스펙업 추천)와 <b>사냥터·레벨 기준</b>만 참고하세요.</div>';
-    }
+    /* v173 — 일반 월드: 챌린저스 목표의 '구매 필수' 목록은 챌섭 전용이라 아예 그리지 않아요 */
+    if (gw) return "";
     var h = '<div class="c5i-guide">';
     h += '<div class="gh"><span class="gt">🎯 ' + esc(pf.label || "") + ' 최소 비용 세팅</span>'
       + '<span class="gs">' + esc(gate.txt || "") + " · 목표 <b>" + comma(pf.pt) + "</b>점</span></div>";
@@ -3569,9 +3572,9 @@
     }
     rows += itemGoalCut(dat.key, G);
     if (gwDay1) {
-      /* 일반 월드 Day 1 — 도전자 장비·코인샵은 없지만 워밍업 챌린지는 «2026-12-17 점검 후 생성한 캐릭터»면 참여할 수 있다 */
-      rows += itemTrow({ t: "🌐 일반 월드 — 12/17(목)은 <b>이벤트 수락 대신 레벨 올리기</b>",
-        m: "일반 월드에는 <b>도전자 장비(아이템 버닝 PLUS)·챌린저스 코인샵</b>이 없어요. <b>워밍업 챌린지</b>는 <b>12/17 점검 후 생성한 캐릭터</b>면 일반 월드에서도 참여할 수 있으니 이벤트 목록에서 수락하세요(<b>미션 달성 후 수령 · 메이플ID당 1회 · 잔여 리프 0회 시 챌섭 수령 불가</b>). 이 칸은 <b>레벨·장비 기준</b>으로만 보세요 — 200 전은 사냥·테마던전·일일 콘텐츠, 200부터는 아래 사냥터·심볼 순서예요.", cls: "hot" }, past);
+      /* v173 — 일반 월드 Day 1 안내를 짧게 */
+      rows += itemTrow({ t: "🌐 일반 월드 — 12/17(목)은 <b>레벨 올리기부터</b>",
+        m: "200 전은 사냥·테마던전·일일 콘텐츠, 200부터는 아래 사냥터·심볼 순서로 가요. <b>워밍업 챌린지</b>는 12/17 점검 후 생성한 캐릭터면 일반 월드에서도 이벤트 목록에서 참여할 수 있어요.", cls: "hot" }, past);
     } else {
     for (i = 0; i < dat.rows.length; i++) {
       r = dat.rows[i];
@@ -3601,11 +3604,8 @@
         + "</span><span style=\"font-size:9.5px;color:#6b7385\">목표를 올리면 본문에 나타나요 · 눌러서 펼치기</span></summary>"
         + outRows + "</details>";
     }
-    if (gwN) {
-      rows += '<details class="c5i-skip"><summary>🌐 일반 월드에서 해당 없음 — 챌린저스 전용 <span class="c5r-chip dim">' + gwN
-        + "</span><span style=\"font-size:9.5px;color:#6b7385\">코인샵·티어·패스 보상 · 눌러서 펼치기</span></summary>"
-        + gwRows + "</details>";
-    }
+    /* v173 — 일반 월드: 챌린저스 전용(코인샵·티어·패스 보상) 줄은 접이식으로도 그리지 않고 숨겨요
+       (gwRows · gwN 은 계산만 하고 화면에 넣지 않음) */
     if (dat.key === "day1" && !gw) {
       rows += '<div style="margin:11px 0 3px;padding-top:10px;border-top:1px solid rgba(239,68,68,.18);font-size:11px;font-weight:800;color:#ffd7d7">🔁 매주 목요일 초기화 루틴</div>' + routineHtml();
       rows += '<div style="margin-top:9px">'
@@ -3639,7 +3639,7 @@
       };
     }
     var headTitle = gwDay1 ? "Day 1 · 12/17(목) — 일반 월드 시작(레벨·장비 기준)" : (gwHead ? gwHead.title : dat.title);
-    var headSub = gwDay1 ? "일반 월드 — 도전자 장비·코인샵 없음 · 레벨·장비 기준만"
+    var headSub = gwDay1 ? "일반 월드 — 레벨·장비 기준"
       : (gwHead ? gwHead.sub : (dat.period + " · " + dat.sub));
     return '<details id="i_step' + (idx + 1) + '" class="tlstep' + (isNow ? " now" : "") + ((past || stepOn) ? " done" : "") + '"' + (open ? " open" : "") + ">"
       + '<summary><div class="tl-hd">'
@@ -3800,10 +3800,9 @@
       return '<div class="c5i-guide"><div class="gh"><span class="gt">🧭 순서·원칙</span><span class="gs">레벨이 먼저 · 장비는 그다음</span></div>'
         + '<div class="c5r-note" style="margin:2px 0 0;line-height:1.8">'
         + '· <b>레벨 먼저</b> — 사냥터·심볼은 위 레벨 구간과 일일 퀘스트 기준<br>'
-        + '· <b>보조 → 여명 4부위</b> — 옥션 시세를 보고 부위별로 하나씩 (일반 월드 구매 기준)<br>'
-        + '· <b>칠흑(마깃안·루컨마·커포링·거공)은 구매 순서에 넣지 않아요</b> — 이 탭의 <b>챌린저스 전용</b> 항목이라 체크도 잠갔어요(아래 「일반 월드에서 해당 없음」)<br>'
+        + '· <b>보조 → 여명 4부위</b> — 옥션 시세를 보고 부위별로 하나씩<br>'
         + '· <b>여명 완작 구매 ↔ 직작 중 하나만</b> — 같은 부위를 두 번 사지 않아요<br>'
-        + '· 일반 월드에는 <b>코인샵·패스·티어 보상</b>이 없어 <b>옥션·직접 파밍</b>이 기준이에요'
+        + '· <b>옥션·직접 파밍</b> 기준 — 위 <b>💹 시세 스냅샷 기준 스펙업 추천</b>에서 억당 효율순으로 봐요'
         + '</div><div class="gfoot">장비 값·컷은 앱 추정치 · 실제는 게임·옥션에서 확인</div></div>';
     }
     var lv = (G && G.goal && G.goal.lv) || 285;
@@ -3826,10 +3825,10 @@
     var dW = charData(ctx), wW = dW ? String(dW.world || "") : "";
     var gw = !!gwNameOf(ctx);
     if (gw) {
+      /* v173 — 일반 월드: 챌섭 전용 항목 안내를 길게 늘어놓지 않고 짧은 일반 월드 안내만 */
       h += '<div class="c5r-warn" style="border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.08);color:#dbeafe;margin-bottom:10px">'
-        + '🌐 <b>' + esc(wW) + '</b> 캐릭터 — <b>일반 월드 안내</b>: 아래 <b>챌린저스 월드 전용</b> 항목(도전자 장비·아이템 버닝 PLUS·챌린저스 패스·코인샵·티어 보상·서플라이·칠흑(마깃안·루컨마·커포링·거공))은 이 캐릭터에 해당되지 않아요. '
-        + '아래 <b>💹 시세 스냅샷 기준 스펙업 추천</b>에서 <b>칠흑·여명·에테르넬·아케인·시드링</b>까지 <b>지금 착용보다 스펙이 오르는 순서(억당 효율순)</b>로 추천받을 수 있어요 — '
-        + '옥션·직접 파밍 기준이에요. <b>챌린저스 코인샵 구매 체크·합계만 잠갔어요</b> — 코인·티어·패스 줄과 같은 자리에서만 보여요.</div>';
+        + '🌐 <b>' + esc(wW) + '</b> 캐릭터 — <b>일반 월드</b> 기준이에요. '
+        + '<b>💹 시세 스냅샷 기준 스펙업 추천</b>과 <b>레벨·장비 구간</b>을 그대로 보여 줘요.</div>';
     }
     /* 일반 월드 여부를 단계·코인샵 렌더까지 넘긴다 — 코인샵 구매 체크·합계를 잠그기 위해 */
     st.gw = gw; st.world = wW;
@@ -3841,7 +3840,7 @@
     h += '<section class="c5r-sec" data-c5r-price="1" style="margin-bottom:12px">'
       + secHead("💹", "시세 스냅샷 기준 스펙업 추천", gw ? "실거래 시세표 · 노작(클린) 기준" : "실거래 시세표 · 노작(클린) + 완작 표본")
       + '<div class="c5r-card pad">'
-      + (gw ? '<div class="c5r-note" style="margin:0 0 9px;line-height:1.7">🌐 <b>일반 월드 — 옥션 시세 기준 추천</b>: 아래 추천은 <b>이 캐릭터의 실제 착용 장비</b>와 <b>옥션 시세</b>를 비교해 <b>칠흑·여명·에테르넬·아케인·시드링</b>까지 스펙이 오르는 순서로 골라요. 챌린저스 전용(도전자 장비·코인샵 무료 선택권·주차 일정)만 빼고 그대로 보여요.</div>' : '')
+      + (gw ? '<div class="c5r-note" style="margin:0 0 9px;line-height:1.7">🌐 <b>일반 월드 — 옥션 시세 기준 추천</b>: <b>이 캐릭터의 실제 착용 장비</b>와 <b>옥션 시세</b>를 비교해 <b>칠흑·여명·에테르넬·아케인·시드링</b>까지 스펙이 오르는 순서로 골라요.</div>' : '')
       + '<div id="calc-price" data-price-mount="1" style="margin:0;padding:0;border:0;background:transparent">'
       + '<b>💹 스펙업 효율 · 시세 스냅샷</b>'
       + '<span class="hint">시세 모듈을 불러오면 여기에 붙어요 — 새로고침하면 이어서 떠요.</span>'
@@ -3851,7 +3850,7 @@
     h += '<div class="c5r-intro">'
       + (gw
         ? "<b>12/17(목) Day 1부터 — 레벨·장비 구간 참고용</b>"
-          + "<span>일반 월드 — 챌린저스 코인샵·티어 일정은 없어요 · 사냥터·심볼·장비 기준만 보세요</span>"
+          + "<span>일반 월드 — 레벨·장비·사냥터 기준이에요</span>"
         : "<b>12/17(목) Day 1부터 목표 도달·해방까지 — 날짜 순서 그대로</b>"
           + "<span>매주 목요일 초기화 → 레벨 범위 몬스터 10,000마리 → 그날 코인샵 구매 · 강화 투입</span>")
       + (st.ch ? "<em>Lv." + st.lv + " 기준 · 지금 구간 " + esc(STEPS[now].days) + "</em>"
@@ -3859,7 +3858,7 @@
       + "</div>";
     h += '<div class="c5i-basis">'
       + '<span class="brow">📌 <b>기준</b> · 이벤트 풀참 · 일퀘 · 주간 보스 · 에픽 던전 · 목요일 사냥 1만 마리</span>'
-      + '<span class="brow">' + (gw ? '🌐 <b>일반 월드 — 챌린저스 목표 없음</b> · 레벨/장비 기준만' : '🎯 <b>' + esc(goalText(G)) + '</b>') + '</span>'
+      + '<span class="brow">' + (gw ? '🌐 <b>일반 월드</b> · 레벨/장비 기준' : '🎯 <b>' + esc(goalText(G)) + '</b>') + '</span>'
       + (gw ? '' : '<span class="brow">패스 ' + esc(passTxt) + '</span>')
       + (gw ? '<span class="brow">→ 해방은 <b>일반 월드 기준</b> — <b>제네시스 패스·PLUS 없이 직접</b> 모으는 경로가 기본이고, 이 캐릭터는 <b>흔적 ' + (libPassSet(null) ? "×3" : "×1") + '</b> 기준이에요 (패스는 Lv.255+ 해방 진행 캐릭터만 구매)</span>'
         : '<span class="brow">→ ' + goalLibText(G) + '</span>')
@@ -3888,11 +3887,11 @@
       + note("· 배지 = <b>획득처</b> · <b>→</b> 뒤 = 쓰는 곳 · 지난 날짜·자동 확인분은 흐림·취소선<br>"
         + "· <b>여명 완작/직작은 택1</b> — 두 줄이지만 집계는 <b>1칸</b>(「기본/선택」만 할 일)<br>"
         + "· 이 탭 <b>일정 STEP 1~7</b> / 육성 <b>레벨 STEP 1~7</b>")
-      + note(gw ? "<b>🌐 일반 월드</b> — 아래 일정은 레벨·장비·사냥터 참고용 · 챌린저스 전용 줄은 없어요"
+      + note(gw ? "<b>🌐 일반 월드</b> — 아래 일정은 레벨·장비·사냥터 참고용이에요"
         : "<b>🎯 " + esc(goalText(G)) + "</b> 기준 — <b>목표 필수</b>는 그대로 · <b>목표 밖</b>은 목표 올릴 때만<br>"
         + "각 칸 머리의 <b>🎯 이번 주 강화 목표</b>가 그 주 장비 기준이에요")
-      + note("<b>1.2.422 본섭</b> — 메이린(노멀) 보스 <b>Lv.235</b>(270→235)·HP -92.4%·데스 5→10 · <b>입장은 챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가)<br>"
-        + "· 해방 미션 장비 착용 제한 삭제 · 아르크스·오디움·도원경 <b>일퀘 심볼 30개</b>")
+      + (gw ? "" : note("<b>1.2.422 본섭</b> — 메이린(노멀) 보스 <b>Lv.235</b>(270→235)·HP -92.4%·데스 5→10 · <b>입장은 챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가)<br>"
+        + "· 해방 미션 장비 착용 제한 삭제 · 아르크스·오디움·도원경 <b>일퀘 심볼 30개</b>"))
       + "</div></section>";
     h += sec("🔗", "이벤트 · 공지", "모바일 바로가기", linkBody("item"));
     return '<div class="c5r" data-c5r-tab="item">' + h + "</div>";

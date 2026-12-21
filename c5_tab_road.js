@@ -2900,10 +2900,10 @@ function node285(ctx) {
    챌린저스 월드 전용 STEP 은 한 줄도 넣지 않는다(육성 탭 필터링 강화 · v122). */
 function buildGwNodes(ctx) {
   var nodes = [], i, s, arkBody = "", granBody = [];
-  var gwNote = '<div class="ir-s" style="line-height:1.7;margin-top:6px">🌐 일반 월드 기준이에요 — <b>챌린저스 비기너(경험치 1.5배)</b>가 없고, <b>유니온 공격대·점령 효과</b>와 <b>타 직업 링크(메르·에반·아란)·제로 링크</b>는 그대로 쓸 수 있어요.</div>';
+  var gwNote = '<div class="ir-s" style="line-height:1.7;margin-top:6px">🌐 일반 월드 기준이에요 — <b>유니온 공격대·점령 효과</b>와 <b>타 직업 링크(메르·에반·아란)·제로 링크</b>는 그대로 쓸 수 있고, <b>챌린저스 비기너(경험치 1.5배)</b>는 없어요.</div>';
   nodes.push({ n: 1, lo: 0, hi: 199, icon: imgTag("", 24, "🧭"),
     title: "Lv.1 ~ 199 · 시작 준비", sub: "5차 전직까지 · 테마던전·사냥·일일 콘텐츠",
-    body: '<div class="ir-s" style="line-height:1.7">· 일반 월드에는 <b>챌린저스 시즌 전용 STEP</b>(아이템 버닝·챌린저스 패스·티어·서플라이·리프)이 없어요 — <b>하이퍼 버닝 MAX</b>는 시즌 전용이 아니라 일반 월드에서도 <b>명의당 1개</b> 지정할 수 있어요.<br>· 200 전에는 사냥·테마던전·일일 콘텐츠로 올리고, 5차 전직 후 아래 사냥터를 따라가면 돼요.<br>· 이미 200 이상인 캐릭터라면 이 칸은 건너뛰세요.</div>' + gwNote });
+    body: '<div class="ir-s" style="line-height:1.7">· <b>하이퍼 버닝 MAX</b>는 일반 월드에서도 <b>명의당 1개</b> 지정할 수 있어요.<br>· 200 전에는 사냥·테마던전·일일 콘텐츠로 올리고, 5차 전직 후 아래 사냥터를 따라가면 돼요.<br>· 이미 200 이상인 캐릭터라면 이 칸은 건너뛰세요.</div>' + gwNote });
   for (i = 0; i < ARK.length; i++) {
     s = ARK[i];
     arkBody += '<div class="c5r-arkgrp"><div class="c5r-arkhd" style="margin:10px 0 4px;padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.04);font-size:11px;font-weight:800;color:#e9ebf2">'
@@ -3087,7 +3087,7 @@ function roadmapBlock(ctx) {
         + shownTop + (shownPlus ? "+" : "") + '</b>)까지 함께 보여 줘요.<br>'
       : '')
     + (gw
-      ? '· <b>일반 월드</b>라 사냥터·레벨 구간·심볼만 담았어요 — 챌린저스 전용 STEP(패스·티어·아이템 버닝·서플라이·리프)은 넣지 않았어요.<br>· 날짜가 박힌 이벤트(크리스마스 등)는 게임 이벤트 리스트에서 확인하세요.'
+      ? '· <b>일반 월드</b> — 사냥터·레벨 구간·심볼 중심으로 담았어요.<br>· 날짜가 박힌 이벤트(크리스마스 등)는 게임 이벤트 리스트에서 확인하세요.'
       : '· 각 칸에는 사냥터 · 보상 · 농장/사우나/EXP · 비약 · 꼭 챙길 것을 담았어요.<br>'
         + '· 번호는 육성 <b>레벨 STEP 1~7</b> · 아이템 <b>일정 STEP 1~7</b>이에요<br>'
         + '· 날짜·리프·서플라이는 아래 <b>📌 마감 캘린더</b>에 모았어요')
@@ -3165,19 +3165,9 @@ function isGeneralWorld(ctx) {
   return !!w && w.indexOf("챌린저스") < 0 && d.manualOnly !== true;
 }
 function worldGuard(ctx) {
-  var w = worldOf(ctx);
-  if (!w || w.indexOf("챌린저스") >= 0) return "";
-  var d = dataOf(ctx) || {};
-  if (d.manualOnly === true) return "";
-  return '<div style="margin:0 0 10px;padding:9px 11px;border-radius:11px;border:1px solid rgba(96,165,250,.45);'
-    + 'background:rgba(96,165,250,.08);line-height:1.55">'
-    + '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:#cfe0ff">'
-    + '🌐 <b>' + esc(w) + '</b> 캐릭터 — 일반 월드 전용 안내'
-    + '<span style="font-size:9px;font-weight:800;color:#0b1a2e;background:#93c5fd;border-radius:99px;padding:2px 6px;white-space:nowrap">챌린저스 아님</span></div>'
-    + '<div style="font-size:10.5px;color:#d8dce7;margin-top:4px">'
-    + '· 아래 <b>사냥터·레벨 구간</b>은 그대로 쓰세요.<br>'
-    + '· <b>도전자 8세트·아이템 버닝·챌린저스 패스·티어 점수·서플라이·리프</b>는 챌린저스 월드 전용이라 이 캐릭터에는 해당되지 않아요.<br>'
-    + '· 경험치는 챌린저스 월드 전용 <b>챌린저스 비기너</b> 버프(경험치 1.5배)가 빠지고, 유니온·링크는 일반 월드 기준으로 그대로 적용돼요.</div></div>';
+  /* v173 — 일반 월드: 챌섭 전용 항목을 나열하는 안내 박스는 그리지 않아요
+     (일반 월드에서도 쓰는 사냥터·레벨 구간·심볼·도핑에 필요한 말은 해당 칸 안에 짧게 적혀 있어요) */
+  return "";
 }
 
 function render(ctx) {

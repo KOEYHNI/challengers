@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v9"          # v165: 프리셋별 칭호(title_preset1~3) 반영 — 옛 캐시 무효화
+CACHE_VER = "ch5-v10"         # v173: hexa_stat·vmatrix·hyper_stat·set_effect·propensity·pet_equipment·ring_exchange·union_info·union_artifact·union_raider 추가 — 옛 캐시 무효화
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -223,6 +223,36 @@ def _rows(v):
     if isinstance(v, list):
         return [x for x in v if isinstance(x, dict)]
     return []
+
+
+def _parse_hexa_stat(src):
+    """v173 — 넥슨 character/hexamatrix-stat → 헥사스탯 코어 1~4의 개방·등급·주·보조 스탯 레벨."""
+    h = _dict(src)
+    core_keys = ("character_hexa_stat_core", "character_hexa_stat_core_2",
+                 "character_hexa_stat_core_3", "character_hexa_stat_core_4")
+    cores, opened, level_sum = [], [], 0
+    for no in (1, 2, 3, 4):
+        main_lv = sub1 = sub2 = grade = 0
+        mn = s1 = s2 = ""
+        for r in _rows(h.get(core_keys[no - 1])):
+            lv = _int(r.get("main_stat_level"))
+            l1 = _int(r.get("sub_stat_level_1"))
+            l2 = _int(r.get("sub_stat_level_2"))
+            g = _int(r.get("stat_grade"))
+            if lv + l1 + l2 + g > main_lv + sub1 + sub2 + grade:
+                main_lv, sub1, sub2, grade = lv, l1, l2, g
+                mn = str(r.get("main_stat_name") or "").strip()
+                s1 = str(r.get("sub_stat_name_1") or "").strip()
+                s2 = str(r.get("sub_stat_name_2") or "").strip()
+        ssum = main_lv + sub1 + sub2
+        is_open = grade > 0 or ssum > 0
+        if is_open:
+            opened.append(no)
+            level_sum += ssum
+        cores.append({"no": no, "open": is_open, "grade": grade,
+                      "main": {"name": mn, "lv": main_lv}, "sub1": {"name": s1, "lv": sub1},
+                      "sub2": {"name": s2, "lv": sub2}, "level_sum": ssum})
+    return {"cores": cores, "open": opened, "open_count": len(opened), "level_sum": level_sum}
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -572,6 +602,17 @@ def _compact(name, key=None):
         "skill5": "character/skill?ocid=" + ocid + "&character_skill_grade=5",
         "skill6": "character/skill?ocid=" + ocid + "&character_skill_grade=6",
         "link": "character/link-skill" + q,
+        # v173 — 육성·스펙 관련 넥슨 Open API 전부 병렬 호출 (없는 항목은 nx 가 {} 로 돌려줘요)
+        "hexastat": "character/hexamatrix-stat" + q,
+        "vmatrix": "character/vmatrix" + q,
+        "hyper": "character/hyper-stat" + q,
+        "set": "character/set-effect" + q,
+        "propensity": "character/propensity" + q,
+        "pet": "character/pet-equipment" + q,
+        "ring": "character/ring-exchange-skill-equipment" + q,
+        "union": "user/union?ocid=" + ocid,
+        "union_artifact": "user/union-artifact?ocid=" + ocid,
+        "union_raider": "user/union-raider?ocid=" + ocid,
     }
     data, metas = {}, {}
     with ThreadPoolExecutor(max_workers=len(paths)) as ex:
@@ -795,6 +836,17 @@ def _compact(name, key=None):
     drink = _drink(data.get("skill") or {})
     # ── 0차 스킬(챌린저스 버프) 이름으로 현재 티어 감지 ──
     cw_buff_tier = _cw_buff(data.get("skill") or {})
+    # ── v173 — 육성·스펙 관련 넥슨 Open API 추가분 (빈 응답·null 은 _dict() 로 {} 처리) ──
+    hexa_stat = _parse_hexa_stat(data.get("hexastat") or {})
+    vmatrix = _dict(data.get("vmatrix"))
+    hyper_stat = _dict(data.get("hyper"))
+    set_effect = _dict(data.get("set"))
+    propensity = _dict(data.get("propensity"))
+    pet_equipment = _dict(data.get("pet"))
+    ring_exchange = _dict(data.get("ring"))
+    union_info = _dict(data.get("union"))
+    union_artifact = _dict(data.get("union_artifact"))
+    union_raider = _dict(data.get("union_raider"))
 
     payload = {
         "ok": True,
@@ -823,6 +875,16 @@ def _compact(name, key=None):
         "equipped_items": equipped_items,
         "symbols": symbols,
         "hexa": hexa,
+        "hexa_stat": hexa_stat,
+        "vmatrix": vmatrix,
+        "hyper_stat": hyper_stat,
+        "set_effect": set_effect,
+        "propensity": propensity,
+        "pet_equipment": pet_equipment,
+        "ring_exchange": ring_exchange,
+        "union_info": union_info,
+        "union_artifact": union_artifact,
+        "union_raider": union_raider,
         "ability": ability,
         "scheduler": scheduler,
         "liberation": liberation,

@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v4/char";   /* v165 — 프리셋별 칭호(title_preset1~3) 반영: v3 → v4 */
+const CACHE_PATH = "/__ch5_cache/v5/char";   /* v173 — hexa_stat·vmatrix·hyper_stat·set_effect·propensity·pet_equipment·ring_exchange·union_info·union_artifact·union_raider 추가: v4 → v5 */
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -687,7 +687,32 @@ function parseCwBuff(skill0) {
   return out;
 }
 
-function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, lk, skill0, skill4, skillHa, skill5, skill6, skill1, skill2, skill3, skillHp, androidIn) {
+/* v173 — 넥슨 character/hexamatrix-stat → 헥사스탯 코어 1~4의 개방·등급·주·보조 스탯 레벨 */
+function parseHexaStat(src) {
+  const h = obj(src);
+  const coreKeys = ["character_hexa_stat_core", "character_hexa_stat_core_2", "character_hexa_stat_core_3", "character_hexa_stat_core_4"];
+  const cores = [], open = [];
+  let levelSum = 0;
+  for (let no = 1; no <= 4; no++) {
+    let mainLv = 0, sub1 = 0, sub2 = 0, grade = 0, mn = "", s1 = "", s2 = "";
+    for (const r of rows(h[coreKeys[no - 1]])) {
+      const lv = intVal(r.main_stat_level), l1 = intVal(r.sub_stat_level_1), l2 = intVal(r.sub_stat_level_2), g = intVal(r.stat_grade);
+      if (lv + l1 + l2 + g > mainLv + sub1 + sub2 + grade) {
+        mainLv = lv; sub1 = l1; sub2 = l2; grade = g;
+        mn = String(r.main_stat_name || "").trim();
+        s1 = String(r.sub_stat_name_1 || "").trim();
+        s2 = String(r.sub_stat_name_2 || "").trim();
+      }
+    }
+    const sum = mainLv + sub1 + sub2;
+    const isOpen = grade > 0 || sum > 0;
+    if (isOpen) { open.push(no); levelSum += sum; }
+    cores.push({ no, open: isOpen, grade, main: { name: mn, lv: mainLv }, sub1: { name: s1, lv: sub1 }, sub2: { name: s2, lv: sub2 }, level_sum: sum });
+  }
+  return { cores, open, open_count: open.length, level_sum: levelSum };
+}
+
+function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, lk, skill0, skill4, skillHa, skill5, skill6, skill1, skill2, skill3, skillHp, androidIn, extraIn) {
   const basic = obj(basicIn);
 
   /* 장비: 저장 프리셋만 채점해 보스 세팅을 고른다 */
@@ -809,6 +834,19 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
   const liberation = buildLiberation(other, items, scheduler);
   const drink = parseDrink(skill0);
   const cwBuffTier = parseCwBuff(skill0);
+  /* v173 — 육성·스펙 관련 넥슨 Open API를 모두 payload 에 담아요(일반 월드 전환 뒤에도 그대로 쓸 수 있게).
+     빈 응답·null(챌린저스 월드의 union 등)은 obj() 로 빈 객체가 돼 안전해요. */
+  const ex = obj(extraIn);
+  const hexaStat = parseHexaStat(ex.hexaStat);
+  const vmatrix = obj(ex.vmatrix);
+  const hyperStat = obj(ex.hyperStat);
+  const setEffect = obj(ex.setEffect);
+  const propensity = obj(ex.propensity);
+  const petEquipment = obj(ex.pet);
+  const ringExchange = obj(ex.ringExchange);
+  const unionInfo = obj(ex.unionInfo);
+  const unionArtifact = obj(ex.unionArtifact);
+  const unionRaider = obj(ex.unionRaider);
 
   return {
     ok: true,
@@ -836,6 +874,16 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
     equipped_items: equippedItems,
     symbols: parseSymbols(sym),
     hexa: { cores: cores.length, level_sum: totalLv, list: hexaList },
+    hexa_stat: hexaStat,
+    vmatrix,
+    hyper_stat: hyperStat,
+    set_effect: setEffect,
+    propensity,
+    pet_equipment: petEquipment,
+    ring_exchange: ringExchange,
+    union_info: unionInfo,
+    union_artifact: unionArtifact,
+    union_raider: unionRaider,
     ability,
     scheduler,
     liberation,
@@ -941,7 +989,18 @@ export async function onRequestGet(context) {
       skill5: "character/skill" + q + "&character_skill_grade=5",
       skill6: "character/skill" + q + "&character_skill_grade=6",
       sched: "scheduler/character-state?ocid=" + encodeURIComponent(ocid),
-      other: "character/other-stat" + q
+      other: "character/other-stat" + q,
+      /* v173 — 육성·스펙 관련 넥슨 Open API 전부 병렬 호출 (없는 항목은 nxSafeMeta 가 빈 객체로) */
+      hexaStat: "character/hexamatrix-stat" + q,
+      vmatrix: "character/vmatrix" + q,
+      hyperStat: "character/hyper-stat" + q,
+      setEffect: "character/set-effect" + q,
+      propensity: "character/propensity" + q,
+      pet: "character/pet-equipment" + q,
+      ringExchange: "character/ring-exchange-skill-equipment" + q,
+      unionInfo: "user/union?ocid=" + encodeURIComponent(ocid),
+      unionArtifact: "user/union-artifact?ocid=" + encodeURIComponent(ocid),
+      unionRaider: "user/union-raider?ocid=" + encodeURIComponent(ocid)
     };
     const keys = Object.keys(paths);
     const results = await Promise.all(keys.map((k) => nxSafeMeta(paths[k], key)));
@@ -958,7 +1017,10 @@ export async function onRequestGet(context) {
     const payload = buildPayload(
       name, basic, data.stat, data.equip, data.symbol, data.sched, data.other,
       data.hexa, data.ability, data.link, data.skill0, data.skill4, data.skillHa, data.skill5, data.skill6,
-      data.skill1, data.skill2, data.skill3, data.skillHp, data.android
+      data.skill1, data.skill2, data.skill3, data.skillHp, data.android,
+      { hexaStat: data.hexaStat, vmatrix: data.vmatrix, hyperStat: data.hyperStat, setEffect: data.setEffect,
+        propensity: data.propensity, pet: data.pet, ringExchange: data.ringExchange,
+        unionInfo: data.unionInfo, unionArtifact: data.unionArtifact, unionRaider: data.unionRaider }
     );
     const bodyStr = JSON.stringify(payload);
 

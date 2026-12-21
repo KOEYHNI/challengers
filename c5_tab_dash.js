@@ -1347,15 +1347,8 @@
     /* 43차 (v123 P0) — 일반 월드 캐릭터에는 챌린저스 티어 «사다리»를 그리지 않아요.
        (예전에는 「티어를 매기지 않아요」 안내 아래에 브론즈~챌린저 10개 아이콘이 그대로 남아
         등록하면 바로 티어가 계산되는 것처럼 보였어요.) */
-    if (gw) {
-      /* 52차 (v131 P1) — 일반 월드 미참여 표기를 «미참여 — 티어/점수 해당 없음»으로 통일.
-         (카드 칩 · 티어 카드 상태 · 사다리 자리 안내 세 곳을 같은 말로) */
-      return '<div class="c5d-tiers c5d-tiers-off" role="note">'
-        + '<div class="c5d-tiers-h"><b>일반 월드 · 챌린저스 미참여 캐릭터</b>'
-        + '<span class="c5d-tiers-st">미참여 — 티어/점수 해당 없음</span><br>'
-        + '· 티어 사다리·시즌 점수는 쓰지 않아요 · 챌린저스 캐릭터를 등록하면 브론즈~챌린저 티어가 여기에 표시돼요</div>'
-        + '</div>';
-    }
+    /* v173 — 일반 월드: 챌린저스 티어 뱃지·사다리·랭킹 안내는 챌섭 전용이라 아예 그리지 않아요 */
+    if (gw) return "";
     var h = '<div class="c5d-tiers">';
     var achv = num(cur);
     for (var i = 0; i < TIERS.length; i++) {
@@ -1551,7 +1544,6 @@
       chips += '<span class="c5d-cp"' + (cpBoss ? ' title="보스 세팅 장비 기준으로 계산한 전투력이에요 — 지금 접속 장비 기준 API 전투력은 ' + esc(B.fmt(d0.combat)) + '"' : '') + '>전투력 <b>' + esc(B.fmt(cpShow)) + '</b>'
         + (cpBoss ? '<i> · 보스 세팅 기준</i>' : (seenTxt ? '<i> · ' + esc(seenTxt) + ' 기준</i>' : '')) + '</span>';
     }
-    if (generalWorld) chips += '<span class="c5d-ps c5d-ps-off">일반 월드 · 챌린저스 미참여 — 티어/점수 해당 없음</span>';
     if (jobPicked) chips += '<span class="c5d-ps c5d-ps-job" title="수동입력에서 직접 고른 직업 — 직업정보·극딜은 이 직업 기준">직업정보 기준 <b>' + esc(jobEff) + '</b>'
       + ' <button type="button" class="c5d-jobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아가요">API 직업으로</button></span>';
     if (manualOnly) chips += '<span class="c5d-ps">직접 넣은 레벨</span>';
@@ -1650,15 +1642,13 @@
       + tierStrip(B, c.tier ? c.tier.n : 0, c)
       + (manualOnly
         ? '<div class="c5d-snote">게임 기록 없이 <b>직접 넣은 레벨</b>로 계산 중이에요<br>닉네임을 등록하면 장비·심볼·보스 기록이 채워져요<br>· <b>환산·헥사·보스컷</b>은 등록 후 실제 장비 기준이라 다를 수 있어요</div>'
-        : (generalWorld
-          ? '<div class="c5d-snote c5d-snote-off">' + esc(d0.world || "일반 월드") + ' 캐릭터는 <b>챌린저스 시즌 대상이 아니에요</b><br>티어·시즌 점수는 계산하지 않아요 · 가이드·해방 계산기는 그대로 써요</div>'
-          : '<div class="c5d-snote">환산에 쓴 장비: <b>' + esc(specPresetLabel() || (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중")) + '</b>'
+        : '<div class="c5d-snote">환산에 쓴 장비: <b>' + esc(specPresetLabel() || (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중")) + '</b>'
             + (typeof preset.farm_lines === "number" ? " · 사냥 줄 " + preset.farm_lines + "개" : "")
             + '<br>전투력은 <b>보스 세팅 기준</b>(접속 장비가 보스 세팅이면 API 그대로)'
             + (sp0 ? '<br>· <b>환산·보스컷</b>은 ' + esc(specPresetLabel() || "자동 판정") + ' 장비 추정값 — 프리셋을 바꾸면 같이 바뀌어요' : '')
             + (specPresetNote() ? '<br>· <b>' + esc(specPresetNote()) + '</b>' : '')
             + '<br>· <b>기준</b>: 실제 장비 + 어빌·유니온·링크·심볼·6차 (미리보기와 달라요)'
-            + '</div>'))
+            + '</div>')
       + prefsBarHtml(B, c)
       /* 52차 (v131 P1) — 등록 취소 버튼 (등록된 캐릭터에만 · 수동 전용 카드에는 없음).
          처리: index.html onAppClick → unregisterChar() */
@@ -1705,10 +1695,16 @@
       else { t = "🙋 아직 캐릭터를 등록하지 않았어요"; s = "위 입력창에 닉네임을 넣고 <b>등록</b>하면 레벨·보스·심볼·해방 카드가 내 기록으로 채워져요"; }
       phb = '<div class="c5d-phb' + (c.loading ? " is-load" : "") + '"><b>' + t + '</b><span>' + s + '</span></div>';
     }
+    /* v173 — 일반 월드: 챌린저스 티어 점수 카드는 숨기고, 해방을 마친 캐릭터는 해방 카드도 숨겨요
+       (해방 전 캐릭터는 해방 카드를 그대로 보여 줘요). 남은 카드가 하나면 한 줄 전체 폭으로. */
+    var gwFb = c.generalWorld === true;
+    var tbH = gwFb ? "" : tierBlock(B, c);
+    var lbH = (gwFb && c.lib && c.lib.done) ? "" : libBlock(B, c);
+    var duoH = (tbH && lbH) ? ('<div class="c5d-duo">' + tbH + lbH + '</div>') : (tbH || lbH);
     return '<section class="c5d-sec c5d-prog">'
       + sectionHead("📊", "내 현황", c.has ? "불러온 값 그대로" : (c.loading ? "불러오는 중" : "불러오면 자동"), "")
       + phb
-      + '<div class="c5d-duo">' + tierBlock(B, c) + libBlock(B, c) + '</div>'
+      + duoH
       + '<div class="c5d-card c5d-progcard">' + symBlock(B, c) + '</div>'
       + '<div class="c5d-card c5d-progcard">' + bossBlock(B, c) + '</div>'
       + '</section>';
@@ -2321,14 +2317,8 @@
   }
 
   function stepsSection(B, c) {
-    /* 일반 월드 — 챌린저스 시즌 전용 STEP(테라 블링크·시즌 루트·보약 SP)은 이 캐릭터에 해당하지 않는다 */
-    if (c && c.generalWorld === true) {
-      return section("🧭", "일반 월드 캐릭터", "챌린저스 시즌 대상 아님",
-        '<div class="c5d-note">이 캐릭터는 <b>' + esc((B.data && B.data.world) || "일반 월드") + '</b> 소속이라 <b>챌린저스 시즌5 전용 STEP</b>은 보여 주지 않아요.'
-        + '<br>· 티어·시즌 점수는 <b>계산하지 않아요</b> — 티어 목표·주간 예상 점수도 없어요'
-        + '<br>· <b>육성·아이템 루트</b>의 레벨·사냥터·구매 순서는 <b>어느 월드에서나 그대로</b> 써요<br>&nbsp;&nbsp;(도전자 장비·코인샵·패스·티어 보상은 챌린저스 전용)<br>· <b>직업정보</b>·<b>해방 계산기</b>도 그대로예요</div>',
-        "c5d-gwsec");
-    }
+    /* v173 — 일반 월드: 챌린저스 시즌5 전용 STEP(테라 블링크·시즌 루트·보약 SP·티어·패스)은 아예 그리지 않아요 */
+    if (c && c.generalWorld === true) return "";
     CURRENT_DONE = B.questDone;
     var lv = c.lv;
     var g = goalInfo(B);
@@ -4030,8 +4020,12 @@
     try { o = raw0 ? JSON.parse(raw0) : null; } catch (e) { o = null; }
     o = (o && typeof o === "object") ? o : {};
     var ty = o.types || {};
+    /* v173 — 기본 기준을 솔 에르다 기운(M)으로. 예전 저장값에 eff:"P" 가 남아 있어도
+       사용자가 「무엇을 아낄까」를 직접 누른(effSet) 적이 없으면 기운 기준을 써요 */
+    var effSet = o.effSet === true;
     HX_OBJ[sk] = {
-      eff: o.eff === "M" ? "M" : "P",
+      eff: effSet ? (o.eff === "M" ? "M" : "P") : "M",
+      effSet: effSet,
       start: (o.start === "reset" || o.start === "c30") ? o.start : "cur",
       opp: o.opp === "K" ? "K" : "N",
       price: (num(o.price) > 0) ? Math.round(num(o.price)) : 700,
@@ -4283,7 +4277,33 @@
     }
     return MY_CORES;
   }
+  /* v173 — hexa_stat(character/hexamatrix-stat)에 이미 개방·강화된 헥사스탯 N 은 완료로 본다.
+     · hexa_stat 데이터가 없으면 null → 예전처럼 내 코어와 비교하지 않아요
+     · cores[].open · grade>0 · level_sum>0 중 하나면 개방으로 판정 */
+  function hxHexaStatOpen(d) {
+    var hs = d && d.hexa_stat;
+    if (!hs || typeof hs !== "object") return null;
+    var out = {}, cores = hs.cores || [], i;
+    for (i = 0; i < cores.length; i++) {
+      var c = cores[i] || { no: i + 1 }, no = hxInt(c.no || (i + 1));
+      if (c.open || hxInt(c.grade) > 0 || hxInt(c.level_sum) > 0) out[no] = 1;
+    }
+    if (!cores.length && hs.open && hs.open.length) {
+      for (i = 0; i < hs.open.length; i++) out[hxInt(hs.open[i])] = 1;
+    }
+    return out;
+  }
+  function hxHexaStatNo(coreName) {
+    var m = String(coreName == null ? "" : coreName).match(/헥사스탯\s*([0-9]+)/);
+    return m ? hxInt(m[1]) : 0;
+  }
   function myCoreLv(B, coreName) {
+    if (!MY_JOB_OK) return null;
+    var hsOpen = hxHexaStatOpen(B && B.data);
+    if (hsOpen) {
+      var hsNo = hxHexaStatNo(coreName);
+      if (hsNo) return hsOpen[hsNo] ? 1 : 0;      /* 이미 개방·강화된 헥사스탯은 완료(Lv.1 이상) */
+    }
     var map = myCoreMap(B);
     var nm = normSkill(coreName);
     if (!nm) return null;
@@ -4516,14 +4536,15 @@
       var inJob = !!(el.closest && el.closest("#c5hxj-wrap, .c5hxj-fold"));
       var scope = inJob ? "job" : "hero";
       var st = hxState(scope), k = el.getAttribute("data-hx"), v = el.getAttribute("data-v");
-      if (k === "eff" || k === "start" || k === "opp") { st[k] = v; st.sel = -1; }
+      if (k === "eff") { st.eff = v === "M" ? "M" : "P"; st.effSet = true; st.sel = -1; }
+      else if (k === "start" || k === "opp") { st[k] = v; st.sel = -1; }
       else if (k === "mode") { st.mode = v === "stack" ? "stack" : "spec"; }
       else if (k === "type") {
         var ty = el.getAttribute("data-t");
         st.types[ty] = st.types[ty] ? 0 : 1;
       }
       else if (k === "clear") { st.types = { M: 0, S: 0, R: 0, G: 0 }; }
-      else if (k === "reset") { st.eff = "P"; st.start = "cur"; st.opp = "N"; st.price = 700; st.mode = "spec"; st.types = { M: 1, S: 1, R: 1, G: 1 }; st.sel = -1; }
+      else if (k === "reset") { st.eff = "M"; st.effSet = false; st.start = "cur"; st.opp = "N"; st.price = 700; st.mode = "spec"; st.types = { M: 1, S: 1, R: 1, G: 1 }; st.sel = -1; }
       else if (k === "apply") {
         var inp = doc.getElementById("c5hx-price");
         var val = inp ? hxInt(String(inp.value).replace(/[^0-9]/g, "")) : 0;
@@ -6620,7 +6641,6 @@
            왜 없는지 한 줄(전폭 안내)만 남긴다 */
       return '<div class="c5d-eta gw">'
         + cell("무기 해방", gwVal, gwMemo)
-        + '<div class="c5d-etanote">일반 월드 캐릭터 — 시즌 점수·주간 미션 계획은 쓰지 않아요</div>'
         + '</div>';
     }
     /* 1) 목표 레벨 */
@@ -6935,7 +6955,14 @@
       try { if (root.C5_SPEC && typeof root.C5_SPEC.hexaPlan === "function") hp = root.C5_SPEC.hexaPlan(); } catch (eHP) { hp = null; }
       var hl = (d.hexa && d.hexa.list) || [];
       var zeroC = [];
-      for (i = 0; i < hl.length; i++) if (num(hl[i].level) <= 0) zeroC.push(String(hl[i].name || ""));
+      var hsOpenFb = hxHexaStatOpen(d);
+      if (hp && hp.length && hsOpenFb) hp = hp.filter(function (x) { var n0 = hxHexaStatNo(x && x.name); return !(n0 && hsOpenFb[n0]); });
+      for (i = 0; i < hl.length; i++) {
+        if (num(hl[i].level) <= 0) {
+          var n1 = hxHexaStatNo(hl[i].name);
+          if (!(n1 && hsOpenFb && hsOpenFb[n1])) zeroC.push(String(hl[i].name || ""));
+        }
+      }
       if (hp && hp.length) {
         var h0 = hp[0];
         var mHx = "조각 " + comma(num(h0.piece)) + "개" + (num(h0.sole) > 0 ? "·기운 " + comma(num(h0.sole)) + "개" : "")
@@ -7064,6 +7091,8 @@
     /* 41차 — 헤더 배지가 이미 «시즌 오픈 전»을 보여 주므로 여기서는 짧게 (중복 문구 제거) */
     var dayTag = open ? "오픈 전" : ("시즌5 · " + dayNo + "일차");
     var todayLbl = (todayD().getMonth() + 1) + "/" + todayD().getDate();
+    /* v173 — 일반 월드는 챌린저스 시즌 일차 표기를 빼고 날짜만 */
+    var dayLbl = gw ? todayLbl : (todayLbl + " · " + dayTag);
     var items = [], i, lv = d ? num(d.level) : 0;
 
     var sunHtml = sundayMapleHtml();
@@ -7073,7 +7102,7 @@
         + '<span>목표 레벨·주간 보스·심볼·6차 코어·보약·마감 이벤트를<br>짧게 골라 알려 드려요</span>'
         + '<em>시즌 오픈(12/17 09:00) 전에는 보약·보스·SP는 안 다뤄요</em>'
         + '</div>';
-      return section("🩺", "오늘의 코멘트", todayLbl + " · " + dayTag, etaBlock(B, c) + sunHtml + '<div class="c5d-diag-list">' + body0 + '</div>', "c5d-diagsec",
+      return section("🩺", "오늘의 코멘트", dayLbl, etaBlock(B, c) + sunHtml + '<div class="c5d-diag-list">' + body0 + '</div>', "c5d-diagsec",
         '<span class="c5d-dtag">미조회</span>');
     }
 
@@ -7213,7 +7242,7 @@
       + '<b>' + (shown ? ((warns ? "오늘 챙길 일 " : "오늘 참고할 일 ") + shown + "개")
         : "오늘은 따로 챙길 게 없어요. 목표대로 가고 있어요")
       + '</b>'
-      + '<span class="c5d-diag-wk mono">' + todayLbl + " · " + dayTag + '</span></div>';
+      + '<span class="c5d-diag-wk mono">' + dayLbl + '</span></div>';
     var listHtml = '';
     for (i = 0; i < listItems.length; i++) {
       var it = listItems[i];
@@ -7224,7 +7253,7 @@
     var needFade = listItems.length > 3;
     body += '<div class="c5d-diag-wrap"><div class="c5d-diag-list">' + listHtml + '</div>'
       + (needFade ? '<div class="c5d-diag-fade" data-diag-fade>▾ 아래로 스크롤해서 더 보기</div>' : '') + '</div>';
-    return section("🩺", "오늘의 코멘트", todayLbl + " · " + dayTag + (open ? "" : ""),
+    return section("🩺", "오늘의 코멘트", dayLbl,
       etaBlock(B, c) + sunHtml + body, "c5d-diagsec", '<span class="c5d-dtag' + (warns ? " w" : " g") + '">' + (shown ? shown + "개" : "통과") + '</span>');
   }
 

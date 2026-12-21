@@ -6900,6 +6900,11 @@ window.CH5 = {
   render: renderAll,
   tab: function(n){ return tabHtml(Number(n), c5ctx()); },
   ctx: c5ctx,
+  /* v173 — 기기 저장소를 boot() 전에 먼저 붙여요. boot() 가 첫 렌더에서 hxState(기본 기준)를 읽을 때
+     devGet 이 없으면 저장된 「무엇을 아낄까」(eff) 설정을 못 읽고 기본값으로 굳었어요 */
+  devGet: function (k) { return PC_KEYS[k] ? pcGetRaw(k) : DEV.get(k); },
+  devSet: function (k, v) { if (PC_KEYS[k]) pcSetRaw(k, v); else DEV.set(k, v); },
+  devDel: function (k) { if (PC_KEYS[k]) pcDelRaw(k); else DEV.del(k); },
   boot: boot,
   paint: paint,
   onChange: onChange,
@@ -7355,21 +7360,23 @@ function ensureSetupModal() {
     if (x) { el.hidden = true; cancelSetupRestore(); return; }
     var kh = ev.target.closest ? ev.target.closest("[data-keyhelp]") : null;
     if (kh) { openKeyHelp(); return; }
-    /* 일반 월드 설정 팝업 — 패스·목표 대신 레벨·직업(수동입력) 창을 연다 (v123 P0) */
-    var om = ev.target.closest ? ev.target.closest("[data-open-manual]") : null;
+    /* v173 — 일반 월드: 「일반 월드 모드로 보기」 → 수동 레벨·직업 설정 창 없이 API 레벨·직업 그대로
+       일반 월드 모드로 확정하고 바로 현황판으로 들어간다 (사용자 지시 «일반월드모드로보기»). */
+    var om = ev.target.closest ? ev.target.closest("[data-gw-ok]") : null;
     if (om) {
+      var gwn = setupPendingName;
       el.hidden = true;
       setupPendingName = "";
-      setupRestore = null;            /* 등록은 이미 끝났다 — 이 창을 닫아도 이전 캐릭터로 되돌리지 않는다 */
-      state.manualOpen = true;
+      setupAlreadyQueried = false;
+      setupRestore = null;            /* 등록 확정 — 이 창을 닫아도 이전 캐릭터로 되돌리지 않는다 */
+      state.manualOpen = false;       /* 수동 레벨·직업 설정 창은 열지 않는다 */
       state.mlvDirty = false;
       try { maccDraftReset(); } catch (eOm1) {}
       try { syncManualUI(); } catch (eOm2) {}
       try { syncMaccPrefs(); } catch (eOm3) {}
       try { syncModalScrollLock(); } catch (eOm4) {}
-      var mi0 = document.getElementById("mlv");
-      if (mi0 && mi0.focus) { try { mi0.focus(); if (mi0.select) mi0.select(); } catch (eOm5) {} }
-      try { window.scrollTo(0, 0); } catch (eOm6) {}
+      try { paint(); } catch (eOm5) {}
+      if (gwn) setHint(esc(gwn) + " 등록 완료 — <b>일반 월드 모드</b>로 봐요 · 현황판·육성·아이템 추천·보스·해방·직업을 그대로 쓸 수 있어요");
       return;
     }
     var ch = ev.target.closest ? ev.target.closest("[data-pass],[data-goal]") : null;
@@ -7447,14 +7454,15 @@ function openSetupModal(pendingName, opts) {
     + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>';
   if (gw) {
     h += '<div class="c5m-sec"><div class="c5m-warnbox" style="background:rgba(255,255,255,.04)">'
-      + '<b>일반 월드 캐릭터예요</b> — 챌린저스 시즌5 전용 <b>패스 4종</b>과 <b>목표 티어</b>는 쓰지 않아요\n'
-      + '레벨·직업만 넣어 가이드·해방 계산기를 보면 돼요'
+      + '<b>일반 월드 캐릭터예요</b> — 아래 <b>챌린저스 시즌5 전용</b> 기능은 쓸 수 없어요\n'
+      + '· <b>티어 · 목표 티어 · 패스 4종 · 챌섭 점수 · 서플라이/리프</b>'
       + '</div>'
-      + '<div class="c5m-note2" style="margin-top:6px">· 육성·아이템 루트·직업정보·해방 계산기는 어느 월드에서나 그대로 써요</div>'
+      + '<div class="c5m-note2" style="margin-top:6px">· 그 외 <b>스펙 · 장비 · 환산 · 보스컷 · 아이템 추천 · 육성 · 직업 · 주간 보스</b> 기능은 그대로 써요</div>'
+      + '<div class="c5m-note2" style="margin-top:4px">· API로 불러온 레벨·직업 그대로 <b>일반 월드 모드</b>로 바로 열려요</div>'
       + '</div>'
-      + (setupPendingName ? '<div class="c5m-note2" style="margin-top:6px;color:#fecaca">취소하면 <b>' + esc(setupPendingName) + '</b> 등록이 취소돼요 — 등록을 유지하려면 <b>레벨 · 직업 설정 열기</b>를 눌러 주세요.</div>' : '')
+      + (setupPendingName ? '<div class="c5m-note2" style="margin-top:6px;color:#fecaca">취소하면 <b>' + esc(setupPendingName) + '</b> 등록이 취소돼요 — 등록을 유지하려면 <b>일반 월드 모드로 보기</b>를 눌러 주세요.</div>' : '')
       + '<div class="c5m-ft"><button type="button" class="c5m-cancel">취소</button>'
-      + '<button type="button" class="c5m-ok" data-open-manual="1">레벨 · 직업 설정 열기</button></div></div>';
+      + '<button type="button" class="c5m-ok" data-gw-ok="1">일반 월드 모드로 보기</button></div></div>';
     el.innerHTML = h;
     el.hidden = false;
     return;
