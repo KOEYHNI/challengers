@@ -4,10 +4,10 @@
   - **`.c5e-sg`**: `padding:4px 12px`→`2px 10px` · `font-size:11.5px` · `line-height:1.2`(16.675→13.8px) · `min-height:0;height:auto;margin:0;box-sizing:border-box` · `#app .c5e-sg{min-height:0;height:auto;padding:2px 10px;line-height:1.2}` 로 `#app button{min-height:44px}` 덮어쓰기.
   - **`.c5e-segwrap` / `.c5e-seg` / `.c5e-body`**: 알약 컨테이너 `padding:2px`·`align-items:center`·`box-sizing:border-box` 유지, `.c5e-seg` `margin:0 0 6px`→`0 0 4px`·`line-height:0`·`min-height:0`, `.c5e-body` `margin-top:4px`→`2px` — 타이틀·알약·타일 사이 여백을 붙였어요.
   - **`.c5e-fold`(접기 ⌃)**: `#app .c5e-fold{min-height:0;height:24px}` 로 44px 규칙을 덮어써 카드 헤더 44→24px.
-  - **결과(390px)**: 알약 컨테이너 50→24px 이하(버튼 44→18px 안팎) · 헤더 44→24px · 알약과 첫 타일 사이 56→30px 안팎으로 줄어요.
-- **검증**: 신규 `tests/c5/v177_test.py` PASS · v142~v176 전부 0 FAIL · `render_test.py` 168/0/0 · `dom_test.py` 0 · `link_test.py` 35/0.
-- **배포**: KOEYHNI/challengers `main` 푸시 → `https://c5s.pages.dev/?v=177` · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(저장값 11개 유지).
-- **라이브 검증(390×844)**: `browser/v177-live-m390-item-speff.png`.
+  - **결과(390px 실측)**: 알약 컨테이너 `.c5e-segwrap` **50→23.8px** · 버튼 `.c5e-sg` **44→17.8px**(86×17.8 · padding 2px 10px · line-height 13.8px) · 카드 헤더 `.c5e-hd` **44→24px** · 스펙 효율 카드 **355.5→305.3px** · 타이틀 아래→알약 위 4.2px · 알약 아래→첫 타일 위 4px.
+- **검증**: 신규 `tests/c5/v177_test.py` **35 PASS · 0 FAIL** · v142~v176 전부 0 FAIL(?v=177 26곳 동기화 · 기존 테스트 PATCH_NOTES 최상단·notes 범위 갱신) · `render_test.py` report 168 / fail 0 / jserrors 0 · `dom_test.py` 실패 0 · `link_test.py` 35/0.
+- **배포**: KOEYHNI/challengers `main` `d7b227d`→`39f03ed` 푸시 → `https://c5s.pages.dev/?v=177` (`?v=177` 26곳 · `c5_calc.js?v=177` 에 `#app .c5e-sg{min-height:0;height:auto;padding:2px 10px;line-height:1.2}` 포함) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(백엔드 `app.py` `api/load` 200 · 281ms · **저장값 11개 유지**).
+- **라이브 검증(390×844 · Playwright · JS 오류 0 · 문서 sw 390 = cw 390 · 타일 8개)**: `browser/v177-live-m390-item-speff.png` (`work_v177/live177.json`) — `.c5e-segwrap` 180×23.8px · `.c5e-sg` 2개 86×17.8px(`주요 스펙 효율` / `세부 스펙 효율`) · 헤더 24px · 접기 28×24px · 주요↔세부 토글 정상(세부 pane block · 주요 none → 복귀 시 타일 8개).
 
 ## v176 (2026-12-21 KST · 순수 스탯 재구성(깡스탯) 엔진 · 보스컷 오차 교정(IMG_4842 20타일 0.01%p 일치) · 전투력 자동 검산 · 스펙 효율 카드 컴팩트화)
 
