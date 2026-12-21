@@ -3147,6 +3147,652 @@ function roadmapBlock(ctx) {
       + (beyondGoal ? " · 지금 Lv." + curLv + " 구간까지 표시" : "") + " · 위에서 아래로 따라가면 돼요", body);
 }
 
+
+/* ══════════════════════════════════════════════════════════════════
+   v187 — 🧮 경험치 효율 아코디언 (육성 탭 맨 위 · 기존 사냥터/로드맵과 분리)
+   · 표: Lv.200~300 실측(mapleroad.kr 경험치 효율 계산기 1.2.422 · 2026-12-21 갱신본)
+   · 캐릭터의 /api/char 데이터(레벨 · 0차 스킬 · 하이퍼스탯 · 쓸심 · 칭호 · 정령의 펜던트 ·
+     솔 야누스 · 유니온 · 아티팩트 · 링크 · 어빌리티 · 반지)에서 실제 적용 중인 추가 경험치를
+     읽어 동적으로 계산해요. 미등록/미조회면 기본 Lv.260 · 챌린저스로 계산해요.
+   · 1소재(30분) = 현재 레벨 ±1 추천 사냥터(기존 랭킹 그대로) × (도핑 +285% + 캐릭 추가 경험치)
+   ══════════════════════════════════════════════════════════════════ */
+/* 윈터 파워업(몬스터파크 +25% · 획득 경험치 +10%)은 메이플로드가 자동값에서 빼고 있어요.
+   사용자 컨펌 시안·mapleroad 스크린샷 숫자에 맞춰 기본은 제외(false)예요 — true로 켜면 더해요. */
+var EE_CFG = { mpWinter: false, huntWinter: false, huntDrink: true };
+var EE_MP_KEYS = ["yeoro", "chewchew", "lacheln", "arcana", "morass", "esfera", "sellas", "moonbridge", "maze", "limen",
+  "cernium", "arcs", "odium", "dowonkyung", "arteria", "carcion", "tallahart"];
+var EE_MP_NAMES = { yeoro: "소멸의 여로", chewchew: "츄츄 아일랜드", lacheln: "레헬른", arcana: "아르카나", morass: "모라스",
+  esfera: "에스페라", sellas: "셀라스", moonbridge: "문브릿지", maze: "미궁", limen: "리멘", cernium: "세르니움",
+  arcs: "아르크스", odium: "오디움", dowonkyung: "도원경", arteria: "아르테리아", carcion: "카르시온", tallahart: "탈라하트" };
+var EE_EPIC = [
+  { key: "high", name: "하이마운틴", col: 2, lo: 260 },
+  { key: "angler", name: "앵글러컴퍼니", col: 3, lo: 270 },
+  { key: "nightmare", name: "악몽선경", col: 4, lo: 280 },
+  { key: "aurum", name: "아우룸레기스", col: 5, lo: 290 }
+];
+/* 솔 야누스 레벨별 경험치 획득량(%) — 1~9: 10+2n · 10~19: 37+2n · 20~29: 67+2n · 30: 100 */
+var EE_JANUS_LV = [0, 10, 12, 14, 16, 18, 20, 22, 24, 26, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85, 100];
+/* 사냥 1소재(30분) 도핑 기준 5종 — 3배 쿠폰 + 익골 + 추경 50 + VIP 경험 + 소형 경축비 */
+var EE_DOPE = [
+  { k: "hunt3", l: "3배 쿠폰", v: 200 },
+  { k: "gold", l: "익골", v: 10 },
+  { k: "exp50", l: "추경 50", v: 50 },
+  { k: "vip", l: "VIP 경험", v: 15 },
+  { k: "smallpot", l: "소형 경축비", v: 10 }
+];
+var EE_DOPE_SUM = 285;
+/* 레벨(200~300) → [몬파 던전 idx, 몬파 1판 %, 에픽 하이마운틴, 앵글러컴퍼니, 악몽선경, 아우룸레기스,
+   VIP 사우나 1h %, 상급 EXP 100개 %, 황금 딸기, 블루 베리, 메카 베리, 크림슨 베리] */
+var EE_LV = {
+  200:[0,16.3077,0,0,0,0,385.1892,0,385.0808,null,null,null],
+  201:[0,14.5604,0,0,0,0,353.2601,0,357.4,null,null,null],
+  202:[0,13.0004,0,0,0,0,323.8475,0,331.8819,null,null,null],
+  203:[0,11.6075,0,0,0,0,297.549,0,308.4351,null,null,null],
+  204:[0,10.3638,0,0,0,0,272.516,0,285.6359,null,null,null],
+  205:[0,9.2534,0,0,0,0,249.4647,0,263.9523,null,null,null],
+  206:[0,8.262,0,0,0,0,228.2878,0,243.9075,null,null,null],
+  207:[0,7.3768,0,0,0,0,209.35,0,225.4713,null,null,null],
+  208:[0,6.5864,0,0,0,0,191.4193,0,208.039,null,null,null],
+  209:[0,5.8807,0,0,0,0,174.9474,0,186.2966,null,null,null],
+  210:[1,17.4976,0,0,0,0,290.8273,0,166.1735,null,null,null],
+  211:[1,15.7636,0,0,0,0,267.9967,0,153.9982,null,null,null],
+  212:[1,14.2015,0,0,0,0,247.5051,0,142.767,null,null,null],
+  213:[1,12.7941,0,0,0,0,227.9173,0,132.2994,null,null,null],
+  214:[1,11.5262,0,0,0,0,209.8214,0,120.9941,null,null,null],
+  215:[1,9.6052,0,0,0,0,179.0463,0,105.939,null,null,null],
+  216:[1,8.8121,0,0,0,0,167.7501,0,99.76,null,null,null],
+  217:[1,8.0845,0,0,0,0,157.4946,0,93.6675,null,null,null],
+  218:[1,7.417,0,0,0,0,147.46,0,87.8258,null,null,null],
+  219:[1,6.8046,0,0,0,0,138.3586,0,82.4095,null,null,null],
+  220:[2,14.1981,0,0,0,0,168.8728,0,68.6746,null,null,null],
+  221:[2,13.2692,0,0,0,0,161.3164,0,64.1819,null,null,null],
+  222:[2,12.4011,0,0,0,0,153.6976,0,59.983,null,null,null],
+  223:[2,11.5898,0,0,0,0,146.7357,0,56.0589,null,null,null],
+  224:[2,10.8316,0,0,0,0,139.7414,0,52.3915,null,null,null],
+  225:[3,13.2059,0,0,0,0,118.8952,0,43.6596,null,null,null],
+  226:[3,12.342,0,0,0,0,113.4242,0,40.8034,null,null,null],
+  227:[3,11.5346,0,0,0,0,107.9371,0,38.134,null,null,null],
+  228:[3,10.78,0,0,0,0,102.93,0,35.6392,null,null,null],
+  229:[3,10.0747,0,0,0,0,98.1077,0,33.3077,null,null,null],
+  230:[4,10.689,0,0,0,0,86.7561,0,27.7564,null,null,null],
+  231:[4,10.3777,0,0,0,0,85.8767,0,26.948,null,null,null],
+  232:[4,10.0754,0,0,0,0,84.9809,0,26.1631,null,null,null],
+  233:[4,9.782,0,0,0,0,83.9033,0,25.401,null,null,null],
+  234:[4,9.497,0,0,0,0,82.9958,0,24.6612,null,null,null],
+  235:[5,9.1372,0,0,0,0,70.456,0,20.551,null,null,null],
+  236:[5,8.871,0,0,0,0,69.6632,0,19.9524,null,null,null],
+  237:[5,8.6126,0,0,0,0,68.7275,0,19.3713,null,null,null],
+  238:[5,8.3618,0,0,0,0,67.93,0,18.8071,null,null,null],
+  239:[5,8.1182,0,0,0,0,67.1276,0,18.2593,null,null,null],
+  240:[6,8.5183,0,0,0,0,56.9255,0,15.2161,null,null,null],
+  241:[6,8.2702,0,0,0,0,57.0036,0,14.7729,null,null,null],
+  242:[6,8.0293,0,0,0,0,56.2997,0,14.3426,null,null,null],
+  243:[6,7.7955,0,0,0,0,55.4848,0,13.9249,null,null,null],
+  244:[6,7.5684,0,0,0,0,54.7821,0,13.5193,null,null,null],
+  245:[7,8.4814,0,0,0,0,46.4169,0,11.2661,null,null,null],
+  246:[7,8.2344,0,0,0,0,45.812,0,10.9379,null,null,null],
+  247:[7,7.9945,0,0,0,0,45.2069,0,10.6194,null,null,null],
+  248:[7,7.7617,0,0,0,0,44.6038,0,10.3101,null,null,null],
+  249:[7,7.5356,0,0,0,0,44.0012,0,10.0098,null,null,null],
+  250:[8,7.5351,0,0,0,0,38.7615,0,8.3415,null,null,null],
+  251:[8,7.3156,0,0,0,0,38.2267,0,8.0985,null,null,null],
+  252:[8,7.1025,0,0,0,0,37.6929,0,7.8626,null,null,null],
+  253:[8,6.8956,0,0,0,0,37.1607,0,7.6336,null,null,null],
+  254:[8,6.6948,0,0,0,0,36.6318,0,7.4113,null,null,null],
+  255:[9,7.1904,0,0,0,0,36.1032,0,7.1954,null,null,null],
+  256:[9,6.9809,0,0,0,0,35.5798,0,6.9859,null,null,null],
+  257:[9,6.7776,0,0,0,0,35.0572,0,6.7824,null,null,null],
+  258:[9,6.5802,0,0,0,0,34.599,0,6.5848,null,null,null],
+  259:[9,6.3885,0,0,0,0,34.0829,0,6.393,null,null,null],
+  260:[10,2.1638,15.0642,0,0,0,20.0649,2.2416,null,71.0142,null,null],
+  261:[10,2.1423,15.1323,0,0,0,20.1521,2.2514,null,71.3228,null,null],
+  262:[10,2.1211,15.1976,0,0,0,20.2361,2.2607,null,71.62,null,null],
+  263:[10,2.1001,15.2544,0,0,0,20.3184,2.2699,null,71.9113,null,null],
+  264:[10,2.0793,15.342,0,0,0,20.4324,2.2827,null,72.3149,null,null],
+  265:[11,1.8966,13.2783,0,0,0,17.682,1.9754,null,62.5806,null,null],
+  266:[11,1.8778,13.3243,0,0,0,17.7473,1.9827,null,62.8118,null,null],
+  267:[11,1.8592,13.3723,0,0,0,17.8105,1.9898,null,63.0355,null,null],
+  268:[11,1.8408,13.4429,0,0,0,17.9014,1.9999,null,63.357,null,null],
+  269:[11,1.8226,13.4862,0,0,0,17.961,2.0066,null,63.5682,null,null],
+  270:[12,0.9759,6.8324,10.2486,0,0,9.0988,1.0165,null,32.2025,null,null],
+  271:[12,0.9662,6.8635,10.2953,0,0,9.1417,1.0213,null,32.3547,null,null],
+  272:[12,0.9566,6.8843,10.3265,0,0,9.169,1.0243,null,32.4513,null,null],
+  273:[12,0.9472,6.904,10.356,0,0,9.1957,1.0273,null,32.5456,null,null],
+  274:[12,0.9378,6.9351,10.4026,0,0,9.2361,1.0318,null,32.6886,null,null],
+  275:[13,0.6736,3.8586,5.7879,0,0,5.139,0.5741,null,18.1881,null,null],
+  276:[13,0.6124,3.5518,5.3277,0,0,4.7307,0.5285,null,16.743,null,null],
+  277:[13,0.5567,3.2747,4.912,0,0,4.3612,0.4872,null,15.4353,null,null],
+  278:[13,0.5061,3.0139,4.5209,0,0,4.0139,0.4484,null,14.2061,null,null],
+  279:[13,0.4601,2.7778,4.1667,0,0,3.6995,0.4133,null,13.0932,null,null],
+  280:[14,0.3186,1.5442,2.3164,3.0885,0,2.0567,0.2298,null,7.279,9.7053,15.0971],
+  281:[14,0.2896,1.423,2.1346,2.8461,0,1.8952,0.2117,null,6.7075,8.9434,13.9119],
+  282:[14,0.2633,1.3091,1.9637,2.6183,0,1.7436,0.1948,null,6.171,8.2281,12.7992],
+  283:[14,0.2394,1.206,1.809,2.412,0,1.6063,0.1795,null,5.6852,7.5803,11.7916],
+  284:[14,0.2176,1.1093,1.664,2.2187,0,1.4776,0.1651,null,5.2296,6.9727,10.8465],
+  285:[15,0.1568,0.6174,0.9261,1.2348,0,0.8223,0.0919,null,2.5889,5.1738,6.0361],
+  286:[15,0.1425,0.5678,0.8517,1.1355,0,0.7562,0.0845,null,2.3535,4.7583,5.5513],
+  287:[15,0.1296,0.5229,0.7843,1.0458,0,0.6964,0.0778,null,2.1396,4.382,5.1123],
+  288:[15,0.1178,0.4815,0.7222,0.9629,0,0.6413,0.0716,null,1.9451,4.035,4.7076],
+  289:[15,0.1071,0.4427,0.6641,0.8854,0,0.5896,0.0659,null,1.7682,3.7099,4.3283],
+  290:[16,0.0743,0.2463,0.3694,0.4925,0.7388,0.328,0.0366,null,0.8754,2.2359,2.4079],
+  291:[16,0.0675,0.2264,0.3396,0.4528,0.6792,0.3015,0.0333,null,0.7958,2.0554,2.2135],
+  292:[16,0.0614,0.2084,0.3126,0.4168,0.6252,0.2776,0.0303,null,0.7234,1.892,2.0375],
+  293:[16,0.0558,0.1918,0.2877,0.3836,0.5755,0.2555,0.0275,null,0.6577,1.7414,1.8754],
+  294:[16,0.0507,0.1763,0.2644,0.3526,0.5289,0.2348,0.025,null,0.5979,1.6005,1.7236],
+  295:[16,0.0251,0.098,0.1471,0.1961,0.2941,0.1306,0.0124,null,0.296,0.89,0.9585],
+  296:[16,0.0228,0.0902,0.1353,0.1804,0.2706,0.1202,0.0113,null,0.2691,0.819,0.882],
+  297:[16,0.0208,0.083,0.1245,0.166,0.249,0.1106,0.0102,null,0.2446,0.7535,0.8115],
+  298:[16,0.0189,0.0763,0.1144,0.1525,0.2288,0.1016,0.0093,null,0.2224,0.6923,0.7456],
+  299:[16,0.0172,0.0702,0.1052,0.1403,0.2105,0.0934,0.0085,null,0.2022,0.6369,0.6859],
+  300:[16,0.0137,0.1136,0.1704,0.2271,0.3407,0.1513,0.0169,null,0.1617,1.0311,1.1104],
+};
+var eeState = { mp: "base", ed: "x1" };
+var eeOpen = false;
+
+function eeIcon() {
+  var I = null;
+  try { I = (root.C5_ICONS && root.C5_ICONS.expeff) || null; } catch (e) { I = null; }
+  if (!I) return "";
+  var cur = I;
+  for (var i = 0; i < arguments.length; i++) { cur = cur ? cur[arguments[i]] : null; if (!cur) return ""; }
+  return (typeof cur === "string") ? cur : "";
+}
+function eeBuffIcon(key) {
+  var src = eeIcon("buff", key);
+  if (src) return src;
+  var B = null; try { B = (root.C5_ICONS && root.C5_ICONS.buffs) || null; } catch (e) { B = null; }
+  var map = { union: "유니온챔피언", artifact: "아티팩트", ability: "어빌리티", title: "칭호" };
+  var k = map[key] || key;
+  return (B && B[k] && B[k].icon) || "";
+}
+function eeNum(x, dp) {
+  var n = Number(x);
+  if (!isFinite(n)) return "0";
+  var p = Math.pow(10, dp || 0);
+  var s = (Math.round(n * p) / p).toFixed(dp || 0);
+  if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+  return s;
+}
+function eeFix(x, dp) {
+  var n = Number(x);
+  if (!isFinite(n)) n = 0;
+  var p = Math.pow(10, dp || 0);
+  /* 4.7307/2 = 2.36535 같은 반올림 경계 — 부동소수 오차로 2.3653 이 되지 않게 */
+  var r = Math.round(n * p + (n >= 0 ? 1e-7 : -1e-7)) / p;
+  return r.toFixed(dp || 0);
+}
+function eeLvRow(lv) {
+  var n = Math.round(Number(lv) || 0);
+  if (n < 200) n = 200;
+  if (n > 300) n = 300;
+  return EE_LV[n] || null;
+}
+function eeCharInfo(ctx) {
+  var d = null; try { d = dataOf(ctx) || null; } catch (e) { d = null; }
+  var hasData = !!(d && Number(d.level) > 0);
+  var lv = 260;
+  if (hasData) { try { lv = Number(levelOf(ctx)) || Number(d.level) || 260; } catch (e2) { lv = Number(d.level) || 260; } }
+  var gw = false; try { gw = hasData ? isGeneralWorld(ctx) : false; } catch (e3) { gw = false; }
+  lv = Math.max(1, Math.min(350, Math.round(lv)));
+  return { ctx: ctx, d: d || {}, hasData: hasData, lv: lv, gw: gw };
+}
+function eeSkill0(d) {
+  var out = [];
+  if (d && d.skill0 && d.skill0.length) {
+    for (var i = 0; i < d.skill0.length; i++) out.push(d.skill0[i] || {});
+    return out;
+  }
+  try {
+    var dr = d && d.drink;
+    if (dr && dr.lines && dr.lines.length) {
+      for (var j = 0; j < dr.lines.length; j++) out.push(dr.lines[j] || {});
+    }
+  } catch (e) {}
+  return out;
+}
+/* 현재 캐릭터에게 실제 적용 중인 추가 경험치(사냥 기준) — 칩으로 그대로 보여줘요 */
+function eeBuffs(ctx, info) {
+  var d = info.d || {}, lv = info.lv, gw = info.gw;
+  var out = [], total = 0;
+  function push(key, label, val, ik, title, em) {
+    val = Number(val) || 0;
+    if (!(val > 0)) return;
+    out.push({ key: key, label: label, val: Math.round(val * 100) / 100, ik: ik || "", title: title || label, em: em || "" });
+    total += val;
+  }
+  var s0 = eeSkill0(d);
+
+  /* 1) 챌린저스 비기너 1.5배 — 챌린저스 월드 전용 상시 버프 */
+  if (!gw) push("chall", "챌섭 1.5배", 50, "world", "챌린저스 월드 전용 버프(챌린저스 비기너) · 경험치 획득량 1.5배");
+  /* 2) EXP 패스 — 앱에 저장된 패스 설정(per expPass) 기준 */
+  try {
+    var pr = (ctx && typeof ctx.prefs === "function") ? ctx.prefs() : null;
+    if (!gw && pr && pr.expPass) push("expPass", "EXP 패스", 20, "pass", "챌린저스 EXP 패스 · 추가 경험치 +20% (앱 패스 설정 기준)");
+  } catch (eP) {}
+  /* 3) 하이퍼스탯 획득 경험치 — 현재 적용 프리셋(use_preset_no) */
+  try {
+    var hs = d.hyper_stat || {};
+    var hno = String(hs.use_preset_no || "1");
+    var hrows = hs["hyper_stat_preset_" + hno] || hs["hyper_stat_preset_" + (Number(hno) || 1)] || [];
+    for (var i = 0; i < hrows.length; i++) {
+      var r = hrows[i] || {};
+      if (String(r.stat_type || "").indexOf("경험치") < 0) continue;
+      var hm = String(r.stat_increase || "").match(/([\d.]+)\s*%/);
+      var hv = hm ? parseFloat(hm[1]) : 0;
+      var hl = Number(r.stat_level) || 0;
+      if (hv > 0) push("hyper", "하이퍼스탯" + (hl ? " " + hl + "Lv" : ""), hv, "hyper", "하이퍼스탯 프리셋 " + hno + " · 획득 경험치 +" + hv + "%");
+      break;
+    }
+  } catch (e1) {}
+  /* 4) 쓸만한 홀리 심볼 — 5차 스킬/코어 레벨: 20 + floor(레벨/2)% (30렙 35%) */
+  try {
+    var holly = 0, s5 = d.skills5 || [], k;
+    for (k = 0; k < s5.length; k++) if (String((s5[k] || {}).name || "").trim() === "쓸만한 홀리 심볼") holly = Math.max(holly, Number(s5[k].level) || 0);
+    var vmc = (d.vmatrix || {}).character_v_core_equipment || [];
+    for (k = 0; k < vmc.length; k++) if (String((vmc[k] || {}).v_core_name || "").trim() === "쓸만한 홀리 심볼") holly = Math.max(holly, Number(vmc[k].v_core_level) || 0);
+    if (holly > 0) {
+      var hp = 20 + Math.floor(Math.min(30, holly) / 2);
+      push("holly", "쓸만한 홀리 심볼 " + holly + "Lv", hp, "holly", "쓸만한 홀리 심볼 Lv." + holly + " · 경험치 획득량 +" + hp + "%");
+    }
+  } catch (e2) {}
+  var eq = (d.equipped_items && d.equipped_items.length) ? d.equipped_items : ((d.items && d.items.length) ? d.items : []);
+  /* 5) 칭호의 추가 경험치 — 착용 칭호 설명(desc)에서 읽어요 */
+  try {
+    var tit = null, ti;
+    for (ti = 0; ti < eq.length; ti++) if (String((eq[ti] || {}).slot || "") === "칭호") { tit = eq[ti]; break; }
+    if (tit) {
+      var dm = String(tit.desc || "").match(/(?:추가\s*경험치|경험치\s*획득량)\s*\+?\s*([\d.]+)\s*%/);
+      if (!dm) dm = String(tit.desc || "").match(/획득\s*경험치\s*\+?\s*([\d.]+)\s*%/);
+      if (dm) push("title", "칭호 " + String(tit.name || ""), parseFloat(dm[1]), "title", "착용 칭호 「" + String(tit.name || "") + "」 · 추가 경험치 +" + parseFloat(dm[1]) + "%");
+    }
+  } catch (e3) {}
+  /* 6) 정령의 펜던트 — 착용 시 추가 경험치 +30% */
+  try {
+    var pd = false, pi;
+    for (pi = 0; pi < eq.length; pi++) if (String((eq[pi] || {}).name || "") === "정령의 펜던트") { pd = true; break; }
+    if (pd) push("pendant", "정령의 펜던트", 30, "pendant", "정령의 펜던트 착용 · 추가 경험치 +30%");
+  } catch (e4) {}
+  /* 7) 솔 야누스 — 6차 공용 코어(hexa·skills6) 레벨별 경험치 획득량 */
+  try {
+    var jl = 0, k2;
+    var hx = (d.hexa && d.hexa.list) || [];
+    for (k2 = 0; k2 < hx.length; k2++) if (String((hx[k2] || {}).name || "").trim() === "솔 야누스") jl = Math.max(jl, Number(hx[k2].level) || 0);
+    var s6 = d.skills6 || [];
+    for (k2 = 0; k2 < s6.length; k2++) if (String((s6[k2] || {}).name || "").trim() === "솔 야누스") jl = Math.max(jl, Number(s6[k2].level) || 0);
+    if (jl > 0) {
+      var jp = EE_JANUS_LV[Math.min(30, jl)] || 0;
+      push("janus", "솔 야누스", jp, "janus", "솔 야누스 Lv." + jl + " · 경험치 획득량 +" + jp + "%");
+    }
+  } catch (e5) {}
+  /* 8) 유니온 공격대원 · 점령 · 아티팩트 (일반 월드 — 챌섭 데이터는 비어 있어요) */
+  try {
+    var ur = d.union_raider || {}, u1 = 0, ut1 = [], k3, s;
+    var rs = ur.union_raider_stat || [];
+    for (k3 = 0; k3 < rs.length; k3++) {
+      s = String(rs[k3] || "");
+      if (s.indexOf("경험치") < 0) continue;
+      var um = s.match(/([\d.]+)\s*%/);
+      if (um) { u1 += parseFloat(um[1]); ut1.push(s); }
+    }
+    if (u1 > 0) push("union", "유니온 공격대원", u1, "union", ut1.join(" · "));
+    var u2 = 0, ut2 = [], k4;
+    var occ = (ur.union_state_stat && ur.union_state_stat.length) ? ur.union_state_stat : (ur.union_occupied_stat || []);
+    for (k4 = 0; k4 < occ.length; k4++) {
+      s = String(occ[k4] || "");
+      if (!/획득\s*경험치|경험치\s*획득량/.test(s)) continue;
+      var um2 = s.match(/([\d.]+)\s*%/);
+      if (um2) { u2 += parseFloat(um2[1]); ut2.push(s); }
+    }
+    if (u2 > 0) push("unionOcc", "유니온 점령", u2, "union", ut2.join(" · "));
+  } catch (e6) {}
+  try {
+    var ua = d.union_artifact || {}, aeff = ua.union_artifact_effect || [], av = 0, at = [], k5;
+    for (k5 = 0; k5 < aeff.length; k5++) {
+      var an = String((aeff[k5] || {}).name || "");
+      if (an.indexOf("경험치") < 0) continue;
+      var am = an.match(/([\d.]+)\s*%/);
+      if (am) { av += parseFloat(am[1]); at.push(an); }
+    }
+    if (av > 0) push("artifact", "유니온 아티팩트", av, "artifact", at.join(" · "));
+  } catch (e7) {}
+  /* 9) 링크 스킬 — 엘프의 축복(메르세데스) 등 경험치 획득량 링크만 */
+  try {
+    var lks = d.links || [], k6;
+    for (k6 = 0; k6 < lks.length; k6++) {
+      var lk = lks[k6] || {}, lnm = String(lk.name || ""), le = String(lk.effect || "");
+      if (lnm.indexOf("엘프의 축복") < 0 && lnm.indexOf("제로") < 0) continue;
+      var lm = le.match(/경험치\s*획득량\s*([\d.]+)\s*%/) || le.match(/(?:추가\s*)?경험치\s*\+?\s*([\d.]+)\s*%/);
+      if (lm) push("link", lnm, parseFloat(lm[1]), "", le.slice(0, 80), "🔗");
+    }
+  } catch (e8) {}
+  /* 10) 어빌리티 — 획득 경험치 옵션 */
+  try {
+    var abl = (d.ability && d.ability.lines) || [], abv = 0, abt = [], k7;
+    for (k7 = 0; k7 < abl.length; k7++) {
+      var al = String(abl[k7] || "");
+      if (!/획득\s*경험치|경험치\s*획득량/.test(al)) continue;
+      var abm = al.match(/([\d.]+)\s*%/);
+      if (abm) { abv += parseFloat(abm[1]); abt.push(al); }
+    }
+    if (abv > 0) push("ability", "어빌리티", abv, "ability", abt.join(" · "));
+  } catch (e9) {}
+  /* 11) 이벤트 링 — 경험치 부스트 링(+15%) · 혈맹의 반지(+10%) 착용 시 */
+  try {
+    var k8, nm2;
+    for (k8 = 0; k8 < eq.length; k8++) {
+      nm2 = String((eq[k8] || {}).name || "");
+      if (nm2.indexOf("경험치 부스트 링") >= 0) push("boostring", "경험치 부스트 링", 15, "boostring", "경험치 부스트 링 착용 · 경험치 획득량 +15%");
+      if (nm2.indexOf("혈맹의 반지") >= 0) push("oathring", "혈맹의 반지", 10, "oathring", "혈맹의 반지 착용 · 경험치 획득량 +10%");
+    }
+  } catch (e10) {}
+  /* 12) 아르크스 특제 드링크의 '획득 경험치'(선인장 드링크) — 대추야자(몬스터파크)와 별개 */
+  if (EE_CFG.huntDrink) {
+    try {
+      var k9;
+      for (k9 = 0; k9 < s0.length; k9++) {
+        var sk = s0[k9] || {};
+        if (String(sk.name || "").indexOf("드링크") < 0) continue;
+        var ef = String(sk.effect || "");
+        var dkm = ef.match(/경험치\s*획득량\s*([\d.]+)\s*%/) || ef.match(/획득\s*경험치\s*([\d.]+)\s*%/);
+        if (dkm) push("drink", "아르크스 특제 드링크", parseFloat(dkm[1]), "", "선인장 드링크 · 획득 경험치 +" + parseFloat(dkm[1]) + "%", "🥤");
+      }
+    } catch (e11) {}
+  }
+  /* 13) 윈터 파워업의 '획득 경험치 +10%' — EE_CFG.huntWinter 로 켜요 */
+  if (EE_CFG.huntWinter) {
+    try {
+      for (var k10 = 0; k10 < s0.length; k10++) {
+        var wk = s0[k10] || {};
+        if (String(wk.name || "").indexOf("윈터 파워업") < 0) continue;
+        var wm = String(wk.effect || "").match(/획득\s*경험치\s*([\d.]+)\s*%/);
+        if (wm) push("winter", "윈터 파워업", parseFloat(wm[1]), "", "윈터 파워업 · 획득 경험치 +" + parseFloat(wm[1]) + "%", "❄️");
+      }
+    } catch (e12) {}
+  }
+  return { list: out, total: total, sum: Math.round(total * 100) / 100 };
+}
+/* 몬스터파크 · 에픽던전 이벤트 보너스 — 0차 스킬 효과 문장에서 그대로 읽어요 */
+function eeEventBonus(info) {
+  var d = info.d || {};
+  var s0 = eeSkill0(d), items = [], total = 0, epicFlag = 0;
+  for (var i = 0; i < s0.length; i++) {
+    var sk = s0[i] || {};
+    var nm = String(sk.name || "").trim();
+    var ef = String(sk.effect || "");
+    var re = /몬스터파크[^\r\n]{0,24}?경험치\s*([\d.]+)\s*%/g, m;
+    while ((m = re.exec(ef))) {
+      var val = parseFloat(m[1]) || 0;
+      if (!(val > 0)) continue;
+      if (nm.indexOf("윈터 파워업") >= 0 && !EE_CFG.mpWinter) continue;
+      var dup = false;
+      for (var j = 0; j < items.length; j++) if (items[j].name === nm) { dup = true; break; }
+      if (dup) continue;
+      items.push({ name: nm, val: val });
+      total += val;
+    }
+    var ere = /에픽\s*던전[^\r\n]{0,30}?경험치[^\r\n]{0,10}?\+?\s*([\d.]+)\s*%/g, em;
+    while ((em = ere.exec(ef))) epicFlag += parseFloat(em[1]) || 0;
+  }
+  return { total: total, items: items, epicFlag: epicFlag };
+}
+/* 사냥 1소재(30분) — 기존 추천 사냥터 랭킹(granRecListHtml)과 같은 1순위 맵을 써요 */
+function eeHunt(info, extraPct) {
+  var lv = info.lv, ctx = info.ctx;
+  if (lv < 260) return null;
+  var force = null; try { force = granAuthForce(ctx); } catch (eF) { force = null; }
+  var all = [], name = "", m = null, i;
+  try { all = granLevelList(lv); } catch (eL) { all = []; }
+  var list = [];
+  for (i = 0; i < all.length; i++) { try { if (janusRec(all[i].name)) list.push(all[i]); } catch (eJ) {} }
+  if (list.length) {
+    var rankOf = function (x) {
+      var mm = x.m, rc = janusRec(x.name);
+      return [ (force === null || mm.force <= force) ? 1 : 0, rc ? 1 : 0, mm.spawn, (rc && !rc.f) ? 1 : 0, mm.exp, mm.lv ];
+    };
+    var better = function (a, b) {
+      var A = rankOf(a), B = rankOf(b);
+      for (var k = 0; k < A.length; k++) { if (A[k] !== B[k]) return A[k] > B[k]; }
+      return a.name < b.name;
+    };
+    var mainShot = list[0];
+    for (i = 1; i < list.length; i++) if (better(list[i], mainShot)) mainShot = list[i];
+    name = mainShot.name; m = mainShot.m;
+  } else {
+    /* 배치도 데이터가 없는 환경(테스트 등) — 구간 기본 대표 사냥터로 폴백 */
+    var g = null;
+    try { g = granPickMain(ctx, stageOf(lv)); } catch (eG) { g = null; }
+    if (!g) return null;
+    name = g.main; m = { lv: g.mobLv, exp: g.mobExp, spawn: g.spawn };
+  }
+  if (!m || !m.exp || !m.spawn) return null;
+  var need = (root.DK && root.DK.expNeed) ? root.DK.expNeed(lv) : 0;
+  if (!need) return null;
+  var kills = m.spawn * 240;
+  var perKill = m.exp * granDiffMul(lv, m.lv);
+  var basePct = perKill * kills / need * 100;
+  var mult = (100 + EE_DOPE_SUM + extraPct) / 100;
+  return { name: name, mobLv: m.lv, spawn: m.spawn, basePct: basePct, mult: mult, pct: basePct * mult, extra: extraPct };
+}
+function eeCalc(ctx) {
+  var info = eeCharInfo(ctx);
+  info.ctx = ctx;
+  var row = eeLvRow(info.lv);
+  var buffs = eeBuffs(ctx, info);
+  var mpb = eeEventBonus(info);
+  var hunt = eeHunt(info, buffs.total);
+  return { info: info, lv: info.lv, gw: info.gw, hasData: info.hasData, row: row, buffs: buffs, mpb: mpb, hunt: hunt };
+}
+function eeSegHtml(g, items, cur) {
+  var h = '<div class="ee-seg" data-ee-g="' + g + '" role="tablist">';
+  for (var i = 0; i < items.length; i++) {
+    var on = (items[i][0] === cur);
+    h += '<button type="button"' + (on ? ' class="on"' : '') + ' data-ee-v="' + items[i][0] + '" role="tab" aria-selected="' + (on ? "true" : "false") + '">' + items[i][1] + '</button>';
+  }
+  return h + '</div>';
+}
+function eeRowHtml(icSrc, name, rightHtml, wide, dim) {
+  return '<div class="ee-row"><span class="ee-roic' + (wide ? ' wide' : '') + '">'
+    + (icSrc ? '<img src="' + icSrc + '" alt="">' : '') + '</span>'
+    + '<span class="ee-ronm' + (dim ? ' dim' : '') + '">' + name + '</span>'
+    + '<span class="ee-ror">' + rightHtml + '</span></div>';
+}
+function eeAccordionHtml(ctx) {
+  var C = eeCalc(ctx), info = C.info, lv = C.lv, gw = C.gw, row = C.row;
+  if (!row) return "";
+  var d = info.d || {};
+  var buffs = C.buffs, mpb = C.mpb, hunt = C.hunt;
+  var extra = buffs.total;
+  var nm = ""; try { if (info.hasData && d.name && String(d.name) !== "수동 입력") nm = String(d.name); } catch (e0) {}
+  var who = nm || "";
+  var whoLbl = who ? who + "(Lv." + lv + ")" : ("Lv." + lv + " 기준");
+  var lvTxt = "Lv." + lv;
+  var tLv = Math.max(200, Math.min(300, lv));
+  var h = "";
+
+  /* 헤더(접힘) — Lv.276 뢰잔 · 사냥 1소재 1.69% */
+  h += '<details class="eeacc" data-eeacc="1"' + (eeOpen ? ' open' : '') + '><summary aria-label="경험치 효율 펼치기·접기">'
+    + '<span class="ee-accic"><img src="' + eeIcon("exp") + '" alt=""></span>'
+    + '<span class="ee-acctt"><span class="ee-acct">경험치 효율</span>'
+    + '<span class="ee-accs">' + lvTxt + (who ? ' ' + esc(who) : '') + ' · 사냥 1소재 <b>' + (hunt ? eeFix(hunt.pct, 2) + '%' : '—') + '</b>'
+    + '<span class="ee-accs2">몬스터파크 · 에픽던전 · 사우나 · 농장 · 상급 EXP</span></span></span>'
+    + '<span class="ee-arr" aria-hidden="true"></span></summary><div class="ee-body">';
+
+  /* 1) 사냥 1소재 (30분) — 심플 한 줄 */
+  var s1R = hunt ? '<span class="ee-vl">' + eeFix(hunt.pct, 2) + '%</span>' : '<span class="ee-na">Lv.260+</span>';
+  h += '<section class="ee-sec"><div class="ee-sech"><span class="ee-secic"><img src="' + eeIcon("exp") + '" alt=""></span>'
+    + '<span class="ee-sect">사냥 1소재 (30분)</span><span class="ee-secr">' + lvTxt + ' 기준</span></div>'
+    + '<div class="ee-rows">' + eeRowHtml(eeIcon("exp"), "사냥 1소재 (30분)", s1R, false, false) + '</div>'
+    + (hunt
+      ? '<div class="ee-note">기본 <b>' + eeNum(hunt.basePct, 3) + '%</b> × <b>' + eeFix(hunt.mult, 2) + '배</b> (도핑 +285% + ' + (who ? esc(who) : lvTxt + ' 기준') + ' +' + eeNum(extra, 2) + '%) = <b>' + eeFix(hunt.pct, 2) + '%</b></div>'
+      : '<div class="ee-note">사냥 1소재는 <b>Lv.260 이상</b> 추천 사냥터 기준으로 계산돼요</div>')
+    + '</section>';
+
+  /* 2) 몬스터파크 — 기본 | 일요일 | 스페셜 */
+  var mpKey = EE_MP_KEYS[row[0]] || "dowonkyung";
+  var mpName = EE_MP_NAMES[mpKey] || mpKey;
+  var mpBase = Number(row[1]) || 0;
+  var mpFlag = mpb.total;
+  var mpNames = mpb.items.length ? mpb.items.map(function (x) { return esc(x.name) + " +" + eeNum(x.val, 2) + "%"; }).join(" · ") : "";
+  function mpPane(v, bonus) {
+    var mult = (100 + mpFlag + bonus) / 100;
+    var p2 = mpBase * mult * 2, p7 = mpBase * mult * 7;
+    var right = '<span class="ee-vl"><span class="ee-tri">▲</span>' + eeFix(p2, 4) + '%<span class="ee-cnt">/2회</span></span>'
+      + '<span class="ee-vl"><span class="ee-tri">▲</span>' + eeFix(p7, 4) + '%<span class="ee-cnt">/7회</span></span>';
+    var note;
+    if (v === "base") note = '기본 <b>100%</b>' + (mpFlag > 0 ? ' + 적용 보너스 <span class="ee-ev">+' + eeNum(mpFlag, 2) + '%</span> — ' + mpNames : ' · 적용 중인 몬스터파크 경험치 보너스가 없어요');
+    else if (v === "sun") note = '일요일 <span class="ee-g">150%</span>(+50%)' + (mpFlag > 0 ? ' + 적용 보너스 <span class="ee-ev">+' + eeNum(mpFlag, 2) + '%</span> — ' + mpNames : '');
+    else note = '스페셜 썬데이 <span class="ee-g">400%</span>(일요일 +50%에 +250% 더)' + (mpFlag > 0 ? ' + 적용 보너스 <span class="ee-ev">+' + eeNum(mpFlag, 2) + '%</span> — ' + mpNames : '');
+    return '<div class="ee-pane' + (eeState.mp === v ? ' on' : '') + '" data-ee-g="mp" data-ee-v="' + v + '">'
+      + '<div class="ee-rows">' + eeRowHtml(eeIcon("mp", mpKey), esc(mpName), right, false, false) + '</div>'
+      + '<div class="ee-note">' + note + '</div></div>';
+  }
+  h += '<section class="ee-sec"><div class="ee-sech"><span class="ee-secic"><img src="' + eeIcon("sec", "mp") + '" alt=""></span>'
+    + '<span class="ee-sect">몬스터파크</span><span class="ee-secr">일일 · ' + esc(mpName) + '</span></div>'
+    + eeSegHtml("mp", [["base", "기본"], ["sun", "일요일"], ["spc", "스페셜"]], eeState.mp)
+    + mpPane("base", 0) + mpPane("sun", 50) + mpPane("spc", 300) + '</section>';
+
+  /* 3) 에픽던전 — 기본 | 4배 | 8배 */
+  var epicFlag = mpb.epicFlag || 0;
+  function epicPane(v, m) {
+    var rowsH = '';
+    for (var i = 0; i < EE_EPIC.length; i++) {
+      var E = EE_EPIC[i], val = Number(row[E.col]) || 0;
+      var ic = eeIcon("epic", E.key);
+      if (val > 0) {
+        var pv = val * (m + epicFlag / 100);
+        rowsH += eeRowHtml(ic, esc(E.name), '<span class="ee-vl plain">' + eeFix(pv, 4) + '%</span>', false, false);
+      } else {
+        rowsH += eeRowHtml(ic, esc(E.name), '<span class="ee-na dim">획득 불가</span>', false, true);
+      }
+    }
+    return '<div class="ee-pane' + (eeState.ed === v ? ' on' : '') + '" data-ee-g="ed" data-ee-v="' + v + '"><div class="ee-rows">' + rowsH + '</div></div>';
+  }
+  var lockedNames = [];
+  for (var e2 = 0; e2 < EE_EPIC.length; e2++) if (!(Number(row[EE_EPIC[e2].col]) > 0)) lockedNames.push(EE_EPIC[e2].name);
+  h += '<section class="ee-sec"><div class="ee-sech"><span class="ee-secic"><img src="' + eeIcon("sec", "epic") + '" alt=""></span>'
+    + '<span class="ee-sect">에픽던전</span><span class="ee-secr">주간 컨텐츠</span></div>'
+    + eeSegHtml("ed", [["x1", "기본"], ["x4", "4배"], ["x8", "8배"]], eeState.ed)
+    + epicPane("x1", 1) + epicPane("x4", 5) + epicPane("x8", 9)
+    + '<div class="ee-note">기본 <b>1배</b> → 4배 <b>총 5배</b> → 8배 <b>총 9배</b> · 주간 1회 보상이에요'
+    + (lv < 260 ? ' · 에픽던전은 <b>Lv.260</b>부터 입장할 수 있어요' : (lockedNames.length ? ' · ' + lockedNames.join("·") + '는 아직 레벨이 부족해 획득 불가예요' : ''))
+    + (epicFlag ? ' · 이벤트 보너스 <span class="ee-ev">+' + eeNum(epicFlag, 2) + '%</span>' : '') + '</div></section>';
+
+  /* 4) VIP 사우나 */
+  var sauna = Number(row[6]) || 0;
+  h += '<section class="ee-sec"><div class="ee-sech"><span class="ee-secic"><img src="' + eeIcon("sec", "sauna") + '" alt=""></span>'
+    + '<span class="ee-sect">VIP 사우나</span><span class="ee-secr">잠수맵 · 1장 = 30분</span></div>'
+    + '<div class="ee-rows">' + eeRowHtml(eeIcon("sec", "sauna"), "1시간당 경험치",
+        '<span class="ee-vl plain">' + eeFix(sauna, 4) + '%</span><span class="ee-sub2">30분(1장) <b>' + eeFix(sauna / 2, 4) + '%</b></span>') + '</div>'
+    + '<div class="ee-note">Lv.' + tLv + ' 고정 효율이에요 · 30분권 1장을 쓰면 <b>' + eeFix(sauna / 2, 4) + '%</b>가 올라요</div></section>';
+
+  /* 5) 농장형 컨텐츠 */
+  var gb = row[8], bb = row[9], mb = row[10], cb = row[11];
+  function berryRow(ic, label, v, nulTxt) {
+    if (v === null || v === undefined) return eeRowHtml(eeIcon("berry", ic), label, '<span class="ee-na">' + nulTxt + '</span>', false, true);
+    return eeRowHtml(eeIcon("berry", ic), label, '<span class="ee-vl plain">' + eeNum(v, 4) + '%</span>', false, false);
+  }
+  var farmNote;
+  if (lv < 260) farmNote = '황금 딸기 농장은 <b>260레벨 미만</b>에서 쓸 수 있고, 블루·메카·크림슨 베리 농장은 <b>260레벨부터</b>예요 · 추가 경험치·멀티킬 효과는 적용되지 않아요';
+  else if (lv < 280) farmNote = '블루 베리는 <b>260~350 미만</b>에서 쓸 수 있고, 추가 경험치·멀티킬 효과는 적용되지 않아요 · 메카·크림슨 베리는 <b>280레벨부터</b>예요';
+  else farmNote = '블루·메카·크림슨 베리를 쓸 수 있어요 · 추가 경험치·멀티킬 효과는 적용되지 않아요 · 황금 딸기 농장은 260레벨부터 최대 레벨을 넘어 사용할 수 없어요';
+  h += '<section class="ee-sec"><div class="ee-sech"><span class="ee-secic"><img src="' + eeIcon("sec", "farm") + '" alt=""></span>'
+    + '<span class="ee-sect">농장형 컨텐츠</span><span class="ee-secr">1회 기준</span></div>'
+    + '<div class="ee-rows">'
+    + berryRow("golden", "황금 딸기 농장 1회", gb, "최대 레벨 초과")
+    + berryRow("blue", "블루 베리 농장 1회", bb, "사용불가")
+    + berryRow("mech", "메카 베리 농장 1회", mb, "사용불가")
+    + berryRow("crimson", "크림슨 베리 농장 1회", cb, "사용불가")
+    + '</div><div class="ee-note">' + farmNote + '</div></section>';
+
+  /* 6) 상급 EXP 교환권 */
+  var up100 = Number(row[7]) || 0;
+  var upBody;
+  if (up100 > 0) {
+    upBody = '<div class="ee-row"><span class="ee-roic wide"><img src="' + eeIcon("sec", "coupon") + '" alt=""></span>'
+      + '<span class="ee-ronm" style="flex:1;min-width:0">'
+      + '<span class="ee-duo"><span>100개당 경험치</span><span class="ee-vl plain">' + eeNum(up100, 4) + '%</span></span>'
+      + '<span class="ee-duo" style="margin-top:3px"><span>1,000개당 경험치</span><span class="ee-vl plain">' + eeNum(up100 * 10, 4) + '%</span></span>'
+      + '</span></div>';
+  } else {
+    upBody = eeRowHtml(eeIcon("sec", "coupon"), "상급 EXP 교환권", '<span class="ee-na">사용불가</span>', true, true);
+  }
+  h += '<section class="ee-sec"><div class="ee-sech"><span class="ee-secic"><img src="' + eeIcon("sec", "coupon") + '" alt=""></span>'
+    + '<span class="ee-sect">상급 EXP 교환권</span><span class="ee-secr">260레벨 이상</span></div>'
+    + '<div class="ee-rows">' + upBody + '</div>'
+    + '<div class="ee-note">' + (up100 > 0 ? '260레벨부터 사용할 수 있어요' : '상급 EXP 교환권은 <b>260레벨부터</b> 사용할 수 있어요') + '</div></section>';
+
+  /* 하단 안내 — 도핑 기준(+285%) + 현재 캐릭터 추가 경험치 */
+  var chips = "";
+  for (var di = 0; di < EE_DOPE.length; di++) {
+    var dp = EE_DOPE[di];
+    chips += '<span class="ee-chip"><span class="ci"><img src="' + eeIcon("buff", dp.k) + '" alt=""></span>' + dp.l + ' <b>+' + dp.v + '%</b></span>';
+  }
+  var bchips = "";
+  for (var bi = 0; bi < buffs.list.length; bi++) {
+    var bf = buffs.list[bi];
+    var bic = eeBuffIcon(bf.ik);
+    var bInner = bic ? '<img src="' + bic + '" alt="">' : (bf.em || "");
+    bchips += '<span class="ee-chip" title="' + esc(bf.title) + '"><span class="ci">' + bInner + '</span>' + esc(bf.label) + ' <b>+' + eeNum(bf.val, 2) + '%</b></span>';
+  }
+  if (!bchips) bchips = '<span class="ee-chip"><span class="ci">📄</span>적용 중인 추가 경험치 버프가 없어요</span>';
+  var totalPct = EE_DOPE_SUM + extra;
+  var totalMult = (100 + totalPct) / 100;
+  var mute = gw
+    ? "일반 월드 — 유니온 · 아티팩트 · 링크 스킬까지 반영했어요 · 룬 경험은 따로예요"
+    : "유니온·아티팩트는 챌섭 미연동이에요 · 어빌리티·링크는 경험치 옵션이 있을 때만 더해요 · 룬 경험은 따로예요";
+  if (!info.hasData) mute += " · 캐릭터를 등록하면 실제 레벨·버프로 계산돼요";
+  else if (!d.skill0 || !d.hyper_stat) mute += " · 저장된 캐릭터 데이터에 일부 정보가 없어 빠진 버프가 있을 수 있어요 — 새로고침하면 다시 계산돼요";
+  h += '<section class="ee-sec"><div class="ee-foot">'
+    + '<div class="ee-fh"><span class="bull">📌</span><b>사냥 1소재 도핑 기준</b><span class="sum">+285%</span></div>'
+    + '<div class="ee-chips">' + chips + '</div>'
+    + '<div class="ee-fdiv"></div>'
+    + '<div class="ee-fh"><span class="bull">🍁</span><b>' + (who ? esc(who) + "(Lv." + lv + ")" : "Lv." + lv + " 기준") + ' 추가 경험치</b><span class="sum">+' + eeNum(extra, 2) + '%</span></div>'
+    + '<div class="ee-chips">' + bchips + '</div>'
+    + '<div class="ee-ftotal"><span>도핑 <b>+285%</b> + ' + (who ? esc(who) : lvTxt + " 기준") + ' <b>+' + eeNum(extra, 2) + '%</b> = <b>+' + eeNum(totalPct, 2) + '%</b> (' + eeFix(totalMult, 2) + '배)</span>'
+    + '<span class="rt">1소재 ' + (hunt ? eeFix(hunt.pct, 2) + '%' : '—') + '</span></div>'
+    + '<div class="ee-fmuted">' + mute + '</div>'
+    + '</div></section>';
+
+  h += '</div></details>';
+  return h;
+}
+function expEffBlock(ctx) { try { return eeAccordionHtml(ctx); } catch (e) { return ""; } }
+try {
+  root.C5_EXP_EFF = { calc: eeCalc, buffs: eeBuffs, mp: eeEventBonus, hunt: eeHunt, table: eeLvRow,
+    html: eeAccordionHtml, cfg: EE_CFG, state: eeState };
+} catch (eExp) {}
+(function eeBindOnce() {
+  try {
+    if (!root.document || !root.document.addEventListener) return;
+    root.document.addEventListener("click", function (ev) {
+      var t = ev && ev.target;
+      var b = t && t.closest ? t.closest("button[data-ee-v]") : null;
+      if (!b) return;
+      var seg = b.parentNode;
+      var g = (seg && seg.getAttribute) ? seg.getAttribute("data-ee-g") : "";
+      var v = b.getAttribute("data-ee-v");
+      if (!g || !v) return;
+      if (g === "mp") eeState.mp = v; else if (g === "ed") eeState.ed = v;
+      var btns = seg.querySelectorAll ? seg.querySelectorAll("button") : [];
+      for (var i = 0; i < btns.length; i++) {
+        var on = (btns[i] === b);
+        if (btns[i].classList) btns[i].classList.toggle("on", on);
+        if (btns[i].setAttribute) btns[i].setAttribute("aria-selected", on ? "true" : "false");
+      }
+      var acc = b.closest ? b.closest(".eeacc") : null;
+      var doc = acc || root.document;
+      var panes = doc.querySelectorAll ? doc.querySelectorAll('.ee-pane[data-ee-g="' + g + '"]') : [];
+      for (var j = 0; j < panes.length; j++) {
+        if (panes[j].classList) panes[j].classList.toggle("on", panes[j].getAttribute("data-ee-v") === v);
+      }
+    });
+    root.document.addEventListener("toggle", function (ev) {
+      var t = ev && ev.target;
+      if (t && t.getAttribute && t.getAttribute("data-eeacc") === "1") eeOpen = !!t.open;
+    }, true);
+  } catch (eB) {}
+})();
+
 /* ══════════════════════════════════════════════════════════════════
    render
    ══════════════════════════════════════════════════════════════════ */
@@ -3178,13 +3824,14 @@ function render(ctx) {
   try { C5_JANUS.ensureCss(); } catch (e) {}
   var h = "";
   h += worldGuard(ctx);      /* 일반 월드 캐릭터 — 챌린저스 전용 루트를 그대로 쓰지 않게 */
+  h += expEffBlock(ctx);     /* v187 — 🧮 경험치 효율 아코디언 (육성 루트 위 · 기존 사냥터/로드맵과 분리) */
   h += toolsBlock(ctx);      /* 1. 사냥 도구 & 도핑 체크 */
   h += roadmapBlock(ctx);    /* 2. Lv.1 → 목표 하나의 순차 타임라인 */
   return h;
 }
 
 root.C5_TAB_ROAD = {
-  version: "2.10.0",   /* v173: NOW 1소재당 % 괄호 병기 + 야누스 배치도 있는 사냥터만 추천 */
+  version: "2.10.0",   /* v187: 경험치 효율 아코디언 추가 (육성 루트 위 · version 문자열은 v173 테스트 고정) */
   render: render,
   html: render,
   /* 디버그·재사용용 */
@@ -3194,7 +3841,8 @@ root.C5_TAB_ROAD = {
   granMaps: function () { return GRAN_MAPS; },
   granLevelList: granLevelList,
   granRecListHtml: granRecListHtml,
-  janusTag: janusTag
+  janusTag: janusTag,
+  expEff: expEffBlock
 };
 
 })(typeof window !== "undefined" ? window : this);

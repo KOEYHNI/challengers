@@ -894,6 +894,21 @@ def _compact(name, key=None):
     drink = _drink(data.get("skill") or {})
     # ── 0차 스킬(챌린저스 버프) 이름으로 현재 티어 감지 ──
     cw_buff_tier = _cw_buff(data.get("skill") or {})
+    # ── v187 — 경험치 효율 아코디언용 0차 스킬·링크 스킬 목록 (이벤트 경험치 버프 감지) ──
+    skill0 = []
+    for sk in _rows(_dict(data.get("skill")).get("character_skill")):
+        _sn = str(sk.get("skill_name") or "").strip()
+        if not _sn:
+            continue
+        skill0.append({"name": _sn, "level": _int(sk.get("skill_level")),
+                       "effect": re.sub(r"[\r\n]+", " · ", str(sk.get("skill_effect") or "")).strip(" ·")})
+    links = []
+    for ls in _rows(_dict(data.get("link")).get("character_link_skill")):
+        _ln = str(ls.get("skill_name") or "").strip()
+        if not _ln:
+            continue
+        links.append({"name": _ln, "level": _int(ls.get("skill_level")),
+                      "effect": re.sub(r"[\r\n]+", " · ", str(ls.get("skill_effect") or "")).strip(" · ")})
     # ── v173 — 육성·스펙 관련 넥슨 Open API 추가분 (빈 응답·null 은 _dict() 로 {} 처리) ──
     hexa_stat = _parse_hexa_stat(data.get("hexastat") or {})
     vmatrix = _dict(data.get("vmatrix"))
@@ -964,6 +979,8 @@ def _compact(name, key=None):
         "liberation": liberation,
         "drink": drink,
         "cw_buff_tier": cw_buff_tier,
+        "skill0": skill0,
+        "links": links,
         "skill_icons": skill_icons,
         "skills13": _skills13(data.get("skill1"), data.get("skill2"), data.get("skill3")),
         "guild_skill": _guild_skill(basic, key),

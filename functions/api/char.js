@@ -850,6 +850,19 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
   const liberation = buildLiberation(other, items, scheduler);
   const drink = parseDrink(skill0);
   const cwBuffTier = parseCwBuff(skill0);
+  /* v187 — 경험치 효율 아코디언용 0차 스킬·적용 링크 스킬 목록 */
+  const skill0List = [];
+  for (const r of rows(obj(skill0).character_skill)) {
+    const nm = String(r.skill_name || "").trim();
+    if (!nm) continue;
+    skill0List.push({ name: nm, level: intVal(r.skill_level), effect: String(r.skill_effect || "").replace(/[\r\n]+/g, " · ").replace(/^[ ·]+|[ ·]+$/g, "") });
+  }
+  const linksList = [];
+  for (const ls of rows(obj(lk).character_link_skill)) {
+    const nm = String(ls.skill_name || "").trim();
+    if (!nm) continue;
+    linksList.push({ name: nm, level: intVal(ls.skill_level), effect: String(ls.skill_effect || "").replace(/[\r\n]+/g, " · ").replace(/^[ ·]+|[ ·]+$/g, "") });
+  }
   /* v173 — 육성·스펙 관련 넥슨 Open API를 모두 payload 에 담아요(일반 월드 전환 뒤에도 그대로 쓸 수 있게).
      빈 응답·null(챌린저스 월드의 union 등)은 obj() 로 빈 객체가 돼 안전해요. */
   const ex = obj(extraIn);
@@ -905,6 +918,8 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
     liberation,
     drink,
     cw_buff_tier: cwBuffTier,
+    skill0: skill0List,
+    links: linksList,
     skill_icons: skillIcons,
     skills5,
     skills6,
