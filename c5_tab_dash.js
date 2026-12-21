@@ -4068,10 +4068,8 @@
   /* 42차 — 환산 표의 「헥사스탯N 떡작」 표기를 읽기 쉽게 (코어가 아니라 스탯 강화 슬롯) */
   function coreLabel(nm) {
     var s0 = String(nm == null ? "" : nm);
-    if (/헥사스탯/.test(s0) && /떡작/.test(s0)) {
-      var m0 = s0.match(/헥사스탯\s*([0-9]+)/);
-      return "헥사스탯 " + (m0 ? m0[1] : "1") + " (스탯 강화)";
-    }
+    /* v185 — 환산주스탯 표기 그대로: 헥사스탯3 떡작 (주보크) 처럼 무엇을 찍는지까지 보여 줘요 */
+    if (/헥사스탯/.test(s0)) return s0.replace(/\s+/g, " ").trim();
     return s0;
   }
 
@@ -4135,14 +4133,18 @@
   }
   /* 조합 키 → 단계 배열 (없는 조합은 현 강화 순서로 대체) */
   function hxSteps(X, st) {
-    var K = st.eff + "|" + st.opp + "|" + (st.start === "c30" ? "30" : "cur");
-    var s = X.orders && X.orders[K];
+    var sk = (st.start === "c30") ? "30" : (st.start === "reset" ? "reset" : "cur");
+    var s = X.orders && X.orders[st.eff + "|" + st.opp + "|" + sk];
     if (!s) s = X.orders ? X.orders[st.eff + "|" + st.opp + "|cur"] : "";
     return hxParse(s);
   }
   /* 단계별 소모(조각·기운) — 이전 레벨에서 목표 레벨까지 누적표 차이 */
   function hxCosts(X, steps, start) {
-    var prev = {}, out = [], i;
+    /* v185 — 시작 레벨: 현재 강화·강코 30렙은 X.cur(캐릭터 현재 코어 레벨)에서, 초기화 후는 0에서 시작해요 */
+    var prev = {}, out = [], i, kk;
+    if (start !== "reset" && X && X.cur && typeof X.cur === "object") {
+      for (kk in X.cur) if (Object.prototype.hasOwnProperty.call(X.cur, kk)) prev[kk] = hxInt(X.cur[kk]);
+    }
     for (i = 0; i < steps.length; i++) {
       var s = steps[i], core = (X.cores || [])[s.c - 1] || {};
       var tb = (core.tb && X.tables) ? X.tables[core.tb] : null;
@@ -4222,6 +4224,18 @@
     if (/^generalCore/i.test(id)) return "G";
     return "X";
   }
+  /* v185 — 타직업 코어 id → 비용표(환산주스탯 공통 · 히어로 표에서 확인한 유형별 표) */
+  function hexaTbFor(id) {
+    id = String(id || "");
+    if (/^masteryCore/i.test(id)) return "master";
+    if (/^reinCore/i.test(id)) return "reinforce";
+    if (/^skillCore1$/i.test(id) || /^skillCore2$/i.test(id)) return "skill12";
+    if (/^skillCore3$/i.test(id)) return "skill3";
+    if (/^skillCore/i.test(id)) return "skill12";
+    if (/^generalCore2/i.test(id)) return "common2";
+    if (/^generalCore3/i.test(id)) return "common3";
+    return "";
+  }
   function jobHexaX(jobName) {
     /* 40차 P0 #6 — 히어로는 «한 가지 순서»만 써요.
        히어로 탭은 C5_HERO.hexaScouter(조각·기운 표 포함)를 쓰는데,
@@ -4241,13 +4255,15 @@
     for (var i = 0; i < e.cores.length; i++) {
       var c = e.cores[i] || [];
       var id = String(c[0] || ""), nm = String(c[1] || ""), path = String(c[2] || "");
-      cores.push({ i: i + 1, n: nm, t: hexaCoreType(id), icon: nm, url: path, tb: "" });
+      cores.push({ i: i + 1, n: nm, t: hexaCoreType(id), icon: nm, url: path, tb: hexaTbFor(id) });
     }
+    var TB = null;
+    try { TB = (root.C5_HERO && root.C5_HERO.hexaScouter && root.C5_HERO.hexaScouter.tables) || null; } catch (eTb) { TB = null; }
     return {
       job: String(jobName || ""), label: "6차 강화 순서 추천",
       source: "https://maplescouter.com/ko/manual/hexa",
       capturedAt: "2026-12-16", standard: "환산주스탯 헥사 순서",
-      cores: cores, orders: e.orders, tables: null, meta: e.meta || null
+      cores: cores, orders: e.orders, tables: TB, meta: e.meta || null
     };
   }
   function hxImgTag(B, core) {
@@ -4374,7 +4390,15 @@
     var hsOpen = hxHexaStatOpen(B && B.data);
     if (hsOpen) {
       var hsNo = hxHexaStatNo(coreName);
-      if (hsNo) return hsOpen[hsNo] ? 1 : 0;      /* 이미 개방·강화된 헥사스탯은 완료(Lv.1 이상) */
+      if (hsNo) {
+        /* v185 — 헥사스탯N의 실제 레벨 합(0~20). 환산주스탯 표기 «헥사스탯3 0→20 레벨»과 같은 단위 */
+        var hsD = (B && B.data && B.data.hexa_stat) || {}, hsC = hsD.cores || [], hq, hsLv = 0;
+        for (hq = 0; hq < hsC.length; hq++) {
+          var hc0 = hsC[hq] || {};
+          if (hxInt(hc0.no || (hq + 1)) === hsNo) { hsLv = hxInt(hc0.level_sum); break; }
+        }
+        return hsLv;
+      }
     }
     var map = myCoreMap(B);
     var nm = normSkill(coreName);
@@ -4446,6 +4470,94 @@
       + '</div>';
   }
 
+  /* ── v185: 타일 탭 플로팅 툴팁 (환산주스탯 툴팁과 같은 검은 팝오버) ──────────
+     코어명 · 레벨 구간 · 이번 단계 필요 기운/조각 · 현재 강화 대비(누적) 필요량 */
+  var HX_TIP = { scope: "hero", idx: -1 };
+  function hxTipData(X, steps, costs, i) {
+    var s = steps[i] || {}, c = costs[i] || {}, core = hxCore(X, s.c);
+    var nm = coreLabel(core.n || "");
+    var has = !!c.has;
+    var piece = has ? hxInt(c.piece) : 0, sole = has ? hxInt(c.sole) : 0;
+    var cp = 0, cs = 0, j;
+    for (j = 0; j <= i && j < costs.length; j++) {
+      if (costs[j] && costs[j].has) { cp += hxInt(costs[j].piece); cs += hxInt(costs[j].sole); }
+    }
+    var from = c.from == null ? 0 : hxInt(c.from), lv = hxInt(s.lv);
+    var isHexa = (core.t === "X") || /헥사스탯/.test(String(core.n || ""));
+    var lvTxt;
+    if (c.done) lvTxt = "Lv." + lv + " (강화 코어 30레벨 완료)";
+    else if (isHexa) {
+      var m = String(core.n || "").match(/헥사스탯\s*([0-9]+)/);
+      lvTxt = "헥사스탯" + (m ? m[1] : "") + " " + from + "→" + lv + " 레벨";
+    } else lvTxt = from + "→" + lv + " 레벨";
+    return { name: nm, lv: lvTxt, has: has, piece: piece, sole: sole, cumPiece: cp, cumSole: cs, from: from, lvNum: lv, done: !!c.done };
+  }
+  function hxTipHTML(X, steps, costs, i) {
+    var d = hxTipData(X, steps, costs, i);
+    return '<button type="button" class="c5hx-tipx" data-tipx="1" aria-label="닫기">✕</button>'
+      + '<div class="c5hx-tip-nm">' + esc(d.name) + '</div>'
+      + '<div class="c5hx-tip-row c5hx-tip-lv">' + esc(d.lv) + '</div>'
+      + (d.has
+          ? '<div class="c5hx-tip-row">기운 <b class="c5hx-tip-sole">' + comma(d.sole) + '개</b>, 조각 <b class="c5hx-tip-piece">' + comma(d.piece) + '개</b> 필요</div>'
+          : '<div class="c5hx-tip-row">기운·조각 비용 정보가 없어요</div>')
+      + (d.done ? '' : '<div class="c5hx-tip-row c5hx-tip-cum">현재 강화 대비(누적)<br>기운 <b class="c5hx-tip-sole">' + comma(d.cumSole) + '개</b>, 조각 <b class="c5hx-tip-piece">' + comma(d.cumPiece) + '개</b> 필요</div>');
+  }
+  function hxTipAt(X, st, idx) {
+    var steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start);
+    return hxTipHTML(X, steps, costs, idx);
+  }
+  try {
+    if (root) { root.C5HX_TIP = hxTipHTML; root.C5HX_TIPDATA = hxTipData; root.C5HX_TIPAT = hxTipAt; }
+  } catch (eTipExp) {}
+  function hxTipHide(doc) {
+    try {
+      if (doc && doc.getElementById) {
+        var el = doc.getElementById("c5hx-tip");
+        if (el && el.parentNode && el.parentNode.removeChild) el.parentNode.removeChild(el);
+      }
+    } catch (e) {}
+    HX_TIP.idx = -1;
+  }
+  function hxTipScopeX(doc, scope) {
+    if (scope === "job") {
+      var jw = (doc && doc.getElementById) ? doc.getElementById("c5hxj-wrap") : null;
+      var jn = (jw && jw.getAttribute) ? (jw.getAttribute("data-job") || "") : "";
+      return jn ? jobHexaX(jn) : null;
+    }
+    var H = (root && root.C5_HERO) || null;
+    return H ? (H.hexaScouter || null) : null;
+  }
+  function hxTipShow(doc, scope, idx) {
+    hxTipHide(doc);
+    try {
+      var X = hxTipScopeX(doc, scope);
+      if (!X) return;
+      var st = hxState(scope), steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start);
+      if (!steps[idx]) return;
+      var sel = (scope === "job") ? "#c5hxj-wrap" : "#c5hx-wrap";
+      var tile = (doc.querySelector) ? doc.querySelector(sel + ' [data-hx="tile"][data-i="' + idx + '"]') : null;
+      if (!tile || typeof tile.getBoundingClientRect !== "function" || !doc.createElement || !doc.body) return;
+      var tip = doc.createElement("div");
+      tip.id = "c5hx-tip"; tip.className = "c5hx-tip"; tip.setAttribute("role", "tooltip");
+      tip.innerHTML = hxTipHTML(X, steps, costs, idx);
+      tip.style.position = "fixed"; tip.style.zIndex = "9999"; tip.style.visibility = "hidden";
+      doc.body.appendChild(tip);
+      var r = tile.getBoundingClientRect();
+      var vw = hxInt(root.innerWidth) || 390, vh = hxInt(root.innerHeight) || 844;
+      var tw = hxInt(tip.offsetWidth) || 240, th = hxInt(tip.offsetHeight) || 128;
+      var left = r.left + r.width / 2 - tw / 2;
+      var maxL = Math.max(8, vw - tw - 8);
+      if (left < 8) left = 8;
+      if (left > maxL) left = maxL;
+      var top = r.top - th - 8;
+      if (top < 8) top = r.bottom + 8;
+      if (top + th > vh - 8) top = Math.max(8, vh - th - 8);
+      tip.style.left = Math.round(left) + "px"; tip.style.top = Math.round(top) + "px";
+      tip.style.visibility = "visible";
+      HX_TIP.scope = scope; HX_TIP.idx = idx;
+    } catch (e) {}
+  }
+
   /* ── 선택한 단계 요약(툴팁 대신 카드 안에 고정 표시) ── */
   function hxSelBox(B, X, steps, costs, st) {
     if (st.sel < 0 || st.sel >= steps.length) {
@@ -4461,7 +4573,7 @@
       + '<div class="c5hx-selr">' + lvTxt;
     if (c.has) out += ' · 조각 <b>' + comma(c.piece) + '</b> · 기운 <b>' + comma(c.sole) + '</b>'
       + ' · <span class="c5hx-money">≈' + hxWon(c.piece, st.price) + '억</span> (조각 1개 ' + comma(st.price) + '만 메소)';
-    else out += ' · 조각·기운 대신 <b>메소</b>로 강화하는 코어';
+    else out += ' · 기운·조각 비용 정보가 없어요';
     out += '</div>';
     if (st.mode === "stack") {
       var acc = {}, i;
@@ -4555,7 +4667,7 @@
       + ' · 조각 1개 ' + comma(st.price) + '만 메소로 계산하면 <b>≈' + hxWon(tp, st.price) + '억</b><br>'
       + '환산주스탯 계산기의 순서를 ' + esc(X.capturedAt || "") + '에 그대로 옮겼어요. '
       + '바뀌는 순서는 조각·기운을 아끼는 기준이고, 조각 가격은 위 소모 금액 계산에만 쓰여요.<br>'
-      + '내 스펙 구간은 6차 강화가 0인 캐릭터를 기준으로 잡았어요.<br>'
+      + '내 스펙 구간·시작 레벨은 ' + esc(X.character || "환산 기준") + ' 캐릭터 기준이에요.<br>'
       + '<b>환산주스탯을 참고해 계산한 추천</b>이라 실제 세팅·직업·코어 비중에 따라 '
       + '<b>오차 범위</b>가 있을 수 있어요.</div>'
       + '</div>';
@@ -4596,8 +4708,24 @@
     doc.addEventListener("click", function (e) {
       var t = e && e.target;
       if (!t || !t.closest) return;
+      /* v185 — 툴팁 닫기 버튼 */
+      if (t.closest("#c5hx-tip, .c5hx-tipx")) {
+        var scT = HX_TIP.scope || "hero";
+        hxTipHide(doc);
+        var stT = hxState(scT); stT.sel = -1; hxSave(scT);
+        hxRepaint(B, scT);
+        if (e.preventDefault) e.preventDefault();
+        return;
+      }
       var el = t.closest("[data-hx]");
       if (!el) {
+        /* v185 — 바깥 영역을 누르면 툴팁을 닫아요 */
+        if (HX_TIP.idx >= 0) {
+          var scO = HX_TIP.scope || "hero";
+          hxTipHide(doc);
+          var stO = hxState(scO); stO.sel = -1; hxSave(scO);
+          hxRepaint(B, scO);
+        }
         var acc = t.closest("details.c5hx-fold[open]");
         if (acc && !t.closest("summary,button,input,select,a,.c5hx-t,.c5hx-cell,[data-hx]")) {
           acc.open = false;
@@ -4629,7 +4757,9 @@
       hxSave(scope);
       if (e.preventDefault) e.preventDefault();
       hxRepaint(B, scope);
-      var target = (k === "tile" && st.sel >= 0) ? doc.getElementById("c5hx-sel") : null;
+      hxTipHide(doc);
+      if (k === "tile" && st.sel >= 0) hxTipShow(doc, scope, st.sel);
+      var target = (k === "tile" && st.sel >= 0 && HX_TIP.idx < 0) ? doc.getElementById("c5hx-sel") : null;
       try { if (target && target.scrollIntoView) target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (err) {}
     }, false);
   }
@@ -4715,7 +4845,9 @@
       var foot = c.has
         ? "조각 <b>" + comma(c.piece) + "</b>" + (c.sole ? " · 기운 <b>" + comma(c.sole) + "</b>" : "")
         : (SIX_TC[core.t] || "코어");
-      var lvTxt = (my != null) ? ("내 " + my + " → " + s.lv) : (c.from ? "Lv." + c.from + " → " + s.lv : "→ Lv." + s.lv);
+      var lvTxt = (core.t === "X" || /헥사스탯/.test(String(core.n || "")))
+        ? (hxInt(c.from) + " → " + s.lv)
+        : ((my != null) ? ("내 " + my + " → " + s.lv) : (c.from ? "Lv." + c.from + " → " + s.lv : "→ Lv." + s.lv));
       h += '<div class="c5d-six' + (picks === 0 ? " now" : "") + '">'
         + '<div class="c5d-sixh"><span class="c5d-st ' + (picks === 0 ? "pre" : "none") + '">' + (picks + 1) + '순위</span>'
         + '<span class="c5d-sixlv mono">' + lvTxt + '</span></div>'
@@ -4726,8 +4858,7 @@
         + '</div>';
       picks++;
     }
-    /* 1차 — 내 스펙 구간 안쪽 우선, 2차 — 모자라면 구간 밖에서 채움 */
-    for (i = 0; i < steps.length && picks < 6; i++) pickStep(i, false);
+    /* v185 — 환산주스탯 순서 그대로 1~6순위를 골라요 (흐름 우선순위로 순서를 바꾸지 않아요: 구간 밖 단계도 순서대로) */
     for (i = 0; i < steps.length && picks < 6; i++) pickStep(i, true);
     if (!picks) h += '<div class="c5d-note c5d-sixnone">지금은 더 강화할 단계가 없어요.</div>';
     h += '</div>'
@@ -5358,6 +5489,18 @@
     ".c5hx-selr{margin-top:2px;font-size:9px;color:#9aa2b5}",
     ".c5hx-selr b{color:#fda4af}",
     ".c5hx-money{color:#facc15;font-weight:700}",
+    /* v185 — 타일 탭 플로팅 툴팁 (검은 팝오버) */
+    ".c5hx-tip{position:fixed;z-index:9999;box-sizing:border-box;max-width:min(300px,calc(100vw - 16px));",
+    "background:#0a0a0b;border:1px solid #3a3a3a;border-radius:14px;padding:11px 14px 10px;",
+    "color:#e8e8ea;font-size:11.5px;line-height:1.55;text-align:center;word-break:keep-all;",
+    "box-shadow:0 14px 36px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.04) inset}",
+    ".c5hx-tip-nm{font-size:12.5px;font-weight:800;color:#fff;padding-bottom:7px}",
+    ".c5hx-tip-row{padding:6px 0;border-top:1px solid rgba(255,255,255,.12);color:#d6d9e0}",
+    ".c5hx-tip-sole{color:#7ee787;font-weight:800}",
+    ".c5hx-tip-piece{color:#facc15;font-weight:800}",
+    ".c5hx-tipx{position:absolute;top:-9px;right:-9px;width:24px;height:24px;border-radius:50%;",
+    "border:1px solid #4a4a4a;background:#1c1c1e;color:#e8e8ea;font-size:11px;line-height:1;",
+    "display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}",
     ".c5hx-accw{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px;padding-top:6px;border-top:1px dashed #2f2f2f}",
     ".c5hx-acc{display:inline-flex;align-items:center;gap:3px;font-size:8.5px;color:#b6bcc9;white-space:nowrap}",
     ".c5hx-acc b{color:#fff;font-weight:800}",
