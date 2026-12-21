@@ -1,3 +1,21 @@
+## v179 (2026-12-21 KST · 세부 스펙 효율 저장·초기화 버튼 삭제 · 헤더 클립보드 복사 아이콘(SVG) · ? 도움말 팝오버 · 표 초슬림(헤더 29px · 입력 행 30px))
+
+- **🗑️ 세부 스펙 효율 `저장`·`초기화` 버튼 삭제 (`c5_calc.js` `renderSpecEffHtml`·`paintSpecEff`·CSS)**: 사용자 지시 «저장초기화버튼삭제해 없어도된다».
+  - `.c5e-sv`(저장/초기화 묶음) CSS·마크업과 `data-c5e="save"`·`data-c5e="reset"` 핸들러를 지웠어요.
+  - 수치 입력(`data-c5e-k`)은 입력 즉시 재계산 + 즉시 자동 저장(`speffPersist(true)` → `c5c_speff_v1@닉`)돼요. 안내도 «수치를 바꾸면 오른쪽 값이 바로 다시 계산되고 자동으로 저장돼요»로 바꿨어요.
+- **📋 헤더 맨 왼쪽 클립보드 복사 아이콘 버튼 (`c5_calc.js` `.c5e-cp` · `data-c5e="copy"` · 플로피 디스켓 SVG · `speffCopyText`/`speffCopy`/`speffCopyFallback`)**: 사용자 지시 «저장버튼은 저렇게아이콘만» · «클립보드저장버튼임».
+  - 세부 표 헤더 첫 칸(항목 이름 열 위)에 26×24px 슬림 아이콘 버튼(`#app .c5e-cp{min-height:0;height:24px}`) — 플로피 디스켓 SVG(stroke currentColor) 1개. `저장`·`초기화` 텍스트는 없어요.
+  - 누르면 `항목 / 수치 / 최종뎀%` 헤더 + 세부 13행(`항목명 / 수치 / 결과값` — 단위가 주스탯·환산이면 그 단위명)을 `navigator.clipboard.writeText`로 복사하고, 없으면 textarea + `execCommand("copy")` fallback으로 복사해요. 성공하면 버튼이 1.2초 빨갛게(`.c5e-cp.done`) 바뀌고 안내에 «복사했어요»가 떠요.
+- **❓ 스펙 효율 `?` 도움말 버튼·다크 팝오버 (`.c5e-q` · `.c5e-pop` · `setHelp`)**: 사용자 지적 «스펙효율물음표버튼 툴팁안나옴» · 참고 사진 `IMG_4848`.
+  - `<i class="c5e-q" title="…">`(모바일에서 탭해도 툴팁이 안 뜸) → `<button type="button" class="c5e-q" data-c5e-help="1" aria-label="스펙 효율 도움말" aria-expanded="false">?</button>` 로 바꾸고 `#app .c5e-q{min-height:0;height:15px;width:15px;min-width:0;padding:0;margin:0;line-height:1}` 로 모바일 44px 규칙을 덮어써 15×15px을 유지해요.
+  - 탭하면 카드 안 `?` 아래 왼쪽 정렬 다크 팝오버(`.c5e-pop` — `position:absolute;left:6px;top:28px;max-width:calc(100% - 12px)` · 검빨 테두리 `rgba(239,68,68,.5)` · `#141414`)에 **«스펙 구성 수치별 효율 비교 기능입니다.»** 가 떠요. `?`를 다시 탭하거나 바깥을 탭하면 닫혀요(`aria-expanded`·`.on` 동기화, 빈 상태 렌더에도 포함).
+- **📐 세부 표 초슬림 — 390px 모바일 (`.c5e-tbl th/td` · `.c5e-inp` · `.c5e-unit` · `#app .c5e-unit`)**: 사용자 지시 «너무높아저부분» · «높이조절도해» · 참고 사진 `IMG_4847`.
+  - 원인: `index.html` 모바일 규칙 `#app button,#app select,#app summary{min-height:44px}` 가 `.c5e-unit` 셀렉트를 44px로 키워 헤더 행이 52px로 높았어요.
+  - `#app .c5e-unit{min-height:0;height:24px;padding:0 4px 0 6px;font-size:10.5px;line-height:1}` · `.c5e-tbl th{padding:2px 3px;line-height:1.2}` · `.c5e-tbl td{padding:2px 3px}` · `.c5e-inp{height:25px;border-radius:6px}` · `.c5e-unit{height:24px;border-radius:6px}` → **헤더 행 29px**(24+패딩 4+테두리 1) · **입력 행 30px**(25+4+1) · 셀렉트 24px · 복사 버튼 26×24px.
+- **검증**: 신규 `tests/c5/v179_test.py` PASS · v142~v178 전부 0 FAIL(?v=179 26곳 · v176/v177/v178 테스트 기대값 갱신) · `render_test.py` · `dom_test.py` · `link_test.py` 0 FAIL.
+- **배포**: KOEYHNI/challengers `main` 푸시 → `https://c5s.pages.dev/?v=179` · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(저장값 11개 유지).
+- **라이브 검증(390×844 · Playwright · JS 오류 0)**: (측정 후 기록)
+
 ## v178 (2026-12-21 KST · 스펙 효율 알약 토글 글자 정중앙 정렬(높이 20px · 한글 baseline 보정 · 총 높이 24px 유지) · 뮤즈 17:31 점검 유효 P1 3건 + 취소 시 검색창 복원)
 
 - **📐 아이템 탭 「스펙 효율」 알약 토글(`주요 스펙 효율` / `세부 스펙 효율`) 글자 정중앙 정렬 (`c5_calc.js` `.c5e-sg` · `#app .c5e-sg` · `.c5e-segwrap` CSS)**: 사용자 지시 «글자가 알약 안에서 가로·세로 정중앙에 딱 맞도록» 반영.

@@ -2354,10 +2354,15 @@
       "font-family:inherit;font-size:11px;font-weight:800;border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap}",
     ".c5c-undo button:active{background:#2a1418}",
     /* ── v174 스펙 효율 (주요 8 · 세부 13) — 검빨 테마 ── */
-    ".c5e{background:#0d0d0d;border:1px solid #242424;border-radius:12px;padding:7px 8px 8px;color:#e9ebf2}",
+    ".c5e{position:relative;background:#0d0d0d;border:1px solid #242424;border-radius:12px;padding:7px 8px 8px;color:#e9ebf2}",
     ".c5e-hd{display:flex;align-items:center;gap:4px;margin:0 2px}",
     ".c5e-title{font-size:13.5px;font-weight:800;color:#f3f5fa;letter-spacing:-.02em;display:flex;align-items:center;gap:5px}",
-    ".c5e-q{display:inline-flex;width:15px;height:15px;border-radius:50%;border:1px solid #555;color:#8b93a6;font-size:10px;font-weight:800;align-items:center;justify-content:center;font-style:normal}",
+    /* v179 — ? 도움말 버튼(탭 가능) + 다크 팝오버. #app button{min-height:44px} 를 #app .c5e-q 로 덮어써 15×15 유지 */
+    ".c5e-q{appearance:none;display:inline-flex;width:15px;height:15px;min-width:0;min-height:0;padding:0;margin:0;border-radius:50%;border:1px solid #555;background:transparent;color:#8b93a6;font:inherit;font-size:10px;font-weight:800;line-height:1;align-items:center;justify-content:center;font-style:normal;cursor:pointer;box-sizing:border-box}",
+    "#app .c5e-q{min-height:0;height:15px;width:15px;min-width:0;padding:0;margin:0;line-height:1}",
+    ".c5e-q.on{border-color:#ef4444;color:#fff;background:#2a1418}",
+    ".c5e-pop{position:absolute;left:6px;top:28px;z-index:20;max-width:calc(100% - 12px);padding:7px 10px;border-radius:7px;border:1px solid rgba(239,68,68,.5);background:#141414;color:#f3f5fa;font-size:11.5px;font-weight:600;line-height:1.4;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.7);box-sizing:border-box}",
+    ".c5e-pop[hidden]{display:none}",
     ".c5e-fold{margin-left:auto;width:28px;height:24px;border:1px solid #3a3a3a;border-radius:8px;background:#151515;color:#e5e7eb;font:inherit;font-size:12px;font-weight:800;cursor:pointer;line-height:1}",
     ".c5e-fold:active{background:#2a1418}",
     ".c5e-body{margin-top:2px}",
@@ -2379,19 +2384,24 @@
     ".c5e-badge{position:absolute;top:0;transform:translateX(-50%);min-width:28px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:#0b0b0b;border:1.5px solid #ef4444;color:#fff;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px #141414}",
     ".c5e-badge.sm{font-size:9.5px;padding:0 4px}",
     ".c5e-tbl{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:11px}",
-    ".c5e-tbl th{padding:4px 3px;border-bottom:1px solid #2a2a2a;color:#cbd5e1;font-weight:700;background:#151515;text-align:center}",
+    /* v179 — 세부 표 초슬림: 헤더 29px(select·복사 아이콘 24px) · 입력 행 30px(input 25px + td 2px) */
+    ".c5e-tbl th{padding:2px 3px;border-bottom:1px solid #2a2a2a;color:#cbd5e1;font-weight:700;background:#151515;text-align:center;line-height:1.2}",
     ".c5e-tbl th:first-child{border-top-left-radius:9px;width:82px}",
     ".c5e-tbl th:last-child{border-top-right-radius:9px;width:86px}",
-    ".c5e-tbl td{padding:3px 3px;border-bottom:1px solid #1e1e1e;vertical-align:middle}",
+    ".c5e-tbl td{padding:2px 3px;border-bottom:1px solid #1e1e1e;vertical-align:middle}",
     ".c5e-tbl tr:last-child td{border-bottom:0}",
     ".c5e-rl{color:#e5e7eb;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}",
-    ".c5e-inp{width:100%;box-sizing:border-box;height:25px;border:1px solid #3a3a3a;border-radius:7px;background:#0f0f0f;color:#f3f5fa;font:inherit;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;padding:0 7px;text-align:left}",
+    ".c5e-inp{width:100%;box-sizing:border-box;height:25px;border:1px solid #3a3a3a;border-radius:6px;background:#0f0f0f;color:#f3f5fa;font:inherit;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;padding:0 7px;text-align:left}",
     ".c5e-inp:focus{outline:none;border-color:#ef4444}",
     ".c5e-out{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:800;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}",
-    ".c5e-sv{display:inline-flex;gap:3px;justify-content:center}",
-    ".c5e-sv button{border:1px solid #3a3a3a;background:#1a1a1a;color:#e5e7eb;border-radius:6px;font:inherit;font-size:9.5px;font-weight:700;padding:4px 4px;cursor:pointer;white-space:nowrap;line-height:1}",
-    ".c5e-sv button:active{background:#2a1418}",
-    ".c5e-unit{width:100%;box-sizing:border-box;height:25px;border:1px solid #3a3a3a;border-radius:7px;background:#141414;color:#f3f5fa;font:inherit;font-size:10.5px;font-weight:700;padding:0 2px}",
+    /* v179 — 헤더 맨 왼쪽 복사 아이콘 버튼(플로피 디스켓 SVG) · 24px 슬림 */
+    ".c5e-cp{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;min-height:0;min-width:0;margin:0;padding:0;border:1px solid #3a3a3a;border-radius:6px;background:#1a1a1a;color:#cbd5e1;cursor:pointer;box-sizing:border-box;line-height:0}",
+    "#app .c5e-cp{min-height:0;height:24px;min-width:0;padding:0;margin:0;line-height:0}",
+    ".c5e-cp:active{background:#2a1418}",
+    ".c5e-cp.done{border-color:#ef4444;background:#2a1418;color:#ef4444}",
+    ".c5e-cp svg{display:block;width:14px;height:14px}",
+    ".c5e-unit{width:100%;box-sizing:border-box;height:24px;border:1px solid #3a3a3a;border-radius:6px;background:#141414;color:#f3f5fa;font:inherit;font-size:10.5px;font-weight:700;padding:0 4px 0 6px;line-height:1}",
+    "#app .c5e-unit{min-height:0;height:24px;padding:0 4px 0 6px;font-size:10.5px;line-height:1}",
     ".c5e-note{font-size:10px;color:#8b93a6;line-height:1.45;margin-top:5px}",
     ".c5e-msg{color:#fca5a5;font-weight:700}",
     ".c5e-empty{font-size:12px;color:#9aa3b5;padding:9px 8px;text-align:center;line-height:1.55}"
@@ -6197,7 +6207,8 @@
    * 6-4. v174 — 스펙 효율 (주요 8 · 세부 13)
    *   · 계산은 core.js specEfficiency() — C5_SPEC.eff(opts) 로 지금 장비 프리셋 기준
    *   · 카드 접기/펼치기 · 주요↔세부 토글 · 수치 입력 즉시 재계산 · 단위(최종뎀%·주스탯·환산)
-   *   · 저장/초기화: 입력값·단위는 캐릭터별(c5c_speff_v1@닉)로 저장해요
+   *   · v179 — 저장/초기화 텍스트 버튼 삭제 · 헤더 맨 왼쪽 클립보드 복사 아이콘 · ? 도움말 팝오버
+   *   · 입력값·단위는 입력 즉시 자동 저장(캐릭터별 c5c_speff_v1@닉) · 표 초슬림(헤더 29px · 행 30px)
    * ═══════════════════════════════════════════════════════════════════ */
   var SPEFF_KEY = "c5c_speff_v1";
   var SPEFF = { tab: "main", unit: "pct", open: true, vals: {}, savedVals: {} };
@@ -6250,10 +6261,13 @@
   }
   function renderSpecEffHtml(data) {
     var d = data;
+    var helpOn = SPEFF.helpOn === true;
     if (!d) {
       return '<div class="c5e" data-c5e-root="1">'
-        + '<div class="c5e-hd"><span class="c5e-title">스펙 효율 <i class="c5e-q" title="내 환산 엔진으로 주요 8개·세부 13개 항목의 효율을 계산해요">?</i></span>'
+        + '<div class="c5e-hd"><span class="c5e-title">스펙 효율 '
+        + '<button type="button" class="c5e-q' + (helpOn ? " on" : "") + '" data-c5e-help="1" aria-label="스펙 효율 도움말" aria-expanded="' + (helpOn ? "true" : "false") + '">?</button></span>'
         + '<button type="button" class="c5e-fold" data-c5e="fold" aria-expanded="1" title="접기/펼치기">⌃</button></div>'
+        + '<div class="c5e-pop" data-c5e-pop="1" role="tooltip"' + (helpOn ? "" : " hidden") + '>스펙 구성 수치별 효율 비교 기능입니다.</div>'
         + '<div class="c5e-body"><div class="c5e-empty">닉네임을 등록하고 환산이 계산되면 <b>내 스펙 기준 스펙 효율</b>이 여기에 나와요.<br>'
         + '주요 8개 항목과 세부 13개 항목(수치 수정 · 단위 최종뎀%·주스탯·환산)을 바로 볼 수 있어요.</div></div></div>';
     }
@@ -6261,8 +6275,10 @@
     var unit = SPEFF.unit || "pct";
     var open = SPEFF.open !== false;
     var h = '<div class="c5e' + (open ? "" : " folded") + '" data-c5e-root="1">';
-    h += '<div class="c5e-hd"><span class="c5e-title">스펙 효율 <i class="c5e-q" title="convGain 과 같은 환산 엔진으로 계산해요 · 최종뎀% = (환산 비율)^2.4248 − 1">?</i></span>'
+    h += '<div class="c5e-hd"><span class="c5e-title">스펙 효율 '
+      + '<button type="button" class="c5e-q' + (helpOn ? " on" : "") + '" data-c5e-help="1" aria-label="스펙 효율 도움말" aria-expanded="' + (helpOn ? "true" : "false") + '">?</button></span>'
       + '<button type="button" class="c5e-fold" data-c5e="fold" aria-expanded="' + (open ? "1" : "0") + '" title="접기/펼치기">' + (open ? "⌃" : "⌄") + '</button></div>';
+    h += '<div class="c5e-pop" data-c5e-pop="1" role="tooltip"' + (helpOn ? "" : " hidden") + '>스펙 구성 수치별 효율 비교 기능입니다.</div>';
     h += '<div class="c5e-body"><div class="c5e-seg"><div class="c5e-segwrap" role="tablist">';
     h += '<button type="button" class="c5e-sg' + (tab === "main" ? " on" : "") + '" data-c5e-tab="main" role="tab" aria-selected="' + (tab === "main" ? "true" : "false") + '">주요 스펙 효율</button>';
     h += '<button type="button" class="c5e-sg' + (tab === "detail" ? " on" : "") + '" data-c5e-tab="detail" role="tab" aria-selected="' + (tab === "detail" ? "true" : "false") + '">세부 스펙 효율</button>';
@@ -6281,11 +6297,13 @@
         + '</div>';
     }
     h += '</div></div>';
-    /* ② 세부 스펙 효율 — 3열 표 (저장/초기화 · 수치 · 단위) */
+    /* ② 세부 스펙 효율 — 3열 표 (복사 아이콘 · 수치 · 단위) — v179 저장·초기화 버튼 삭제 */
     h += '<div class="c5e-pane" data-c5e-pane="detail"' + (tab === "detail" ? "" : ' style="display:none"') + '>';
     h += '<table class="c5e-tbl" data-c5e-tbl="1"><thead><tr>'
-      + '<th><span class="c5e-sv"><button type="button" data-c5e="save" title="지금 수치를 저장해요">저장</button>'
-      + '<button type="button" data-c5e="reset" title="기본값으로 초기화해요">초기화</button></span></th>'
+      + '<th><button type="button" class="c5e-cp" data-c5e="copy" aria-label="세부 스펙 효율 표 복사" title="표 복사">'
+      + '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+      + '<path d="M5 4h10l4 4v12H5V4z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg>'
+      + '</button></th>'
       + '<th>수치</th><th><select class="c5e-unit" data-c5e="unit" aria-label="출력 단위">';
     for (i = 0; i < SPEFF_UNITS.length; i++) {
       h += '<option value="' + SPEFF_UNITS[i][0] + '"' + (unit === SPEFF_UNITS[i][0] ? " selected" : "") + '>' + SPEFF_UNITS[i][1] + '</option>';
@@ -6304,10 +6322,71 @@
     }
     h += '</tbody></table>';
     h += '<div class="c5e-note">· <b>최종뎀%</b> = (환산 비율)<sup>2.4248</sup> − 1 · <b>주스탯</b> = 같은 효과를 내는 주스탯 증가량 · <b>환산</b> = 환산 증가량<br>'
-      + '· 수치를 바꾸면 오른쪽 값이 바로 다시 계산돼요 · <span data-c5e-msg="1" class="c5e-msg"></span><br>'
+      + '· 수치를 바꾸면 오른쪽 값이 바로 다시 계산되고 자동으로 저장돼요 · <span data-c5e-msg="1" class="c5e-msg"></span><br>'
+      + '· 왼쪽 복사 아이콘을 누르면 이 표를 클립보드에 복사해요<br>'
       + '· 방무 = 현재 방무 ' + (Math.round(num(d.base && d.base.ignore, 0) * 100) / 100) + '%에 곱연산으로 추가 · %미반영 = 주스탯%를 곱하지 않고 총 주스탯에 그대로 더한 값</div>';
     h += '</div></div></div>';
     return h;
+  }
+  function speffCopyText() {
+    var data = speffEngine();
+    var rows = (data && data.detail) || [];
+    var ul = "최종뎀%";
+    for (var i = 0; i < SPEFF_UNITS.length; i++) if (SPEFF_UNITS[i][0] === SPEFF.unit) ul = SPEFF_UNITS[i][1];
+    var lines = ["항목 / 수치 / " + ul];
+    for (i = 0; i < rows.length; i++) {
+      var q = rows[i];
+      var vt = (SPEFF.vals && Object.prototype.hasOwnProperty.call(SPEFF.vals, q.key) && SPEFF.vals[q.key] !== "" && SPEFF.vals[q.key] != null)
+        ? String(SPEFF.vals[q.key]) : String(q.value);
+      lines.push(q.label + " / " + vt + " / " + speffOutText(q.out, SPEFF.unit));
+    }
+    return lines.join("\n");
+  }
+  function speffCopyFallback(txt) {
+    try {
+      if (!root.document || !root.document.createElement) return false;
+      var ta = root.document.createElement("textarea");
+      ta.value = txt;
+      ta.setAttribute("readonly", "readonly");
+      ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.left = "-9999px";
+      var host = root.document.body || root.document.documentElement;
+      if (!host || !host.appendChild) return false;
+      host.appendChild(ta);
+      if (ta.select) ta.select();
+      if (ta.setSelectionRange) ta.setSelectionRange(0, txt.length);
+      var ok = root.document.execCommand ? root.document.execCommand("copy") : false;
+      if (ta.parentNode && ta.parentNode.removeChild) ta.parentNode.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function speffCopy(box, btn) {
+    var txt = speffCopyText();
+    SPEFF.lastCopy = txt;
+    function done(ok) {
+      if (box && box.querySelector) {
+        var m = box.querySelector('[data-c5e-msg]');
+        if (m) m.textContent = ok === false ? "복사하지 못했어요 — 길게 눌러 직접 복사해 주세요" : "복사했어요";
+      }
+      if (btn && btn.classList) {
+        try {
+          btn.classList.add("done");
+          if (root.setTimeout) root.setTimeout(function () { try { btn.classList.remove("done"); } catch (e) {} }, 1200);
+        } catch (e) {}
+      }
+    }
+    try {
+      if (root.navigator && root.navigator.clipboard && typeof root.navigator.clipboard.writeText === "function") {
+        var p = root.navigator.clipboard.writeText(txt);
+        if (p && typeof p.then === "function") {
+          p.then(function () { done(true); }, function () { done(speffCopyFallback(txt)); });
+          return txt;
+        }
+        done(true);
+        return txt;
+      }
+    } catch (e) {}
+    done(speffCopyFallback(txt));
+    return txt;
   }
   function paintSpecEff(api, box) {
     if (!box) return false;
@@ -6316,9 +6395,29 @@
     SPEFF.tab = saved.tab; SPEFF.unit = saved.unit; SPEFF.open = saved.open;
     SPEFF.vals = saved.vals || {}; SPEFF.savedVals = speffClone(SPEFF.vals);
     function drawAll() {
+      SPEFF.helpOn = false;
       var data = speffEngine();
       box.innerHTML = renderSpecEffHtml(data);
       bind();
+    }
+    function setHelp(open) {
+      SPEFF.helpOn = !!open;
+      var pop = box.querySelector ? box.querySelector("[data-c5e-pop]") : null;
+      if (pop) pop.hidden = !open;
+      var hb = box.querySelector ? box.querySelector("[data-c5e-help]") : null;
+      if (hb) {
+        if (hb.classList) hb.classList.toggle("on", !!open);
+        if (hb.setAttribute) hb.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+    }
+    if (root.document && root.document.addEventListener && !box._c5eDocBound) {
+      box._c5eDocBound = true;
+      root.document.addEventListener("click", function (ev) {
+        if (!SPEFF.helpOn) return;
+        var t = ev && ev.target;
+        if (t && t.closest && (t.closest("[data-c5e-help]") || t.closest("[data-c5e-pop]"))) return;
+        setHelp(false);
+      });
     }
     function refreshRow(k) {
       var data = speffEngine();
@@ -6345,10 +6444,15 @@
           if (e && e.preventDefault) e.preventDefault();
           var act = this.getAttribute("data-c5e");
           if (act === "fold") { SPEFF.open = SPEFF.open === false; speffPersist(false); drawAll(); }
-          else if (act === "save") { speffPersist(true); setMsg("저장했어요"); }
-          else if (act === "reset") { SPEFF.vals = {}; SPEFF.savedVals = {}; SPEFF.unit = "pct"; speffPersist(true); drawAll(); }
+          else if (act === "copy") { speffCopy(box, this); }
         };
       }
+      var hbtn = box.querySelector ? box.querySelector("[data-c5e-help]") : null;
+      if (hbtn) hbtn.onclick = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        if (e && e.stopPropagation) e.stopPropagation();
+        setHelp(!SPEFF.helpOn);
+      };
       a = box.querySelectorAll("[data-c5e-tab]");
       for (i = 0; i < a.length; i++) {
         a[i].onclick = function (e) {
@@ -6370,7 +6474,8 @@
           if (raw === "") { try { delete SPEFF.vals[k]; } catch (e) {} }
           else SPEFF.vals[k] = num(raw, 0);
           refreshRow(k);
-          setMsg("수정 중 — 저장을 누르면 남아요");
+          speffPersist(true);
+          setMsg("");
         };
       }
     }
@@ -6384,7 +6489,9 @@
     read: speffRead,
     KEY: SPEFF_KEY,
     mainText: speffMainText,
-    outText: speffOutText
+    outText: speffOutText,
+    copyText: speffCopyText,
+    copy: speffCopy
   };
   C5.mountSpecEff = function (el, ctx) {
     if (!root.document) return false;
