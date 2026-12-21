@@ -3563,6 +3563,8 @@ function paint(){
     try { ckMirrorSync(); } catch (eM) {}
     _IN_PAINT = true;
     try { paintBody(app); } finally { _IN_PAINT = false; }
+    /* v173 — 캐릭터가 바뀌거나 등록될 때도 헤더 시즌 배지(일반 월드 숨김)를 다시 맞춰요 */
+    try { paintDday(); } catch (eDD) {}
   } finally {
     try { DEV.endMemo(); } catch (eM1) {}
   }
