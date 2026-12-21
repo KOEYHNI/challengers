@@ -1839,6 +1839,10 @@
     var t = charToken();
     return t ? (k + "@" + t) : k;
   }
+  /* v171 — 미등록(손님) 전용 키. 캐릭터 값(공용 키)과 섞지 않고 «손님» 상태만 기기에 남긴다
+     · 뮤즈 12-21 P1: 미등록 화면에서 티어 초기화 뒤 새로고침하면, 손님 상태를 메모리에만 둬서
+       저장값이 사라지고 계산기가 기본 프리셋(Lv.285 · 118,900점)으로 되살아났어요 */
+  function guestKey(k) { return k + "@__guest"; }
   function lsRawGet(k) {
     try { var s = root.localStorage && root.localStorage.getItem(k); return s === null || s === undefined ? null : s; } catch (e) { return null; }
   }
@@ -1893,9 +1897,18 @@
       if (o === me) return true;
       return false;
     }
-    /* ③ 캐릭터를 모르면(미등록·조회 전) 저장소를 읽지 않는다 — 이전 캐릭터 값이 스며들 마지막 구멍 */
+    /* ③ 캐릭터를 모르면(미등록·조회 전) 캐릭터 저장소(공용 키)는 읽지 않는다 — 이전 캐릭터 값이 스며들 마지막 구멍
+       · v171 — 대신 «손님 전용 키»(guestKey)만 읽는다. 손님 키는 캐릭터가 있을 때는 쓰지도 읽지도 않아요 */
     if (!me) {
-      var mv = C5._MEM[sk];
+      var gk = guestKey(k);
+      try {
+        var gs = lsRawGet(gk);
+        if (gs !== null && gs !== undefined) {
+          var gr = readOwnerRaw(gs);
+          if (gr.ok && gr.obj && typeof gr.obj === "object" && !gr.owner) return gr.obj;
+        }
+      } catch (eG) {}
+      var mv = C5._MEM[gk];
       if (mv !== undefined && mv && typeof mv === "object" && mv.__sess === C5._SESS && !ownerOf(mv)) return mv;
       return dflt;
     }
@@ -1927,8 +1940,11 @@
       try { v.__sess = C5._SESS; } catch (e0b) {}   /* 같은 화면 안에서 캐릭터가 바뀌었는지 구분 */
     }
     if (!me) {
-      /* 캐릭터 미등록 — 세션 메모리에만(다른 캐릭터로 새지 않게). 화면 갱신은 그대로 */
-      C5._MEM[sk] = v;
+      /* 캐릭터 미등록(v171) — «손님 전용 키»에만 저장한다(다른 캐릭터로 새지 않게 · 공용 키는 건드리지 않음)
+         · 새로고침해도 손님 초기화·계산기 상태가 유지돼요 */
+      var gk2 = guestKey(k);
+      C5._MEM[gk2] = v;
+      try { if (root.localStorage) root.localStorage.setItem(gk2, JSON.stringify(v)); } catch (eG2) {}
       try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (e0c) {}
       return;
     }
@@ -2248,6 +2264,9 @@
     ".c5p-tag.ok{border-color:rgba(239,68,68,.45);color:#ffc2c2;background:rgba(239,68,68,.1)}",
     ".c5p-tag.no{color:#7c8398}",
     ".c5p-et{width:100%;border-collapse:collapse;font-size:11px}",
+    ".c5p-etl{display:flex;align-items:baseline;justify-content:flex-end;gap:3px;line-height:1.35;white-space:nowrap}",
+    ".c5p-etl span{font-size:9.5px;color:#9aa3b5;font-weight:500}",
+    ".c5p-etl b{font-weight:700;font-variant-numeric:tabular-nums}",
     ".c5p-et th,.c5p-et td{padding:3px 4px;text-align:right;border-bottom:1px solid #1f1f1f;font-variant-numeric:tabular-nums;white-space:nowrap}",
     ".c5p-et th{color:#8b93a6;font-weight:600}",
     ".c5p-et th:first-child,.c5p-et td:first-child{text-align:left;color:#cfd4e0}",
@@ -4551,7 +4570,8 @@
   function renderEternalTableHtml(items) {
     /* 같은 부위·직업 칸에 두 종이 들어오는 경우가 있다(예: 에테르넬 아처햇 · 아처후드) —
        전에는 map[칸]=it 로 덮어써 한 종이 통째로 사라졌다(150종 → 149종, P1 · 2026-12-17).
-       이제 배열로 모든 종을 보관하고, 칸에는 최저가를 보여 주고 '외 n'을 붙여요. */
+       v171 (뮤즈 12-21 P1): «최저 · 외 1» 만 적으면 모바일에서 둘째 종(아처햇) 가격이 안 보여요 —
+       종별로 이름·가격을 두 줄로 모두 표시해요. */
     var map = {}, i;
     for (i = 0; i < items.length; i++) {
       var it = items[i] || {};
@@ -4578,15 +4598,26 @@
         var arrow = num(e.diffMeso, 0) > 0 ? "▲" : (num(e.diffMeso, 0) < 0 ? "▼" : "");
         var tip = [];
         for (var ak = 0; ak < arr.length; ak++) tip.push(arr[ak].name + " " + priceDisplayOf(arr[ak]) + " " + priceDiffText(arr[ak]));
+        if (arr.length > 1) {
+          var multi = "";
+          for (var mk = 0; mk < arr.length; mk++) {
+            var mIt = arr[mk], mok = num(mIt.meso, 0) / 1e8;
+            var mArr = num(mIt.diffMeso, 0) > 0 ? "▲" : (num(mIt.diffMeso, 0) < 0 ? "▼" : "");
+            var mNm = String(mIt.name || "").replace(/^에테르넬\s*/, "");
+            multi += '<div class="c5p-etl ' + priceDiffClass(mIt) + '"><span>' + esc(mNm) + '</span><b>' +
+              (Math.round(mok * 100) / 100) + '</b>' + (mArr ? '<span class="c5p-arr">' + mArr + '</span>' : '') + '</div>';
+          }
+          h.push('<td class="' + priceDiffClass(e) + '" title="' + esc(tip.join(" / ")) + '">' + multi + '</td>');
+          continue;
+        }
         h.push('<td class="' + priceDiffClass(e) + '" title="' +
           esc(tip.join(" / ")) + '">' + (Math.round(eok * 100) / 100) +
-          (arrow ? '<span class="c5p-arr">' + arrow + "</span>" : "") +
-          (arr.length > 1 ? ' <span class="c5p-sub">최저 · 외 ' + (arr.length - 1) + '</span>' : "") + "</td>");
+          (arrow ? '<span class="c5p-arr">' + arrow + "</span>" : "") + "</td>");
       }
       h.push("</tr>");
     }
     h.push("</table></div>");
-    h.push('<div class="c5c-note">에테르넬 단위: 억 · 메이플증권 표와 같은 부위×직업 최저가(노작/클린 기준) · ▲▼는 직전 기록 대비 · 같은 칸에 여러 종이 있으면 최저가만 보이고 <b>외 n</b>으로 표시해요.<br>' +
+    h.push('<div class="c5c-note">에테르넬 단위: 억 · 메이플증권 표와 같은 부위×직업 최저가(노작/클린 기준) · ▲▼는 직전 기록 대비 · 같은 칸에 여러 종이 있으면 종별로 이름·가격을 함께 표시해요.<br>' +
       '· <b>-</b> = 그 부위·직업 <b>매물 없음(결측)</b> — 0억이 아니라 시세가 비어 있다는 뜻 · 조건(가위 30% 이하·잠재 2줄)을 못 맞춘 매물도 빠져요.</div>');
     return h.join("");
   }
@@ -6104,7 +6135,7 @@
     setEvent: function (m) { PRICE.eventMode = m || ""; PRICE._fiveH = 0; },
     /* 진단용(내부) — 테스트가 착용 목록·이벤트 후보를 그대로 볼 수 있게 */
     _debug: { equipped: curEquippedList, eventUnits: buildEventUpgradeUnits, goalCap: sfGoalCap,
-      eternalStats: priceEternalStats, renderCount: priceRenderCount, skipReason: eventSkipReasonText },
+      eternalStats: priceEternalStats, eternalHtml: renderEternalTableHtml, renderCount: priceRenderCount, skipReason: eventSkipReasonText },
     reset: function () { PRICE.data = null; PRICE.error = ""; PRICE.loading = false; PRICE.loadedAt = 0; }
   };
 
