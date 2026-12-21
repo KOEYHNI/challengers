@@ -6402,16 +6402,18 @@
     }
     function setHelp(open) {
       SPEFF.helpOn = !!open;
-      var pop = box.querySelector ? box.querySelector("[data-c5e-pop]") : null;
+      /* v179 — 카드가 다시 그려져 box 참조가 옛 노드일 수 있어 현재 DOM(document)에서 찾는다 */
+      var doc = root.document;
+      var pop = (doc && doc.querySelector) ? doc.querySelector(".c5e-pop[data-c5e-pop]") : null;
       if (pop) pop.hidden = !open;
-      var hb = box.querySelector ? box.querySelector("[data-c5e-help]") : null;
+      var hb = (doc && doc.querySelector) ? doc.querySelector(".c5e-q[data-c5e-help]") : null;
       if (hb) {
         if (hb.classList) hb.classList.toggle("on", !!open);
         if (hb.setAttribute) hb.setAttribute("aria-expanded", open ? "true" : "false");
       }
     }
-    if (root.document && root.document.addEventListener && !box._c5eDocBound) {
-      box._c5eDocBound = true;
+    if (root.document && root.document.addEventListener && !root.__c5eDocBound) {
+      root.__c5eDocBound = true;
       root.document.addEventListener("click", function (ev) {
         if (!SPEFF.helpOn) return;
         var t = ev && ev.target;
