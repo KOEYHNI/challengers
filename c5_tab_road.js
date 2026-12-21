@@ -1202,7 +1202,7 @@ var ROAD_CSS = [
   /* 37차 — D.Va 인라인 SVG 는 width/height 가 없으면 타일을 뚫고 커진다 */
   ".c5t-ico{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;overflow:hidden}",
   ".c5t-ico svg{width:24px!important;height:24px!important;max-width:24px;max-height:24px;display:block}",
-  ".c5t-cap-i{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:999px;background:#ffffff;color:#0c0c0c;font-size:8.5px;font-weight:800;vertical-align:-2px;margin-right:4px}",
+  ".c5t-cap-i{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border:0;background:transparent;color:#98a0b3;font-size:8.5px;font-weight:800;vertical-align:-2px;margin-right:4px}",   /* v188 — 흰 원형 배경 제거(ⓘ 글자만) */
   ".c5road-basis{margin:2px 0 8px;padding:8px 10px;border-radius:10px;background:#131313;border:1px solid #2a2a2a;font-size:10.5px!important;color:#b7bfd1;line-height:1.45;-webkit-text-size-adjust:100%}",
   ".c5road-basis b{color:#ffd7d7}",
   ".c5road-brow{display:block;font-size:10.5px;color:#b7bfd1;line-height:1.45}",
@@ -3823,8 +3823,8 @@ function render(ctx) {
   try { C5_JANUS.ensureCss(); } catch (e) {}
   var h = "";
   h += worldGuard(ctx);      /* 일반 월드 캐릭터 — 챌린저스 전용 루트를 그대로 쓰지 않게 */
-  h += expEffBlock(ctx);     /* v187 — 🧮 경험치 효율 아코디언 (육성 루트 위 · 기존 사냥터/로드맵과 분리) */
   h += toolsBlock(ctx);      /* 1. 사냥 도구 & 도핑 체크 */
+  h += expEffBlock(ctx);     /* v188 — 🧮 경험치 효율 아코디언을 사냥 도구 & 도핑 체크 아래 · 육성 로드맵 바로 위로 이동 */
   h += roadmapBlock(ctx);    /* 2. Lv.1 → 목표 하나의 순차 타임라인 */
   return h;
 }

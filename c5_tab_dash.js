@@ -1291,11 +1291,12 @@
         var cs = (all[keys[i]] && all[keys[i]].cores) || [];
         for (var j = 0; j < cs.length; j++) {
           var c = cs[j];
-          if (!c || !c[1] || !c[2]) continue;
-          var url = /^https?:/.test(c[2]) ? c[2] : ("https://maplescouter.com" + c[2]);
-          var pts = String(c[1]).split("/");
+          var cn = c && (c.n || c[1]), cu = c && (c.url || c[2]);   /* v188 — 객체 cores · 옛 배열 cores 둘 다 */
+          if (!cn || !cu) continue;
+          var url = /^https?:/.test(cu) ? cu : ("https://maplescouter.com" + cu);
+          var pts = String(cn).split("/");
           for (var k = 0; k < pts.length; k++) _hxAllMap[normSkill(pts[k])] = url;
-          _hxAllMap[normSkill(c[1])] = url;
+          _hxAllMap[normSkill(cn)] = url;
         }
       }
     }
@@ -3397,7 +3398,7 @@
     var nxH = '<div class="c5d-lab"><span class="c5d-li">🔥</span>다음에 올릴 6차 코어 · 강화 순서'
       + '<span class="c5d-cnt">' + (isZeroFallback ? 'Lv.0 기준' : '내 코어 레벨 기준')
       + (ho.length ? " · 추천 순서 " + ho.length + "단계" : "") + "</span>"
-      + sixEffSeg(hxState("job")).replace('class="c5d-sixseg c5e-segwrap"', 'class="c5d-sixseg c5d-sixseg-after c5e-segwrap"') + "</div>";
+      + "</div>";
     nxH += '<div class="c5d-sub"><b>① 다음에 올릴 6차 코어</b><em>' + (isZeroFallback ? '추천 순서 1번부터 · Lv.0 기준' : '② 추천 강화 순서와 같은 순서 · 내 코어 레벨 기준') + '</em></div>'
       + '<div class="c5d-sixs">';
     if (!plan.length) {
@@ -3468,7 +3469,13 @@
       + '<br>· 6차 스킬 코어 칸은 <b>총 6칸 중 4칸 해금</b>(2026-12-17 본서버) — 위 단계는 그 칸에 올릴 <b>스킬</b> 순서라 코어 「개수」와 단계 수가 달라요'
       + "</div>"
       + '<div class="c5d-note" style="color:#8b93a6">환산주스탯 기준 추천이라 <b>세팅·코어 비중</b>에 따라 <b>오차</b>가 있을 수 있어요<br>하이퍼 패시브는 자동 지급이라 뺐어요</div>';
-    h += '<div class="c5d-card c5d-hcard" id="c5d-six-job">' + nxH + "</div>";
+    /* v188 — 타직업도 히어로와 같은 «지금 강화해야 할 6차 코어» 1~6순위(기운순/조각순 토글 · 환산주스탯 12조합)
+       · 기존 «다음에 올릴 6차 코어 · 강화 순서» 카드는 그대로 아래에 둔다(id c5d-six-old) */
+    var jSixH = safe(function () { return jobSixthInner(B, fin); }, "");
+    if (jSixH) {
+      h += '<div class="c5d-card c5d-hcard" id="c5d-six-job">' + jSixH + "</div>";
+    }
+    h += '<div class="c5d-card c5d-hcard" id="c5d-six-old">' + nxH + "</div>";
 
     /* ①-2 타직업 6차 강화 순서 추천 아코디언 — C5_JOBS_HEXA(48직업) 우선, 없으면 S.hexaPlan 또는 추천 순서 fallback */
     var jhxCard = safe(function () { return jobHexaCard(B, fin); }, "");
@@ -4129,7 +4136,7 @@
       var fl = rest.slice(lv.length);
       out.push({
         c: hxInt(t.slice(0, cut)), lv: hxInt(lv),
-        plus: fl.indexOf("p") >= 0, dim: fl.indexOf("d") >= 0, gold: fl.indexOf("g") >= 0
+        plus: fl.indexOf("p") >= 0 || fl.indexOf("+") >= 0, dim: fl.indexOf("d") >= 0, gold: fl.indexOf("g") >= 0
       });
     }
     return out;
@@ -4185,7 +4192,7 @@
       try { if (B && B.SKILL) u = B.SKILL(names[i]); } catch (e) { u = ""; }
       if (u) return u;
     }
-    if (core.url) return "https://maplescouter.com" + core.url;   /* 전 직업 헥사 아이콘(C5_JOBS_HEXA) */
+    if (core.url) return /^https?:/.test(core.url) ? core.url : ("https://maplescouter.com" + core.url);   /* 전 직업 헥사 아이콘(C5_JOBS_HEXA) */
     return "";
   }
   function hxTypeOf(X, s) { return hxCore(X, s.c).t || "X"; }
@@ -4235,8 +4242,7 @@
     if (/^skillCore1$/i.test(id) || /^skillCore2$/i.test(id)) return "skill12";
     if (/^skillCore3$/i.test(id)) return "skill3";
     if (/^skillCore/i.test(id)) return "skill12";
-    if (/^generalCore2/i.test(id)) return "common2";
-    if (/^generalCore3/i.test(id)) return "common3";
+    if (/^generalCore/i.test(id)) return (/2$/.test(id) ? "common2" : "common3");   /* v188 — 공용 코어 내부 id 노출 없이 판별 */
     return "";
   }
   function jobHexaX(jobName) {
@@ -4249,6 +4255,7 @@
       if (HJ && HJ.cores && HJ.orders && normJob(jobName) === normJob("히어로")) {
         return { job: "히어로", label: HJ.label || "6차 강화 순서 추천", source: HJ.source || "",
           capturedAt: HJ.capturedAt || "", standard: HJ.standard || "환산 표준",
+          character: HJ.character || "", cur: HJ.cur || null,
           cores: HJ.cores, orders: HJ.orders, tables: HJ.tables || null, meta: HJ.meta || null };
       }
     } catch (e0) {}
@@ -4256,17 +4263,29 @@
     if (!e || !e.cores || !e.orders) return null;
     var cores = [];
     for (var i = 0; i < e.cores.length; i++) {
-      var c = e.cores[i] || [];
-      var id = String(c[0] || ""), nm = String(c[1] || ""), path = String(c[2] || "");
-      cores.push({ i: i + 1, n: nm, t: hexaCoreType(id), icon: nm, url: path, tb: hexaTbFor(id) });
+      var c = e.cores[i] || {};
+      if (!Array.isArray(c) && c.n) {
+        /* v188 — v185 히어로 스키마(객체 cores · cur · tables) 그대로 */
+        var tb0 = c.tb || "";
+        if (!tb0 && c.id) tb0 = hexaTbFor(c.id);
+        cores.push({ i: i + 1, n: String(c.n), t: c.t || hexaCoreType(c.id || ""), icon: c.icon || String(c.n),
+          url: c.url || "", tb: tb0, id: c.id || "" });
+      } else {
+        var cA = Array.isArray(c) ? c : [];
+        var id = String(cA[0] || ""), nm = String(cA[1] || ""), path = String(cA[2] || "");
+        var tb1 = hexaTbFor(id);   /* 옛 배열 cores 도 tb: hexaTbFor(id) 규칙 — _12.png(3rd 스킬 코어)만 skill3 */
+        if (tb1 === "skill12" && /_12\.png$/i.test(path)) tb1 = "skill3";
+        cores.push({ i: i + 1, n: nm, t: hexaCoreType(id), icon: nm, url: path, tb: tb1, id: id });
+      }
     }
     var TB = null;
     try { TB = (root.C5_HERO && root.C5_HERO.hexaScouter && root.C5_HERO.hexaScouter.tables) || null; } catch (eTb) { TB = null; }
     return {
-      job: String(jobName || ""), label: "6차 강화 순서 추천",
-      source: "https://maplescouter.com/ko/manual/hexa",
-      capturedAt: "2026-12-16", standard: "환산주스탯 헥사 순서",
-      cores: cores, orders: e.orders, tables: TB, meta: e.meta || null
+      job: String(jobName || ""), label: e.label || "6차 강화 순서 추천",
+      source: e.source || "https://maplescouter.com/ko/hexa",
+      capturedAt: e.capturedAt || "2026-12-22", standard: e.standard || "환산 표준",
+      character: e.character || "", cur: e.cur || null,
+      cores: cores, orders: e.orders, tables: e.tables || TB, meta: e.meta || null
     };
   }
   function hxImgTag(B, core) {
@@ -4299,28 +4318,18 @@
       h += '<div class="c5hx-mine"><b>내 6차 코어</b> <span>' + myKeys + '개 · Lv 합 ' + mySum + '</span>'
         + '<i>초록 테두리 = 이미 달성한 레벨 · 작은 숫자 = 내 코어 레벨</i></div>';
     }
+    /* v188 — 히어로 아코디언과 같은 타일 버튼(hxTile · data-hx="tile")이라 타일 탭 플로팅 툴팁(#c5hx-tip)이 뜬다 */
+    var costs = hxCosts(X, steps, st.start), nextIdx = hxNextIdx(B, X, steps);
+    h += hxSelBox(B, X, steps, costs, st);
     h += '<div class="c5hx-grid">';
-    for (var i = 0; i < steps.length; i++) {
-      var s = steps[i], core = hxCore(X, s.c), t = core.t || "X";
-      var my = myCoreLv(B, core.n);
-      var met = (my != null && my >= s.lv);
-      var cls = "c5hx-t " + t + (s.dim ? " dim" : "") + (met ? " met" : "") + (i === 0 ? " next" : "");
-      var tip = "#" + (i + 1) + " " + coreLabel(core.n) + " Lv." + s.lv + (my != null ? " (내 " + my + ")" : "");
-      h += '<div class="c5hx-cell">'
-        + '<div class="c5hx-twrap">'
-        + (i > 0 ? '<span class="c5hx-cn"></span>' : "")
-        + '<div class="' + cls + '" title="' + esc(tip) + '">'
-        + hxImgTag(B, core)
-        + '<span class="c5hx-lv' + (s.lv >= 30 ? " gold" : "") + '">' + s.lv + '</span>'
-        + (s.plus ? '<span class="c5hx-pb">+</span>' : '')
-        + (my != null ? '<span class="c5hx-my' + (met ? " ok" : "") + '">' + my + '</span>' : '')
-        + '</div></div>'
-        + '<span class="c5hx-nm">' + esc(coreLabel(core.n)) + '</span></div>';
-    }
+    for (var i = 0; i < steps.length; i++) h += hxTile(B, X, steps[i], i, costs[i], st.sel, nextIdx);
     h += '</div>';
     if (!steps.length) h += '<div class="c5d-note">표시할 단계가 없어요 — 다른 기준을 골라 보세요.</div>';
-    h += '<div class="c5hx-foot">왼쪽 위부터 이 순서로 강화해요 · 타일 숫자 = 그 코어의 목표 레벨 · <b>+</b> = 한 번에 2레벨 이상 오르는 단계<br>'
-      + '타일 아래 이름 = 코어명 · 출처: 환산주스탯 헥사 강화 순서(maplescouter.com, 2026-12-16 수집 · 전 직업 공통 기준) · 실제 세팅·코어 비중에 따라 순서가 달라질 수 있어요.</div>'
+    var tpJ = 0, tsJ = 0, jj;
+    for (jj = 0; jj < costs.length; jj++) { tpJ += hxInt(costs[jj].piece); tsJ += hxInt(costs[jj].sole); }
+    h += '<div class="c5hx-foot">표시 ' + steps.length + '단계 · 조각 <b>' + comma(tpJ) + '</b> · 기운 <b>' + comma(tsJ) + '</b><br>'
+      + '왼쪽 위부터 이 순서로 강화해요 · 타일 숫자 = 그 코어의 목표 레벨 · <b>+</b> = 한 번에 2레벨 이상 오르는 단계 · 타일을 누르면 필요 기운·조각이 떠요<br>'
+      + '타일 아래 이름 = 코어명 · 출처: 환산주스탯 헥사 강화 순서(maplescouter.com, 2026-12-22 수집 · 전 직업 공통 기준) · 실제 세팅·코어 비중에 따라 순서가 달라질 수 있어요.</div>'
       + '</div>';
     return h;
   }
@@ -4824,12 +4833,16 @@
       + '</div>';
   }
   var SIX_TC = { M: "마스터리", S: "스킬", R: "강화", G: "공용", X: "헥사스탯" };
-  function heroSixthInner(B, H) {
-    var X = H.hexaScouter || {}, st = hxState();
+  function sixthInner(B, X, sc, segHtml) {
+    sc = (sc === "job") ? "job" : "hero";
+    X = X || {};
+    var st = hxState(sc);
+    if (!X.orders) return '<div class="c5d-note c5d-sixnone">이 직업의 6차 강화 순서 데이터를 불러오지 못했어요.</div>';
     var steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start);
     var h = '<div class="c5d-lab"><span class="c5d-li">🔥</span>지금 강화해야 할 6차 코어'
       + sixEffSeg(st) + '</div>'
       + '<div class="c5d-sixs">';
+    if (segHtml) h = h.replace(sixEffSeg(st), segHtml);
     var i, picks = 0, myAny = myLvKey(B) ? Object.keys(myCoreMap(B)).length > 0 : false;
     var seenCore = {};                                      /* 같은 코어가 여러 단계로 반복되지 않게 */
     /* 42차 — «내 스펙 구간만 보기»로 단계가 6개가 안 되면, 구간 밖(흐림) 단계에서 채워
@@ -4871,6 +4884,14 @@
       + '· <b>6차 강화 순서</b>를 펼치면 전체 순서·기준을 바꿔요<br>'
       + '<span style="color:#8b93a6">· 환산주스탯 기반 추천 — 실제 세팅·직업에 따라 오차가 있을 수 있어요</span></div>';
     return h;
+  }
+  function heroSixthInner(B, H) { return sixthInner(B, (H && H.hexaScouter) || {}, "hero"); }
+  function jobSixthInner(B, jobName) {
+    /* v188 — 타직업도 환산주스탯 6차 순서(12조합 · cur · tables)로 히어로와 같은 1~6순위 카드를 그려요 */
+    var jx = jobHexaX(jobName);
+    if (!jx || !jx.orders) return '<div class="c5d-note c5d-sixnone">이 직업의 6차 강화 순서 데이터를 불러오지 못했어요.</div>';
+    var seg = sixEffSeg(hxState("job")).replace('class="c5d-sixseg c5e-segwrap"', 'class="c5d-sixseg c5d-sixseg-after c5e-segwrap"');
+    return sixthInner(B, jx, "job", seg);
   }
   function heroSixthCard(B, H) {
     return '<div class="c5d-card c5d-hcard" id="c5hx-six">'
