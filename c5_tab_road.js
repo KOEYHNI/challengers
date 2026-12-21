@@ -2337,11 +2337,17 @@ function granExpRange(g, gw) {
   }
   return out;
 }
-function granExpFmt(e, tag) {
+/* v173 — 「1업 약 N~M소재」와 괄호 「(1소재당 약 X~Y%)」를 각각 만들어 NOW 카드·미니 카드에서 나눠 쓰게 했다 */
+function granJaeFmt(e) {
   var a = Math.round(e.jaeLo), b = Math.round(e.jaeHi);
+  return "1업 약 " + (a === b ? a : a + "~" + b) + "소재";
+}
+function granPctFmt(e) {
   var p1 = (e.pctLo < 1 || Math.round(e.pctLo * 10) === Math.round(e.pctHi * 10)) ? 2 : 1;
-  return (tag || "") + "1업 약 " + (a === b ? a : a + "~" + b) + "소재 (1소재당 약 "
-    + e.pctLo.toFixed(p1) + "~" + e.pctHi.toFixed(p1) + "%)";
+  return e.pctLo.toFixed(p1) + "~" + e.pctHi.toFixed(p1) + "%";
+}
+function granExpFmt(e, tag) {
+  return (tag || "") + granJaeFmt(e) + " (1소재당 약 " + granPctFmt(e) + ")";
 }
 /* lv 가 구간 안이면 그 레벨 기준, 아니면 구간 전체 범위 */
 function granExpText(g, lv, gw) {
@@ -2373,8 +2379,12 @@ function granLevelList(lv) {
   return out;
 }
 function granRecListHtml(ctx, lv, gw) {
-  var list = granLevelList(lv), force = granAuthForce(ctx), h = "", i, r, m, e, lack, have;
-  if (!list.length) return '<div class="c5r-rec-none">Lv.' + lv + " ±1레벨 사냥터 정보가 아직 없어요 — 지금 공개된 최고 레벨 사냥터는 몹 Lv.304 (울티마 폴리스)예요.</div>";
+  var all = granLevelList(lv), list = [], force = granAuthForce(ctx), h = "", i, r, m, e, lack, have;
+  /* v173 — 사용자 지시 «야누스배치없는사냥터는 추천하지마»: 야누스 배치도(janusRec)가 있는 사냥터만 추천해요.
+     배치도가 없는 곳은 본문 카드·가로 스크롤 미니 카드 모두에서 빼고, 개수(N곳)도 걸러진 목록 기준이에요. */
+  for (i = 0; i < all.length; i++) if (janusRec(all[i].name)) list.push(all[i]);
+  if (!all.length) return '<div class="c5r-rec-none">Lv.' + lv + " ±1레벨 사냥터 정보가 아직 없어요 — 지금 공개된 최고 레벨 사냥터는 몹 Lv.304 (울티마 폴리스)예요.</div>";
+  if (!list.length) return '<div class="c5r-rec-none">Lv.' + lv + " ±1레벨 사냥터 " + all.length + "곳에는 야누스 배치도가 없어 추천에서 뺐어요 — 배치도가 있는 사냥터만 추천해요.</div>";
   var st = stageOf(lv);
   /* v169 — 지금 카드: 1위 사냥터 1곳만 크게(본문 카드) + 나머지는 가로 스크롤 미니 카드.
      선정: ① 포스 충족 ② 야누스 배치도 있음 ③ 젠(마릿수) → 경험치 큰 순
@@ -2400,7 +2410,8 @@ function granRecListHtml(ctx, lv, gw) {
   have = !!janusRec(mainShot.name);
   lack = (force !== null && m.force > force);
   e = granExpOne({ mobExp: m.exp, spawn: m.spawn, mobLv: m.lv }, lv, gw);
-  var expTxt = e ? ('1업 약 ' + Math.round(e.jaeLo) + (Math.round(e.jaeLo) === Math.round(e.jaeHi) ? '' : '~' + Math.round(e.jaeHi)) + '소재') : '';
+  /* v173 — 1소재당 % 를 괄호로 바로 옆에: 「1업 약 77~81소재 (1소재당 약 1.2~1.3%)」 */
+  var expTxt = e ? granExpFmt(e) : '';
   h += '<div class="c5r-maincard" style="display:flex;align-items:center;gap:10px;margin-top:8px;min-width:0">'
     + icxBox(ctx, "symbols", st.sym, st.emo, 42, 12)
     + '<div style="min-width:0;flex:1">'
@@ -2420,6 +2431,7 @@ function granRecListHtml(ctx, lv, gw) {
     for (i = 0; i < list.length; i++) {
       r = list[i]; if (r === mainShot) continue;
       m = r.m; have = !!janusRec(r.name); lack = (force !== null && m.force > force);
+      e = granExpOne({ mobExp: m.exp, spawn: m.spawn, mobLv: m.lv }, lv, gw);
       h += '<div class="c5r-altcard" style="flex:0 0 auto;min-width:112px;max-width:168px;padding:7px 8px;border:1px solid rgba(255,255,255,.09);border-radius:9px;background:#14151a">'
         + '<div class="c5r-altname" style="font-size:11.5px;font-weight:700;line-height:1.28">'
         + (have
@@ -2432,6 +2444,9 @@ function granRecListHtml(ctx, lv, gw) {
         + '<div class="c5r-recmeta" style="margin-top:3px;font-size:10px;line-height:1.35;color:' + DIM2 + '">'
           + '몹 Lv.' + m.lv + ' · <b>' + m.spawn + '마리</b><br>어센틱 ' + m.force
           + (lack ? ' · <span class="c5r-recwarn">포스 부족</span>' : '')
+          /* v173 — 미니 카드에도 「1업 약 N~M소재 (1소재당 약 X~Y%)」를 괄호째 붙여요. 좁은 카드라
+             «1업 …소재»와 «(1소재당 …%)» 각각은 nowrap 으로 묶어 두 토막 사이에서만 줄이 바뀌게 했어요 */
+          + (e ? '<br>⏱ <span style="white-space:nowrap">' + esc(granJaeFmt(e)) + '</span> <span style="white-space:nowrap">(1소재당 약 ' + esc(granPctFmt(e)) + ')</span>' : '')
         + '</div></div>';
     }
     h += '</div>';
@@ -3179,7 +3194,7 @@ function render(ctx) {
 }
 
 root.C5_TAB_ROAD = {
-  version: "2.9.0",   /* v170: 전체 텍스트 축약·줄바꿈 정리 + NOW 동률 시 파운틴 없음 우선 */
+  version: "2.10.0",   /* v173: NOW 1소재당 % 괄호 병기 + 야누스 배치도 있는 사냥터만 추천 */
   render: render,
   html: render,
   /* 디버그·재사용용 */
