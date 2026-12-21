@@ -3479,6 +3479,13 @@ function kstYmdToUtc(s){
 function paintDday(){
   var el = document.getElementById('dday');
   if (!el) return;
+  /* v173 — 일반 월드 캐릭터에는 챌린저스 시즌 일차 배지(시즌5 · N일차)를 보여 주지 않아요 */
+  try {
+    var sdGw = state && state.data;
+    var isGwD = !!(sdGw && sdGw.world && String(sdGw.world).indexOf("챌린저스") < 0 && sdGw.manualOnly !== true);
+    el.style.display = isGwD ? "none" : "";
+    if (isGwD) return;
+  } catch (eGwD) {}
   var n = kstParts();
   var todayK = String(n.ymd || "");
   var startStr = SEASON_OPEN.ymd, endStr = "2027-03-17";
