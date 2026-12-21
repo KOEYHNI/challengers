@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v12"         # v176: skills13·guild_skill·RECON 블록 — 옛 캐시 무효화
+CACHE_VER = "ch5-v13"         # v180: 솔 야누스 헥사 코어 레벨 보정(hexamatrix lv0 → skills6) — 옛 캐시 무효화
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -815,21 +815,34 @@ def _compact(name, key=None):
                 return si
         return ""
 
+    # v180 — character/hexamatrix 가 솔 야누스를 lv 0 으로 내려줄 때 6차 스킬(skills6) 레벨을 우선 사용
+    janus_lv6 = 0
+    for sk in skills6:
+        if str(sk.get("name") or "").strip() == "솔 야누스":
+            jl = _int(sk.get("level"))
+            if jl > 0:
+                janus_lv6 = min(30, jl)
+                break
     cores = _rows(_dict(data.get("hexa")).get("character_hexa_core_equipment"))
     hexa_list = []
+    hexa_lv_sum = 0
     for c in cores:
         cn = c.get("hexa_core_name") or ""
         ic = _find_core_icon(c)
         if cn and ic and cn not in skill_icons:
             skill_icons[cn] = ic
+        clv = _int(c.get("hexa_core_level"))
+        if clv == 0 and "솔 야누스" in cn and janus_lv6 > 0:
+            clv = janus_lv6
+        hexa_lv_sum += clv
         hexa_list.append({
             "name": cn,
-            "level": _int(c.get("hexa_core_level")),
+            "level": clv,
             "type": c.get("hexa_core_type") or "",
             "icon": ic,
         })
     hexa = {"cores": len(cores),
-            "level_sum": sum(_int(c.get("hexa_core_level")) for c in cores),
+            "level_sum": hexa_lv_sum,
             "list": hexa_list}
 
     ab = _dict(data.get("ability"))
@@ -1117,7 +1130,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec2"          # v176: recon 블록 추가 — 옛 캐시 무효화
+SPEC_KEY_VER = "spec3"          # v180: 솔 야누스 헥사 코어 레벨 보정 — 옛 캐시 무효화
 
 
 def _spec_ability(lst):
@@ -1375,12 +1388,23 @@ def _spec_payload(name, key=None):
             break
 
     # ── 헥사 코어(이름·레벨·타입) ──
+    # v180 — character/hexamatrix 가 솔 야누스를 lv 0 으로 내려줄 때 6차 스킬(skill6) 레벨을 우선 사용
+    janus_lv6 = 0
+    for sk in _rows(_dict(data.get("skill6")).get("character_skill")):
+        if (sk.get("skill_name") or "").strip() == "솔 야누스":
+            jl = _int(sk.get("skill_level"))
+            if jl > 0:
+                janus_lv6 = min(30, jl)
+                break
     cores = []
     for c in _rows(_dict(data.get("hexa")).get("character_hexa_core_equipment")):
         nm = (c.get("hexa_core_name") or "").strip()
         if not nm:
             continue
-        cores.append({"name": nm, "lv": _int(c.get("hexa_core_level")),
+        clv = _int(c.get("hexa_core_level"))
+        if clv == 0 and "솔 야누스" in nm and janus_lv6 > 0:
+            clv = janus_lv6
+        cores.append({"name": nm, "lv": clv,
                       "type": c.get("hexa_core_type") or ""})
 
     payload = {

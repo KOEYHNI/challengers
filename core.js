@@ -307,7 +307,11 @@
    *  사이트 환산에는 도핑(보공 +50·크뎀 +30·공격력 +20)이 빠져 있어서, 앱이 도핑을 켠 상태로
    *  계산하는 몫(도핑 항만 뺀 비율)도 되돌려요(dopeComp). 히어로·레테는 종전 경로 그대로예요. */
   const NONHERO_FIT = { def: 0.3397, dx: -0.2021, dx2: 0.0224, chall: -0.1628, lowcore: -0.2444, fd: -0.3352, atk: 0.2579 };
+  /* v180 — 저스펙(dx < -1.6) dx² 외삽 40% 축소 + 41표본 재적합 보정(conv rms 5.06% · hexa rms 6.61%) */
+  const NONHERO_LOW = { alpha: 0.6, d1: -0.0870, d2: 0.1564 };
   const NONHERO_SKIP = { '히어로': 1, '레테': 1 };
+  /* v180 — 제논 저스펙(dx < -1.6) 보정 기울기: 끄므늑 maplescouter 실측(환산 34,682) · dx -1.9933 */
+  const XENON_LOW_FIT = 0.315607;
   function nonHeroFitMult(cls, saCurve, ignore, fd, coreSum, world, effAtk) {
     const key = String(cls || '').trim();
     if (NONHERO_SKIP[key]) return 1;
@@ -316,12 +320,21 @@
     const dx = Math.log(Math.max(1e-9, U.num(saCurve) / 1e6)) - CONV_CURVE_X0;
     const lowcore = Math.max(0, 100 - U.num(coreSum)) / 100;
     const chall = String(world || '').indexOf('챌린저스') >= 0 ? 1 : 0;
-    const expo = NONHERO_FIT.def * Math.log(d380 / 0.94)
+    let expo = NONHERO_FIT.def * Math.log(d380 / 0.94)
       + NONHERO_FIT.dx * dx + NONHERO_FIT.dx2 * dx * dx
       + NONHERO_FIT.chall * chall
       + NONHERO_FIT.lowcore * lowcore
       + NONHERO_FIT.fd * Math.log(1 + U.num(fd) / 100)
       + NONHERO_FIT.atk * Math.log(Math.max(1, U.num(effAtk)) / 10000);
+    /* v180 — 저스펙(dx < -1.6): dx² 항의 외삽을 40% 줄이고(dxq2) 149표본 중 저스펙 41표본으로 다시 맞춘 1·2차 보정 */
+    if (dx < -1.6) {
+      const dd = -1.6 - dx;
+      const dxq2 = 2.56 + NONHERO_LOW.alpha * (dx * dx - 2.56);
+      expo += NONHERO_FIT.dx2 * (dxq2 - dx * dx) + NONHERO_LOW.d1 * dd + NONHERO_LOW.d2 * dd * dd;
+    }
+    /* v180 — 제논 저스펙(dx < -1.6): CLASS_COEF 표본 4명이 모두 dx >= -1.09 라 저스펙 외삽이 과대
+     *  (끄므늑 dx -1.9933 · maplescouter 환산 34,682 실측). -1.6 에서 연속으로 완만하게 깎아요. */
+    if (key === '제논' && dx < -1.6) expo += XENON_LOW_FIT * (dx + 1.6);
     return Math.exp(Math.max(-1.5, Math.min(0.6, expo)));
   }
   /* 비히어로 보스300/380 배율 — 서버(챌린저스 여부)와 방무계수 비 dd 로 결정 (실측 149표본) */
@@ -1276,7 +1289,11 @@
       const tab = hexaTableFor(c, idx);
       // 추가 스펙 시뮬레이터의 헥사코어 레벨 입력(state.hsCore)이 있으면 그 값을 쓴다
       const ov = (state.hsCore || {})[String(c.name || '')];
-      const lv = U.clamp(U.int(ov == null ? c.lv : ov), 0, 30);
+      let lv = U.clamp(U.int(ov == null ? c.lv : ov), 0, 30);
+      if (lv === 0 && ov == null && String(c.name || '').indexOf('솔 야누스') >= 0) {
+        const sjLv = solJanusSkillLv();
+        if (sjLv > 0) lv = sjLv;
+      }
       const base = (idx === 0 ? (tab.freeBase || 0) : 0);
       return {
         name: c.name, type: t, lv: lv, icon: c.icon || '',
@@ -1375,6 +1392,10 @@
     '칼리': 0.998, '캡틴': 1.007, '메카닉': 0.866, '카인': 0.945,
     '키네시스': 1.055, '플레임위자드': 1.017, '아크메이지(불,독)': 0.916, '데몬슬레이어': 0.85
   };
+  /* v180 — 제논 저스펙 · 부분헥사 전용 직업 배율. HEXA_CLS_K['제논'] 0.978 은 만렙(420) 2명 + 부분헥사 2명
+   *  (이록요 dx -1.09 · 스타크 dx -0.58) 기준이라 저스펙 부분헥사(끄므늑: 코어 합 25 · 12개)가 빠져 있어요.
+   *  끄므늑 maplescouter 헥사환산 26,041 / 환산 34,682 = 0.75085 → 코어 손실 0.19041 × K = 0.24915 → K 1.30846. */
+  const HEXA_CLS_K_LOW = { '제논': 1.308457 };
   /* 39차 제로 전용 코어 가중 — 제로만 마스터리 코어 4종의 딜비중이 크게 벌어져요.
    *  · 플래시 어썰터 VI/프론트 슬래시 VI: 실측 61캐릭 중 60캐릭이 1레벨 방치 → 사이트 손실 기여 ≈ 0.
    *    (이 코어를 타 직업처럼 만점 가중하면 제로 저코어에서 −4.7% 과대추정 — 38차 최대 오차의 원인)
@@ -1393,20 +1414,59 @@
     if (s.indexOf('공용') >= 0) return 'common';
     return 'skill';   // 스킬 코어(어센트·오리진·5차 스킬 강화 등)
   }
+  /* v180 — character/hexamatrix 가 솔 야누스를 lv 0 으로 내려주는 경우 6차 스킬(skills6 · recon.skills) 레벨을 우선 사용 */
+  function solJanusSkillLv() {
+    try {
+      const d = state.data || {};
+      const s6 = d.skills6 || [];
+      for (let i = 0; i < s6.length; i++) {
+        if (String(s6[i].name || '').trim() === '솔 야누스') {
+          const lv6 = U.clamp(U.int(s6[i].level), 0, 30);
+          if (lv6 > 0) return lv6;
+        }
+      }
+      const rs = (d.recon && d.recon.skills) || [];
+      for (let i = 0; i < rs.length; i++) {
+        const sk = rs[i];
+        if (String(sk.g) === '6' && String(sk.n || '').trim() === '솔 야누스') {
+          const lvr = U.clamp(U.int(sk.l), 0, 30);
+          if (lvr > 0) return lvr;
+        }
+      }
+    } catch (eJanus) {}
+    return 0;
+  }
+  /** v180 — 솔 야누스 lv0 → 6차 스킬 레벨 보정이 실제로 적용됐는지(히어로 상수 보정 조건) */
+  function janusOverrideApplied(cores) {
+    const sjLv = solJanusSkillLv();
+    if (!(sjLv > 0)) return false;
+    const list = cores || [];
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i] || {};
+      const nm = String(c.name || '');
+      const ov = (state.hsCore || {})[nm];
+      if (ov == null && U.clamp(U.int(c.lv), 0, 30) === 0 && nm.indexOf('솔 야누스') >= 0) return true;
+    }
+    return false;
+  }
   /** 헥사 배율 — 코어 목록 → 0.5~1.0 */
-  function hexaMultOf(cores, cls) {
+  function hexaMultOf(cores, cls, lowSpec) {
     const list = cores || [];
     if (!list.length) return null;
     const clsKey = String(cls || '').trim();
     const cw = HEXA_CORE_W[clsKey] || null;
-    let loss = 0;
+    let loss = 0, csum = 0;
     list.forEach(c => {
       const nm = String(c.name || '');
       const k = hexaLossKey(c.type);
       const w = HEXA_LOSS_W[k] != null ? HEXA_LOSS_W[k] : HEXA_LOSS_FALLBACK_W;
       const q = HEXA_LOSS_Q[k] != null ? HEXA_LOSS_Q[k] : HEXA_LOSS_FALLBACK_Q;
       const ov = (state.hsCore || {})[nm];
-      const lv = U.clamp(U.int(ov == null ? c.lv : ov), 0, 30);
+      let lv = U.clamp(U.int(ov == null ? c.lv : ov), 0, 30);
+      if (lv === 0 && ov == null && nm.indexOf('솔 야누스') >= 0) {
+        const sjLv = solJanusSkillLv();
+        if (sjLv > 0) lv = sjLv;
+      }
       /* 39차: 직업별 코어 이름 가중(제로 — 주력/방치 코어 구분) */
       let cf = 1;
       if (cw) {
@@ -1415,8 +1475,11 @@
         }
       }
       loss += w * cf * (1 - Math.pow(lv / 30, q));
+      csum += lv;
     });
-    const ck = HEXA_CLS_K[clsKey];
+    let ck = HEXA_CLS_K[clsKey];
+    /* v180 — 저스펙 제논의 부분헥사(코어 합 100 미만)는 별도 배율 */
+    if (lowSpec && csum < 100 && HEXA_CLS_K_LOW[clsKey] != null) ck = HEXA_CLS_K_LOW[clsKey];
     loss *= (ck == null ? 1 : ck);
     /* 미개방 6차 코어 보정(57차, v137 → 58차 v147 재피팅): API 코어 수가 12개 미만(갓 260 등)이면
      * 빠진 코어분 손실을 더한다(고스펙 12+ 불변). v147: 앵커 2점 — 뢰잔(9개 · 미개방 3 → 0.04257),
@@ -2271,7 +2334,8 @@
     state._clean = null;
     let reconOn = false;
     try {
-      if (state.data && state.data.recon && cls !== '제논' && cls !== '데몬어벤져') {
+      /* v180 — RECON 은 히어로 전용(현재 뢰잔 실측으로만 캘리브레이션). 비히어로는 149표본 검증 경로(스탯창)로 복원 */
+      if (state.data && state.data.recon && cls === '히어로') {
         const eqd = state.data.equip || {}, abd = state.data.ability || {};
         const comboR = { eq: U.num(eqd.equipped_no) || U.num(eqd.preset_no) || 1,
           ab: U.num(abd.equipped_no) || U.num(abd.no) || 1,
@@ -2351,14 +2415,21 @@
       dopeComp = (Math.pow(statRatioN, convExpAt(saEstN)) / Math.pow(statRatio, convExpAt(saEst)))
         * Math.pow(multRatioN / multRatio, CONV_B_MULT);
     }
+    /* v180 — 제논 저스펙 판정(스탯창 경로 한정 · dx < -1.6) */
+    const xenLow = (!reconOn && clsKey === '제논' && (Math.log(Math.max(1e-9, saCurve) / 1e6) - CONV_CURVE_X0) < -1.6);
+    state._xenLow = xenLow;
     let estConvert = Math.round(CONV_A * convScaleAt(saCurve) * Math.pow(statRatio, convExpAt(saEst))
       * Math.pow(multRatio * pf, CONV_B_MULT) * coef * ringMult * heroFit * dopeComp * nhFit);
     /* 37차: 헥사 배율은 hexaMultOf() — 타입별 거듭제곱 손실 + 직업 배율(솔 야누스 포함).
      *  헥사 코어 데이터가 아예 없을 때만 옛 진행률 곡선으로 폴백해요. */
-    let hexaMult = hexaMultOf(cores, cls);
+    let hexaMult = hexaMultOf(cores, cls, xenLow);
     if (hexaMult == null) hexaMult = 0.875 + 0.125 * Math.pow(hp.ratio, 0.679451);
     /* v154 — 히어로 헥사환산 실측 보정(뢰잔 34,913: 엔진 0.5% 낮음) */
-    if (String(cls).trim() === '히어로') hexaMult *= 1.00502;
+    /* v180 — 솔 야누스 레벨 보정(0→30)이 적용된 히어로만 손실 감소분(0.246%p)을 되돌려 뢰잔 헥사 35,400 유지 */
+    if (String(cls).trim() === '히어로') {
+      hexaMult *= 1.00502;
+      if (janusOverrideApplied(cores)) hexaMult *= 0.996930;
+    }
     let estHexa = Math.round(estConvert * hexaMult);
     /* ══ v176 — 순수 스탯 재구성 보정 ══
      *  깡스탯으로 바꾸면 기존 character/stat 기준 캘리브레이션(CLASS_COEF·heroFit·nhFit 가 스탯창 기준으로 적합됨)과의
@@ -2367,6 +2438,8 @@
      *  대비 잔차(0.2~0.6%)를 없애기 위한 전역 미세 보정. RECON_FIT_CUT 은 maplescouter 가 헥사환산 표시값(35,400)과
      *  실제 보스컷 계산에 쓰는 적용 헥사환산(35,173 = ×0.99359)을 구분하기 때문이다. */
     const RECON_FIT = { conv: 0.994074, hexa: 1.004000, hexa300: 1.001118, boss300: 1.00129, cutK: 0.993672 };
+    /* v180 — 제논 저스펙 보스300 헥사 배율: 사이트 300/380 = 26,365/26,041 = 1.012442 (엔진 1.007886) */
+    const XENON_LOW_B300H = 1.004544;
     if (reconOn) {
       estConvert = Math.round(estConvert * RECON_FIT.conv);
       estHexa = Math.round(estHexa * RECON_FIT.hexa);
@@ -2452,8 +2525,9 @@
       boss300: Math.round((clsKey === '히어로' ? estConvert * heroBoss300Mult(ignore, false)
         : estConvert * nonHeroBoss300Mult(ignore, false, worldNow.indexOf('챌린저스') >= 0)) * (reconOn ? RECON_FIT.boss300 : 1)),
       hexa300: Math.round((clsKey === '히어로' ? estHexa * heroBoss300Mult(ignore, true)
-        : estHexa * nonHeroBoss300Mult(ignore, true, worldNow.indexOf('챌린저스') >= 0)) * (reconOn ? RECON_FIT.hexa300 : 1)),
-      hexaCut: hexaCut, reconOn: reconOn,
+        : estHexa * nonHeroBoss300Mult(ignore, true, worldNow.indexOf('챌린저스') >= 0)) * (reconOn ? RECON_FIT.hexa300 : 1)
+        * (xenLow ? XENON_LOW_B300H : 1)),
+      hexaCut: hexaCut, reconOn: reconOn, xenLow: xenLow,
       reconCard: (reconOn && state._clean) ? { totals: state._clean.totals, atk: state._clean.atk.total, dmg: state._clean.dmg, boss: state._clean.boss, cd: state._clean.cd, crit: state._clean.crit, fd: state._clean.fd, ignore: state._clean.ignoreEff } : null,
       boss380: estConvert, hexa380: estHexa, conv: estConvert, hexa: estHexa,
       dps, cls, coef,
@@ -2715,6 +2789,21 @@
     '하드 진 힐라': 20924, '하드 듄켈': 19799, '카오스 더스크': 19309, '카오스 가엔슬': 21210,
     '하드 윌': 17984, '하드 루시드': 24558, '노말 진 힐라': 15667, '하드 데미안': 13736
   };
+  /* v180 — 제논 저스펙(스탯창 경로) 전용 보스컷 요구 헥사환산. IMG_4850(끄므늑 maplescouter 17타일) 배율에 맞춘
+   *  요구치(레벨·포스 배율은 종전 표 그대로 두고 요구 헥사환산만 보정). recon 경로는 RECON_REQ_FIX 를 써요. */
+  var XENON_LOW_CUT_FIX = {
+    '하드 힐데': 40599, '이지 카링': 36185, '하드 세렌': 33782, '이지 대적자': 29986, '이지 칼로스': 27052,
+    '하드 검은 마법사': 25452, '노말 세렌': 23873, '노멀 힐데': 20767, '하드 진 힐라': 19326, '하드 듄켈': 18287,
+    '카오스 더스크': 17899, '카오스 가엔슬': 19574, '하드 윌': 16670, '하드 루시드': 23002,
+    '노말 진 힐라': 14523, '하드 데미안': 12733, '하드 스우': 11300,
+    '노말 더스크': 10050   /* 사이트(헥사300 기준) 1000% 이상 제외 → 엔진(헥사380 기준) 990% 로 남지 않게 */
+  };
+  /* EXTRA_CUTS(힐데)는 c5_spec.js 에서 같은 표를 읽어요 */
+  function xenonLowCutReq(name) {
+    if (name === '노멀 힐데' || name === '힐데 노멀') return 20767;
+    if (name === '하드 힐데' || name === '힐데 하드') return 40599;
+    return XENON_LOW_CUT_FIX[name] != null ? XENON_LOW_CUT_FIX[name] : null;
+  }
   function bossCutRows(hexaValue, cutOpts) {
     const hv = hexaValue || spec().hexa380;
     const o = cutOpts || {};
@@ -2736,7 +2825,8 @@
        *  patchBossGateLv 가 b.lv 를 입장 레벨로 덮어써서 익스트림 스우(190)·하드 검은마법사(255) 등이 틀어졌어요. */
       const bossLv = (b.bossLv != null && U.num(b.bossLv) > 0) ? U.num(b.bossLv) : b.lv;
       const wm = bossCutMult(opts2, { lv: bossLv, force: b.force, kind: b.kind });
-      const reqUse = (state._reconOn && RECON_REQ_FIX[b.name] != null) ? RECON_REQ_FIX[b.name] : b.req;
+      const xReq = state._xenLow ? xenonLowCutReq(b.name) : null;
+      const reqUse = (state._reconOn && RECON_REQ_FIX[b.name] != null) ? RECON_REQ_FIX[b.name] : (xReq != null ? xReq : b.req);
       const raw = bossCutRatio(hv, reqUse);
       const ratio = raw * wm.totalRatio;
       const band = cutBandOf(ratio, b.party);
@@ -3157,7 +3247,7 @@
     } catch (e) {}
   }
   function applyPresets(d, presets, icons) {
-    state._clean = null; state._reconOn = false;   /* v176 — 다른 캐릭터 데이터로 바뀌면 깡스탯 카드 폐기 */
+    state._clean = null; state._reconOn = false; state._xenLow = false;   /* v176 — 다른 캐릭터 데이터로 바뀌면 깡스탯 카드 폐기 */
     const eq = (d && d.equip) || null;
     if (!eq || !presets) return d;
     eq.presets = eq.presets || {};
@@ -4231,7 +4321,7 @@
     JOB_EXTRA, partyReqOf, partyKOf, coreSum,
     CUBE_COST, CUBE_RATE_UP, ABILITY_COST, ABILITY_GRADE_UP, HYPER_POINT_PER_LV, CLASS_COEF, CLASS_STAT, mainStatPair, CONV_A, CONV_B, CONV_B_MULT,
     convOf, convExpAt, convScaleAt, ringConvMult,
-    EXP_TABLE, expNeed, BLUEBERRY, hexaRatio, hexaCoreRows, HEXA_TABLES, spec, radar, bossCutRows, bossCutRatio, bossCutMult, bossLvMult, bossForceMult, cutBandOf, BOSS_CUT_EXP, partyCalc, sfExpect,
+    EXP_TABLE, expNeed, BLUEBERRY, hexaRatio, hexaCoreRows, HEXA_TABLES, spec, radar, bossCutRows, bossCutRatio, bossCutMult, bossLvMult, bossForceMult, cutBandOf, BOSS_CUT_EXP, partyCalc, sfExpect, xenonLowCutReq,
     optimizeHyper, optimizeUnion, damageIndex, applyHyper, applyUnion,
     sfBaseCost, sfGain, sfStepCost, sfRange, sfRates, sfTryCost, SF_EVENT, cubeExpect, abilityExpect,
     expOf, levelSim, huntExpPerHour, championInfo, legacyView, hexaCP, HEXA_CP_K, HEXA_CP_K_AVG, HEXA_POWER_MODEL: (typeof window !== 'undefined' && window.HEXA_POWER_MODEL) || null,

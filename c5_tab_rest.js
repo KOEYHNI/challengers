@@ -348,6 +348,11 @@
     ".c5r-acc-h .tot.c5r-tgl::before{content:\"펼치기\"}",
     ".c5r-acc[open]>summary .c5r-acc-h .tot.c5r-tgl::before{content:\"닫기\"}",
     ".c5r-acc-h .tot::after{content:\" \\25be\";color:#6b7385;font-size:9px}",
+    ".c5r-acc-h .hs{font-size:10px;font-weight:500;color:#6b7385}",
+    ".c5r-acc-h .c5r-acc-t{font-size:12px;font-weight:800;color:#eef1f7;letter-spacing:-.02em}",
+    ".c5r-acc.c5r-sched-acc{border:1px solid #292929;background:#141414;border-radius:10px;margin:8px 0 0}",
+    ".c5r-acc.c5r-sched-acc>summary{padding:7px 10px}",
+    ".c5r-acc.c5r-sched-acc .c5r-acc-b{padding:0 8px 6px}",
     ".c5r-acc[open]>summary .c5r-acc-h .tot::after{content:\" \\25b4\"}",
     /* v155 — 보스 타일 그리드 통일(보스·해방 목표 루트 · 티어·계산 목표 미션 · 클리어 보스 입력) · 약 25% 축소
        타일 45px(5열 × 45 + 간격 4 = 241px 가운데 정렬) · 이미지 38px · 이름 8.5px · 뱃지 8px */
@@ -1054,8 +1059,8 @@
     var w = wait || "진행 중";
     return '<span class="c5r-bd ing' + (w === "예정" ? " soon" : "") + '" data-wait="' + w + '">' + w + '</span>';
   }
-  function toggleDetails(sum, body, open) {
-    return '<details class="c5r-acc"' + (open ? " open" : "") + "><summary>" + sum + "</summary>"
+  function toggleDetails(sum, body, open, cls) {
+    return '<details class="c5r-acc' + (cls ? " " + cls : "") + '"' + (open ? " open" : "") + "><summary>" + sum + "</summary>"
       + '<div class="c5r-acc-b">' + body + "</div></details>";
   }
   function extLink(href, label, sub) {
@@ -1569,15 +1574,19 @@
 
     var cl = clearedListMerged(ctx);
     if (cl.length) {
-      h += '<div class="c5r-sub-h">잡은 보스 <b>' + cl.length + "</b>종 <span>자동 판정 · 클리어 입력</span></div>";
+      /* v180 — 잡은 보스 목록은 기본 접힘 아코디언(헤더/토글 클릭 시 펼침 · 12/12 + 게이지 바는 그대로 보임) */
+      var clRows = "";
       for (var i = 0; i < cl.length; i++) {
         var p = cl[i], nm = p.name || "", df = p.diff || "";
-        h += '<div class="c5r-brow">'
+        clRows += '<div class="c5r-brow">'
           + '<span class="c5r-ico">' + ic("b:" + nm, df) + "</span>"
           + '<div class="c5r-body"><div class="c5r-t">' + esc(nm) + "</div>"
           + '<div class="c5r-u">' + (HILDE_KR[df] || DIFF_KR(df) || df) + "</div></div>"
           + '<div class="c5r-right">' + cutChip(nm, df) + '<span class="c5r-chip ok">격파</span></div></div>';
       }
+      var clSum = '<span class="c5r-acc-h"><span class="c5r-acc-t">잡은 보스 <b>' + cl.length + '</b>종</span>'
+        + '<span class="c5r-hs">자동 판정 · 클리어 입력</span><span class="tot c5r-tgl"></span></span>';
+      h += toggleDetails(clSum, clRows, false, "c5r-sched-acc");
     } else {
       h += note("이번 주 격파 기록 없음 — 스케줄러에 <b>등록한 보스만</b> 집계돼요");
     }
@@ -2417,13 +2426,14 @@
     var GB = goalCtx();
     /* 일반 월드 — 챌린저스 티어 목표(그랜드마스터·힐데 하드 1인 등)를 «지금 목표»로 내걸지 않는다 (v129) */
     var gwBoss = !!gwNameOf(ctx);
+    /* v180 — 사용자 지시: 보스컷 배율(보스컷 기준표) 블록을 목표 보스 루트 위로 */
+    h += sec("⚖️", "보스컷 배율", "내 환산 ÷ 보스 요구 환산",
+      toggleDetails('<span class="c5r-acc-h"><b>보스컷 기준표</b>'
+        + '<span class="tot c5r-tgl"></span></span>', specTableBody(ctx), true));
     /* v173 — 일반 월드: 챌린저스 티어 점수 기반 '보스 조합 참고'는 챌섭 전용이라 아예 그리지 않아요 */
     if (!gwBoss) h += sec("👑", "목표 보스 루트",
       (GB.goal && GB.goal.label ? esc(goalText(GB)) + " · " : "") + comma(GB.goal && GB.goal.pt ? GB.goal.pt : 110000) + "점 · " + ((GB.prof && GB.prof.gateLabel) || ""),
       routeBody(ctx), { card: "pad" });
-    h += sec("⚖️", "보스컷 배율", "내 환산 ÷ 보스 요구 환산",
-      toggleDetails('<span class="c5r-acc-h"><b>보스컷 기준표</b>'
-        + '<span class="tot c5r-tgl"></span></span>', specTableBody(ctx), true));
     /* 주차 카드 — 섹션 제목(부제)은 ① 한 가지 기준만 가리켜요. ② 현재 캐릭터 기준(해방 날짜)은
        카드 위 별도 블록으로 내려 두 기준이 한 덩어리로 읽히지 않게 했다 (v130)
        · v171: 해방을 마친 캐릭터에겐 시뮬레이션 일정 대신 해방 완료 안내만 보여 줘요 */

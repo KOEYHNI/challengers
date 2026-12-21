@@ -302,8 +302,8 @@
    *  종전값 60,500 / 46,600 / 23,600 은 타일 표시환산(E)을 그대로 분자로 쓴 역산이라 어긋났어요. */
   var EXTRA_CUTS = [
     /* v176 — reconReq: 순수 스탯 재구성 경로(깡스탯)에서 IMG_4842 20타일에 맞춘 미세 보정 요구치 */
-    { diff: "노멀", name: "힐데", req: 22849, reconReq: 22848, lv: 270, party: 1, src: "환산주스탯 기준", nBadge: true },
-    { diff: "하드", name: "힐데", req: 44712, reconReq: 44708, lv: 280, party: 1, src: "환산주스탯 기준", nBadge: true },
+    { diff: "노멀", name: "힐데", req: 22849, reconReq: 22848, xenReq: 20767, lv: 270, party: 1, src: "환산주스탯 기준", nBadge: true },
+    { diff: "하드", name: "힐데", req: 44712, reconReq: 44708, xenReq: 40599, lv: 280, party: 1, src: "환산주스탯 기준", nBadge: true },
     { diff: "익스트림", name: "힐데", req: 58573, reconReq: 58568, lv: 285, party: 1, src: "환산주스탯 기준", nBadge: true }
   ];
 
@@ -366,7 +366,7 @@
       var ex = EXTRA_CUTS[x];
       var key = ex.diff + " " + ex.name;
       var wmx = cutMultOf(cutO, { lv: ex.lv, force: 0, kind: "aut" }) || {};
-      var exReq = (s.reconOn && ex.reconReq) ? ex.reconReq : ex.req;
+      var exReq = (s.reconOn && ex.reconReq) ? ex.reconReq : ((s.xenLow && ex.xenReq) ? ex.xenReq : ex.req);
       rows[normBossLabel(key)] = {
         boss: key, req: exReq, ratio: cutRatioOf(cutHv, exReq, cutO, { lv: ex.lv, force: 0, kind: "aut" }),
         party: ex.party, lv: ex.lv, force: 0, guard: 380, kind: "aut", src: ex.src,
@@ -376,7 +376,7 @@
       };
     }
     return {
-      conv: num(s.estConvert), hexa: num(s.estHexa), hexaCut: num(s.hexaCut != null ? s.hexaCut : s.estHexa), reconOn: !!s.reconOn, reconCard: s.reconCard || null, cpCheck: s.cpCheck || null, cls: s.cls || "", pf: num(s.pf, 1),
+      conv: num(s.estConvert), hexa: num(s.estHexa), hexaCut: num(s.hexaCut != null ? s.hexaCut : s.estHexa), reconOn: !!s.reconOn, xenLow: !!s.xenLow, reconCard: s.reconCard || null, cpCheck: s.cpCheck || null, cls: s.cls || "", pf: num(s.pf, 1),
       cp: num(s.cp), rawCp: num(s.rawCp), cpAnchored: !!s.cpAnchored, sa: num(s.sa),
       boss300: num(s.boss300), hexa300: num(s.hexa300),
       eq: eq, pick: pick, cuts: cuts, byFull: rows,

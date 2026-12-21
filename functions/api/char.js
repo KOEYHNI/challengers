@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v7/char";   /* v176 — skills13(1~3차 스킬 효과)·guild_skill(길드 공통 스킬) 추가: v6 → v7 */
+const CACHE_PATH = "/__ch5_cache/v8/char";   /* v180 — 솔 야누스 헥사 코어 레벨 보정(hexamatrix lv0 → skills6 레벨): v7 → v8 */
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -785,11 +785,22 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
   const cores = rows(obj(hexa).character_hexa_core_equipment);
   const hexaList = [];
   let totalLv = 0;
+  /* v180 — character/hexamatrix 가 솔 야누스를 lv 0 으로 내려줄 때 6차 스킬(skills6) 레벨을 우선 사용 */
+  let janusLv6 = 0;
+  try {
+    for (const s of skills6) {
+      if (String(s && s.name || "").trim() === "솔 야누스") {
+        const jl = intVal(s.level);
+        if (jl > 0) { janusLv6 = Math.min(30, jl); break; }
+      }
+    }
+  } catch (eJanus) {}
   for (const c of cores) {
     const cn = String(c.hexa_core_name || "").trim();
     const ic = findCoreIcon(c, skillIcons);
     if (cn && ic && !skillIcons[cn]) skillIcons[cn] = ic;
-    const lv = intVal(c.hexa_core_level);
+    let lv = intVal(c.hexa_core_level);
+    if (lv === 0 && cn.indexOf("솔 야누스") >= 0 && janusLv6 > 0) lv = janusLv6;
     totalLv += lv;
     hexaList.push({ name: cn, level: lv, type: c.hexa_core_type || "", icon: ic });
   }
