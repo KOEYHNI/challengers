@@ -4211,17 +4211,22 @@
     return Math.max(0, Math.round((t.getTime() - d.getTime()) / 86400000));
   }
 
+  /* v172 — 에테르넬 부위는 **이름**으로 먼저 분류해요(아이템프라이스 item_slot 이 «아처후드»를 모자로,
+     «어깨장식»을 앱 표의 «견장»과 다른 이름으로 주기 때문).
+     · 에테르넬 아처후드 = 궁수 **상의** (아처햇 = 궁수 모자) — 사용자 정정 2026-12-21
+     · 이름으로 못 가르면 API slot 으로 폴백(어깨장식 → 견장) */
   function priceEternalSlot(it) {
-    if (it && it.slot) return String(it.slot);
     var n = String((it && it.name) || "");
-    if (/헬름|햇|반다나|후드|모자/.test(n)) return "모자";
-    if (/아머|로브|셔츠|코트|상의/.test(n)) return "상의";
+    if (/헬름|햇|반다나|모자/.test(n)) return "모자";
+    if (/아머|로브|후드|셔츠|코트|상의/.test(n)) return "상의";
     if (/팬츠|하의/.test(n)) return "하의";
-    if (/숄더|견장/.test(n)) return "견장";
+    if (/숄더|견장|어깨/.test(n)) return "견장";
     if (/글러브|장갑/.test(n)) return "장갑";
     if (/슈즈|신발/.test(n)) return "신발";
     if (/케이프|망토/.test(n)) return "망토";
-    return "";
+    var sl = (it && it.slot) ? String(it.slot) : "";
+    if (sl === "어깨장식") return "견장";
+    return sl;
   }
   function priceEternalJob(it) {
     if (it && it.job) return String(it.job);
@@ -4617,7 +4622,10 @@
       h.push("</tr>");
     }
     h.push("</table></div>");
-    h.push('<div class="c5c-note">에테르넬 단위: 억 · 메이플증권 표와 같은 부위×직업 최저가(노작/클린 기준) · ▲▼는 직전 기록 대비 · 같은 칸에 여러 종이 있으면 종별로 이름·가격을 함께 표시해요.<br>' +
+    var anyMulti = false;
+    for (var mk2 in map) if (Object.prototype.hasOwnProperty.call(map, mk2) && map[mk2] && map[mk2].length > 1) { anyMulti = true; break; }
+    h.push('<div class="c5c-note">에테르넬 단위: 억 · 메이플증권 표와 같은 부위×직업 최저가(노작/클린 기준) · ▲▼는 직전 기록 대비' +
+      (anyMulti ? ' · 같은 칸에 여러 종이 있으면 종별로 이름·가격을 함께 표시해요' : '') + '.<br>' +
       '· <b>-</b> = 그 부위·직업 <b>매물 없음(결측)</b> — 0억이 아니라 시세가 비어 있다는 뜻 · 조건(가위 30% 이하·잠재 2줄)을 못 맞춘 매물도 빠져요.</div>');
     return h.join("");
   }
@@ -4977,8 +4985,8 @@
     if (/창세의 뱃지/.test(nm)) return "뱃지";
     if (/마도서/.test(nm)) return "포켓";
     if (/컴플리트|블랙 하트/.test(nm)) return "기계심장";
-    if (/헬름|모자|후드|반다나|햇/.test(nm)) return "모자";
-    if (/코트|메일|로브|셔츠/.test(nm)) return "상의";
+    if (/헬름|모자|반다나|햇/.test(nm)) return "모자";
+    if (/코트|메일|로브|셔츠|후드|아머/.test(nm)) return "상의";
     if (/팬츠|트라우저/.test(nm)) return "하의";
     if (/숄더/.test(nm)) return "어깨장식";
     if (/글러브/.test(nm)) return "장갑";
@@ -5396,7 +5404,9 @@
     if (grp === "광휘") return "광휘";
     if (grp === "카루타") return "카루타";
     var r = priceRole(nm, goalKey || "challenger");
-    return (r && r.label) || (grp || "기타");
+    /* v172 — 일반 월드도 전체 아이템을 추천하므로 «목표 밖» 라벨 대신 분류 이름을 그대로 보여요 */
+    if (r && r.label && r.label !== "목표 밖") return r.label;
+    return grp || (r && r.label) || "기타";
   }
   function buildPriceUnits(st, goal) {
     var d = (st && st.data) || {};
@@ -5685,14 +5695,9 @@
 
   /* ── 추천 블록 — 처음엔 효율 상위 5개, 넘으면 [더보기 (+5개)] + 스크롤 ── */
   function renderPriceAdviceHtml(st, goal) {
-    /* 일반 월드 — 구매 순서·코인 계획(구매 필수 추천)은 챌린저스 전용이라 숨긴다 (P0 · 2026-12-17 v124)
-       · 전에는 일반 월드 캐릭터에도 목표별 구매 순서와 일반 코인 획득 81,100 같은 합계가 그대로 떴다 */
+    /* v172 — 일반 월드 캐릭터도 아이템 추천을 받아요(사용자 지시 2026-12-21 «일반월드캐릭터여도 아이템추천받게해줘»).
+       챌린저스 전용인 «구매 순서·코인 계획» 안내만 빼고, 전체 아이템 억당 효율 추천·다음 스펙업 추천은 그대로 보여요. */
     var gwName = c5GeneralWorld();
-    if (gwName) {
-      return '<div class="c5c-warn">🌐 <b>' + esc(gwName) + ' 캐릭터</b> — 이 목표의 <b>구매 순서·코인 계획(구매 필수 추천)</b>은 '
-        + '<b>챌린저스 월드 전용</b>이라 표시하지 않아요. 일반 월드에서는 아래 <b>시세표</b>와 <b>억당 효율</b>을 '
-        + '<b>옥션 시세</b> 기준으로만 참고하세요.</div>';
-    }
     st = st || { budget: 0, data: null };
     var cleanSt = { budget: 0, data: st.data, loading: st.loading, reveal: st.reveal };
     var P = buildPriceUnits(cleanSt, goal);
@@ -5702,7 +5707,11 @@
     var h = [], i;
 
     h.push('<div class="c5p-h">🎯 추천 아이템 <span class="c5p-sub">전체 아이템 · 직작·완작 포함 · 억당 효율순</span></div>');
-    h.push(renderPriceGuideHtml(goalKey));
+    if (gwName) {
+      h.push('<div class="c5c-note">🌐 <b>일반 월드</b> — 지금 착용 장비에서 <b>스펙이 오르는 후보</b>를 옥션·직접 파밍 기준으로 골라 <b>억당 효율순</b>으로 보여요. 챌린저스 전용 구매 순서·코인 계획만 빼고, 칠흑·여명·에테르넬·아케인·시드링 모두 그대로 추천해요.</div>');
+    } else {
+      h.push(renderPriceGuideHtml(goalKey));
+    }
     /* Lv.200 미만 — 환산·스펙 상승·억당 효율이 의미가 없다 (5차 전직 전) */
     if (P.specLow) {
       h.push('<div class="c5c-warn">ℹ Lv.' + comma(P.charLevel) + ' 직업 — <b>5차 전직 전</b>이라 환산·스펙 상승·억당 효율은 계산하지 않았어요. 아래는 <b>가격과 구매 순서</b>만 보세요(Lv.200 이후에 환산이 같이 나와요).</div>');
@@ -5737,7 +5746,8 @@
     h.push('<button type="button" class="c5p-more" style="margin-top:4px;color:#94a3b8;border-style:solid;border-color:#2a2a2a" data-pk="close">✕ 닫기</button>');
     /* 무료 시드링 — 실버(1만점) 티어 보상 '특수반지 Lv.4 선택권'. 구매 추천에서 뺐다(P0)
        · v130: «시세표 시드링 줄과 같은 숫자»를 여기에도 적는다 — 두 곳 숫자가 달라 보이던 문제 */
-    h.push('<div class="c5c-note">· 시드링(리레·컨티)은 <b>실버 1만점 특수반지 Lv.4 선택권</b>으로 <b>무료</b> — 두 번째 링이 필요할 때만 구매'
+    h.push('<div class="c5c-note">' + (gwName ? '· 시드링(리레·컨티)은 <b>옥션 시세</b> 그대로예요'
+        : '· 시드링(리레·컨티)은 <b>실버 1만점 특수반지 Lv.4 선택권</b>으로 <b>무료</b> — 두 번째 링이 필요할 때만 구매')
       + (priceRingSummary(P.items) ? '<br>· 시세표 시드링 줄과 <b>같은 값</b>(Lv.4 기준·한 줄로 합침): <b>' + esc(priceRingSummary(P.items)) + '</b>' : '')
       + '<br>· 완작 표기는 <b>18성 유니크/레전드리</b>를 구분해 적었어요 — 최종 템 세팅 표의 성수·잠재와 같은 기준<br>'
       + '· 가격: 완작 실거래 줄만 <b>가위 30% 이하 매물 제외 · 중앙값 × 1.1(관세)</b> · 시세표(노작)와 시드링은 <b>Lv.4 실거래가 그대로</b></div>');

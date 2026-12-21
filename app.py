@@ -328,9 +328,29 @@ def _eq_score(m):
             + m["boss"] * 6 + m["dmg"] * 5 + m["cd"] * 22 + m["ignore"] * 4)
 
 
+# v172 — 사냥용 특수 반지·보스용 시드링 구분 (char.js·spec.js 와 같은 규칙)
+FARM_RING_TXT = re.compile(r"어비스\s*헌터스|헌터스\s*링")
+BOSS_RING_TXT = re.compile(r"리스트레인트|컨티뉴어스|웨폰퍼프|리스크테이커|링\s*오브\s*썸|소울\s*컨트랙트|레벨퍼프|얼티메이덤|듀라빌리티")
+
+
+def _ring_signals(items):
+    farm = 0
+    boss = 0
+    for it in (items or []):
+        if not it:
+            continue
+        nm = str(it.get("name") or "")
+        if FARM_RING_TXT.search(nm):
+            farm += 1
+            continue
+        if BOSS_RING_TXT.search(nm) or _int(it.get("srl")) > 0:
+            boss += 1
+    return farm, boss
+
+
 def _farm_items(items):
-    """세팅에 섞인 사냥 줄(메획·아획·경험치·일반몬스터) 개수."""
-    n = 0
+    """세팅에 섞인 사냥 신호(메획·아획·경험치·일반몬스터 줄 + 사냥용 특수 반지) 개수."""
+    n = _ring_signals(items)[0]
     for it in (items or []):
         if not it:
             continue
@@ -341,8 +361,12 @@ def _farm_items(items):
     return n
 
 
+def _boss_rings(items):
+    return _ring_signals(items)[1]
+
+
 def _pick_boss(cands):
-    """(번호, farm줄, 점수, 줄수) 중 farm줄 최소 → 점수 최대. 결정적."""
+    """(번호, farm줄, 보스 시드링 수, 점수, 줄수) 중 farm줄 최소 → 시드링 최대 → 점수 최대. 결정적."""
     cands = [c for c in (cands or []) if c]
     if not cands:
         return None
@@ -357,10 +381,13 @@ def _pick_boss(cands):
             if c[2] > best[2] + 1e-9:
                 best = c
             elif abs(c[2] - best[2]) <= 1e-9:
-                ce = c[3] if len(c) > 3 else 0
-                be = best[3] if len(best) > 3 else 0
-                if ce > be:
+                if c[3] > best[3] + 1e-9:
                     best = c
+                elif abs(c[3] - best[3]) <= 1e-9:
+                    ce = c[4] if len(c) > 4 else 0
+                    be = best[4] if len(best) > 4 else 0
+                    if ce > be:
+                        best = c
     return best
 
 
@@ -430,11 +457,11 @@ def _pick_boss_eq(presets):
         items = presets[no]
         if not items:
             continue
-        cands.append((no, _farm_items(items), _eq_score(_eq_metrics(items)), len(items)))
+        cands.append((no, _farm_items(items), _boss_rings(items), _eq_score(_eq_metrics(items)), len(items)))
     best = _pick_boss(cands)
     if not best:
         return 0, [], 0.0
-    return best[0], presets[best[0]], best[2]
+    return best[0], presets[best[0]], best[3]
 
 
 def _android_item(android_raw):

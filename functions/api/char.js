@@ -343,8 +343,24 @@ function eqScore(m) {
     m.boss * 6 + m.dmg * 5 + m.cd * 22 + m.ignore * 4;
 }
 
+/* v172 — 사냥용 특수 반지(어비스 헌터스 링 등)는 사냥 세팅 신호로 세고,
+   보스용 시드링(리스트레인트·컨티뉴어스·웨폰퍼프…)이 든 프리셋을 보스 세팅으로 우선해요.
+   걔보우(보우마스터) P1 «어비스 헌터스 링» vs P2 «컨티뉴어스 링 + 리스트레인트 링»: 잠재 줄이 0이라
+   점수만으로는 P1 이 이겼는데, 보스 세팅은 P2 가 맞아요(사용자 지시 2026-12-21). */
+const FARM_RING_TXT = /어비스\s*헌터스|헌터스\s*링/;
+const BOSS_RING_TXT = /리스트레인트|컨티뉴어스|웨폰퍼프|리스크테이커|링\s*오브\s*썸|소울\s*컨트랙트|레벨퍼프|얼티메이덤|듀라빌리티/;
+function ringSignals(items) {
+  let farm = 0, boss = 0;
+  for (const it of items || []) {
+    if (!it) continue;
+    const nm = String(it.name || "");
+    if (FARM_RING_TXT.test(nm)) { farm++; continue; }
+    if (BOSS_RING_TXT.test(nm) || intVal(it.srl) > 0) boss++;
+  }
+  return { farm, boss };
+}
 function farmItems(items) {
-  let n = 0;
+  let n = ringSignals(items).farm;
   for (const it of items || []) {
     if (!it) continue;
     for (const k of POT_KEYS) {
@@ -354,18 +370,23 @@ function farmItems(items) {
   }
   return n;
 }
+function bossRings(items) { return ringSignals(items).boss; }
 
 function pickBoss(cands) {
   let best = null;
   for (const c of (cands || []).filter(Boolean)) {
     if (!best) { best = c; continue; }
+    /* [번호, farm줄, 보스 시드링 수, 점수, 줄수] — farm 최소 → 시드링 최대 → 점수 최대 → 줄수 최대 */
     if (c[1] < best[1]) best = c;
     else if (c[1] === best[1]) {
       if (c[2] > best[2] + 1e-9) best = c;
       else if (Math.abs(c[2] - best[2]) <= 1e-9) {
-        const ce = c.length > 3 ? c[3] : 0;
-        const be = best.length > 3 ? best[3] : 0;
-        if (ce > be) best = c;
+        if (c[3] > best[3] + 1e-9) best = c;
+        else if (Math.abs(c[3] - best[3]) <= 1e-9) {
+          const ce = c.length > 4 ? c[4] : 0;
+          const be = best.length > 4 ? best[4] : 0;
+          if (ce > be) best = c;
+        }
       }
     }
   }
@@ -433,11 +454,11 @@ function pickBossEq(presets) {
   for (const no of nos) {
     const items = presets[String(no)] || presets[no];
     if (!items || !items.length) continue;
-    cands.push([no, farmItems(items), eqScore(eqMetrics(items)), items.length]);
+    cands.push([no, farmItems(items), bossRings(items), eqScore(eqMetrics(items)), items.length]);
   }
   const best = pickBoss(cands);
   if (!best) return { no: 0, items: [], score: 0 };
-  return { no: best[0], items: presets[String(best[0])] || presets[best[0]], score: best[2] };
+  return { no: best[0], items: presets[String(best[0])] || presets[best[0]], score: best[3] };
 }
 
 function androidItem(androidRaw) {

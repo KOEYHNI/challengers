@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=171" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=171">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=171">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=171">
+<link rel="icon" href="favicon.ico?v=172" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=172">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=172">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=172">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1018,7 +1018,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" src="assets/challengers-logo.png?v=171" alt="챌린저스 월드">챌린저스 가이드</h1>
+        <h1><img class="hlogo" src="assets/challengers-logo.png?v=172" alt="챌린저스 월드">챌린저스 가이드</h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1120,30 +1120,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=171" defer></script>
-<script src="c5_item_icons.js?v=171" defer></script>
-<script src="c5_skill_icons.js?v=171" defer></script>
-<script src="c5_calc.js?v=171" defer></script>
-<script src="c5_hero.js?v=171" defer></script>
+<script src="c5_icons.js?v=172" defer></script>
+<script src="c5_item_icons.js?v=172" defer></script>
+<script src="c5_skill_icons.js?v=172" defer></script>
+<script src="c5_calc.js?v=172" defer></script>
+<script src="c5_hero.js?v=172" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=171" defer></script>
-<script src="c5_jobs_p2.js?v=171" defer></script>
-<script src="c5_jobs_p3.js?v=171" defer></script>
-<script src="c5_jobs_hexa.js?v=171" defer></script>
+<script src="c5_jobs_data.js?v=172" defer></script>
+<script src="c5_jobs_p2.js?v=172" defer></script>
+<script src="c5_jobs_p3.js?v=172" defer></script>
+<script src="c5_jobs_hexa.js?v=172" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=171" defer></script>
-<script src="class_coef_extra.js?v=171" defer></script>
-<script src="core.js?v=171" defer></script>
-<script src="c5_spec.js?v=171" defer></script>
+<script src="job_cuts_extra.js?v=172" defer></script>
+<script src="class_coef_extra.js?v=172" defer></script>
+<script src="core.js?v=172" defer></script>
+<script src="c5_spec.js?v=172" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=171" defer></script>
-<script src="c5_tab_dash.js?v=171" defer></script>
-<script src="c5_gh_nexon.js?v=171" defer></script>
-<script src="c5_tab_road.js?v=171" defer></script>
-<script src="c5_janus_imgs.js?v=171" defer></script>
-<script src="c5_janus_imgs2.js?v=171" defer></script>
-<script src="c5_janus_imgs3.js?v=171" defer></script>
-<script src="c5_tab_rest.js?v=171" defer></script>
+<script src="c5_goal.js?v=172" defer></script>
+<script src="c5_tab_dash.js?v=172" defer></script>
+<script src="c5_gh_nexon.js?v=172" defer></script>
+<script src="c5_tab_road.js?v=172" defer></script>
+<script src="c5_janus_imgs.js?v=172" defer></script>
+<script src="c5_janus_imgs2.js?v=172" defer></script>
+<script src="c5_janus_imgs3.js?v=172" defer></script>
+<script src="c5_tab_rest.js?v=172" defer></script>
 <script>
 (function(){
 "use strict";
@@ -6271,7 +6271,20 @@ var BOSS_GATE_FIX = {
   "노말 진 힐라": 250, "하드 진 힐라": 250,
   "하드 검은 마법사": 255,
   /* 1.2.422 — 노멀 메이린: 보스 Lv.235(270→235), 입장 Lv.260(챌린저스 월드 미션 진행 캐릭만) */
-  "메이린": 260
+  "메이린": 260,
+  /* v172 — maplescouter 보스컷과 같은 공식 입장 레벨 (보스 몬스터 레벨과 다름)
+     · 세렌 260 · 칼로스 265 · 대적자 270 · 카링 275 · 벨로나/흉성 280 · 림보 285 · 발드릭스 290 · 유피테르 295
+     · 익스트림 검은 마법사 입장 275 (보스 Lv.280) */
+  "노멀 세렌": 260, "하드 세렌": 260, "익스트림 세렌": 260,
+  "이지 칼로스": 265, "노말 칼로스": 265, "카오스 칼로스": 265, "익스트림 칼로스": 265,
+  "이지 대적자": 270, "노말 대적자": 270, "하드 대적자": 270, "익스트림 대적자": 270,
+  "이지 카링": 275, "노말 카링": 275, "하드 카링": 275, "익스트림 카링": 275,
+  "이지 벨로나": 280, "노말 벨로나": 280, "하드 벨로나": 280,
+  "노말 흉성": 280, "하드 흉성": 280,
+  "노말 림보": 285, "하드 림보": 285, "익스트림 림보": 285,
+  "노말 발드릭스": 290, "하드 발드릭스": 290, "익스트림 발드릭스": 290,
+  "노말 유피테르": 295, "하드 유피테르": 295,
+  "익스트림 검은 마법사": 275
 };
 function bossGateFixOf(name){
   if (BOSS_GATE_FIX[name] != null) return BOSS_GATE_FIX[name];
@@ -6286,6 +6299,16 @@ function bossGateFixOf(name){
   if (/윌$/.test(n)) return 235;
   if (/더스크$/.test(n)) return 245;
   if (/진\s*힐라$/.test(n)) return 250;
+  /* v172 — 난이도 접두가 붙은 세렌·칼로스·대적자·카링 등도 같은 입장 레벨 */
+  if (/세렌$/.test(n)) return 260;
+  if (/칼로스$/.test(n)) return 265;
+  if (/대적자$/.test(n)) return 270;
+  if (/카링$/.test(n)) return 275;
+  if (/벨로나$/.test(n) || /흉성$/.test(n)) return 280;
+  if (/림보$/.test(n)) return 285;
+  if (/발드릭스$/.test(n)) return 290;
+  if (/유피테르$/.test(n)) return 295;
+  if (/검은\s*마법사$/.test(n)) return 275;
   return 0;
 }
 function patchBossGateLv(){

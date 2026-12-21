@@ -379,6 +379,9 @@
     ".c5r-scflags + .c5r-scdiff{}",
     ".c5r-scflag{display:inline-flex;align-items:center;justify-content:center;min-width:14px;height:12px;padding:0 2px;border-radius:99px;background:#dc2626;color:#fff;font-size:6.5px;font-weight:900;line-height:1;border:1px solid rgba(255,255,255,.28);letter-spacing:.01em}",
     ".c5r-scflag.f{background:#b91c1c}",
+    /* v172 — S(심볼 최고레벨 아님) 빨간 배지 · N(보스 배율 변경) 노란 배지(우상단) */
+    ".c5r-scflag.s{background:#ef4444}",
+    ".c5r-scflag.n{position:absolute;right:2px;top:2px;background:#facc15;color:#111;border-color:rgba(0,0,0,.35);z-index:2}",
     ".c5binfo-ov{display:none;position:fixed;inset:0;z-index:120;background:rgba(4,4,4,.66);align-items:center;justify-content:center;padding:16px}",
     ".c5binfo-ov.open{display:flex}",
     ".c5binfo-box{width:min(360px,100%);max-height:86vh;overflow:auto;background:#161616;border:1px solid #313131;border-radius:14px;padding:14px 14px 12px;box-shadow:0 18px 50px rgba(0,0,0,.55)}",
@@ -422,7 +425,7 @@
     ".c5r-scpct.s-party{color:#93c5fd}",
     ".c5r-scpct.s-min{color:#fde047}",
     ".c5r-scpct.s-ok{color:#86efac}",
-    ".c5r-scpct.s-over{color:#60a5fa}",
+    ".c5r-scpct.s-over{color:#fca5a5}",
     ".c5r-acc>summary:active{background:#191919}",
     ".c5r-steps{margin-top:2px}",
     ".c5r-step.now .c5r-acc{border-color:rgba(34,197,94,.42)}",
@@ -1794,28 +1797,28 @@
           /* 일반 월드 — 챌린저스 코인 수급은 이 캐릭터에 없다 → 코인 칩을 달지 않는다 (v129) */
           pillTxt = has ? (gw ? "" : ("코인 " + comma(b.coin))) : "안 잡음";
         if (has && c) {
-          if (c.lvNeed || r < 0.5) { cardCls = "s-no"; pillCls = "s-no"; pctCls = "s-no"; pillTxt = c.label || "불가능"; }
-          else if (r < 0.9) { cardCls = "s-party"; pillCls = (r < 0.6) ? "s-pmin" : "s-party"; pctCls = "s-party"; pillTxt = c.label || ((r < 0.6) ? "파티 최소컷" : "파티격 가능"); }
-          else if (r < 1.0) { cardCls = "s-min"; pillCls = "s-min"; pctCls = "s-min"; pillTxt = c.label || "솔플 최소컷"; }
-          else if (r < 2.0) { cardCls = "s-ok"; pillCls = "s-ok"; pctCls = "s-ok"; pillTxt = c.label || "솔플 가능"; }
-          else { cardCls = "s-over"; pillCls = "s-over"; pctCls = "s-over"; pillTxt = c.label || "솔플 여유컷"; }
+          /* v172 — maplescouter 판정 밴드(tone) 그대로: 색·문구를 c.tone/c.label 에서만 가져와요 */
+          var tm2 = ({ gray: ["s-no", "s-no", "s-no"], purple: ["s-party", "s-pmin", "s-party"], blue: ["s-party", "s-party", "s-party"], orange: ["s-min", "s-min", "s-min"], green: ["s-ok", "s-ok", "s-ok"], red: ["s-over", "s-over", "s-over"] })[c.tone || (c.cls === "no" ? "gray" : (c.cls === "party" ? "blue" : "green"))] || ["s-no", "s-no", "s-no"];
+          cardCls = tm2[0]; pillCls = tm2[1]; pctCls = tm2[2]; pillTxt = c.label || "불가능";
         } else if (has) {
           cardCls = "s-over"; pillCls = "s-over"; pctCls = "s-over";
         }
         var dEn = has ? String(b.diff || "").toUpperCase() : "";
-        /* v154 — 레벨 반감(LV)·포스 반감(F) 빨간 뱃지 + 누르면 보스 상세 정보 팝업 */
-        var lvB = !!(c && c.lvBadge), fB = !!(c && c.fBadge);
+        /* v154 — 레벨 반감(LV)·포스 반감(F) 빨간 뱃지 + v172 — S(심볼)·N(배율 변경) 뱃지 + 누르면 보스 상세 정보 팝업 */
+        var lvB = !!(c && c.lvBadge), fB = !!(c && c.fBadge), sB = !!(c && c.sBadge), nB = !!(c && c.nBadge);
         var flagH = '';
-        if (has && specReady) {
-          if (lvB) flagH += '<span class="c5r-scflag lv" title="레벨 반감 — 보스 레벨 ' + esc(String(c.bossLv != null ? c.bossLv : (c.lv || 0))) + ' vs 내 Lv.' + esc(String(S.level ? S.level() : (d && d.level) || 0)) + ' · 레벨 배율 ' + esc(String(Math.round(num(c.lvMult, 1.2) * 100))) + '%">LV</span>';
-          if (fB) flagH += '<span class="c5r-scflag f" title="포스 반감 — 요구 ' + esc(String(c.force || 0)) + ' · 포스 배율 ' + esc(String(Math.round(num(c.forceMult, 1) * 100))) + '%">F</span>';
+        if (has && specReady && c) {
+          if (lvB) flagH += '<span class="c5r-scflag lv" title="레벨로 인한 데미지 손실이 있어요 — 보스 레벨 ' + esc(String(c.bossLv != null ? c.bossLv : (c.lv || 0))) + ' vs 내 Lv.' + esc(String(S.level ? S.level() : (d && d.level) || 0)) + ' · 레벨 배율 ' + esc(String(Math.round(num(c.lvMult, 1.2) * 100))) + '%">LV</span>';
+          if (sB) flagH += '<span class="c5r-scflag s" title="해당 지역 심볼이 최고 레벨이 아니에요 · 일반적으로 불가능한 포스 뽕을 받고 있어요">S</span>';
+          if (fB) flagH += '<span class="c5r-scflag f" title="포스로 인한 데미지 손실이 있어요 — 요구 ' + esc(String(c.force || 0)) + ' · 포스 배율 ' + esc(String(Math.round(num(c.forceMult, 1) * 100))) + '%">F</span>';
         }
         body += '<div class="c5r-sccard ' + cardCls + (has ? "" : " off") + (clr ? " is-clr" : "") + (has ? " c5r-tap" : "") + '"'
           + (has ? ' role="button" tabindex="0" data-c5bi="' + esc(b.name) + '|' + esc(String(b.diff || "")) + '"' : '')
           + ' title="' + esc(b.name + (has ? " " + DIFF_KR(b.diff) : "")) + '">'
           + '<div class="c5r-scimg">' + ic("b:" + b.name, has ? DIFF_KR(b.diff) : "")
           + (clr ? '<span class="c5r-scdone">✓ ' + esc(clr) + '</span>' : '')
-          + (flagH || (c && c.lvNeed && !clr) ? '<span class="c5r-scflags">' + ((c && c.lvNeed && !clr) ? '<span class="c5r-sclv" title="입장 레벨 ' + esc(String(c.lvNeed)) + ' 필요">LV</span>' : '') + flagH + '</span>' : '')
+          + (flagH ? '<span class="c5r-scflags">' + flagH + '</span>' : '')
+          + (has && nB ? '<span class="c5r-scflag n" title="보스 배율 변경">N</span>' : '')
           + (has ? '<span class="c5r-scdiff d-' + esc(String(b.diff || "").toLowerCase()) + '">' + esc(dEn) + '</span>' : '')
           + '</div>'
           + (pillTxt ? '<div class="c5r-scpill ' + pillCls + '">' + esc(eqPillShort(pillTxt, c)) + '</div>' : "")
@@ -1987,7 +1990,8 @@
     var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
     h += '<div class="fn" style="line-height:1.7">'
       + '· 배율 = <b>(내 헥사환산 ÷ 보스 요구 헥사환산)<sup>2.42</sup></b> — 환산주스탯 「보스컷 배율」 기준<br>'
-      + '&nbsp;&nbsp;100% = 솔플 최소컷 · 200%↑ 여유 · 90~99% 최소컷 · 50~89% 파티<br>'
+      + '&nbsp;&nbsp;250%↑ 솔플 여유컷(빨강) · 200~250% 여유컷(초록) · 150~200% 솔플 가능(초록) · 110~150% 솔플 가능(주황) · 90~110% 솔플 최소컷(주황)<br>'
+      + '&nbsp;&nbsp;6인 25~90% 파티격 가능(파랑) · 15~25% 파티 최소컷(보라) · 그 아래 불가능(회색) · 입장 레벨 미만은 입장 불가능 · <b>적용중인 보스 시간 : 20분</b><br>'
       + '· ' + (gw ? '<b>일반 월드</b>: 유니온·링크·아티팩트 반영'
         : '<b>챌섭 가정</b>: 본섭 유니온·링크 <b>미연동</b> · 티어 버프 미반영<br>'
           + '&nbsp;&nbsp;→ 챌린저스 아티팩트는 <b>별도</b> · 유니온 아티팩트는 <b>없어요</b>')
@@ -1996,63 +2000,80 @@
     return h;
   }
 
-  /* 보스별 보스컷 배율 표 — 가장 높은 난이도 기준 + 잡을 수 있는 난이도 */
+  /* v172 — maplescouter 「내 기준보기」 보스 순서(전체보기 53타일 실측 순서) */
+  var CUT_ORDER = [
+    "익스트림 발드릭스", "익스트림 림보", "하드 유피테르", "익스트림 카링", "익스트림 대적자", "익스트림 칼로스",
+    "하드 발드릭스", "하드 벨로나", "하드 림보", "하드 흉성", "노멀 유피테르", "하드 대적자",
+    "노멀 발드릭스", "하드 카링", "익스트림 세렌", "익스트림 검은 마법사", "노멀 림보", "카오스 칼로스",
+    "노멀 벨로나", "노멀 카링", "노멀 흉성", "익스트림 스우", "익스트림 힐데", "노멀 대적자",
+    "노멀 칼로스", "하드 힐데", "이지 벨로나", "이지 카링", "하드 세렌", "이지 대적자",
+    "이지 칼로스", "하드 검은 마법사", "노멀 세렌", "노멀 힐데", "하드 진 힐라", "하드 듄켈",
+    "카오스 더스크", "카오스 가엔슬", "하드 윌", "하드 루시드", "노멀 진 힐라", "하드 데미안",
+    "하드 스우", "노멀 듄켈", "노멀 더스크", "노멀 루시드", "노멀 윌", "노멀 메이린",
+    "이지 윌", "이지 루시드", "노멀 가엔슬", "노멀 스우", "노멀 데미안"
+  ];
+  function cutOrderIdx(label) {
+    for (var i = 0; i < CUT_ORDER.length; i++) if (CUT_ORDER[i] === label) return i;
+    return 999;
+  }
+  /* 보스컷 배율 표 — maplescouter 처럼 15% ≤ 배율 < 1000%(10배) 만 고정 순서로 (뢰잔 실측 20타일과 같아요) */
   function specTableBody(ctx) {
-    var S = SPEC(), C = CALC(), h = "";
+    var S = SPEC(), h = "";
     if (!S || (S.ready && !S.ready())) {
       return note("환산이 계산되면 <b>보스별 배율</b>이 여기에 카드로 나와요 (닉네임 등록 필요).");
     }
-    var bosses = (C && C.challengers && C.challengers.BOSSES) || [];
-    if (!bosses.length) return note("보스 목록을 못 찾았어요.");
+    var rows = [];
+    try { rows = S.rows ? S.rows() : []; } catch (e0) { rows = []; }
     var cards = [];
-    for (var i = 0; i < bosses.length; i++) {
-      var b = bosses[i], diffs = b.diffs || [];
-      for (var j = 0; j < diffs.length; j++) {
-        var dk = diffs[j][0], c = null;
-        try { c = S.cutBadge(b.name, dk); } catch (e) { c = null; }
-        if (!c) continue;
-        cards.push({ name: b.name, dk: dk, c: c });
-      }
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i] || {};
+      var raw = num(r.ratio, 0);                      /* 최종 배율(레벨·포스 반영) — maplescouter 표시 % 와 같은 값 */
+      if (raw < 0.15 || raw >= 10) continue;          /* maplescouter 내 기준보기: 15% 미만 · 1000% 이상 컷 제외 */
+      var c = null;
+      try { c = S.cutBadge(r.name, r.diff); } catch (e) { c = null; }
+      if (!c) continue;
+      var label = r.diff + " " + r.name;
+      cards.push({ name: r.name, diff: r.diff, c: c, label: label, ord: cutOrderIdx(label) });
     }
     cards.sort(function (a, b) {
-      var ra = a.c && typeof a.c.ratio === "number" ? a.c.ratio : 0;
-      var rb = b.c && typeof b.c.ratio === "number" ? b.c.ratio : 0;
-      return ra - rb;
+      if (a.ord !== b.ord) return a.ord - b.ord;
+      return (b.c.ratioRaw || 0) - (a.c.ratioRaw || 0);
     });
+    if (!cards.length) return note("지금 스펙에서 15%~1000% 구간에 드는 보스컷이 없어요.");
+    var TONE_MAP = {
+      gray: ["s-no", "s-no", "s-no"], purple: ["s-party", "s-pmin", "s-party"],
+      blue: ["s-party", "s-party", "s-party"], orange: ["s-min", "s-min", "s-min"],
+      green: ["s-ok", "s-ok", "s-ok"], red: ["s-over", "s-over", "s-over"]
+    };
     h += '<div class="c5r-scgrid">';
     for (var k = 0; k < cards.length; k++) {
-      var it = cards[k], c = it.c, r = typeof c.ratio === "number" ? c.ratio : 0;
-      var cardCls = "s-over", pillCls = "s-over", pctCls = "s-over", label = c.label || "";
-      if (c.lvNeed || r < 0.5) {
-        cardCls = "s-no"; pillCls = "s-no"; pctCls = "s-no";
-        if (!label) label = "불가능";
-      } else if (r < 0.9) {
-        cardCls = "s-party"; pillCls = (r < 0.6) ? "s-pmin" : "s-party"; pctCls = "s-party";
-        if (!label) label = (r < 0.6) ? "파티 최소컷" : "파티격 가능";
-      } else if (r < 1.0) {
-        cardCls = "s-min"; pillCls = "s-min"; pctCls = "s-min";
-        if (!label) label = "솔플 최소컷";
-      } else if (r < 2.0) {
-        cardCls = "s-ok"; pillCls = "s-ok"; pctCls = "s-ok";
-        if (!label) label = "솔플 가능";
-      } else {
-        cardCls = "s-over"; pillCls = "s-over"; pctCls = "s-over";
-        if (!label) label = "솔플 여유컷";
-      }
-      var dEn = String(it.dk || "").toUpperCase();
-      h += '<div class="c5r-sccard ' + cardCls + '" title="' + esc(it.name + " " + DIFF_KR(it.dk)) + '">'
-        + '<div class="c5r-scimg">' + ic("b:" + it.name, DIFF_KR(it.dk))
-        + (c.lvNeed ? '<span class="c5r-sclv" title="레벨 ' + esc(String(c.lvNeed)) + ' 필요">LV</span>' : '')
-        + '<span class="c5r-scdiff d-' + esc(String(it.dk || "").toLowerCase()) + '">' + esc(dEn) + '</span>'
+      var it = cards[k], c = it.c, r2 = typeof c.ratio === "number" ? c.ratio : 0;
+      var tone = c.tone || (c.cls === "no" ? "gray" : (c.cls === "party" ? "blue" : (r2 < 1 ? "orange" : (r2 < 2 ? "green" : "red"))));
+      var tm = TONE_MAP[tone] || TONE_MAP.gray;
+      var cardCls = tm[0], pillCls = tm[1], pctCls = tm[2];
+      var dEn = String(it.diff || "").toUpperCase();
+      var fl = "";
+      if (c.lvBadge) fl += '<span class="c5r-scflag lv" title="레벨로 인한 데미지 손실이 있어요 — 보스 Lv.' + esc(String(c.bossLv || c.lv || 0)) + ' vs 내 Lv.' + esc(String(S.level ? S.level() : 0)) + ' · 레벨 배율 ' + esc(String(Math.round(num(c.lvMult, 1.2) * 100))) + '%">LV</span>';
+      if (c.sBadge) fl += '<span class="c5r-scflag s" title="해당 지역 심볼이 최고 레벨이 아니에요 · 일반적으로 불가능한 포스 뽕을 받고 있어요">S</span>';
+      if (c.fBadge) fl += '<span class="c5r-scflag f" title="포스로 인한 데미지 손실이 있어요 — 요구 ' + esc(String(c.force || 0)) + ' · 포스 배율 ' + esc(String(Math.round(num(c.forceMult, 1) * 100))) + '%">F</span>';
+      var dfEn = ({ "익스트림": "extreme", "하드": "hard", "노멀": "normal", "카오스": "chaos", "이지": "easy" })[String(it.diff || "")] || String(it.diff || "");
+      h += '<div class="c5r-sccard ' + cardCls + ' c5r-tap" role="button" tabindex="0" data-c5bi="' + esc(it.name) + '|' + esc(dfEn) + '"'
+        + ' title="' + esc(it.label + " · " + c.label + " · 적용 헥사환산 " + comma(c.dispHexa) + " · 요구 헥사환산 " + comma(c.req)) + '">'
+        + '<div class="c5r-scimg">' + ic("b:" + it.name, DIFF_KR(it.diff))
+        + (fl ? '<span class="c5r-scflags">' + fl + '</span>' : '')
+        + (c.nBadge ? '<span class="c5r-scflag n" title="보스 배율 변경">N</span>' : '')
+        + '<span class="c5r-scdiff d-' + esc(String(it.diff || "").toLowerCase()) + '">' + esc(dEn) + '</span>'
         + '</div>'
-        + '<div class="c5r-scpill ' + pillCls + '">' + esc(label) + '</div>'
-        + '<div class="c5r-screq">' + comma(c.req) + '</div>'
-        + '<div class="c5r-scpct ' + pctCls + '">' + esc(c.pct || (Math.round(r * 1000) / 10 + "%")) + '</div>'
+        + '<div class="c5r-scpill ' + pillCls + '">' + esc(c.label || "불가능") + '</div>'
+        + '<div class="c5r-screq">' + comma(c.dispHexa) + '</div>'
+        + '<div class="c5r-scpct ' + pctCls + '">' + esc(c.pct || "") + '</div>'
         + '</div>';
     }
     h += '</div>';
     h += note("요구 환산 = <b>보스 380 · 20분 제한 · 솔플 최소컷(100%)</b> 기준 헥사환산(maplescouter 12-20 교정)<br>"
-      + "<b>자체 구현 추정치라 오차가 있을 수 있어요</b> · 컷 경계 보스는 여유를 두고 판단하세요");
+      + "<b>적용중인 보스 시간 : 20분</b> · 카드 위 숫자 = 레벨·포스 반영 <b>적용 헥사환산</b> · 아래 % = 보스컷 배율(내 헥사환산 기준)<br>"
+      + "· <b>LV</b> 레벨로 인한 데미지 손실 · <b>S</b> 해당 지역 심볼이 최고 레벨이 아님 · <b>F</b> 포스로 인한 데미지 손실 · <b>N</b> 보스 배율 변경<br>"
+      + "· <b>자체 구현 추정치라 오차가 있을 수 있어요</b> · 컷 경계 보스는 여유를 두고 판단하세요");
     return h;
   }
 
@@ -3807,9 +3828,8 @@
     if (gw) {
       h += '<div class="c5r-warn" style="border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.08);color:#dbeafe;margin-bottom:10px">'
         + '🌐 <b>' + esc(wW) + '</b> 캐릭터 — <b>일반 월드 안내</b>: 아래 <b>챌린저스 월드 전용</b> 항목(도전자 장비·아이템 버닝 PLUS·챌린저스 패스·코인샵·티어 보상·서플라이·칠흑(마깃안·루컨마·커포링·거공))은 이 캐릭터에 해당되지 않아요. '
-        + '이 캐릭터의 구매 순서는 <b>보조 → 여명 4부위</b>까지예요 — 같은 장비를 <b>옥션·직접 파밍</b>으로 맞추면 돼요. '
-        + '<b>칠흑은 구매 순서·체크에서 빼고</b> 단계 안 「일반 월드에서 해당 없음」 접이식으로만 남겼어요. '
-        + '<b>챌린저스 코인샵 구매 체크·합계도 잠갔어요</b> — 코인·티어·패스 줄과 같은 자리에서만 보여요.</div>';
+        + '아래 <b>💹 시세 스냅샷 기준 스펙업 추천</b>에서 <b>칠흑·여명·에테르넬·아케인·시드링</b>까지 <b>지금 착용보다 스펙이 오르는 순서(억당 효율순)</b>로 추천받을 수 있어요 — '
+        + '옥션·직접 파밍 기준이에요. <b>챌린저스 코인샵 구매 체크·합계만 잠갔어요</b> — 코인·티어·패스 줄과 같은 자리에서만 보여요.</div>';
     }
     /* 일반 월드 여부를 단계·코인샵 렌더까지 넘긴다 — 코인샵 구매 체크·합계를 잠그기 위해 */
     st.gw = gw; st.world = wW;
@@ -3821,7 +3841,7 @@
     h += '<section class="c5r-sec" data-c5r-price="1" style="margin-bottom:12px">'
       + secHead("💹", "시세 스냅샷 기준 스펙업 추천", gw ? "실거래 시세표 · 노작(클린) 기준" : "실거래 시세표 · 노작(클린) + 완작 표본")
       + '<div class="c5r-card pad">'
-      + (gw ? '<div class="c5r-note" style="margin:0 0 9px;line-height:1.7">🌐 <b>일반 월드 — 칠흑 시세표는 해당 없음</b>: 아래 시세표의 <b>칠흑</b>(마깃안·루컨마·커포링·거공·몽벨·고근 등)은 이 탭이 <b>챌린저스 전용</b>으로 분류한 항목이라 <b>이 캐릭터의 구매 순서·체크에 들어가지 않아요</b>. 가격은 <b>참고 시세</b>로만 보고, 여명·시드링·조각처럼 교환되는 품목만 옥션 시세 그대로 쓰세요.</div>' : '')
+      + (gw ? '<div class="c5r-note" style="margin:0 0 9px;line-height:1.7">🌐 <b>일반 월드 — 옥션 시세 기준 추천</b>: 아래 추천은 <b>이 캐릭터의 실제 착용 장비</b>와 <b>옥션 시세</b>를 비교해 <b>칠흑·여명·에테르넬·아케인·시드링</b>까지 스펙이 오르는 순서로 골라요. 챌린저스 전용(도전자 장비·코인샵 무료 선택권·주차 일정)만 빼고 그대로 보여요.</div>' : '')
       + '<div id="calc-price" data-price-mount="1" style="margin:0;padding:0;border:0;background:transparent">'
       + '<b>💹 스펙업 효율 · 시세 스냅샷</b>'
       + '<span class="hint">시세 모듈을 불러오면 여기에 붙어요 — 새로고침하면 이어서 떠요.</span>'

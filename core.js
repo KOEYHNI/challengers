@@ -77,7 +77,7 @@
     { name: '노말 발드릭스', req: 107792, preq: 141841, lv: 290, force: 700, guard: 380, party: 3, kind: 'aut' },
     { name: '하드 카링', req: 107692, preq: 138899, lv: 285, force: 350, guard: 380, party: 6, kind: 'aut' },
     { name: '익스트림 세렌', req: 106699, preq: 135762, lv: 280, force: 200, guard: 380, party: 6, kind: 'aut' },
-    { name: '익스트림 검은 마법사', req: 94380, preq: 107500, lv: 285, force: 1320, guard: 300, party: 6, kind: 'arc' },
+    { name: '익스트림 검은 마법사', req: 94380, preq: 107500, lv: 280, force: 1320, guard: 300, party: 6, kind: 'arc' },
     { name: '노말 림보', req: 97161, preq: 108694, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
     { name: '카오스 칼로스', req: 90605, preq: 91603, lv: 285, force: 330, guard: 380, party: 6, kind: 'aut' },
     { name: '노말 벨로나', req: 85140, preq: 78554, lv: 280, force: 450, guard: 380, party: 3, kind: 'aut' },
@@ -2048,6 +2048,24 @@
     const m = (multRatio == null) ? 1 : U.num(multRatio, 1);
     return Math.pow(hv / r, BOSS_CUT_EXP) * m;
   }
+  /* v172 — maplescouter 보스컷 판정 밴드 (2026-12-21 사이트 DOM 실측)
+   *   · 6인: ≥2.5 솔플 여유컷(빨강) · ≥1.5 초록(1.5~2.0 솔플 가능 · 2.0~ 솔플 여유컷) · ≥0.9 주황(0.9~1.1 솔플 최소컷 · 1.1~ 솔플 가능)
+   *           · ≥0.25 파랑(파티격 가능) · ≥0.15 보라(파티 최소컷) · 그 아래 불가능
+   *   · 3인: 파랑 ≥0.36 · 보라 ≥0.3 (솔플 밴드는 같음)
+   *   · 2인: 파랑 ≥0.55 · 보라 ≥0.45
+   *   · 1인(힐데 등): 파티 없음 — 0.9 미만 불가능
+   *   · 4·5인(게임에 없는 인원): 6인과 같은 밴드로 둠 */
+  function cutBandOf(ratio, party) {
+    const r = U.num(ratio), p = U.num(party, 1);
+    const blue = p === 3 ? 0.36 : (p === 2 ? 0.55 : 0.25);
+    const purple = p === 3 ? 0.3 : (p === 2 ? 0.45 : 0.15);
+    if (r >= 2.5) return { label: '솔플 여유컷', cls: 'ok', tone: 'red' };
+    if (r >= 1.5) return { label: (r >= 2.0 ? '솔플 여유컷' : '솔플 가능'), cls: 'ok', tone: 'green' };
+    if (r >= 0.9) return { label: (r >= 1.1 ? '솔플 가능' : '솔플 최소컷'), cls: 'ok', tone: 'orange' };
+    if (p !== 1 && r >= blue) return { label: '파티격 가능', cls: 'party', tone: 'blue' };
+    if (p !== 1 && r >= purple) return { label: '파티 최소컷', cls: 'party', tone: 'purple' };
+    return { label: '불가능', cls: 'no', tone: 'gray' };
+  }
   function bossCutRows(hexaValue, cutOpts) {
     const hv = hexaValue || spec().hexa380;
     const o = cutOpts || {};
@@ -2071,13 +2089,9 @@
       const wm = bossCutMult(opts2, { lv: bossLv, force: b.force, kind: b.kind });
       const raw = bossCutRatio(hv, b.req);
       const ratio = raw * wm.totalRatio;
-      let verdict, cls;
-      if (ratio >= 2.0) { verdict = '솔플 여유컷'; cls = 'ok'; }
-      else if (ratio >= 1.0) { verdict = '솔플 가능'; cls = 'ok'; }
-      else if (ratio >= 0.9) { verdict = '솔플 최소컷'; cls = 'mid'; }
-      else if (ratio >= 1 / PARTY_SCALE[b.party]) { verdict = '파티격 가능'; cls = 'mid'; }
-      else { verdict = '불가능'; cls = 'no'; }
-      return { boss: b.name, req: b.req, ratio, ratioRaw: raw, verdict, cls, party: b.party, lv: b.lv, bossLv: bossLv, force: b.force, guard: b.guard,
+      const band = cutBandOf(ratio, b.party);
+      const verdict = band.label, cls = band.cls;
+      return { boss: b.name, req: b.req, ratio, ratioRaw: raw, verdict, cls, tone: band.tone, party: b.party, lv: b.lv, bossLv: bossLv, force: b.force, guard: b.guard,
         kind: wm.kind, lvMult: wm.lvMult, lvRatio: wm.lvRatio, forceMult: wm.forceMult, forceMax: wm.forceMax,
         forceRatio: wm.forceRatio, totalRatio: wm.totalRatio, lvBadge: wm.lvBadge, fBadge: wm.fBadge };
     });
@@ -2517,14 +2531,28 @@
   const FARM_AB_TXT = /아이템\s*드롭률|메소\s*획득량|경험치|일반\s*몬스터/;
   const FARM_UR_TXT = /경험치|메소\s*획득량|아이템\s*(?:획득량|드롭률)|일반\s*몬스터/;
   const FARM_LINK_NM = /엘프의\s*축복|룬\s*퍼시스턴스|콤보킬|경험치|에반|아란|메르세데스/;
+  /* v172 — 사냥용 특수 반지(어비스 헌터스 링)는 사냥 신호 · 보스용 시드링(리스트레인트·컨티뉴어스·웨폰퍼프…)은 보스 세팅 신호 */
+  const FARM_RING_TXT = /어비스\s*헌터스|헌터스\s*링/;
+  const BOSS_RING_TXT = /리스트레인트|컨티뉴어스|웨폰퍼프|리스크테이커|링\s*오브\s*썸|소울\s*컨트랙트|레벨퍼프|얼티메이덤|듀라빌리티/;
+  function ringSignalsOfItems(items) {
+    let farm = 0, boss = 0;
+    (items || []).forEach(it => {
+      if (!it) return;
+      const nm = String(it.name || '');
+      if (FARM_RING_TXT.test(nm)) { farm++; return; }
+      if (BOSS_RING_TXT.test(nm) || U.num(it.srl) > 0) boss++;
+    });
+    return { farm, boss };
+  }
   function farmLinesOfItems(items) {
-    let n = 0;
+    let n = ringSignalsOfItems(items).farm;
     (items || []).forEach(it => {
       if (!it) return;
       [it.p1, it.p2, it.p3, it.q1, it.q2, it.q3].forEach(t => { if (t && FARM_EQ_TXT.test(String(t))) n++; });
     });
     return n;
   }
+  function bossRingsOfItems(items) { return ringSignalsOfItems(items).boss; }
   function farmLinesOfAbility(list) {
     let n = 0;
     (list || []).forEach(a => { if (a && FARM_AB_TXT.test(String(a.ability_value || ''))) n++; });
@@ -2549,7 +2577,12 @@
   function pickMinFarm(cands) {
     let min = Infinity;
     cands.forEach(c => { if (c.farm < min) min = c.farm; });
-    const pool = cands.filter(c => c.farm === min);
+    let pool = cands.filter(c => c.farm === min);
+    /* v172 — 보스용 시드링이 든 후보를 우선 (시드링 정보가 없는 부품은 그대로 점수 비교) */
+    if (pool.some(c => U.num(c.bossRing) > 0)) {
+      let mb = 0; pool.forEach(c => { if (U.num(c.bossRing) > mb) mb = U.num(c.bossRing); });
+      pool = pool.filter(c => U.num(c.bossRing) === mb);
+    }
     let best = pool[0] || cands[0];
     pool.forEach(c => { if (c.score > best.score) best = c; });
     return best;
@@ -2573,7 +2606,7 @@
     const eqCands = (eqKeys.length ? eqKeys : [String(eqNo)]).map(n => {
       const no = U.num(n) || eqNo;
       const items = presets[n] || (no === eqNo ? (eq.item_equipment || []) : []);
-      return { n: no, farm: farmLinesOfItems(items), score: eqScore(eqMetrics(items)) };
+      return { n: no, farm: farmLinesOfItems(items), bossRing: bossRingsOfItems(items), score: eqScore(eqMetrics(items)) };
     });
     const bestEq = pickMinFarm(eqCands);
     /* 프리셋 목록이 없거나(1개뿐) 고른 장비가 사냥 세팅이면, 호출한 쪽이 api/presets 를 받아 와야 한다 */
@@ -2611,7 +2644,11 @@
     try {
       if (state.data === d && bestEq && abCands.length && urCands.length && lkCands.length) {
         const pool = arr => { let mn = Infinity; arr.forEach(c => { if (c.farm < mn) mn = c.farm; }); return arr.filter(c => c.farm === mn); };
-        const eP = pool(eqCands), aP = pool(abCands), uP = pool(urCands), lP = pool(lkCands);
+        const eP0 = pool(eqCands);
+        const eP = eP0.some(c => U.num(c.bossRing) > 0)
+          ? (() => { let mb = 0; eP0.forEach(c => { if (U.num(c.bossRing) > mb) mb = U.num(c.bossRing); }); return eP0.filter(c => U.num(c.bossRing) === mb); })()
+          : eP0;
+        const aP = pool(abCands), uP = pool(urCands), lP = pool(lkCands);
         let bestR = -1, bestC = null;
         for (const ec of eP) for (const ac of aP) for (const uc of uP) for (const lc of lP) {
           const Pc = { eq: ec.n, ab: ac.n, ur: uc.n, lk: lc.n };
@@ -3543,12 +3580,12 @@
     JOB_EXTRA, partyReqOf, partyKOf, coreSum,
     CUBE_COST, CUBE_RATE_UP, ABILITY_COST, ABILITY_GRADE_UP, HYPER_POINT_PER_LV, CLASS_COEF, CLASS_STAT, mainStatPair, CONV_A, CONV_B, CONV_B_MULT,
     convOf, convExpAt, convScaleAt, ringConvMult,
-    EXP_TABLE, expNeed, BLUEBERRY, hexaRatio, hexaCoreRows, HEXA_TABLES, spec, radar, bossCutRows, bossCutRatio, bossCutMult, bossLvMult, bossForceMult, BOSS_CUT_EXP, partyCalc, sfExpect,
+    EXP_TABLE, expNeed, BLUEBERRY, hexaRatio, hexaCoreRows, HEXA_TABLES, spec, radar, bossCutRows, bossCutRatio, bossCutMult, bossLvMult, bossForceMult, cutBandOf, BOSS_CUT_EXP, partyCalc, sfExpect,
     optimizeHyper, optimizeUnion, damageIndex, applyHyper, applyUnion,
     sfBaseCost, sfGain, sfStepCost, sfRange, sfRates, sfTryCost, SF_EVENT, cubeExpect, abilityExpect,
     expOf, levelSim, huntExpPerHour, championInfo, legacyView, hexaCP, HEXA_CP_K, HEXA_CP_K_AVG, HEXA_POWER_MODEL: (typeof window !== 'undefined' && window.HEXA_POWER_MODEL) || null,
     CP33: (typeof window !== 'undefined' && window.CP33) || null, CP36: (typeof window !== 'undefined' && window.CP36) || null,
-    icon, iconSrc, imgSrc, svgIcon, linkIcon, linkIconSrc, hexaIcon, bossInitial, items, abilityList, unionList, linkList, titleOf, hyperRows, presetIdx, baseOf, eqMetrics, abMetrics, unionMetrics, unionStatOf, linkMetrics, eqScore, abScore, presetFactor, autoSelectPresets, pickPresets, specBoss, equippedSpec, readPresetCache, writePresetCache, applyPresets, farmLinesOfItems, farmLinesOfAbility, farmLinesOfUnion, farmLinesOfLinks,
+    icon, iconSrc, imgSrc, svgIcon, linkIcon, linkIconSrc, hexaIcon, bossInitial, items, abilityList, unionList, linkList, titleOf, hyperRows, presetIdx, baseOf, eqMetrics, abMetrics, unionMetrics, unionStatOf, linkMetrics, eqScore, abScore, presetFactor, autoSelectPresets, pickPresets, specBoss, equippedSpec, readPresetCache, writePresetCache, applyPresets, farmLinesOfItems, bossRingsOfItems, farmLinesOfAbility, farmLinesOfUnion, farmLinesOfLinks,
     SCORE_W, SLOT_WMAX, SLOT_AVG10, SCORE_BRACKETS, WPN_REF1, scoreCfg, weaponRef, weaponAddScore, itemW, itemScore, slotAvg, scoreOf,
     NO_SF_SLOT, NO_POT_SLOT, isSpecialRing, canStarforce, canPotential,
     statVal, items, parseLine, itemPotentialSum, sumOptions, dopeBonus, convGain, FRAG_CUM_SKILL, FRAG_CUM_MASTER,

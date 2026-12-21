@@ -179,28 +179,56 @@
   }
 
   /* ── 입장 게이트 — 레벨(항상) · 포스(알 수 있을 때만) ─────────── */
+  /* v172 — maplescouter 와 같이 **입장 레벨**만 상태를 막아요(«입장 불가능»).
+     포스가 모자란 보스는 막지 않고 F 배지 + 배율 반영만 해요(F·LV 는 «손실 있음» 표시). */
   function gateOf(r) {
     if (!r) return null;
     var lv = charLv(), needLv = num(r.lv);
     if (lv > 0 && needLv > 0 && lv < needLv) return { blocked: "lv", needLv: needLv };
-    var needF = num(r.force);
-    if (needF > 0) {
-      var fi = forceInfo();
-      if (fi) {
-        var arcBoss = String(r.kind || "") === "arc";
-        var have = arcBoss ? fi.arc : fi.aut;
-        if (have < needF) {
-          return { blocked: "force", needForce: needF, haveForce: have,
-            forceKind: arcBoss ? "아케인" : "어센틱" };
+    return null;
+  }
+  /* v172 — S 배지: 해당 지역 어센틱 심볼이 최고 레벨(11)이 아닐 때 (maplescouter 「해당 지역 심볼이 최고 레벨이 아닙니다」) */
+  var AUTH_SYM_BOSS = {
+    "세렌": "세르니움", "칼로스": "아르크스", "대적자": "오디움", "카링": "도원경",
+    "림보": "카르시온", "발드릭스": "탈라하트", "유피테르": "기어드락",
+    "벨로나": "탈라하트", "흉성": "탈라하트", "찬란한 흉성": "탈라하트"
+  };
+  function authSymOf(name) {
+    var nm = String(name || "").replace(/^(익스트림|카오스|하드|노말|이지)\s+/, "").trim();
+    return AUTH_SYM_BOSS[nm] || "";
+  }
+  function symbolsNow() {
+    var d = ST.payload, sym = d && (d.symbols || d.symbol);
+    if (sym && ((sym.authentic || []).length || (sym.grand || []).length)) return sym;
+    try {
+      var CH = root.CH5;
+      var cd = (CH && typeof CH.data === "function") ? CH.data() : (CH && CH.data);
+      if (cd && cd.symbols) return cd.symbols;
+    } catch (e) {}
+    return sym || null;
+  }
+  function sBadgeOf(name, r) {
+    if (String((r && r.kind) || "") === "arc") return false;
+    var symName = authSymOf(name);
+    if (!symName) return false;
+    var sy = symbolsNow();
+    if (!sy) return num(r && r.force) > 0;   /* 심볼 정보가 없으면 포스 요구 어센틱 보스는 최고 레벨 아님으로 봐요(뢰잔 실측과 같음) */
+    var pools = [sy.authentic || [], sy.grand || [], sy.prime || []];
+    for (var p = 0; p < pools.length; p++) {
+      for (var i = 0; i < pools[p].length; i++) {
+        var it = pools[p][i] || {};
+        if (String(it.name || "").indexOf(symName) >= 0) {
+          if (num(it.level, 0) >= 11) return false;   /* 최고 레벨 — S 없음 */
+          return true;
         }
       }
     }
-    return null;
+    return true;   /* 해당 지역 심볼 자체가 없음 → 최고 레벨 아님 */
   }
   function lockText(g) {
     if (!g) return "";
-    if (g.blocked === "lv") return "Lv." + g.needLv + " 필요";
-    return (g.forceKind || "") + "포스 " + g.needForce + " 필요";
+    if (g.blocked === "lv") return "입장 불가능";
+    return "입장 불가능";
   }
   function lockNote(r) {
     if (!r) return "";
@@ -270,9 +298,9 @@
    *  타일 아이콘이 힐데(회색머리·노란눈)임을 확인: 익스트림 18.33% · 하드 41.79% · 노멀 278.2%.
    *  종전값 60,500 / 46,600 / 23,600 은 타일 표시환산(E)을 그대로 분자로 쓴 역산이라 어긋났어요. */
   var EXTRA_CUTS = [
-    { diff: "노멀", name: "힐데", req: 22849, lv: 270, party: 1, src: "환산주스탯 기준" },
-    { diff: "하드", name: "힐데", req: 44712, lv: 280, party: 1, src: "환산주스탯 기준" },
-    { diff: "익스트림", name: "힐데", req: 58573, lv: 285, party: 1, src: "환산주스탯 기준" }
+    { diff: "노멀", name: "힐데", req: 22849, lv: 270, party: 1, src: "환산주스탯 기준", nBadge: true },
+    { diff: "하드", name: "힐데", req: 44712, lv: 280, party: 1, src: "환산주스탯 기준", nBadge: true },
+    { diff: "익스트림", name: "힐데", req: 58573, lv: 285, party: 1, src: "환산주스탯 기준", nBadge: true }
   ];
 
   /* 보스컷 배율 — core.js bossCutRatio(요구 헥사환산 대비 ^2.4248) × 레벨·포스 배율 (v154) */
@@ -335,7 +363,8 @@
         boss: key, req: ex.req, ratio: cutRatioOf(s.estHexa, ex.req, cutO, { lv: ex.lv, force: 0, kind: "aut" }),
         party: ex.party, lv: ex.lv, force: 0, guard: 380, kind: "aut", src: ex.src,
         lvMult: wmx.lvMult, lvRatio: wmx.lvRatio, forceMult: wmx.forceMult, forceMax: wmx.forceMax,
-        forceRatio: wmx.forceRatio, totalRatio: wmx.totalRatio, lvBadge: !!wmx.lvBadge, fBadge: !!wmx.fBadge
+        forceRatio: wmx.forceRatio, totalRatio: wmx.totalRatio, lvBadge: !!wmx.lvBadge, fBadge: !!wmx.fBadge,
+        nBadge: !!ex.nBadge
       };
     }
     return {
@@ -389,12 +418,22 @@
     var f = num(sc[p], PARTY_DEF[p] || 1) || 1;
     return 1 / f;
   }
+  /* v172 — maplescouter 보스컷 판정 밴드(core.cutBandOf 와 같은 표). 6인 ≥2.5 빨강 · ≥1.5 초록(1.5~2.0 솔플 가능 · 2.0~ 솔플 여유컷)
+     · ≥0.9 주황(0.9~1.1 솔플 최소컷 · 1.1~ 솔플 가능) · 6인 파랑 ≥0.25 · 보라 ≥0.15 / 3인 0.36·0.3 / 2인 0.55·0.45 / 1인 파티 없음 */
   function verdict(ratio, party) {
-    if (ratio >= 2) return { label: "솔플 여유컷", cls: "ok" };
-    if (ratio >= 1) return { label: "솔플 가능", cls: "ok" };
-    if (ratio >= 0.9) return { label: "솔플 최소컷", cls: "mid" };
-    if (ratio >= 0.5 && num(party, 1) > 1) return { label: "파티격 가능", cls: "party" };
-    return { label: "불가능", cls: "no" };
+    var E = DK();
+    if (E && typeof E.cutBandOf === "function") {
+      try { var b = E.cutBandOf(ratio, party); if (b) return { label: b.label, cls: b.cls, tone: b.tone }; } catch (e) {}
+    }
+    var r = num(ratio), p = num(party, 1);
+    var blue = p === 3 ? 0.36 : (p === 2 ? 0.55 : 0.25);
+    var purple = p === 3 ? 0.3 : (p === 2 ? 0.45 : 0.15);
+    if (r >= 2.5) return { label: "솔플 여유컷", cls: "ok", tone: "red" };
+    if (r >= 1.5) return { label: (r >= 2.0 ? "솔플 여유컷" : "솔플 가능"), cls: "ok", tone: "green" };
+    if (r >= 0.9) return { label: (r >= 1.1 ? "솔플 가능" : "솔플 최소컷"), cls: "ok", tone: "orange" };
+    if (p !== 1 && r >= blue) return { label: "파티격 가능", cls: "party", tone: "blue" };
+    if (p !== 1 && r >= purple) return { label: "파티 최소컷", cls: "party", tone: "purple" };
+    return { label: "불가능", cls: "no", tone: "gray" };
   }
 
   /* 보스·난이도 → 컷 행. 표에 없으면 null (힐데·메이린 등 컷 미등록 보스)
@@ -414,16 +453,24 @@
     var pct = fmtRatio(c.ratio);
     var label = g ? lockText(g) : v.label;
     var cls = g ? "no" : v.cls;
+    var tone = g ? "gray" : (v.tone || "");
+    var nb = num(c.nBadge ? 1 : 0) > 0;
+    var disp = num(c.dispHexa, 0);
+    if (!disp) {
+      var sp = ST.spec;
+      var base = (num(c.guard, 0) >= 380 ? num(sp && sp.hexa) : num(sp && (sp.hexa300 || sp.hexa)));
+      disp = Math.round(base * Math.pow(Math.max(0, num(c.totalRatio, 1)), 1 / 2.4248));
+    }
     return { ratio: g ? 0 : num(c.ratio), ratioRaw: num(c.ratio), pct: pct,
-             label: label, cls: cls, txt: label + " · " + pct, src: c.src || "",
-             req: num(c.req), party: num(c.party, 1), boss: c.boss,
-             blocked: g ? g.blocked : "", needLv: num(g && g.needLv), needForce: num(g && g.needForce),
-             haveForce: num(g && g.haveForce), forceKind: (g && g.forceKind) || "",
-             lv: num(c.lv), bossLv: num(c.bossLv != null ? c.bossLv : c.lv), force: num(c.force), kind: String(c.kind || ""),
+             label: label, cls: cls, tone: tone, txt: label + " · " + pct, src: c.src || "",
+             req: num(c.req), dispHexa: disp, party: num(c.party, 1), boss: c.boss,
+             blocked: g ? g.blocked : "", needLv: num(g && g.needLv), needForce: 0,
+             haveForce: 0, forceKind: "",
+             lv: num(c.lv), bossLv: num(c.bossLv != null ? c.bossLv : c.lv), force: num(c.force), guard: num(c.guard), kind: String(c.kind || ""),
              lvMult: num(c.lvMult, 1.2), lvRatio: num(c.lvRatio, 1), forceMult: num(c.forceMult, 1),
              forceMax: num(c.forceMax, 1), forceRatio: num(c.forceRatio, 1), totalRatio: num(c.totalRatio, 1),
-             lvBadge: !!c.lvBadge, fBadge: !!c.fBadge,
-             verdict: v.label };
+             lvBadge: !!c.lvBadge, fBadge: !!c.fBadge, sBadge: sBadgeOf(name, c), nBadge: nb,
+             verdict: g ? "입장 불가능" : v.label };
   }
 
   /* ── 페이로드 조회 ──────────────────────────────────────────── */
@@ -593,9 +640,11 @@
         lvMult: num(r.lvMult, 1.2), lvRatio: num(r.lvRatio, 1), forceMult: num(r.forceMult, 1),
         forceMax: num(r.forceMax, 1), forceRatio: num(r.forceRatio, 1), totalRatio: num(r.totalRatio, 1),
         lvBadge: !!r.lvBadge, fBadge: !!r.fBadge, ratioRaw: num(r.ratioRaw, num(r.ratio)),
+        guard: num(r.guard), nBadge: !!(r.nBadge), sBadge: sBadgeOf(nm, r),
+        dispHexa: num(r.dispHexa, 0) || Math.round((num(r.guard, 0) >= 380 ? num(sp.hexa) : num(sp.hexa300 || sp.hexa)) * Math.pow(Math.max(0, num(r.totalRatio, 1)), 1 / 2.4248)),
         eligible: !g, blocked: g ? g.blocked : "",
-        needLv: num(g && g.needLv), needForce: num(g && g.needForce),
-        haveForce: num(g && g.haveForce), forceKind: (g && g.forceKind) || "",
+        needLv: num(g && g.needLv), needForce: 0,
+        haveForce: 0, forceKind: "",
         lockText: lockText(g)
       });
     }
