@@ -1,3 +1,20 @@
+## v178 (2026-12-21 KST · 스펙 효율 알약 토글 글자 정중앙 정렬(높이 20px · 한글 baseline 보정 · 총 높이 24px 유지) · 뮤즈 17:31 점검 유효 P1 3건 + 취소 시 검색창 복원)
+
+- **📐 아이템 탭 「스펙 효율」 알약 토글(`주요 스펙 효율` / `세부 스펙 효율`) 글자 정중앙 정렬 (`c5_calc.js` `.c5e-sg` · `#app .c5e-sg` · `.c5e-segwrap` CSS)**: 사용자 지시 «글자가 알약 안에서 가로·세로 정중앙에 딱 맞도록» 반영.
+  - **`.c5e-sg` · `#app .c5e-sg`**: `display:inline-flex;align-items:center;justify-content:center;text-align:center` · `height:20px` · `padding:0 10px;padding-top:1px` · `line-height:1` · `font-size:11.5px;font-weight:800` · `min-height:0;margin:0;box-sizing:border-box` — `#app button{min-height:44px}` 모바일 규칙은 그대로 덮어써요(`#app .c5e-sg`).
+  - **한글 baseline 보정**: Pretendard 한글 글자 잉크가 line box 위쪽으로 ~1px 치우쳐 있어(CSS만 중앙 정렬하면 글자 중심이 버튼 중심보다 1.0px 위) `padding-top:1px` 을 더해 세로를 맞췄어요.
+  - **`.c5e-segwrap`**: `padding:2px`→`1px` · `gap:2px` · `align-items:center` — 버튼 20px + 패딩 1+1 + 테두리 1+1 = **총 높이 24px 유지**(v177 초슬림 23.8px 과 같은 수준).
+  - **결과(390×844 실측 · DPR 4 픽셀 분석)**: 알약 컨테이너 178×24px · 버튼 2개 86×20px · 글자 잉크 65.5×10.5px — **좌우 10.25/10.25px · 상하 4.75/4.75px · 중심 오차 dx 0.0 / dy 0.0px** (v177: 상 2.75 / 하 4.8px, dy −1.03px). 카드 높이 305.5px · 주요↔세부 토글 정상.
+- **🩹 뮤즈 17:31 점검보고 유효 P1 3건 + 취소 시 검색창 복원 (v178 묶음 반영)**:
+  - **P1-1 (`1주차` vs `0주차 × 500 = 0` 불일치 · `c5_calc.js` 계산기 `paintCw`)**: 목표 레벨이 비어 있거나(` 초기화`) Lv.260 미만이면 계산은 `wkWeeks = 0` 인데 셀렉트(`data-k="weeks"` · `.c5cw-wksel`)는 저장된 `1주차` 를 그대로 보여 어긋났어요. `wkLvOk = level >= 260` 기준으로 `wkShown = wkLvOk ? wkSel : 0` 로 표시를 0주차에 맞추고, 그 상태에서는 셀렉트 `disabled` + 안내 `목표 레벨이 비어 있어(Lv.260 미만) 주간 미션은 0주차 · +0점으로 계산해요 — Lv.260 이상을 넣으면 고른 주차 점수가 반영돼요` 를 붙였어요. 저장된 `st.weeks` 는 그대로라 Lv.260을 넣으면 고른 주차가 다시 반영돼요.
+  - **P1-3a (`보스 완료 13/등록 3` 분수 오해 · `c5_calc.js` `crystalLabels` · `c5_tab_dash.js` `bossBlock`·칩 툴팁·오늘의 코멘트)**: `registered_weekly` 는 보스가 아니라 주간 콘텐츠(에픽 던전·수로·익몬 등)이므로 `보스 완료 13 · 주간 콘텐츠 등록 3` 처럼 라벨을 분리했어요(`boss`/`bossShort`, `bossLine`, 카드 헤더 툴팁 `「보스 완료 · 주간 콘텐츠 등록」`, 상단 칩 title `보스 완료 N · 주간 콘텐츠 등록 M`, 진단 코멘트).
+  - **P1-3b (탈라하트 `3,326/581` 이상치 · `c5_tab_dash.js` `diagCharFeedback` 심볼 코멘트)**: `symTile` 과 같은 보정 `if (n > 0 && g >= n && !full) g = 0` 을 오늘의 코멘트 심볼 집계에도 넣었어요(다꺼 탈라하트 3,326/581 → 0/581 — «가장 가까운 심볼» 에서 빠지고 «가장 낮은 Lv.7 심볼: 탈라하트 0/581» 로만 남아요). 만렙 심볼(`full`)과 보정으로 0이 된 심볼은 «다음 레벨이 가장 가까운 심볼» 후보에서 빼요.
+  - **P1-4 (직업 탭 PC 휠 걸림 · `c5_tab_dash.js` `.c5d-chipw-scroll` · `.c5d-diag-list`)**: 두 스크롤 상자의 `overscroll-behavior:contain` 을 제거해 데스크톱 마우스 휠이 목록 끝에서 페이지로 이어지게 했어요(모바일 `@media` 규칙·높이 198/200px 유지).
+  - **P1-2 부수 소견 (일반 월드 모달 `취소` 시 `#nick` 복원 · `index.html` `cancelSetupRestore`)**: 취소하면 `#nick` 입력칸을 «기존 등록 닉네임»으로, 미등록이면 빈 값으로 되돌려요 — 전에는 미등록일 때 시도했던 닉네임(`p.nickValue`)이 남아 등록된 것처럼 보였어요.
+- **검증**: 신규 `tests/c5/v178_test.py` PASS · v142~v177 전부 0 FAIL(?v=178 26곳 동기화 · PATCH_NOTES 맨 위 · notes 범위 갱신 · v174/v175 라벨 · v177 알약 CSS · v159 diag-list CSS) · `render_test.py` 168/0/0 · `dom_test.py` 실패 0 · `link_test.py` 35/0.
+- **배포**: KOEYHNI/challengers `main` 푸시 → `https://c5s.pages.dev/?v=178` · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(저장값 11개 유지).
+- **라이브 검증(390×844)**: `browser/v178-live-m390-item-speff.png`.
+
 ## v177 (2026-12-21 KST · 아이템 탭 스펙 효율 알약 토글 초슬림화(총 높이 24px 이하) · 모바일 44px 터치 규칙 덮어쓰기)
 
 - **📐 아이템 탭 「스펙 효율」 알약 토글(`주요 스펙 효율` / `세부 스펙 효율`) 초슬림화 (`c5_calc.js` `.c5e-seg*` · `.c5e-fold` CSS)**: 사용자 지시 «주요스펙효율도 높이줄이라니깐 알약부분» · «너무크다고» 반영. 390px 모바일에서 `index.html` `@media(max-width:640px),(pointer:coarse){#app button{min-height:44px}}` 가 `.c5e-sg` 와 `.c5e-fold` 를 44px 로 늘려 알약이 50px·카드 헤더가 44px 로 보이던 것이 원인이었어요.

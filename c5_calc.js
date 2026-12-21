@@ -1150,9 +1150,11 @@
     return {
       crystal: "결정석 판매 " + v.weekly_clears + " / " + v.weekly_limit + "칸"
         + (v.left ? " · " + v.left + "칸 남음" : " · 한도 소진"),
-      boss: "보스 완료 " + b.cleared + " / 등록 " + b.registered + "종",
+      /* v178 P1-3a — registered_weekly 는 보스가 아니라 주간 콘텐츠(에픽 던전·수로·익몬 등)라
+         «보스 완료 13/등록 3» 처럼 분수로 보이지 않게 라벨을 분리한다 */
+      boss: "보스 완료 " + b.cleared + " · 주간 콘텐츠 등록 " + b.registered,
       crystalShort: "결정석 칸 " + v.weekly_clears + "/" + v.weekly_limit,
-      bossShort: "보스 완료 " + b.cleared + "/등록 " + b.registered
+      bossShort: "보스 완료 " + b.cleared + " · 주간 콘텐츠 등록 " + b.registered
     };
   }
   /* API 자료의 scheduler 에 한도를 채워 넣는다 — index.html·c5_tab_rest 같은 다른 화면이
@@ -2363,9 +2365,10 @@
     /* v177 — 알약 토글 초슬림(총 높이 24px 이하). 모바일 #app button{min-height:44px} 가 pill·접기 버튼을 44px 로 키우던 것을 #app 특이성으로 덮어쓴다 */
     "#app .c5e-fold{min-height:0;height:24px}",
     ".c5e-seg{display:flex;justify-content:center;margin:0 0 4px;padding:0;min-height:0;line-height:0}",
-    ".c5e-segwrap{display:inline-flex;align-items:center;border:1px solid #2c2c2c;background:#161616;border-radius:99px;padding:2px;gap:2px;box-sizing:border-box}",
-    ".c5e-sg{appearance:none;border:0;background:transparent;color:#b6bdcc;font:inherit;font-size:11.5px;font-weight:800;line-height:1.2;padding:2px 10px;border-radius:99px;cursor:pointer;white-space:nowrap;min-height:0;height:auto;margin:0;box-sizing:border-box}",
-    "#app .c5e-sg{min-height:0;height:auto;padding:2px 10px;line-height:1.2}",
+    /* v178 — 알약 글자 정중앙 정렬(flex 중앙 · 높이 20px · line-height 1 · 한글 baseline 보정 padding-top 1px) · segwrap padding 1px 로 총 높이 24px 유지 */
+    ".c5e-segwrap{display:inline-flex;align-items:center;border:1px solid #2c2c2c;background:#161616;border-radius:99px;padding:1px;gap:2px;box-sizing:border-box}",
+    ".c5e-sg{appearance:none;display:inline-flex;align-items:center;justify-content:center;text-align:center;border:0;background:transparent;color:#b6bdcc;font:inherit;font-size:11.5px;font-weight:800;line-height:1;padding:0 10px;padding-top:1px;border-radius:99px;cursor:pointer;white-space:nowrap;min-height:0;height:20px;margin:0;box-sizing:border-box}",
+    "#app .c5e-sg{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:0;height:20px;padding:0 10px;padding-top:1px;line-height:1}",
     ".c5e-sg.on{background:linear-gradient(180deg,#ef4444,#c81e1e);color:#fff}",
     ".c5e-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}",
     ".c5e-tile{border:1px solid #383838;border-radius:10px;background:#141414;padding:5px 8px 7px;min-width:0}",
@@ -3705,12 +3708,17 @@
     /* v152 — 주간 미션 참여 주차 셀렉트(0주차 ~ 13주차 · 디폴트: 현재 진행 주차 — 12/20 기준 1주차 +500점) */
     var wkNow = cwWeekNow();
     var wkSel = (st.weeks == null) ? wkNow : clamp(int(st.weeks, 0), 0, CW_SEASON_WEEKS);
+    /* v178 P1-1 — challengersCalc 는 목표 레벨이 비어 있거나 Lv.260 미만이면 주간 미션 주차를 0으로 계산해요.
+       셀렉트 표시도 같은 0주차로 맞춰 «1주차 · +500점» 이라고 보이면서 +0점인 모순을 없앤다 */
+    var wkLvOk = num(st.level, 0) >= 260;
+    var wkShown = wkLvOk ? wkSel : 0;
     var wkOpts = "";
     for (var wi = 0; wi <= CW_SEASON_WEEKS; wi++) {
-      wkOpts += '<option value="' + wi + '"' + (wi === wkSel ? ' selected' : '') + '>' + wi + '주차 · +' + comma(wi * CW_WEEKLY_CAP) + '점' + (wi === wkNow ? ' (현재)' : '') + '</option>';
+      wkOpts += '<option value="' + wi + '"' + (wi === wkShown ? ' selected' : '') + '>' + wi + '주차 · +' + comma(wi * CW_WEEKLY_CAP) + '점' + (wi === wkNow ? ' (현재)' : '') + '</option>';
     }
     h.push('<div class="c5cw-wkrow"><span class="c5cw-wktxt"><b>주간 미션 참여</b><span>Lv.260+ · 주 500점</span></span>' +
-      '<select class="c5cw-wksel" data-k="weeks" aria-label="주간 미션 참여 주차">' + wkOpts + '</select></div>');
+      '<select class="c5cw-wksel" data-k="weeks" aria-label="주간 미션 참여 주차"' + (wkLvOk ? '' : ' disabled') + '>' + wkOpts + '</select></div>');
+    if (!wkLvOk) h.push('<div class="c5c-note">· 목표 레벨이 비어 있어(<b>Lv.260 미만</b>) 주간 미션은 <b>0주차 · +0점</b>으로 계산해요 — Lv.260 이상을 넣으면 고른 주차 점수가 반영돼요</div>');
     /* 레벨 입력이 범위를 벗어나 잘린 경우 그 사실을 보여 준다(조용히 바꾸지 않아요) */
     if (box._cwLvMsg) h.push('<div class="c5c-warn">' + box._cwLvMsg + '</div>');
     /* 빈 레벨 — 두 가지 기준을 한 화면에서 같이 밝힌다 (P1 · 2026-12-17 v124)

@@ -1594,7 +1594,7 @@
       var regN0 = 0;
       try { regN0 = ((d0.scheduler && d0.scheduler.registered_weekly) || []).length; } catch (eR0) { regN0 = 0; }
       chips += '<span class="c5d-cp" title="주간 결정석 한도 — 스케줄러에 등록한 보스를 잡으면 채워지는 칸(주 '
-        + c.sc.limit + '칸) · 보스 완료 ' + c.sc.cleared.length + '마리/등록 ' + regN0 + '마리">결정석 <b>'
+        + c.sc.limit + '칸) · 보스 완료 ' + c.sc.cleared.length + ' · 주간 콘텐츠 등록 ' + regN0 + '">결정석 <b>'
         + c.sc.clears + '/' + c.sc.limit + '</b></span>';
     }
 
@@ -2163,14 +2163,14 @@
     if (isCh && hildeDone) gapNote += ' · <b>힐데</b>는 주간 ' + limit + '칸 한도 외(+1)라 「보스 완료」와 힐데 칸에 세요';
     var hasSc = !!(c.has && B.data && B.data.scheduler);
     var bossLine = hasSc
-      ? '보스 완료 <b>' + doneN + '</b>/등록 <b>' + regN + '</b>'
+      ? '보스 완료 <b>' + doneN + '</b> · 주간 콘텐츠 등록 <b>' + regN + '</b>'
       : '보스 완료 <b>—</b>';
     var hildeTip = hildeDone
       ? '시즌 보스 힐데 ' + hildeKr + ' 격파 — 주간 ' + limit + '칸 한도 밖(+1) · 결정석 대신 황금 메소 주머니 ' + mesoShort(hildeMeso)
       : '시즌 보스 힐데 — 주간 ' + limit + '칸 한도 밖(+1) · 아직 안 잡았어요(결정석 대신 황금 메소 주머니)';
     var h = '<div class="c5d-pb">'
       + '<div class="c5d-pbh" title="주간 결정석 한도 — 스케줄러에 등록한 보스를 잡으면 채워지는 칸(주 '
-        + limit + '칸) · 별개의 「보스 완료/등록」은 아래 줄에 있어요"><span class="c5d-pi">⚔️</span><b>결정석 한도</b>'
+        + limit + '칸) · 별개의 「보스 완료 · 주간 콘텐츠 등록」은 아래 줄에 있어요"><span class="c5d-pi">⚔️</span><b>결정석 한도</b>'
       + srcChip(B, 'boss')
       + '<span class="c5d-pbv">' + (hasSc ? clears : "—") + '<i>/' + limit + '</i>'
       + (isCh ? '<em class="c5d-pbv-h' + (hildeDone ? " on" : "") + '" title="' + esc(hildeTip) + '">+' + (hildeDone ? 1 : 0) + '</em>' : '')
@@ -5212,8 +5212,7 @@
     ".c5d-minibar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444)}",
     ".c5d-chipw{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;min-width:0;max-width:100%}",
     ".c5d-chipw-core{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%}",
-    ".c5d-chipw-scroll{max-height:198px;overflow-y:auto;padding-right:4px;-webkit-overflow-scrolling:touch;",
-    "overscroll-behavior:contain;scrollbar-width:thin}",
+    ".c5d-chipw-scroll{max-height:198px;overflow-y:auto;padding-right:4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}",
     /* 모바일에서는 안쪽 스크롤 상자를 없애 "페이지가 안 내려가는" 트랩을 없앰 (트랙1 P1) */
     "@media(max-width:640px),(pointer:coarse){.c5d-chipw-scroll{max-height:none;overflow:visible;padding-right:0}}",
     ".c5d-chipw-core .c5d-core{display:flex;width:100%;box-sizing:border-box}",
@@ -5915,7 +5914,7 @@
     ".c5d-gloss div{font-size:9.5px;line-height:1.4;color:#9aa2b4;min-width:0;overflow-wrap:anywhere}",
     ".c5d-gloss b{color:#dfe4ee;font-weight:800;margin-right:4px}",
     /* 오늘의 코멘트 목록 — 길어지면 200px 안에서 스크롤 */
-    ".c5d-diag-list{max-height:200px;overflow-y:auto;padding-right:4px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#3f3f3f transparent}",
+    ".c5d-diag-list{max-height:200px;overflow-y:auto;padding-right:4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#3f3f3f transparent}",
     ".c5d-diag-list::-webkit-scrollbar{width:5px}",
     ".c5d-diag-list::-webkit-scrollbar-thumb{background:#3f3f3f;border-radius:99px}",
     /* v159 — 오늘의 코멘트 3칸 높이 유지 + 4개 이상 넘칠 때만 «▾ 아래로 스크롤해서 더 보기» (아이템 탭과 같은 페이드) */
@@ -7077,9 +7076,15 @@
         var minL = 999, maxL = 0;
         for (j = 0; j < arrS.length; j++) {
           var s1 = arrS[j] || {}, slv1 = num(s1.level);
+          var mmc = symMaxOf(B, s1, grps[i][0]);
+          var fullc = slv1 >= mmc.max;
+          var g1 = num(s1.growth), n1 = num(s1.need);
+          /* v178 P1-3b — symTile 과 같은 보정: 그랜드 심볼(탈라하트 등) API 성장치가 필요치보다 크면(3,326/581)
+             레벨이 최대가 아닐 때 0으로 맞춰 «가장 가까운 심볼»로 잘못 뽑히지 않게 한다 */
+          if (n1 > 0 && g1 >= n1 && !fullc) g1 = 0;
           if (slv1 < minL) minL = slv1;
           if (slv1 > maxL) maxL = slv1;
-          allS.push({ name: String(s1.name || ""), level: slv1, growth: num(s1.growth), need: num(s1.need) });
+          allS.push({ name: String(s1.name || ""), level: slv1, growth: g1, need: n1, full: fullc });
         }
         sparts.push(grps[i][1] + " " + arrS.length + "종 " + (minL === maxL ? "Lv." + minL : "Lv." + minL + "~" + maxL));
       }
@@ -7087,7 +7092,8 @@
         var near0 = null, lowLv = 999, lowNames = [];
         for (i = 0; i < allS.length; i++) {
           var y0 = allS[i];
-          if (y0.need > 0) {
+          /* v178 P1-3b — 만렙(full)이거나 성장치 0(보정된 탈라하트 등)은 «다음 레벨이 가장 가까운» 후보로 뽑지 않는다 */
+          if (y0.need > 0 && !y0.full && y0.growth > 0) {
             var pct0 = y0.growth / y0.need;
             if (!near0 || pct0 > near0.pct) near0 = { name: y0.name, growth: y0.growth, need: y0.need, pct: pct0 };
           }
@@ -7253,7 +7259,7 @@
           m: miss.join(" · ") + "<br>목요일 0시 초기화 전에 잡아요"
             + (gw ? " · Lv." + lv + " 입장 가능 기준" : "") });
       } else if (elig.length) {
-        items.push({ k: "g", t: "이번 주 주간 보스 격파 완료", m: "보스 완료 " + (sc.cleared || []).length + "/등록 "
+        items.push({ k: "g", t: "이번 주 주간 보스 격파 완료", m: "보스 완료 " + (sc.cleared || []).length + " · 주간 콘텐츠 등록 "
           + ((sc.registered_weekly || []).length) + "<br>결정석(한도) " + num(sc.weekly_clears) + "/" + num(sc.weekly_limit || 12) });
       }
     }

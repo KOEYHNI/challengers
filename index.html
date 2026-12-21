@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=177" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=177">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=177">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=177">
+<link rel="icon" href="favicon.ico?v=178" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=178">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=178">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=178">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1018,7 +1018,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" src="assets/challengers-logo.png?v=177" alt="챌린저스 월드">챌린저스 가이드</h1>
+        <h1><img class="hlogo" src="assets/challengers-logo.png?v=178" alt="챌린저스 월드">챌린저스 가이드</h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1120,30 +1120,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=177" defer></script>
-<script src="c5_item_icons.js?v=177" defer></script>
-<script src="c5_skill_icons.js?v=177" defer></script>
-<script src="c5_calc.js?v=177" defer></script>
-<script src="c5_hero.js?v=177" defer></script>
+<script src="c5_icons.js?v=178" defer></script>
+<script src="c5_item_icons.js?v=178" defer></script>
+<script src="c5_skill_icons.js?v=178" defer></script>
+<script src="c5_calc.js?v=178" defer></script>
+<script src="c5_hero.js?v=178" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=177" defer></script>
-<script src="c5_jobs_p2.js?v=177" defer></script>
-<script src="c5_jobs_p3.js?v=177" defer></script>
-<script src="c5_jobs_hexa.js?v=177" defer></script>
+<script src="c5_jobs_data.js?v=178" defer></script>
+<script src="c5_jobs_p2.js?v=178" defer></script>
+<script src="c5_jobs_p3.js?v=178" defer></script>
+<script src="c5_jobs_hexa.js?v=178" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=177" defer></script>
-<script src="class_coef_extra.js?v=177" defer></script>
-<script src="core.js?v=177" defer></script>
-<script src="c5_spec.js?v=177" defer></script>
+<script src="job_cuts_extra.js?v=178" defer></script>
+<script src="class_coef_extra.js?v=178" defer></script>
+<script src="core.js?v=178" defer></script>
+<script src="c5_spec.js?v=178" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=177" defer></script>
-<script src="c5_tab_dash.js?v=177" defer></script>
-<script src="c5_gh_nexon.js?v=177" defer></script>
-<script src="c5_tab_road.js?v=177" defer></script>
-<script src="c5_janus_imgs.js?v=177" defer></script>
-<script src="c5_janus_imgs2.js?v=177" defer></script>
-<script src="c5_janus_imgs3.js?v=177" defer></script>
-<script src="c5_tab_rest.js?v=177" defer></script>
+<script src="c5_goal.js?v=178" defer></script>
+<script src="c5_tab_dash.js?v=178" defer></script>
+<script src="c5_gh_nexon.js?v=178" defer></script>
+<script src="c5_tab_road.js?v=178" defer></script>
+<script src="c5_janus_imgs.js?v=178" defer></script>
+<script src="c5_janus_imgs2.js?v=178" defer></script>
+<script src="c5_janus_imgs3.js?v=178" defer></script>
+<script src="c5_tab_rest.js?v=178" defer></script>
 <script>
 (function(){
 "use strict";
@@ -5458,7 +5458,9 @@ function cancelSetupRestore(){
   try { syncManualUI(); } catch (e3) {}
   try { syncMaccPrefs(); } catch (e4) {}
   try { ckMirrorSync(true); } catch (eCk3) {}          /* 이름이 없으면 공용 키가 그대로 «손님 체크»(함수 안에서 그냥 돌아가요) */
-  try { restoreNickInput(p.name); if (!p.name && p.nickValue) { var ni = document.getElementById('nick'); if (ni) ni.value = p.nickValue; } } catch (e5) {}
+  /* v178 P1-2 — 취소하면 #nick 입력칸도 «기존 등록 닉네임»(미등록이면 빈 값)으로 되돌린다.
+     전에는 미등록일 때 시도했던 닉네임(p.nickValue)이 그대로 남아 등록된 것처럼 보였어요(일반 월드 모달 취소 포함) */
+  try { restoreNickInput(p.name); if (!p.name) { var ni = document.getElementById('nick'); if (ni) ni.value = ""; } } catch (e5) {}
   /* 43차 (v123) — 취소한 등록의 환산·보스컷(스펙)이 화면에 남지 않게 이전 캐릭터 것으로 다시 채운다 */
   try { loadSpec(p.name || ""); } catch (eSp) {}
   /* 안내 배너는 «조회 전» 그 문구로 그대로 돌린다 —
