@@ -11,9 +11,11 @@
   - 타일을 탭하면 검은 팝오버(`#c5hx-tip` · `.c5hx-tip`, `position:fixed`, `z-index:9999`, `max-width:min(300px,calc(100vw - 16px))`)가 떠요: ① 코어명 ② 레벨 구간(`9→18 레벨` · `헥사스탯3 0→20 레벨`) ③ 이번 단계 `기운 N개, 조각 M개 필요` ④ `현재 강화 대비(누적)` 기운·조각.
   - 390px 모바일 기준 좌우 8px 클램핑(화면 밖으로 안 나감) · 타일 위 공간이 없으면 아래로 · 바깥 영역 클릭/닫기(✕)/같은 타일 재탭 시 닫힘. 히어로·타직업 아코디언 모두 같은 툴팁을 써요.
   - `hxSelBox` 의 잘못된 `조각·기운 대신 메소로 강화하는 코어` 문구를 없애고 `기운·조각 비용 정보가 없어요` 로 바꿨어요. 타직업(`C5_JOBS_HEXA`)에도 `hexaTbFor` 로 유형별 비용표(`master`·`reinforce`·`skill12`/`skill3`·`common2`/`common3`)를 연결해 기운·조각과 누적 비용이 계산돼요. `C5HX_TIP`·`C5HX_TIPDATA`·`C5HX_TIPAT` 테스트용 노출.
-- **검증**: 신규 `tests/c5/v185_test.py` · v142~v184 회귀 · `render_test.py` · `dom_test.py` · `link_test.py` (아래 배포 기록에 결과).
-- **배포**: (작성 중)
-- **라이브 검증(390×844)**: 스크린샷 `browser/v185-live-m390-hero-hexa.png` · `browser/v185-live-m390-hero-hexa-piece.png` · `browser/v185-live-m390-hexa-tooltip.png` (아래 기록).
+- **검증**: 신규 `tests/c5/v185_test.py` **58 PASS · 0 FAIL** · v142~v184 전부 0 FAIL · `render_test.py` report 168 / fail 0 / jserrors 0 · `dom_test.py` 실패 0 · `link_test.py` OK 35 / FAIL 0. (v173 «헥사스탯 열린 캐릭 met» 기대값은 v185 헥사스탯3 0→20 기준으로, v184 «74단계» 는 65단계로 갱신했어요)
+- **배포**: KOEYHNI/challengers `main` `dea672a`→`e180c1e` 푸시 → `https://c5s.pages.dev/?v=185` (`?v=185` 26곳 · `?v=184` 0곳 · `c5_hero.js?v=185` 에 `헥사스탯3 떡작 (주보크)` · `c5_tab_dash.js?v=185` 에 `C5HX_TIPAT` 포함) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(백엔드 `GET api/load` 200 · **저장값 11개 유지**).
+- **라이브 검증(390×844 · Playwright · JS 오류 0 · 문서 sw 390 = cw 390)** (`work_v185/live185.json`):
+  - 히어로 `뢰잔` — 기운순 1~6순위 `레이징 블로우 VI`(내 10 → 18 · 라이브 API 가 22:40 캡처 뒤 Lv.10 으로 올라 표시) · `헥사스탯3 떡작 (주보크)`(0 → 20) · `오라 블레이드 VI/퓨리어스 엣지`(내 1 → 7) · `레이지 업라이징 VI`(7 → 9) · `스피릿 칼리버`(1 → 4) · `인사이징 VI/파이널 어택 VI/발할라 VI`(7 → 9), 조각순 클릭 시 1순위 `오라 블레이드 VI/퓨리어스 엣지`(내 1 → 2), 아코디언 기운 65단계 · 스크린샷 `browser/v185-live-m390-hero-hexa.png` · `browser/v185-live-m390-hero-hexa-piece.png`.
+  - 타일 탭 툴팁 `#c5hx-tip` — `헥사스탯3 떡작 (주보크)` / `헥사스탯3 0→20 레벨` / `기운 15개, 조각 674개 필요` / `현재 강화 대비(누적) 기운 36개, 조각 1,234개 필요` (fixed · z 9999 · rgb(10,10,11) · 178×160) · 390 뷰포트 안(left 20 · right 198 · top 273 · bottom 433), 오른쪽 끝 6열 타일은 right 382 로 클램핑 · 바깥 클릭·✕·재탭 모두 닫힘 · 스크린샷 `browser/v185-live-m390-hexa-tooltip.png`.
 
 ## v184 (2026-12-21 KST · 카데나 RECON 계수 교정 · 6차 코어 기운순/조각순 알약 토글 · 상단 검색 줄 36px·탭 44px 간격 균형)
 
