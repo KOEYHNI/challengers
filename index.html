@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=183" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=183">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=183">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=183">
+<link rel="icon" href="favicon.ico?v=184" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=184">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=184">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=184">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -181,7 +181,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 
 /* 닉네임 등록 */
 /* v164 — 헤더 줄과 검색창 줄 사이 간격 2px → 7px (+5px 띄움) */
-.search{display:flex;gap:4px;margin-top:7px;min-width:0}
+.search{display:flex;align-items:center;gap:4px;margin-top:7px;min-width:0}
 .nick{flex:1 1 auto;min-width:0;background:#0d0d0d;border:1px solid var(--line2);border-radius:4px;
   color:var(--txt);font-family:inherit;font-size:13px;padding:3px 8px;min-height:28px;height:28px;-webkit-appearance:none}
 .nick::placeholder{color:#5a6172;font-size:12px}
@@ -805,9 +805,10 @@ body{word-break:keep-all;overflow-wrap:break-word;font-variant-numeric:tabular-n
 .shint.hide{display:none}
 /* 터치 타깃 40px (컴팩트 상단 바) */
 .tab{min-height:36px;padding-top:8px;padding-bottom:8px}
-.go,.mbtn,.apibtn{min-height:40px;height:auto;padding-top:0;padding-bottom:0}
+/* v184 — 검색창·검색 버튼·수정 버튼 36px 슬림(검색 줄 높이 축소 · 아이콘·글자 세로 정중앙) */
+.go,.mbtn,.apibtn{min-height:36px;height:36px;padding-top:0;padding-bottom:0}
 .goref{min-width:36px;min-height:36px;width:36px;height:36px;border-radius:10px}
-.nick{min-height:40px;height:auto;font-size:16px}
+.nick{min-height:36px;height:36px;font-size:16px;padding:0 8px;line-height:1.2}
 .keyhelp,.mapply,.mclear,.c5m-ok,.c5m-cancel,.c5m-mini,.c5m-link,.mchip2,.c5m-chip,.macc-prow .mchip2{min-height:44px}
 .c5m-x{min-width:44px;min-height:44px}
 /* 체크 행 전체가 누르는 영역 (label) */
@@ -860,7 +861,9 @@ input[type=number]{font-variant-numeric:tabular-nums}
   html body .c5d-manchip, html body .c5d-mannt, html body .c5hx-fx, html body .c5hx-foot, html body .c5d-lkn{font-size:10px}
   /* 3) 터치 타깃 — 손가락 기준 44px */
   /* v183 — 상단 탭 위아래 간격 균형: 44px → 36px (검색창↔글씨·글씨↔밑줄 모두 ~10px) */
-  html body .tab{min-height:36px}
+  /* v184 — 탭 높이 44px 복귀 + 검색 줄 36px 슬림(검색창·검색·수정 버튼) · 검색창↔글씨 ≈ 글씨↔밑줄 ≈ 14px
+     · 카데나 RECON 계수 교정(core.js CLASS_COEF_RECON 1.0190 · HEXA_CLS_K_RECON 1.221) */
+  html body .tab{min-height:44px}
   html body .qchip, html body .c5d-calgo, html body .c5d-sun-go{min-height:44px}
   /* 수동 모달의 패스·목표 칩 — 길이에 따라 들쭉날쭉하게 줄바꿈되던 것을 2열 고정 (직업 줄은 제외) */
   html body #mprefs-pass, html body #mprefs-goal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
@@ -959,7 +962,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
    ════════════════════════════════════════════════════════════════ */
 /* 상단 조회·수동입력 버튼 — 높이 28px·폭 30~35px라 손가락으로 놓치기 쉬웠다 (터치 환경에서만 44px) */
 @media (pointer:coarse),(max-width:640px){
-  #go,#mbtn{min-width:44px;min-height:44px;padding:0 10px}
+  #go,#mbtn{min-width:44px;min-height:36px;padding:0 10px}
   .offlinks a{min-height:44px;padding:6px 2px}
 }
 /* 9px·9.5px 보조 글자(추정·주의)는 모듈 CSS(c5_tab_dash)에서 직접 올린다 — 여기선 건드리지 않는다 */
@@ -972,7 +975,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
 #mjob{min-height:44px}
 .shint{font-size:11px}
 @media (pointer:coarse),(max-width:640px){
-  #go,#mbtn{min-width:44px;min-height:40px}
+  #go,#mbtn{min-width:44px;min-height:36px}
   #mjob{min-height:44px;font-size:16px}
   .keyhelp{min-height:44px}
   .macc-phint,.c5m-note2{line-height:1.55}
@@ -1020,7 +1023,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" src="assets/challengers-logo.png?v=183" alt="챌린저스 월드">챌린저스 가이드</h1>
+        <h1><img class="hlogo" src="assets/challengers-logo.png?v=184" alt="챌린저스 월드">챌린저스 가이드</h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1122,30 +1125,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=183" defer></script>
-<script src="c5_item_icons.js?v=183" defer></script>
-<script src="c5_skill_icons.js?v=183" defer></script>
-<script src="c5_calc.js?v=183" defer></script>
-<script src="c5_hero.js?v=183" defer></script>
+<script src="c5_icons.js?v=184" defer></script>
+<script src="c5_item_icons.js?v=184" defer></script>
+<script src="c5_skill_icons.js?v=184" defer></script>
+<script src="c5_calc.js?v=184" defer></script>
+<script src="c5_hero.js?v=184" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=183" defer></script>
-<script src="c5_jobs_p2.js?v=183" defer></script>
-<script src="c5_jobs_p3.js?v=183" defer></script>
-<script src="c5_jobs_hexa.js?v=183" defer></script>
+<script src="c5_jobs_data.js?v=184" defer></script>
+<script src="c5_jobs_p2.js?v=184" defer></script>
+<script src="c5_jobs_p3.js?v=184" defer></script>
+<script src="c5_jobs_hexa.js?v=184" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=183" defer></script>
-<script src="class_coef_extra.js?v=183" defer></script>
-<script src="core.js?v=183" defer></script>
-<script src="c5_spec.js?v=183" defer></script>
+<script src="job_cuts_extra.js?v=184" defer></script>
+<script src="class_coef_extra.js?v=184" defer></script>
+<script src="core.js?v=184" defer></script>
+<script src="c5_spec.js?v=184" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=183" defer></script>
-<script src="c5_tab_dash.js?v=183" defer></script>
-<script src="c5_gh_nexon.js?v=183" defer></script>
-<script src="c5_tab_road.js?v=183" defer></script>
-<script src="c5_janus_imgs.js?v=183" defer></script>
-<script src="c5_janus_imgs2.js?v=183" defer></script>
-<script src="c5_janus_imgs3.js?v=183" defer></script>
-<script src="c5_tab_rest.js?v=183" defer></script>
+<script src="c5_goal.js?v=184" defer></script>
+<script src="c5_tab_dash.js?v=184" defer></script>
+<script src="c5_gh_nexon.js?v=184" defer></script>
+<script src="c5_tab_road.js?v=184" defer></script>
+<script src="c5_janus_imgs.js?v=184" defer></script>
+<script src="c5_janus_imgs2.js?v=184" defer></script>
+<script src="c5_janus_imgs3.js?v=184" defer></script>
+<script src="c5_tab_rest.js?v=184" defer></script>
 <script>
 (function(){
 "use strict";

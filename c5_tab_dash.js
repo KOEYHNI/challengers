@@ -3393,7 +3393,8 @@
     }
     var nxH = '<div class="c5d-lab"><span class="c5d-li">🔥</span>다음에 올릴 6차 코어 · 강화 순서'
       + '<span class="c5d-cnt">' + (isZeroFallback ? 'Lv.0 기준' : '내 코어 레벨 기준')
-      + (ho.length ? " · 추천 순서 " + ho.length + "단계" : "") + "</span></div>";
+      + (ho.length ? " · 추천 순서 " + ho.length + "단계" : "") + "</span>"
+      + sixEffSeg(hxState("job")).replace('class="c5d-sixseg c5e-segwrap"', 'class="c5d-sixseg c5d-sixseg-after c5e-segwrap"') + "</div>";
     nxH += '<div class="c5d-sub"><b>① 다음에 올릴 6차 코어</b><em>' + (isZeroFallback ? '추천 순서 1번부터 · Lv.0 기준' : '② 추천 강화 순서와 같은 순서 · 내 코어 레벨 기준') + '</em></div>'
       + '<div class="c5d-sixs">';
     if (!plan.length) {
@@ -3464,7 +3465,7 @@
       + '<br>· 6차 스킬 코어 칸은 <b>총 6칸 중 4칸 해금</b>(2026-12-17 본서버) — 위 단계는 그 칸에 올릴 <b>스킬</b> 순서라 코어 「개수」와 단계 수가 달라요'
       + "</div>"
       + '<div class="c5d-note" style="color:#8b93a6">환산주스탯 기준 추천이라 <b>세팅·코어 비중</b>에 따라 <b>오차</b>가 있을 수 있어요<br>하이퍼 패시브는 자동 지급이라 뺐어요</div>';
-    h += '<div class="c5d-card c5d-hcard">' + nxH + "</div>";
+    h += '<div class="c5d-card c5d-hcard" id="c5d-six-job">' + nxH + "</div>";
 
     /* ①-2 타직업 6차 강화 순서 추천 아코디언 — C5_JOBS_HEXA(48직업) 우선, 없으면 S.hexaPlan 또는 추천 순서 fallback */
     var jhxCard = safe(function () { return jobHexaCard(B, fin); }, "");
@@ -4604,7 +4605,7 @@
         return;
       }
       /* 42차 — 조작한 카드(히어로 / 직업 탭)의 설정만 바뀌게 범위를 나눈다 */
-      var inJob = !!(el.closest && el.closest("#c5hxj-wrap, .c5hxj-fold"));
+      var inJob = !!(el.closest && el.closest("#c5hxj-wrap, .c5hxj-fold, #c5d-six-job"));
       var scope = inJob ? "job" : "hero";
       var st = hxState(scope), k = el.getAttribute("data-hx"), v = el.getAttribute("data-v");
       if (k === "eff") { st.eff = v === "M" ? "M" : "P"; st.effSet = true; st.sel = -1; }
@@ -4654,7 +4655,20 @@
     }
     if (scope !== "hero") {
       var jw = doc.getElementById("c5hxj-wrap");
-      if (jw) {
+      var jsix = doc.getElementById("c5d-six-job");
+      if (jsix && _lastJobCtx) {
+        /* v184 — 타직업 카드의 기준 토글 ↔ 위 ① 카드 양방향 동기화: 직업 탭을 다시 그리되 펼쳐 둔 아코디언은 그대로 연다 */
+        var accOpen = false;
+        try {
+          var acc0 = doc.querySelector ? doc.querySelector("details.c5hxj-fold") : null;
+          accOpen = !!(acc0 && acc0.open);
+        } catch (eAcc0) {}
+        try {
+          renderJob(_lastJobCtx);
+          var acc1 = doc.querySelector ? doc.querySelector("details.c5hxj-fold") : null;
+          if (acc1 && accOpen) acc1.open = true;
+        } catch (eRJ) {}
+      } else if (jw) {
         var jn = jw.getAttribute("data-job") || "";
         jw.innerHTML = safe(function () { return hxJobBody(Bc, jn); }, "");
         var jc = doc.getElementById("c5hxj-cnt");
@@ -4668,12 +4682,20 @@
 
   /* 상단 — 지금 강화해야 할 6차 코어 (환산주스탯 순서 연동 · 3열 × 2줄 = 6순위)
      #80707 — 세로 1열 3개로 길게 늘어지던 카드를 콤팩트 타일 그리드로 바꿨어요. */
+  /* v184 — 6차 강화 기준 알약 세그먼트 토글(기운순/조각순). 스펙 효율 .c5e-segwrap/.c5e-sg 와 같은 검빨 알약 디자인 · data-hx="eff" 로 아코디언과 양방향 동기화 */
+  function sixEffSeg(st) {
+    var isP = st && st.eff === "P";
+    return '<div class="c5d-sixseg c5e-segwrap" role="tablist" aria-label="6차 강화 기준">'
+      + '<button type="button" class="c5e-sg' + (isP ? "" : " on") + '" data-hx="eff" data-v="M" role="tab" aria-selected="' + (isP ? "false" : "true") + '">기운순</button>'
+      + '<button type="button" class="c5e-sg' + (isP ? " on" : "") + '" data-hx="eff" data-v="P" role="tab" aria-selected="' + (isP ? "true" : "false") + '">조각순</button>'
+      + '</div>';
+  }
   var SIX_TC = { M: "마스터리", S: "스킬", R: "강화", G: "공용", X: "헥사스탯" };
   function heroSixthInner(B, H) {
     var X = H.hexaScouter || {}, st = hxState();
     var steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start);
     var h = '<div class="c5d-lab"><span class="c5d-li">🔥</span>지금 강화해야 할 6차 코어'
-      + '<span class="c5d-cnt">' + (st.eff === "P" ? "솔 에르다 조각" : "솔 에르다 기운") + ' 기준</span></div>'
+      + sixEffSeg(st) + '</div>'
       + '<div class="c5d-sixs">';
     var i, picks = 0, myAny = myLvKey(B) ? Object.keys(myCoreMap(B)).length > 0 : false;
     var seenCore = {};                                      /* 같은 코어가 여러 단계로 반복되지 않게 */
@@ -5465,6 +5487,13 @@
     ".c5d-li{font-size:12px;line-height:1}",
     ".c5d-cnt{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;color:#8b93a6;",
     "background:#1c1c1c;border:1px solid #2f2f2f;border-radius:99px;padding:2px 6px;margin-left:auto}",
+    /* v184 — 6차 강화 기준 알약 세그먼트(기운순/조각순) — 스펙 효율 .c5e-segwrap/.c5e-sg 와 같은 디자인 · 총 높이 24px(버튼 20px+패딩 2px+테두리 2px) */
+    ".c5d-sixseg{margin-left:auto;flex:none;line-height:0}",
+    ".c5d-sixseg.c5d-sixseg-after{margin-left:0}",
+    ".c5d-sixseg .c5e-segwrap{display:inline-flex;align-items:center;border:1px solid #2c2c2c;background:#161616;border-radius:99px;padding:1px;gap:2px;box-sizing:border-box}",
+    ".c5d-sixseg .c5e-sg{appearance:none;display:inline-flex;align-items:center;justify-content:center;text-align:center;border:0;background:transparent;color:#b6bdcc;font:inherit;font-size:11.5px;font-weight:800;line-height:1;padding:0 10px;padding-top:1px;border-radius:99px;cursor:pointer;white-space:nowrap;min-height:0;height:20px;margin:0;box-sizing:border-box}",
+    "#app .c5d-sixseg .c5e-sg{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:0;height:20px;padding:0 10px;padding-top:1px;line-height:1}",
+    ".c5d-sixseg .c5e-sg.on{background:linear-gradient(180deg,#ef4444,#c81e1e);color:#fff}",
     ".c5d-osrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 3px}",
     ".c5d-os{font-size:9.5px;font-weight:700;line-height:1;padding:4px 6px;border-radius:6px;",
     "background:#1a1a1a;border:1px solid #333333;color:#cfd4e0;white-space:nowrap}",
