@@ -11,7 +11,11 @@
 - **🧭 육성 탭 순서 (Steering 1)** — `경험치 효율` 아코디언(`details.eeacc`)을 탭 맨 위에서 **`🧭 사냥 도구 & 도핑 체크` 아래 · `🗺️ 육성 로드맵` 바로 위**로 옮겼어요(`render`: worldGuard → toolsBlock → expEffBlock → roadmapBlock). `browser/v188-live-m390-road-eeacc-pos.png`로 390×844 실측.
 - **ⓘ 배경 제거 (Steering 2)** — `.c5t-cap-i` 의 흰색 원형 배경(`background:#ffffff;border-radius:999px;color:#0c0c0c`)을 제거해 `background:transparent;color:#98a0b3;border:0` — 배경 없이 `ⓘ` 글자만. `.c5t-btn .c5t-info`·`.c5t-btn.is-sel .c5t-info` 도 `background:transparent` 유지(이중 배경 없음).
 - **검증**: 신규 `tests/c5/v188_test.py` PASS · 기존 회귀 v142~v187 전부 0 FAIL · `render_test.py` report 168 / fail 0 / jserrors 0 · `dom_test.py` 실패 0 · `link_test.py` OK 35 / FAIL 0. (v184 «76단계» → 64단계 · v187 아코디언 위치·render 순서 문구를 v188 기준으로 갱신)
-- **배포**: KOEYHNI/challengers `main` · `https://c5s.pages.dev/?v=188` · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7`(저장값 유지) · 라이브 390×844 스크린샷 `browser/v188-live-m390-*.png`.
+- **배포**: KOEYHNI/challengers `main` `3e2b6dc`→`48fa2b9` 푸시 → `https://c5s.pages.dev/?v=188` (`?v=188` 26곳 · `?v=187` 0곳) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(API 정상 · **저장값 11개 유지** · 페이지+79파일).
+- **라이브 검증(390×844 · Playwright · JS 오류 0 · 문서 sw 390 = cw 390)** (`work_v188/live188.json`):
+  - `다꺼`(렌) 직업 탭 — 기운순 1~6순위 창룡파천검 : 만참(내 17 → 19) · 매화검 본초 : 선참 VI(24 → 28) · 매화검 절기 : 섬무(3 → 4) · 창룡파천검 : 일매낙화 천비인적(8 → 9) · 창룡파천검 : 승천(9 → 18) · 화중군자 VI(9 → 19) / 조각순 17 → 18 · 아코디언 33단계(타일 66개) · 타일 탭 툴팁 `창룡파천검 : 만참 · 17→19 레벨 · 기운 6개, 조각 232개 · 현재 강화 대비(누적) 6 · 232`(left 8 · right 166 · top 273 · bottom 433 · 바깥 클릭 닫힘) · 스크린샷 `browser/v188-live-m390-dakko-hexa.png` · `v188-live-m390-dakko-hexa-piece.png` · `v188-live-m390-hexa-tooltip.png`.
+  - 타직업 — `버중땐`(카데나) 기운순 1순위 서먼 커팅 시미터 VI/… · 64단계 / 조각순 전환 확인 · `희동쌤`(루미너스) 1순위 헥사스탯4 떡작(0 → 20) · 72단계 · 스크린샷 `browser/v188-live-m390-job-other.png`.
+  - 육성 탭 — 사냥 도구 & 도핑 체크(top 147) → 경험치 효율 아코디언(top 976) → 육성 루트(top 1060) 순서 · `.c5t-cap-i` computed `background rgba(0,0,0,0)` · `color rgb(152,160,179)` · `border-radius 0px` · 스크린샷 `browser/v188-live-m390-road-eeacc-pos.png`.
 
 ## v187 (2026-12-21 KST · 육성 탭 「경험치 효율」 아코디언 — 뢰잔 Lv.276 · 다꺼 Lv.293 실시간 계산 · 0% 오차)
 
