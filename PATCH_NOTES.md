@@ -12,9 +12,13 @@
 - **📐 세부 표 초슬림 — 390px 모바일 (`.c5e-tbl th/td` · `.c5e-inp` · `.c5e-unit` · `#app .c5e-unit`)**: 사용자 지시 «너무높아저부분» · «높이조절도해» · 참고 사진 `IMG_4847`.
   - 원인: `index.html` 모바일 규칙 `#app button,#app select,#app summary{min-height:44px}` 가 `.c5e-unit` 셀렉트를 44px로 키워 헤더 행이 52px로 높았어요.
   - `#app .c5e-unit{min-height:0;height:24px;padding:0 4px 0 6px;font-size:10.5px;line-height:1}` · `.c5e-tbl th{padding:2px 3px;line-height:1.2}` · `.c5e-tbl td{padding:2px 3px}` · `.c5e-inp{height:25px;border-radius:6px}` · `.c5e-unit{height:24px;border-radius:6px}` → **헤더 행 29px**(24+패딩 4+테두리 1) · **입력 행 30px**(25+4+1) · 셀렉트 24px · 복사 버튼 26×24px.
-- **검증**: 신규 `tests/c5/v179_test.py` PASS · v142~v178 전부 0 FAIL(?v=179 26곳 · v176/v177/v178 테스트 기대값 갱신) · `render_test.py` · `dom_test.py` · `link_test.py` 0 FAIL.
-- **배포**: KOEYHNI/challengers `main` 푸시 → `https://c5s.pages.dev/?v=179` · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(저장값 11개 유지).
-- **라이브 검증(390×844 · Playwright · JS 오류 0)**: (측정 후 기록)
+- **검증**: 신규 `tests/c5/v179_test.py` **69 PASS · 0 FAIL** · v142~v178 전부 0 FAIL(?v=179 26곳 · v142/v143 합쇼체 검사에서 사용자 지정 문구 «스펙 구성 수치별 효율 비교 기능입니다.» 예외 · v174 저장/초기화 기대값을 복사 아이콘으로 갱신 · v176 컴팩트 CSS 기대값 갱신 · v178 notes 검색 범위 갱신) · `render_test.py` report 168 / fail 0 / jserrors 0 · `dom_test.py` 실패 0 · `link_test.py` 35/0.
+- **배포**: KOEYHNI/challengers `main` `2ecb673`→`52a72fe`→`38f2c3d` 푸시 → `https://c5s.pages.dev/?v=179` (`?v=179` 26곳 · `?v=178` 0곳 · `c5_calc.js?v=179` 에 `.c5e-cp`·`#app .c5e-unit`·`__c5eDocBound` 포함) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(백엔드 `api/load` 200 · **저장값 11개 유지**).
+- **라이브 검증(390×844 · Playwright · JS 오류 0 · 문서 sw 390 = cw 390)**:
+  - `browser/v179-live-m390-speff-detail.png` — 세부 표: `thead` 332×**29px** · `th` padding `2px 3px` · `.c5e-unit` 80×**24px**(padding `0 4px 0 6px`) · `.c5e-cp` 26×**24px** · `.c5e-inp` 158×**25px** · 13행 모두 **30px** · 저장/초기화 텍스트·`data-c5e=save/reset` 0 · 카드 350×583.3px.
+  - `browser/v179-live-m390-speff-tooltip.png` — `?` 버튼 15×15px(BUTTON · aria-label «스펙 효율 도움말») → 팝오버 표시(197.5×32.1px · `?` 아래 · 카드 왼쪽 정렬 · 뷰포트 안 · bg `rgb(20,20,20)` · border `rgba(239,68,68,0.5)` · «스펙 구성 수치별 효율 비교 기능입니다.») · 바깥 탭·`?` 재탭 둘 다 닫힘(`hidden:true` · aria-expanded=false). 재마운트 뒤 바깥 탭이 닫히지 않던 문제는 `setHelp` 가 현재 DOM(`document.querySelector`)에서 팝오버를 찾도록 고쳐 해결.
+  - `browser/v179-live-m390-speff-copied.png` — 복사 아이콘 탭 → 클립보드 14줄(`항목 / 수치 / 최종뎀%` + 13행, 예: `보총뎀 / 40 / 10.335%`) · 안내 «복사했어요» · 버튼 `.c5e-cp.done` 빨강(`rgb(239,68,68)`) → 1.4초 뒤 클래스 해제.
+  - 자동 저장 — 첫 입력 40→45 변경 즉시 `10.335%`→`11.636%` · `localStorage` `c5c_speff_v1@닉` `vals:{boss:45}` 저장 · 새로고침 후 값 45·`11.636%`·세부 탭 유지. `work_v179/live179.json`.
 
 ## v178 (2026-12-21 KST · 스펙 효율 알약 토글 글자 정중앙 정렬(높이 20px · 한글 baseline 보정 · 총 높이 24px 유지) · 뮤즈 17:31 점검 유효 P1 3건 + 취소 시 검색창 복원)
 
