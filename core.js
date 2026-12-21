@@ -1973,6 +1973,99 @@
   }
 
   /* =========================================================
+   * 5-1. v174 — 스펙 효율 (주요 8 · 세부 13)
+   *   · convGain() 과 같은 채널(스탯·공격력 → convExpAt 곡선, 보공·크뎀·최종뎀 → CONV_B_MULT,
+   *     방무 → 방어율 계수 비 × CONV_B_MULT)로 「같은 환산 상승」을 서로 바꿔요.
+   *   · 최종뎀% = (환산 비율)^2.4248 − 1 — spec() 의 dps = 2.007 × 환산^2.4248 식 그대로
+   *   · 주스탯 = 같은 효과를 내는 주스탯 증가량(엔진의 총 주스탯 기준), 환산 = 환산 증가량
+   *   · opts.vals = { key: value } 로 세부 13칸 수치를 바꾸고, opts.unit = 'pct' | 'stat' | 'conv'
+   * ========================================================= */
+  const EFF_DPS_EXP = 2.4248;
+  /* 막대 채움 반값(k) — fill = 100 × v ÷ (v + k)  (값이 커질수록 완만하게 차오름) */
+  const EFF_MAIN_SCALE = {
+    boss40: 8, boss45: 9, ignAdd: 8, ignWear: 12, nineLv: 0.25, cd3: 4, atk1: 8, allStat1: 400
+  };
+  const EFF_MAGE_RE = /아크메이지|비숍|에반|루미너스|키네시스|일리움|레테|배틀메이지|플레임위자드|칼리|썬콜|불독/;
+  function effDefFactor(def, ignPct) {
+    return Math.max(0.02, 1 - (U.num(def) / 100) * (1 - U.clamp(U.num(ignPct), 0, 100) / 100));
+  }
+  function specEfficiency(opts) {
+    const o = opts || {};
+    const s = spec();
+    const mp = mainStatPair(s.cls || '');
+    const exp = Math.max(0.05, convExpAt(s.sa));
+    const E = Math.max(1, U.num(s.estConvert));
+    const main = Math.max(1, U.num(s.main)), sub = Math.max(0, U.num(s.sub)), atk = Math.max(1, U.num(s.atk));
+    const boss = U.num(s.boss), dmg = U.num(s.dmg), cd = U.num(s.cd), fd = U.num(s.fd), ign = U.num(s.ignore);
+    const lv = U.num((state.data && (state.data.level || (state.data.basic && state.data.basic.character_level))) || 0);
+    const isMag = EFF_MAGE_RE.test(String(s.cls || ''));
+    const atkWord = isMag ? '마력' : '공격력';
+    const mainLbl = (mp.mainName === 'STR+DEX+LUK') ? '주스탯' : (mp.mainName === 'HP' ? 'HP' : (mp.mainName || '주스탯'));
+    const subLbl = (mp.subName && mp.subName !== mainLbl) ? mp.subName : '부스탯';
+    function rStat(statR) { return Math.pow(Math.max(1e-9, statR), exp); }
+    function rMult(multR) { return Math.pow(Math.max(1e-9, multR), CONV_B_MULT); }
+    function rIgn(def, ignAfter) { return Math.pow(effDefFactor(def, ignAfter) / effDefFactor(def, ign), CONV_B_MULT); }
+    function outOf(r) {
+      r = Math.max(0, r);
+      return { ratio: r,
+        pct: (Math.pow(r, EFF_DPS_EXP) - 1) * 100,
+        conv: E * (r - 1),
+        stat: (Math.pow(r, 1 / exp) - 1) * (4 * main + sub) / 4 };
+    }
+    const atkPctOf = r => (Math.pow(r, 1 / exp) - 1) * 100;
+    const mainPctOf = r => (Math.pow(r, 1 / exp) - 1) * 100 * (4 * main + sub) / (4 * main);
+    const rows = [];
+    function pushMain(key, label, value, k) {
+      var v = Math.max(0, U.num(value));
+      var fill = 100 * v / (v + (k > 0 ? k : 1));
+      rows.push({ key: key, label: label, value: v, fill: Math.max(0, Math.min(100, fill)) });
+    }
+    const atkTag = isMag ? '마력%' : '공마%';
+    let r;
+    r = rMult((100 + boss + dmg + 40) / Math.max(1, 100 + boss + dmg));
+    pushMain('boss40', '보공 40%당 ' + atkTag, atkPctOf(r), EFF_MAIN_SCALE.boss40);
+    r = rMult((100 + boss + dmg + 45) / Math.max(1, 100 + boss + dmg));
+    pushMain('boss45', '보공 45%당 ' + atkTag, atkPctOf(r), EFF_MAIN_SCALE.boss45);
+    r = rIgn(380, 100 * (1 - (1 - ign / 100) * (1 - 0.40)));
+    pushMain('ignAdd', '추가방무 40%당 ' + atkTag, atkPctOf(r), EFF_MAIN_SCALE.ignAdd);
+    r = rIgn(380, Math.min(100, ign + 40));
+    pushMain('ignWear', '착용방무 40%당 ' + atkTag, atkPctOf(r), EFF_MAIN_SCALE.ignWear);
+    pushMain('nineLv', '9렙당2 등가주스탯%', lv > 0 ? ((lv * 2 / 9) / main * 100) : 0, EFF_MAIN_SCALE.nineLv);
+    r = rMult((100 + cd + 3) / Math.max(1, 100 + cd));
+    pushMain('cd3', '크뎀 3%당 주스탯%', mainPctOf(r), EFF_MAIN_SCALE.cd3);
+    pushMain('atk1', (isMag ? '마력' : '공마') + ' 1당 주스탯', (4 * main + sub) / (4 * atk), EFF_MAIN_SCALE.atk1);
+    pushMain('allStat1', '올스탯 1%당 주스탯', (4 * main + sub) / 400, EFF_MAIN_SCALE.allStat1);
+
+    const vals = (o.vals && typeof o.vals === 'object') ? o.vals : {};
+    const detail = [];
+    function addRow(key, label, def, fn) {
+      let v = vals[key];
+      if (v === undefined || v === null || v === '') v = def; else v = U.num(v, def);
+      if (!(v >= 0)) v = 0;
+      detail.push({ key: key, label: label, def: def, value: v, out: outOf(fn(v)) });
+    }
+    addRow('boss', '보총뎀', 40, v => rMult((100 + boss + dmg + v) / Math.max(1, 100 + boss + dmg)));
+    addRow('atk', atkWord, 30, v => rStat((atk + v) / atk));
+    addRow('atkPct', atkWord + '%', 12, v => rStat(1 + v / 100));
+    addRow('cd', '크뎀', 8, v => rMult((100 + cd + v) / Math.max(1, 100 + cd)));
+    addRow('ign300', '방무(300)', 40, v => rIgn(300, 100 * (1 - (1 - ign / 100) * (1 - U.clamp(v, 0, 100) / 100))));
+    addRow('ign380', '방무(380)', 40, v => rIgn(380, 100 * (1 - (1 - ign / 100) * (1 - U.clamp(v, 0, 100) / 100))));
+    addRow('main', mainLbl, 30, v => rStat((4 * (main + v) + sub) / (4 * main + sub)));
+    addRow('mainPct', mainLbl + '%', 12, v => rStat((4 * main * (1 + v / 100) + sub) / (4 * main + sub)));
+    addRow('mainRaw', '%미반영 ' + mainLbl, 200, v => rStat((4 * (main + v) + sub) / (4 * main + sub)));
+    addRow('sub', subLbl, 30, v => rStat((4 * main + sub + v) / (4 * main + sub)));
+    addRow('subPct', subLbl + '%', 12, v => rStat((4 * main + sub * (1 + v / 100)) / (4 * main + sub)));
+    addRow('subRaw', '%미반영 ' + subLbl, 200, v => rStat((4 * main + sub + v) / (4 * main + sub)));
+    addRow('allStatPct', '올스탯%', 9, v => rStat(1 + v / 100));
+    const unit = (o.unit === 'stat' || o.unit === 'conv') ? o.unit : 'pct';
+    return {
+      cls: s.cls || '', isMag: isMag, atkWord: atkWord, mainLbl: mainLbl, subLbl: subLbl,
+      level: lv, unit: unit, conv: E, exp: exp, main: rows, detail: detail,
+      base: { main: main, sub: sub, atk: atk, boss: boss, dmg: dmg, cd: cd, fd: fd, ignore: ign }
+    };
+  }
+
+  /* =========================================================
    * 6. 보스컷
    * =======================================================*/
   /* 보스컷 배율 지수 — 환산주스탯(maplescouter) 「보스컷 배율」은 실제 DPS 비율이에요.
@@ -3588,7 +3681,7 @@
     icon, iconSrc, imgSrc, svgIcon, linkIcon, linkIconSrc, hexaIcon, bossInitial, items, abilityList, unionList, linkList, titleOf, hyperRows, presetIdx, baseOf, eqMetrics, abMetrics, unionMetrics, unionStatOf, linkMetrics, eqScore, abScore, presetFactor, autoSelectPresets, pickPresets, specBoss, equippedSpec, readPresetCache, writePresetCache, applyPresets, farmLinesOfItems, bossRingsOfItems, farmLinesOfAbility, farmLinesOfUnion, farmLinesOfLinks,
     SCORE_W, SLOT_WMAX, SLOT_AVG10, SCORE_BRACKETS, WPN_REF1, scoreCfg, weaponRef, weaponAddScore, itemW, itemScore, slotAvg, scoreOf,
     NO_SF_SLOT, NO_POT_SLOT, isSpecialRing, canStarforce, canPotential,
-    statVal, items, parseLine, itemPotentialSum, sumOptions, dopeBonus, convGain, FRAG_CUM_SKILL, FRAG_CUM_MASTER,
+    statVal, items, parseLine, itemPotentialSum, sumOptions, dopeBonus, convGain, specEfficiency, EFF_DPS_EXP, effDefFactor, FRAG_CUM_SKILL, FRAG_CUM_MASTER,
     FRAG_CUM_ENHANCE, FRAG_CUM_COMMON,
     HEXA_TYPES, HEXA_TYPE_NAME, HEXA_MAIN, HEXA_ADD, hexaKeyOf, hexaNorm, hexaCoreDelta, addDelta, zeroDelta,
     applyDelta, scoreBase, hexaOptimal, champOptimal, weaponOptimal, wbLineOf, WB_POOL, CHAMP_BOOK, wbSum

@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v5/char";   /* v173 — hexa_stat·vmatrix·hyper_stat·set_effect·propensity·pet_equipment·ring_exchange·union_info·union_artifact·union_raider 추가: v4 → v5 */
+const CACHE_PATH = "/__ch5_cache/v6/char";   /* v174 — ring-reserve-skill-equipment 교체(ring-exchange 는 400): v5 → v6 */
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -997,7 +997,7 @@ export async function onRequestGet(context) {
       setEffect: "character/set-effect" + q,
       propensity: "character/propensity" + q,
       pet: "character/pet-equipment" + q,
-      ringExchange: "character/ring-exchange-skill-equipment" + q,
+      ringExchange: "character/ring-reserve-skill-equipment" + q,
       unionInfo: "user/union?ocid=" + encodeURIComponent(ocid),
       unionArtifact: "user/union-artifact?ocid=" + encodeURIComponent(ocid),
       unionRaider: "user/union-raider?ocid=" + encodeURIComponent(ocid)

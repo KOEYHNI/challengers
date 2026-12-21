@@ -354,8 +354,10 @@
       rows[normBossLabel(c.boss)] = c;               /* "노말 하드 스우" → "노멀 스우" 키 (v138) */
     }
     /* 힐데 — 시즌 보스 컷을 같은 모양으로 더한다(1인 전용 · 20분 · 방어율 380%)
-       · 배율은 core.js bossCutRows 와 같은 지수(요구 헥사환산 대비 DPS 비율 ^2.4248)로 계산해요 */
-    for (var x = 0; x < EXTRA_CUTS.length; x++) {
+       · 배율은 core.js bossCutRows 와 같은 지수(요구 헥사환산 대비 DPS 비율 ^2.4248)로 계산해요
+       · v174 — 힐데는 챌린저스 월드 전용 보스예요. 일반 월드 캐릭터에는 넣지 않아요. */
+    var extraOn = isChallengers();
+    for (var x = 0; extraOn && x < EXTRA_CUTS.length; x++) {
       var ex = EXTRA_CUTS[x];
       var key = ex.diff + " " + ex.name;
       var wmx = cutMultOf(cutO, { lv: ex.lv, force: 0, kind: "aut" }) || {};
@@ -443,6 +445,8 @@
    *     실제 배율은 ratioRaw·pct 에 그대로 남겨요. */
   function cutOf(name, diff) {
     if (!ST.spec || !ST.spec.byKey) return null;
+    /* v174 — 힐데·메이린은 챌린저스 월드 전용이라 일반 월드에는 컷을 주지 않아요 */
+    if (!isChallengers() && /힐데|메이린/.test(String(name || ""))) return null;
     return ST.spec.byKey[bossKey(name, diff)] || null;
   }
   function cutBadge(name, diff) {
@@ -849,6 +853,13 @@
     sel: sel,
     setSel: setSel,
     spec: function () { return ST.spec; },
+    /* v174 — 스펙 효율(주요 8 · 세부 13): 같은 환산 엔진(core.js specEfficiency)을
+       지금 선택한 장비 프리셋 그대로 돌려요. opts = { vals, unit } */
+    eff: function (opts) {
+      return withState(function (E) {
+        return (E && typeof E.specEfficiency === "function") ? E.specEfficiency(opts || {}) : null;
+      });
+    },
     avail: function () {
       var d = ST.payload;
       if (!d) return { list: [], equipped: 0 };

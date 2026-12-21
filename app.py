@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v10"         # v173: hexa_stat·vmatrix·hyper_stat·set_effect·propensity·pet_equipment·ring_exchange·union_info·union_artifact·union_raider 추가 — 옛 캐시 무효화
+CACHE_VER = "ch5-v11"         # v174: ring-reserve-skill-equipment 교체(ring-exchange 는 400) — 옛 캐시 무효화
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -609,7 +609,7 @@ def _compact(name, key=None):
         "set": "character/set-effect" + q,
         "propensity": "character/propensity" + q,
         "pet": "character/pet-equipment" + q,
-        "ring": "character/ring-exchange-skill-equipment" + q,
+        "ring": "character/ring-reserve-skill-equipment" + q,
         "union": "user/union?ocid=" + ocid,
         "union_artifact": "user/union-artifact?ocid=" + ocid,
         "union_raider": "user/union-raider?ocid=" + ocid,

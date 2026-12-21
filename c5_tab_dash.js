@@ -1154,9 +1154,10 @@
     "매그너스": { diff: ["hard"] },        /* 하드만 주간 결정석 */
     "파풀라투스": { diff: ["chaos"] },     /* 카오스만 */
     "벨룸": { diff: ["chaos"] },           /* 카오스만 */
-    "스우": 1, "데미안": 1, "루시드": 1, "윌": 1, "더스크": 1, "진 힐라": 1, "진힐라": 1,
+    "스우": 1, "데미안": 1, "루시드": 1, "윌": 1, "더스크": 1, "진 힐라": 1, "진힐라": 1, "듄켈": 1,
     "가엔슬": 1, "가디언 엔젤 슬라임": 1, "세렌": 1, "선택받은 세렌": 1, "칼로스": 1, "감시자 칼로스": 1,
-    "카링": 1, "검은 마법사": 1, "림보": 1, "발드릭스": 1, "대적자": 1, "최초의 대적자": 1,
+    /* v174 — 듄켈은 주간 결정석 보스라 넣고, 검은 마법사는 월간이라 주간 12칸에서 빼요 */
+    "카링": 1, "림보": 1, "발드릭스": 1, "대적자": 1, "최초의 대적자": 1,
     "찬란한 흉성": 1, "흉성": 1, "메이린": 1, "유피테르": 1, "카이": 1
   };
   function isWeeklyCrystalBoss(name, diff) {
@@ -2131,7 +2132,7 @@
     var slotGap = doneN > clears;         /* 격파는 결정석 칸보다 많다(칸을 안 쓰는 보스 포함) */
     var slotGap2 = clears > doneN;        /* 칸 기록이 격파 목록보다 많다(API 목록 축약) */
     var gapNote = slotGap
-      ? ' · <b>' + esc(String(doneN - clears)) + '마리</b>는 결정석 없는 격파(힐데 등)라 「보스 완료」에만 세요'
+      ? ' · <b>' + esc(String(doneN - clears)) + '마리</b>는 결정석 없는 격파(' + (c.generalWorld ? '월간 보스 등' : '힐데 등') + ')라 「보스 완료」에만 세요'
       : (slotGap2 ? ' · 결정석 칸은 스케줄러 집계(격파 목록보다 많을 수 있어요)' : '');
     var bossLine = (c.has && B.data && B.data.scheduler)
       ? '보스 완료 <b>' + doneN + '</b>/등록 <b>' + regN + '</b>'
@@ -2149,7 +2150,23 @@
         + (i < clears ? (src ? '<img src="' + src + '" alt="">' : '<b>✓</b>') : '')
         + '</span>';
     }
-    h += '</div><div class="c5d-pbf">';
+    h += '</div>';
+    /* v174 — 결정석 12칸을 다 잡았을 때 주간 결정석 총액(1인 기준) */
+    var cryTot = null;
+    try {
+      if (c.has && B.data && B.data.scheduler && wk.length && B.CALC && B.CALC.crystals && typeof B.CALC.crystals.totalOf === "function") {
+        cryTot = B.CALC.crystals.totalOf(wk);
+      }
+    } catch (eCT) { cryTot = null; }
+    if (cryTot && cryTot.total > 0) {
+      var cEok = "";
+      if (cryTot.total >= 100000000) cEok = (Math.round(cryTot.total / 10000000) / 10) + "억";
+      else if (cryTot.total >= 10000) cEok = comma(Math.round(cryTot.total / 10000)) + "만";
+      else cEok = comma(cryTot.total);
+      h += '<div class="c5d-crytot" data-crytot="' + cryTot.total + '">💰 주간 결정석 <b>총 약 ' + cEok + ' 메소</b>'
+        + '<span>(1인 기준 · ' + cryTot.count + '마리 · 다 잡았을 때)</span></div>';
+    }
+    h += '<div class="c5d-pbf">';
     if (!c.has || !B.data.scheduler) {
       h += bossLine + ' <span class="c5d-sub2">· 결정석 <b>' + (c.has ? '0' : '—') + '/' + limit + '</b></span> · 게임 안 <b>스케줄러</b>에 등록한 보스를 잡으면 결정석 칸이 자동으로 채워져요 (일주일에 ' + limit + '칸까지)';
     } else if (wk.length) {      var names = [];
@@ -5124,6 +5141,10 @@
     ".c5d-pbf b{color:#dfe4ee;font-weight:700}",
     ".c5d-pbf b.red{color:#ffc2c2}",
     ".c5d-pbf b.ok{color:#86efac}",
+    ".c5d-crytot{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;margin-top:8px;padding:7px 9px;",
+      "border:1px solid rgba(239,68,68,.32);border-radius:9px;background:rgba(239,68,68,.08);font-size:10.5px;color:#fecaca;line-height:1.4}",
+    ".c5d-crytot b{font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:800;color:#fff}",
+    ".c5d-crytot span{color:#fca5a5;font-size:9.5px;font-weight:600}",
     ".c5d-sub2{display:block;margin-top:3px;font-size:9.5px;color:var(--dim2);line-height:1.45}",
     ".c5d-note2{display:block;margin-top:3px;font-size:9px;color:#6b7385;line-height:1.45}",
     ".c5d-warn{display:block;margin-top:4px;font-size:11px;color:#fca5a5}",

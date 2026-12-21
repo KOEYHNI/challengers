@@ -2013,7 +2013,9 @@
     "이지 윌", "이지 루시드", "노멀 가엔슬", "노멀 스우", "노멀 데미안"
   ];
   function cutOrderIdx(label) {
-    for (var i = 0; i < CUT_ORDER.length; i++) if (CUT_ORDER[i] === label) return i;
+    /* v174 — 표 행 이름은 «노멀»(v138 표기 통일), CUT_ORDER 는 «노말» 이라 정규화해 비교해요 */
+    var l = String(label || "").replace(/노말/g, "노멀");
+    for (var i = 0; i < CUT_ORDER.length; i++) if (String(CUT_ORDER[i]).replace(/노말/g, "노멀") === l) return i;
     return 999;
   }
   /* 보스컷 배율 표 — maplescouter 처럼 15% ≤ 배율 < 1000%(10배) 만 고정 순서로 (뢰잔 실측 20타일과 같아요) */
@@ -2024,9 +2026,11 @@
     }
     var rows = [];
     try { rows = S.rows ? S.rows() : []; } catch (e0) { rows = []; }
+    var gwT = !!gwNameOf(ctx);            /* v174 — 일반 월드에는 힐데·메이린 같은 챌린저스 전용 보스를 그리지 않아요 */
     var cards = [];
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i] || {};
+      if (gwT && /힐데|메이린/.test(String(r.name || ""))) continue;
       var raw = num(r.ratio, 0);                      /* 최종 배율(레벨·포스 반영) — maplescouter 표시 % 와 같은 값 */
       if (raw < 0.15 || raw >= 10) continue;          /* maplescouter 내 기준보기: 15% 미만 · 1000% 이상 컷 제외 */
       var c = null;
@@ -2369,13 +2373,14 @@
     return h;
   }
 
-  function linkBody(kind) {
+  function linkBody(kind, gw) {
     if (kind === "boss") {
+      /* v174 — 일반 월드에는 메이린·힐데 같은 챌린저스 전용 보스 링크를 숨겨요 */
       return '<div class="c5r-links">'
         + extLink(LINKS.notice, "12/17 아스트라 보조무기 사양 변경 및 복구 사전 안내", "공지 직링크")
         + extLink(LINKS.updContent, "1.2.422 컨텐츠·개선 — 해방 미션 장비 제한 삭제 · 일퀘 심볼 30개", "업데이트")
-        + extLink(LINKS.updEvent, "1.2.422 이벤트 — 메이린 재오픈 · 제네시스 패스 · VIP 사우나", "업데이트")
-        + extLink(LINKS.hilde, "시즌 보스 힐데 격파 이벤트", "이벤트")
+        + (gw ? "" : extLink(LINKS.updEvent, "1.2.422 이벤트 — 메이린 재오픈 · 제네시스 패스 · VIP 사우나", "업데이트"))
+        + (gw ? "" : extLink(LINKS.hilde, "시즌 보스 힐데 격파 이벤트", "이벤트"))
         + extLink(LINKS.sauna, "VIP 사우나", "이벤트")
         + "</div>";
     }
@@ -2391,7 +2396,8 @@
       + extLink(LINKS.updContent, "1.2.422 업데이트 안내 (컨텐츠·개선)", "업데이트")
       + extLink(LINKS.noticeSelection, "SELECTION 쇼케이스 선물지급 안내", "공지 직링크")
       + "</div>"
-      + '<div class="c5r-note" style="margin-top:6px;line-height:1.7">· 1.2.422 — <b>메이린(노멀)</b> 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 <b>챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가) · 주간 보스 제한 밖·1인 전용<br>'
+      + '<div class="c5r-note" style="margin-top:6px;line-height:1.7">'
+      + (gw ? "" : '· 1.2.422 — <b>메이린(노멀)</b> 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 <b>챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가) · 주간 보스 제한 밖·1인 전용<br>')
       + '· <b>메카닉 리마스터</b>(1.2.422) 반영 — 신규 스킬 7종·삭제 7종·코강 재편을 <b>48직업 극딜 시퀀스·헥사 순서</b>에 반영했어요. 메카닉은 <a href="' + LINKS.updMechanic + '" target="_blank" rel="noopener" style="color:#ffc2c2">1.2.422 메카닉 리마스터 ↗</a>와 함께 확인하세요.</div>';
   }
 
@@ -2428,7 +2434,7 @@
     h += sec("🔓", "해방 일정 계산기",
       lbDoneB ? "해방 완료 — 새 캐릭터 계산 시 열기" : "흔적 · 패스 · 파티 인원",
       libBody(ctx), { card: "pad" });
-    h += sec("🔗", "보스 · 해방 공지", "모바일 바로가기", linkBody("boss"));
+    h += sec("🔗", "보스 · 해방 공지", "모바일 바로가기", linkBody("boss", !!gwBoss));
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="boss">' + h + "</div>";
   }
@@ -3845,7 +3851,16 @@
       + '<b>💹 스펙업 효율 · 시세 스냅샷</b>'
       + '<span class="hint">시세 모듈을 불러오면 여기에 붙어요 — 새로고침하면 이어서 떠요.</span>'
       + '</div></div></section>';
+    /* v174 — 스펙 효율(주요 8 · 세부 13) — 추천받기(시세 스냅샷) 바로 아래 · 일반·챌섭 공통 */
+    h += '<section class="c5r-sec" data-c5r-speceff="1" style="margin-bottom:12px">'
+      + secHead("📐", "스펙 효율", "주요 8 · 세부 13 · 내 환산 기준")
+      + '<div class="c5r-card pad">'
+      + '<div id="calc-speceff" data-calc="speceff" data-speceff-mount="1">'
+      + '<b>📐 스펙 효율</b><span class="hint">환산 엔진을 불러오면 여기에 붙어요 — 새로고침하면 이어서 떠요.</span>'
+      + '</div></div></section>';
     var G = goalCtx();
+    /* v174 — 일반 월드는 챌린저스 일자별 아이템 루트가 필요 없어요(시세 추천 · 스펙 효율만 유지) */
+    if (!gw) {
     var passTxt = passSummary(G.p);
     h += '<div class="c5r-intro">'
       + (gw
@@ -3893,7 +3908,8 @@
       + (gw ? "" : note("<b>1.2.422 본섭</b> — 메이린(노멀) 보스 <b>Lv.235</b>(270→235)·HP -92.4%·데스 5→10 · <b>입장은 챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가)<br>"
         + "· 해방 미션 장비 착용 제한 삭제 · 아르크스·오디움·도원경 <b>일퀘 심볼 30개</b>"))
       + "</div></section>";
-    h += sec("🔗", "이벤트 · 공지", "모바일 바로가기", linkBody("item"));
+    }
+    h += sec("🔗", "이벤트 · 공지", "모바일 바로가기", linkBody("item", gw));
     return '<div class="c5r" data-c5r-tab="item">' + h + "</div>";
   }
 
