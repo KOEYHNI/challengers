@@ -3852,9 +3852,11 @@
       + '<span class="hint">시세 모듈을 불러오면 여기에 붙어요 — 새로고침하면 이어서 떠요.</span>'
       + '</div></div></section>';
     /* v174 — 스펙 효율(주요 8 · 세부 13) — 추천받기(시세 스냅샷) 바로 아래 · 일반·챌섭 공통 */
-    h += '<section class="c5r-sec" data-c5r-speceff="1" style="margin-bottom:12px">'
+    /* v176 — 사용자 지시(IMG_4845 «블럭들 높이좀줄여» «주요스펙효율저부분도» «너무커다»):
+       카드·토글·주요 스펙 효율 8개 타일을 슬림하게 압축 */
+    h += '<section class="c5r-sec" data-c5r-speceff="1" style="margin-bottom:8px">'
       + secHead("📐", "스펙 효율", "주요 8 · 세부 13 · 내 환산 기준")
-      + '<div class="c5r-card pad">'
+      + '<div class="c5r-card pad" style="padding:7px 7px 8px">'
       + '<div id="calc-speceff" data-calc="speceff" data-speceff-mount="1">'
       + '<b>📐 스펙 효율</b><span class="hint">환산 엔진을 불러오면 여기에 붙어요 — 새로고침하면 이어서 떠요.</span>'
       + '</div></div></section>';

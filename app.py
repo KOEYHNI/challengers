@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v11"         # v174: ring-reserve-skill-equipment 교체(ring-exchange 는 400) — 옛 캐시 무효화
+CACHE_VER = "ch5-v12"         # v176: skills13·guild_skill·RECON 블록 — 옛 캐시 무효화
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -557,6 +557,38 @@ STAT_KEEP = {"전투력", "보스 몬스터 데미지", "방어율 무시", "크
              "크리티컬 데미지", "데미지", "최종 데미지", "공격력"}
 
 
+def _skills13(s1, s2, s3):
+    """v176 — 1~3차 스킬 이름·레벨·효과(순수 스탯 재구성 재료)."""
+    out = []
+    for g, raw in ((1, s1), (2, s2), (3, s3)):
+        for r in _rows(_dict(raw).get("character_skill")):
+            nm = (r.get("skill_name") or "").strip()
+            if not nm:
+                continue
+            out.append({"grade": g, "name": nm, "level": _int(r.get("skill_level")),
+                        "effect": re.sub(r"\s+", " ", str(r.get("skill_effect") or "").replace("\r", " ").replace("\n", " | ")).strip()})
+    return out
+
+
+def _guild_skill(basic, key=None):
+    """v176 — 길드 공통 스킬(guild/id → guild/basic). 노블레스 같은 액티브는 클라이언트가 걸러요."""
+    try:
+        gn = (basic.get("character_guild_name") or "").strip()
+        wn = (basic.get("world_name") or "").strip()
+        if not gn:
+            return []
+        gi = nx("guild/id?guild_name=" + urllib.parse.quote(gn) + "&world_name=" + urllib.parse.quote(wn), key=key) or {}
+        gid = gi.get("oguild_id")
+        if not gid:
+            return []
+        gb = nx("guild/basic?oguild_id=" + urllib.parse.quote(gid), key=key) or {}
+        return [{"name": s.get("skill_name") or "",
+                 "effect": re.sub(r"\s+", " ", str(s.get("skill_effect") or "").replace("\r", " ").replace("\n", " | ")).strip()}
+                for s in _rows(_dict(gb).get("guild_skill"))]
+    except Exception:
+        return []
+
+
 def _compact(name, key=None):
     """캐릭터 요약 — 페이지가 바로 쓰는 값만. 장비는 **보스 세팅 프리셋** 기준."""
     name = (name or "").strip()
@@ -597,6 +629,10 @@ def _compact(name, key=None):
         "skill": "character/skill?ocid=" + ocid + "&character_skill_grade=0",
         # 36차 — 직업정보 탭이 타 직업(1~4차 하위 전직 포함)에서도 스킬 이미지를 그리므로
         #   4차 · 하이퍼(액티브) 스킬 아이콘까지 받아 둔다(하이퍼 패시브는 자동 지급이라 제외).
+        # v176 — 1~3차 스킬 효과도 함께 내려준다(skills13 · 순수 스탯 재구성 재료)
+        "skill1": "character/skill?ocid=" + ocid + "&character_skill_grade=1",
+        "skill2": "character/skill?ocid=" + ocid + "&character_skill_grade=2",
+        "skill3": "character/skill?ocid=" + ocid + "&character_skill_grade=3",
         "skill4": "character/skill?ocid=" + ocid + "&character_skill_grade=4",
         "skill_ha": "character/skill?ocid=" + ocid + "&character_skill_grade=hyperactive",
         "skill5": "character/skill?ocid=" + ocid + "&character_skill_grade=5",
@@ -891,6 +927,8 @@ def _compact(name, key=None):
         "drink": drink,
         "cw_buff_tier": cw_buff_tier,
         "skill_icons": skill_icons,
+        "skills13": _skills13(data.get("skill1"), data.get("skill2"), data.get("skill3")),
+        "guild_skill": _guild_skill(basic, key),
         "skills5": skills5,
         "skills6": skills6,
         "date": (basic.get("date") or "")[:10],
@@ -1079,7 +1117,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec1"          # 페이로드 모양이 바뀌면 키를 바꿔 옛 캐시를 버린다
+SPEC_KEY_VER = "spec2"          # v176: recon 블록 추가 — 옛 캐시 무효화
 
 
 def _spec_ability(lst):
@@ -1148,6 +1186,82 @@ def _spec_union_rows(raw):
     return out
 
 
+def _flat_eff(v):
+    return re.sub(r"\s+", " ", str(v or "").replace("\r", " ").replace("\n", " | ")).strip(" |")
+
+
+def _recon_block(data, basic, guild_basic):
+    """v176 — 순수 스탯 재구성(RECON) 입력 블록. core.js RECON.build 포팅이 읽는 재료만."""
+    skills = []
+    for g in ("skill0", "skill1", "skill2", "skill3", "skill4", "skillHa", "skill5", "skill6"):
+        for s in _rows(_dict(data.get(g)).get("character_skill")):
+            nm = (s.get("skill_name") or "").strip()
+            if not nm:
+                continue
+            skills.append({"g": {"skillHa": "hyperactive"}.get(g, g.replace("skill", "")), "n": nm,
+                           "l": _int(s.get("skill_level")), "e": _flat_eff(s.get("skill_effect"))})
+    guild = [{"n": s.get("skill_name") or "", "e": _flat_eff(s.get("skill_effect"))}
+             for s in _rows(_dict(guild_basic).get("guild_skill")) if (s.get("skill_name") or "").strip()]
+    symbols = [{"f": _int(s.get("symbol_force")), "s": _int(s.get("symbol_str")), "d": _int(s.get("symbol_dex")),
+                "i": _int(s.get("symbol_int")), "l": _int(s.get("symbol_luk")), "hp": _int(s.get("symbol_hp"))}
+               for s in _rows(_dict(data.get("symbol")).get("symbol"))]
+    hs = _dict(data.get("hexastat"))
+    hexastat = []
+    for key in ("character_hexa_stat_core", "character_hexa_stat_core_2", "character_hexa_stat_core_3", "character_hexa_stat_core_4"):
+        for c in _rows(hs.get(key)):
+            hexastat.append({"m": c.get("main_stat_name") or "", "ml": _int(c.get("main_stat_level")),
+                             "s1": c.get("sub_stat_name_1") or "", "l1": _int(c.get("sub_stat_level_1")),
+                             "s2": c.get("sub_stat_name_2") or "", "l2": _int(c.get("sub_stat_level_2"))})
+    sets = []
+    for se in _rows(_dict(data.get("set")).get("set_effect")):
+        opts = [[_int(e.get("set_count")), _flat_eff(e.get("set_option"))] for e in _rows(se.get("set_effect_info"))]
+        sets.append({"n": se.get("set_name") or "", "c": _int(se.get("total_set_count")), "o": opts})
+    hr = _dict(data.get("hyper"))
+    hyper = {"no": _int(hr.get("use_preset_no"), 1) or 1, "p": {}}
+    for no in (1, 2, 3):
+        rows_ = _rows(hr.get("hyper_stat_preset_%d" % no))
+        if rows_:
+            hyper["p"][str(no)] = [{"t": r.get("stat_type") or "", "l": _int(r.get("stat_level")), "i": str(r.get("stat_increase") or "")} for r in rows_]
+    pr = _dict(data.get("propensity"))
+    propensity = {"ch": _num(pr.get("charisma_level")), "ins": _num(pr.get("insight_level")),
+                  "wil": _num(pr.get("willingness_level")), "sen": _num(pr.get("sensibility_level"))}
+    pt = _dict(data.get("pet"))
+    pet = []
+    pf = _int(pt.get("pet_activate_flag"))
+    if pf in (1, 2):
+        key_ = "world_share_pet_equipment_preset" if pf == 1 else "world_link_pet_equipment_preset"
+        for it in _rows(pt.get(key_)):
+            if _int(it.get("preset_no"), 1) != 1:
+                continue
+            for o in _rows(it.get("item_option")):
+                pet.append({"t": o.get("option_type") or "", "v": _num(o.get("option_value"))})
+    other = []
+    for r in _rows(_dict(data.get("other")).get("other_stat")):
+        other.append({"type": r.get("other_stat_type") or "",
+                      "stats": [{"n": si.get("stat_name") or "", "v": _num(si.get("stat_value"))} for si in _rows(r.get("stat_info"))]})
+    eq_raw = _dict(data.get("equip"))
+    titles = {}
+    for no in (1, 2, 3):
+        t = eq_raw.get("title_preset%d" % no)
+        if t:
+            titles[str(no)] = {"n": t.get("title_name") or "", "d": str(t.get("title_description") or "")}
+    if eq_raw.get("title"):
+        titles["0"] = {"n": eq_raw["title"].get("title_name") or "", "d": str(eq_raw["title"].get("title_description") or "")}
+    artifact = [e.get("name") or "" for e in _rows(_dict(data.get("artifact")).get("union_artifact_effect"))]
+    ur = _dict(data.get("union"))
+    strl = lambda v: [str(x) for x in (v or []) if x]
+    return {
+        "skills": skills, "guild": guild, "symbols": symbols, "hexastat": hexastat, "sets": sets, "hyper": hyper,
+        "propensity": propensity, "pet": pet, "other": other, "titles": titles, "artifact": artifact,
+        "union": {"no": _int(ur.get("use_preset_no"), 1) or 1, "state": strl(ur.get("union_state_stat")),
+                  "raider": strl(ur.get("union_raider_stat")),
+                  "state_presets": [strl(x) for x in (ur.get("union_state_stat_preset") or []) if isinstance(x, list)],
+                  "raider_presets": [strl(x) for x in (ur.get("union_raider_stat_preset") or []) if isinstance(x, list)]},
+        "ability_no": _int(_dict(data.get("ability")).get("preset_no"), 1) or 1,
+        "equip_no": _int(eq_raw.get("preset_no"), 1) or 1, "title_no": 0,
+    }
+
+
 def _spec_payload(name, key=None):
     """환산·보스컷 계산용 페이로드 — core.js 의 spec() 이 읽는 필드만."""
     name = (name or "").strip()
@@ -1179,6 +1293,23 @@ def _spec_payload(name, key=None):
         "hexa": "character/hexamatrix" + q,
         "link": "character/link-skill" + q,
         "union": "user/union-raider" + q,
+        # v176 — 순수 스탯 재구성(RECON) 재료
+        "skill0": "character/skill?ocid=" + ocid + "&character_skill_grade=0",
+        "skill1": "character/skill?ocid=" + ocid + "&character_skill_grade=1",
+        "skill2": "character/skill?ocid=" + ocid + "&character_skill_grade=2",
+        "skill3": "character/skill?ocid=" + ocid + "&character_skill_grade=3",
+        "skill4": "character/skill?ocid=" + ocid + "&character_skill_grade=4",
+        "skillHa": "character/skill?ocid=" + ocid + "&character_skill_grade=hyperactive",
+        "skill5": "character/skill?ocid=" + ocid + "&character_skill_grade=5",
+        "skill6": "character/skill?ocid=" + ocid + "&character_skill_grade=6",
+        "symbol": "character/symbol-equipment" + q,
+        "hexastat": "character/hexamatrix-stat" + q,
+        "hyper": "character/hyper-stat" + q,
+        "set": "character/set-effect" + q,
+        "propensity": "character/propensity" + q,
+        "pet": "character/pet-equipment" + q,
+        "other": "character/other-stat" + q,
+        "artifact": "user/union-artifact?ocid=" + ocid,
     }
     data, metas = {}, {}
     with ThreadPoolExecutor(max_workers=len(paths)) as ex:
@@ -1289,6 +1420,22 @@ def _spec_payload(name, key=None):
         }, **lk_presets),
         "hexa": {"character_hexa_core_equipment": cores},
     }
+    # v176 — 길드 공통 스킬(guild/id → guild/basic) + RECON 블록
+    guild_basic = {}
+    try:
+        gn = (basic.get("character_guild_name") or "").strip()
+        wn = (basic.get("world_name") or "").strip()
+        if gn:
+            gi = nx("guild/id?guild_name=" + urllib.parse.quote(gn) + "&world_name=" + urllib.parse.quote(wn), key=key) or {}
+            gid = gi.get("oguild_id")
+            if gid:
+                guild_basic = nx("guild/basic?oguild_id=" + urllib.parse.quote(gid), key=key) or {}
+    except Exception:
+        guild_basic = {}
+    try:
+        payload["recon"] = _recon_block(data, basic, guild_basic)
+    except Exception:
+        pass
     _cput(ckey, payload)
     return payload
 

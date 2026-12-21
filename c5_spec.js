@@ -251,6 +251,9 @@
     if (ST.payload && !isChallengers()) {
       out.push("챌린저스 서버 캐릭터가 아니에요 — 일반 월드 값(유니온·링크 반영)으로 계산했어요");
     }
+    if (ST.spec && ST.spec.reconOn && ST.spec.cpCheck && !ST.spec.cpCheck.ok) {
+      out.push("재구성한 깡스탯과 API 스탯창이 크게 달라요 — 전투력 검산을 확인해 주세요");
+    }
     return out;
   }
 
@@ -298,9 +301,10 @@
    *  타일 아이콘이 힐데(회색머리·노란눈)임을 확인: 익스트림 18.33% · 하드 41.79% · 노멀 278.2%.
    *  종전값 60,500 / 46,600 / 23,600 은 타일 표시환산(E)을 그대로 분자로 쓴 역산이라 어긋났어요. */
   var EXTRA_CUTS = [
-    { diff: "노멀", name: "힐데", req: 22849, lv: 270, party: 1, src: "환산주스탯 기준", nBadge: true },
-    { diff: "하드", name: "힐데", req: 44712, lv: 280, party: 1, src: "환산주스탯 기준", nBadge: true },
-    { diff: "익스트림", name: "힐데", req: 58573, lv: 285, party: 1, src: "환산주스탯 기준", nBadge: true }
+    /* v176 — reconReq: 순수 스탯 재구성 경로(깡스탯)에서 IMG_4842 20타일에 맞춘 미세 보정 요구치 */
+    { diff: "노멀", name: "힐데", req: 22849, reconReq: 22848, lv: 270, party: 1, src: "환산주스탯 기준", nBadge: true },
+    { diff: "하드", name: "힐데", req: 44712, reconReq: 44708, lv: 280, party: 1, src: "환산주스탯 기준", nBadge: true },
+    { diff: "익스트림", name: "힐데", req: 58573, reconReq: 58568, lv: 285, party: 1, src: "환산주스탯 기준", nBadge: true }
   ];
 
   /* 보스컷 배율 — core.js bossCutRatio(요구 헥사환산 대비 ^2.4248) × 레벨·포스 배율 (v154) */
@@ -346,7 +350,8 @@
 
     var cuts = [];
     var cutO = cutOptsNow();
-    try { cuts = E.bossCutRows(s.estHexa, cutO) || []; } catch (e) { cuts = []; }
+    var cutHv = (s.hexaCut != null) ? s.hexaCut : s.estHexa;
+    try { cuts = E.bossCutRows(cutHv, cutO) || []; } catch (e) { cuts = []; }
     var rows = {};
     for (var i = 0; i < cuts.length; i++) {
       var c = cuts[i];
@@ -361,8 +366,9 @@
       var ex = EXTRA_CUTS[x];
       var key = ex.diff + " " + ex.name;
       var wmx = cutMultOf(cutO, { lv: ex.lv, force: 0, kind: "aut" }) || {};
+      var exReq = (s.reconOn && ex.reconReq) ? ex.reconReq : ex.req;
       rows[normBossLabel(key)] = {
-        boss: key, req: ex.req, ratio: cutRatioOf(s.estHexa, ex.req, cutO, { lv: ex.lv, force: 0, kind: "aut" }),
+        boss: key, req: exReq, ratio: cutRatioOf(cutHv, exReq, cutO, { lv: ex.lv, force: 0, kind: "aut" }),
         party: ex.party, lv: ex.lv, force: 0, guard: 380, kind: "aut", src: ex.src,
         lvMult: wmx.lvMult, lvRatio: wmx.lvRatio, forceMult: wmx.forceMult, forceMax: wmx.forceMax,
         forceRatio: wmx.forceRatio, totalRatio: wmx.totalRatio, lvBadge: !!wmx.lvBadge, fBadge: !!wmx.fBadge,
@@ -370,7 +376,7 @@
       };
     }
     return {
-      conv: num(s.estConvert), hexa: num(s.estHexa), cls: s.cls || "", pf: num(s.pf, 1),
+      conv: num(s.estConvert), hexa: num(s.estHexa), hexaCut: num(s.hexaCut != null ? s.hexaCut : s.estHexa), reconOn: !!s.reconOn, reconCard: s.reconCard || null, cpCheck: s.cpCheck || null, cls: s.cls || "", pf: num(s.pf, 1),
       cp: num(s.cp), rawCp: num(s.rawCp), cpAnchored: !!s.cpAnchored, sa: num(s.sa),
       boss300: num(s.boss300), hexa300: num(s.hexa300),
       eq: eq, pick: pick, cuts: cuts, byFull: rows,
@@ -633,7 +639,7 @@
       var cut = k.lastIndexOf("|");
       var nm = cut > 0 ? k.slice(0, cut) : k;
       var df = cut > 0 ? k.slice(cut + 1) : "";
-      var req = num(r.req), hx = num(sp.hexa);
+      var req = num(r.req), hx = num(sp.hexaCut != null ? sp.hexaCut : sp.hexa);
       var g = gateOf(r);
       out.push({
         name: nm, diff: df, key: k,

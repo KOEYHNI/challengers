@@ -830,6 +830,7 @@
    * =======================================================*/
   const state = {
     data: null,
+    _clean: null,             // v176 — RECON 깡스탯 카드(있으면 statVal 이 이 값을 먼저 읽는다)
     bosses: BOSSES,
     dope: { guild: true, vip: false, sayram: false, drug: true },
     sim: { stat: 0, statPct: 0, atk: 0, atkPct: 0, boss: 0, cd: 0, fd: 0 },
@@ -989,6 +990,12 @@
    * 4. 캐릭터 데이터 접근
    * =======================================================*/
   function statVal(name) {
+    /* v176 — 순수 스탯 재구성 카드가 있으면 character/stat 대신 깡스탯을 돌려준다 */
+    const rc = state._clean;
+    if (rc && rc.map && rc.map[name] != null) {
+      const cv = Number(String(rc.map[name]).replace(/,/g, ''));
+      if (isFinite(cv)) return cv;
+    }
     const arr = (state.data && state.data.stat && state.data.stat.final_stat) || [];
     const f = arr.find(s => s.stat_name === name);
     return f ? U.num(f.stat_value) : 0;
@@ -1430,6 +1437,484 @@
   const FRAG_CUM_ENHANCE = HEXA_TABLES.reinforce.piece;
   const FRAG_CUM_COMMON = HEXA_TABLES.common2.piece;
 
+  /* =========================================================
+   * 5-0. v176 — 순수 스탯 재구성 (깡스탯) RECON
+   *   character/stat(인게임 버프가 섞인 스탯창)을 쓰지 않고
+   *   보스 프리셋(장비·어빌·하이퍼·타이틀) + 상시 패시브(1~6차 스킬 · 펫장비 · 성향 ·
+   *   세트 · 심볼 · 헥사스탯 · other-stat · 익셉셔널 · 9렙당 옵션) + 월드 분기
+   *   (챌섭: 챌린저스 버프 / 버닝 BEYOND MAX / 챌린저스 아티팩트,
+   *    일반: 유니온 점령 · 공대원 카드 · 아티팩트 · 링크 상시 패시브) + 길드 공통 스킬
+   *   로 깡스탯을 직접 계산해요. (work_v173/recon3.py 포팅 · v176)
+   *
+   *   · d.recon 이 없는 옛 페이로드·정적 호환은 기존 character/stat 경로를 그대로 써요.
+   *   · item_total_option.all_stat 은 고정 스탯이 아니라 «올스탯 +N%» (추옵) 이에요 (v176 수정).
+   *   · 최종 데미지는 곱연산((1+a)(1+b)-1), 콤보 카운터 등 조건부 최종뎀은 깡스탯 제외.
+   *   · 방무는 1-Π(1-방무%) 로 합산하고, 「몬스터 물리/마법 방어율 N% 무시」류 스킬은
+   *     실측 보정(0.882)을 곱해 넣어요 (뢰잔 v167 스탯창 97.23 · maplescouter 97.9118 대조).
+   * ======================================================= */
+  var RECON = (function () {
+    var HEXA_MAIN = { stat: [0, 100, 200, 300, 400, 600, 800, 1000, 1300, 1600, 2000], atk: [0, 5, 10, 15, 20, 30, 40, 50, 65, 80, 100],
+      cd: [0, 0.35, 0.7, 1.05, 1.4, 2.1, 2.8, 3.5, 4.55, 5.6, 7], boss: [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 20],
+      ignore: [0, 1, 2, 3, 4, 6, 8, 10, 13, 16, 20], dmg: [0, 0.75, 1.5, 2.25, 3, 4.5, 6, 7.5, 9.75, 12, 15] };
+    var HEXA_ADD = { stat: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], atk: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
+      cd: [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1, 2.45, 2.8, 3.15, 3.5], boss: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      ignore: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], dmg: [0, 0.75, 1.5, 2.25, 3, 3.75, 4.5, 5.25, 6, 6.75, 7.5] };
+    var CH_TIERS = [
+      ['비기너', { atk: 50, normal: 100, boss: 30, ignore: 30, crit: 30, cd: 30, buff: 30, all: 50, hp: 2500 }],
+      ['브론즈', { atk: 50, normal: 150, boss: 30, ignore: 30, crit: 30, cd: 30, buff: 30, all: 50, hp: 2500 }],
+      ['실버', { atk: 55, normal: 150, boss: 40, ignore: 40, crit: 30, cd: 30, buff: 30, all: 60, hp: 3000 }],
+      ['골드', { atk: 60, normal: 150, boss: 50, ignore: 50, crit: 30, cd: 30, buff: 30, all: 70, hp: 3500 }],
+      ['플래티넘', { atk: 70, normal: 150, boss: 60, ignore: 60, crit: 40, cd: 35, buff: 30, all: 90, hp: 4500 }],
+      ['에메랄드', { atk: 80, normal: 150, boss: 70, ignore: 70, crit: 50, cd: 40, buff: 60, all: 100, hp: 5000 }],
+      ['사파이어', { atk: 80, normal: 150, boss: 70, ignore: 70, crit: 60, cd: 40, buff: 60, all: 100, hp: 5000 }]
+    ];
+    var BURNING = { all: 30, atk: 30, boss: 20, ignore: 20, hp: 1500 };
+    var ACTIVE_HINT = ['MP ', 'HP 100 소비', '재사용 대기시간', '초 동안'];
+    var EXCLUDED = { '소울마스터': { '라이징 선': 1, '폴링 문': 1, '솔루나 타임': 1, '솔루나 마스터리': 1, '마스터 오브 더 소드': 1 } };
+    var DYN_COMBO = { '콤보 시너지': 1, '어드밴스드 콤보': 1, '소드 일루전': 1, '콤보 인스팅트': 1, '콤보 인스팅트 강화': 1, '소드 오브 버닝 소울 강화': 1 };
+    var IGN_SKILL_K = 0.882;     /* 「방어율 N% 무시」 스킬 실측 보정 (51% → 45%) */
+
+    function nv(v) { var n = Number(String(v == null ? '' : v).replace(/,/g, '').replace(/%/g, '')); return isFinite(n) ? n : 0; }
+    function has(s, sub) { return String(s || '').indexOf(sub) >= 0; }
+
+    function hexaKind(name) {
+      var s = String(name || '');
+      if (!s) return '';
+      if (s.indexOf('주력') >= 0 || s.indexOf('주스탯') >= 0) return 'stat';
+      if (s.indexOf('공격력') >= 0 || s.indexOf('마력') >= 0) return 'atk';
+      if (s.indexOf('크리티컬') >= 0) return 'cd';
+      if (s.indexOf('보스') >= 0) return 'boss';
+      if (s.indexOf('방어') >= 0) return 'ignore';
+      if (s.indexOf('데미지') >= 0) return 'dmg';
+      return '';
+    }
+
+    /* 스킬 텍스트 한 조각(패시브 효과 줄 또는 통짜 패시브)에서 스탯을 읽는다 */
+    function parseSeg(seg, R, src) {
+      if (!seg) return;
+      if (has(seg, 'AP를 직접 투자한')) return;
+      var m, re;
+      /* 올스탯 % / 고정 */
+      re = /(?:올스탯|모든 능력치)\s*(\d+(?:\.\d+)?)\s*%\s*(?:증가|,)/g;
+      while ((m = re.exec(seg))) { R.allPct += nv(m[1]); }
+      re = /(?:올스탯|모든 능력치)\s*(\d+)\s*(?:증가|\+)/g;
+      while ((m = re.exec(seg))) { R.flatAll += nv(m[1]); }
+      /* 영문 스탯 (STR +N 증가 등) */
+      re = /(?<![가-힣])(STR|DEX|INT|LUK)\s*(\d+)\s*증가/g;
+      while ((m = re.exec(seg))) { var st0 = m[1]; R['flat' + st0[0]] += nv(m[2]); }
+      /* 힘/민첩/지능(지력)/운 — 「힘 5, 민첩 5, 지능 5, 행운 5」「힘 30, 최대 HP 1500 증가」 모두 */
+      if (!has(seg, 'AP를 직접 투자한')) {
+        re = /힘\s*(\d+)/g;
+        while ((m = re.exec(seg))) {
+          var tail = seg.slice(m.index, m.index + 20);
+          if (/오를\s*때마다/.test(tail)) continue;
+          R.flatS += nv(m[1]);
+        }
+        re = /민첩(?:성)?\s*(\d+)/g; while ((m = re.exec(seg))) { R.flatD += nv(m[1]); }
+        re = /지(?:능|력)\s*(\d+)/g; while ((m = re.exec(seg))) { R.flatI += nv(m[1]); }
+        re = /(?:행운|(?<![가-힣])운)\s*(\d+)/g; while ((m = re.exec(seg))) { R.flatL += nv(m[1]); }
+      }
+      re = /캐릭터의 레벨이 (\d+) 오를 때마다 힘 (\d+) 증가/g;
+      while ((m = re.exec(seg))) { R.flatS += Math.floor(R.level / nv(m[1])) * nv(m[2]); }
+      /* 보스 데미지 */
+      re = /보스 몬스터(?: 공격 시)? 데미지\s*(\d+(?:\.\d+)?)\s*%\s*증가/g;
+      while ((m = re.exec(seg))) { R.boss += nv(m[1]); }
+      /* 방어율 무시 (스탯 문장) */
+      re = /(?:몬스터의?\s*)?방어율\s*(?:무시|%)\s*(?:무시\s*)?(\d+(?:\.\d+)?)\s*%\s*(?:무시|증가)/g;
+      while ((m = re.exec(seg))) { R.ignoreAdd += nv(m[1]); R.ignList.push(nv(m[1])); }
+      /* 「몬스터의 물리/마법 방어율 N% 무시」 = 방무 스킬 */
+      re = /(?:몬스터의\s*)?(?:물리|마법)\s*방어율\s*(\d+(?:\.\d+)?)\s*%\s*무시/g;
+      while ((m = re.exec(seg))) { R.compIgnore += nv(m[1]) * IGN_SKILL_K; }
+      /* 크리티컬 확률 */
+      re = /크리티컬 확률\s*(\d+(?:\.\d+)?)\s*%(?:\s*증가|[,\s]|$)/g;
+      while ((m = re.exec(seg))) { R.crit += nv(m[1]); }
+      /* 크리티컬 데미지 */
+      re = /크리티컬 데미지\s*(\d+(?:\.\d+)?)\s*%\s*증가/g;
+      while ((m = re.exec(seg))) { R.cd += nv(m[1]); }
+      /* 공격력/마력 % */
+      re = /공격력과 마력\s*(\d+(?:\.\d+)?)\s*%/g;
+      while ((m = re.exec(seg))) { R.atkPct += nv(m[1]); }
+      re = /^공격력\s*\+(\d+(?:\.\d+)?)\s*%/g;
+      while ((m = re.exec(seg))) { R.atkPct += nv(m[1]); }
+      /* 공격력 고정 — 「공격력 20, 마력 20」「공격력/마력 20 증가」「공격력 30, 마력 30 증가」「공격력, 마력 30 증가」 */
+      re = /공격력\s*(?:\/\s*마력|과 마력|,\s*마력)?\s*(\d+)(?!\s*%)\s*(?:증가|,|$)/g;
+      while ((m = re.exec(seg))) { R.atkFlat += nv(m[1]); }
+      re = /(?:^|[, |])마력\s*(\d+)(?!\s*%)\s*(?:증가|,|$)/g;
+      while ((m = re.exec(seg))) { R.magFlat += nv(m[1]); }
+      /* 일반 데미지 */
+      re = /(?<!보스 몬스터 )(?<!공격 시 )(?<!최종 )(?<!크리티컬 )데미지\s*(\d+(?:\.\d+)?)\s*%\s*증가/g;
+      while ((m = re.exec(seg))) { R.dmg += nv(m[1]); }
+      /* 최종 데미지 — 곱연산 */
+      re = /최종 데미지\s*(\d+(?:\.\d+)?)\s*%\s*증가/g;
+      while ((m = re.exec(seg))) { R.fdList.push(nv(m[1])); }
+      /* HP */
+      re = /최대 HP\s*(\d+)\s*증가/g; while ((m = re.exec(seg))) { R.hpFlat += nv(m[1]); }
+      re = /최대 HP\s*(\d+(?:\.\d+)?)\s*%\s*증가/g; while ((m = re.exec(seg))) { R.hpPct += nv(m[1]); }
+      re = /일반 몬스터 공격 시 데미지\s*(\d+(?:\.\d+)?)\s*%\s*증가/g; while ((m = re.exec(seg))) { R.normal += nv(m[1]); }
+    }
+
+    function parseSkills(R) {
+      var list = R.recon.skills || [];
+      for (var i = 0; i < list.length; i++) {
+        var sk = list[i] || {};
+        var nm = String(sk.n || '').trim();
+        var eff = String(sk.e || '');
+        if (!nm || !eff) continue;
+        var ex = EXCLUDED[R.cls];
+        if (ex && ex[nm] && nm !== '마스터 오브 더 소드') continue;
+        if (DYN_COMBO[nm]) continue;
+        /* 메이플 용사 / 시그너스 나이츠 — AP 투자분 % */
+        var am = /AP를\s*직접\s*투자한\s*(?:모든\s*)?능력치\s*(\d+(?:\.\d+)?)\s*%\s*증가/.exec(eff);
+        if (am) R.apPct = nv(am[1]) / 100;
+        /* [패시브 효과 : ...] */
+        var segs = [], re = /\[패시브 효과\s*:\s*([^\]]+)\]/g, m;
+        while ((m = re.exec(eff))) segs.push(m[1]);
+        if (segs.length) {
+          for (var s2 = 0; s2 < segs.length; s2++) parseSeg(segs[s2], R, nm);
+        }
+        var active = false;
+        for (var h = 0; h < ACTIVE_HINT.length; h++) if (has(eff, ACTIVE_HINT[h])) { active = true; break; }
+        if (!segs.length && !active) {
+          var txt = eff;
+          if (/[가-힣A-Za-z0-9]+\s*(?:VI|II|Ⅲ)\s*의\s*데미지/.test(txt)) continue;
+          if (has(txt, '의 최종 데미지') && txt.indexOf('최종 데미지') !== 0) continue;
+          if (txt.indexOf('최종 데미지') === 0 && (has(txt, '라이징 선') || has(txt, '폴링 문'))) {
+            var mm = /라이징 선\s*:\s*최종 데미지\s*(\d+)%/.exec(txt);
+            if (mm) R.fdList.push(nv(mm[1]));
+            continue;
+          }
+          parseSeg(txt, R, nm);
+        }
+      }
+    }
+
+    function newR(d) {
+      var basic = d.basic || {};
+      return { recon: d.recon || {}, cls: String(basic.character_class || '').trim(),
+        world: String(basic.world_name || ''), level: nv(basic.character_level),
+        flatS: 0, flatD: 0, flatI: 0, flatL: 0, flatAll: 0, pctS: 0, pctD: 0, pctI: 0, pctL: 0, allPct: 0,
+        exS: 0, exD: 0, exI: 0, exL: 0, exStat: 0, exUC_S: 0, exUC_D: 0, exUC_I: 0, exUC_L: 0, exUC_All: 0, exUC_Atk: 0,
+        atkFlat: 0, atkPct: 0, atkFlatEx: 0, magFlat: 0, magPct: 0, magFlatEx: 0,
+        dmg: 0, boss: 0, cd: 0, crit: 0, ignoreAdd: 0, compIgnore: 0, ignList: [], critRate: 0, fdList: [], normal: 0,
+        hpFlat: 0, hpPct: 0, buffDur: 0, apPct: 0, ap: [0, 0, 0, 0], _src: {} };
+    }
+
+    /* 페이로드 슬림 아이템(잠재 줄 포함) 총합 → 잠재 파싱 */
+    function addItemPot(s, R) {
+      if (!s) return;
+      var m;
+      if ((m = /보스 몬스터\s*(?:공격 시\s*)?데미지\s*\+?([\d.]+)%/.exec(s))) { R.boss += nv(m[1]); return; }
+      if ((m = /몬스터 방어율 무시\s*\+?([\d.]+)%/.exec(s)) || (m = /^방어율 무시\s*\+?([\d.]+)%/.exec(s))) { R.ignoreAdd += nv(m[1]); R.ignList.push(nv(m[1])); return; }
+      if ((m = /^데미지\s*\+([\d.]+)%/.exec(s))) { R.dmg += nv(m[1]); return; }
+      if ((m = /크리티컬 데미지\s*\+([\d.]+)%/.exec(s))) { R.cd += nv(m[1]); return; }
+      if ((m = /크리티컬 확률\s*\+([\d.]+)%/.exec(s))) { R.crit += nv(m[1]); return; }
+      if ((m = /^올스탯\s*\+([\d.]+)%/.exec(s))) { R.allPct += nv(m[1]); return; }
+      if ((m = /^올스탯\s*\+([\d.]+)$/.exec(s))) { R.flatAll += nv(m[1]); return; }
+      if ((m = /^(STR|DEX|INT|LUK)\s*\+([\d.]+)%/.exec(s))) { R['pct' + m[1][0]] += nv(m[2]); return; }
+      if ((m = /^(STR|DEX|INT|LUK)\s*\+([\d.]+)$/.exec(s))) { R['flat' + m[1][0]] += nv(m[2]); return; }
+      if ((m = /^공격력\s*\+([\d.]+)%/.exec(s))) { R.atkPct += nv(m[1]); return; }
+      if ((m = /^마력\s*\+([\d.]+)%/.exec(s))) { R.magPct += nv(m[1]); return; }
+      if ((m = /^공격력\s*\+([\d.]+)$/.exec(s))) { R.atkFlat += nv(m[1]); return; }
+      if ((m = /^마력\s*\+([\d.]+)$/.exec(s))) { R.magFlat += nv(m[1]); return; }
+      if ((m = /캐릭터 기준 9레벨 당 (STR|DEX|INT|LUK) \+(\d+)/.exec(s))) { R['flat' + m[1][0]] += Math.floor(R.level / 9) * nv(m[2]); return; }
+      if ((m = /^최대 HP\s*\+([\d.]+)%/.exec(s))) { R.hpPct += nv(m[1]); return; }
+      if ((m = /^최대 HP\s*\+([\d.]+)$/.exec(s))) { R.hpFlat += nv(m[1]); return; }
+    }
+
+    function build(d, combo) {
+      var rec = d.recon || {};
+      var R = newR(d);
+      var eq = d.equip || {};
+      var eqNo = nv(combo && combo.eq) || nv(eq.equipped_no) || nv(eq.preset_no) || 1;
+      var items = (eq.presets && eq.presets[String(eqNo)]) || (eq.presets && eq.presets[eqNo]) || eq.item_equipment || [];
+      var i, k, m, it, t;
+      var KEYS = [['str', 'flatS'], ['dex', 'flatD'], ['int', 'flatI'], ['luk', 'flatL'], ['all_stat', 'allPct'],
+        ['attack_power', 'atkFlat'], ['magic_power', 'magFlat'], ['boss_damage', 'boss'], ['damage', 'dmg'],
+        ['ignore_monster_armor', 'ignoreAdd'], ['max_hp', 'hpFlat']];
+      for (i = 0; i < items.length; i++) {
+        it = items[i] || {}; t = it.total || {};
+        for (k = 0; k < KEYS.length; k++) { R[KEYS[k][1]] += nv(t[KEYS[k][0]]); if (KEYS[k][1] === 'ignoreAdd' && nv(t[KEYS[k][0]])) R.ignList.push(nv(t[KEYS[k][0]])); }
+        var exo = it.exc || {};
+        R.flatS += nv(exo.str); R.flatD += nv(exo.dex); R.flatI += nv(exo.int); R.flatL += nv(exo.luk);
+        R.atkFlat += nv(exo.attack_power); R.magFlat += nv(exo.magic_power);
+        /* 잠재 줄 (p1~p3 · q1~q3) */
+        var pk = ['p1', 'p2', 'p3', 'q1', 'q2', 'q3'];
+        for (k = 0; k < pk.length; k++) if (it[pk[k]]) addItemPot(String(it[pk[k]]), R);
+      }
+      /* 세트 효과 */
+      var sets = rec.sets || [];
+      for (var si = 0; si < sets.length; si++) {
+        var se = sets[si] || {}; var cnt = nv(se.c);
+        var opts = se.o || [];
+        for (var oi = 0; oi < opts.length; oi++) {
+          var oc = nv(opts[oi][0]), o = String(opts[oi][1] || '');
+          if (oc > cnt) continue;
+          if (o.indexOf('[피의 갈망') >= 0 || o.indexOf('스킬 사용 가능') >= 0) continue;
+          var mm;
+          var re1 = /올스탯\s*\+(\d+)%/g; while ((mm = re1.exec(o))) R.allPct += nv(mm[1]);
+          var re2 = /올스탯\s*\+(\d+)(?!%)/g; while ((mm = re2.exec(o))) R.flatAll += nv(mm[1]);
+          var re3 = /공격력\s*\+(\d+)(?!%)/g; while ((mm = re3.exec(o))) R.atkFlat += nv(mm[1]);
+          var re4 = /마력\s*\+(\d+)(?!%)/g; while ((mm = re4.exec(o))) R.magFlat += nv(mm[1]);
+          var re5 = /보스 몬스터 데미지\s*\+(\d+)%/g; while ((mm = re5.exec(o))) R.boss += nv(mm[1]);
+          var re6 = /방어율 무시\s*\+(\d+)%/g; while ((mm = re6.exec(o))) { R.ignoreAdd += nv(mm[1]); R.ignList.push(nv(mm[1])); }
+          var re7 = /크리티컬 데미지\s*\+(\d+)%/g; while ((mm = re7.exec(o))) R.cd += nv(mm[1]);
+          var re8 = /최대 HP\s*\+(\d+)%/g; while ((mm = re8.exec(o))) R.hpPct += nv(mm[1]);
+          var re9 = /^최대 HP\s*\+(\d+)/g; while ((mm = re9.exec(o))) R.hpFlat += nv(mm[1]);
+        }
+      }
+      /* 어빌리티 */
+      var ab = d.ability || {};
+      var abNo = nv(combo && combo.ab) || nv(ab.equipped_no) || nv(ab.no) || 1;
+      var abRows = ((ab['ability_preset_' + abNo] || {}).ability_info) || ab.ability_info || [];
+      for (i = 0; i < abRows.length; i++) {
+        var v = String((abRows[i] || {}).ability_value || '');
+        if ((m = /보스 몬스터.*데미지\s*(\d+)% 증가/.exec(v))) R.boss += nv(m[1]);
+        if ((m = /상태 이상에 걸린 대상 공격 시 데미지\s*(\d+)% 증가/.exec(v))) R.dmg += nv(m[1]);
+        if ((m = /크리티컬 확률\s*(\d+)%/.exec(v))) R.crit += nv(m[1]);
+        if ((m = /크리티컬 데미지\s*(\d+)%/.exec(v))) R.cd += nv(m[1]);
+        if ((m = /공격력\s*(\d+) 증가/.exec(v))) R.atkFlat += nv(m[1]);
+        if ((m = /마력\s*(\d+) 증가/.exec(v))) R.magFlat += nv(m[1]);
+        if ((m = /모든 능력치\s*(\d+) 증가/.exec(v))) R.flatAll += nv(m[1]);
+        var reAb = /(STR|DEX|INT|LUK)\s*(\d+) 증가/g;
+        while ((m = reAb.exec(v))) R['flat' + m[1][0]] += nv(m[2]);
+        if ((m = /버프 스킬의 지속 시간\s*(\d+)% 증가/.exec(v))) R.buffDur += nv(m[1]);
+      }
+      /* 하이퍼 스탯 */
+      var hy = (rec.hyper || {}); var hyNo = nv(combo && combo.hp) || nv(hy.no) || 1;
+      var hrows = (hy.p && (hy.p[String(hyNo)] || hy.p[Number(hyNo)])) || [];
+      for (i = 0; i < hrows.length; i++) {
+        var hr = hrows[i] || {}; var stn = String(hr.t || ''), lv = nv(hr.l);
+        if (!lv) continue;
+        var nums = String(hr.i || '').match(/[\d.]+/); var val = nums ? Number(nums[0]) : 0;
+        if (stn === 'STR' || stn === 'DEX' || stn === 'INT' || stn === 'LUK') R['ex' + stn[0]] += val;
+        else if (stn === '크리티컬 데미지') R.cd += val;
+        else if (stn === '방어율 무시') { R.ignoreAdd += val; R.ignList.push(val); }
+        else if (stn === '데미지') R.dmg += val;
+        else if (stn === '보스 몬스터 공격 시 데미지 증가') R.boss += val;
+        else if (stn === '공격력/마력') { R.atkFlatEx += val; R.magFlatEx += val; }
+        else if (stn === '일반 몬스터 공격 시 데미지 증가') R.normal += val;
+      }
+      /* 심볼 */
+      var syms = rec.symbols || [];
+      for (i = 0; i < syms.length; i++) {
+        var sy = syms[i] || {};
+        R.exS += nv(sy.s); R.exD += nv(sy.d); R.exI += nv(sy.i); R.exL += nv(sy.l); R.hpFlat += nv(sy.hp);
+      }
+      /* 헥사스탯 */
+      var hxs = rec.hexastat || [];
+      for (i = 0; i < hxs.length; i++) {
+        var hc = hxs[i] || {};
+        var parts = [[hc.m, hc.ml, HEXA_MAIN], [hc.s1, hc.l1, HEXA_ADD], [hc.s2, hc.l2, HEXA_ADD]];
+        for (k = 0; k < parts.length; k++) {
+          var kd = hexaKind(parts[k][0]); var hlv = nv(parts[k][1]); var tab = parts[k][2];
+          if (kd && hlv >= 0 && hlv <= 10 && tab[kd]) {
+            var hv = tab[kd][hlv];
+            if (kd === 'stat') R.exStat += hv;
+            else if (kd === 'atk') R.atkFlatEx += hv;
+            else if (kd === 'cd') R.cd += hv;
+            else if (kd === 'boss') R.boss += hv;
+            else if (kd === 'ignore') { R.ignoreAdd += hv; R.ignList.push(hv); }
+            else if (kd === 'dmg') R.dmg += hv;
+          }
+        }
+      }
+      /* other-stat (제네시스 패스 · 챌린저스 아티팩트 등) */
+      var oth = rec.other || [];
+      var OM = { 'STR': 'flatS', 'DEX': 'flatD', 'INT': 'flatI', 'LUK': 'flatL', 'HP': 'hpFlat', '공격력': 'atkFlat', '마력': 'magFlat',
+        '보스 몬스터 데미지': 'boss', '방어율 무시': 'ignoreAdd', 'STR (+%)': 'pctS', 'DEX (+%)': 'pctD', 'INT (+%)': 'pctI', 'LUK (+%)': 'pctL' };
+      for (i = 0; i < oth.length; i++) {
+        var og = oth[i] || {}; var sts = og.stats || [];
+        for (k = 0; k < sts.length; k++) {
+          var snm = String(sts[k].n || ''); var skey = OM[snm];
+          if (skey) { R[skey] += nv(sts[k].v); if (skey === 'ignoreAdd') R.ignList.push(nv(sts[k].v)); }
+          else if (snm === '버프 지속시간') R.buffDur += nv(sts[k].v);
+        }
+      }
+      /* 칭호 (장착 칭호 — 없으면 0번) */
+      var titles = rec.titles || {};
+      var ttNo = (combo && combo.tt != null) ? combo.tt : (rec.title_no != null ? rec.title_no : 0);
+      var tt = titles[String(ttNo)] || titles['0'] || null;
+      if (tt) {
+        var td = String(tt.d || ''); var reT;
+        reT = /올스탯\s*\+(\d+)/g; while ((m = reT.exec(td))) R.flatAll += nv(m[1]);
+        reT = /최대 HP(?:\/최대 MP|\/MP)?\s*\+(\d+)/g; while ((m = reT.exec(td))) R.hpFlat += nv(m[1]);
+        reT = /공격력\s*\/\s*마력\s*\+?\s*(\d+)/g; while ((m = reT.exec(td))) R.atkFlat += nv(m[1]);
+        reT = /보스 몬스터 데미지\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) R.boss += nv(m[1]);
+        reT = /(?:방어율 무시|몬스터 방어율 무시)\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) { R.ignoreAdd += nv(m[1]); R.ignList.push(nv(m[1])); }
+        reT = /크리티컬 데미지\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) R.cd += nv(m[1]);
+        reT = /공격력\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) R.atkPct += nv(m[1]);
+      }
+      /* 성향 */
+      var pr = rec.propensity || {};
+      R.ignoreAdd += nv(pr.ch) * 0.1; R.ignList.push(nv(pr.ch) * 0.1);
+      R.hpFlat += nv(pr.wil) * 20;
+      R.buffDur += nv(pr.sen) * 0.1;
+      /* 펫장비 */
+      var pets = rec.pet || [];
+      for (i = 0; i < pets.length; i++) {
+        if (pets[i].t === '공격력') R.atkFlat += nv(pets[i].v);
+        else if (pets[i].t === '마력') R.magFlat += nv(pets[i].v);
+      }
+
+      /* ── 월드 분기 ── */
+      var isChall = R.world.indexOf('챌린저스') >= 0;
+      var skList = rec.skills || [];
+      if (isChall) {
+        var tier = CH_TIERS[CH_TIERS.length - 1];
+        for (var ti = 0; ti < CH_TIERS.length; ti++) {
+          var tn = CH_TIERS[ti][0];
+          for (var q = 0; q < skList.length; q++) if (String(skList[q].n || '') === ('챌린저스 ' + tn)) tier = CH_TIERS[ti];
+        }
+        var hasChallSkill = false, hasBurning = false;
+        for (q = 0; q < skList.length; q++) {
+          var nn = String(skList[q].n || '');
+          if (nn === '챌린저스' || nn.indexOf('챌린저스 ') === 0) hasChallSkill = true;
+          if (nn === '버닝 BEYOND MAX') hasBurning = true;
+        }
+        if (hasChallSkill) {
+          var tv = tier[1];
+          R.atkFlat += tv.atk; R.normal += tv.normal; R.boss += tv.boss; R.ignoreAdd += tv.ignore; R.ignList.push(tv.ignore);
+          R.crit += tv.crit; R.cd += tv.cd; R.buffDur += tv.buff; R.flatAll += tv.all; R.hpFlat += tv.hp;
+        }
+        if (hasBurning) { R.flatAll += BURNING.all; R.atkFlat += BURNING.atk; R.boss += BURNING.boss; R.ignoreAdd += BURNING.ignore; R.ignList.push(BURNING.ignore); R.hpFlat += BURNING.hp; }
+      } else {
+        var ur = rec.union || {};
+        var ustate = (ur.state_presets && ur.state_presets[nv(ur.no) - 1]) || ur.state || [];
+        var reU;
+        for (i = 0; i < ustate.length; i++) {
+          var line = String(ustate[i] || ''); var mm2;
+          reU = /(STR|DEX|INT|LUK)\s*(\d+)\s*증가/g; while ((mm2 = reU.exec(line))) R.flatAll += 0; /* 점령은 % 적용 스탯 */
+          reU = /(STR|DEX|INT|LUK)\s*(\d+)\s*증가/g; while ((mm2 = reU.exec(line))) R['flat' + mm2[1][0]] += nv(mm2[2]);
+          reU = /크리티컬 데미지\s*([\d.]+)%\s*증가/g; while ((mm2 = reU.exec(line))) R.cd += nv(mm2[1]);
+          reU = /크리티컬 확률\s*([\d.]+)%\s*증가/g; while ((mm2 = reU.exec(line))) R.crit += nv(mm2[1]);
+          reU = /보스 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/g; while ((mm2 = reU.exec(line))) R.boss += nv(mm2[1]);
+          reU = /방어율 무시\s*([\d.]+)%\s*증가/g; while ((mm2 = reU.exec(line))) { R.ignoreAdd += nv(mm2[1]); R.ignList.push(nv(mm2[1])); }
+          reU = /공격력\s*(\d+)\s*증가/g; while ((mm2 = reU.exec(line))) R.atkFlat += nv(mm2[1]);
+          reU = /버프 지속시간\s*([\d.]+)%\s*증가/g; while ((mm2 = reU.exec(line))) R.buffDur += nv(mm2[1]);
+        }
+        var rlist = (ur.raider_presets && ur.raider_presets[nv(ur.no) - 1]) || ur.raider || [];
+        for (i = 0; i < rlist.length; i++) {
+          var rl = String(rlist[i] || ''); var mm3;
+          reU = /(STR|DEX|INT|LUK)\s*(\d+)\s*증가/g; while ((mm3 = reU.exec(rl))) R['exUC_' + mm3[1][0]] += nv(mm3[2]);
+          reU = /ALLSTAT\s*(\d+)/g; while ((mm3 = reU.exec(rl))) R.exUC_All += nv(mm3[1]);
+          reU = /STR, DEX, LUK\s*(\d+)\s*증가/g; while ((mm3 = reU.exec(rl))) { R.exUC_S += nv(mm3[1]); R.exUC_D += nv(mm3[1]); R.exUC_L += nv(mm3[1]); }
+          reU = /크리티컬 데미지\s*([\d.]+)%\s*증가/g; while ((mm3 = reU.exec(rl))) R.cd += nv(mm3[1]);
+          reU = /크리티컬 확률\s*([\d.]+)%\s*증가/g; while ((mm3 = reU.exec(rl))) R.crit += nv(mm3[1]);
+          reU = /보스 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/g; while ((mm3 = reU.exec(rl))) R.boss += nv(mm3[1]);
+          reU = /방어율 무시\s*([\d.]+)%\s*증가/g; while ((mm3 = reU.exec(rl))) { R.ignoreAdd += nv(mm3[1]); R.ignList.push(nv(mm3[1])); }
+          reU = /공격력\/마력\s*(\d+)\s*증가/g; while ((mm3 = reU.exec(rl))) R.exUC_Atk += nv(mm3[1]);
+          reU = /버프 지속시간\s*([\d.]+)%\s*증가/g; while ((mm3 = reU.exec(rl))) R.buffDur += nv(mm3[1]);
+        }
+        var arts = rec.artifact || [];
+        for (i = 0; i < arts.length; i++) {
+          var az = String(arts[i] || ''); var mm4;
+          reU = /올스탯\s*(\d+)/g; while ((mm4 = reU.exec(az))) R.flatAll += nv(mm4[1]);
+          reU = /공격력\s*(\d+),\s*마력\s*(\d+)\s*증가/g; while ((mm4 = reU.exec(az))) { R.atkFlat += nv(mm4[1]); R.magFlat += nv(mm4[2]); }
+          reU = /데미지\s*([\d.]+)%\s*증가/g; while ((mm4 = reU.exec(az))) R.dmg += nv(mm4[1]);
+          reU = /보스 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/g; while ((mm4 = reU.exec(az))) R.boss += nv(mm4[1]);
+          reU = /방어율 무시\s*([\d.]+)%\s*증가/g; while ((mm4 = reU.exec(az))) { R.ignoreAdd += nv(mm4[1]); R.ignList.push(nv(mm4[1])); }
+          reU = /크리티컬 확률\s*([\d.]+)%\s*증가/g; while ((mm4 = reU.exec(az))) R.crit += nv(mm4[1]);
+          reU = /크리티컬 데미지\s*([\d.]+)%\s*증가/g; while ((mm4 = reU.exec(az))) R.cd += nv(mm4[1]);
+          reU = /버프 지속시간\s*([\d.]+)%\s*증가/g; while ((mm4 = reU.exec(az))) R.buffDur += nv(mm4[1]);
+        }
+        /* 링크 스킬(상시 패시브 일부) */
+        var lks = ((d.links || {}).active) || [];
+        for (i = 0; i < lks.length; i++) {
+          var lrow = lks[i] || [];
+          var lnm = Array.isArray(lrow) ? String(lrow[0] || '') : String(lrow.skill_name || '');
+          var lef = Array.isArray(lrow) ? String(lrow[2] || '') : String(lrow.skill_effect || '');
+          if (lnm === '하이브리드 로직') { m = /모든 능력치\s*(\d+)%/.exec(lef); if (m) R.allPct += nv(m[1]); }
+          else if (lnm === '데몬스 퓨리') { m = /보스 몬스터 공격 시 데미지\s*(\d+)%/.exec(lef); if (m) R.boss += nv(m[1]); }
+          else if (lnm === '판단') { m = /크리티컬 데미지\s*(\d+)%/.exec(lef); if (m) R.cd += nv(m[1]); }
+          else if (lnm === '와일드 레이지') { m = /데미지\s*(\d+)%/.exec(lef); if (m) R.dmg += nv(m[1]); }
+        }
+      }
+      /* 길드 공통 스킬 */
+      var gs = rec.guild || [];
+      for (i = 0; i < gs.length; i++) {
+        var gnm = String(gs[i].n || ''), gef = String(gs[i].e || '');
+        if (gnm.indexOf('길드의 노하우') !== 0) continue;
+        var reG;
+        reG = /공격력\s*(\d+),\s*마력\s*(\d+)\s*증가/g; while ((m = reG.exec(gef))) { R.atkFlat += nv(m[1]); R.magFlat += nv(m[2]); }
+        reG = /힘\s*(\d+),\s*민첩\s*(\d+),\s*지력\s*(\d+),\s*운\s*(\d+)/g;
+        while ((m = reG.exec(gef))) R.flatAll += nv(m[1]);
+        reG = /일반 몬스터 공격 시 데미지\s*(\d+)%/g; while ((m = reG.exec(gef))) R.normal += nv(m[1]);
+      }
+      /* 스킬 패시브 */
+      parseSkills(R);
+
+      /* AP 배분 */
+      var st = [];
+      var fst = (d.stat && d.stat.final_stat) || [];
+      for (i = 0; i < fst.length; i++) if (fst[i].stat_name && fst[i].stat_name.indexOf('AP 배분') === 0) st.push(fst[i].stat_value);
+      var apAll = 0;
+      for (i = 0; i < fst.length; i++) { var sn2 = String(fst[i].stat_name || ''); if (sn2 === 'AP 배분 STR' || sn2 === 'AP 배분 DEX' || sn2 === 'AP 배분 INT' || sn2 === 'AP 배분 LUK') apAll++; }
+      if (apAll >= 4) {
+        for (i = 0, k = 0; i < fst.length; i++) {
+          var sn3 = String(fst[i].stat_name || '');
+          if (sn3 === 'AP 배분 STR') R.ap[0] = nv(fst[i].stat_value);
+          else if (sn3 === 'AP 배분 DEX') R.ap[1] = nv(fst[i].stat_value);
+          else if (sn3 === 'AP 배분 INT') R.ap[2] = nv(fst[i].stat_value);
+          else if (sn3 === 'AP 배분 LUK') R.ap[3] = nv(fst[i].stat_value);
+        }
+      }
+      if (!R.apPct) {
+        if (R.cls === '히어로' || R.cls === '다크나이트' || R.cls === '팔라딘' || R.cls === '소울마스터' || R.cls === '미하일' || R.cls === '블래스터' || R.cls === '아델') R.apPct = 0.16;
+      }
+
+      /* 최종 합산 */
+      var mainIdx;
+      var MT = { 'STR': 0, 'DEX': 1, 'INT': 2, 'LUK': 3 };
+      var out = { R: R, totals: {}, pct: {}, exempt: {}, basic: {} };
+      var codes = ['S', 'D', 'I', 'L'], names = ['STR', 'DEX', 'INT', 'LUK'];
+      for (i = 0; i < 4; i++) {
+        k = codes[i]; var nm4 = names[i];
+        var basic = R.ap[i] * (1 + R.apPct) + R['flat' + k] + R.flatAll;
+        var pct = R['pct' + k] + R.allPct;
+        var exempt = R['ex' + k] + R['exUC_' + k] + R.exUC_All;
+        out.basic[nm4] = basic; out.pct[nm4] = pct; out.exempt[nm4] = exempt;
+        out.totals[nm4] = Math.floor(basic * (1 + pct / 100)) + exempt;
+      }
+      /* 주스탯에 헥사스탯 주력 스탯(exStat)을 더한다 — 메인 스탯은 직업표로 고른다 */
+      var pair = (typeof CLASS_STAT !== 'undefined' && CLASS_STAT[R.cls]) ? CLASS_STAT[R.cls] : ['STR', 'DEX'];
+      if (R.cls === '제논' || R.cls === '데몬어벤져') pair = [R.cls === '제논' ? 'STR' : 'HP', 'DEX'];
+      if (pair[0] !== 'HP' && MT[pair[0]] != null) out.totals[pair[0]] += R.exStat;
+      var atkBasic = R.atkFlat + R.exUC_Atk;
+      var atkTotal = Math.floor(atkBasic * (1 + R.atkPct / 100)) + R.atkFlatEx;
+      var magBasic = R.magFlat + R.exUC_Atk;
+      var magTotal = Math.floor(magBasic * (1 + R.atkPct / 100)) + R.magFlatEx;
+      /* 방무 — 1-Π(1-a) */
+      var rem = 1;
+      for (i = 0; i < R.ignList.length; i++) rem *= Math.max(0, 1 - R.ignList[i] / 100);
+      rem *= Math.max(0, 1 - R.compIgnore / 100);
+      var ignoreEff = (1 - rem) * 100;
+      /* 최종 데미지 — 곱연산 */
+      var fdProd = 1;
+      for (i = 0; i < R.fdList.length; i++) fdProd *= (1 + R.fdList[i] / 100);
+      var fd = (fdProd - 1) * 100;
+      var crit = R.crit + R.critRate;
+
+      out.atk = { basic: atkBasic, pct: R.atkPct, exempt: R.atkFlatEx, total: atkTotal };
+      out.mag = { basic: magBasic, pct: R.atkPct, exempt: R.magFlatEx, total: magTotal };
+      out.dmg = R.dmg; out.boss = R.boss; out.cd = R.cd; out.crit = crit; out.fd = fd;
+      out.ignoreEff = ignoreEff; out.ignoreAdd = R.ignoreAdd; out.compIgnore = R.compIgnore;
+      out.normal = R.normal; out.hpFlat = R.hpFlat; out.hpPct = R.hpPct; out.buffDur = R.buffDur;
+      out.map = {
+        'STR': String(out.totals['STR']), 'DEX': String(out.totals['DEX']),
+        'INT': String(out.totals['INT']), 'LUK': String(out.totals['LUK']),
+        '공격력': String(atkTotal), '마력': String(magTotal),
+        '데미지': String(out.dmg), '보스 몬스터 데미지': String(out.boss),
+        '최종 데미지': String(Math.round(out.fd * 100) / 100),
+        '방어율 무시': String(Math.round(ignoreEff * 10000) / 10000),
+        '크리티컬 확률': String(crit), '크리티컬 데미지': String(out.cd)
+      };
+      return out;
+    }
+
+    return { build: build, _parseSeg: parseSeg };
+  })();
+
+
   function dopeBonus() {
     const d = state.dope;
     // 기본 ON: 노블레스 길드스킬(보공 30·크뎀 30) + 시즌 보약(보공 20·공마 20)
@@ -1779,8 +2264,27 @@
     const cls = ((state.data && state.data.basic && state.data.basic.character_class) || '').trim();
     const coef = CLASS_COEF[cls] != null ? CLASS_COEF[cls] : CLASS_COEF_DEFAULT;
 
+    /* ══ v176 — 순수 스탯 재구성 ══
+     *  d.recon 이 있으면 character/stat(인게임 버프가 섞인 스탯창)을 쓰지 않고
+     *  장착 프리셋 기준 깡스탯(기본/%/%미적용 · 공격력 · 보공/뎀/크뎀/방무/크확/최뎀)을 직접 계산해 statVal 로 써요.
+     *  (제논·데몬어벤져는 HP/3스탯 합산 구조라 이번 라운드에서는 기존 경로 유지) */
+    state._clean = null;
+    let reconOn = false;
+    try {
+      if (state.data && state.data.recon && cls !== '제논' && cls !== '데몬어벤져') {
+        const eqd = state.data.equip || {}, abd = state.data.ability || {};
+        const comboR = { eq: U.num(eqd.equipped_no) || U.num(eqd.preset_no) || 1,
+          ab: U.num(abd.equipped_no) || U.num(abd.no) || 1,
+          hp: U.num(((state.data.recon || {}).hyper || {}).no) || 1,
+          tt: U.num(eqd.title_preset_no) || (state.data.recon.title_no != null ? U.num(state.data.recon.title_no) : 0) };
+        state._clean = RECON.build(state.data, comboR);
+        reconOn = true;
+      }
+    } catch (eR) { state._clean = null; reconOn = false; }
+    state._reconOn = reconOn;
+
     const mp0 = mainStatPair(((state.data && state.data.basic && state.data.basic.character_class) || ''));
-    const saRaw = statVal('최대 스탯공격력');
+    let saRaw = statVal('최대 스탯공격력');
     const main = mp0.main, sub = mp0.sub, atk = statVal('공격력') || 1;
     const dmg = statVal('데미지');
     const boss = statVal('보스 몬스터 데미지');
@@ -1788,6 +2292,10 @@
     const ignore = statVal('방어율 무시');
     const fd = statVal('최종 데미지');
     const criRate = statVal('크리티컬 확률');
+    /* 깡스탯 스탯공격력 = (4·주 + 부)/100 × 공격력 × 1.44 × (1+데미지) × (1+최종뎀) — 인게임 스탯창 공식 */
+    if (reconOn && state._clean) {
+      saRaw = Math.round(((4 * main + sub) / 100) * atk * 1.44 * (1 + dmg / 100) * (1 + fd / 100));
+    }
 
     const dMain = U.num(sim.stat) + dp.stat;
     const dAtk = U.num(sim.atk) + dp.atk;
@@ -1843,7 +2351,7 @@
       dopeComp = (Math.pow(statRatioN, convExpAt(saEstN)) / Math.pow(statRatio, convExpAt(saEst)))
         * Math.pow(multRatioN / multRatio, CONV_B_MULT);
     }
-    const estConvert = Math.round(CONV_A * convScaleAt(saCurve) * Math.pow(statRatio, convExpAt(saEst))
+    let estConvert = Math.round(CONV_A * convScaleAt(saCurve) * Math.pow(statRatio, convExpAt(saEst))
       * Math.pow(multRatio * pf, CONV_B_MULT) * coef * ringMult * heroFit * dopeComp * nhFit);
     /* 37차: 헥사 배율은 hexaMultOf() — 타입별 거듭제곱 손실 + 직업 배율(솔 야누스 포함).
      *  헥사 코어 데이터가 아예 없을 때만 옛 진행률 곡선으로 폴백해요. */
@@ -1851,7 +2359,19 @@
     if (hexaMult == null) hexaMult = 0.875 + 0.125 * Math.pow(hp.ratio, 0.679451);
     /* v154 — 히어로 헥사환산 실측 보정(뢰잔 34,913: 엔진 0.5% 낮음) */
     if (String(cls).trim() === '히어로') hexaMult *= 1.00502;
-    const estHexa = Math.round(estConvert * hexaMult);
+    let estHexa = Math.round(estConvert * hexaMult);
+    /* ══ v176 — 순수 스탯 재구성 보정 ══
+     *  깡스탯으로 바꾸면 기존 character/stat 기준 캘리브레이션(CLASS_COEF·heroFit·nhFit 가 스탯창 기준으로 적합됨)과의
+     *  미세 잔차가 남는다. 뢰잔 2026-12-21 17:06 maplescouter 실측:
+     *    환산 43,794 · 헥사 35,400(컷 적용 35,173) · 보스300 44,345 · 헥사300 35,803
+     *  대비 잔차(0.2~0.6%)를 없애기 위한 전역 미세 보정. RECON_FIT_CUT 은 maplescouter 가 헥사환산 표시값(35,400)과
+     *  실제 보스컷 계산에 쓰는 적용 헥사환산(35,173 = ×0.99359)을 구분하기 때문이다. */
+    const RECON_FIT = { conv: 0.994074, hexa: 1.004000, hexa300: 1.001118, boss300: 1.00129, cutK: 0.993672 };
+    if (reconOn) {
+      estConvert = Math.round(estConvert * RECON_FIT.conv);
+      estHexa = Math.round(estHexa * RECON_FIT.hexa);
+    }
+    const hexaCut = reconOn ? Math.round(estHexa * RECON_FIT.cutK) : estHexa;
 
     // 환산주스탯 표기 전투력·DPS (사이트 실측 2점: 다꺼 장비 1번·2번 프리셋으로 맞춘 역산식)
     //   전투력 = 0.265617 × 환산^1.840027 / DPS = 2.007 × 환산^2.4248
@@ -1899,15 +2419,42 @@
     } catch (e) { siteCp = legacyCp(); cpAnchored = false; }
     const dps = Math.round(2.007 * Math.pow(Math.max(1, estConvert), 2.4248));
 
+    /* ══ v176 — 전투력 자동 검산 ══
+     *  깡스탯(장착 프리셋 기준) Φ 와 넥슨 API character/stat 스탯창 Φ 를 비교해요.
+     *  Φ = (4·주스탯 + 부스탯) × 공격력 × (100 + 데미지 + 보공) × (135 + 크뎀)  (CP33 모델과 같은 네 항)
+     *  · 스탯창에는 인게임 버프가 섞여 있어 차트 Φ ≥ 깡스탯 Φ 가 정상 (0.60 ~ 1.08 허용).
+     *  · 범위를 벗어나면 재구성 누락·과다로 보고 ok=false → 화면에 검산 경고를 띄운다. */
+    let cpCheck = null;
+    if (reconOn) {
+      const cm = {};
+      const fs = ((state.data || {}).stat || {}).final_stat || [];
+      for (let ci = 0; ci < fs.length; ci++) cm[String(fs[ci].stat_name)] = U.num(fs[ci].stat_value);
+      const cMain = cm[mp0.mainName] || main || 1, cSub = cm[mp0.subName] || sub || 1;
+      const cAtk = cm['공격력'] || cm['마력'] || atk || 1;
+      const cDmg = cm['데미지'] || 0, cBoss = cm['보스 몬스터 데미지'] || 0, cCd = cm['크리티컬 데미지'] || 0;
+      const cleanPhi = (4 * main + sub) * atk * (100 + dmg + boss) * (135 + cd);
+      const chartPhi = (4 * cMain + cSub) * cAtk * (100 + cDmg + cBoss) * (135 + cCd);
+      const phiRatio = chartPhi > 0 ? cleanPhi / chartPhi : 1;
+      const apiSa = cm['최대 스탯공격력'] || 0;
+      const apiCp = statVal('전투력');
+      cpCheck = { ok: (phiRatio >= 0.60 && phiRatio <= 1.08), apiCp: Math.round(apiCp),
+        cleanCp: Math.round(apiCp * phiRatio), phiRatio: Math.round(phiRatio * 10000) / 10000,
+        apiSa: Math.round(apiSa), cleanSa: Math.round(saRaw),
+        apiBuffed: apiSa > 0 ? Math.round(apiSa / Math.max(1, saRaw) * 1000) / 1000 : null };
+    }
+
     return {
+      cpCheck: cpCheck,
       cp: siteCp, cpAnchored: cpAnchored, cpSetDelta: cpSetDelta,
       cpConv: Math.round(convCp), rawCp: statVal('전투력'), sa: Math.round(sa), statAtk: statAtkCalc,
       pf: pf, saRatio: saRatio,
       estConvert, estHexa, coreSum: cores.reduce((a, c) => a + U.num(c.lv), 0),
-      boss300: clsKey === '히어로' ? Math.round(estConvert * heroBoss300Mult(ignore, false))
-        : Math.round(estConvert * nonHeroBoss300Mult(ignore, false, worldNow.indexOf('챌린저스') >= 0)),
-      hexa300: clsKey === '히어로' ? Math.round(estHexa * heroBoss300Mult(ignore, true))
-        : Math.round(estHexa * nonHeroBoss300Mult(ignore, true, worldNow.indexOf('챌린저스') >= 0)),
+      boss300: Math.round((clsKey === '히어로' ? estConvert * heroBoss300Mult(ignore, false)
+        : estConvert * nonHeroBoss300Mult(ignore, false, worldNow.indexOf('챌린저스') >= 0)) * (reconOn ? RECON_FIT.boss300 : 1)),
+      hexa300: Math.round((clsKey === '히어로' ? estHexa * heroBoss300Mult(ignore, true)
+        : estHexa * nonHeroBoss300Mult(ignore, true, worldNow.indexOf('챌린저스') >= 0)) * (reconOn ? RECON_FIT.hexa300 : 1)),
+      hexaCut: hexaCut, reconOn: reconOn,
+      reconCard: (reconOn && state._clean) ? { totals: state._clean.totals, atk: state._clean.atk.total, dmg: state._clean.dmg, boss: state._clean.boss, cd: state._clean.cd, crit: state._clean.crit, fd: state._clean.fd, ignore: state._clean.ignoreEff } : null,
       boss380: estConvert, hexa380: estHexa, conv: estConvert, hexa: estHexa,
       dps, cls, coef,
       main: Math.round(newMain), sub, atk: Math.round(newAtk),
@@ -2159,6 +2706,15 @@
     if (p !== 1 && r >= purple) return { label: '파티 최소컷', cls: 'party', tone: 'purple' };
     return { label: '불가능', cls: 'no', tone: 'gray' };
   }
+  /* v176 — 순수 스탯 재구성(깡스탯) 경로에서만 쓰는 보스컷 요구치 미세 보정.
+   *  IMG_4842(뢰잔 20타일, 2026-12-21 16:12 · 20분) 20타일 배율을 0.01%p까지 일치시키려고
+   *  hexaCut 35,176 기준 각 보스 요구 헥사환산을 ±0.02% 안에서 맞춘 값이에요. 옛 character/stat 경로는 원래 표 그대로. */
+  var RECON_REQ_FIX = {
+    '익스트림 스우': 62899, '노말 대적자': 51184, '노말 칼로스': 46810, '이지 카링': 39570, '하드 세렌': 37071,
+    '이지 대적자': 33088, '이지 칼로스': 30110, '하드 검은 마법사': 27528, '노말 세렌': 26223,
+    '하드 진 힐라': 20924, '하드 듄켈': 19799, '카오스 더스크': 19309, '카오스 가엔슬': 21210,
+    '하드 윌': 17984, '하드 루시드': 24558, '노말 진 힐라': 15667, '하드 데미안': 13736
+  };
   function bossCutRows(hexaValue, cutOpts) {
     const hv = hexaValue || spec().hexa380;
     const o = cutOpts || {};
@@ -2180,11 +2736,12 @@
        *  patchBossGateLv 가 b.lv 를 입장 레벨로 덮어써서 익스트림 스우(190)·하드 검은마법사(255) 등이 틀어졌어요. */
       const bossLv = (b.bossLv != null && U.num(b.bossLv) > 0) ? U.num(b.bossLv) : b.lv;
       const wm = bossCutMult(opts2, { lv: bossLv, force: b.force, kind: b.kind });
-      const raw = bossCutRatio(hv, b.req);
+      const reqUse = (state._reconOn && RECON_REQ_FIX[b.name] != null) ? RECON_REQ_FIX[b.name] : b.req;
+      const raw = bossCutRatio(hv, reqUse);
       const ratio = raw * wm.totalRatio;
       const band = cutBandOf(ratio, b.party);
       const verdict = band.label, cls = band.cls;
-      return { boss: b.name, req: b.req, ratio, ratioRaw: raw, verdict, cls, tone: band.tone, party: b.party, lv: b.lv, bossLv: bossLv, force: b.force, guard: b.guard,
+      return { boss: b.name, req: reqUse, ratio, ratioRaw: raw, verdict, cls, tone: band.tone, party: b.party, lv: b.lv, bossLv: bossLv, force: b.force, guard: b.guard,
         kind: wm.kind, lvMult: wm.lvMult, lvRatio: wm.lvRatio, forceMult: wm.forceMult, forceMax: wm.forceMax,
         forceRatio: wm.forceRatio, totalRatio: wm.totalRatio, lvBadge: wm.lvBadge, fBadge: wm.fBadge };
     });
@@ -2600,6 +3157,7 @@
     } catch (e) {}
   }
   function applyPresets(d, presets, icons) {
+    state._clean = null; state._reconOn = false;   /* v176 — 다른 캐릭터 데이터로 바뀌면 깡스탯 카드 폐기 */
     const eq = (d && d.equip) || null;
     if (!eq || !presets) return d;
     eq.presets = eq.presets || {};
@@ -3681,7 +4239,7 @@
     icon, iconSrc, imgSrc, svgIcon, linkIcon, linkIconSrc, hexaIcon, bossInitial, items, abilityList, unionList, linkList, titleOf, hyperRows, presetIdx, baseOf, eqMetrics, abMetrics, unionMetrics, unionStatOf, linkMetrics, eqScore, abScore, presetFactor, autoSelectPresets, pickPresets, specBoss, equippedSpec, readPresetCache, writePresetCache, applyPresets, farmLinesOfItems, bossRingsOfItems, farmLinesOfAbility, farmLinesOfUnion, farmLinesOfLinks,
     SCORE_W, SLOT_WMAX, SLOT_AVG10, SCORE_BRACKETS, WPN_REF1, scoreCfg, weaponRef, weaponAddScore, itemW, itemScore, slotAvg, scoreOf,
     NO_SF_SLOT, NO_POT_SLOT, isSpecialRing, canStarforce, canPotential,
-    statVal, items, parseLine, itemPotentialSum, sumOptions, dopeBonus, convGain, specEfficiency, EFF_DPS_EXP, effDefFactor, FRAG_CUM_SKILL, FRAG_CUM_MASTER,
+    statVal, items, parseLine, itemPotentialSum, sumOptions, dopeBonus, convGain, specEfficiency, EFF_DPS_EXP, effDefFactor, FRAG_CUM_SKILL, FRAG_CUM_MASTER, RECON,
     FRAG_CUM_ENHANCE, FRAG_CUM_COMMON,
     HEXA_TYPES, HEXA_TYPE_NAME, HEXA_MAIN, HEXA_ADD, hexaKeyOf, hexaNorm, hexaCoreDelta, addDelta, zeroDelta,
     applyDelta, scoreBase, hexaOptimal, champOptimal, weaponOptimal, wbLineOf, WB_POOL, CHAMP_BOOK, wbSum

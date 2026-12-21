@@ -23,7 +23,7 @@
 
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 480;			/* 초 — 5~10분 사이(계획서 300~600) */
-const CACHE_PATH = "/__ch5_cache/v3/spec";
+const CACHE_PATH = "/__ch5_cache/v4/spec";   /* v176 — recon 블록 추가 */
 
 /* 넥슨 호출 타임아웃·재시도 */
 const NX_TIMEOUT_MS = 8000;		/* 이 시간이 지나면 끊고 오류로 돌려준다 */
@@ -339,6 +339,7 @@ function slimItems(rawItems) {
       addpot: it.additional_potential_option_grade || "",
       total: tot
     };
+    if (Object.keys(exc).length) row.exc = exc;
     const srl = intVal(it.special_ring_level);
     if (srl) row.srl = srl;
     for (const k of [
@@ -609,6 +610,92 @@ function buildPayload(name, data) {
   return out;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* v176 — 순수 스탯 재구성(RECON) 입력 블록                              */
+/*   core.js RECON.build 가 읽는 깡스탯 재료만 내려준다:                  */
+/*   1~6차·하이퍼 액티브 스킬 효과 · 길드 공통 스킬 · 심볼 · 헥사스탯 ·    */
+/*   세트 · 하이퍼스탯 · 성향 · 펫장비 · other-stat · 유니온 아티팩트 ·   */
+/*   칭호 · 능력치 프리셋 번호                                            */
+/* ------------------------------------------------------------------ */
+function flatEff(v) {
+  return String(v || "").replace(/\r/g, " ").replace(/\n/g, " | ").replace(/\s+/g, " ").replace(/^\s*\|\s*|\s*\|\s*$/g, "").trim();
+}
+function buildRecon(data, guildBasic) {
+  const skills = [];
+  for (const g of ["0", "1", "2", "3", "4", "hyperactive", "5", "6"]) {
+    for (const sk of rows(obj(data["skill" + g]).character_skill)) {
+      const nm = String(sk.skill_name || "").trim();
+      if (!nm) continue;
+      skills.push({ g, n: nm, l: intVal(sk.skill_level), e: flatEff(sk.skill_effect) });
+    }
+  }
+  const guild = [];
+  for (const gs of rows(obj(guildBasic).guild_skill)) {
+    const nm = String(gs.skill_name || "").trim();
+    if (nm) guild.push({ n: nm, e: flatEff(gs.skill_effect) });
+  }
+  const symbols = [];
+  for (const s of rows(obj(data.symbol).symbol)) {
+    symbols.push({ f: intVal(s.symbol_force), s: intVal(s.symbol_str), d: intVal(s.symbol_dex),
+      i: intVal(s.symbol_int), l: intVal(s.symbol_luk), hp: intVal(s.symbol_hp) });
+  }
+  const hs = obj(data.hexastat), hexastat = [];
+  for (const key of ["character_hexa_stat_core", "character_hexa_stat_core_2", "character_hexa_stat_core_3", "character_hexa_stat_core_4"]) {
+    for (const c of rows(hs[key])) {
+      hexastat.push({ m: c.main_stat_name || "", ml: intVal(c.main_stat_level), s1: c.sub_stat_name_1 || "", l1: intVal(c.sub_stat_level_1),
+        s2: c.sub_stat_name_2 || "", l2: intVal(c.sub_stat_level_2) });
+    }
+  }
+  const sets = [];
+  for (const se of rows(obj(data.set).set_effect)) {
+    const opts = [];
+    for (const e of rows(se.set_effect_info)) opts.push([intVal(e.set_count), flatEff(e.set_option)]);
+    sets.push({ n: se.set_name || "", c: intVal(se.total_set_count), o: opts });
+  }
+  const hr = obj(data.hyper), hyper = { no: intVal(hr.use_preset_no, 1) || 1, p: {} };
+  for (const no of [1, 2, 3]) {
+    const list = rows(hr["hyper_stat_preset_" + no]);
+    if (list.length) hyper.p[String(no)] = list.map((r) => ({ t: r.stat_type || "", l: intVal(r.stat_level), i: String(r.stat_increase || "") }));
+  }
+  const pr = obj(data.propensity);
+  const propensity = { ch: num(pr.charisma_level), ins: num(pr.insight_level), wil: num(pr.willingness_level), sen: num(pr.sensibility_level) };
+  const pt = obj(data.pet), pet = [];
+  const pf = intVal(pt.pet_activate_flag);
+  if (pf === 1 || pf === 2) {
+    const lst = rows(pf === 1 ? pt.world_share_pet_equipment_preset : pt.world_link_pet_equipment_preset);
+    for (const it of lst) {
+      if (intVal(it.preset_no, 1) !== 1) continue;
+      for (const o of rows(it.item_option)) pet.push({ t: o.option_type || "", v: num(o.option_value) });
+    }
+  }
+  const other = [];
+  for (const r of rows(obj(data.other).other_stat)) {
+    const stats = [];
+    for (const si of rows(r.stat_info)) stats.push({ n: si.stat_name || "", v: num(si.stat_value) });
+    other.push({ type: r.other_stat_type || "", stats });
+  }
+  const eqRaw = obj(data.equip), titles = {};
+  for (const no of [1, 2, 3]) {
+    const t = eqRaw["title_preset" + no];
+    if (t) titles[String(no)] = { n: t.title_name || "", d: String(t.title_description || "") };
+  }
+  if (eqRaw.title) titles["0"] = { n: eqRaw.title.title_name || "", d: String(eqRaw.title.title_description || "") };
+  const artifact = [];
+  for (const e of rows(obj(data.artifact).union_artifact_effect)) artifact.push(e.name || "");
+  const ur = obj(data.union);
+  const strList = (v) => rows(v).map((x) => String(x || "")).filter(Boolean);
+  return {
+    skills, guild, symbols, hexastat, sets, hyper, propensity, pet, other, titles, artifact,
+    union: { no: intVal(ur.use_preset_no, 1) || 1, state: strList(ur.union_state_stat), raider: strList(ur.union_raider_stat),
+      state_presets: (Array.isArray(ur.union_state_stat_preset) ? ur.union_state_stat_preset : []).map(strList),
+      raider_presets: (Array.isArray(ur.union_raider_stat_preset) ? ur.union_raider_stat_preset : []).map(strList) },
+    ability_no: intVal(obj(data.ability).preset_no, 1) || 1,
+    equip_no: intVal(eqRaw.preset_no, 1) || 1,
+    title_no: 0
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* Cloudflare Cache API — 같은 캐릭터 8분 캐시 (키 스코프별)             */
 /* ------------------------------------------------------------------ */
@@ -692,7 +779,24 @@ export async function onRequestGet(context) {
       ability: "character/ability" + q,
       hexa: "character/hexamatrix" + q,
       link: "character/link-skill" + q,
-      union: "user/union-raider" + q
+      union: "user/union-raider" + q,
+      /* v176 — 순수 스탯 재구성(RECON) 재료 */
+      skill0: "character/skill" + q + "&character_skill_grade=0",
+      skill1: "character/skill" + q + "&character_skill_grade=1",
+      skill2: "character/skill" + q + "&character_skill_grade=2",
+      skill3: "character/skill" + q + "&character_skill_grade=3",
+      skill4: "character/skill" + q + "&character_skill_grade=4",
+      skillHa: "character/skill" + q + "&character_skill_grade=hyperactive",
+      skill5: "character/skill" + q + "&character_skill_grade=5",
+      skill6: "character/skill" + q + "&character_skill_grade=6",
+      symbol: "character/symbol-equipment" + q,
+      hexastat: "character/hexamatrix-stat" + q,
+      hyper: "character/hyper-stat" + q,
+      set: "character/set-effect" + q,
+      propensity: "character/propensity" + q,
+      pet: "character/pet-equipment" + q,
+      other: "character/other-stat" + q,
+      artifact: "user/union-artifact?ocid=" + encodeURIComponent(ocid)
     };
     const keys = Object.keys(paths);
     const results = await Promise.all(keys.map((k) => nxSafeMeta(paths[k], key)));
@@ -706,6 +810,20 @@ export async function onRequestGet(context) {
     }
 
     const payload = buildPayload(name, data);
+    /* v176 — 길드 공통 스킬(guild/id → guild/basic) + RECON 블록 */
+    let guildBasic = {};
+    try {
+      const gn = String(basic.character_guild_name || "").trim(), wn = String(basic.world_name || "").trim();
+      if (gn) {
+        const gi = await nxSafeMeta("guild/id?guild_name=" + encodeURIComponent(gn) + "&world_name=" + encodeURIComponent(wn), key);
+        const gid = (gi.data || {}).oguild_id;
+        if (gid) {
+          const gb = await nxSafeMeta("guild/basic?oguild_id=" + encodeURIComponent(gid), key);
+          guildBasic = gb.data || {};
+        }
+      }
+    } catch (eGuild) { guildBasic = {}; }
+    try { payload.recon = buildRecon(data, guildBasic); } catch (eRec) { /* 재료 없으면 기존 character/stat 경로 */ }
     const bodyStr = JSON.stringify(payload);
 
     if (cache && cacheReq) {

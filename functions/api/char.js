@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v6/char";   /* v174 — ring-reserve-skill-equipment 교체(ring-exchange 는 400): v5 → v6 */
+const CACHE_PATH = "/__ch5_cache/v7/char";   /* v176 — skills13(1~3차 스킬 효과)·guild_skill(길드 공통 스킬) 추가: v6 → v7 */
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -1022,6 +1022,29 @@ export async function onRequestGet(context) {
         propensity: data.propensity, pet: data.pet, ringExchange: data.ringExchange,
         unionInfo: data.unionInfo, unionArtifact: data.unionArtifact, unionRaider: data.unionRaider }
     );
+    /* v176 — 1~3차 스킬 효과 + 길드 공통 스킬(노블레스 제외 길드의 노하우 등)을 함께 내려준다 */
+    try {
+      const sk13 = [];
+      for (const [gk, grade] of [[data.skill1, 1], [data.skill2, 2], [data.skill3, 3]]) {
+        for (const r of rows(obj(gk).character_skill)) {
+          const nm = String(r.skill_name || "").trim();
+          if (nm) sk13.push({ grade, name: nm, level: intVal(r.skill_level), effect: String(r.skill_effect || "").replace(/\r/g, " ").replace(/\n/g, " | ") });
+        }
+      }
+      payload.skills13 = sk13;
+      let guildBasic = {};
+      const gname = String(basic.character_guild_name || "").trim();
+      const wname = String(basic.world_name || "").trim();
+      if (gname) {
+        const gi = await nxSafeMeta("guild/id?guild_name=" + encodeURIComponent(gname) + "&world_name=" + encodeURIComponent(wname), key);
+        const gid = (gi.data || {}).oguild_id;
+        if (gid) {
+          const gb = await nxSafeMeta("guild/basic?oguild_id=" + encodeURIComponent(gid), key);
+          guildBasic = gb.data || {};
+        }
+      }
+      payload.guild_skill = rows(obj(guildBasic).guild_skill).map((r) => ({ name: r.skill_name || "", effect: String(r.skill_effect || "").replace(/\r/g, " ").replace(/\n/g, " | ") }));
+    } catch (eSk) { /* 실패해도 기존 페이로드는 그대로 */ }
     const bodyStr = JSON.stringify(payload);
 
     if (cache && cacheReq) {
