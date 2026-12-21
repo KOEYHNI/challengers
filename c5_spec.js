@@ -366,7 +366,8 @@
       var ex = EXTRA_CUTS[x];
       var key = ex.diff + " " + ex.name;
       var wmx = cutMultOf(cutO, { lv: ex.lv, force: 0, kind: "aut" }) || {};
-      var exReq = (s.reconOn && ex.reconReq) ? ex.reconReq : ((s.xenLow && ex.xenReq) ? ex.xenReq : ex.req);
+      /* v181 — 제논 저스펙은 RECON 경로에서도 xenReq 를 우선해요 */
+      var exReq = (s.xenLow && ex.xenReq) ? ex.xenReq : ((s.reconOn && ex.reconReq) ? ex.reconReq : ex.req);
       rows[normBossLabel(key)] = {
         boss: key, req: exReq, ratio: cutRatioOf(cutHv, exReq, cutO, { lv: ex.lv, force: 0, kind: "aut" }),
         party: ex.party, lv: ex.lv, force: 0, guard: 380, kind: "aut", src: ex.src,

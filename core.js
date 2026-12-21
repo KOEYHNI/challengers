@@ -346,6 +346,92 @@
     if (isChall) return Math.exp((hexa ? 0.00575 : 0.00676) + (hexa ? 0.24076 : 0.16238) * lndd);
     return Math.exp((hexa ? -0.00380 : -0.00383) + (hexa ? -0.00964 : -0.00655) * lndd);
   }
+  /* ══ v180+ (2026-12-21, work_recon_all/fit_final.py) — RECON 전직업 재적합 ══
+   *  RECON(순수 스탯 재구성) 경로 입력 기준 149표본(아침 감사 상태 정렬) + 끄므늑 + 걔보우 = 151표본·46직업.
+   *  nhFit 특징에 데미지·보스뎀(로그)과 시드링 배율(로그)을 추가하고 저스펙 제논(끄므늑) 항을 넣었어요.
+   *  일반환산 잔차 rms 4.6% · 최대 ±11.7% (직업별 배율은 CLASS_COEF_RECON 으로 분리 — 스탯창 경로의
+   *  기존 CLASS_COEF·NONHERO_FIT·NONHERO_LOW 보정은 그대로 둬요). */
+  const NONHERO_FIT_R = { def: -0.06057, dx: -0.12835, dx2: 0.03678, chall: -0.30861, lowcore: -0.22205, fd: -0.13557, atk: 0.11015, dmg: -0.42439, boss: 0.20248, ring: 6.00789, xenlow: 0.27370 };
+  const CLASS_COEF_RECON = {
+    '나이트로드': 0.9945,
+    '나이트워커': 1.0188,
+    '다크나이트': 0.9633,
+    '데몬슬레이어': 0.9950,
+    '데몬어벤져': 0.9145,
+    '듀얼블레이드': 1.0051,
+    '듀얼블레이더': 1.0051,
+    '라라': 1.0275,
+    '레테': 0.7342,
+    '렌': 1.0662,
+    '루미너스': 1.0571,
+    '메르세데스': 1.0575,
+    '메카닉': 1.0316,
+    '미하일': 0.9954,
+    '바이퍼': 0.9476,
+    '배틀메이지': 1.0275,
+    '보우마스터': 1.0035,
+    '블래스터': 0.8828,
+    '비숍': 1.0337,
+    '섀도어': 1.0324,
+    '소울마스터': 0.9588,
+    '스트라이커': 0.9510,
+    '신궁': 1.0037,
+    '아델': 0.9480,
+    '아란': 1.0510,
+    '아크': 0.9674,
+    '아크메이지(불,독)': 1.0341,
+    '아크메이지(썬,콜)': 0.9980,
+    '에반': 1.0152,
+    '엔젤릭버스터': 0.9928,
+    '와일드헌터': 1.0193,
+    '윈드브레이커': 0.9874,
+    '은월': 0.9854,
+    '일리움': 0.9863,
+    '제논': 0.9369,
+    '제로': 0.9273,
+    '카데나': 1.0398,
+    '카이저': 1.0385,
+    '카인': 0.9516,
+    '칼리': 1.0081,
+    '캐논마스터': 0.9831,
+    '캡틴': 0.9439,
+    '키네시스': 0.9646,
+    '팔라딘': 1.0269,
+    '패스파인더': 1.1116,
+    '팬텀': 1.0120,
+    '플레임위자드': 1.0547,
+    '호영': 1.0464,
+    '히어로': 1.1622
+  };
+  function nonHeroFitMultR(cls, saCurve, ignore, fd, coreSum, world, effAtk, dmg, boss, ringMult) {
+    const key = String(cls || '').trim();
+    if (NONHERO_SKIP[key]) return 1;
+    const ied = Math.max(0, Math.min(0.9999, U.num(ignore) / 100));
+    const d380 = Math.max(1e-4, 1 - 3.8 * (1 - ied));
+    const dx = Math.log(Math.max(1e-9, U.num(saCurve) / 1e6)) - CONV_CURVE_X0;
+    const lowcore = Math.max(0, 100 - U.num(coreSum)) / 100;
+    const chall = String(world || '').indexOf('챌린저스') >= 0 ? 1 : 0;
+    const expo = NONHERO_FIT_R.def * Math.log(d380 / 0.94)
+      + NONHERO_FIT_R.dx * dx + NONHERO_FIT_R.dx2 * dx * dx
+      + NONHERO_FIT_R.chall * chall
+      + NONHERO_FIT_R.lowcore * lowcore
+      + NONHERO_FIT_R.fd * Math.log(1 + U.num(fd) / 100)
+      + NONHERO_FIT_R.atk * Math.log(Math.max(1, U.num(effAtk)) / 10000)
+      + NONHERO_FIT_R.dmg * Math.log(1 + U.num(dmg) / 100)
+      + NONHERO_FIT_R.boss * Math.log(1 + U.num(boss) / 100)
+      + NONHERO_FIT_R.ring * Math.log(Math.max(0.9, U.num(ringMult) || 1))
+      + NONHERO_FIT_R.xenlow * ((key === '제논' && dx < -1.6) ? (dx + 1.6) : 0);
+    return Math.exp(Math.max(-2.0, Math.min(1.5, expo)));
+  }
+  /* RECON 경로 보스300/380 배율 — 서버·헥사 4갈래, ln(d300/d380) 1차 */
+  function nonHeroBoss300MultR(ignore, hexa, isChall) {
+    const ied = Math.max(0, Math.min(0.9999, U.num(ignore) / 100));
+    const d380 = Math.max(1e-4, 1 - 3.8 * (1 - ied));
+    const d300 = Math.max(1e-4, 1 - 3.0 * (1 - ied));
+    const lndd = Math.log(d300 / d380);
+    if (isChall) return Math.exp((hexa ? 0.00699 : 0.00673) + (hexa ? 0.12888 : 0.10345) * lndd);
+    return Math.exp((hexa ? -0.00489 : -0.00501) + (hexa ? -0.00379 : -0.00395) * lndd);
+  }
   //  렌 보정(2026-12-15 12차 실측): 다꺼 보스 프리셋(스탯창 최대 스탯공격력 120,970,132)에서
   //  사이트 /ko/info = 환산 96,809 · 헥사환산 90,289 인데 이 앱은 83,271 · 77,597 로 16% 낮았어요.
   //  └ 스탯공격력 곡선·도핑·프리셋 모형은 아란/아델/보우마스터 3캐릭에서 사이트와 1% 이내로 맞으므로
@@ -405,6 +491,12 @@
       return { mainName: 'STR+DEX+LUK', subName: '', main: total || 1, sub: 0 };
     }
     if (key === '데몬어벤져') {
+      /* v176-RECON: 깡스탯 카드가 있으면 재구성한 「HP 환산 주스탯」을 그대로 쓴다 */
+      const rcHP = state._clean && state._clean.map && state._clean.map['HP'];
+      if (rcHP != null) {
+        const hv = U.num(rcHP);
+        if (hv > 0) return { mainName: 'HP', subName: 'STR', main: hv, sub: statVal('STR') || 1 };
+      }
       /* v169 — API HP 가 500,000 상한으로 오면 스탯공격력에서 유효 HP 를 역산 */
       let hp = statVal('HP');
       const saRaw = statVal('최대 스탯공격력');
@@ -1396,6 +1488,59 @@
    *  (이록요 dx -1.09 · 스타크 dx -0.58) 기준이라 저스펙 부분헥사(끄므늑: 코어 합 25 · 12개)가 빠져 있어요.
    *  끄므늑 maplescouter 헥사환산 26,041 / 환산 34,682 = 0.75085 → 코어 손실 0.19041 × K = 0.24915 → K 1.30846. */
   const HEXA_CLS_K_LOW = { '제논': 1.308457 };
+  /* v180+ RECON 재적합 HEXA_CLS_K (151표본): RECON 경로에서만 사용, 스탯창 경로는 v180 HEXA_CLS_K 유지 */
+  const HEXA_CLS_K_RECON = {
+    '나이트로드': 1.035,
+    '나이트워커': 1.008,
+    '다크나이트': 1.038,
+    '데몬어벤져': 1.069,
+    '듀얼블레이드': 1.094,
+    '듀얼블레이더': 1.094,
+    '라라': 1.080,
+    '레테': 0.870,
+    '렌': 0.980,
+    '루미너스': 1.417,
+    '메르세데스': 1.223,
+    '바이퍼': 1.200,
+    '배틀메이지': 0.945,
+    '보우마스터': 1.116,
+    '블래스터': 1.021,
+    '비숍': 1.030,
+    '섀도어': 0.971,
+    '소울마스터': 0.968,
+    '신궁': 1.130,
+    '아델': 1.110,
+    '아란': 1.007,
+    '아크': 0.964,
+    '아크메이지(썬,콜)': 1.033,
+    '에반': 1.049,
+    '엔젤릭버스터': 1.115,
+    '와일드헌터': 1.093,
+    '윈드브레이커': 0.933,
+    '은월': 0.991,
+    '일리움': 1.157,
+    '제논': 0.976,
+    '제로': 1.075,
+    '카이저': 1.000,
+    '팔라딘': 0.992,
+    '패스파인더': 0.977,
+    '팬텀': 1.037,
+    '호영': 1.100,
+    '히어로': 1.011,
+    '캐논마스터': 1.160,
+    '스트라이커': 1.217,
+    '미하일': 1.142,
+    '카데나': 1.165,
+    '칼리': 1.065,
+    '캡틴': 1.017,
+    '메카닉': 1.084,
+    '카인': 1.129,
+    '키네시스': 1.095,
+    '플레임위자드': 0.962,
+    '아크메이지(불,독)': 0.989,
+    '데몬슬레이어': 0.932
+  };
+  const HEXA_CLS_K_LOW_RECON = { '제논': 1.34744 };   /* 끄므늑 부분헥사 */
   /* 39차 제로 전용 코어 가중 — 제로만 마스터리 코어 4종의 딜비중이 크게 벌어져요.
    *  · 플래시 어썰터 VI/프론트 슬래시 VI: 실측 61캐릭 중 60캐릭이 1레벨 방치 → 사이트 손실 기여 ≈ 0.
    *    (이 코어를 타 직업처럼 만점 가중하면 제로 저코어에서 −4.7% 과대추정 — 38차 최대 오차의 원인)
@@ -1450,7 +1595,7 @@
     return false;
   }
   /** 헥사 배율 — 코어 목록 → 0.5~1.0 */
-  function hexaMultOf(cores, cls, lowSpec) {
+  function hexaMultOf(cores, cls, lowSpec, isRecon) {
     const list = cores || [];
     if (!list.length) return null;
     const clsKey = String(cls || '').trim();
@@ -1477,9 +1622,12 @@
       loss += w * cf * (1 - Math.pow(lv / 30, q));
       csum += lv;
     });
-    let ck = HEXA_CLS_K[clsKey];
-    /* v180 — 저스펙 제논의 부분헥사(코어 합 100 미만)는 별도 배율 */
-    if (lowSpec && csum < 100 && HEXA_CLS_K_LOW[clsKey] != null) ck = HEXA_CLS_K_LOW[clsKey];
+    let ck = (isRecon && HEXA_CLS_K_RECON[clsKey] != null) ? HEXA_CLS_K_RECON[clsKey] : HEXA_CLS_K[clsKey];
+    /* v180 — 저스펙 제논의 부분헥사(코어 합 100 미만)는 별도 배율 (RECON 경로는 재적합 값) */
+    if (lowSpec && csum < 100) {
+      if (isRecon && HEXA_CLS_K_LOW_RECON[clsKey] != null) ck = HEXA_CLS_K_LOW_RECON[clsKey];
+      else if (HEXA_CLS_K_LOW[clsKey] != null) ck = HEXA_CLS_K_LOW[clsKey];
+    }
     loss *= (ck == null ? 1 : ck);
     /* 미개방 6차 코어 보정(57차, v137 → 58차 v147 재피팅): API 코어 수가 12개 미만(갓 260 등)이면
      * 빠진 코어분 손실을 더한다(고스펙 12+ 불변). v147: 앵커 2점 — 뢰잔(9개 · 미개방 3 → 0.04257),
@@ -1532,7 +1680,7 @@
       ['사파이어', { atk: 80, normal: 150, boss: 70, ignore: 70, crit: 60, cd: 40, buff: 60, all: 100, hp: 5000 }]
     ];
     var BURNING = { all: 30, atk: 30, boss: 20, ignore: 20, hp: 1500 };
-    var ACTIVE_HINT = ['MP ', 'HP 100 소비', '재사용 대기시간', '초 동안'];
+    var ACTIVE_HINT = [' 소비', '재사용 대기시간', '초 동안'];   /* 「최대 MP 5% 증가」 같은 패시브를 액티브로 오인하지 않게 'MP ' 제거 */
     var EXCLUDED = { '소울마스터': { '라이징 선': 1, '폴링 문': 1, '솔루나 타임': 1, '솔루나 마스터리': 1, '마스터 오브 더 소드': 1 } };
     var DYN_COMBO = { '콤보 시너지': 1, '어드밴스드 콤보': 1, '소드 일루전': 1, '콤보 인스팅트': 1, '콤보 인스팅트 강화': 1, '소드 오브 버닝 소울 강화': 1 };
     var IGN_SKILL_K = 0.882;     /* 「방어율 N% 무시」 스킬 실측 보정 (51% → 45%) */
@@ -1560,11 +1708,14 @@
       /* 올스탯 % / 고정 */
       re = /(?:올스탯|모든 능력치)\s*(\d+(?:\.\d+)?)\s*%\s*(?:증가|,)/g;
       while ((m = re.exec(seg))) { R.allPct += nv(m[1]); }
-      re = /(?:올스탯|모든 능력치)\s*(\d+)\s*(?:증가|\+)/g;
+      re = /(?:올스탯|모든 능력치)\s*(\d+)\s*(?:증가|\+|[,\s|]|$)/g;
       while ((m = re.exec(seg))) { R.flatAll += nv(m[1]); }
-      /* 영문 스탯 (STR +N 증가 등) */
-      re = /(?<![가-힣])(STR|DEX|INT|LUK)\s*(\d+)\s*증가/g;
-      while ((m = re.exec(seg))) { var st0 = m[1]; R['flat' + st0[0]] += nv(m[2]); }
+      /* 영문 스탯 (STR +N 증가 등) — 「STR 450, DEX 450, LUK 450 증가」 꼴 목록 포함 */
+      re = /(?:STR|DEX|INT|LUK)\s*\d+(?:\s*,\s*(?:STR|DEX|INT|LUK)\s*\d+)*\s*,?\s*증가/g;
+      while ((m = re.exec(seg))) {
+        var chunkS = m[0], reS2 = /(STR|DEX|INT|LUK)\s*(\d+)/g, mS2;
+        while ((mS2 = reS2.exec(chunkS))) { R['flat' + mS2[1][0]] += nv(mS2[2]); }
+      }
       /* 힘/민첩/지능(지력)/운 — 「힘 5, 민첩 5, 지능 5, 행운 5」「힘 30, 최대 HP 1500 증가」 모두 */
       if (!has(seg, 'AP를 직접 투자한')) {
         re = /힘\s*(\d+)/g;
@@ -1580,19 +1731,19 @@
       re = /캐릭터의 레벨이 (\d+) 오를 때마다 힘 (\d+) 증가/g;
       while ((m = re.exec(seg))) { R.flatS += Math.floor(R.level / nv(m[1])) * nv(m[2]); }
       /* 보스 데미지 */
-      re = /보스 몬스터(?: 공격 시)? 데미지\s*(\d+(?:\.\d+)?)\s*%\s*증가/g;
+      re = /보스 몬스터(?: 공격 시)? 데미지(?:가|의)?\s*(\d+(?:\.\d+)?)\s*%\s*(?!\s*감소)(?:증가|[,\s|]|$)/g;
       while ((m = re.exec(seg))) { R.boss += nv(m[1]); }
-      /* 방어율 무시 (스탯 문장) */
-      re = /(?:몬스터의?\s*)?방어율\s*(?:무시|%)\s*(?:무시\s*)?(\d+(?:\.\d+)?)\s*%\s*(?:무시|증가)/g;
+      /* 방어율 무시 (스탯 문장) — 「방어율 무시 N% 증가」 꼴만 고정 방무로 더한다 */
+      re = /(?:몬스터의?\s*)?방어율\s*무시\s*(\d+(?:\.\d+)?)\s*%\s*(?!\s*감소)(?:증가|[,\s|]|$)/g;
       while ((m = re.exec(seg))) { R.ignoreAdd += nv(m[1]); R.ignList.push(nv(m[1])); }
-      /* 「몬스터의 물리/마법 방어율 N% 무시」 = 방무 스킬 */
-      re = /(?:몬스터의\s*)?(?:물리|마법)\s*방어율\s*(\d+(?:\.\d+)?)\s*%\s*무시/g;
+      /* 「(몬스터의 물리/마법) 방어율 N% (추가) 무시」 = 방무 스킬 — 실측 보정(0.882) */
+      re = /(?:몬스터의?\s*)?(?:(?:물리|마법)\s*)?방어율(?:을)?\s*(?:무시\s*)?(\d+(?:\.\d+)?)\s*%\s*(?:추가\s*)?무시/g;
       while ((m = re.exec(seg))) { R.compIgnore += nv(m[1]) * IGN_SKILL_K; }
       /* 크리티컬 확률 */
-      re = /크리티컬 확률\s*(\d+(?:\.\d+)?)\s*%(?:\s*증가|[,\s]|$)/g;
+      re = /(?<!추가 )크리티컬 확률\s*(\d+(?:\.\d+)?)\s*%(?:가)?\s*(?!\s*감소)(?:증가|[,\s|]|$)/g;
       while ((m = re.exec(seg))) { R.crit += nv(m[1]); }
       /* 크리티컬 데미지 */
-      re = /크리티컬 데미지\s*(\d+(?:\.\d+)?)\s*%\s*증가/g;
+      re = /크리티컬 데미지\s*(\d+(?:\.\d+)?)\s*%\s*(?!\s*감소)(?:증가|[,\s|]|$)/g;
       while ((m = re.exec(seg))) { R.cd += nv(m[1]); }
       /* 공격력/마력 % */
       re = /공격력과 마력\s*(\d+(?:\.\d+)?)\s*%/g;
@@ -1605,14 +1756,23 @@
       re = /(?:^|[, |])마력\s*(\d+)(?!\s*%)\s*(?:증가|,|$)/g;
       while ((m = re.exec(seg))) { R.magFlat += nv(m[1]); }
       /* 일반 데미지 */
-      re = /(?<!보스 몬스터 )(?<!공격 시 )(?<!최종 )(?<!크리티컬 )데미지\s*(\d+(?:\.\d+)?)\s*%\s*증가/g;
-      while ((m = re.exec(seg))) { R.dmg += nv(m[1]); }
+      re = /(?<!보스 몬스터 )(?<!공격 시 )(?<!최종 )(?<!크리티컬 )데미지\s*(\d+(?:\.\d+)?)\s*%\s*(?!\s*감소)(?:증가|[,\s|]|$)/g;
+      while ((m = re.exec(seg))) {
+        var preD = seg.slice(0, m.index), cutD = Math.max(preD.lastIndexOf(','), preD.lastIndexOf('|'), preD.lastIndexOf('['), preD.lastIndexOf(']'));
+        var tailD = preD.slice(cutD + 1).trim();
+        if (tailD !== '' && !/[:：]$/.test(tailD)) continue;
+        R.dmg += nv(m[1]);
+      }
       /* 최종 데미지 — 곱연산 */
-      re = /최종 데미지\s*(\d+(?:\.\d+)?)\s*%\s*증가/g;
-      while ((m = re.exec(seg))) { R.fdList.push(nv(m[1])); }
-      /* HP */
-      re = /최대 HP\s*(\d+)\s*증가/g; while ((m = re.exec(seg))) { R.hpFlat += nv(m[1]); }
-      re = /최대 HP\s*(\d+(?:\.\d+)?)\s*%\s*증가/g; while ((m = re.exec(seg))) { R.hpPct += nv(m[1]); }
+      re = /최종 데미지(?:가|의|율)?\s*(\d+(?:\.\d+)?)\s*%\s*(?!\s*감소)(?:증가|상승|[,\s|]|$)/g;
+      while ((m = re.exec(seg))) {
+        var preF = seg.slice(Math.max(0, m.index - 14), m.index);
+        if (/(?:의|공격|스킬)\s*$/.test(preF)) continue;
+        R.fdList.push(nv(m[1]));
+      }
+      /* HP — 「최대 HP/MP 1000 증가」「최대 HP 및 최대 MP 30% 증가」 포함 */
+      re = /최대 HP(?:\s*(?:\/|및)\s*(?:최대\s*)?MP)?\s*(\d+)\s*증가/g; while ((m = re.exec(seg))) { R.hpFlat += nv(m[1]); }
+      re = /최대 HP(?:\s*(?:\/|및)\s*(?:최대\s*)?MP)?\s*(\d+(?:\.\d+)?)\s*%\s*증가/g; while ((m = re.exec(seg))) { R.hpPct += nv(m[1]); }
       re = /일반 몬스터 공격 시 데미지\s*(\d+(?:\.\d+)?)\s*%\s*증가/g; while ((m = re.exec(seg))) { R.normal += nv(m[1]); }
     }
 
@@ -1626,6 +1786,7 @@
         var ex = EXCLUDED[R.cls];
         if (ex && ex[nm] && nm !== '마스터 오브 더 소드') continue;
         if (DYN_COMBO[nm]) continue;
+        if (nm === '그란디스 여신의 축복' && R.cls !== '카이저') continue;   /* 패시브 효과는 카이저 전용 */
         /* 메이플 용사 / 시그너스 나이츠 — AP 투자분 % */
         var am = /AP를\s*직접\s*투자한\s*(?:모든\s*)?능력치\s*(\d+(?:\.\d+)?)\s*%\s*증가/.exec(eff);
         if (am) R.apPct = nv(am[1]) / 100;
@@ -1938,14 +2099,41 @@
         out.basic[nm4] = basic; out.pct[nm4] = pct; out.exempt[nm4] = exempt;
         out.totals[nm4] = Math.floor(basic * (1 + pct / 100)) + exempt;
       }
+      /* 제논·데몬어벤져 컨버전 스타포스 (0차 패시브) — 장착 장비 스타포스 합 기준 */
+      var sfTotal = 0;
+      for (i = 0; i < items.length; i++) sfTotal += nv((items[i] || {}).star);
+      if (R.cls === '제논') {
+        var xb = Math.floor(Math.min(sfTotal, 100) / 10) * 7;   /* 10성당 STR/DEX/LUK +7, 최대 100성 */
+        R.flatS += xb; R.flatD += xb; R.flatL += xb;
+      } else if (R.cls === '데몬어벤져') {
+        /* 컨버전 스타포스: 1성당 HP 증가량이 총 스타포스 구간에 따라 커진다 (최대 410성)
+         *  1~15 +50 · 16~35 +75 · 36~60 +95 · 61~90 +115 · 91+ +135 (누적 합산) */
+        var sfCap = Math.min(sfTotal, 410), addHP = 0, sfi;
+        for (sfi = 1; sfi <= sfCap; sfi++) addHP += sfi <= 15 ? 50 : sfi <= 35 ? 75 : sfi <= 60 ? 95 : sfi <= 90 ? 115 : 135;
+        R.hpFlat += addHP;
+      }
       /* 주스탯에 헥사스탯 주력 스탯(exStat)을 더한다 — 메인 스탯은 직업표로 고른다 */
       var pair = (typeof CLASS_STAT !== 'undefined' && CLASS_STAT[R.cls]) ? CLASS_STAT[R.cls] : ['STR', 'DEX'];
       if (R.cls === '제논' || R.cls === '데몬어벤져') pair = [R.cls === '제논' ? 'STR' : 'HP', 'DEX'];
       if (pair[0] !== 'HP' && MT[pair[0]] != null) out.totals[pair[0]] += R.exStat;
+      /* 데몬어벤져 주스탯(HP) 환산 — 전투력 스탯 반영치 = (순HP/3.5 + 0.8·추가HP/3.5 + STR)
+       *  · 순HP = 90·레벨 + 554 (4차 전직 이후, AP 를 전부 HP 에 투자)
+       *  · 심볼 HP 는 %HP 미적용 면제 수치
+       *  · out.map['HP'] 에 「HP 환산 주스탯」을 넣어 mainStatPair 가 그대로 쓰게 한다 */
+      if (R.cls === '데몬어벤져') {
+        var pureHP = 90 * R.level + 554;
+        var symHP = 0;
+        for (i = 0; i < syms.length; i++) symHP += nv((syms[i] || {}).hp);
+        var hpFlatNonSym = Math.max(0, R.hpFlat - symHP);
+        var totalHP = Math.floor((pureHP + hpFlatNonSym) * (1 + R.hpPct / 100)) + symHP;
+        var daMain = Math.floor(pureHP / 3.5) + 0.8 * Math.floor(Math.max(0, totalHP - pureHP) / 3.5);
+        out.totals['HP'] = daMain;
+        out.daHP = { pureHP: pureHP, totalHP: totalHP, symHP: symHP, main: daMain };
+      }
       var atkBasic = R.atkFlat + R.exUC_Atk;
       var atkTotal = Math.floor(atkBasic * (1 + R.atkPct / 100)) + R.atkFlatEx;
       var magBasic = R.magFlat + R.exUC_Atk;
-      var magTotal = Math.floor(magBasic * (1 + R.atkPct / 100)) + R.magFlatEx;
+      var magTotal = Math.floor(magBasic * (1 + (R.atkPct + (R.magPct || 0)) / 100)) + R.magFlatEx;
       /* 방무 — 1-Π(1-a) */
       var rem = 1;
       for (i = 0; i < R.ignList.length; i++) rem *= Math.max(0, 1 - R.ignList[i] / 100);
@@ -1965,6 +2153,7 @@
       out.map = {
         'STR': String(out.totals['STR']), 'DEX': String(out.totals['DEX']),
         'INT': String(out.totals['INT']), 'LUK': String(out.totals['LUK']),
+        'HP': String(Math.round(out.totals['HP'] || 0)),
         '공격력': String(atkTotal), '마력': String(magTotal),
         '데미지': String(out.dmg), '보스 몬스터 데미지': String(out.boss),
         '최종 데미지': String(Math.round(out.fd * 100) / 100),
@@ -2325,7 +2514,7 @@
     const sim = Object.assign({}, state.sim, o.sim || {});
     const dp = dopeBonus();
     const cls = ((state.data && state.data.basic && state.data.basic.character_class) || '').trim();
-    const coef = CLASS_COEF[cls] != null ? CLASS_COEF[cls] : CLASS_COEF_DEFAULT;
+    let coef = CLASS_COEF[cls] != null ? CLASS_COEF[cls] : CLASS_COEF_DEFAULT;
 
     /* ══ v176 — 순수 스탯 재구성 ══
      *  d.recon 이 있으면 character/stat(인게임 버프가 섞인 스탯창)을 쓰지 않고
@@ -2334,8 +2523,7 @@
     state._clean = null;
     let reconOn = false;
     try {
-      /* v180 — RECON 은 히어로 전용(현재 뢰잔 실측으로만 캘리브레이션). 비히어로는 149표본 검증 경로(스탯창)로 복원 */
-      if (state.data && state.data.recon && cls === '히어로') {
+      if (state.data && state.data.recon && cls !== '레테') {   /* v180+ 레테는 표본 없음 → 종전 경로 유지 */
         const eqd = state.data.equip || {}, abd = state.data.ability || {};
         const comboR = { eq: U.num(eqd.equipped_no) || U.num(eqd.preset_no) || 1,
           ab: U.num(abd.equipped_no) || U.num(abd.no) || 1,
@@ -2346,19 +2534,43 @@
       }
     } catch (eR) { state._clean = null; reconOn = false; }
     state._reconOn = reconOn;
+    if (reconOn) { const _cr = CLASS_COEF_RECON[cls]; if (_cr != null) coef = _cr; }
 
     const mp0 = mainStatPair(((state.data && state.data.basic && state.data.basic.character_class) || ''));
+    const _isMag = (mp0.mainName === 'INT');
+    const _atkName = _isMag ? '마력' : '공격력';
     let saRaw = statVal('최대 스탯공격력');
-    const main = mp0.main, sub = mp0.sub, atk = statVal('공격력') || 1;
+    const main = mp0.main, sub = mp0.sub, atk = statVal(_atkName) || 1;
     const dmg = statVal('데미지');
     const boss = statVal('보스 몬스터 데미지');
     const cd = statVal('크리티컬 데미지');
     const ignore = statVal('방어율 무시');
     const fd = statVal('최종 데미지');
     const criRate = statVal('크리티컬 확률');
-    /* 깡스탯 스탯공격력 = (4·주 + 부)/100 × 공격력 × 1.44 × (1+데미지) × (1+최종뎀) — 인게임 스탯창 공식 */
+    /* v176-RECON 깡스탯 스탯공격력 = (4·주 + 부)/100 × 공(마력) × 무기상수 × (1+데미지) × (1+최종뎀)
+     *  · 무기상수는 같은 페이로드 스탯창에서 역산한다(버프 배율은 분모·분자에 같은 값으로 들어가 불변).
+     *    K = 스탯창 스공 ÷ [ (4·주_w + 부_w)/100 × 공(마력)_w × (1+데미지_w/100) × (1+최종뎀_w/100) ]
+     *  · 1.0~2.0 밖이면 1.44 폴백. 데몬어벤져는 HP 상한(500,000) 때문에 스탯창 역산이 안 돼 전용 상수(0.3785) 사용. */
+    let _kw = 1.44;
     if (reconOn && state._clean) {
-      saRaw = Math.round(((4 * main + sub) / 100) * atk * 1.44 * (1 + dmg / 100) * (1 + fd / 100));
+      try {
+        const wfs = ((state.data || {}).stat || {}).final_stat || [];
+        const wm = {};
+        for (let wi = 0; wi < wfs.length; wi++) wm[String(wfs[wi].stat_name)] = U.num(wfs[wi].stat_value);
+        let wMain = 0, wSub = 0;
+        if (mp0.mainName === 'STR+DEX+LUK') { wMain = (wm['STR'] || 0) + (wm['DEX'] || 0) + (wm['LUK'] || 0); wSub = 0; }
+        else if (mp0.mainName === 'HP') { wMain = 0; wSub = 0; }
+        else { wMain = wm[mp0.mainName] || 0; wSub = wm[mp0.subName] || 0; }
+        const wAtk = wm[_atkName] || 0, wDmg = wm['데미지'] || 0, wFd = wm['최종 데미지'] || 0, wSA = wm['최대 스탯공격력'] || 0;
+        if (mp0.mainName === 'HP') {
+          _kw = 0.3785;
+        } else {
+          const wBase = ((4 * wMain + wSub) / 100) * wAtk * (1 + wDmg / 100) * (1 + wFd / 100);
+          const kEst = (wBase > 0 && wSA > 0) ? wSA / wBase : 0;
+          if (kEst >= 1.0 && kEst <= 2.0) _kw = kEst;
+        }
+      } catch (eKw) { _kw = (mp0.mainName === 'HP') ? 0.3785 : 1.44; }
+      saRaw = Math.round(((4 * main + sub) / 100) * atk * _kw * (1 + dmg / 100) * (1 + fd / 100));
     }
 
     const dMain = U.num(sim.stat) + dp.stat;
@@ -2397,13 +2609,24 @@
     /* v167 — 히어로 보정(전 구간 공통 · 다른 직업은 1) */
     const heroFit = heroFitFactor(cls, pf, 100 + dmg + boss, ignore);
     const hp = hexaRatio();
-    const cores = (state.data && state.data.hexa && state.data.hexa.character_hexa_core_equipment) || [];
-    const coreSumNow = cores.reduce((a, c) => a + U.num(c.lv), 0);
+    const coresRaw = (state.data && state.data.hexa && state.data.hexa.character_hexa_core_equipment) || [];
+    const cores = coresRaw;   /* v180: 솔 야누스 레벨 보정은 hexaMultOf 안에서 해요(원본 lv0 유지 — 히어로 보정 판정용) */
+    const coreSumNow = coresRaw.reduce((a, c) => {
+      if (!c) return a;
+      let lvR = U.clamp(U.int(c.lv), 0, 30);
+      if (lvR === 0 && String(c.name || '').indexOf('솔 야누스') >= 0) {
+        const sjLv = solJanusSkillLv();
+        if (sjLv > 0) lvR = sjLv;
+      }
+      return a + lvR;
+    }, 0);
     /* v169 — 비히어로 통합 보정(히어로·레테는 1) + 도핑 제거 보정 */
     const clsKey = String(cls || '').trim();
     const effAtk = Math.max(statVal('공격력') || 0, statVal('마력') || 0) || atk;
     const worldNow = String((state.data && state.data.basic && state.data.basic.world_name) || '');
-    const nhFit = nonHeroFitMult(clsKey, saCurve, ignore, fd, coreSumNow, worldNow, effAtk);
+    const nhFit = reconOn
+      ? nonHeroFitMultR(clsKey, saCurve, ignore, fd, coreSumNow, worldNow, effAtk, dmg, boss, ringMult)
+      : nonHeroFitMult(clsKey, saCurve, ignore, fd, coreSumNow, worldNow, effAtk);
     let dopeComp = 1;
     if (!NONHERO_SKIP[clsKey]) {
       const newAtkN = newAtk - dp.atk, newMainN = newMain - dp.stat;
@@ -2415,17 +2638,18 @@
       dopeComp = (Math.pow(statRatioN, convExpAt(saEstN)) / Math.pow(statRatio, convExpAt(saEst)))
         * Math.pow(multRatioN / multRatio, CONV_B_MULT);
     }
-    /* v180 — 제논 저스펙 판정(스탯창 경로 한정 · dx < -1.6) */
-    const xenLow = (!reconOn && clsKey === '제논' && (Math.log(Math.max(1e-9, saCurve) / 1e6) - CONV_CURVE_X0) < -1.6);
-    state._xenLow = xenLow;
+    /* v180 — 제논 저스펙 판정(스탯창 경로) + v181 — RECON 전직업 전환으로 제논 저스펙도 RECON 경로에서 같은 보정 적용 */
+    const _dxNow = Math.log(Math.max(1e-9, saCurve) / 1e6) - CONV_CURVE_X0;
+    const xenLow = (!reconOn && clsKey === '제논' && _dxNow < -1.6);
+    const xenLowR = (reconOn && clsKey === '제논' && _dxNow < -1.6);
+    state._xenLow = (xenLow || xenLowR);
     let estConvert = Math.round(CONV_A * convScaleAt(saCurve) * Math.pow(statRatio, convExpAt(saEst))
       * Math.pow(multRatio * pf, CONV_B_MULT) * coef * ringMult * heroFit * dopeComp * nhFit);
     /* 37차: 헥사 배율은 hexaMultOf() — 타입별 거듭제곱 손실 + 직업 배율(솔 야누스 포함).
      *  헥사 코어 데이터가 아예 없을 때만 옛 진행률 곡선으로 폴백해요. */
-    let hexaMult = hexaMultOf(cores, cls, xenLow);
+    let hexaMult = hexaMultOf(cores, cls, (xenLow || xenLowR), reconOn);
     if (hexaMult == null) hexaMult = 0.875 + 0.125 * Math.pow(hp.ratio, 0.679451);
     /* v154 — 히어로 헥사환산 실측 보정(뢰잔 34,913: 엔진 0.5% 낮음) */
-    /* v180 — 솔 야누스 레벨 보정(0→30)이 적용된 히어로만 손실 감소분(0.246%p)을 되돌려 뢰잔 헥사 35,400 유지 */
     if (String(cls).trim() === '히어로') {
       hexaMult *= 1.00502;
       if (janusOverrideApplied(cores)) hexaMult *= 0.996930;
@@ -2438,13 +2662,14 @@
      *  대비 잔차(0.2~0.6%)를 없애기 위한 전역 미세 보정. RECON_FIT_CUT 은 maplescouter 가 헥사환산 표시값(35,400)과
      *  실제 보스컷 계산에 쓰는 적용 헥사환산(35,173 = ×0.99359)을 구분하기 때문이다. */
     const RECON_FIT = { conv: 0.994074, hexa: 1.004000, hexa300: 1.001118, boss300: 1.00129, cutK: 0.993672 };
-    /* v180 — 제논 저스펙 보스300 헥사 배율: 사이트 300/380 = 26,365/26,041 = 1.012442 (엔진 1.007886) */
+    /* v180 — 제논 저스펙 보스300 헥사 배율(스탯창 경로 v180 보정 · v181 RECON 저스펙에도 적용) */
     const XENON_LOW_B300H = 1.004544;
     if (reconOn) {
       estConvert = Math.round(estConvert * RECON_FIT.conv);
       estHexa = Math.round(estHexa * RECON_FIT.hexa);
     }
-    const hexaCut = reconOn ? Math.round(estHexa * RECON_FIT.cutK) : estHexa;
+    /* v181 — 제논 저스펙 RECON 은 cutK 를 빼고 표시 헥사 = 적용 헥사로 둬서 v180 XENON_LOW_CUT_FIX 17타일 기준을 그대로 써요 */
+    const hexaCut = (reconOn && !xenLowR) ? Math.round(estHexa * RECON_FIT.cutK) : estHexa;
 
     // 환산주스탯 표기 전투력·DPS (사이트 실측 2점: 다꺼 장비 1번·2번 프리셋으로 맞춘 역산식)
     //   전투력 = 0.265617 × 환산^1.840027 / DPS = 2.007 × 환산^2.4248
@@ -2523,11 +2748,13 @@
       pf: pf, saRatio: saRatio,
       estConvert, estHexa, coreSum: cores.reduce((a, c) => a + U.num(c.lv), 0),
       boss300: Math.round((clsKey === '히어로' ? estConvert * heroBoss300Mult(ignore, false)
-        : estConvert * nonHeroBoss300Mult(ignore, false, worldNow.indexOf('챌린저스') >= 0)) * (reconOn ? RECON_FIT.boss300 : 1)),
+        : estConvert * (reconOn ? nonHeroBoss300MultR(ignore, false, worldNow.indexOf('챌린저스') >= 0)
+                                : nonHeroBoss300Mult(ignore, false, worldNow.indexOf('챌린저스') >= 0))) * (reconOn ? RECON_FIT.boss300 : 1)),
       hexa300: Math.round((clsKey === '히어로' ? estHexa * heroBoss300Mult(ignore, true)
-        : estHexa * nonHeroBoss300Mult(ignore, true, worldNow.indexOf('챌린저스') >= 0)) * (reconOn ? RECON_FIT.hexa300 : 1)
-        * (xenLow ? XENON_LOW_B300H : 1)),
-      hexaCut: hexaCut, reconOn: reconOn, xenLow: xenLow,
+        : estHexa * (reconOn ? nonHeroBoss300MultR(ignore, true, worldNow.indexOf('챌린저스') >= 0)
+                              : nonHeroBoss300Mult(ignore, true, worldNow.indexOf('챌린저스') >= 0))) * (reconOn ? RECON_FIT.hexa300 : 1)
+        * ((xenLow || xenLowR) ? XENON_LOW_B300H : 1)),
+      hexaCut: hexaCut, reconOn: reconOn, xenLow: (xenLow || xenLowR), xenLowR: xenLowR,
       reconCard: (reconOn && state._clean) ? { totals: state._clean.totals, atk: state._clean.atk.total, dmg: state._clean.dmg, boss: state._clean.boss, cd: state._clean.cd, crit: state._clean.crit, fd: state._clean.fd, ignore: state._clean.ignoreEff } : null,
       boss380: estConvert, hexa380: estHexa, conv: estConvert, hexa: estHexa,
       dps, cls, coef,
@@ -2789,8 +3016,8 @@
     '하드 진 힐라': 20924, '하드 듄켈': 19799, '카오스 더스크': 19309, '카오스 가엔슬': 21210,
     '하드 윌': 17984, '하드 루시드': 24558, '노말 진 힐라': 15667, '하드 데미안': 13736
   };
-  /* v180 — 제논 저스펙(스탯창 경로) 전용 보스컷 요구 헥사환산. IMG_4850(끄므늑 maplescouter 17타일) 배율에 맞춘
-   *  요구치(레벨·포스 배율은 종전 표 그대로 두고 요구 헥사환산만 보정). recon 경로는 RECON_REQ_FIX 를 써요. */
+  /* v180 — 제논 저스펙 전용 보스컷 요구 헥사환산. IMG_4850(끄므늑 maplescouter 17타일) 배율에 맞춘
+   *  요구치(레벨·포스 배율은 종전 표 그대로 두고 요구 헥사환산만 보정). v181 부터 RECON 경로의 제논 저스펙도 이 표를 우선해요. */
   var XENON_LOW_CUT_FIX = {
     '하드 힐데': 40599, '이지 카링': 36185, '하드 세렌': 33782, '이지 대적자': 29986, '이지 칼로스': 27052,
     '하드 검은 마법사': 25452, '노말 세렌': 23873, '노멀 힐데': 20767, '하드 진 힐라': 19326, '하드 듄켈': 18287,
@@ -2826,7 +3053,8 @@
       const bossLv = (b.bossLv != null && U.num(b.bossLv) > 0) ? U.num(b.bossLv) : b.lv;
       const wm = bossCutMult(opts2, { lv: bossLv, force: b.force, kind: b.kind });
       const xReq = state._xenLow ? xenonLowCutReq(b.name) : null;
-      const reqUse = (state._reconOn && RECON_REQ_FIX[b.name] != null) ? RECON_REQ_FIX[b.name] : (xReq != null ? xReq : b.req);
+      /* v181 — 제논 저스펙은 RECON 경로에서도 XENON_LOW_CUT_FIX 를 우선해요(v180 IMG_4850 17타일 기준) */
+      const reqUse = (xReq != null) ? xReq : ((state._reconOn && RECON_REQ_FIX[b.name] != null) ? RECON_REQ_FIX[b.name] : b.req);
       const raw = bossCutRatio(hv, reqUse);
       const ratio = raw * wm.totalRatio;
       const band = cutBandOf(ratio, b.party);
