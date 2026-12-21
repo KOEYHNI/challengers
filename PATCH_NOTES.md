@@ -5,7 +5,7 @@
   - 수치 입력(`data-c5e-k`)은 입력 즉시 재계산 + 즉시 자동 저장(`speffPersist(true)` → `c5c_speff_v1@닉`)돼요. 안내도 «수치를 바꾸면 오른쪽 값이 바로 다시 계산되고 자동으로 저장돼요»로 바꿨어요.
 - **📋 헤더 맨 왼쪽 클립보드 복사 아이콘 버튼 (`c5_calc.js` `.c5e-cp` · `data-c5e="copy"` · 플로피 디스켓 SVG · `speffCopyText`/`speffCopy`/`speffCopyFallback`)**: 사용자 지시 «저장버튼은 저렇게아이콘만» · «클립보드저장버튼임».
   - 세부 표 헤더 첫 칸(항목 이름 열 위)에 26×24px 슬림 아이콘 버튼(`#app .c5e-cp{min-height:0;height:24px}`) — 플로피 디스켓 SVG(stroke currentColor) 1개. `저장`·`초기화` 텍스트는 없어요.
-  - 누르면 `항목 / 수치 / 최종뎀%` 헤더 + 세부 13행(`항목명 / 수치 / 결과값` — 단위가 주스탯·환산이면 그 단위명)을 `navigator.clipboard.writeText`로 복사하고, 없으면 textarea + `execCommand("copy")` fallback으로 복사해요. 성공하면 버튼이 1.2초 빨갛게(`.c5e-cp.done`) 바뀌고 안내에 «복사했어요»가 떠요.
+  - 누르면 `항목 / 수치 / 최종뎀%` 헤더 + 세부 13행(`항목명 / 수치 / 결과값` — 단위가 주스탯·환산이면 그 단위명)을 `navigator.clipboard.writeText`로 복사하고, 없으면 textarea + `execCommand("copy")` fallback, 그래도 안 되면 iOS WKWebView용 contentEditable + Range 선택 + `execCommand("copy")` fallback으로 복사해요. 성공하면 버튼이 1.2초 빨갛게(`.c5e-cp.done`) 바뀌고 안내에 «복사했어요»가 떠요.
 - **❓ 스펙 효율 `?` 도움말 버튼·다크 팝오버 (`.c5e-q` · `.c5e-pop` · `setHelp`)**: 사용자 지적 «스펙효율물음표버튼 툴팁안나옴» · 참고 사진 `IMG_4848`.
   - `<i class="c5e-q" title="…">`(모바일에서 탭해도 툴팁이 안 뜸) → `<button type="button" class="c5e-q" data-c5e-help="1" aria-label="스펙 효율 도움말" aria-expanded="false">?</button>` 로 바꾸고 `#app .c5e-q{min-height:0;height:15px;width:15px;min-width:0;padding:0;margin:0;line-height:1}` 로 모바일 44px 규칙을 덮어써 15×15px을 유지해요.
   - 탭하면 카드 안 `?` 아래 왼쪽 정렬 다크 팝오버(`.c5e-pop` — `position:absolute;left:6px;top:28px;max-width:calc(100% - 12px)` · 검빨 테두리 `rgba(239,68,68,.5)` · `#141414`)에 **«스펙 구성 수치별 효율 비교 기능입니다.»** 가 떠요. `?`를 다시 탭하거나 바깥을 탭하면 닫혀요(`aria-expanded`·`.on` 동기화, 빈 상태 렌더에도 포함).

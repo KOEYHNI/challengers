@@ -6345,16 +6345,37 @@
   function speffCopyFallback(txt) {
     try {
       if (!root.document || !root.document.createElement) return false;
-      var ta = root.document.createElement("textarea");
+      var doc = root.document;
+      var ta = doc.createElement("textarea");
       ta.value = txt;
       ta.setAttribute("readonly", "readonly");
-      ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.left = "-9999px";
-      var host = root.document.body || root.document.documentElement;
+      ta.style.position = "fixed"; ta.style.top = "0"; ta.style.opacity = "0"; ta.style.left = "-9999px";
+      var host = doc.body || doc.documentElement;
       if (!host || !host.appendChild) return false;
       host.appendChild(ta);
+      if (ta.focus) ta.focus();
       if (ta.select) ta.select();
       if (ta.setSelectionRange) ta.setSelectionRange(0, txt.length);
-      var ok = root.document.execCommand ? root.document.execCommand("copy") : false;
+      var ok = false;
+      try { ok = doc.execCommand ? doc.execCommand("copy") : false; } catch (e2) { ok = false; }
+      if (!ok) {
+        /* v179 — iOS WKWebView 보강: contentEditable + Range 선택 뒤 execCommand("copy") */
+        try {
+          var ed = doc.createElement("div");
+          ed.contentEditable = "true";
+          ed.textContent = txt;
+          ed.style.position = "fixed"; ed.style.top = "0"; ed.style.opacity = "0"; ed.style.left = "-9999px";
+          host.appendChild(ed);
+          var range = doc.createRange ? doc.createRange() : null;
+          var sel = root.getSelection ? root.getSelection() : (doc.getSelection ? doc.getSelection() : null);
+          if (range && sel) {
+            range.selectNodeContents(ed);
+            sel.removeAllRanges(); sel.addRange(range);
+            ok = doc.execCommand("copy");
+          }
+          if (ed.parentNode && ed.parentNode.removeChild) ed.parentNode.removeChild(ed);
+        } catch (e3) {}
+      }
       if (ta.parentNode && ta.parentNode.removeChild) ta.parentNode.removeChild(ta);
       return !!ok;
     } catch (e) { return false; }
