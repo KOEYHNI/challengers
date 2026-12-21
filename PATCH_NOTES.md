@@ -1,3 +1,14 @@
+## v182 (2026-12-21 KST · 상단 탭 CSS v180 원복 — 밑줄 올리기(::after)·글씨 하단 정렬 모두 제거)
+
+- **📏 상단 탭 바 v180 원래 CSS 로 완전 원복 (`index.html` `.tab` · `.tab.on`)**: 사용자 결정 «그냥 원래대로 돌리자».
+  - v181 에서 추가한 `.tab.on::after`(top `calc(50% + 9px)` · 2px · `var(--acc)`) 올라간 밑줄 · `.tab{position:relative}` · `.tab.on{border-bottom-color:transparent}` 를 제거했어요.
+  - v182 시안에서 시도한 `align-items:flex-end` · `padding:8px 2px 5px` 하단 정렬도 넣지 않았어요.
+  - 최종은 v180 그대로: `.tab{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center; ... border-bottom:2px solid transparent; ... padding:9px 2px}` 세로 가운데 정렬 · `.tab.on{color:#fff;font-weight:800;border-bottom-color:var(--acc);background:transparent;box-shadow:none}` 헤더 바닥 2px 빨간 밑줄 · `@media(max-width:370px){.tab{font-size:12px;padding:9px 1px}}` · `.tab{min-height:36px;padding-top:8px;padding-bottom:8px}` · 44px 터치 영역(`html body .tab{min-height:44px}`) 유지. `index.html` 은 v180(`5ffc187` 시점)과 버전 문자열(`?v=180`→`?v=182`) 밖에 차이가 없어요.
+  - 390×844 실측: 탭 6개 각 **62.3×44px** · 글씨 세로 가운데(textTop **101.84** · textBottom **116.84**) · 활성 밑줄은 헤더 바닥 `border-bottom` 2px `rgb(218,39,39)` y **131–133**(topbar 하단 134) · 글씨 아래→밑줄 위 간격 **14.16px** · `::after` content none — v180/v181 이전과 동일.
+- **검증**: 신규 `tests/c5/v182_test.py` PASS · 0 FAIL · v142~v181 · `render_test.py` · `dom_test.py` · `link_test.py` 전부 0 FAIL.
+- **배포**: KOEYHNI/challengers `main` 푸시 → `https://c5s.pages.dev/?v=182` · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(저장값 11개 유지).
+- **라이브 검증(390×844 · Playwright · JS 오류 0)**: 상단 탭 6개 62.3×44px · 글씨 101.84~116.84 · 밑줄 131–133 · 간격 14.16px · 스크린샷 `browser/v182-live-m390-top.png`.
+
 ## v181 (2026-12-21 KST · 전직업 RECON 통합(재적합 계수) · 제논 저스펙 RECON 보존 · 상단 탭 메뉴 밑줄 간격 바짝)
 
 - **🧮 전직업 RECON 통합 (`core.js` · 근거 `/workspace/work_recon2/core_recon_alljob.js`)**: `state.data.recon` 이 있으면 레테를 빼고 전 직업 RECON-on(`if (state.data && state.data.recon && cls !== '레테') `) 으로 계산해요. v180 의 히어로 전용 제한을 풀고, 149표본(아침 감사 상태 정렬) + 끄므늑 · 걔보우 = 151표본 · 46직업으로 다시 적합한 RECON 전용 계수를 써요.
