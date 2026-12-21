@@ -1,3 +1,12 @@
+## v183 (2026-12-21 KST · 상단 탭 위아래 간격 균형 — 탭 높이 36px · 검색창↔글씨 ≈ 글씨↔밑줄 ≈ 10px)
+
+- **📏 상단 탭 위아래 간격 균형 (`index.html` `.tab` · `.tabs`)**: `IMG_4856` «메뉴현황판 글씨 밑에 밑줄이랑 위에 검색창이랑 간격 안 맞아 보이지 않아?» «고쳐 그냥».
+  - 원인: 모바일 `html body .tab{min-height:44px}` 로 탭이 44px 이 되어, 글씨가 세로 가운데여도 검색창 하단↔글씨 위 **12.84px** 보다 글씨 아래↔빨간 밑줄 위 **14.16px** 이 1.32px 더 넓어 글씨가 위로 떠 보였어요.
+  - `@media(max-width:460px)` 44px 묶음에서 `html body .tab` 을 분리해 `html body .tab{min-height:36px}` 로 낮추고(터치 44px 는 `.qchip`·`.c5d-calgo`·`.c5d-sun-go` 등 그대로), `.tabs` 윗여백을 `margin:1px auto 0` 로 1px 띄웠어요. `.tab{min-height:36px;padding-top:8px;padding-bottom:8px}` · `align-items:center` · 활성 밑줄 `.tab.on{border-bottom-color:var(--acc)}`(2px `border-bottom`) 는 그대로예요.
+  - 로컬 390×844 실측: 탭 6개 각 62.3×**36px** · 검색창 하단 89 → 글씨 위 **98.84**(간격 **9.84px**) · 글씨 아래 **113.84** → 밑줄 위 **124**(간격 **10.16px**) · 두 간격 차이 **0.32px**(v182 12.84 vs 14.16 · 차이 1.32px).
+- **검증**: 신규 `tests/c5/v183_test.py` · v142~v182 전부 0 FAIL · `render_test.py` · `dom_test.py` · `link_test.py` 0 FAIL.
+- **배포**: `?v=183` 26곳 · KOEYHNI/challengers `main` 푸시 → `https://c5s.pages.dev/?v=183` · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(저장값 11개 유지).
+
 ## v182 (2026-12-21 KST · 상단 탭 CSS v180 원복 — 밑줄 올리기(::after)·글씨 하단 정렬 모두 제거)
 
 - **📏 상단 탭 바 v180 원래 CSS 로 완전 원복 (`index.html` `.tab` · `.tab.on`)**: 사용자 결정 «그냥 원래대로 돌리자».
