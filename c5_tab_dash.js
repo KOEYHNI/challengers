@@ -90,6 +90,13 @@
     if (n >= 10000) return Math.floor(n / 10000) + "만";
     return comma(n);
   }
+  /* v175 — 메소 금액 짧게: 937,870,000 → 9.4억 · 200,000,000 → 2억 */
+  function mesoShort(v) {
+    v = num(v);
+    if (v >= 100000000) return (Math.round(v / 10000000) / 10) + "억";
+    if (v >= 10000) return comma(Math.round(v / 10000)) + "만";
+    return comma(v);
+  }
   function lsGet(k) { try { return root.localStorage ? root.localStorage.getItem(k) : null; } catch (e) { return null; } }
   function lsJSON(k) { try { var s = lsGet(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   function lsSet(k, v) { try { if (root.localStorage) root.localStorage.setItem(k, String(v)); } catch (e) {} }
@@ -338,6 +345,9 @@
     { n: 11, key: "superchallenger", name: "슈퍼챌린저",   short: "슈챌",    point: 0, rank: true }
   ];
   var HILDE_KR = { normal: "노멀", hard: "하드", extreme: "익스트림" };
+  /* v175 — 시즌 보스 힐데는 결정석 대신 황금 메소 주머니(개당 1,000만 메소)를 줘요.
+     난이도별 1인 기준 획득 메소(1.2.422 · 인벤 실측): 노멀 2억 · 하드 4.5억 · 익스트림 7.5억 */
+  var HILDE_MESO = { normal: 200000000, hard: 450000000, extreme: 750000000 };
   /* 54차 (v134) — 제네시스 패스 표기 (c5_calc 의 규칙과 같게)
      · 공식 1.2.422: 제네시스 패스는 월드 제한이 없고 «Lv.255+ 해방 진행 캐릭터»가 살 수 있어요.
        그래서 일반 월드도 Lv.255+ 면 설정값 그대로 «제네시스 패스 ON ×3» / «패스 OFF ×1» 이고,
@@ -2128,21 +2138,45 @@
     try { regL = (B.data && B.data.scheduler && B.data.scheduler.registered_weekly) || []; } catch (eR) { regL = []; }
     /* v146 — 결정석 칸·목록은 «주간 결정석 보스»만 (일간 보스 반 레온·아카이럼과 시즌 보스 힐데는 제외) */
     var wk = sc.weekly || sc.cleared;
+    /* v175 — 챌린저스 월드(시즌 보스 힐데)는 주간 결정석 12칸 한도 밖(+1)에 있어요.
+       · 힐데는 결정석 대신 황금 메소 주머니(노멀 2억 · 하드 4.5억 · 익스트림 7.5억)를 줘요.
+       · 일반 월드(c.generalWorld)는 기존 12칸 그대로예요. */
+    var isCh = !c.generalWorld;
+    var hildeRec = null;
+    if (isCh) {
+      for (var hk = 0; hk < sc.cleared.length; hk++) {
+        if (String(sc.cleared[hk].name || "").indexOf("힐데") >= 0) { hildeRec = sc.cleared[hk]; break; }
+      }
+    }
+    var hildeDone = !!hildeRec;
+    var hildeDiff = hildeDone ? String(hildeRec.diff || "normal").toLowerCase() : "";
+    if (hildeDone && !HILDE_MESO[hildeDiff]) hildeDiff = "normal";
+    var hildeKr = hildeDone ? (HILDE_KR[hildeDiff] || hildeDiff) : "";
+    var hildeMeso = hildeDone ? (HILDE_MESO[hildeDiff] || 0) : 0;
     var regN = regL.length, doneN = sc.cleared.length;
-    var slotGap = doneN > clears;         /* 격파는 결정석 칸보다 많다(칸을 안 쓰는 보스 포함) */
-    var slotGap2 = clears > doneN;        /* 칸 기록이 격파 목록보다 많다(API 목록 축약) */
+    var doneCry = doneN - (isCh && hildeDone ? 1 : 0);   /* v175 — 힐데는 한도 밖(+1)이라 초과 수에서 빼요 */
+    var slotGap = doneCry > clears;         /* 격파는 결정석 칸보다 많다(칸을 안 쓰는 보스 포함) */
+    var slotGap2 = clears > doneCry;        /* 칸 기록이 격파 목록보다 많다(API 목록 축약) */
     var gapNote = slotGap
-      ? ' · <b>' + esc(String(doneN - clears)) + '마리</b>는 결정석 없는 격파(' + (c.generalWorld ? '월간 보스 등' : '힐데 등') + ')라 「보스 완료」에만 세요'
+      ? ' · <b>' + esc(String(doneCry - clears)) + '마리</b>는 결정석 없는 격파(월간 보스 등)라 「보스 완료」에만 세요'
       : (slotGap2 ? ' · 결정석 칸은 스케줄러 집계(격파 목록보다 많을 수 있어요)' : '');
-    var bossLine = (c.has && B.data && B.data.scheduler)
+    if (isCh && hildeDone) gapNote += ' · <b>힐데</b>는 주간 ' + limit + '칸 한도 외(+1)라 「보스 완료」와 힐데 칸에 세요';
+    var hasSc = !!(c.has && B.data && B.data.scheduler);
+    var bossLine = hasSc
       ? '보스 완료 <b>' + doneN + '</b>/등록 <b>' + regN + '</b>'
       : '보스 완료 <b>—</b>';
+    var hildeTip = hildeDone
+      ? '시즌 보스 힐데 ' + hildeKr + ' 격파 — 주간 ' + limit + '칸 한도 밖(+1) · 결정석 대신 황금 메소 주머니 ' + mesoShort(hildeMeso)
+      : '시즌 보스 힐데 — 주간 ' + limit + '칸 한도 밖(+1) · 아직 안 잡았어요(결정석 대신 황금 메소 주머니)';
     var h = '<div class="c5d-pb">'
       + '<div class="c5d-pbh" title="주간 결정석 한도 — 스케줄러에 등록한 보스를 잡으면 채워지는 칸(주 '
         + limit + '칸) · 별개의 「보스 완료/등록」은 아래 줄에 있어요"><span class="c5d-pi">⚔️</span><b>결정석 한도</b>'
       + srcChip(B, 'boss')
-      + '<span class="c5d-pbv">' + (c.has && B.data.scheduler ? clears : "—") + '<i>/' + limit + '</i></span></div>'
-      + '<div class="c5d-pips" title="결정석 칸 ' + limit + '개 중 ' + clears + '개 채움">';
+      + '<span class="c5d-pbv">' + (hasSc ? clears : "—") + '<i>/' + limit + '</i>'
+      + (isCh ? '<em class="c5d-pbv-h' + (hildeDone ? " on" : "") + '" title="' + esc(hildeTip) + '">+' + (hildeDone ? 1 : 0) + '</em>' : '')
+      + '</span></div>'
+      + '<div class="c5d-pips' + (isCh ? " plus" : "") + '" title="결정석 칸 ' + limit + '개 중 ' + clears + '개 채움'
+        + (isCh ? ' · 힐데 ' + (hildeDone ? hildeKr + ' 격파' : '미격파') + '(+1칸)' : '') + '">';
     for (var i = 0; i < limit; i++) {
       var rec = i < clears ? wk[i] : null;
       var src = rec ? bossPortrait(B, rec.name) : "";
@@ -2150,21 +2184,41 @@
         + (i < clears ? (src ? '<img src="' + src + '" alt="">' : '<b>✓</b>') : '')
         + '</span>';
     }
+    if (isCh) {
+      var hsrc = hildeDone ? bossPortrait(B, "힐데") : "";
+      h += '<span class="c5d-pipsep" aria-hidden="true">+</span>'
+        + '<span class="c5d-pip c5d-hilde ' + (hildeDone ? "on" : "off") + '" data-hilde="' + (hildeDone ? esc(hildeDiff) : "0") + '"'
+        + (hildeDone ? ' data-hildemeso="' + hildeMeso + '"' : '')
+        + ' title="' + esc(hildeTip) + '">'
+        + (hildeDone ? (hsrc ? '<img src="' + hsrc + '" alt="힐데">' : '<b>힐</b>') : '')
+        + '</span>';
+    }
     h += '</div>';
-    /* v174 — 결정석 12칸을 다 잡았을 때 주간 결정석 총액(1인 기준) */
+    /* v174 — 결정석 12칸을 다 잡았을 때 주간 결정석 총액(1인 기준)
+       v175 — 챌린저스 월드는 힐데 황금 메소 주머니(격파 난이도)도 함께 합산해요 */
     var cryTot = null;
     try {
-      if (c.has && B.data && B.data.scheduler && wk.length && B.CALC && B.CALC.crystals && typeof B.CALC.crystals.totalOf === "function") {
+      if (hasSc && B.CALC && B.CALC.crystals && typeof B.CALC.crystals.totalOf === "function") {
         cryTot = B.CALC.crystals.totalOf(wk);
       }
     } catch (eCT) { cryTot = null; }
-    if (cryTot && cryTot.total > 0) {
-      var cEok = "";
-      if (cryTot.total >= 100000000) cEok = (Math.round(cryTot.total / 10000000) / 10) + "억";
-      else if (cryTot.total >= 10000) cEok = comma(Math.round(cryTot.total / 10000)) + "만";
-      else cEok = comma(cryTot.total);
-      h += '<div class="c5d-crytot" data-crytot="' + cryTot.total + '">💰 주간 결정석 <b>총 약 ' + cEok + ' 메소</b>'
-        + '<span>(1인 기준 · ' + cryTot.count + '마리 · 다 잡았을 때)</span></div>';
+    if (cryTot && (cryTot.total + hildeMeso) > 0) {
+      var totSum = cryTot.total + hildeMeso;
+      var cEok = mesoShort(totSum);
+      if (isCh) {
+        var hPart = hildeDone ? ('힐데 주머니 ' + mesoShort(hildeMeso) + ' 포함') : '다 잡았을 때';
+        var cntTxt = hildeDone ? (cryTot.count > 0 ? (cryTot.count + '+1마리') : '1마리') : (cryTot.count + '마리');
+        h += '<div class="c5d-crytot" data-crytot="' + totSum + '" data-crycrystal="' + cryTot.total + '" data-hildemeso="' + hildeMeso + '">'
+          + '💰 주간 보스 <b>총 약 ' + cEok + ' 메소</b>'
+          + '<span>(1인 기준 · ' + cntTxt + ' · ' + hPart + ')</span>'
+          + (hildeDone
+              ? '<em class="c5d-crynote">· 힐데는 결정석 없음 — 황금 메소 주머니(' + esc(hildeKr) + ')로 합산했어요</em>'
+              : '<em class="c5d-crynote">· 힐데는 결정석 없음 (황금 메소 주머니 별도 — 노멀 2억 · 하드 4.5억 · 익스트림 7.5억)</em>')
+          + '</div>';
+      } else {
+        h += '<div class="c5d-crytot" data-crytot="' + cryTot.total + '">💰 주간 결정석 <b>총 약 ' + cEok + ' 메소</b>'
+          + '<span>(1인 기준 · ' + cryTot.count + '마리 · 다 잡았을 때)</span></div>';
+      }
     }
     h += '<div class="c5d-pbf">';
     if (!c.has || !B.data.scheduler) {
@@ -5131,6 +5185,9 @@
     ".c5d-pbv{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#ffc2c2;",
     "font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}",
     ".c5d-pbv i{font-style:normal;color:var(--dim2);font-weight:500;font-size:9.5px;margin-left:1px}",
+    ".c5d-pbv-h{font-style:normal;margin-left:4px;padding:1px 4px;border-radius:6px;font-size:9.5px;font-weight:800;line-height:1.2;",
+    "background:#1a1a1a;color:#8b93a6;border:1px solid #333;vertical-align:1px}",
+    ".c5d-pbv-h.on{background:rgba(239,68,68,.18);color:#fecaca;border-color:rgba(239,68,68,.5)}",
     ".c5d-bar{position:relative;height:7px;border-radius:99px;background:#1f1f1f;margin-top:7px;overflow:hidden}",
     ".c5d-bar-lg{height:9px}",
     ".c5d-bar>i{display:block;height:100%;border-radius:99px;",
@@ -5145,6 +5202,7 @@
       "border:1px solid rgba(239,68,68,.32);border-radius:9px;background:rgba(239,68,68,.08);font-size:10.5px;color:#fecaca;line-height:1.4}",
     ".c5d-crytot b{font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:800;color:#fff}",
     ".c5d-crytot span{color:#fca5a5;font-size:9.5px;font-weight:600}",
+    ".c5d-crynote{display:block;width:100%;font-style:normal;font-size:9px;color:#fca5a5;opacity:.85;line-height:1.45}",
     ".c5d-sub2{display:block;margin-top:3px;font-size:9.5px;color:var(--dim2);line-height:1.45}",
     ".c5d-note2{display:block;margin-top:3px;font-size:9px;color:#6b7385;line-height:1.45}",
     ".c5d-warn{display:block;margin-top:4px;font-size:11px;color:#fca5a5}",
@@ -5198,8 +5256,14 @@
     ".c5d-hxr>b{font-family:'JetBrains Mono',monospace;font-size:10px;color:#e9ebf2;text-align:right}",
     ".c5d-hxr>em{font-style:normal;color:#6b7385;white-space:nowrap;font-size:9px}",
     ".c5d-pips{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:8px}",
+    /* v175 — 챌린저스 월드는 12칸 + 구분자(+) + 힐데 1칸 = 12+1 */
+    ".c5d-pips.plus{grid-template-columns:repeat(12,minmax(0,1fr)) 7px minmax(0,1fr);gap:2px}",
+    ".c5d-pipsep{display:flex;align-items:center;justify-content:center;height:24px;font-family:'JetBrains Mono',monospace;",
+    "font-size:10px;font-weight:800;color:#ef4444;opacity:.85;line-height:1}",
     ".c5d-pip{height:24px;border-radius:5px;border:1px solid #282828;background:#111111;",
     "display:flex;align-items:center;justify-content:center;overflow:hidden}",
+    ".c5d-pip.c5d-hilde.off{border-style:dashed;border-color:#3a3a3a;background:#0d0d0d}",
+    ".c5d-pip.c5d-hilde.on{border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.14)}",
     /* ── 환산주스탯 헥사코어 순서(히어로 탭) ── */
     /* 1중 카드로 감싸고 390px 안에 가둬요. padding 중첩 제거 + 버튼 줄 줄바꿈 허용으로 가로 넘침 0 */
     ".c5hx-fold{display:block;margin-top:8px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.02)}",
