@@ -1130,7 +1130,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec3"          # v180: 솔 야누스 헥사 코어 레벨 보정 — 옛 캐시 무효화
+SPEC_KEY_VER = "spec2"          # v176: recon 블록 추가 — 옛 캐시 무효화
 
 
 def _spec_ability(lst):
@@ -1388,23 +1388,12 @@ def _spec_payload(name, key=None):
             break
 
     # ── 헥사 코어(이름·레벨·타입) ──
-    # v180 — character/hexamatrix 가 솔 야누스를 lv 0 으로 내려줄 때 6차 스킬(skill6) 레벨을 우선 사용
-    janus_lv6 = 0
-    for sk in _rows(_dict(data.get("skill6")).get("character_skill")):
-        if (sk.get("skill_name") or "").strip() == "솔 야누스":
-            jl = _int(sk.get("skill_level"))
-            if jl > 0:
-                janus_lv6 = min(30, jl)
-                break
     cores = []
     for c in _rows(_dict(data.get("hexa")).get("character_hexa_core_equipment")):
         nm = (c.get("hexa_core_name") or "").strip()
         if not nm:
             continue
-        clv = _int(c.get("hexa_core_level"))
-        if clv == 0 and "솔 야누스" in nm and janus_lv6 > 0:
-            clv = janus_lv6
-        cores.append({"name": nm, "lv": clv,
+        cores.append({"name": nm, "lv": _int(c.get("hexa_core_level")),
                       "type": c.get("hexa_core_type") or ""})
 
     payload = {

@@ -23,7 +23,7 @@
 
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 480;			/* 초 — 5~10분 사이(계획서 300~600) */
-const CACHE_PATH = "/__ch5_cache/v5/spec";   /* v180 — 솔 야누스 헥사 코어 레벨 보정(hexamatrix lv0 → 6차 스킬 레벨) */
+const CACHE_PATH = "/__ch5_cache/v4/spec";   /* v176 — recon 블록 추가 */
 
 /* 넥슨 호출 타임아웃·재시도 */
 const NX_TIMEOUT_MS = 8000;		/* 이 시간이 지나면 끊고 오류로 돌려준다 */
@@ -562,25 +562,13 @@ function buildPayload(name, data) {
   links.equipped_no = lkEquipped;
 
   /* 헥사 코어 — 이름·레벨·타입만 */
-  /* v180 — character/hexamatrix 가 솔 야누스를 lv 0 으로 내려줄 때 6차 스킬(skill6) 레벨을 우선 사용 */
-  let janusLv6 = 0;
-  try {
-    for (const sk of rows(obj(data.skill6).character_skill)) {
-      if (String(sk.skill_name || "").trim() === "솔 야누스") {
-        const jl = intVal(sk.skill_level);
-        if (jl > 0) { janusLv6 = Math.min(30, jl); break; }
-      }
-    }
-  } catch (eJanus) {}
   const cores = [];
   for (const c of rows(obj(data.hexa).character_hexa_core_equipment)) {
     const nm = String(c.hexa_core_name || "").trim();
     if (!nm) continue;
-    let lv = intVal(c.hexa_core_level);
-    if (lv === 0 && nm.indexOf("솔 야누스") >= 0 && janusLv6 > 0) lv = janusLv6;
     cores.push({
       name: nm,
-      lv: lv,
+      lv: intVal(c.hexa_core_level),
       type: c.hexa_core_type || ""
     });
   }
