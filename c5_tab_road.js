@@ -3619,8 +3619,7 @@ function eeAccordionHtml(ctx) {
 
   /* 1) 사냥 1소재 (30분) — 심플 한 줄 */
   var s1R = hunt ? '<span class="ee-vl">' + eeFix(hunt.pct, 2) + '%</span>' : '<span class="ee-na">Lv.260+</span>';
-  h += '<section class="ee-sec"><div class="ee-sech"><span class="ee-secic"><img src="' + eeIcon("exp") + '" alt=""></span>'
-    + '<span class="ee-sect">사냥 1소재 (30분)</span><span class="ee-secr">' + lvTxt + ' 기준</span></div>'
+  h += '<section class="ee-sec">'
     + '<div class="ee-rows">' + eeRowHtml(eeIcon("exp"), "사냥 1소재 (30분)", s1R, false, false) + '</div>'
     + (hunt
       ? '<div class="ee-note">기본 <b>' + eeNum(hunt.basePct, 3) + '%</b> × <b>' + eeFix(hunt.mult, 2) + '배</b> (도핑 +285% + ' + (who ? esc(who) : lvTxt + ' 기준') + ' +' + eeNum(extra, 2) + '%) = <b>' + eeFix(hunt.pct, 2) + '%</b></div>'
