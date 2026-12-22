@@ -756,7 +756,7 @@
     if (C && typeof C._cwEffective === "function") {
       try { var s = C._cwEffective(); if (s) return s; } catch (e) {}
     }
-    return { level: level(ctx), exp: expPct(ctx), bosses: {}, weeks: (C && typeof C.cwWeekNow === "function" ? C.cwWeekNow() : 0) };
+    return { level: level(ctx), exp: expPct(ctx), bosses: {} };
   }
   /* 계산 엔진이 캐릭터 레벨을 알도록 미리 물려 둔다 —
      index.html 의 mountCalcs 가 늦게 돌아도 첫 렌더부터 레벨 미션 점수가 맞는다 */
@@ -772,7 +772,7 @@
     primeCalc(ctx);
     var st = (board && C && typeof C._cwBoardState === "function")
       ? (C._cwBoardState(ctx) || cwState(ctx)) : cwState(ctx);
-    var opts = { level: int(st.level, 0), exp: num(st.exp, 0), bosses: st.bosses || {}, weeks: (st.weeks == null ? 0 : num(st.weeks, 0)) };
+    var opts = { level: int(st.level, 0), exp: num(st.exp, 0), bosses: st.bosses || {} };
     if (over) for (var k in over) opts[k] = over[k];
     var out = null;
     if (C && C.challengers && typeof C.challengers.calc === "function") {
@@ -798,7 +798,6 @@
           out.totalPoint = sc.point;
           if (out.level) out.level.point = sc.levelPoint != null ? sc.levelPoint : out.level.point;
           if (out.boss) out.boss.point = sc.bossPoint != null ? sc.bossPoint : out.boss.point;
-          if (sc.weeklyPoint != null) { out.weeklyPoint = Number(sc.weeklyPoint) || 0; if (out.weekly) out.weekly.point = out.weeklyPoint; }
           var reachedT = null, nextT = null;
           for (var ti = 0; ti < TIERS.length; ti++) {
             var T = TIERS[ti];
@@ -2466,7 +2465,7 @@
     /* 미참여 표기 단일 출처 — c5_goal 의 notParticipatingLabel 과 같은 글자 (v131) */
     var MI_LBL = (root.C5_GOAL && root.C5_GOAL.notParticipatingLabel) || "미참여 — 티어/점수 해당 없음";
     /* 64차 (v151) — 수동 티어 고정·0차 스킬 버프 덮어쓰기를 없앴어요.
-       현재 티어는 계산 점수(레벨 + 주간 미션 풀참 + 클리어 보스 입력) 기준 하나예요. */
+       v193 — 현재 티어는 계산 점수(레벨 + 클리어 보스 입력) 기준 하나예요 (주간 성장 미션은 포인트 0점). */
     var cur = tn ? TIERS[tn - 1] : null;
     /* 게이트에 막혀도 "점수상 어디까지 왔는지"는 보여준다 */
     var scored = null;
@@ -2579,9 +2578,8 @@
     h += '<div class="c5r-split">'
       + '<div class="s"><span>레벨 미션</span><b>' + comma(res.level ? res.level.point : 0) + "</b></div>"
       + '<div class="s"><span>보스 미션</span><b>' + comma(res.boss ? res.boss.point : 0) + "</b></div>"
-      + '<div class="s"><span>주간 미션</span><b>' + comma(res.weeklyPoint != null ? res.weeklyPoint : 0) + "</b></div>"
       + '<div class="s"><span>일반 코인 (레벨+보스)</span><b>' + comma(res.totalCoin) + "</b></div>"
-      + '<div class="s"><span>주간·시즌 미션 코인</span><b>~' + comma(res.missionCoin || 0) + "</b></div>"
+      + '<div class="s" title="주간 성장 미션 13주 × 코인 1,500 = 19,500 + 시즌 미션 15,400 (포인트 없음)"><span>주간·시즌 미션 코인</span><b>~' + comma(res.missionCoin || 0) + "</b></div>"
       + '<div class="s"><span>상급 코인</span><b>' + comma(res.totalAdvancedCoin) + "</b></div>"
       + "</div>";
 

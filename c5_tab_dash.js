@@ -121,7 +121,7 @@
   var TIER_MAN_REL_MS = 1200;
 
   /* 64차 (v151) — 티어 사다리 아이콘을 눌러 수동 티어를 고정하던 기능을 없앴어요(사용자 지시 «저거 눌러서 활성화하게하지말고»).
-     · 현재 티어는 항상 계산 점수(레벨 + 주간 미션 풀참 + 클리어 보스 입력) 기준이에요.
+     · 현재 티어는 항상 계산 점수(레벨 점수 + 클리어 보스 입력) 기준이에요 (v193 — 주간 성장 미션은 포인트 0점).
      · 예전 버전이 남긴 티어 고정값(ch5_tier_man)은 읽지 않고 이 기기에서 지워요. */
   var TIER_MAN_PURGED = false;
   function tierManualNo(curName) { return 0; }
@@ -282,11 +282,12 @@
   }
   function bossSelCount(sel) { var n = 0, k; for (k in (sel || {})) if (Object.prototype.hasOwnProperty.call(sel, k) && sel[k]) n++; return n; }
 
-  /* 63차 (v148) — 챌린저스 주간 미션 풀참 누적 점수 (사용자 지시 «기준은 챌섭주간미션풀참+레벨»)
-     · 주간 미션은 미션당 100점 × 주 최대 5개 = 주 500점(WEEKLY_MISSION_CAP)
-     · 시즌5 12/17(목) 시작 · 매주 목요일 0시 초기화 · 마지막 주간 초기화 3/11(목) → 13주
-     · «현재 주차까지 풀참»: 이번 주를 포함한 지난 주차 수 × 500점 */
+  /* v193 — 챌린저스 「주간 성장 미션」은 포인트가 아니라 챌린저스 코인 1,500/주(주 1회 · 최대 13주 = 19,500)를 줘요.
+     · 인게임 「챌린저스 월드 > 주간/시즌미션」 확인(IMG_4887 · IMG_4890): 주간 성장 미션 보상 = 코인 1,500 · 포인트 0
+     · 시즌 미션도 코인만 지급 — 주간 미션 점수(+500점/주 · 최대 +6,500점)는 없어요 (v152 가정 폐지)
+     · 시즌5 12/17(목) 시작 · 매주 목요일 0시 초기화 · 마지막 주간 초기화 3/11(목) → 13주 */
   var SEASON_TOTAL_WEEKS = 13;
+  var WEEKLY_MISSION_COIN = 1500;
   function weeklyMissionWeeks() {
     if (!openPassed()) return 0;
     var t = todayD(), s = new Date(SP_START[0], SP_START[1], SP_START[2]);
@@ -296,7 +297,7 @@
   }
   function weeklyMissionInfo() {
     var w = weeklyMissionWeeks();
-    return { weeks: w, point: w * WEEKLY_MISSION_CAP, cap: WEEKLY_MISSION_CAP, totalWeeks: SEASON_TOTAL_WEEKS };
+    return { weeks: w, point: 0, cap: 0, coin: w * WEEKLY_MISSION_COIN, coinPerWeek: WEEKLY_MISSION_COIN, totalWeeks: SEASON_TOTAL_WEEKS };
   }
   /* 보스 하나의 누적 미션 점수(그 난이도까지 합산) */
   function bossPtOf(CALC, id, diff) {
@@ -575,7 +576,7 @@
   function emptyCompute() {
     return {
       has: false, lv: 0, loading: false, hasName: false,
-      points: 0, levelPoint: 0, bossPoint: 0, weeklyPoint: 0, weeklyWeeks: 0,
+      points: 0, levelPoint: 0, bossPoint: 0, weeklyPoint: 0, weeklyWeeks: 0, weeklyCoin: 0,
       bossManCount: 0, bossManPoint: 0, bossManRawCount: 0, bossEffCount: 0, bossEffPoint: 0, bossApiCount: 0,
       bossSelManual: null, bossSelEffective: null,
       tier: null, next: null, blocked: null, hilde: "",
@@ -625,7 +626,7 @@
     c.challengersWorld = !c.generalWorld;
 
     /* 64차 (v151) — 수동 티어 고정·0차 스킬 버프 덮어쓰기를 쓰지 않아요.
-       현재 티어는 레벨 점수 + 주간 미션 풀참 + 클리어 보스 입력 합산 점수 하나로만 정해요(사용자 지시). */
+       v193 — 현재 티어는 레벨 점수 + 클리어 보스 입력 합산 점수 하나로만 정해요(주간 성장 미션은 포인트 0점). */
     try { if (!TIER_MAN_PURGED) { TIER_MAN_PURGED = true; tierManPurge(); } } catch (eTp0) {}
 
     /* (1) 티어 포인트 — 실제 API 클리어(scheduler.cleared) + 실제 캐릭 레벨 (계산기 시뮬레이터와 분리) */
@@ -641,7 +642,7 @@
         c.gwManual = { pt: num(gwP.pt), tier: 0, tierName: "", at: gwP.at || "" };
       }
     } else {
-      /* 63차 (v148) — 내 총점 = 레벨 점수(API) + 주간 미션 풀참 누적 점수(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력)
+      /* 63차 (v148) — 내 총점 = 레벨 점수(API) + 보스 점수(API 격파 ∪ 클리어 보스 입력) — v193 주간 미션 포인트 제거
          · 클리어 보스 입력(bossSelManual)은 계산기(c5c_cw_v1)와 저장·상태가 분리된 «실제 클리어 기록»이에요
          · v149 — API 격파 기록을 기본값으로 불러오고, 사용자가 직접 건드린 보스(다른 난이도·미격파)만 수동값으로 덮어써요
          · «내 점수» 직접 입력은 폐지(사용자 지시 «점수빼고») — 예전 저장값은 쓰지 않아요 */
@@ -660,10 +661,11 @@
       c.bossEffCount = bossSelCount(mergedSel0);
       c.bossEffPoint = bossSelPoint(B.CALC, mergedSel0);
       c.bossApiCount = bossSelCount(apiSel0);
+      /* v193 — 주간 성장 미션은 포인트 0점(챌린저스 코인 1,500/주)이라 총점에 더하지 않아요 — 총점 = 레벨 점수 + 보스 점수 */
       var wm0 = weeklyMissionInfo();
-      /* 주간 미션은 Lv.260+ 챌린저스 패스 참여부터 — 260 미만은 주간 미션 점수를 더하지 않음 */
-      c.weeklyWeeks = (c.lv >= 260) ? wm0.weeks : 0;
-      c.weeklyPoint = (c.lv >= 260) ? wm0.point : 0;
+      c.weeklyWeeks = 0;
+      c.weeklyPoint = 0;
+      c.weeklyCoin = (c.lv >= 260) ? wm0.coin : 0;
       if (B.CALC && B.CALC.challengers && typeof B.CALC.challengers.calc === "function") {
         res = safe(function () {
           return B.CALC.challengers.calc({ level: c.lv, exp: num(d.exp), bosses: mergedSel0 });
@@ -672,10 +674,10 @@
       if (res && typeof res.totalPoint === "number") {
         c.levelPoint = res.level ? res.level.point : 0;
         c.bossPoint = res.boss ? res.boss.point : 0;
-        c.points = res.totalPoint + c.weeklyPoint;
+        c.points = res.totalPoint;
       } else {
         c.levelPoint = levelPoints(c.lv, num(d.exp));
-        c.points = c.levelPoint + c.weeklyPoint;
+        c.points = c.levelPoint;
       }
 
       /* (옛 회귀 호환) 같은 세션에서 applyPointManual 로 명시 호출된 경우만 — 예전 스냅샷 계산 그대로 */
@@ -699,7 +701,7 @@
         c.points = Math.max(0, Math.min(150000, c.pointBase + addLv + addBoss));
       }
 
-      /* 티어 — 점수(레벨 + 주간 미션 풀참 + 클리어 보스 입력)에서 산출(힐데 게이트 포함).
+      /* 티어 — 점수(레벨 + 클리어 보스 입력)에서 산출(힐데 게이트 포함).
          64차 (v151) — 수동 티어 고정과 0차 스킬 버프 덮어쓰기를 없앴어요. 점수 하나로만 매겨요. */
       var ti = tierInfoFrom(c.points, res);
       c.tier = ti.tier;
@@ -1442,7 +1444,7 @@
     if (kind === "tier" && c && c.pointsManual){
       o = { t: "수동 점수", k: "man", tip: "기준 점수 " + comma(c.pointBase) + "점(직접 입력) + 이후 레벨·보스 증가분으로 그린 카드예요" };
     } else if (kind === "tier" && c && c.bossManCount > 0){
-      o = { t: "수동 보스 " + c.bossManCount + "종", k: "man", tip: "「클리어 보스 입력」 " + c.bossManCount + "종(보스 미션 " + comma(c.bossManPoint) + "점) + 레벨·주간 미션·API 격파 기록으로 계산했어요" };
+      o = { t: "수동 보스 " + c.bossManCount + "종", k: "man", tip: "「클리어 보스 입력」 " + c.bossManCount + "종(보스 미션 " + comma(c.bossManPoint) + "점) + 레벨·보스·API 격파 기록으로 계산했어요" };
     } else if (manOnly){
       o = { t: "수동 입력", k: "man", tip: "게임 기록 없이 직접 넣은 레벨만으로 그린 카드예요" };
     } else if (mix){
@@ -1456,7 +1458,7 @@
     return '<span class="c5d-src ' + o.k + '" title="' + esc(o.tip) + '">' + esc(o.t) + '</span>';
   }
   /* 64차 (v151) — 0차 스킬(챌린저스 버프) 자동 티어 배지·안내는 더 이상 쓰지 않아요.
-     현재 티어는 레벨 점수 + 주간 미션 풀참 + 클리어 보스 입력 합산 점수 하나로만 매겨요
+     현재 티어는 레벨 점수 + 클리어 보스 입력 합산 점수 하나로만 매겨요 (v193 — 주간 미션 포인트 0점)
      (사용자 지시 «밑에클리어보스입력한거로반영되게해라» · 계산과 어긋나는 덮어쓰기 금지). */
   function buffTierView(c){ return null; }
   function buffTierBadge(c){ return ""; }
@@ -1490,7 +1492,7 @@
       + '<div class="c5d-bossin-sum">' + (has
           ? '· 체크한 보스 <b>' + n + '종</b> · 보스 미션 <b>+' + comma(pt) + '점</b>'
           : '· 체크한 보스 없음 — 클리어한 보스를 찍으면 점수가 정확해져요') + '</div>'
-      + '<div class="c5d-bossin-note">· 클리어한 보스를 찍으면 레벨·주간 미션 점수까지 자동 계산돼요</div>';
+      + '<div class="c5d-bossin-note">· 클리어한 보스를 찍으면 레벨·보스 점수까지 자동 계산돼요</div>';
   }
   function charCard(B, c) {
     var d = B.data;
@@ -1771,7 +1773,7 @@
          어느 목표 기준인지 «목표 그랜드마스터 110,000점» 으로 적는다(목표가 챌린저면 150,000 그대로). */
     var giTop = goalInfo(B);
     var denom = Math.max(1000, Math.min(MAX_POINT, num(giTop.pt) || MAX_POINT));
-    /* 63차 (v148) — 내 점수 = 레벨 점수 + 주간 미션 풀참 누적(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력).
+    /* 63차 (v148) — 내 점수 = 레벨 점수 + 보스 점수(API 격파 ∪ 클리어 보스 입력) — v193 주간 미션 포인트 제거.
        «내 점수» 직접 입력이 없어졌어도 계산된 점수와 게이지를 그대로 보여 줘요. */
     var gaugePts = c.has ? pts : 0;
     var h = head
@@ -1803,11 +1805,10 @@
 
     h += '<div class="c5d-kvrow">'
       + '<span class="c5d-kv2">레벨 점수 <b>' + (c.has ? comma(c.levelPoint) : "—") + '</b></span>'
-      + '<span class="c5d-kv2">주간 미션 <b>' + (c.has ? comma(c.weeklyPoint) : "—") + '</b>'
-        + (c.has && c.weeklyWeeks ? ' <i class="c5d-est2">' + num(c.weeklyWeeks) + '주 풀참</i>' : '') + '</span>'
       + '<span class="c5d-kv2">보스 점수 <b>' + (c.has ? comma(c.bossPoint) : "—") + '</b>'
         + (c.bossManCount ? ' <i class="c5d-est2">클리어 입력 ' + num(c.bossManCount) + '종 포함</i>' : '') + '</span>'
       + '</div>'
+      + '<div class="c5d-sub2" style="display:block;margin-top:5px">· 주간 성장 미션은 포인트 대신 <b>챌린저스 코인 1,500/주</b>를 줘요 (주 1회 · 최대 13주)</div>'
       + '</div>';
     return h;
   }
@@ -6842,32 +6843,8 @@
     if (!add) add = 7;
     return addDays(t0, add + Math.max(0, (num(weeks) || 1) - 1) * 7);
   }
-  /* 62차 (v145) — 시즌 종료(2027-03-18 점검 전)까지 남은 주간 미션 주 수 (주간 초기화 = 매주 목요일 00:00)
-     · index.html calEvents 와 같은 기준: 주간 초기화는 12/17 ~ 3/11 (3/18 은 시즌 종료 뒤라 제외)
-     · 이번 주는 이미 시작된 주라 넣지 않고, 오늘 뒤에 오는 주간 초기화 수만 센다 → 12/19 기준 12주(12/24~3/11)
-     · 주 1회 × 500점 → 남은 주간 출석 점수(remWeekly)로 쓴다 */
-  var SEASON_END_AT = new Date(2027, 2, 18);             /* 2027-03-18(목) 점검 전 종료 */
-  var SEASON_LAST_RESET = new Date(2027, 2, 11);         /* 마지막 주간 초기화(목) */
-  function seasonRemainWeeks() {
-    var t = todayD();
-    if (t.getTime() >= SEASON_END_AT.getTime()) return 0;
-    var add = (4 - t.getDay() + 7) % 7;                  /* 다음 목요일까지 며칠 */
-    if (!add) add = 7;
-    var next = addDays(t, add);
-    if (next.getTime() > SEASON_LAST_RESET.getTime()) return 0;
-    return Math.round((SEASON_LAST_RESET.getTime() - next.getTime()) / (7 * 86400000)) + 1;
-  }
-  /* 오늘 뒤부터 D(포함)까지의 주간 초기화(목요일 0시) 수 — v145 «목표 레벨 예상일까지 남은 주간 출석»
-     · 12/19 → 1/9 이면 12/24 · 12/31 · 1/7 = 3주 */
-  function weeklyResetsUntil(D) {
-    var t = todayD();
-    if (!D || !D.getTime || D.getTime() <= t.getTime()) return 0;
-    var add = (4 - t.getDay() + 7) % 7;
-    if (!add) add = 7;
-    var next = addDays(t, add);
-    if (next.getTime() > D.getTime()) return 0;
-    return Math.floor(Math.round((D.getTime() - next.getTime()) / 86400000) / 7) + 1;
-  }
+  /* v193 — 「주간 출석 점수(주 500점)」 계산은 없앴어요.
+     인게임 주간 성장 미션은 챌린저스 코인 1,500/주만 주고 포인트는 0점이에요(IMG_4887 · IMG_4890). */
   /* 시즌5 보스 미션 총 풀 — C5_CALC 챌린저스 표의 max.boss(159,700)를 그대로 읽고, 없으면 같은 값 */
   function cwBossPoolMax(B) {
     try {
@@ -6923,8 +6900,7 @@
     if (!out) out = num(c.bossPoint);
     return { point: out, sel: sel };
   }
-  /* 공식 주간 미션 상한 — 미션당 100점 × 최대 5개 = 주 500점 */
-  var WEEKLY_MISSION_CAP = 500;
+  /* v193 — 주간 성장 미션은 포인트 0점 · 코인 1,500/주 (이전 «주 500점» 상한 폐지 · WEEKLY_MISSION_COIN 은 위 weeklyMissionInfo 옆) */
   var HILDE_RANK = { easy: 1, normal: 2, hard: 3, extreme: 4 };
   function hildeNeedFor(target) {
     if (target >= 150000) return "extreme";
@@ -6945,7 +6921,7 @@
       return { v: "—", m: "일반 월드 캐릭터 — 챌린저스 시즌 점수·주간 미션 계획은 쓰지 않아요" };
     }
     var wb = etaWeeklyBoss(B, c);
-    /* 63차 (v148) — 내 점수 = 레벨 점수 + 주간 미션 풀참 누적(현재 주차까지) + 보스 점수(API 격파 ∪ 클리어 보스 입력) */
+    /* 63차 (v148) — 내 점수 = 레벨 점수 + 보스 점수(API 격파 ∪ 클리어 보스 입력) — v193 주간 미션 포인트 0점 */
     var total = num(c.points);
     var noBossHint = (c && !c.bossEffCount && !c.pointsManual) ? " · 클리어한 보스를 찍으면 점수가 정확해져요" : "";
     var needHilde = hildeNeedFor(target);
@@ -6960,7 +6936,7 @@
       var TG = TIERS[gi];
       if (TG.point && TG.point <= target && !TG.rank) goalNo = TG.n;
     }
-    /* 63차 (v148) — 내 점수를 직접 입력하지 않아도 레벨 + 주간 미션 풀참 + 보스 점수로 계속 계산해요
+    /* 63차 (v148) — 내 점수를 직접 입력하지 않아도 레벨 + 보스 점수로 계속 계산해요 (v193 주간 미션 포인트 0점)
        · 클리어한 보스를 하나도 체크하지 않았으면 설명 끝에 «클리어한 보스를 체크하면 정확한 점수가 계산돼요» 안내를 붙여요 */
     var nowNo = c.tier ? num(c.tier.n) : 0;
     if (goalNo && nowNo >= goalNo) {
@@ -6979,15 +6955,12 @@
         + " — 넘으면 " + gName + noBossHint };
     }
     var needPts = Math.max(0, target - total);
-    /* 260 미만 — 레벨 · 보스 점수는 1회성이라 주 1,500 같은 고정값을 쓰지 않는다 */
+    /* 260 미만 — 레벨 · 보스 점수는 1회성이라 고정값을 쓰지 않는다 */
     if (!c.lv || c.lv < 260) {
-      return { v: "Lv.260 후", m: "+" + comma(needPts) + "점 · 레벨 260 달성 후 계산 (주간 미션 상한 주 " + WEEKLY_MISSION_CAP + "점)" + needHildeTxt + noBossHint };
+      return { v: "Lv.260 후", m: "+" + comma(needPts) + "점 · 레벨 260 달성 후 계산" + needHildeTxt + noBossHint };
     }
-    /* 62차 (v145) — 목표 레벨까지 남은 레벨 미션 점수 + 목표 레벨 예상일까지의 주간 출석 + 보스 미션 필요분으로 나눠 계산
-       · 61차(v144)까지는 레벨 점수만 빼고 «주간 미션 주 500»으로 나눠(weeks=Math.ceil(afterLv/500)) 40주가 넘으면
-         무조건 «시즌 내 어려움»을 띄웠어요 — 50,000점을 넣어도 +60,000점 → 121주 → 시즌 내 어려움(사용자 지적)
-       · 사용자 지시(«예상을 해당레벨이찍히는날짜로해») — 예상일은 «Lv.285» 카드와 같은 목표 레벨 예상일(etaGoalLv)이에요.
-         그 날까지 모이는 주간 출석(주간 초기화 수 × 500)을 먼저 빼고, 남은 몫을 «보스 +N점 필요»로 적어요 */
+    /* v193 — 주간 성장 미션은 포인트 0점(챌린저스 코인 1,500/주)이라 «주간 출석 점수» 몫을 빼지 않아요.
+       남은 점수 = 목표 레벨까지의 레벨 미션 + 보스 미션 필요분으로만 나눕니다 (예상일은 «Lv.285» 카드와 같은 etaGoalLv). */
     var goalLv = num(goal && goal.lv) || 285;
     var lvRest = 0;
     if (goalLv > c.lv) {
@@ -6995,22 +6968,16 @@
       lvRest = Math.max(0, Math.min(needPts, lpGoal - num(c.levelPoint)));
     }
     var goalDate = etaGoalLv(c.lv, num(B && B.data && B.data.exp), goalLv);   /* 목표 레벨 예상일 — 이미 달성했으면 null */
-    var remWeeks = seasonRemainWeeks();
-    var remWeekly = remWeeks * WEEKLY_MISSION_CAP;
-    var weeklyByGoal = goalDate ? Math.min(weeklyResetsUntil(goalDate), remWeeks) * WEEKLY_MISSION_CAP : remWeekly;
-    var bossNeed = Math.max(0, needPts - lvRest - weeklyByGoal);
+    var bossNeed = Math.max(0, needPts - lvRest);
     var lvMemo = lvRest > 0 ? "Lv." + goalLv + " +" + comma(lvRest) : "";
     if (bossNeed <= 0) {
-      /* 레벨 점수 + 주간 출석만으로 목표 점수를 채울 수 있어요 → 남은 주수(또는 그 주의 초기화 날짜) */
-      var afterLv = Math.max(0, needPts - lvRest);
-      var weeks = Math.ceil(afterLv / WEEKLY_MISSION_CAP);
+      /* 레벨 미션만으로 목표 점수를 채울 수 있어요 → 목표 레벨 예상일(있으면) · «레벨 미션으로 채워요» */
       var fillBits = [];
       if (lvRest > 0) fillBits.push(lvMemo);
-      if (afterLv > 0) fillBits.push("남은 주간 출석 +" + comma(afterLv));
       return {
-        v: weeks <= 0 ? "1주 내" : etaMd(etaNextReset(weeks)),
+        v: goalDate ? ("예상 " + etaMd(goalDate)) : "레벨 미션",
         m: "남은 +" + comma(needPts) + "점" + (fillBits.length ? " (" + fillBits.join(" · ") + ")" : "")
-          + (weeks > 0 ? " · 주간 미션 주 " + WEEKLY_MISSION_CAP + " → " + weeks + "주" : " · 레벨 미션으로 채워요")
+          + " · 레벨 미션으로 채워요"
           + needHildeTxt + noBossHint
       };
     }
@@ -7018,20 +6985,14 @@
        목표 레벨을 이미 찍었으면 «보스 +N점». 시즌5 보스 미션 총 풀(159,700)에서 이미 잡은 몫을 빼고도
        남은 시즌에 target 에 못 닿는 «진짜 불가능»일 때만 «시즌 내 어려움»으로 적어요. */
     var goalDateTxt = goalDate ? etaMd(goalDate) : "";
-    var weekMemo = weeklyByGoal > 0 ? "주간 출석 +" + comma(weeklyByGoal) : "";
     var needBits = [];
-    if (goalDate) {
-      needBits.push("레벨 +" + comma(lvRest));
-      if (weekMemo) needBits.push(weekMemo);
-    } else if (weekMemo) {
-      needBits.push(weekMemo);
-    }
+    if (goalDate) needBits.push("레벨 +" + comma(lvRest));
     var remainMemo = (goalDate ? "Lv." + goalLv + " 예상일(" + goalDateTxt + ") 기준 · " : "")
       + "남은 +" + comma(needPts) + "점" + (needBits.length ? " (" + needBits.join(" · ") + ")" : "");
     var bossPool = cwBossPoolMax(B);
     var earnedBoss = Math.min(bossPool, Math.max(0, Math.max(num(c.bossPoint), total - num(c.levelPoint))));
     var remainBoss = Math.max(0, bossPool - earnedBoss);
-    if (total + lvRest + weeklyByGoal + remainBoss < target) {
+    if (total + lvRest + remainBoss < target) {
       return {
         v: "시즌 내 어려움",
         m: remainMemo + " · 보스 +" + comma(bossNeed) + "점 필요 — 남은 보스 미션 최대 +" + comma(remainBoss) + "점이라 부족해요" + needHildeTxt + noBossHint
@@ -8521,7 +8482,7 @@
     clearPointManual: clearPointManual,
     pointManualInfo: pointManualInfo,
     pointManualActive: pointManualActive,
-    /* 63차 (v148) — 클리어 보스 입력 (캐릭터별 실제 클리어 기록 · 계산기와 분리) + 주간 미션 풀참 누적 */
+    /* 63차 (v148) — 클리어 보스 입력 (캐릭터별 실제 클리어 기록 · 계산기와 분리) — v193 주간 미션 포인트 0점 */
     bossSelManual: bossSelManual,
     bossSelManualInfo: bossSelManualInfo,
     bossSelOverrides: bossSelOverrides,

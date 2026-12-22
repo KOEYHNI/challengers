@@ -700,14 +700,17 @@
     lotus: "노멀·하드·익스트림 모두 입장 Lv.190 — 보스 레벨 210과 다르게 본다",
     damien: "노멀·하드 모두 입장 Lv.190 — 보스 레벨 210과 다르게 본다"
   };
-  /* 주간 · 시즌 미션 코인 최대치 — 레벨 미션 + 보스 미션 코인과 '따로' 쌓인다
-     (시즌 내 주간 미션을 모두 채웠을 때의 상한 · 2026-12-17 사용자 확인값) */
-  var CW_MISSION_COIN = 34900;
-  /* v152 — 주간 미션(주 500점 · 최대 13주)을 계산기 총점에도 넣어요.
-     · 현황판(c5_tab_dash.weeklyMissionInfo)과 같은 주차 하나만 봐요 — 12/17(목) 오픈, 1주차 = 12/17~12/23 */
-  var CW_WEEKLY_CAP = 500;
+  /* v193 — 주간 성장 미션 코인 = 챌린저스 코인 1,500/주 (인게임 「주간/시즌미션」 확인 · IMG_4887 · IMG_4890)
+     · 주간 성장 미션은 포인트 보상이 없어요(0점) — v152 의 «주 500점» 가정은 폐지했어요
+     · 주 1회 × 최대 13주 = 19,500 */
+  var CW_WEEKLY_COIN = 1500;
   var CW_SEASON_WEEKS = 13;
   var CW_SEASON_START = [2026, 11, 17];
+  /* 주간 · 시즌 미션 코인 최대치 — 레벨 미션 + 보스 미션 코인과 '따로' 쌓인다
+     · 주간 성장 미션 13주 × 1,500 = 19,500 + 시즌 미션 15,400 = 34,900 (공식 표 교차검증) */
+  var CW_MISSION_COIN_WEEKLY = CW_SEASON_WEEKS * CW_WEEKLY_COIN;
+  var CW_MISSION_COIN_SEASON = 15400;
+  var CW_MISSION_COIN = CW_MISSION_COIN_WEEKLY + CW_MISSION_COIN_SEASON;
   function cwWeekNow() {
     try {
       var D = root.C5_TAB_DASH;
@@ -726,7 +729,7 @@
     } catch (e2) { return 0; }
   }
   C5.cwWeekNow = cwWeekNow;
-  C5._CW_WEEKLY_CAP = CW_WEEKLY_CAP;
+  C5._CW_WEEKLY_COIN = CW_WEEKLY_COIN;
   C5._CW_SEASON_WEEKS = CW_SEASON_WEEKS;
   /* 상급 코인 시즌 상한(이론값) — 모든 보스 미션을 최고 난이도로 다 잡았을 때. 루트별 획득과 구분해서 쓴다 */
   var CW_ADV_MAX = 620;
@@ -923,9 +926,9 @@
 
   /**
    * 챌섭 시즌5 포인트/코인/티어 계산.
-   * opts = { level: 282, exp: 0, bosses: { lotus:"hard", hilde:"normal", ... }, weeks: 1 }
+   * opts = { level: 282, exp: 0, bosses: { lotus:"hard", hilde:"normal", ... } }
    *  · bosses 값이 null/없으면 미격파. 난이도는 그 이하 난이도까지 자동 완료로 합산돼요.
-   *  · weeks = 주간 미션 참여 주차(0~13) · Lv.260+ 만 주당 500점 합산(v152 · 안 주면 0 — 직접 계산 호환).
+   *  · v193 — 주간 성장 미션은 포인트 0점(챌린저스 코인 1,500/주)이라 총점 = 레벨 점수 + 보스 점수예요.
    * 반환: { level:{point,coin}, boss:{point,coin,advancedCoin}, totalPoint, totalCoin,
    *         totalAdvancedCoin, tier, nextTier, blocked, tiers:[...], max }
    */
@@ -958,11 +961,8 @@
       rows.push({ id: b.id, name: b.name, diff: b.diffs[idx][0], point: p, coin: c, advancedCoin: a,
         needLv: needLv, locked: locked, counted: !locked });
     }
-    /* v152 — 주간 미션 참여 주차 × 500점(Lv.260+). weeks 를 안 주면 0(기존 직접 계산 호환) */
-    var wkWeeks = clamp(int(opts.weeks, 0), 0, CW_SEASON_WEEKS);
-    if (level < 260) wkWeeks = 0;
-    var wkPoint = wkWeeks * CW_WEEKLY_CAP;
-    var total = lvSum.point + bPoint + wkPoint;
+    /* v193 — 주간 성장 미션은 포인트 0점(챌린저스 코인 1,500/주). 총점 = 레벨 점수 + 보스 점수 */
+    var total = lvSum.point + bPoint;
     var tier = null, reached = [], blockedAll = [];
     for (var t = 0; t < CW_TIERS.length; t++) {
       var T = CW_TIERS[t];
@@ -994,8 +994,8 @@
     }
     return {
       level: lvSum, boss: { point: bPoint, coin: bCoin, advancedCoin: bAdv },
-      weekly: { weeks: wkWeeks, point: wkPoint, cap: CW_WEEKLY_CAP, totalWeeks: CW_SEASON_WEEKS },
-      weeklyPoint: wkPoint, weeklyWeeks: wkWeeks,
+      /* v193 — 주간 성장 미션은 포인트 0점 · 챌린저스 코인 1,500/주 (이전 weekly 점수 필드 폐지) */
+      weeklyPoint: 0, weeklyCoinPerWeek: CW_WEEKLY_COIN,
       totalPoint: total, totalCoin: lvSum.coin + bCoin, totalAdvancedCoin: bAdv,
       missionCoin: CW_MISSION_COIN, totalCoinAll: lvSum.coin + bCoin + CW_MISSION_COIN,
       gateLevel: gateLv, levelUnknown: !!gl.unknown, gateLevelFromChar: !!gl.fromChar,
@@ -1015,7 +1015,8 @@
       bossRows: rows,
       /* max 는 '이론 최대'(전 레벨·전 보스 난이도) — 화면의 획득 표기는 coinPlan(루트별)을 써요.
          v123: 예전 coin(87,000)을 '획득'처럼 쓰던 자리가 총량 불일치의 원인이었다 */
-      max: { level: 51900, boss: 159700, coin: 46200, coinTheoretical: 36000 + 51000, advanced: 250, advancedTheoretical: CW_ADV_MAX, missionCoin: CW_MISSION_COIN }
+      max: { level: 51900, boss: 159700, coin: 46200, coinTheoretical: 36000 + 51000, advanced: 250, advancedTheoretical: CW_ADV_MAX,
+        missionCoin: CW_MISSION_COIN, missionCoinWeekly: CW_MISSION_COIN_WEEKLY, missionCoinSeason: CW_MISSION_COIN_SEASON, weeklyCoin: CW_WEEKLY_COIN }
     };
   }
 
@@ -1499,7 +1500,8 @@
   C5.challengers = {
     BOSSES: CW_BOSSES, TIERS: CW_TIERS, LEVEL_ROWS: LEVEL_ROWS, PRESETS: CW_PRESETS,
     SUPER: CW_SUPER, calc: challengersCalc, levelPoints: levelPoints, levelSum: cwLevelSum,
-    boss: cwBoss, MISSION_COIN: CW_MISSION_COIN, ADV_MAX: CW_ADV_MAX,
+    boss: cwBoss, MISSION_COIN: CW_MISSION_COIN, MISSION_COIN_WEEKLY: CW_MISSION_COIN_WEEKLY,
+    MISSION_COIN_SEASON: CW_MISSION_COIN_SEASON, WEEKLY_COIN: CW_WEEKLY_COIN, ADV_MAX: CW_ADV_MAX,
     /* 루트별 코인 획득 요약 — 추천(코인 계획)과 코인샵이 같은 숫자를 쓰게 하는 한 곳 (v123)
        · 일반 코인 획득 = 레벨+보스 coin + 주간·시즌 미션 최대
        · 상급 코인 = 그 루트에서 실제로 버는 값 (620은 전 보스 이론값) */
@@ -1662,14 +1664,14 @@
   C5.totalPoint = function () {
     try {
       var st = C5._cwEffective();
-      var c = challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses, weeks: st.weeks });
+      var c = challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses });
       return c.totalPoint;
     } catch (e) { return 0; }
   };
   C5.tierNo = function () {
     try {
       var st = C5._cwEffective();
-      var c = challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses, weeks: st.weeks });
+      var c = challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses });
       return c.tier ? c.tier.n : 0;
     } catch (e) { return 0; }
   };
@@ -1683,16 +1685,14 @@
     var real = null;
     try { real = C5._realCwState(); } catch (e0) { real = null; }
     var base = (real && real.level >= 260) ? real : C5._defaultCwState();
-    if (base && base.weeks == null) base.weeks = cwWeekNow();
     /* ★ 초기화(cleared)도 «사용자가 정한 상태»다 (v138 · P0)
        · 전에는 초기화가 touched:false 로 저장돼 _cwEffective 가 저장값을 통째로 버리고
          기본 프리셋(Lv.285 · 그마 · 118,400점)을 되살렸다 — «비웠어요» 안내와 화면이 반대였어요. */
     if (!saved || !saved.bosses || !(saved.touched || saved.cleared)) return base;
     /* ★ v152 — v151 이하 예전 저장값(lvManual·weeks 없음)은 «현재 캐릭터 기본값»으로 되돌려요.
-       · 예전에 조금 만졌던 목표 레벨 Lv.274 · 보스 14종 같은 낡은 값이 남아 현황판(현재 캐릭터)과
-         계산기 점수가 서로 달랐어요(사용자 지적 «두갸점수도다름»). 이제 직접 바꾼 흔적(lvManual·weeks)이
-         있는 v152 저장값만 유지하고, 예전 값은 현재 레벨·이번 주 격파·현재 주차로 새로 시작해요. */
-    if (saved.lvManual == null && saved.weeks == null && saved.cleared !== true) return base;
+       · v193 — 주간 미션 참여 주차(weeks) 셀렉트를 없앴어요. 새로 저장하는 값에는 cwVer:193 을 붙여
+         v152~v192 저장값(weeks 있음)과 함께 유지해요. */
+    if (saved.lvManual == null && saved.weeks == null && saved.cleared !== true && saved.cwVer == null) return base;
     var curLv0 = 0;
     try { curLv0 = int(C5._charLevel(), 0); } catch (eCv0) { curLv0 = 0; }
     var lv0 = clamp(int(saved.level, 0), 0, 295);
@@ -1706,8 +1706,6 @@
     if (lvManual0) st.lvManual = true;
     /* 주간·시즌 미션 코인 합계 토글도 같이 살린다 */
     if (saved.mission === false) st.mission = false;
-    /* 주간 미션 참여 주차 — 저장값이 없으면 현재 진행 주차(2026-12-20 기준 1주차 · +500점) */
-    st.weeks = (saved.weeks == null) ? cwWeekNow() : clamp(int(saved.weeks, 0), 0, CW_SEASON_WEEKS);
     for (var i = 0; i < CW_BOSSES.length; i++) {
       var b = CW_BOSSES[i], v = saved.bosses[b.id];
       st.bosses[b.id] = v && cwDiffIndex(b, v) >= 0 ? v : null;
@@ -1739,7 +1737,7 @@
       else if (d && d.level) lv = int(d.level, 0);
       if (d && d.exp != null) exp = clamp(num(d.exp, 0), 0, 99.999);
     } catch (e4) {}
-    var st = { level: lv >= 260 ? lv : 0, exp: exp, bosses: {}, touched: false, board: true, weeks: cwWeekNow() };
+    var st = { level: lv >= 260 ? lv : 0, exp: exp, bosses: {}, touched: false, board: true };
     /* v152 — API 스케줄러 격파 ∪ 현황판 «클리어 보스 입력» 최종 선택(bossSelEffective) —
        미격파로 내린 보스까지 반영해 한 기준으로 통일해요 */
     var effB = null;
@@ -1777,7 +1775,7 @@
     var st = null;
     try { st = C5._cwBoardState(ctx); } catch (e) { st = null; }
     if (!st) return null;
-    try { return challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses, weeks: st.weeks }); } catch (e2) { return null; }
+    try { return challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses }); } catch (e2) { return null; }
   };
   C5.calc = {
     liberation: liberationCalc, challengers: challengersCalc, crystals: crystalsCalc,
@@ -1798,7 +1796,7 @@
    * ─────────────────────────────────────────────────────────────────────── */
   C5.cwResult = function () {
     var st = C5._cwEffective();
-    return challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses, weeks: st.weeks });
+    return challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses });
   };
   /* 안전망 — 계산기를 직접 만졌을 때(touched)만 CH5.score 를 계산값으로 바꿔요.
      · c5_tab_rest.js 의 cwCalc 가 같은 규칙(touched → 계산값)으로 맞춰져 있지만,
@@ -1808,7 +1806,7 @@
   function cwScoreOverride(o) {
     return (o && typeof o === "object") ? o : {};
   }
-  function cwResultFor(st) { return challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses || {}, weeks: st.weeks }); }
+  function cwResultFor(st) { return challengersCalc({ level: st.level, exp: st.exp, bosses: st.bosses || {} }); }
   function installScoreHook() {
     var CH = root.CH5;
     if (!CH || typeof CH.score !== "function") return false;
@@ -2057,7 +2055,6 @@
         }
       }
     } catch (eMan0) {}
-    st.weeks = cwWeekNow();
     return st;
   };
   C5._defaultCwState = function () {
@@ -2138,12 +2135,7 @@
     /* placeholder '260~295'가 88px에서 '260~29'로 잘리던 문제 — 글자 크기·여백을 줄여 끝까지 보이게 (P1) */
     ".c5cw-lvinp::placeholder{font-size:11px;font-weight:700;letter-spacing:-.2px;color:#7b8296;opacity:1}",
     ".c5cw-lvinp::-webkit-input-placeholder{font-size:11px;font-weight:700;letter-spacing:-.2px;color:#7b8296}",
-    /* v152 — 주간 미션 참여 주차 셀렉트 */
-    ".c5cw-wkrow{display:flex;align-items:center;justify-content:center;gap:10px;margin:-4px 0 12px;flex-wrap:wrap}",
-    ".c5cw-wktxt{text-align:right;line-height:1.25}",
-    ".c5cw-wktxt b{display:block;font-size:12px;color:#f2f4fa}",
-    ".c5cw-wktxt span{font-size:10px;color:#8e95a8}",
-    ".c5cw-wksel{padding:6px 10px;border-radius:99px;background:#191919;border:1px solid #313131;color:#fff;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;min-height:34px}",
+    /* v193 — 주간 미션 참여 주차 셀렉트(.c5cw-wkrow/.c5cw-wksel) 없앰 (주간 성장 미션은 포인트 0점 · 코인 1,500/주) */
     ".c5cw-bhd{text-align:center;margin-bottom:8px}",
     ".c5cw-bhd b{display:block;font-size:12.5px;color:#f3f5fa}",
     ".c5cw-bhd span{font-size:10px;color:#8a92a6}",
@@ -3719,20 +3711,7 @@
       /* 숫자 입력칸은 포커스 상태에서 휠을 굴리면 값이 바뀌다 — 스크롤하려다 레벨이 바뀌는 사고 방지 (P1) */
       ' onwheel="this.blur();return false;" onfocus="this.dataset.old=this.value" onblur="if(this.dataset.old!==undefined){delete this.dataset.old;}">');
     h.push('</div>');
-    /* v152 — 주간 미션 참여 주차 셀렉트(0주차 ~ 13주차 · 디폴트: 현재 진행 주차 — 12/20 기준 1주차 +500점) */
-    var wkNow = cwWeekNow();
-    var wkSel = (st.weeks == null) ? wkNow : clamp(int(st.weeks, 0), 0, CW_SEASON_WEEKS);
-    /* v178 P1-1 — challengersCalc 는 목표 레벨이 비어 있거나 Lv.260 미만이면 주간 미션 주차를 0으로 계산해요.
-       셀렉트 표시도 같은 0주차로 맞춰 «1주차 · +500점» 이라고 보이면서 +0점인 모순을 없앤다 */
-    var wkLvOk = num(st.level, 0) >= 260;
-    var wkShown = wkLvOk ? wkSel : 0;
-    var wkOpts = "";
-    for (var wi = 0; wi <= CW_SEASON_WEEKS; wi++) {
-      wkOpts += '<option value="' + wi + '"' + (wi === wkShown ? ' selected' : '') + '>' + wi + '주차 · +' + comma(wi * CW_WEEKLY_CAP) + '점' + (wi === wkNow ? ' (현재)' : '') + '</option>';
-    }
-    h.push('<div class="c5cw-wkrow"><span class="c5cw-wktxt"><b>주간 미션 참여</b><span>Lv.260+ · 주 500점</span></span>' +
-      '<select class="c5cw-wksel" data-k="weeks" aria-label="주간 미션 참여 주차"' + (wkLvOk ? '' : ' disabled') + '>' + wkOpts + '</select></div>');
-    if (!wkLvOk) h.push('<div class="c5c-note">· 목표 레벨이 비어 있어(<b>Lv.260 미만</b>) 주간 미션은 <b>0주차 · +0점</b>으로 계산해요 — Lv.260 이상을 넣으면 고른 주차 점수가 반영돼요</div>');
+    /* v193 — 주간 미션 참여 주차 셀렉트 없앰 — 주간 성장 미션은 포인트 0점(챌린저스 코인 1,500/주)이에요 */
     /* 레벨 입력이 범위를 벗어나 잘린 경우 그 사실을 보여 준다(조용히 바꾸지 않아요) */
     if (box._cwLvMsg) h.push('<div class="c5c-warn">' + box._cwLvMsg + '</div>');
     /* 빈 레벨 — 두 가지 기준을 한 화면에서 같이 밝힌다 (P1 · 2026-12-17 v124)
@@ -3864,7 +3843,6 @@
     h.push('<div class="c5cw-sumh" style="margin-top:8px">획득 포인트 출처</div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl">레벨 미션</span><b>' + comma(res.level.point) + '</b></div>');
     h.push('<div class="c5cw-sumrow"><span class="lbl">보스 미션</span><b>' + comma(res.boss.point) + '</b></div>');
-    h.push('<div class="c5cw-sumrow"><span class="lbl">주간 미션 <i class="c5cw-max">' + (res.weekly ? res.weekly.weeks : 0) + '주차 × ' + comma(CW_WEEKLY_CAP) + '</i></span><b>' + comma(res.weekly ? res.weekly.point : 0) + '</b></div>');
     h.push('</div>');
 
     if (res.blocked) {
@@ -3899,7 +3877,7 @@
       } catch (ePos) {}
     }
 
-    function save() { st.touched = true; C5._write(C5._KEY_CW, st); }
+    function save() { st.touched = true; st.cwVer = 193; C5._write(C5._KEY_CW, st); }
     /* 계산기는 독립 시뮬레이터 — 현황판(CH5.score)을 덮어쓰지 않고 계산기 내부만 갱신해요.
        다만 같은 화면의 '지금 계산값'·머리글 문구는 바로 맞추고, 현황판의 코인·점수 카드도
        api.rerender() 로 다시 그린다(코인 값이 옛 값으로 남던 문제 · P0 · 2026-12-17) */
@@ -3948,7 +3926,7 @@
         var pkey = t.getAttribute("data-p");
         var p = CW_PRESETS[pkey];
         if (!p) return;
-        var prev = { level: st.level, exp: st.exp, bosses: Object.assign({}, st.bosses), touched: !!st.touched, mission: st.mission, weeks: st.weeks, lvManual: !!st.lvManual };
+        var prev = { level: st.level, exp: st.exp, bosses: Object.assign({}, st.bosses), touched: !!st.touched, mission: st.mission, lvManual: !!st.lvManual };
         var had = !!(prev.level || (prev.bosses && Object.keys(prev.bosses).length));
         /* ★ 초기화 = '내 캐릭터 기록(현황판)'으로 되돌리기 (v125 · 2026-12-17)
            · 전에는 버튼 설명은 「현황판 그대로」인데 실제로는 Lv.0 · 보스 0개 → 0점이 되어
@@ -3971,7 +3949,7 @@
             if (dashR && typeof dashR.bossSelManual === "function") manR = dashR.bossSelManual(dR.name, C5) || {};
           } catch (eR) { manR = {}; }
           var hasManR = cwBossCount(manR) > 0;
-          st = { level: 0, exp: 0, bosses: hasManR ? manR : {}, touched: true, cleared: true, mission: prev.mission, weeks: (prev.weeks == null ? cwWeekNow() : prev.weeks), lvManual: true };
+          st = { level: 0, exp: 0, bosses: hasManR ? manR : {}, touched: true, cleared: true, mission: prev.mission, lvManual: true, cwVer: 193 };
           box._cwLvMsg = "";
           box._cwPresetNote = hasManR
             ? ("초기화 — 목표 레벨·보스 선택을 비웠어요 (클리어 보스 입력 " + cwBossCount(manR) + "종은 기본값으로 유지)")
@@ -3985,12 +3963,11 @@
         /* 입장 레벨을 지키는 루트로 적용 — 목표 레벨로 못 들어가는 보스가 있으면 대체한다 */
         var pf = null;
         try { pf = cwPresetFor(pkey); } catch (eP) { pf = null; }
-        var wkKeep = (prev.weeks == null ? cwWeekNow() : prev.weeks);
         if (!pf) {
-          st = { level: p.level, exp: p.exp || 0, bosses: Object.assign({}, p.bosses), touched: true, mission: prev.mission, weeks: wkKeep, lvManual: true };
+          st = { level: p.level, exp: p.exp || 0, bosses: Object.assign({}, p.bosses), touched: true, mission: prev.mission, lvManual: true, cwVer: 193 };
           box._cwPresetNote = p.note || "";
         } else {
-          st = { level: pf.level, exp: pf.exp || 0, bosses: Object.assign({}, pf.bosses), touched: true, mission: prev.mission, weeks: wkKeep, lvManual: true };
+          st = { level: pf.level, exp: pf.exp || 0, bosses: Object.assign({}, pf.bosses), touched: true, mission: prev.mission, lvManual: true, cwVer: 193 };
           box._cwPresetNote = pf.note || "";
         }
         box._cwLvMsg = "";
@@ -4021,12 +3998,6 @@
     };
     box.onchange = function (e) {
       var t = e.target, key = t.getAttribute && t.getAttribute("data-k");
-      if (key === "weeks") {
-        st.weeks = clamp(int(t.value, 0), 0, CW_SEASON_WEEKS);
-        box._cwPresetNote = "";
-        save(); paintCw(api, box, openBossId); afterChange(api);
-        return;
-      }
       if (key !== "level") return;
       applyLevel(t.value, false);
     };
