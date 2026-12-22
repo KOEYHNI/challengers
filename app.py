@@ -1324,7 +1324,7 @@ def _recon_block(data, basic, guild_basic):
         "propensity": propensity, "pet": pet, "other": other, "titles": titles, "artifact": artifact,
         "union": {"no": _int(ur.get("use_preset_no"), 1) or 1, "state": strl(ur.get("union_state_stat")),
                   "raider": strl(ur.get("union_raider_stat")),
-                  "state_presets": _u_presets(ur.get("union_state_stat_preset")),
+                  "state_presets": _spec_union_rows(ur),
                   "raider_presets": _u_presets(ur.get("union_raider_stat_preset"))},
         "ability_no": _int(_dict(data.get("ability")).get("preset_no"), 1) or 1,
         "equip_no": _int(eq_raw.get("preset_no"), 1) or 1, "title_no": 0,

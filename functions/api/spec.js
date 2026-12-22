@@ -717,7 +717,7 @@ function buildRecon(data, guildBasic) {
   return {
     skills, guild, symbols, hexastat, sets, hyper, propensity, pet, other, titles, artifact,
     union: { no: intVal(ur.use_preset_no, 1) || 1, state: strList(ur.union_state_stat), raider: strList(ur.union_raider_stat),
-      state_presets: urPresetList(ur.union_state_stat_preset),
+      state_presets: specUnionRows(ur),
       raider_presets: urPresetList(ur.union_raider_stat_preset) },
     ability_no: intVal(obj(data.ability).preset_no, 1) || 1,
     equip_no: intVal(eqRaw.preset_no, 1) || 1,
