@@ -2675,18 +2675,21 @@
      *  presetFactor 는 어빌·유니온·링크 몫(1.1838)만 남아요 → 같은 보스 세팅이 99,380 → 103,991(+4.64%)로 어긋났어요(다꺼 12-22).
      *  · 이 상태(장착 장비 == 자동 장비 && 다른 프리셋이 장착과 달라 pf≠1)에서만, 클래스별 실측 계수로 되돌려요.
      *  · 렌: maplescouter 99,380 / 엔진 103,991 = 0.95566 (헥사 93,049 / 97,364 도 같은 비율).
-     *  · v194 — 히어로(뢰잔 12-22 23:28 · 장착 P2 보스 장비 + 어빌 1 + 하이퍼 2): maplescouter 헥사 35,479 / 엔진 36,322
-     *    = 0.97679 (환산 43,794 / 44,934 = 0.97463 — 환산은 사이트 스냅샷이 Lv.276 시점이라 0.22% 낮게 잡혀서 헥사 기준으로 맞춰요).
-     *    이 상태에서 엔진은 환산 44,934 · 헥사 36,322 로 +2.38% 과대였어요(구 상태 「장착 P1·어빌 3·하이퍼 1」 계산은 35,482 로 사이트와 일치).
+     *  · v194 — 히어로(뢰잔 12-22 23:28 · 장착 P2 보스 장비 + 어빌 1 + 하이퍼 2): maplescouter 가 Lv.278 로 갱신된 실측(12-23 00:10 기준 · 보스380 43,818 / 헥사 35,498 · 보스300 44,369 / 헥사 35,903)
+     *    대비 엔진 44,934 / 36,322 → 환산 0.975164 · 헥사 0.977314. 이 상태의 엔진은 +2.38% 과대였고,
+     *    사이트 헥사/환산 비율(0.81015)이 엔진(0.80833)보다 0.22% 높아 두 비율이 따로예요.
      *  · 다른 클래스는 이 상태 표본이 없어 계수를 두지 않아요(측정되면 추가). */
-    const RECON_EQBOSS_K = { '렌': 0.95566, '히어로': 0.97679 };
+    const RECON_EQBOSS_K = { '렌': 0.95566, '히어로': { c: 0.975164, h: 0.977314 } };
     let eqBossFix = false;
     if (reconOn) {
       const _eqCur = U.num((state.data.equip || {}).equipped_no) || U.num((state.data.equip || {}).preset_no) || 1;
       if (String(presetIdx('eq')) === String(_eqCur) && Math.abs((pf || 1) - 1) > 1e-4) {
         eqBossFix = true;
         const _ek = RECON_EQBOSS_K[String(cls || '').trim()];
-        if (_ek != null) { estConvert = Math.round(estConvert * _ek); estHexa = Math.round(estHexa * _ek); }
+        if (_ek != null) {
+          if (typeof _ek === 'number') { estConvert = Math.round(estConvert * _ek); estHexa = Math.round(estHexa * _ek); }
+          else { estConvert = Math.round(estConvert * _ek.c); estHexa = Math.round(estHexa * _ek.h); }
+        }
       }
     }
     /* v192 — 6차 코어가 전부 30레벨(헥사 배율 1)이면 헥사환산이 환산을 넘지 않아요(아델 풀강 151,023 = 151,023).
