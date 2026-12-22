@@ -3474,7 +3474,7 @@
        · 기존 «다음에 올릴 6차 코어 · 강화 순서» 카드는 그대로 아래에 둔다(id c5d-six-old) */
     var jSixH = safe(function () { return jobSixthInner(B, fin); }, "");
     if (jSixH) {
-      h += '<div class="c5d-card c5d-hcard" id="c5d-six-job">' + jSixH + "</div>";
+      h += '<div class="c5d-card c5d-hcard" id="c5d-six-job" data-job="' + esc(fin) + '">' + jSixH + "</div>";
     }
     h += '<div class="c5d-card c5d-hcard" id="c5d-six-old">' + nxH + "</div>";
 
@@ -4501,7 +4501,9 @@
 
   /* ── v185: 타일 탭 플로팅 툴팁 (환산주스탯 툴팁과 같은 검은 팝오버) ──────────
      코어명 · 레벨 구간 · 이번 단계 필요 기운/조각 · 현재 강화 대비(누적) 필요량 */
-  var HX_TIP = { scope: "hero", idx: -1 };
+  /* v191 — 1~6순위 카드 툴팁도 같은 #c5hx-tip 상태를 써요 (mode: tile | hover | focus | six · anchor: 기준 요소) */
+  var HX_TIP = { scope: "hero", idx: -1, mode: "", anchor: null, el: null, at: 0 };
+  var HX_PTR_T = 0;
   function hxTipData(X, steps, costs, i) {
     var s = steps[i] || {}, c = costs[i] || {}, core = hxCore(X, s.c);
     var nm = coreLabel(core.n || "");
@@ -4545,26 +4547,31 @@
         if (el && el.parentNode && el.parentNode.removeChild) el.parentNode.removeChild(el);
       }
     } catch (e) {}
-    HX_TIP.idx = -1;
+    HX_TIP.idx = -1; HX_TIP.mode = ""; HX_TIP.anchor = null; HX_TIP.el = null;
   }
   function hxTipScopeX(doc, scope) {
     if (scope === "job") {
       var jw = (doc && doc.getElementById) ? doc.getElementById("c5hxj-wrap") : null;
       var jn = (jw && jw.getAttribute) ? (jw.getAttribute("data-job") || "") : "";
+      if (!jn) {
+        /* v191 — 아코디언이 없어도 1~6순위 카드(#c5d-six-job)의 직업으로 같은 데이터를 찾아요 */
+        var jsx = (doc && doc.getElementById) ? doc.getElementById("c5d-six-job") : null;
+        jn = (jsx && jsx.getAttribute) ? (jsx.getAttribute("data-job") || "") : "";
+      }
       return jn ? jobHexaX(jn) : null;
     }
     var H = (root && root.C5_HERO) || null;
     return H ? (H.hexaScouter || null) : null;
   }
-  function hxTipShow(doc, scope, idx) {
+  /* v191 — 기준 요소(anchor)가 타일이든 1~6순위 카드든 같은 #c5hx-tip 툴팁을 그려요 */
+  function hxTipShowAt(doc, scope, idx, anchor, mode) {
     hxTipHide(doc);
     try {
       var X = hxTipScopeX(doc, scope);
       if (!X) return;
       var st = hxState(scope), steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start);
       if (!steps[idx]) return;
-      var sel = (scope === "job") ? "#c5hxj-wrap" : "#c5hx-wrap";
-      var tile = (doc.querySelector) ? doc.querySelector(sel + ' [data-hx="tile"][data-i="' + idx + '"]') : null;
+      var tile = anchor;
       if (!tile || typeof tile.getBoundingClientRect !== "function" || !doc.createElement || !doc.body) return;
       var tip = doc.createElement("div");
       tip.id = "c5hx-tip"; tip.className = "c5hx-tip"; tip.setAttribute("role", "tooltip");
@@ -4583,8 +4590,13 @@
       if (top + th > vh - 8) top = Math.max(8, vh - th - 8);
       tip.style.left = Math.round(left) + "px"; tip.style.top = Math.round(top) + "px";
       tip.style.visibility = "visible";
-      HX_TIP.scope = scope; HX_TIP.idx = idx;
+      HX_TIP.scope = scope; HX_TIP.idx = idx; HX_TIP.mode = mode || "tile"; HX_TIP.anchor = tile; HX_TIP.el = tip; HX_TIP.at = Date.now();
     } catch (e) {}
+  }
+  function hxTipShow(doc, scope, idx) {
+    var sel = (scope === "job") ? "#c5hxj-wrap" : "#c5hx-wrap";
+    var tile = (doc.querySelector) ? doc.querySelector(sel + ' [data-hx="tile"][data-i="' + idx + '"]') : null;
+    hxTipShowAt(doc, scope, idx, tile, "tile");
   }
 
   /* ── 선택한 단계 요약(툴팁 대신 카드 안에 고정 표시) ── */
@@ -4791,10 +4803,27 @@
       if (!t || !t.closest) return;
       /* v185 — 툴팁 닫기 버튼 */
       if (t.closest("#c5hx-tip, .c5hx-tipx")) {
-        var scT = HX_TIP.scope || "hero";
+        var scT = HX_TIP.scope || "hero", modeT = HX_TIP.mode;
         hxTipHide(doc);
-        var stT = hxState(scT); stT.sel = -1; hxSave(scT);
-        hxRepaint(B, scT);
+        /* v191 — 1~6순위 카드 툴팁은 타일 선택(st.sel)을 건드리지 않아요 */
+        if (modeT !== "six") {
+          var stT = hxState(scT); stT.sel = -1; hxSave(scT);
+          hxRepaint(B, scT);
+        }
+        if (e.preventDefault) e.preventDefault();
+        return;
+      }
+      /* v191 — 「지금 강화해야 할 6차 코어」 1~6순위 카드: 탭하면 같은 #c5hx-tip 툴팁(아래 6차 아코디언의 같은 단계 idx)
+         · 같은 카드 재탭 · 바깥 탭 · 스크롤 · 닫기 버튼으로 닫혀요 · hover 로 막 뜬 직후의 탭은 «켜기(고정)» 로 봐요 */
+      var sixEl = t.closest('[data-hx="six"]');
+      if (sixEl) {
+        var inJob6 = !!(sixEl.closest && sixEl.closest("#c5d-six-job"));
+        var scope6 = inJob6 ? "job" : "hero";
+        var idx6 = hxInt(sixEl.getAttribute("data-i"));
+        var same6 = (HX_TIP.idx === idx6 && HX_TIP.scope === scope6 && HX_TIP.mode !== "tile");
+        var recent6 = same6 && (Date.now() - (HX_TIP.at || 0)) < 450;
+        if (same6 && !recent6) hxTipHide(doc);
+        else hxTipShowAt(doc, scope6, idx6, sixEl, "six");
         if (e.preventDefault) e.preventDefault();
         return;
       }
@@ -4802,10 +4831,12 @@
       if (!el) {
         /* v185 — 바깥 영역을 누르면 툴팁을 닫아요 */
         if (HX_TIP.idx >= 0) {
-          var scO = HX_TIP.scope || "hero";
+          var scO = HX_TIP.scope || "hero", modeO = HX_TIP.mode;
           hxTipHide(doc);
-          var stO = hxState(scO); stO.sel = -1; hxSave(scO);
-          hxRepaint(B, scO);
+          if (modeO !== "six") {
+            var stO = hxState(scO); stO.sel = -1; hxSave(scO);
+            hxRepaint(B, scO);
+          }
         }
         var acc = t.closest("details.c5hx-fold[open]");
         if (acc && !t.closest("summary,button,input,select,a,.c5hx-t,.c5hx-cell,[data-hx]")) {
@@ -4848,6 +4879,48 @@
       var target = (k === "tile" && st.sel >= 0 && HX_TIP.idx < 0) ? doc.getElementById("c5hx-sel") : null;
       try { if (target && target.scrollIntoView) target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (err) {}
     }, false);
+    /* v191 — 1~6순위 카드 툴팁: 데스크톱 마우스 hover · 키보드 focus, 모바일은 카드 탭(위 click) */
+    function hxSixCard(el) { return (el && el.closest) ? el.closest('[data-hx="six"]') : null; }
+    function hxSixScope(card) { return (card && card.closest && card.closest("#c5d-six-job")) ? "job" : "hero"; }
+    doc.addEventListener("mouseover", function (e) {
+      var card = hxSixCard(e && e.target);
+      if (!card) return;
+      var sc = hxSixScope(card), idx = hxInt(card.getAttribute("data-i"));
+      if (HX_TIP.idx === idx && HX_TIP.scope === sc && HX_TIP.mode !== "tile") return;
+      hxTipShowAt(doc, sc, idx, card, "hover");
+    }, false);
+    doc.addEventListener("mouseout", function (e) {
+      var t = e && e.target;
+      if (!t || !t.closest) return;
+      var rel = e.relatedTarget;
+      var card = t.closest('[data-hx="six"]');
+      if (card) {
+        if (rel && rel.closest && (rel.closest('[data-hx="six"]') === card || rel.closest("#c5hx-tip"))) return;
+        if (HX_TIP.mode === "hover" && HX_TIP.anchor === card) hxTipHide(doc);
+        return;
+      }
+      if (t.closest("#c5hx-tip") && HX_TIP.mode === "hover") {
+        if (rel && rel.closest && rel.closest('[data-hx="six"]') === HX_TIP.anchor) return;
+        hxTipHide(doc);
+      }
+    }, false);
+    doc.addEventListener("focusin", function (e) {
+      var card = hxSixCard(e && e.target);
+      if (!card) return;
+      if (HX_PTR_T && (Date.now() - HX_PTR_T) < 500) return;   /* 클릭·터치로 생긴 focus 는 탭 핸들러가 처리 */
+      var sc = hxSixScope(card), idx = hxInt(card.getAttribute("data-i"));
+      hxTipShowAt(doc, sc, idx, card, "focus");
+    }, false);
+    doc.addEventListener("focusout", function (e) {
+      var card = hxSixCard(e && e.target);
+      if (!card) return;
+      if ((HX_TIP.mode === "focus" || HX_TIP.mode === "hover") && HX_TIP.anchor === card) hxTipHide(doc);
+    }, false);
+    doc.addEventListener("scroll", function () {
+      if (HX_TIP.idx >= 0 && (HX_TIP.mode === "six" || HX_TIP.mode === "hover" || HX_TIP.mode === "focus")) hxTipHide(doc);
+    }, true);
+    doc.addEventListener("mousedown", function () { HX_PTR_T = Date.now(); }, true);
+    doc.addEventListener("touchstart", function () { HX_PTR_T = Date.now(); }, true);
   }
   function hxRepaint(B, scope) {
     var doc = (B && B.doc) || ((typeof document !== "undefined") ? document : null);
@@ -4938,7 +5011,8 @@
       var lvTxt = (core.t === "X" || /헥사스탯/.test(String(core.n || "")))
         ? (hxInt(c.from) + " → " + s.lv)
         : ((my != null) ? ("내 " + my + " → " + s.lv) : (c.from ? "Lv." + c.from + " → " + s.lv : "→ Lv." + s.lv));
-      h += '<div class="c5d-six' + (picks === 0 ? " now" : "") + '">'
+      /* v191 — 카드 전체가 #c5hx-tip 툴팁 트리거(data-hx="six" · data-i=아코디언 단계 idx · tabindex=0 으로 focus 도 표시) */
+      h += '<div class="c5d-six' + (picks === 0 ? " now" : "") + '" data-hx="six" data-i="' + i2 + '" data-rank="' + (picks + 1) + '" tabindex="0" role="button" aria-label="' + esc((picks + 1) + "순위 " + nm + " " + lvTxt + " 툴팁") + '">'
         + '<div class="c5d-sixh"><span class="c5d-st ' + (picks === 0 ? "pre" : "none") + '">' + (picks + 1) + '순위</span>'
         + '<span class="c5d-sixlv mono">' + lvTxt + '</span></div>'
         + '<div class="c5d-sixi">' + (u ? '<img class="c5d-ski" src="' + u + '" alt="">'
@@ -6140,6 +6214,8 @@
     /* 코어·링크·코어 타일 — 긴 이름은 1줄 … 말줄임, 탭하면 전체 펼침 */
     ".c5d-card,.c5d-hcard,.c5d-note{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}",
     ".c5d-six{min-width:0;overflow:hidden}",
+    ".c5d-six[data-hx=\"six\"]{cursor:pointer}",
+    ".c5d-six[data-hx=\"six\"]:focus-visible{outline:2px solid #ef4444;outline-offset:1px}",
     ".c5d-sixn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:0;line-height:1.3;cursor:pointer}",
     ".c5d-sixn.open{white-space:normal;overflow:visible;word-break:keep-all;overflow-wrap:anywhere}",
     ".c5d-core{max-width:100%;min-width:0;overflow:hidden;cursor:pointer}",

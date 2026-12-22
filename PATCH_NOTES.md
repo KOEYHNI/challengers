@@ -1,3 +1,14 @@
+## v191 (2026-12-22 KST · 「지금 강화해야 할 6차 코어」 1~6순위 카드에 `#c5hx-tip` 다크 플로팅 툴팁 추가 — 히어로 + 47직업 공통 · 기운순/조각순 전환 후에도 동작)
+
+- **🏷️ 1~6순위 카드 툴팁 (`c5_tab_dash.js` `sixthInner` · `hxTipShowAt` · `hxBind`)** — 사용자가 `IMG_4880`(직업 탭 「지금 강화해야 할 6차 코어」 카드 이름이 `오라 블레이드 VI/퓨리어…`, `인사이징 VI/파이널 어택 …`처럼 잘려 보임)을 보내며 "이부분애도툴팁적용좀"이라고 지시하고 `IMG_4881`(6차 강화 순서 타일 툴팁)을 "똑같은 형식" 예시로 보내, 1~6순위 카드 각각을 아래 `6차 강화 순서 추천` 아코디언의 같은 단계(`idx`)에 매핑해 기존 `#c5hx-tip` 툴팁을 그대로 띄웠어요.
+  - **공통 함수 추출**: `hxTipShowAt(doc, scope, idx, anchor, mode)` 로 기준 요소(anchor)만 받아 `#c5hx-tip`(position:fixed·z-index:9999·좌우 8px 클램프·위/아래 뒤집기)를 그려요. 기존 `hxTipShow`(타일 탭)와 1~6순위 카드가 같은 `hxTipHTML`/`hxTipData` 를 써서 형식·누적 기운·조각이 100% 일치해요 — 풀 코어명(예: `오라 블레이드 VI/퓨리어스 엣지`, `인사이징 VI/파이널 어택 VI/발할라 VI`, `헥사스탯3 떡작 (주보크)`) · `1→7 레벨` / `헥사스탯3 0→20 레벨` · `기운 X개, 조각 Y개 필요` · `현재 강화 대비(누적)` · 우측 상단 원형 `×` 닫기 버튼.
+  - **카드 마크업**: `sixthInner` 의 `.c5d-six` 카드에 `data-hx="six"` · `data-i="<아코디언 단계 idx>"` · `data-rank` · `tabindex="0"` · `role="button"` · `aria-label` 을 붙여 히어로(`#c5hx-six`) + 타 직업 47종(`#c5d-six-job` · `data-job` 추가) 공통으로 동작해요. 카드 클릭은 `hxBind` 클릭 위임에서 먼저 처리해 타일 선택(`st.sel`)·아코디언 상태를 건드리지 않아요.
+  - **상호작용**: 데스크톱(1440px)은 카드 `mouseover` hover 시 표시·`mouseout` 시 닫힘, `focusin`(키보드 Tab focus) 시 표시·`focusout` 시 닫힘. 모바일(390px)은 카드 탭 시 표시(같은 카드 재탭 · 바깥 탭 · 스크롤 · `×` 버튼 시 닫힘 · hover 로 막 뜬 직후의 탭은 고정으로 인식). `#c5hx-tip`/`.c5hx-tipx` 닫기와 바깥 탭은 `mode === "six"` 일 때 기존 타일 선택을 지우지 않아요.
+  - **기운순/조각순 전환**: `sixEffSeg` 토글 클릭 → `hxRepaint` 가 1~6순위 카드를 다시 그려도 `data-hx="six"`·`data-i` 가 새 단계로 붙으므로 문서 위임 이벤트가 그대로 동작해요(뢰잔 조각순 1순위 `오라 블레이드 VI/퓨리어스 엣지` 1→2 레벨 · 기운 1개 · 조각 15개 / 6차 타일 툴팁 회귀 유지).
+  - **v190 보존**: 헥사스탯 실제 아이콘(`HEXA_STAT_ICON`) · 오늘의 코멘트 하단 페이드 · 6차 강화 순서 세 버튼(`내 스펙 구간만 보기`·`여기까지 강화 상태 보기`·`초기화하고 처음부터 모은 재화로 닿는 범위`) 동작은 그대로예요. focus 표시용 `.c5d-six[data-hx="six"]` cursor·`:focus-visible` 테두리만 추가.
+- **검증**: 신규 `tests/c5/v191_test.py` PASS · 기존 회귀 v142~v190 0 FAIL · `render_test.py` · `dom_test.py` · `link_test.py` 통과.
+- **배포**: KOEYHNI/challengers `main` 푸시 → `https://c5s.pages.dev/?v=191` (`?v=191` 26곳 · `?v=190` 0곳) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(저장값 11개 유지) · 스크린샷 `browser/v191-live-m390-top6-tooltip-hero.png` · `v191-live-m390-top6-tooltip-job.png` · `v191-live-1440-top6-tooltip.png`.
+
 ## v190 (2026-12-22 KST · 오늘의 코멘트 하단 페이드 겹침 수정 · 헥사스탯 실제 아이콘 · 6차 강화 순서 세 버튼 정상 연동/구현)
 
 - **🩺 「오늘의 코멘트」 하단 스크롤 페이드 문구 겹침 수정 (`c5_tab_dash.js` · `index.html`)** — 「▾ 아래로 스크롤해서 더 보기」 문구가 목록 마지막 줄 위에 겹쳐 보이던 문제(1440·390)를 고쳤어요.
