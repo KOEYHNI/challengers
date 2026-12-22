@@ -275,15 +275,23 @@
    *  헥사 배율: 미개방 코어(m = 12 − 코어 수)마다 손실 0.010 추가(HERO_FIT.extraMiss). */
   const HERO_FIT = { b0: -0.14572705, pf: 0.75328905, dm: -0.09039977, de: 1.92354121, extraMiss: 0.010,
     b300g: [25.545, 24.3809], b300h: [25.893, 24.7606] };
+  /* v195 — RECON(자동 보스 프리셋 직접 재구성) 경로 전용 히어로 보정.
+   *  종전 HERO_FIT 은 「장착 프리셋 깥스탯 × presetFactor」 기준으로 피트돼 pf 항이 들어 있었어요.
+   *  RECON 은 pf=1 이므로 pf 항을 빼고 뢰잔 Lv.278 실측(43,818 · 35,498)에 맞춘 b0 만 따로 둡니다.
+   *  d.recon 이 없는 옛 페이로드 경로는 HERO_FIT 그대로(기존 값 불변). */
+  const HERO_FIT_RECON = { b0: -0.216125 };
   function heroDefFactor(ignore, pdr) {
     const ied = Math.max(0, Math.min(0.9999, U.num(ignore) / 100));
     return Math.max(1e-4, 1 - pdr * (1 - ied));
   }
-  function heroFitFactor(cls, pf, dmPct, ignore) {
+  function heroFitFactor(cls, pf, dmPct, ignore, isRecon) {
     if (String(cls || '').trim() !== '히어로') return 1;
     const d380 = heroDefFactor(ignore, 3.8);
     const dmv = Math.max(0.05, U.num(dmPct) / 600);
     const pfv = Math.max(1e-6, U.num(pf));
+    if (isRecon) {
+      return Math.exp(HERO_FIT_RECON.b0 + HERO_FIT.dm * Math.log(dmv) + HERO_FIT.de * Math.log(d380 / 0.94));
+    }
     return Math.exp(HERO_FIT.b0 + HERO_FIT.pf * Math.log(pfv) + HERO_FIT.dm * Math.log(dmv)
       + HERO_FIT.de * Math.log(d380 / 0.94));
   }
@@ -362,7 +370,7 @@
     '듀얼블레이더': 1.0051,
     '라라': 1.0275,
     '레테': 0.7342,
-    '렌': 1.057631,   /* v186 — 다꺼 P2 환산 99,357 실측(1.0662 → ×0.991963) */
+    '렌': 1.04898,    /* v195 — 자동 보스 프리셋 직접 재구성 기준 다꺼 환산 99,380 실측으로 재보정 */
     '루미너스': 1.0571,
     '메르세데스': 1.0575,
     '메카닉': 1.0316,
@@ -376,7 +384,7 @@
     '소울마스터': 0.9588,
     '스트라이커': 0.9510,
     '신궁': 1.0037,
-    '아델': 1.01319,  /* v192 — 아델(스카니아@리더 · Lv.299) maplescouter 환산 151,023 실측 기준 0.9480 → 1.01319 (×1.06877) */
+    '아델': 1.03690,  /* v195 — 자동 보스 프리셋 직접 재구성 기준 아델 환산 151,023 실측으로 재보정 */
     '아란': 1.0510,
     '아크': 0.9674,
     '아크메이지(불,독)': 1.0341,
@@ -1498,7 +1506,7 @@
     '듀얼블레이더': 1.094,
     '라라': 1.080,
     '레테': 0.870,
-    '렌': 1.00725,   /* v186 — 다꺼 P2 헥사 93,024 실측(환산 계수 변경 반영, 0.980 → 1.009812) */
+    '렌': 1.00693,   /* v195 — 다꺼 헥사 93,049 실측(자동 보스 프리셋 직접 재구성 기준) */
     '루미너스': 1.417,
     '메르세데스': 1.223,
     '바이퍼': 1.200,
@@ -2003,7 +2011,15 @@
         if (hasBurning) { R.flatAll += BURNING.all; R.atkFlat += BURNING.atk; R.boss += BURNING.boss; R.ignoreAdd += BURNING.ignore; R.ignList.push(BURNING.ignore); R.hpFlat += BURNING.hp; }
       } else {
         var ur = rec.union || {};
-        var ustate = (ur.state_presets && ur.state_presets[nv(ur.no) - 1]) || ur.state || [];
+        var urd = d.union_raider || {};
+        /* v195 — 자동 선택된 보스 유니온 프리셋(combo.ur)을 직접 써요. \n         *  recon.union.state_presets 가 비었거나 백엔드 변환에서 깨졌으면 spec 페이로드의\n         *  원본 union_state_stat_preset(점령 프리셋 배열)을 그대로 씁니다 — 장착 유니온은 보지 않아요. */
+        var _uNo = nv(combo && combo.ur) || nv(ur.no) || 1;
+        var _uBroken = function (arr) { return !arr || !arr.length || /object Object/.test(String((arr[0] || [])[0] || '')); };
+        var _uSP = ur.state_presets || [];
+        var _uSpec = urd.union_state_stat_preset || [];
+        var _uPresets = _uBroken(_uSP) ? _uSpec : _uSP;
+        var ustate = _uPresets[_uNo - 1] || _uPresets[_uPresets.length - 1] || [];
+        if (_uBroken(ustate)) ustate = [];
         var reU;
         for (i = 0; i < ustate.length; i++) {
           var line = String(ustate[i] || ''); var mm2;
@@ -2016,7 +2032,9 @@
           reU = /공격력\s*(\d+)\s*증가/g; while ((mm2 = reU.exec(line))) R.atkFlat += nv(mm2[1]);
           reU = /버프 지속시간\s*([\d.]+)%\s*증가/g; while ((mm2 = reU.exec(line))) R.buffDur += nv(mm2[1]);
         }
-        var rlist = (ur.raider_presets && ur.raider_presets[nv(ur.no) - 1]) || ur.raider || [];
+        var rlist = (ur.raider_presets && ur.raider_presets[_uNo - 1]) || [];
+        if (!rlist.length) rlist = (ur.raider && ur.raider.length) ? ur.raider : (urd.union_raider_stat || []);
+        if (rlist && rlist.length && typeof rlist[0] === 'object') rlist = [];
         for (i = 0; i < rlist.length; i++) {
           var rl = String(rlist[i] || ''); var mm3;
           reU = /(STR|DEX|INT|LUK)\s*(\d+)\s*증가/g; while ((mm3 = reU.exec(rl))) R['exUC_' + mm3[1][0]] += nv(mm3[2]);
@@ -2041,8 +2059,10 @@
           reU = /크리티컬 데미지\s*([\d.]+)%\s*증가/g; while ((mm4 = reU.exec(az))) R.cd += nv(mm4[1]);
           reU = /버프 지속시간\s*([\d.]+)%\s*증가/g; while ((mm4 = reU.exec(az))) R.buffDur += nv(mm4[1]);
         }
-        /* 링크 스킬(상시 패시브 일부) */
-        var lks = ((d.links || {}).active) || [];
+        /* 링크 스킬(상시 패시브 일부) — v195 자동 선택된 링크 프리셋(combo.lk)을 직접 써요 */
+        var lkAll = d.links || {};
+        var lkNo = nv(combo && combo.lk) || 1;
+        var lks = lkAll['preset_' + lkNo] || lkAll.active || [];
         for (i = 0; i < lks.length; i++) {
           var lrow = lks[i] || [];
           var lnm = Array.isArray(lrow) ? String(lrow[0] || '') : String(lrow.skill_name || '');
@@ -2521,18 +2541,18 @@
      *  장착 프리셋 기준 깡스탯(기본/%/%미적용 · 공격력 · 보공/뎀/크뎀/방무/크확/최뎀)을 직접 계산해 statVal 로 써요.
      *  (제논·데몬어벤져는 HP/3스탯 합산 구조라 이번 라운드에서는 기존 경로 유지) */
     state._clean = null;
-    let reconOn = false;
+    let reconOn = false, reconCombo = null;
     try {
       if (state.data && state.data.recon && cls !== '레테') {   /* v180+ 레테는 표본 없음 → 종전 경로 유지 */
-        const eqd = state.data.equip || {}, abd = state.data.ability || {};
-        const comboR = { eq: U.num(eqd.equipped_no) || U.num(eqd.preset_no) || 1,
-          ab: U.num(abd.equipped_no) || U.num(abd.no) || 1,
-          hp: U.num(((state.data.recon || {}).hyper || {}).no) || 1,
-          tt: U.num(eqd.title_preset_no) || (state.data.recon.title_no != null ? U.num(state.data.recon.title_no) : 0) };
-        state._clean = RECON.build(state.data, comboR);
+        /* ══ v195 — 자동 보스 프리셋 직접 재구성 ══
+         *  장착 프리셋(equipped_no 등)을 기준점으로 잡지 않고, API 프리셋 원본에서 자동 선택한
+         *  보스 세팅(장비·어빌·유니온·링크·하이퍼·칭호)만으로 깡스탯을 처음부터 다시 만들어요.
+         *  → 게임에서 어떤 프리셋을 끼고 있든 환산·헥사·보스컷이 완전히 같아요(프리셋 불변). */
+        reconCombo = bossComboOf(state.data, state.preset || {});
+        state._clean = RECON.build(state.data, reconCombo);
         reconOn = true;
       }
-    } catch (eR) { state._clean = null; reconOn = false; }
+    } catch (eR) { state._clean = null; reconOn = false; reconCombo = null; }
     state._reconOn = reconOn;
     if (reconOn) { const _cr = CLASS_COEF_RECON[cls]; if (_cr != null) coef = _cr; }
 
@@ -2586,8 +2606,12 @@
     const statAtkCalc = Math.round(statFactor * newAtk * 1.3 * (1 + (dmg + dDmg) / 100) * (1 + (fd + dFd) / 100));
     const sa0 = saRaw || statAtkCalc;
     // 프리셋(장비·어빌·유니온·링크) 선택 반영
+    /* v195 — RECON 경로는 자동 보스 조합을 직접 재구성하므로 presetFactor 근사를 쓰지 않아요(pf=1).
+     *  d.recon 이 없는 옛 페이로드·정적 호환 경로(character/stat 기준)만 종전 presetFactor 를 그대로 써요. */
     let pf = 1, pfCp = 1;
-    try { const pfo = presetFactor(); pf = pfo.ratio || 1; pfCp = pfo.ratioCp || pf; } catch (e) { pf = 1; pfCp = 1; }
+    if (!reconOn) {
+      try { const pfo = presetFactor(); pf = pfo.ratio || 1; pfCp = pfo.ratioCp || pf; } catch (e) { pf = 1; pfCp = 1; }
+    }
 
     // 시뮬레이터·도핑 반영: 스탯공격력 배율
     /* 36차: 배율을 두 채널로 나눈다 — 스탯·공격력(statRatio)은 스공 곡선(convExpAt),
@@ -2605,9 +2629,9 @@
     const saEst = saCurve * saRatio * pf;     // 곡선 입력 = 최종뎀을 뺀 스공
 
     /* 36차: 시드링(리레·컨티뉴어스)은 사이트에서 환산 축에만 붙는다 → 여기서 곱해요. */
-    const ringMult = ringConvMult(presetIdx('eq'));
+    const ringMult = ringConvMult(reconOn && reconCombo ? reconCombo.eq : presetIdx('eq'));
     /* v167 — 히어로 보정(전 구간 공통 · 다른 직업은 1) */
-    const heroFit = heroFitFactor(cls, pf, 100 + dmg + boss, ignore);
+    const heroFit = heroFitFactor(cls, pf, 100 + dmg + boss, ignore, reconOn);
     const hp = hexaRatio();
     const coresRaw = (state.data && state.data.hexa && state.data.hexa.character_hexa_core_equipment) || [];
     const cores = coresRaw;   /* v180: 솔 야누스 레벨 보정은 hexaMultOf 안에서 해요(원본 lv0 유지 — 히어로 보정 판정용) */
@@ -2651,7 +2675,8 @@
     if (hexaMult == null) hexaMult = 0.875 + 0.125 * Math.pow(hp.ratio, 0.679451);
     /* v154 — 히어로 헥사환산 실측 보정(뢰잔 34,913: 엔진 0.5% 낮음) */
     if (String(cls).trim() === '히어로') {
-      hexaMult *= 1.00502;
+      /* v195 — RECON 경로는 자동 보스 프리셋 직접 재구성 피트값(1.007266), 옛 페이로드 경로는 종전 1.00502 */
+      hexaMult *= reconOn ? 1.007266 : 1.00502;
       if (janusOverrideApplied(cores)) hexaMult *= 0.996930;
     }
     let estHexa = Math.round(estConvert * hexaMult);
@@ -2668,29 +2693,19 @@
       estConvert = Math.round(estConvert * RECON_FIT.conv);
       estHexa = Math.round(estHexa * RECON_FIT.hexa);
     }
-    /* ══ v192 — 「장착 장비 == 자동 보스 장비」 상태(다꺼) 보정 ══
-     *  RECON 은 「지금 장착한 프리셋」을 깡스탯 기준으로 잡고, 자동 보스 조합까지의 차이를 presetFactor(감쇠 근사)로 곱해요.
-     *  151표본 적합과 앵커(뢰잔·다꺼·희동쌤·걔보우…)는 「장착 = 사냥 장비, 자동 = 보스 P2」 상태 기준이에요.
-     *  그런데 게임에서 장비만 보스 P2 로 바꿔 끼면(어빌·유니온·링크·하이퍼는 아직 사냥 2번) 기준 깡스탯이 P2 로 바뀌고
-     *  presetFactor 는 어빌·유니온·링크 몫(1.1838)만 남아요 → 같은 보스 세팅이 99,380 → 103,991(+4.64%)로 어긋났어요(다꺼 12-22).
-     *  · 이 상태(장착 장비 == 자동 장비 && 다른 프리셋이 장착과 달라 pf≠1)에서만, 클래스별 실측 계수로 되돌려요.
-     *  · 렌: maplescouter 99,380 / 엔진 103,991 = 0.95566 (헥사 93,049 / 97,364 도 같은 비율).
-     *  · v194 — 히어로(뢰잔 12-22 23:28 · 장착 P2 보스 장비 + 어빌 1 + 하이퍼 2): maplescouter 가 Lv.278 로 갱신된 실측(12-23 00:10 기준 · 보스380 43,818 / 헥사 35,498 · 보스300 44,369 / 헥사 35,903)
-     *    대비 엔진 44,934 / 36,322 → 환산 0.975164 · 헥사 0.977314. 이 상태의 엔진은 +2.38% 과대였고,
-     *    사이트 헥사/환산 비율(0.81015)이 엔진(0.80833)보다 0.22% 높아 두 비율이 따로예요.
-     *  · 다른 클래스는 이 상태 표본이 없어 계수를 두지 않아요(측정되면 추가). */
-    const RECON_EQBOSS_K = { '렌': 0.95566, '히어로': { c: 0.975164, h: 0.977314 } };
+    /* ══ v195 — 종전 「장착==자동 보정 상수」(렌·히어로 땜질) 제거 ══
+     *  종전에는 장착 프리셋이 보스 세팅과 같아지면 기준 깡스탯이 달라져 환산·헥사가 튀어서
+     *  클래스별 상수로 되돌렸어요. 이제 RECON 이 자동 보스 세팅만으로 직접 재구성하므로 필요 없어요.
+     *  eqBossFix 는 전투력(CP36) 보정 상태 판정에만 남겨 둬요 — 장착 장비 == 자동 장비이면서
+     *  어빌·하이퍼·유니온·링크 조합이 장착과 다른 상태(다꺼). */
     let eqBossFix = false;
     if (reconOn) {
-      const _eqCur = U.num((state.data.equip || {}).equipped_no) || U.num((state.data.equip || {}).preset_no) || 1;
-      if (String(presetIdx('eq')) === String(_eqCur) && Math.abs((pf || 1) - 1) > 1e-4) {
-        eqBossFix = true;
-        const _ek = RECON_EQBOSS_K[String(cls || '').trim()];
-        if (_ek != null) {
-          if (typeof _ek === 'number') { estConvert = Math.round(estConvert * _ek); estHexa = Math.round(estHexa * _ek); }
-          else { estConvert = Math.round(estConvert * _ek.c); estHexa = Math.round(estHexa * _ek.h); }
-        }
-      }
+      try {
+        const _eqCur = U.num((state.data.equip || {}).equipped_no) || U.num((state.data.equip || {}).preset_no) || 1;
+        const _comboNow = [presetIdx('eq'), presetIdx('hp'), presetIdx('ab'), presetIdx('ur'), presetIdx('lk')].join('');
+        const _eqNow = (global.CP33 && global.CP33.equippedCombo) ? global.CP33.equippedCombo(state.data).join('') : '';
+        eqBossFix = String(presetIdx('eq')) === String(_eqCur) && _eqNow !== '' && _comboNow !== _eqNow;
+      } catch (eEqB) { eqBossFix = false; }
     }
     /* v192 — 6차 코어가 전부 30레벨(헥사 배율 1)이면 헥사환산이 환산을 넘지 않아요(아델 풀강 151,023 = 151,023).
        RECON_FIT.hexa(+0.4%)가 붙으면 풀강에서 헥사 > 환산 으로 뒤집히므로 환산으로 상한을 둬요. */
@@ -3599,6 +3614,45 @@
     pool.forEach(c => { if (c.score > best.score) best = c; });
     return best;
   }
+  /* ══ v195 — 하이퍼스탯 프리셋 자동 선택 ══════════════════════════════════
+   *  RECON 이 읽는 하이퍼 프리셋 원천(d.recon.hyper.p, 없으면 d.hyper.presets)을 내용으로 판정해요.
+   *   · 사냥 줄(획득 경험치·일반 몬스터·메소 획득량·아이템 드롭률)이 가장 적은 프리셋
+   *   · 그 안에서 보스 기여 점수(보공·크뎀·방무·데미지·공마·크확·주스탯)가 가장 큰 프리셋
+   *   · 동점이면 번호 오름차순 — 장착 여부(equipped_no / use_preset_no)와 무관해요. */
+  const HP_FARM_T = /획득\s*경험치|일반\s*몬스터|메소\s*획득|아이템\s*드롭/;
+  function hyperPresetStat(rows) {
+    let farm = 0, score = 0, any = false;
+    (rows || []).forEach(r => {
+      if (!r) return;
+      const t = String((r.t != null ? r.t : r[0]) || '');
+      const lv = U.num(r.l != null ? r.l : r[1]);
+      if (!lv) return;
+      any = true;
+      if (HP_FARM_T.test(t)) { farm++; return; }
+      if (t.indexOf('보스') >= 0) score += lv * 8;
+      else if (t.indexOf('크리티컬 데미지') >= 0) score += lv * 6;
+      else if (t.indexOf('방어율') >= 0) score += lv * 2;
+      else if (t.indexOf('데미지') >= 0) score += lv * 4;
+      else if (t.indexOf('공격력') >= 0 || t.indexOf('마력') >= 0) score += lv * 2;
+      else if (t.indexOf('크리티컬 확률') >= 0) score += lv * 2;
+      else if (t === 'STR' || t === 'DEX' || t === 'INT' || t === 'LUK') score += lv * 0.5;
+    });
+    return { farm: farm, score: score, any: any };
+  }
+  function autoHyperNo(d) {
+    d = d || state.data || {};
+    const src = ((d.recon || {}).hyper || {}).p || (d.hyper || {}).presets || {};
+    let best = null;
+    Object.keys(src).forEach(k => {
+      const st = hyperPresetStat(src[k]);
+      if (!st.any) return;
+      const c = { n: U.num(k) || 1, farm: st.farm, score: st.score };
+      if (!best || c.farm < best.farm
+        || (c.farm === best.farm && (c.score > best.score || (c.score === best.score && c.n < best.n)))) best = c;
+    });
+    return best ? best.n : 1;
+  }
+
   /* 페이로드 하나로 「보스 세팅」 프리셋 조합을 고른다(순수 함수 — state 를 건드리지 않아요) */
   function pickPresets(d) {
     d = d || state.data || {};
@@ -3608,7 +3662,7 @@
     if (bb && U.num(bb.eq)) {
       const eqKeys0 = Object.keys((d.equip && d.equip.presets) || {});
       return { eq: U.num(bb.eq) || 1, ab: U.num(bb.ab) || 1, ur: U.num(bb.ur) || 1,
-        lk: U.num(bb.lk) || 1, hp: U.num(bb.hp) || 1, tt: U.num(bb.tt) || 0,
+        lk: U.num(bb.lk) || 1, hp: U.num(bb.hp) || autoHyperNo(d), tt: U.num(bb.tt) || 0,
         needPresets: eqKeys0.length < 2, eqFarm: 0, bossOnly: true };
     }
     const eq = d.equip || {};
@@ -3677,10 +3731,28 @@
       ab: outPick.ab,
       ur: outPick.ur,
       lk: outPick.lk,
+      hp: autoHyperNo(d),
       needPresets: !!needPresets,
       eqFarm: bestEq ? bestEq.farm : 0,
       /* 화면 안내용 — 지금 고른 조합이 사냥 세팅을 하나도 안 쓴다는 표시 */
       bossOnly: !needPresets
+    };
+  }
+  /* v195 — 「자동 보스 프리셋」 조합 전체(장비·어빌·유니온·링크·하이퍼·칭호).
+   *  RECON 은 이 조합만으로 깡스탯을 처음부터 직접 재구성해요(장착 프리셋은 보지 않아요).
+   *  P(state.preset)에 사용자가 고른 번호가 있으면 그 부품만 덮어써요(UI 프리셋 선택). */
+  function bossComboOf(d, P) {
+    d = d || state.data || {};
+    P = P || {};
+    const pick = pickPresets(d);
+    const rc = d.recon || {};
+    return {
+      eq: U.num(P.eq) || U.num(pick.eq) || 1,
+      ab: U.num(P.ab) || U.num(pick.ab) || 1,
+      ur: U.num(P.ur) || U.num(pick.ur) || 1,
+      lk: U.num(P.lk) || U.num(pick.lk) || 1,
+      hp: U.num(P.hp) || U.num(pick.hp) || autoHyperNo(d),
+      tt: (P.tt != null && P.tt !== '') ? U.num(P.tt) : (rc.title_no != null ? U.num(rc.title_no) : 0)
     };
   }
   // 보스 세팅 프리셋 자동 선택 (사냥 세팅 제외 — 위 규칙)
@@ -4607,7 +4679,7 @@
     sfBaseCost, sfGain, sfStepCost, sfRange, sfRates, sfTryCost, SF_EVENT, cubeExpect, abilityExpect,
     expOf, levelSim, huntExpPerHour, championInfo, legacyView, hexaCP, HEXA_CP_K, HEXA_CP_K_AVG, HEXA_POWER_MODEL: (typeof window !== 'undefined' && window.HEXA_POWER_MODEL) || null,
     CP33: (typeof window !== 'undefined' && window.CP33) || null, CP36: (typeof window !== 'undefined' && window.CP36) || null,
-    icon, iconSrc, imgSrc, svgIcon, linkIcon, linkIconSrc, hexaIcon, bossInitial, items, abilityList, unionList, linkList, titleOf, hyperRows, presetIdx, baseOf, eqMetrics, abMetrics, unionMetrics, unionStatOf, linkMetrics, eqScore, abScore, presetFactor, autoSelectPresets, pickPresets, specBoss, equippedSpec, readPresetCache, writePresetCache, applyPresets, farmLinesOfItems, bossRingsOfItems, farmLinesOfAbility, farmLinesOfUnion, farmLinesOfLinks,
+    icon, iconSrc, imgSrc, svgIcon, linkIcon, linkIconSrc, hexaIcon, bossInitial, items, abilityList, unionList, linkList, titleOf, hyperRows, presetIdx, baseOf, eqMetrics, abMetrics, unionMetrics, unionStatOf, linkMetrics, eqScore, abScore, presetFactor, autoSelectPresets, pickPresets, autoHyperNo, bossComboOf, specBoss, equippedSpec, readPresetCache, writePresetCache, applyPresets, farmLinesOfItems, bossRingsOfItems, farmLinesOfAbility, farmLinesOfUnion, farmLinesOfLinks,
     SCORE_W, SLOT_WMAX, SLOT_AVG10, SCORE_BRACKETS, WPN_REF1, scoreCfg, weaponRef, weaponAddScore, itemW, itemScore, slotAvg, scoreOf,
     NO_SF_SLOT, NO_POT_SLOT, isSpecialRing, canStarforce, canPotential,
     statVal, items, parseLine, itemPotentialSum, sumOptions, dopeBonus, convGain, specEfficiency, EFF_DPS_EXP, effDefFactor, FRAG_CUM_SKILL, FRAG_CUM_MASTER, RECON,

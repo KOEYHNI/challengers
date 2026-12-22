@@ -23,7 +23,7 @@
 
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 480;			/* 초 — 5~10분 사이(계획서 300~600) */
-const CACHE_PATH = "/__ch5_cache/v5/spec";   /* v186 — 상위 sets·hyper 추가, recon.sets 전체 임계값 */
+const CACHE_PATH = "/__ch5_cache/v6/spec";   /* v195 — union_raider_stat 추가 · recon.union 프리셋 원본 문자열 정상화 */
 
 /* 넥슨 호출 타임아웃·재시도 */
 const NX_TIMEOUT_MS = 8000;		/* 이 시간이 지나면 끊고 오류로 돌려준다 */
@@ -616,7 +616,9 @@ function buildPayload(name, data) {
       use_preset_no: urNo,
       equipped_no: urNo,
       union_state_stat: urCur,
-      union_state_stat_preset: urRows
+      union_state_stat_preset: urRows,
+      /* v195 — 유니온 공격대원 효과(문자열 배열) — RECON 일반 월드가 장착 여부와 무관하게 이 값을 써요 */
+      union_raider_stat: (Array.isArray(urRaw.union_raider_stat) ? urRaw.union_raider_stat : []).map((x) => String(x || "")).filter(Boolean)
     },
     links,
     hexa: { character_hexa_core_equipment: cores },
@@ -704,12 +706,19 @@ function buildRecon(data, guildBasic) {
   const artifact = [];
   for (const e of rows(obj(data.artifact).union_artifact_effect)) artifact.push(e.name || "");
   const ur = obj(data.union);
-  const strList = (v) => rows(v).map((x) => String(x || "")).filter(Boolean);
+  /* v195 — API 원본 배열은 문자열 배열이에요(기존 rows() 는 객체만 남겨 문자열이 통째로 빠졌어요).
+   *  union_state_stat_preset 은 [{preset_no, union_state_stat:[...]}, ...] 객체 배열이에요. */
+  const strList = (v) => (Array.isArray(v) ? v : []).map((x) => String(x || "")).filter(Boolean);
+  const urPresetList = (arr) => (Array.isArray(arr) ? arr : []).map((rw) => {
+    if (Array.isArray(rw)) return strList(rw);
+    if (rw && typeof rw === "object") return strList(rw.union_state_stat || rw.union_raider_stat || []);
+    return [];
+  });
   return {
     skills, guild, symbols, hexastat, sets, hyper, propensity, pet, other, titles, artifact,
     union: { no: intVal(ur.use_preset_no, 1) || 1, state: strList(ur.union_state_stat), raider: strList(ur.union_raider_stat),
-      state_presets: (Array.isArray(ur.union_state_stat_preset) ? ur.union_state_stat_preset : []).map(strList),
-      raider_presets: (Array.isArray(ur.union_raider_stat_preset) ? ur.union_raider_stat_preset : []).map(strList) },
+      state_presets: urPresetList(ur.union_state_stat_preset),
+      raider_presets: urPresetList(ur.union_raider_stat_preset) },
     ability_no: intVal(obj(data.ability).preset_no, 1) || 1,
     equip_no: intVal(eqRaw.preset_no, 1) || 1,
     title_no: 0

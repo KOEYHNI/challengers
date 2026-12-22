@@ -848,7 +848,8 @@
         use_preset_no: urNo,
         equipped_no: urNo,
         union_state_stat: urCur,
-        union_state_stat_preset: urRows
+        union_state_stat_preset: urRows,
+        union_raider_stat: specList(urRaw.union_raider_stat)
       },
       links: links,
       hexa: { character_hexa_core_equipment: cores }

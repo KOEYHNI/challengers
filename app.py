@@ -1172,7 +1172,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec3"          # v186: 상위 sets·hyper 추가(RECON 전투력 보정) — 옛 캐시 무효화
+SPEC_KEY_VER = "spec4"          # v195: union_raider_stat 추가 · recon.union 프리셋 원본 문자열 정상화(장착 프리셋 비의존)
 
 
 def _spec_ability(lst):
@@ -1310,13 +1310,22 @@ def _recon_block(data, basic, guild_basic):
     artifact = [e.get("name") or "" for e in _rows(_dict(data.get("artifact")).get("union_artifact_effect"))]
     ur = _dict(data.get("union"))
     strl = lambda v: [str(x) for x in (v or []) if x]
+    def _u_presets(rows_):
+        """유니온 점령 프리셋 → [[줄, ...], ...] — 신형 API 는 {preset_no, union_state_stat:[...]} 객체예요(v195)."""
+        out_ = []
+        for x_ in (rows_ or []):
+            if isinstance(x_, list):
+                out_.append(strl(x_))
+            elif isinstance(x_, dict):
+                out_.append(strl(x_.get("union_state_stat") or x_.get("union_raider_stat") or []))
+        return out_
     return {
         "skills": skills, "guild": guild, "symbols": symbols, "hexastat": hexastat, "sets": sets, "hyper": hyper,
         "propensity": propensity, "pet": pet, "other": other, "titles": titles, "artifact": artifact,
         "union": {"no": _int(ur.get("use_preset_no"), 1) or 1, "state": strl(ur.get("union_state_stat")),
                   "raider": strl(ur.get("union_raider_stat")),
-                  "state_presets": [strl(x) for x in (ur.get("union_state_stat_preset") or []) if isinstance(x, list)],
-                  "raider_presets": [strl(x) for x in (ur.get("union_raider_stat_preset") or []) if isinstance(x, list)]},
+                  "state_presets": _u_presets(ur.get("union_state_stat_preset")),
+                  "raider_presets": _u_presets(ur.get("union_raider_stat_preset"))},
         "ability_no": _int(_dict(data.get("ability")).get("preset_no"), 1) or 1,
         "equip_no": _int(eq_raw.get("preset_no"), 1) or 1, "title_no": 0,
     }
@@ -1489,6 +1498,8 @@ def _spec_payload(name, key=None):
             "equipped_no": ur_no,
             "union_state_stat": ur_cur,
             "union_state_stat_preset": ur_rows,
+            # v195 — 유니온 공격대원 효과(49줄) — RECON 일반 월드가 장착 여부와 무관하게 이 값을 써요
+            "union_raider_stat": [str(x) for x in (ur_raw.get("union_raider_stat") or []) if x],
         },
         "links": dict({
             "active": lk_cur,
