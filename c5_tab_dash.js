@@ -1319,6 +1319,7 @@
     if (!uri) {
       var hxU = hexaGlobalIcon(raw) || (aliased !== raw ? hexaGlobalIcon(aliased) : "");
       if (hxU) return '<img class="c5d-ski' + (cls ? " " + cls : "") + '" src="' + esc(hxU) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+      if (/헥사스탯/.test(raw)) return '<img class="c5d-ski' + (cls ? " " + cls : "") + '" src="' + HEXA_STAT_ICON + '" alt="">';   /* v190 — 헥사스탯은 실제 HEXA 스탯 아이콘 */
       if ((raw.indexOf("/") >= 0 || raw.indexOf("·") >= 0) && !iconUrl) {
         var sp = raw.split(/[\/·]/), pfx = (sp[0].trim().match(/^(\S+\s+)/) || ["", ""])[1];
         for (var si = 0; si < sp.length; si++) {
@@ -4103,13 +4104,17 @@
     /* v173 — 기본 기준을 솔 에르다 기운(M)으로. 예전 저장값에 eff:"P" 가 남아 있어도
        사용자가 「무엇을 아낄까」를 직접 누른(effSet) 적이 없으면 기운 기준을 써요 */
     var effSet = o.effSet === true;
+    /* v190 — «내 스펙 구간만 보기»·«여기까지 강화 상태 보기»·«초기화하고 처음부터 모은 재화로 닿는 범위» 는 기본 OFF */
+    var hxStart0 = (o.start === "reset" || o.start === "c30") ? o.start : "cur";
     HX_OBJ[sk] = {
       eff: effSet ? (o.eff === "M" ? "M" : "P") : "M",
       effSet: effSet,
-      start: (o.start === "reset" || o.start === "c30") ? o.start : "cur",
+      spec: o.spec === true,
+      stack: (o.stack === true) || (o.mode === "stack"),
+      reach: (o.reach === true) && hxStart0 === "reset",
+      start: hxStart0,
       opp: o.opp === "K" ? "K" : "N",
       price: (num(o.price) > 0) ? Math.round(num(o.price)) : 700,
-      mode: o.mode === "stack" ? "stack" : "spec",
       types: { M: ty.M === 0 ? 0 : 1, S: ty.S === 0 ? 0 : 1, R: ty.R === 0 ? 0 : 1, G: ty.G === 0 ? 0 : 1 },
       sel: isFinite(Number(o.sel)) ? Number(o.sel) : -1
     };
@@ -4176,10 +4181,17 @@
     return v >= 100 ? comma(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, "");
   }
   function hxCore(X, code) { return (X.cores || [])[code - 1] || { n: "", t: "X", icon: "" }; }
+  /* v190 — HEXA 스탯 아이콘: 넥슨 Open API 스킬 아이콘 「HEXA 스탯」(KAPCLAPBMA · 32×32)을 data URI 로 번들.
+     히어로 hexaScouter 의 헥사스탯 코어에는 url 이 없어 [헥] 글자로 떨어지던 문제를 막아요(히어로 + 전 직업 공통). */
+  var HEXA_STAT_ICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEUElEQVRYhb2X3XXdOAyEP+dsA9MCtwSmBG0JSgl3S4hLsEvYW0JUwqoEs4SgBZTgPAD80XXyap5zLVkiicEAGFBPXMc7nzOePtwA729vPz/F+tevfw/bHcD729tPmuV/nr8cRaACSFhzJHAHd+c8HfwyHZQXiW0Trfl8LFGq8e+3fwCenrrxs8WifRPHETsKqBVUBAJrjjWfxhzMnFIVQNKKFMb3XZQi3J3WwM1xhAAliL/GXrn+vhgvpbsPdjqtOW4wIKTn7XTqBtaCqdut4A5FWpgAMzB3rKmTtABYb7ozRah7bo5ZIPV1Qe7Ujdeqsc1pTvc5HNJDrBYAAN938Xz3gW5lZxj3x5eT9lpFrRFzS0fMQXKQqHiGZy7/shp5vs9s0mogf9uPR+vw8lIvxs/TaRaMNJvg3eb/6y5fLrvN0D4yBcDxrVwfCF5fGyrp+TmNeW5y2zXc6cb/yMAw3IEYH4eAvUyKJGpRJJj5MNzf3Y9co2nHFu8GAHn89roAsrV+c+JWuNW4ikhSlfS8A89AbxsjP15umu+WMZKwg2zntGUGxaOMisDl+OncEZxRq6VoUN7Tt9tolgIGPB+BzluwVMsDgNsuVDJZWiYSUYJ1F8UCveF4qmFHbT2xBKr54CHbR4j/VIaq81oQLXdtLQSp3ITfHTfRgywUKngsu5pTkpm6hNPcQ21Twj8AWEcpTH13OA9nQ9QEYdbFPlRwOCGogm0PwQnVZGxWBO2hvn4LwNogDgfMw8vqUe/OFKRe+xLD83Z6NqtOuw8mJLF0k1kFdgZQa5EDfcq+xQIDzhal1o31ftHTYdsVlWOd6mxAPqvERsI8MHA/HB1JfyaQuziS4n2H48jMVs6zCA+KxmNn6n3nrgWWVeCujeTSjMLr3YUJ9j2o7PE+UlD6erOluXgUoLQkM6JUcAtWWotm5rpWwocceHVHTWxy9u+iHZ5tdM6ZIJxtE3ZGz/cGnA8bltCCOJjEGmNW0gXAtkVCecabPFjUndABjy43NH1NaAnvXXBJUuU+pQQjpSyHlwsAdaNLP8+JXVAu9ghwkSseikjc+zI7gGqEoG7KPIn3sxtKM50Xg129LgrmUAhqf6duve5V1g3isurGBcBqe990kVrXulkvP1EKeMv9Wz8xLVQ18jSk4R8590MIao0S26rYapRga04pIccp72F8nJKnZoSTnnspjmh5X/agdJwrJ8kTQMtkOVu8bpn2Zkvr964B4b3lAaSK0TsimjPGZdcozYKup2ouzUiDmrMtauXEifaEUjOTK9gBx+nDeM+DUpZkfTxc5rP18RSi5YNDC0dFUIuot+5dyPVxhvicXSByft3FefchWnY6JV9a8w+gJgPdg/FhkVSvVWFw3FPR/Epl9946/b1hFq7tWtcQXT7N7q8+OFqB7rs47p3m9Wg+qSp1fkOs65XnuXE4EVCun2Z9vP/3438+Y3Tj488K4lMQLHZ/AaXnwsA9qhAEAAAAAElFTkSuQmCC";
+  function hxIsHexaStat(core) {
+    return !!core && (core.t === "X" || /헥사스탯/.test(String(core.n || "")) || /헥사스탯/.test(String(core.icon || "")));
+  }
   function hxIcon(B, core) {
     /* 36차 — renderHero/skIcon 과 같은 순서로 찾는다: API skill_icons → c5_skill_icons.js
        · core.n 은 「인사이징 VI/파이널 어택 VI/발할라 VI」 같은 묶음 이름이라 core.icon(단일 이름)도 함께 본다 */
     if (!core) return "";
+    if (hxIsHexaStat(core)) return HEXA_STAT_ICON;   /* v190 — 헥사스탯 타일도 실제 HEXA 스탯 아이콘 */
     var names = [core.icon, core.n], i, u;
     for (i = 0; i < names.length; i++) {
       if (!names[i]) continue;
@@ -4311,7 +4323,7 @@
     h += '<div class="c5d-note" style="color:#8b93a6">· <b>조각·기운을 아끼는 순서</b>(환산주스탯 기준)예요 — 위 <b>② 추천 강화 순서</b>도 이 표의 단계 순서를 그대로 따라요(솔 헤카테 같은 공용 코어도 같은 자리) — ②의 1~6순위 = 이 표에서 그 코어가 처음 나오는 순서예요.</div>';
     h += hxSeg("무엇을 아낄까", "eff", [["P", "솔 에르다 조각"], ["M", "솔 에르다 기운"]], st.eff, "솔 에르다 조각(스킬 코어) ↔ 기운(강화 코어) 중 덜 쓰는 쪽");
     h += hxSeg("어센트 쓸 때", "opp", [["N", "일반 보스"], ["K", "카링"]], st.opp, "어센트(240초)를 쓰는 기준 — 일반 보스 · 카링 중 어느 쪽 기준으로 강화 순서를 볼지 골라요");
-    h += hxSeg("시작 상태", "start", [["cur", "현재 강화"], ["c30", "강코 30렙"]], st.start, "지금 강화 상태 / 강화 코어 30레벨부터 시작");
+    h += hxSeg("시작 상태", "start", [["cur", "현재 강화"], ["reset", "초기화 후"], ["c30", "강코 30렙"]], st.start, "지금 강화 상태 / 초기화 후 / 강화 코어 30레벨부터 시작");
     var myMap = myCoreMap(B), mySum = 0, myKeys = 0, kk;
     for (kk in myMap) if (Object.prototype.hasOwnProperty.call(myMap, kk)) { myKeys++; mySum += myMap[kk]; }
     if (myKeys) {
@@ -4319,10 +4331,11 @@
         + '<i>초록 테두리 = 이미 달성한 레벨 · 작은 숫자 = 내 코어 레벨</i></div>';
     }
     /* v188 — 히어로 아코디언과 같은 타일 버튼(hxTile · data-hx="tile")이라 타일 탭 플로팅 툴팁(#c5hx-tip)이 뜬다 */
-    var costs = hxCosts(X, steps, st.start), nextIdx = hxNextIdx(B, X, steps);
+    var costs = hxCosts(X, steps, st.start), nextIdx = hxNextIdx(B, X, steps, st.spec), reachN = hxReachN(B, X, steps, costs, st);
+    h += hxModeBlocks(B, X, steps, costs, st);
     h += hxSelBox(B, X, steps, costs, st);
     h += '<div class="c5hx-grid">';
-    for (var i = 0; i < steps.length; i++) h += hxTile(B, X, steps[i], i, costs[i], st.sel, nextIdx);
+    for (var i = 0; i < steps.length; i++) h += hxTile(B, X, steps[i], i, costs[i], st.sel, nextIdx, st.spec, reachN);
     h += '</div>';
     if (!steps.length) h += '<div class="c5d-note">표시할 단계가 없어요 — 다른 기준을 골라 보세요.</div>';
     var tpJ = 0, tsJ = 0, jj;
@@ -4448,10 +4461,12 @@
   }
   function myLvKey(B) { return String((B && B.data && B.data.name) || ""); }
   /* 지금 강화할 첫 단계(내 레벨이 목표보다 낮은 첫 타일) 인덱스 */
-  function hxNextIdx(B, X, steps) {
+  function hxNextIdx(B, X, steps, specMode) {
+    /* v190 — 기본(전체 보기)에서는 dim 단계도 건너뛰지 않고 내 코어 레벨보다 낮은 첫 미완료 단계를 표시.
+       «내 스펙 구간만 보기»(specMode) 활성화일 때만 구간 밖(dim) 단계를 건너떰 */
     for (var i = 0; i < steps.length; i++) {
       var s = steps[i];
-      if (s.dim) continue;
+      if (specMode && s.dim) continue;
       var my = myCoreLv(B, hxCore(X, s.c).n);
       if (my == null) continue;
       if (my < s.lv) return i;
@@ -4460,17 +4475,19 @@
   }
 
   /* ── 타일 한 칸 ── */
-  function hxTile(B, X, s, i, cost, sel, nextIdx) {
+  function hxTile(B, X, s, i, cost, sel, nextIdx, specMode, reachN) {
     var core = hxCore(X, s.c), t = core.t || "X";
     var u = hxIcon(B, core);
     var my = myCoreLv(B, core.n);
     var met = (my != null && my >= s.lv);              /* 내 코어가 이미 목표 레벨 이상 */
-    var cls = "c5hx-t " + t + (s.dim ? " dim" : "") + (met ? " met" : "")
+    /* v190 — 흐림은 «내 스펙 구간만 보기»(specMode) 의 s.dim 이거나, «닿는 범위»(reachN >= 0)에서 한도를 넘는 단계일 때만 */
+    var dimmed = !!(specMode && s.dim) || (reachN >= 0 && i >= reachN);
+    var cls = "c5hx-t " + t + (dimmed ? " dim" : "") + (met ? " met" : "")
       + (nextIdx === i ? " next" : "") + (sel === i ? " on" : "");
     var img = u ? '<img src="' + u + '" alt="">' : '<span class="c5hx-no">?</span>';
     return '<div class="c5hx-cell">'
       + '<div class="c5hx-twrap">'
-      + '<i class="c5hx-cn' + (s.dim ? " off" : "") + '"></i>'
+      + '<i class="c5hx-cn' + (dimmed ? " off" : "") + '"></i>'
       + '<button type="button" class="' + cls + '" data-hx="tile" data-i="' + i + '" aria-pressed="' + (sel === i ? "true" : "false") + '" aria-label="' + esc(core.n) + " " + s.lv + '">'
       + img
       + '<span class="c5hx-lv' + (s.lv >= 30 ? " gold" : "") + '">' + s.lv + '</span>'
@@ -4573,7 +4590,7 @@
   /* ── 선택한 단계 요약(툴팁 대신 카드 안에 고정 표시) ── */
   function hxSelBox(B, X, steps, costs, st) {
     if (st.sel < 0 || st.sel >= steps.length) {
-      return '<div class="c5hx-sel" id="c5hx-sel">' + (st.mode === "stack"
+      return '<div class="c5hx-sel" id="c5hx-sel">' + (st.stack
         ? "타일을 누르면 거기까지의 강화 상태가 열려요"
         : "타일을 누르면 그 단계의 코어·목표 레벨·필요 조각이 나와요") + '</div>';
     }
@@ -4587,19 +4604,79 @@
       + ' · <span class="c5hx-money">≈' + hxWon(c.piece, st.price) + '억</span> (조각 1개 ' + comma(st.price) + '만 메소)';
     else out += ' · 기운·조각 비용 정보가 없어요';
     out += '</div>';
-    if (st.mode === "stack") {
+    /* v190 — «여기까지 강화 상태 보기»(st.stack): 선택한 단계까지 모두 강화했을 때의 코어별 최종 레벨 */
+    if (st.stack) {
       var acc = {}, i;
       for (i = 0; i <= st.sel; i++) acc[steps[i].c] = steps[i].lv;
       var rows = [];
       for (i = 0; i < (X.cores || []).length; i++) {
         var cc = X.cores[i];
-        if (cc.t === "X") continue;
         if (acc[cc.i] == null) continue;
         rows.push('<span class="c5hx-acc"><i class="c5hx-dot t' + cc.t + '"></i>' + esc(cc.n) + " <b>" + acc[cc.i] + "</b></span>");
       }
-      out += '<div class="c5hx-accw">' + (rows.length ? rows.join("") : "아직 강화 기록이 없어요") + '</div>';
+      out += '<div class="c5hx-accw"><b class="c5hx-acch">여기까지 강화 상태</b>' + (rows.length ? rows.join("") : "아직 강화 기록이 없어요") + '</div>';
     }
     return out + '</div>';
+  }
+
+  /* ── v190 — 「초기화하고 처음부터 모은 재화로 닿는 범위」 계산 ─────────────────────
+     현재 캐릭터(B.data 6차 코어·헥사스탯 레벨) 또는 기준 캐릭터(X.cur)가 지금까지 쓴
+     누적 기운·조각을 X.tables 누적표로 합산해, 초기화 후(reset) 순서에서 그 한도 안에
+     드는 단계 수(reach)를 구해요. 표가 없는 코어(솔 야누스 등)는 건너뛰어요 */
+  function hxSpent(B, X) {
+    var cores = X.cores || [], tp = 0, ts = 0, i, c, lv, tb;
+    var useChar = !!(MY_JOB_OK && B && B.data &&
+      ((B.data.hexa && B.data.hexa.list && B.data.hexa.list.length) ||
+       (B.data.hexa_stat && B.data.hexa_stat.cores && B.data.hexa_stat.cores.length)));
+    for (i = 0; i < cores.length; i++) {
+      c = cores[i]; if (!c) continue;
+      lv = null;
+      if (useChar) { lv = myCoreLv(B, c.n); }
+      else if (X.cur && typeof X.cur === "object") { lv = hxInt(X.cur[c.i]); }
+      if (!lv) continue;
+      tb = (c.tb && X.tables) ? X.tables[c.tb] : null;
+      if (!tb || !tb.p || !tb.s) continue;
+      if (lv >= tb.p.length) lv = tb.p.length - 1;
+      tp += hxInt(tb.p[lv]); ts += hxInt(tb.s[lv]);
+    }
+    return { piece: tp, sole: ts, useChar: useChar };
+  }
+  function hxReach(B, X, steps, costs) {
+    var sp = hxSpent(B, X), cp = 0, cs = 0, n = 0, i, c, p, s;
+    for (i = 0; i < steps.length; i++) {
+      c = costs[i] || {};
+      p = c.has ? hxInt(c.piece) : 0; s = c.has ? hxInt(c.sole) : 0;
+      if (cp + p > sp.piece || cs + s > sp.sole) break;
+      cp += p; cs += s; n++;
+    }
+    return { piece: sp.piece, sole: sp.sole, reach: n, useChar: sp.useChar };
+  }
+  function hxReachN(B, X, steps, costs, st) {
+    if (!(st.reach && st.start === "reset")) return -1;
+    return hxReach(B, X, steps, costs).reach;
+  }
+  /* 세 버튼(«내 스펙 구간만 보기» · «여기까지 강화 상태 보기» · «초기화하고 처음부터 모은 재화로 닿는 범위»).
+     모두 기본 OFF 이고, 닿는 범위 버튼은 시작 상태가 «초기화 후»(reset)일 때만 켤 수 있어요 */
+  function hxModeBlocks(B, X, steps, costs, st) {
+    var specOn = !!st.spec, stackOn = !!st.stack, canReset = st.start === "reset";
+    var reachOn = !!(st.reach && canReset);
+    var h = '<div class="c5hx-modes">'
+      + '<button type="button" class="c5hx-mode' + (specOn ? " on" : "") + '" data-hx="mode" data-v="spec" aria-pressed="' + (specOn ? "true" : "false") + '">'
+      + '<i class="c5hx-ck' + (specOn ? " on" : "") + '"></i>내 스펙 구간만 보기' + (specOn ? '<span class="c5hx-on">선택됨</span>' : '') + '</button>'
+      + '<button type="button" class="c5hx-mode' + (stackOn ? " on" : "") + '" data-hx="mode" data-v="stack" aria-pressed="' + (stackOn ? "true" : "false") + '">'
+      + '<i class="c5hx-ck' + (stackOn ? " on" : "") + '"></i>여기까지 강화 상태 보기' + (stackOn ? '<span class="c5hx-on">선택됨</span>' : '') + '</button>'
+      + '</div>';
+    var hint;
+    if (!canReset) hint = "‘시작 상태’를 ‘초기화 후’로 두면 켜져요";
+    else if (reachOn) {
+      var ri = hxReach(B, X, steps, costs);
+      hint = "현재 누적 기운 " + comma(ri.sole) + " · 조각 " + comma(ri.piece) + " 기준 → " + ri.reach + "단계까지 도달 가능";
+    } else hint = "켜면 지금까지 모은 기운·조각으로 닿는 단계까지 밝게 보여요";
+    h += '<div class="c5hx-lock' + (canReset ? "" : " dis") + '">'
+      + '<button type="button" class="c5hx-lockb' + (reachOn ? " on" : "") + '" data-hx="mode" data-v="reach" aria-pressed="' + (reachOn ? "true" : "false") + '"' + (canReset ? "" : " disabled") + '>'
+      + '<i class="c5hx-ck' + (reachOn ? " on" : "") + '"></i><span>초기화하고 처음부터 모은 재화로 닿는 범위</span></button>'
+      + '<em>' + hint + '</em></div>';
+    return h;
   }
 
   /* ── 아코디언 본문(두 블록) ── */
@@ -4627,15 +4704,7 @@
       + '</div>';
 
     /* 블록 2 — 그리드 */
-    h += '<div class="c5hx-card">'
-      + '<div class="c5hx-modes">'
-      + '<button type="button" class="c5hx-mode' + (st.mode === "spec" ? " on" : "") + '" data-hx="mode" data-v="spec" aria-pressed="' + (st.mode === "spec" ? "true" : "false") + '">'
-      + '<i class="c5hx-ck' + (st.mode === "spec" ? " on" : "") + '"></i>내 스펙 구간만 보기' + (st.mode === "spec" ? '<span class="c5hx-on">선택됨</span>' : '') + '</button>'
-      + '<button type="button" class="c5hx-mode' + (st.mode === "stack" ? " on" : "") + '" data-hx="mode" data-v="stack" aria-pressed="' + (st.mode === "stack" ? "true" : "false") + '">'
-      + '<i class="c5hx-ck' + (st.mode === "stack" ? " on" : "") + '"></i>여기까지 강화 상태 보기' + (st.mode === "stack" ? '<span class="c5hx-on">선택됨</span>' : '') + '</button>'
-      + '</div>'
-      + '<div class="c5hx-lock"><i class="c5hx-ck"></i><span>초기화하고 처음부터 모은 재화로 닿는 범위</span>'
-      + '<em>‘시작 상태’를 ‘초기화 후’로 두면 켜져요</em></div>'
+    h += '<div class="c5hx-card">' + hxModeBlocks(B, X, steps, costs, st)
       + '<div class="c5hx-fl">';
     var TK = [["M", "마스터리 코어"], ["S", "스킬 코어"], ["R", "강화 코어"], ["G", "공용 코어"]];
     for (i = 0; i < TK.length; i++) {
@@ -4648,7 +4717,7 @@
 
     h += hxSelBox(B, X, steps, costs, st);
 
-    var nextIdx = hxNextIdx(B, X, steps);
+    var nextIdx = hxNextIdx(B, X, steps, st.spec), reachN = hxReachN(B, X, steps, costs, st);
     var myMap = myCoreMap(B), myKeys = 0, mySum = 0, kk;
     for (kk in myMap) if (Object.prototype.hasOwnProperty.call(myMap, kk)) { myKeys++; mySum += myMap[kk]; }
     if (myKeys) {
@@ -4663,7 +4732,7 @@
     for (i = 0; i < n; i++) {
       var t = hxTypeOf(X, steps[i]);
       if (t !== "X" && !st.types[t]) continue;
-      h += hxTile(B, X, steps[i], i, costs[i], st.sel, nextIdx);
+      h += hxTile(B, X, steps[i], i, costs[i], st.sel, nextIdx, st.spec, reachN);
       shown++;
     }
     h += '</div>';
@@ -4749,14 +4818,19 @@
       var scope = inJob ? "job" : "hero";
       var st = hxState(scope), k = el.getAttribute("data-hx"), v = el.getAttribute("data-v");
       if (k === "eff") { st.eff = v === "M" ? "M" : "P"; st.effSet = true; st.sel = -1; }
-      else if (k === "start" || k === "opp") { st[k] = v; st.sel = -1; }
-      else if (k === "mode") { st.mode = v === "stack" ? "stack" : "spec"; }
+      else if (k === "opp") { st.opp = v; st.sel = -1; }
+      else if (k === "start") { st.start = v; st.sel = -1; if (st.start !== "reset") st.reach = false; }
+      else if (k === "mode") {
+        if (v === "spec") st.spec = !st.spec;
+        else if (v === "stack") st.stack = !st.stack;
+        else if (v === "reach") { if (st.start === "reset") st.reach = !st.reach; }
+      }
       else if (k === "type") {
         var ty = el.getAttribute("data-t");
         st.types[ty] = st.types[ty] ? 0 : 1;
       }
       else if (k === "clear") { st.types = { M: 0, S: 0, R: 0, G: 0 }; }
-      else if (k === "reset") { st.eff = "M"; st.effSet = false; st.start = "cur"; st.opp = "N"; st.price = 700; st.mode = "spec"; st.types = { M: 1, S: 1, R: 1, G: 1 }; st.sel = -1; }
+      else if (k === "reset") { st.eff = "M"; st.effSet = false; st.start = "cur"; st.opp = "N"; st.price = 700; st.spec = false; st.stack = false; st.reach = false; st.types = { M: 1, S: 1, R: 1, G: 1 }; st.sel = -1; }
       else if (k === "apply") {
         var inp = doc.getElementById("c5hx-price");
         var val = inp ? hxInt(String(inp.value).replace(/[^0-9]/g, "")) : 0;
@@ -4846,10 +4920,10 @@
     var i, picks = 0, myAny = myLvKey(B) ? Object.keys(myCoreMap(B)).length > 0 : false;
     var seenCore = {};                                      /* 같은 코어가 여러 단계로 반복되지 않게 */
     /* 42차 — «내 스펙 구간만 보기»로 단계가 6개가 안 되면, 구간 밖(흐림) 단계에서 채워
-       6순위를 비우지 않는다(예전에는 2개만 남아 카드가 비어 보였어요) */
-    function pickStep(i2, allowDim) {
+       6순위를 비우지 않는다(예전에는 2개만 남아 카드가 비어 보였어요)
+       v190 — 고정 흐림(dim) 제거로 구간 밖 단계도 그대로 순서대로 채워요 */
+    function pickStep(i2) {
       var s2 = steps[i2], core2 = hxCore(X, s2.c), c2 = costs[i2];
-      if (!allowDim && s2.dim) return;
       if (c2.done || c2.from === s2.lv) return;
       var my2 = myCoreLv(B, core2.n);
       if (my2 != null && my2 >= s2.lv) return;
@@ -4875,7 +4949,7 @@
       picks++;
     }
     /* v185 — 환산주스탯 순서 그대로 1~6순위를 골라요 (흐름 우선순위로 순서를 바꾸지 않아요: 구간 밖 단계도 순서대로) */
-    for (i = 0; i < steps.length && picks < 6; i++) pickStep(i, true);
+    for (i = 0; i < steps.length && picks < 6; i++) pickStep(i);
     if (!picks) h += '<div class="c5d-note c5d-sixnone">지금은 더 강화할 단계가 없어요.</div>';
     h += '</div>'
       + '<div class="c5d-note">· 환산주스탯 기준 <b>' + (st.eff === "P" ? "솔 에르다 조각" : "솔 에르다 기운") + '</b>을 아끼는 1~6순위<br>'
@@ -5495,8 +5569,12 @@
     ".c5hx-ck.on.tS:after{border-color:#1a1204}",
     ".c5hx-ck.on.tR{background:#3b82f6;border-color:#3b82f6}",
     ".c5hx-ck.on.tG{background:#22c55e;border-color:#22c55e}",
-    ".c5hx-lock{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;opacity:.5;font-size:9.5px;color:#98a0b3}",
+    ".c5hx-lock{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;font-size:9.5px;color:#98a0b3}",
+    ".c5hx-lockb{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:9.5px;color:#c3c9d6;background:none;border:0;padding:0;text-align:left;cursor:pointer}",
+    ".c5hx-lockb:disabled{opacity:.5;cursor:default}",
+    ".c5hx-lockb.on{color:#f1f3f8}",
     ".c5hx-lock em{font-style:normal;display:block;width:100%;font-size:8.5px;color:#6b7385;margin-top:1px}",
+    ".c5hx-lock.dis .c5hx-lockb{opacity:.5}",
     ".c5hx-fl{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:9px}",
     ".c5hx-f{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:9.5px;color:#c3c9d6;background:none;border:0;padding:0;line-height:1.2}",
     ".c5hx-off{font:inherit;font-size:8.5px;color:#98a0b3;background:none;border:0;padding:0;text-decoration:underline}",
@@ -5527,11 +5605,13 @@
     "border:1px solid #4a4a4a;background:#1c1c1e;color:#e8e8ea;font-size:11px;line-height:1;",
     "display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}",
     ".c5hx-accw{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px;padding-top:6px;border-top:1px dashed #2f2f2f}",
+    ".c5hx-acch{flex:1 1 100%;font-size:8.5px;font-weight:800;color:#fda4af}",
     ".c5hx-acc{display:inline-flex;align-items:center;gap:3px;font-size:8.5px;color:#b6bcc9;white-space:nowrap}",
     ".c5hx-acc b{color:#fff;font-weight:800}",
     ".c5hx-dot{display:inline-block;width:6px;height:6px;border-radius:50%;flex:none}",
     ".c5hx-dot.tM{background:#a855f7}.c5hx-dot.tS{background:#facc15}",
     ".c5hx-dot.tR{background:#3b82f6}.c5hx-dot.tG{background:#22c55e}",
+    ".c5hx-dot.tX{background:#9aa2b4}",
     /* 6열 타일 — 6칸 고정 + 칸이 줄어드는 반응형(#80858). 여러 줄로 늘어나야 하므로 grid */
     ".c5hx-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:10px;",
     "min-width:0;width:100%;max-width:100%;box-sizing:border-box}",
@@ -5550,8 +5630,8 @@
     ".c5hx-t.R{border-color:#3b82f6;background:#0f2547}",
     ".c5hx-t.G{border-color:#22c55e;background:#0d2f1c}",
     ".c5hx-t.X{border-color:#6b7385;background:#1e1e1e}",
+    /* v190 — 흐림(.dim)은 «내 스펙 구간만 보기» 체크박스를 켰을 때만만. 기본은 전 타일 밝게(달성 표시는 초록 «내 레벨» 배지 .c5hx-my.ok) */
     ".c5hx-t.dim{opacity:.3}",
-    ".c5hx-t.met{opacity:.46;filter:grayscale(.35)}",
     ".c5hx-t.next{box-shadow:0 0 0 2px rgba(239,68,68,.55),0 0 10px rgba(239,68,68,.35)}",
     ".c5hx-my{position:absolute;left:1px;top:1px;font-size:8px;line-height:1;font-weight:800;",
     "background:rgba(12,12,12,.85);border:1px solid #3f3f3f;color:#c3cad8;border-radius:4px;padding:1px 3px}",
@@ -6114,9 +6194,12 @@
     ".c5d-diag-list{max-height:200px;overflow-y:auto;padding-right:4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#3f3f3f transparent}",
     ".c5d-diag-list::-webkit-scrollbar{width:5px}",
     ".c5d-diag-list::-webkit-scrollbar-thumb{background:#3f3f3f;border-radius:99px}",
-    /* v159 — 오늘의 코멘트 3칸 높이 유지 + 4개 이상 넘칠 때만 «▾ 아래로 스크롤해서 더 보기» (아이템 탭과 같은 페이드) */
+    /* v159 — 오늘의 코멘트 3칸 높이 유지 + 4개 이상 넘칠 때만 «▾ 아래로 스크롤해서 더 보기» (아이템 탭과 같은 페이드)
+       v190 — 페이드 문구가 본문 마지막 줄 위에 겹치던 문제: 아래쪽 흐림은 목록 mask 로만 주고,
+       문구는 목록 아래 별도 줄로 내려 본문과 겹치지 않게 함(최하단 도달 시 .at-end 로 페이드·문구 숨김) */
     ".c5d-diag-wrap{position:relative;min-width:0}",
-    ".c5d-diag-fade{position:sticky;bottom:0;left:0;right:0;height:26px;margin-top:-26px;background:linear-gradient(180deg,rgba(22,22,22,0),rgba(22,22,22,.95) 76%);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;font-size:10px;font-weight:700;color:#94a3b8;z-index:2;transition:opacity .15s ease}",
+    ".c5d-diag-wrap.has-more .c5d-diag-list{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 22px),rgba(0,0,0,0) 100%)}",
+    ".c5d-diag-fade{display:flex;align-items:center;justify-content:center;min-height:14px;margin-top:2px;font-size:10px;font-weight:700;line-height:1.4;color:#94a3b8;pointer-events:none;transition:opacity .15s ease}",
     ".c5d-diag-fade.at-end{opacity:0}",
     ".c5d-diag-fade.hide{display:none}",
     /* 시즌 캘린더 — 오늘의 코멘트 아래 컴팩트 액션 행 */
@@ -6203,13 +6286,13 @@
   CSS += [
     "@media (pointer:coarse),(max-width:640px){",
     ".c5hx-reset{width:44px;height:44px}",
-    ".c5hx-apply,.c5hx-mode,.c5hx-f,.c5hx-off,.c5d-jpmy,.c5d-jpj,.c5d-jps{min-height:44px}",
-    ".c5hx-apply,.c5hx-f,.c5hx-off,.c5hx-mode{padding:8px 10px}",
+    ".c5hx-apply,.c5hx-mode,.c5hx-lockb,.c5hx-f,.c5hx-off,.c5d-jpmy,.c5d-jpj,.c5d-jps{min-height:44px}",
+    ".c5hx-apply,.c5hx-f,.c5hx-off,.c5hx-mode,.c5hx-lockb{padding:8px 10px}",
     ".c5d-jpj{padding:8px 10px}",
     "}",
     /* 작은 회색 보조 글자 — 최소 11.5~12px · 색 한 단계 밝게 */
     ".c5hx-sum2,.c5hx-kv,.c5hx-foot,.c5hx-fx,.c5d-snote,.c5d-tiers-h,.c5d-de-b,.c5d-lknote,.c5hx-selr,.c5d-gemd,.c5d-chartnote,.c5d-jnone,.c5d-jpcur,.c5d-calhint,.c5d-ss,.c5d-qc,.c5d-etal,.c5d-etam{font-size:12px;color:#aab3c5}",
-    ".c5hx-lb,.c5hx-now,.c5hx-lock,.c5d-hxr,.c5d-potlv,.c5d-sylv,.c5d-sypct,.c5d-syetad,.c5d-sydays,.c5d-calcap,.c5d-calwhen,.c5d-jlab,.c5d-calhint b{font-size:11.5px;color:#aab3c5}",
+    ".c5hx-lb,.c5hx-now,.c5d-hxr,.c5d-potlv,.c5d-sylv,.c5d-sypct,.c5d-syetad,.c5d-sydays,.c5d-calcap,.c5d-calwhen,.c5d-jlab,.c5d-calhint b{font-size:11.5px;color:#aab3c5}",
     ".c5hx-apply,.c5hx-f{font-size:11.5px}",
     ".c5hx-apply{padding:6px 10px}",
     ".c5d-syeta{font-size:11px;color:#fda4af}",
