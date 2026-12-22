@@ -2365,12 +2365,38 @@ function granExpText(g, lv, gw) {
      |몹 레벨 − 내 레벨| ≤ 1 인 맵을 젠(마릿수) 내림차순 → 몹 경험치 → 몹 레벨 → 이름 순으로 돌려준다.
    · 포스가 확인되면( granAuthForce ) 들어갈 수 없는 맵에는 «포스 부족» 배지를, 배치도가 없는 맵에는
      «배치도 없음» 칩을 붙인다. 배치도가 있는 맵은 mapTitle 로 «배치도» 팝업 버튼이 된다. */
+/* ══ v192 — 지역 입장 최소 레벨 게이트 ══
+ *  사용자 지적(2026-12-22): 「299라 울티마플러스지역 못 가는데 울티마플러스 사냥터를 추천해줌」.
+ *  지금은 Lv.299 의 ±1레벨 목록에 몹 Lv.300 울티마 폴리스 맵이 들어와 NOW 1순위·미니 카드로 추천됐어요.
+ *  지역 입장 최소 레벨보다 캐릭터 레벨이 낮으면 그 지역 사냥터는 NOW 본문 카드 · 대체 사냥터 미니 카드 ·
+ *  경험치 효율 사냥 1소재(eeHunt) 같은 추천 후보에서 통째로 뺍니다.
+ *   · 세르니움 260(불타는 세르니움 포함) · 호텔 아르크스 265 · 오디움 270 · 도원경 275 · 아르테리아 280 ·
+ *     카르시온 285 · 탈라하트 290 · 기어드락 295 · 울티마 폴리스 300
+ *   · 표에 없는 지역은 그 지역 맵의 가장 낮은 몹 레벨을 입장 최소 레벨로 봐요(보수적).
+ *   · 레벨을 모르면(lv <= 0) 게이트를 걸지 않아요. */
+var C5_REGION_MINLV = { '세르니움': 260, '불타는 세르니움': 260, '호텔 아르크스': 265, '오디움': 270, '도원경': 275,
+  '아르테리아': 280, '카르시온': 285, '탈라하트': 290, '기어드락': 295, '울티마 폴리스': 300 };
+function regionMinLv(reg) {
+  var k = String(reg || '');
+  if (C5_REGION_MINLV[k] != null) return C5_REGION_MINLV[k];
+  var mn = 0, nm;
+  for (nm in GRAN_MAPS) {
+    if (!Object.prototype.hasOwnProperty.call(GRAN_MAPS, nm)) continue;
+    if (GRAN_MAPS[nm] && GRAN_MAPS[nm].reg === k) { if (!mn || GRAN_MAPS[nm].lv < mn) mn = GRAN_MAPS[nm].lv; }
+  }
+  return mn;
+}
+function regionOpenAt(reg, lv) {
+  if (!(lv > 0)) return true;
+  var mn = regionMinLv(reg);
+  return !(mn > 0) || lv >= mn;
+}
 function granLevelList(lv) {
   var out = [], k, m;
   for (k in GRAN_MAPS) {
     if (!Object.prototype.hasOwnProperty.call(GRAN_MAPS, k)) continue;
     m = GRAN_MAPS[k];
-    if (Math.abs(m.lv - lv) <= 1) out.push({ name: k, m: m });
+    if (Math.abs(m.lv - lv) <= 1 && regionOpenAt(m.reg, lv)) out.push({ name: k, m: m });
   }
   out.sort(function (a, b) {
     return (b.m.spawn - a.m.spawn) || (b.m.exp - a.m.exp) || (b.m.lv - a.m.lv)
@@ -2401,7 +2427,10 @@ function granRecListHtml(ctx, lv, gw) {
   }
   var mainShot = list[0];
   for (i = 1; i < list.length; i++) if (better(list[i], mainShot)) mainShot = list[i];
-  h += '<div class="c5r-rec-head"><span class="mono">NOW · Lv.' + lv + ' 기준 · 몹 Lv.' + (lv - 1) + "~" + (lv + 1) + " 사냥터 " + list.length + '곳' + (st.region ? ' · ' + esc(st.region) : '') + '</span>'
+  /* v192 — 헤더의 몹 레벨 범위는 실제 추천 목록의 최소~최대 몹 레벨로 적어요(입장 레벨 게이트로 빠진 지역이 있으면 lv+1 까지 안 나와요) */
+  var hMin = list[0].m.lv, hMax = list[0].m.lv;
+  for (i = 1; i < list.length; i++) { if (list[i].m.lv < hMin) hMin = list[i].m.lv; if (list[i].m.lv > hMax) hMax = list[i].m.lv; }
+  h += '<div class="c5r-rec-head"><span class="mono">NOW · Lv.' + lv + ' 기준 · 몹 Lv.' + hMin + "~" + hMax + " 사냥터 " + list.length + '곳' + (st.region ? ' · ' + esc(st.region) : '') + '</span>'
     + '<span class="c5r-rec-sort">젠(마릿수) 높은 순</span></div>'
     + '<div class="ir-s" style="margin-top:3px">몹 레벨 <b>±1</b>이면 경험치 <b>+20%</b> · 사냥터 이름을 누르면 <b>배치도</b>가 떠요</div>';
 
@@ -3842,6 +3871,8 @@ root.C5_TAB_ROAD = {
   levelOf: levelOf,
   granMaps: function () { return GRAN_MAPS; },
   granLevelList: granLevelList,
+  regionMinLv: regionMinLv,
+  regionOpenAt: regionOpenAt,
   granRecListHtml: granRecListHtml,
   janusTag: janusTag,
   expEff: expEffBlock

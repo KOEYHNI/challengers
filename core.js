@@ -376,7 +376,7 @@
     '소울마스터': 0.9588,
     '스트라이커': 0.9510,
     '신궁': 1.0037,
-    '아델': 0.9480,
+    '아델': 1.01319,  /* v192 — 아델(스카니아@리더 · Lv.299) maplescouter 환산 151,023 실측 기준 0.9480 → 1.01319 (×1.06877) */
     '아란': 1.0510,
     '아크': 0.9674,
     '아크메이지(불,독)': 1.0341,
@@ -2668,6 +2668,27 @@
       estConvert = Math.round(estConvert * RECON_FIT.conv);
       estHexa = Math.round(estHexa * RECON_FIT.hexa);
     }
+    /* ══ v192 — 「장착 장비 == 자동 보스 장비」 상태(다꺼) 보정 ══
+     *  RECON 은 「지금 장착한 프리셋」을 깡스탯 기준으로 잡고, 자동 보스 조합까지의 차이를 presetFactor(감쇠 근사)로 곱해요.
+     *  151표본 적합과 앵커(뢰잔·다꺼·희동쌤·걔보우…)는 「장착 = 사냥 장비, 자동 = 보스 P2」 상태 기준이에요.
+     *  그런데 게임에서 장비만 보스 P2 로 바꿔 끼면(어빌·유니온·링크·하이퍼는 아직 사냥 2번) 기준 깡스탯이 P2 로 바뀌고
+     *  presetFactor 는 어빌·유니온·링크 몫(1.1838)만 남아요 → 같은 보스 세팅이 99,380 → 103,991(+4.64%)로 어긋났어요(다꺼 12-22).
+     *  · 이 상태(장착 장비 == 자동 장비 && 다른 프리셋이 장착과 달라 pf≠1)에서만, 클래스별 실측 계수로 되돌려요.
+     *  · 렌: maplescouter 99,380 / 엔진 103,991 = 0.95566 (헥사 93,049 / 97,364 도 같은 비율).
+     *  · 다른 클래스는 이 상태 표본이 없어 계수를 두지 않아요(측정되면 추가). */
+    const RECON_EQBOSS_K = { '렌': 0.95566 };
+    let eqBossFix = false;
+    if (reconOn) {
+      const _eqCur = U.num((state.data.equip || {}).equipped_no) || U.num((state.data.equip || {}).preset_no) || 1;
+      if (String(presetIdx('eq')) === String(_eqCur) && Math.abs((pf || 1) - 1) > 1e-4) {
+        eqBossFix = true;
+        const _ek = RECON_EQBOSS_K[String(cls || '').trim()];
+        if (_ek != null) { estConvert = Math.round(estConvert * _ek); estHexa = Math.round(estHexa * _ek); }
+      }
+    }
+    /* v192 — 6차 코어가 전부 30레벨(헥사 배율 1)이면 헥사환산이 환산을 넘지 않아요(아델 풀강 151,023 = 151,023).
+       RECON_FIT.hexa(+0.4%)가 붙으면 풀강에서 헥사 > 환산 으로 뒤집히므로 환산으로 상한을 둬요. */
+    if (reconOn && estHexa > estConvert) estHexa = estConvert;
     /* v181 — 제논 저스펙 RECON 은 cutK 를 빼고 표시 헥사 = 적용 헥사로 둬서 v180 XENON_LOW_CUT_FIX 17타일 기준을 그대로 써요 */
     const hexaCut = (reconOn && !xenLowR) ? Math.round(estHexa * RECON_FIT.cutK) : estHexa;
 
@@ -2683,9 +2704,11 @@
     const legacyCp = () => Math.round(0.265617 * Math.pow(Math.max(1, convCp), 1.840027));
     let siteCp = legacyCp();
     let cpAnchored = false, cpSetDelta = null;
+    let cpComboDiff = false;
     try {
       if (global.CP36 && global.CP33 && state.data) {
         const combo = [presetIdx('eq'), presetIdx('hp'), presetIdx('ab'), presetIdx('ur'), presetIdx('lk')];
+        cpComboDiff = combo.join('') !== global.CP33.equippedCombo(state.data).join('');
         const eqps = (state.data.equip && state.data.equip.presets) || {};
         /* v186 — /api/spec 상위 sets(전체 임계값)로 세트 델타를 계산한다 */
         const setSrc = (Array.isArray(state.data.sets) && state.data.sets.length) ? state.data.sets : null;
@@ -2708,11 +2731,16 @@
             * ((1 + (fd + vFd) / 100) / (1 + fd / 100));
           siteCp = Math.round(r.cp * cpF);
           /* v186 — 다꺼 P2 실측(maplescouter 5억 4,932만 2,470)과 CP36 구조 보정값(5억 5,938만 8,513)의
-             잔차 0.982005(1.80%)를 렌 RECON 경로에만 적용한다. 장착 프리셋과 같으면 위 API 전투력 그대로. */
-          const _cpFix = { '렌': 0.982005274 };
+             잔차 0.982005(1.80%)를 렌 RECON 경로에만 적용한다. 장착 프리셋과 같으면 위 API 전투력 그대로.
+             · v192 — 아델: maplescouter 27억 8,827만 2,832 / CP36 값 27억 4,648만 4,460 = 1.015215.
+             · v192 — 렌 「장착 장비 == 자동 장비」 상태(다꺼 12-22): maplescouter 5억 4,979만 5,928 / CP36 값 5억 5,434만 4,049
+               = 0.991795. 앵커가 P2(장착)로 바뀌면 CP36 비율이 0.9% 달라져(5억 5,939만 → 5억 5,434만) 상태별 계수를 둬요. */
+          const _cpFix = { '렌': 0.982005274, '아델': 1.0152152224 };
+          const _cpFixEqBoss = { '렌': 0.9917954905 };
           const _cpCls = String(cls).trim();
           if (reconOn && _cpFix[_cpCls] && combo.join('') !== global.CP33.equippedCombo(state.data).join('')) {
-            siteCp = Math.round(siteCp * _cpFix[_cpCls]);
+            const _cf = (eqBossFix && _cpFixEqBoss[_cpCls] != null) ? _cpFixEqBoss[_cpCls] : _cpFix[_cpCls];
+            siteCp = Math.round(siteCp * _cf);
           }
           /* v154 — 히어로 보스 세팅 전투력 보정: maplescouter 실측(뢰잔 2026-12-20 22:06 · P2 78,488,062)
              과 CP36 모델(64,834,083)의 비율 1.210598781. 장착 프리셋과 같으면 아래 분기 밖이라 API 전투력 그대로(오차 0). */
@@ -2751,7 +2779,7 @@
     }
 
     return {
-      cpCheck: cpCheck,
+      cpCheck: cpCheck, cpComboDiff: cpComboDiff,
       cp: siteCp, cpAnchored: cpAnchored, cpSetDelta: cpSetDelta,
       cpConv: Math.round(convCp), rawCp: statVal('전투력'), sa: Math.round(sa), statAtk: statAtkCalc,
       pf: pf, saRatio: saRatio,
