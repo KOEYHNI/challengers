@@ -2567,8 +2567,8 @@ function sixthStepBody(ctx) {
     var d = SIXTH_DOPE[i];
     var src = d.group ? iconData(ctx, d.group, d.key) : "";
     body += '<span style="display:inline-flex;align-items:center;gap:5px;background:#141414;'
-      + 'border:1px solid #292929;border-radius:999px;padding:3px 8px 3px 4px;font-size:10px;'
-      + 'color:#cfd6e6;line-height:1;white-space:nowrap">'
+      + 'border:1px solid #292929;border-radius:14px;padding:3px 8px 3px 4px;font-size:10px;'
+      + 'color:#cfd6e6;line-height:1.25;max-width:100%;box-sizing:border-box;flex-wrap:wrap;white-space:normal">'
       + '<span style="width:18px;height:18px;border-radius:6px;background:#111111;border:1px solid #272727;'
       + 'display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex:none">'
       + (d.svg ? d.svg : imgTag(src, 14, d.emo)) + "</span>" + esc(d.label)
@@ -2653,7 +2653,9 @@ function arkNode(ctx, i) {
 
   if (i === 0) {   /* Lv.200~209 */
     body += trow("⚔️ <b>아이템 버닝 PLUS 시작</b> (200+ · 명의당 1캐릭)",
-      "<b>도전자 장비 8부위</b> 수령(세트 효과는 <b>7세트</b>) · 주간 사냥 2,000마리당 도전의 문장 100개(주 500개) · 연습 모드/상위 난이도 인정", { cls: "hot", done: ch && lv >= 201 });
+      "<b>도전자 장비 8부위</b> 수령(세트 효과는 <b>7세트</b>) · 연습 모드/상위 난이도 인정<br>"
+      + "· <b>도전의 문장</b> — 주간 사냥 2,000마리당 100개(주 최대 500) · 보스 처치 미션(최초 1회) 합계 <b>2,600</b> · 주간 보스 미션 <b>세렌(노멀) · 칼로스(이지) · 대적자(이지) · 힐데(노멀)</b> 1인 격파 보스당 주 50(주 최대 200 · 목요일 0시 초기화)<br>"
+      + "· 부족분은 100개당 <b>1,000 메포</b>로 지난주 미획득분 구매(6,500 초과 불가 · 주간 보스 미션분은 구매 불가)", { cls: "hot", done: ch && lv >= 201 });
     body += trow("5차 전직 후 <b>[5차] 또 하나의 힘, 아케인포스</b> 완료",
       "지역별 <b>아케인심볼 장착</b>까지 확인하세요 — 대화만 끝내면 심볼이 자동으로 장착돼요.", { done: ch && roadDoneState(ctx).ark > 0 });
     body += trow("255 전까지 <b>일일 퀘스트 · 몬스터파크 7판 아껴 두기</b>",
@@ -2854,7 +2856,8 @@ function node280(ctx) {
     "12/30 23:59 280 실패 → <b>본섭 캐릭</b>으로 수령", { cls: "hot", done: ch && lv >= 285 });
 
   body += trow("⚔️ <b>아이템 버닝 10단계 (완성)</b> — <b>힐데(노멀)</b> 1인 격파 (Lv.280+)",
-    "도전의 문장 6,500 보유 → <b>도전자 방어구 전체 22성</b> 완성 (연습 모드 인정)", { cls: "hot", done: ch && lv >= 285 });
+    "도전의 문장 <b>6,500</b> 보유 → <b>도전자 방어구 전체 22성</b> 완성 (연습 모드 인정)<br>"
+    + "· 6,500 = 최초 보스 격파 최대 <b>2,600</b> + 사냥 <b>500/주</b> + 주간 보스 <b>200/주</b> — 이번 주 힐데(노멀)만 잡아도(주 +50), 못 잡고 다음 주 힐데+세렌으로 채워도(주 +100) 2주 합이 100으로 같아 도달 시점은 같아요", { cls: "hot", done: ch && lv >= 285 });
   body += subHead("12/31(목)~01/13(수) · 3~4주차 보스 · 에픽 · 해방", "목요일 초기화 · 쿠폰 블록과 분리 · 해방 목표 " + li.label);
   body += trow("에픽 던전 <b>악몽선경</b> (280+ · 주 1회)",
     "매주 <b>목~수</b> 중 가장 높은 레벨에 입장", { done: ch && lv >= 285 });

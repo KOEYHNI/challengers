@@ -2178,11 +2178,15 @@
     ".c5lib-sec{position:relative;margin-top:10px;padding:12px 11px;border-radius:10px;background:#121212;border:1px solid #262626}",
     ".c5lib-bgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 8px}",
     ".c5lib-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 4px 6px;border-radius:9px;background:#141414;border:1.5px solid #2b2b2b;color:#cfd6e6;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}",
+    /* v189 — .c5c button{padding:5px 9px} 가 카드 패딩을 덮어써서 안쪽이 39.5px 로 좁아지던 문제 → 카드 패딩을 그대로 쓴다 */
+    ".c5c button.c5lib-card{padding:4px 4px 6px}",
     ".c5lib-card.done{border-color:#ef4444}",
     ".c5lib-card.is-open{border-color:#fca5a5;box-shadow:0 0 0 1.5px rgba(239,68,68,.55)}",
     ".c5lib-diff{position:absolute;right:3px;bottom:3px;padding:1px 4px;border-radius:4px;font-size:8px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;color:#fff;background:rgba(14,14,14,.9);border:1px solid rgba(255,255,255,.22);pointer-events:none}",
     ".c5lib-clrd{position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:99px;background:#16a34a;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:none;border:1px solid rgba(255,255,255,.35)}",
-    ".c5lib-info{font-size:9.5px;font-weight:700;color:#fca5a5;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:4px;padding:1px 5px;white-space:nowrap;max-width:100%;font-variant-numeric:tabular-nums}",
+    ".c5lib-info{font-size:9.5px;font-weight:700;color:#fca5a5;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:4px;padding:1px 4px;white-space:nowrap;max-width:100%;font-variant-numeric:tabular-nums;letter-spacing:-.02em}",
+    /* v189 — 3자리 이상(+600 등)은 좁은 카드에서 알약 밖으로 넘쳐 카드 테두리를 뚫었다 → 두 줄로 감싼다 */
+    ".c5lib-info.long{white-space:normal;line-height:1.15;letter-spacing:0;text-align:center}",
     ".c5lib-info.off{color:#8e95a8;background:#1a1a1a;border-color:#2f2f2f}",
     ".c5lib-prow{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;padding-top:7px;border-top:1px solid #272727;align-items:center}",
     ".c5lib-plab{font-size:10px;color:#8e96a8;margin-right:2px;font-weight:700}",
@@ -3112,7 +3116,7 @@
       h.push('</div>');
       h.push('<span class="c5cw-bnm">' + esc(b.name) + '</span>');
       if (hasDiff) {
-        h.push('<span class="c5lib-info">' + (cfg.party || 1) + '인 · +' + comma(gain) + '</span>');
+        h.push('<span class="c5lib-info' + (gain >= 100 ? " long" : "") + '">' + (cfg.party || 1) + '인 · +' + comma(gain) + '</span>');
       } else {
         h.push('<span class="c5lib-info off">미격파</span>');
       }
