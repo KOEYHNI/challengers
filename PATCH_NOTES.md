@@ -6,8 +6,9 @@
   - 아이템 탭 Day 1 「도전자 장비 8부위」 줄에도 `10단계(22성)엔 도전의 문장 6,500 — 사냥 주 500 + 주간 보스(세렌·칼로스·대적자·힐데 노멀, 주 200) + 최초 보스 격파 2,600` 한 줄 추가.
 - **📏 해방 흔적 보스 카드 알약 넘침 수정 (`c5_calc.js`)** — 390px에서 `.c5lib-info`(`1인 · +600`·`1인 · +50` 등)가 알약·카드 테두리 밖으로 넘치던 문제(검은 마법사 카드 `+600`이 카드 테두리를 뚫음)를 고쳤어요. `.c5c button{padding:5px 9px}` 가 `.c5lib-card` 패딩을 덮어쓰던 것을 `.c5c button.c5lib-card{padding:4px 4px 6px}` 로 되돌리고, `.c5lib-info` 를 패딩 `1px 4px` · `letter-spacing:-.02em` 으로 줄였으며 3자리 이상(+100 이상)은 `.c5lib-info.long` 두 줄(`white-space:normal`)로 감쌌어요. 로컬 390 실측 모든 카드 `spillBox 0 · spillCard 0`.
 - **📐 6차 전직 도핑 칩 줄바꿈 (`c5_tab_road.js` `sixthStepBody`)** — `VIP 부스터 1~2개 · 워밍업 6미션 합계 40개 · 미션 달성 후 [완료하기]로 수령` 칩이 `white-space:nowrap` 로 390px 뷰포트 오른쪽(405 > 390)을 넘치던 것을 `max-width:100%;flex-wrap:wrap;white-space:normal;border-radius:14px` 로 바꿔 두 줄로 감쌌어요(로컬 390 실측 right 335 · over 0 · h 42).
-- **검증**: 신규 `tests/c5/v189_test.py` PASS · 기존 회귀 v142~v188 전부 0 FAIL · `render_test.py` report 168 / fail 0 / jserrors 0 · `dom_test.py` 실패 0 · `link_test.py` OK 35 / FAIL 0.
-- **배포**: KOEYHNI/challengers `main` → `https://c5s.pages.dev/?v=189` · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(저장값 유지) · 라이브 390×844·1440×900 검증.
+- **검증**: 신규 `tests/c5/v189_test.py` **31 PASS · 0 FAIL** · 기존 회귀 v142~v188 전부 0 FAIL · `render_test.py` report 168 / fail 0 / jserrors 0 · `dom_test.py` 실패 0 · `link_test.py` OK 35 / FAIL 0.
+- **배포**: KOEYHNI/challengers `main` `0f83ef7`→`02aafec` 푸시 → `https://c5s.pages.dev/?v=189` (`?v=189` 26곳 · `?v=188` 0곳) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 업데이트(저장값 11개 유지 · 페이지+79파일 · 백엔드 `GET api/load` 200 · 406ms).
+- **라이브 검증(390×844·1440×900 · Playwright · JS 오류 0 · 문서 sw=cw=390)** (`work_v189/live189.json`): `?v=189` 26곳 · 해방 흔적 카드 8+8개 전부 `spillCard 0`(다꺼·뢰잔 `1인 · +600` 은 `.c5lib-info.long` 두 줄 · 카드 높이 101px) · 「리멘에서 켜는 것」 VIP 부스터 칩 right 335 · over 0 · h 42px(두 줄) · 육성 탭 `도전의 문장`·`2,600`·`세렌(노멀)`·`1,000 메포`·`다음 주 힐데+세렌` · 아이템 탭 `도전의 문장 6,500` 표시 확인 · 1440 `sw 1440` · 스크린샷 `browser/v189-live-뢰잔-m390-libgrid.png` · `v189-live-뢰잔-m390-chip.png` · `v189-live-다꺼-m390-libgrid.png`.
 
 ## v188 (2026-12-22 KST · 전직업 47종 6차 강화 순서 전수 교정 — maplescouter 실측 12조합 · 헥사스탯 코어 · 비용표 · 타직업 1~6순위·툴팁 연동)
 
