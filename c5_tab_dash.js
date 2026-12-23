@@ -7503,27 +7503,63 @@
       if (mainKey === "hp") mainKey = "max_hp";
     } catch (eM) { mainKey = "str"; mainLbl = "STR"; }
 
-    /* 1) 추옵 — 레벨×0.6 미만인 부위 */
+    /* 1) 추옵 — 환산 급수(주스탯 + 올스탯%×10 + 공/마×4)가 레벨×0.6 미만인 부위 (v199)
+       · 순수 주스탯만 세면 올스탯%·공격력/마력이 빠져 실제보다 낮게 보였어요.
+       · 「도전자의 ~」처럼 추옵을 바꿀 수 없는 고정 장비는 제외해요. */
     try {
-      var addRows = [];
+      var cls0 = String((fjob && fjob.name) || d.job || "");
+      var isXen0 = (cls0 === "제논"), isDA0 = (cls0 === "데몬어벤져"), isMag0 = (mainLbl === "INT");
+      var atkKey0 = isMag0 ? "magic_power" : "attack_power";
+      var atkLbl0 = isMag0 ? "마력" : "공격력";
+      var addRows = [], fixed0 = 0;
       for (i = 0; i < list.length; i++) {
         var it0 = list[i] || {}, lv0 = num(it0.lv), ad0 = it0.add || {};
+        var nm0 = String(it0.name || it0.slot || "");
         if (!lv0) continue;
-        if (/무기|보조무기|엠블렘|안드로이드|칭호/.test(String(it0.slot || ""))) continue;
-        var av0 = num(ad0[mainKey]);
-        if (av0 <= 0) continue;
-        addRows.push({ slot: String(it0.slot || ""), name: String(it0.name || it0.slot || ""), lv: lv0, v: av0 });
+        if (/무기|보조무기|엠블렘|안드로이드|칭호|뱃지|훈장|포켓/.test(String(it0.slot || ""))) continue;
+        if (/^도전자의\s/.test(nm0)) { fixed0++; continue; }   /* 아이템 버닝 추옵 고정 장비 */
+        var all0 = num(ad0.all_stat), atk0 = num(ad0[atkKey0]), pure0, parts0 = [];
+        if (isXen0) {
+          var sx0 = num(ad0.str), dx0 = num(ad0.dex), lx0 = num(ad0.luk), xp0 = [];
+          pure0 = (sx0 + dx0 + lx0) / 2;
+          if (sx0) xp0.push("STR " + sx0);
+          if (dx0) xp0.push("DEX " + dx0);
+          if (lx0) xp0.push("LUK " + lx0);
+          if (xp0.length) parts0.push(xp0.join(" + "));
+        } else if (isDA0) {
+          var hp0 = num(ad0.max_hp);
+          pure0 = hp0 / 17.5;
+          if (hp0) parts0.push("최대 HP " + comma(hp0));
+        } else {
+          pure0 = num(ad0[mainKey]);
+          if (pure0) parts0.push(mainLbl + " " + pure0);
+        }
+        if (all0) parts0.push("올스탯 " + all0 + "%");
+        if (atk0) parts0.push(atkLbl0 + " " + atk0);
+        var cv0 = Math.round(pure0 + all0 * 10 + atk0 * 4);
+        if (cv0 <= 0) continue;
+        addRows.push({ slot: String(it0.slot || ""), name: nm0, lv: lv0, v: cv0, expr: parts0.join(" + ") });
       }
       if (addRows.length >= 4) {
         addRows.sort(function (a, b) { return a.v - b.v; });
         var weak0 = [];
         for (i = 0; i < addRows.length; i++) if (addRows[i].v < addRows[i].lv * 0.6) weak0.push(addRows[i]);
         if (weak0.length) {
-          var wt = [], wextra = [];
-          for (i = 0; i < weak0.length && i < 3; i++) wt.push(esc(weak0[i].name) + " <b>" + weak0[i].v + "</b>");
-          for (i = 3; i < weak0.length && i < 6; i++) wextra.push(esc(weak0[i].name) + " " + weak0[i].v);
+          var wt = [], wextra = [], wdet = [];
+          for (i = 0; i < weak0.length && i < 3; i++) {
+            wt.push(esc(weak0[i].name) + " <b>" + weak0[i].v + "급</b>");
+            wdet.push(weak0[i].name + " " + weak0[i].v + "급" + (weak0[i].expr ? " (" + weak0[i].expr + ")" : ""));
+          }
+          for (i = 3; i < weak0.length && i < 6; i++) wextra.push(weak0[i].name + " " + weak0[i].v + "급");
           var topA = addRows[addRows.length - 1];
-          var mAdd = "가장 높은 건 " + esc(topA.name) + " " + topA.v + "<br>레벨×0.6(160제 96·150제 90) 미만이 " + weak0.length + "부위예요";
+          var formTxt = isXen0 ? "(STR+DEX+LUK)÷2 + 올스탯%×10 + " + atkLbl0 + "×4"
+            : (isDA0 ? "최대 HP÷17.5 + 올스탯%×10 + " + atkLbl0 + "×4"
+              : mainLbl + " + 올스탯%×10 + " + atkLbl0 + "×4");
+          var mAdd = "순수 주스탯이 아닌 환산 급수 기준이에요 (" + formTxt + ")"
+            + "<br>가장 높은 건 " + topA.name + " " + topA.v + "급" + (topA.expr ? " (" + topA.expr + ")" : "")
+            + "<br>낮은 부위: " + wdet.join(" · ")
+            + "<br>레벨×0.6(160제 96급·150제 90급) 미만이 " + weak0.length + "부위예요";
+          if (fixed0 > 0) mAdd += "<br>추옵을 바꿀 수 없는 도전자의 장비 " + fixed0 + "부위는 뺐어요";
           if (wextra.length) mAdd += "<br>다음은 " + wextra.join(" · ");
           out.push({ k: "i", t: "추옵 낮은 부위 — " + wt.join(" · ") + (weak0.length > 3 ? " 외 " + (weak0.length - 3) + "부위" : ""), m: mAdd });
         }
