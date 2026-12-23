@@ -23,7 +23,7 @@
 
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 480;			/* 초 — 5~10분 사이(계획서 300~600) */
-const CACHE_PATH = "/__ch5_cache/v6/spec";   /* v195 — union_raider_stat 추가 · recon.union 프리셋 원본 문자열 정상화 */
+const CACHE_PATH = "/__ch5_cache/v7/spec";   /* v198 — recon.guild 에 guild_noblesse_skill 4종 패시브도 합침 (v195 union_raider_stat 추가) */
 
 /* 넥슨 호출 타임아웃·재시도 */
 const NX_TIMEOUT_MS = 8000;		/* 이 시간이 지나면 끊고 오류로 돌려준다 */
@@ -649,7 +649,8 @@ function buildRecon(data, guildBasic) {
     }
   }
   const guild = [];
-  for (const gs of rows(obj(guildBasic).guild_skill)) {
+  /* v198 — 1.2.422 패시브 노블레스 길드 스킬 4종(guild_noblesse_skill)도 guild 에 합쳐 내려줘요 */
+  for (const gs of rows(obj(guildBasic).guild_skill).concat(rows(obj(guildBasic).guild_noblesse_skill))) {
     const nm = String(gs.skill_name || "").trim();
     if (nm) guild.push({ n: nm, e: flatEff(gs.skill_effect) });
   }

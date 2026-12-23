@@ -1552,15 +1552,24 @@
       var seenTxt = shortDate(d0.date || "");
       /* v154 — 환산에 쓴 장비 프리셋(보스 세팅 P2)이 지금 접속한 장비와 다르면, API 전투력 대신
          그 프리셋 기준으로 계산한 전투력을 보여 줘요. 같으면 API 전투력 그대로(오차 0). */
-      var cpShow = d0.combat, cpBoss = false;
+      var cpShow = d0.combat, cpBoss = false, cpBaseN = 0, cpNobN = false, cpGuildN = false, cpTip = "";
       try {
         var spP = (root.C5_SPEC && root.C5_SPEC.ready && root.C5_SPEC.ready()) ? root.C5_SPEC.spec() : null;
         var eqP = spP ? num(spP.eq) : 0, eqC0 = num(preset.equipped_no || 0);
         /* v192 — 장비 프리셋이 같아도 어빌·유니온·링크·하이퍼가 장착과 다르면(환산에 쓴 조합 ≠ 장착 조합) API 전투력이 아니라 계산값을 써요(다꺼: 장착 P2 + 어빌·유니온·링크 사냥 2번 → API 4억 5,625만 대신 5억 4,979만). */
-        if (spP && spP.cp > 0 && (spP.reconOn || (eqP && eqC0 && eqP !== eqC0))) { cpShow = spP.cp; cpBoss = true; }
+        /* v198 — 노블레스 4종이 패시브가 돼 길드 패시브가 전투력에 포함돼요. 실전 전투력(cpNoble)을 메인으로,
+           노버프 기본 전투력(cp)을 툴팁·아래 줄에 병기해요. */
+        if (spP && (num(spP.cpNoble) > 0 || num(spP.cp) > 0) && (spP.reconOn || (eqP && eqC0 && eqP !== eqC0))) {
+          cpBoss = true;
+          cpBaseN = num(spP.cp); cpNobN = !!spP.cpHasNoble; cpGuildN = !!spP.cpGuildOn;
+          cpShow = (num(spP.cpNoble) > 0) ? num(spP.cpNoble) : num(spP.cp);
+          cpTip = (cpNobN ? "노블레스 패시브 포함 실전 전투력이에요" : (cpGuildN ? "길드 패시브 포함 실전 전투력이에요" : "보스 세팅 장비 기준으로 계산한 전투력이에요"));
+          if (cpBaseN > 0 && cpBaseN !== cpShow) cpTip += " · 노버프 기본 " + B.fmt(cpBaseN);
+          if (d0.combat) cpTip += " · 지금 접속 장비 기준 API 전투력은 " + B.fmt(d0.combat);
+        }
       } catch (eCp) {}
-      chips += '<span class="c5d-cp"' + (cpBoss ? ' title="보스 세팅 장비 기준으로 계산한 전투력이에요 — 지금 접속 장비 기준 API 전투력은 ' + esc(B.fmt(d0.combat)) + '"' : '') + '>전투력 <b>' + esc(B.fmt(cpShow)) + '</b>'
-        + (cpBoss ? '<i> · 보스 세팅 기준</i>' : (seenTxt ? '<i> · ' + esc(seenTxt) + ' 기준</i>' : '')) + '</span>';
+      chips += '<span class="c5d-cp"' + (cpBoss ? ' title="' + esc(cpTip) + '"' : '') + '>전투력 <b>' + esc(B.fmt(cpShow)) + '</b>'
+        + (cpBoss ? '<i> · ' + (cpNobN ? '노블레스 ON' : (cpGuildN ? '길드 패시브' : '보스 세팅 기준')) + '</i>' : (seenTxt ? '<i> · ' + esc(seenTxt) + ' 기준</i>' : '')) + '</span>';
     }
     if (jobPicked) chips += '<span class="c5d-ps c5d-ps-job" title="수동입력에서 직접 고른 직업 — 직업정보·극딜은 이 직업 기준">직업정보 기준 <b>' + esc(jobEff) + '</b>'
       + ' <button type="button" class="c5d-jobre" data-jobapi="1" title="직접 고른 직업을 지우고 API 직업으로 돌아가요">API 직업으로</button></span>';
@@ -1638,7 +1647,7 @@
       exp: (typeof d0.exp !== "undefined") ? (fixExp(d0.exp) + "%") : "",
       expApi: lvMix0 ? ("API Lv." + num(d0.apiLevel) + " 기준") : "",
       cp: cpTxt,
-      cpTip: d0.combat ? (cpBoss ? ("보스 세팅 장비 기준으로 계산한 전투력이에요 — 지금 접속 장비 기준 API 전투력은 " + B.fmt(d0.combat)) : (seenTxt ? (seenTxt + " 기준") : "")) : "",
+      cpTip: d0.combat ? (cpBoss ? cpTip : (seenTxt ? (seenTxt + " 기준") : "")) : "",
       conv: (sp0 && !manualOnly) ? comma(sp0.conv) : "",
       hexa: (sp0 && !manualOnly) ? comma(sp0.hexa) : "",
       cores: hexa.cores ? (num(hexa.cores) + "개") : "",
@@ -1664,6 +1673,7 @@
         : '<div class="c5d-snote">환산에 쓴 장비: <b>' + esc(specPresetLabel() || (preset.no ? "보스용 장비 " + esc(preset.no) + "번" : "지금 착용 중")) + '</b>'
             + (typeof preset.farm_lines === "number" ? " · 사냥 줄 " + preset.farm_lines + "개" : "")
             + '<br>전투력은 <b>보스 세팅 기준</b>(접속 장비가 보스 세팅이면 API 그대로)'
+            + (sp0 && num(sp0.cpNoble) > 0 ? ('<br>· ' + (sp0.cpHasNoble ? '노블레스 ON' : '길드 패시브') + ' 실전 전투력 <b>' + B.fmt(sp0.cpNoble) + '</b>' + (num(sp0.cp) > 0 && num(sp0.cp) !== num(sp0.cpNoble) ? ' · 노버프 기본 ' + B.fmt(sp0.cp) : '') + (d0.combat ? ' · API ' + B.fmt(d0.combat) : '')) : '')
             + (sp0 ? '<br>· <b>환산·보스컷</b>은 ' + esc(specPresetLabel() || "자동 판정") + ' 장비 추정값 — 프리셋을 바꾸면 같이 바뀌어요' : '')
             + (specPresetNote() ? '<br>· <b>' + esc(specPresetNote()) + '</b>' : '')
             + '<br>· <b>기준</b>: 실제 장비 + 어빌·유니온·링크·심볼·6차 (미리보기와 달라요)'
@@ -6051,6 +6061,19 @@
     ".c5d-pottgt{font-size:10px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere}",
     ".c5d-pottgt b{color:#ffd7d7;font-weight:800}",
     ".c5d-potcum{font-size:9px;color:#6b7385;margin-top:3px;line-height:1.4;overflow-wrap:anywhere}",
+    /* v198 — 선인장 드링크 최적 조합 카드 */
+    ".c5d-potrec{background:#121212;border:1px solid rgba(239,68,68,.38);border-radius:11px;padding:9px 10px;margin-top:8px;min-width:0;box-sizing:border-box}",
+    ".c5d-potrec-t{font-size:11.5px;font-weight:800;letter-spacing:-.01em;min-width:0;overflow-wrap:anywhere}",
+    ".c5d-potrec-g{margin-left:auto;font-size:11px;font-weight:800;color:#fca5a5;white-space:nowrap}",
+    ".c5d-potrec-main{font-size:12px;font-weight:800;color:#ffe4e4;margin-top:6px;line-height:1.45;overflow-wrap:anywhere}",
+    ".c5d-potrec-main em{font-style:normal;color:#9aa2b4;font-weight:600;font-size:9.5px}",
+    ".c5d-potrec-sub{font-size:9.5px;color:#9aa2b4;margin-top:3px;line-height:1.45;overflow-wrap:anywhere}",
+    ".c5d-potrec-sub b{color:#ffd7d7}",
+    ".c5d-potrec-sub em{font-style:normal;color:#7b8496}",
+    ".c5d-potrec-alt{font-size:9.5px;color:#9aa2b4;margin-top:5px;line-height:1.5;overflow-wrap:anywhere}",
+    ".c5d-potrec-alt b{color:#e7ebf3;font-weight:700}",
+    ".c5d-potrec-base{font-size:9px;color:#7b8496;margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.06);line-height:1.45;overflow-wrap:anywhere}",
+    ".c5d-potrec-base b{color:#cfd4e0;font-weight:700}",
     ".c5d-potwrow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:7px;padding:6px 0;border-top:1px solid rgba(255,255,255,.05);min-width:0}",
     ".c5d-potwrow:first-child{border-top:0}",
     ".c5d-potwrow.cur{background:rgba(239,68,68,.09);border-radius:8px;padding-left:6px;padding-right:6px}",
@@ -6622,12 +6645,233 @@
     return -1;
   }
 
+  /* ══ v198 — 겨울 보약 선인장 드링크 최적 조합 (등록 캐릭터의 보스 세팅 재구성 스탯 기준) ══
+     · 사용자 지시: "등록한캐릭터의 스펙업효율로 찍는걸 추천하게" · "노블레스스킬도 들어왔으니 적용해야지"
+     · RECON.build(보스 프리셋 조합 — 길드 일반 패시브 + 1.2.422 노블레스 패시브 포함)에서
+       능력치 4종(보뎀·방무·공마·올스탯)을 더했을 때 보스 최종 딜(방어율 300%/380%)이 얼마나 오르는지 계산해
+       남은 SP 안 최적 레벨을 정확 탐색(브루트포스 7^4)으로 고른다. 이미 0차 스킬에 찍힌 레벨은 다시 더하지 않고
+       추가분만 계산해요. 캐릭터 미등록·미로드(환산 페이로드 없음)면 기존 정적 SP_BLOCKS 계획을 그대로 써요.
+     · 공마%·주스탯%·부스탯%·올스탯·제논·데몬어벤져 변환은 RECON.build 의 기존 재구성 공식(R,basic,pct,exempt,daHP)을 그대로 씁니다. */
+  var CACTUS_NAMES = ["보뎀", "방무", "공마", "올스탯"];
+  var CACTUS_TBL = {
+    boss: [5, 10, 15, 20, 30, 40], ign: [5, 10, 15, 20, 30, 40], atk: [5, 10, 15, 20, 30, 40],
+    all: [10, 20, 30, 40, 60, 80], hp: [500, 1000, 1500, 2000, 3000, 4000], xp: [2.5, 5, 7.5, 10, 12.5, 15],
+    crit: [5, 10, 15, 20, 25, 30], buff: [5, 10, 15, 20, 25, 30], normal: [5, 10, 15, 20, 30, 40],
+    arc: [10, 20, 30, 40, 50, 60], aut: [10, 20, 30, 40, 50, 60]
+  };
+  function cactusCum(lv) { var s = 0; for (var i = 0; i < lv && i < SP_MARGINAL.length; i++) s += SP_MARGINAL[i]; return s; }
+  function cactusInv(arr, v) {
+    var best = 0, bd = 1e9, i;
+    for (i = 0; i < arr.length; i++) { var dd = Math.abs(arr[i] - v); if (dd < bd) { bd = dd; best = i + 1; } }
+    return (bd <= Math.max(0.01, Math.abs(v) * 0.001 + 0.05)) ? best : 0;
+  }
+  function cactusNum(s) { var n = parseFloat(String(s == null ? "" : s).replace(/,/g, "")); return isFinite(n) ? n : 0; }
+  /* 0차 스킬(skill0)·drink.lines 에서 선인장 드링크의 현재 레벨을 읽어요. 못 찾으면 전부 0(기록 없음). */
+  function cactusState(B) {
+    var out = { found: false, lv: { boss: 0, ign: 0, atk: 0, all: 0, hp: 0, xp: 0, crit: 0, buff: 0, normal: 0, arc: 0, aut: 0 }, used: 0 };
+    var d = (B && B.data) || null; if (!d) return out;
+    var rows = [], i;
+    var s0 = d.skill0 || [];
+    for (i = 0; i < s0.length; i++) { var a = s0[i] || {}; rows.push({ name: a.name || a.skill_name || "", level: num(a.level != null ? a.level : a.skill_level), effect: String(a.effect != null ? a.effect : (a.skill_effect || "")) }); }
+    var dl = (d.drink && d.drink.lines) || [];
+    for (i = 0; i < dl.length; i++) { var b = dl[i] || {}; rows.push({ name: b.name || "", level: num(b.level), effect: String(b.effect || "") }); }
+    var lv = out.lv, T = CACTUS_TBL;
+    for (i = 0; i < rows.length; i++) {
+      var nm = String(rows[i].name || "");
+      if (nm.indexOf("선인장") < 0 || nm.indexOf("대추야자") >= 0) continue;
+      out.found = true;
+      var nl = rows[i].level | 0, m, ef = String(rows[i].effect || "");
+      if (nl >= 1 && nl <= 6) {
+        if (/보스\s*(?:몬스터)?\s*데미지/.test(nm)) lv.boss = Math.max(lv.boss, nl);
+        if (/방어율\s*무시/.test(nm)) lv.ign = Math.max(lv.ign, nl);
+        if (/공격력|마력|공마/.test(nm)) lv.atk = Math.max(lv.atk, nl);
+        if (/올스탯/.test(nm)) lv.all = Math.max(lv.all, nl);
+        if (/경험치/.test(nm)) lv.xp = Math.max(lv.xp, nl);
+        if (/일반\s*몬스터/.test(nm)) lv.normal = Math.max(lv.normal, nl);
+        if (/아케인\s*포스/.test(nm)) lv.arc = Math.max(lv.arc, nl);
+        if (/어센틱\s*포스/.test(nm)) lv.aut = Math.max(lv.aut, nl);
+        if (/크리티컬\s*확률/.test(nm)) lv.crit = Math.max(lv.crit, nl);
+        if (/버프\s*지속/.test(nm)) lv.buff = Math.max(lv.buff, nl);
+      }
+      if (!ef) continue;
+      if ((m = /보스\s*몬스터\s*(?:공격\s*시\s*)?데미지\s*(?:가|의|는)?\s*(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.boss = Math.max(lv.boss, cactusInv(T.boss, cactusNum(m[1])));
+      if ((m = /(?:몬스터(?:의)?\s*)?방어율\s*무시\s*(?:가|를|는)?\s*(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.ign = Math.max(lv.ign, cactusInv(T.ign, cactusNum(m[1])));
+      if ((m = /공격력\s*(?:[\/·,]|과)?\s*(?:마력)?\s*(\d+)(?!\s*%)/.exec(ef))) lv.atk = Math.max(lv.atk, cactusInv(T.atk, cactusNum(m[1])));
+      if ((m = /올스탯\s*(\d+)/.exec(ef))) lv.all = Math.max(lv.all, cactusInv(T.all, cactusNum(m[1])));
+      if ((m = /최대\s*HP\s*(?:\/\s*MP)?\s*([\d,]+)/.exec(ef))) lv.hp = Math.max(lv.hp, cactusInv(T.hp, cactusNum(m[1])));
+      if ((m = /(?:획득\s*)?경험치\s*(?:가|를)?\s*(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.xp = Math.max(lv.xp, cactusInv(T.xp, cactusNum(m[1])));
+      if ((m = /크리티컬\s*확률\s*(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.crit = Math.max(lv.crit, cactusInv(T.crit, cactusNum(m[1])));
+      if ((m = /버프\s*지속\s*시간.*?(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.buff = Math.max(lv.buff, cactusInv(T.buff, cactusNum(m[1])));
+      if ((m = /일반\s*몬스터\s*(?:공격\s*시\s*)?데미지\s*(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.normal = Math.max(lv.normal, cactusInv(T.normal, cactusNum(m[1])));
+      if ((m = /아케인\s*포스\s*(\d+)/.exec(ef))) lv.arc = Math.max(lv.arc, cactusInv(T.arc, cactusNum(m[1])));
+      if ((m = /어센틱\s*포스\s*(\d+)/.exec(ef))) lv.aut = Math.max(lv.aut, cactusInv(T.aut, cactusNum(m[1])));
+    }
+    /* 쓴 SP — 올스탯+최대 HP/MP 는 한 스킬이라 한 번만 세요 */
+    out.used = cactusCum(lv.boss) + cactusCum(lv.ign) + cactusCum(lv.atk) + cactusCum(Math.max(lv.all, lv.hp))
+      + cactusCum(lv.crit) + cactusCum(lv.buff) + cactusCum(lv.normal) + cactusCum(lv.xp) + cactusCum(lv.arc) + cactusCum(lv.aut);
+    return out;
+  }
+  var _cactusRecMemo = { key: "", out: null };
+  function cactusRec(B) {
+    try {
+      var DK = root.DK, sp = SP();
+      if (!DK || !DK.RECON || typeof DK.RECON.build !== "function" || !sp || !sp.reconOn) return null;
+      var d = (DK.state && DK.state.data) || null;
+      if (!d || !d.recon || !d.basic) return null;
+      var nmB = String((B.data && B.data.name) || ""), nmD = String(d.basic.character_name || "");
+      if (nmB && nmD && nmB !== nmD) return null;
+      var wk = seasonWeek(); if (!(wk >= 1)) return null;
+      var P = cactusState(B);
+      var cur = [P.lv.boss, P.lv.ign, P.lv.atk, P.lv.all];
+      var avail = Math.min(SP_PER_WEEK * SP_WEEKS, SP_PER_WEEK * wk);
+      var rem = Math.max(0, avail - P.used);
+      var eq = num(sp.eq, 1) || 1, pk = sp.pick || {};
+      var combo = DK.bossComboOf(d, { eq: eq, hp: num(pk.hp, 1) || 1, ab: num(pk.ab, 1) || 1, ur: num(pk.ur, 1) || 1, lk: num(pk.lk, 1) || 1 });
+      var key = [nmB, eq, combo.hp, combo.ab, combo.ur, combo.lk, combo.tt, num(sp.cp), num(sp.cpNoble), num(sp.conv), wk, cur.join("."), P.found ? 1 : 0, P.used].join("|");
+      if (_cactusRecMemo.key === key && _cactusRecMemo.out) return _cactusRecMemo.out;
+      /* 선인장 드링크 스킬 줄을 뺀 「드링크 없음」 기준으로 RECON 재구성 → 현재 레벨은 공식 표로 다시 얹어요 */
+      var rs = ((d.recon && d.recon.skills) || []).filter(function (s) { return String((s && s.n) || "").indexOf("선인장") < 0; });
+      var r2 = {}, k2;
+      for (k2 in d.recon) if (Object.prototype.hasOwnProperty.call(d.recon, k2)) r2[k2] = d.recon[k2];
+      r2.skills = rs;
+      var d2 = {};
+      for (k2 in d) if (Object.prototype.hasOwnProperty.call(d, k2)) d2[k2] = d[k2];
+      d2.recon = r2;
+      var b0 = DK.RECON.build(d2, combo);
+      if (!b0 || !b0.totals) return null;
+      var cls = String(d.basic.character_class || "").trim();
+      var mp = (typeof DK.mainStatPair === "function") ? DK.mainStatPair(cls) : { mainName: "STR", subName: "DEX" };
+      var isMag = mp.mainName === "INT", isXen = cls === "제논", isDA = cls === "데몬어벤져";
+      var main0, sub0;
+      if (isXen) { main0 = num(b0.totals.STR) + num(b0.totals.DEX) + num(b0.totals.LUK); sub0 = 0; }
+      else if (isDA) { main0 = num(b0.totals.HP); sub0 = num(b0.totals.STR); }
+      else { main0 = num(b0.totals[mp.mainName]); sub0 = mp.subName ? num(b0.totals[mp.subName]) : 0; }
+      var atkObj = isMag ? (b0.mag || {}) : (b0.atk || {});
+      var atk0 = num(atkObj.total);
+      if (!(main0 > 0) || !(atk0 > 0)) return null;
+      var R0 = b0.R || {};
+      var atkPctF = 1 + (num(R0.atkPct) + (isMag ? num(R0.magPct) : 0)) / 100;
+      var atkBasic = num(atkObj.basic), atkEx = num(atkObj.exempt);
+      var stat0 = 4 * main0 + sub0;
+      var bPct = b0.pct || {}, bBasic = b0.basic || {};
+      var HIT = (typeof DK.effDefFactor === "function") ? DK.effDefFactor : function (def, ig) { return Math.max(0.02, 1 - (num(def) / 100) * (1 - Math.max(0, Math.min(100, num(ig))) / 100)); };
+      var bossBase = 100 + num(b0.dmg) + num(b0.boss);
+      var ign0 = Math.max(0, Math.min(100, num(b0.ignoreEff)));
+      var h300 = HIT(300, ign0), h380 = HIT(380, ign0);
+      function dlt(code, v) {
+        if (!v) return 0;
+        var pc = num(bPct[code]), bs = num(bBasic[code]);
+        return Math.floor((bs + v) * (1 + pc / 100)) - Math.floor(bs * (1 + pc / 100));
+      }
+      function statTermAll(L) {
+        var v = L ? CACTUS_TBL.all[L - 1] : 0;
+        if (!v) return stat0;
+        if (isDA) {
+          /* 데몬어벤져 — 올스탯 스킬은 최대 HP/MP 도 같이 올라 HP 환산 주스탯이 오른다 */
+          var dhp = b0.daHP || {}, pureHP = num(dhp.pureHP), symHP = num(dhp.symHP);
+          var hpv = L ? CACTUS_TBL.hp[L - 1] : 0;
+          var totalHP = Math.floor((pureHP + num(R0.hpFlat) - symHP + hpv) * (1 + num(R0.hpPct) / 100)) + symHP;
+          var dm = Math.floor(pureHP / 3.5) + 0.8 * Math.floor(Math.max(0, totalHP - pureHP) / 3.5);
+          return 4 * dm + (sub0 + dlt("STR", v));
+        }
+        if (isXen) return 4 * (main0 + dlt("STR", v) + dlt("DEX", v) + dlt("LUK", v));
+        var mm = main0 + dlt(mp.mainName, v);
+        var ss = sub0 + ((mp.subName && mp.subName !== "HP") ? dlt(mp.subName, v) : 0);
+        return 4 * mm + ss;
+      }
+      var RC = { b: [1], i300: [1], i380: [1], a: [1], s: [1] };
+      for (var L = 1; L <= 6; L++) {
+        RC.b[L] = (bossBase + CACTUS_TBL.boss[L - 1]) / bossBase;
+        var ig1 = 100 * (1 - (1 - ign0 / 100) * (1 - CACTUS_TBL.ign[L - 1] / 100));
+        RC.i300[L] = HIT(300, ig1) / h300;
+        RC.i380[L] = HIT(380, ig1) / h380;
+        RC.a[L] = (Math.floor((atkBasic + CACTUS_TBL.atk[L - 1]) * atkPctF) + atkEx) / atk0;
+        RC.s[L] = statTermAll(L) / stat0;
+      }
+      var base300 = RC.b[cur[0]] * RC.i300[cur[1]] * RC.a[cur[2]] * RC.s[cur[3]];
+      var base380 = RC.b[cur[0]] * RC.i380[cur[1]] * RC.a[cur[2]] * RC.s[cur[3]];
+      var list = [], i0, i1, i2, i3;
+      for (i0 = cur[0]; i0 <= 6; i0++) for (i1 = cur[1]; i1 <= 6; i1++) for (i2 = cur[2]; i2 <= 6; i2++) for (i3 = cur[3]; i3 <= 6; i3++) {
+        var cost = cactusCum(i0) - cactusCum(cur[0]) + cactusCum(i1) - cactusCum(cur[1]) + cactusCum(i2) - cactusCum(cur[2]) + cactusCum(i3) - cactusCum(cur[3]);
+        if (cost > rem) continue;
+        var g3 = RC.b[i0] * RC.i300[i1] * RC.a[i2] * RC.s[i3] / base300 - 1;
+        var g8 = RC.b[i0] * RC.i380[i1] * RC.a[i2] * RC.s[i3] / base380 - 1;
+        list.push({ L: [i0, i1, i2, i3], cost: cost, left: rem - cost, g300: g3, g380: g8 });
+      }
+      if (!list.length) return null;
+      list.sort(function (x, y) {
+        if (Math.abs(y.g300 - x.g300) > 1e-12) return y.g300 - x.g300;
+        if (Math.abs(y.g380 - x.g380) > 1e-12) return y.g380 - x.g380;
+        if (y.cost !== x.cost) return y.cost - x.cost;
+        for (var q = 0; q < 4; q++) if (x.L[q] !== y.L[q]) return y.L[q] - x.L[q];
+        return 0;
+      });
+      var top = list[0];
+      var major = function (L) { return L.map(function (v) { return v >= 2 ? v : 0; }).join(","); };
+      var seen = {}, alts = [], seenTop = major(top.L); seen[seenTop] = 1;
+      for (var li = 1; li < list.length && alts.length < 2; li++) {
+        if (list[li].cost <= 0) continue;
+        var mj = major(list[li].L); if (seen[mj]) continue; seen[mj] = 1; alts.push(list[li]);
+      }
+      var curStats = { boss: num(b0.boss) + (cur[0] ? CACTUS_TBL.boss[cur[0] - 1] : 0), dmg: num(b0.dmg),
+        ignore: 100 * (1 - (1 - ign0 / 100) * (1 - (cur[1] ? CACTUS_TBL.ign[cur[1] - 1] : 0) / 100)),
+        atk: Math.floor((atkBasic + (cur[2] ? CACTUS_TBL.atk[cur[2] - 1] : 0)) * atkPctF) + atkEx };
+      var out = { cls: cls, isMag: isMag, cur: cur.slice(), curKnown: !!P.found, used: P.used, avail: avail, rem: rem,
+        top: top, alts: alts, hasGain: top.cost > 0 && top.g300 > 1e-9, baseCur: curStats,
+        presetLabel: String(specPresetLabel() || "").replace(/\s*기준$/, "") };
+      _cactusRecMemo = { key: key, out: out };
+      return out;
+    } catch (eC) { return null; }
+  }
+  function cactusComboLabel(L, cur) {
+    var out = [], i;
+    for (i = 0; i < 4; i++) {
+      if (L[i] <= cur[i]) continue;
+      if (cur[i] > 0) out.push(CACTUS_NAMES[i] + " " + cur[i] + "→" + L[i] + "Lv");
+      else out.push(CACTUS_NAMES[i] + " " + L[i] + "Lv");
+    }
+    return out.length ? out.join(" · ") : "지금 레벨 유지";
+  }
+  function cactusCurText(CR) {
+    var out = [], i, cur = CR.cur;
+    for (i = 0; i < 4; i++) if (cur[i] > 0) out.push(CACTUS_NAMES[i] + " " + cur[i] + "Lv");
+    return out.join(" · ");
+  }
+  function potRecHtml(CR) {
+    var top = CR.top, h = '<div class="c5d-potrec">';
+    h += '<div class="c5d-potrow"><span class="c5d-potbd on">추천</span>'
+      + '<b class="c5d-potrec-t">이번 주 선인장 드링크 최적 · 남은 ' + comma(CR.rem) + 'pt 기준</b>'
+      + (CR.hasGain ? '<span class="c5d-potrec-g mono">+' + (top.g300 * 100).toFixed(2) + '%</span>' : '') + '</div>';
+    if (CR.hasGain) {
+      h += '<div class="c5d-potrec-main">' + esc(cactusComboLabel(top.L, CR.cur)) + ' <em>(잔여 ' + top.left + 'pt)</em></div>'
+        + '<div class="c5d-potrec-sub mono">보스 최종 딜 <b>+' + (top.g300 * 100).toFixed(2) + '%</b> <em>@방어율 300%</em> · <b>+' + (top.g380 * 100).toFixed(2) + '%</b> <em>@380%</em></div>';
+      if (CR.alts && CR.alts.length) {
+        var a = [], i;
+        for (i = 0; i < CR.alts.length; i++) a.push('<b>' + esc(cactusComboLabel(CR.alts[i].L, CR.cur)) + '</b> (+' + (CR.alts[i].g300 * 100).toFixed(2) + '%)');
+        h += '<div class="c5d-potrec-alt">대안 · ' + a.join(' / ') + '</div>';
+      }
+    } else {
+      h += '<div class="c5d-potrec-main">' + (CR.rem <= 0 ? ('이번 주 예산 ' + comma(CR.avail) + 'pt를 다 썼어요 — 다음 주 재료가 들어오면 다시 계산해요') : ('남은 ' + comma(CR.rem) + 'pt로는 지금 레벨에서 더 올릴 조합이 없어요')) + '</div>';
+    }
+    var bs = CR.baseCur;
+    h += '<div class="c5d-potrec-base">기준 스탯 · 보공 <b>' + bs.boss + '%</b> · 뎀 <b>' + bs.dmg + '%</b> · 방무 <b>' + (Math.round(bs.ignore * 100) / 100) + '%</b> · ' + (CR.isMag ? '마력' : '공') + ' <b>' + comma(bs.atk) + '</b>'
+      + (CR.presetLabel ? ' · <b>' + esc(CR.presetLabel) + '</b> 재구성' : '')
+      + ' · 선인장 ' + (CR.curKnown && cactusCurText(CR) ? esc(cactusCurText(CR)) : ('기록 없음(누적 ' + comma(CR.avail) + 'pt 기준)'))
+      + '</div>';
+    h += '</div>';
+    return h;
+  }
+
   function potionSection(B) {
     var D = (B.data && B.data.drink) || null;
     var hit = !!(D && D.found && num(D.level) > 0);
     var wk = seasonWeek(), open = wk === 0, over = wk > SP_WEEKS;
     var showWk = open ? 1 : (over ? SP_WEEKS : wk);
     var plans = potPlans(), i;
+    /* v198 — 선인장 드링크 최적 조합: 등록 캐릭터의 보스 세팅 재구성 스탯(노블레스 패시브 포함)으로 계산 */
+    var CR = null;
+    try { CR = cactusRec(B); } catch (eCR) { CR = null; }
+    var cacTgt = CR ? (CR.hasGain ? cactusComboLabel(CR.top.L, CR.cur) : "지금 레벨 유지") : "";
 
     var body = '<div class="c5d-lab"><span class="c5d-li">💊</span>겨울 보약 · 스페셜 드링크'
       + '<span class="c5d-cnt">' + (hit ? "게임에 찍힌 레벨" : "주차별 계획") + '</span></div>';
@@ -6644,7 +6888,7 @@
     } else {
       var spNow = open ? 0 : Math.min(wk, SP_WEEKS) * SP_PER_WEEK;
       var tgtShort = [];
-      for (i = 0; i < plans.length; i++) tgtShort.push(potWeekText(plans[i], showWk));
+      for (i = 0; i < plans.length; i++) tgtShort.push((i === 0 && CR) ? cacTgt : potWeekText(plans[i], showWk));
       body += '<div class="c5d-potrow"><span class="c5d-potbd">계획</span>'
         + '<b class="c5d-potnm">' + (open ? "아직 시작 전 · 1주차(12/17~) 시작 예정"
           : (over ? "8주 종료 · 드링크별 200개 마감" : "이번 주 " + wk + "주차 · " + weekRange(wk))) + '</b>'
@@ -6657,7 +6901,7 @@
     }
     /* 이번 주 목표 줄 — 기록이 없을 때는 위 「기록 없음 — …」 줄에 이미 들어 있으니 중복하지 않는다 */
     var tgtAll = [];
-    for (i = 0; i < plans.length; i++) tgtAll.push(plans[i].d.emo + " " + potWeekText(plans[i], showWk));
+    for (i = 0; i < plans.length; i++) tgtAll.push(plans[i].d.emo + " " + ((i === 0 && CR) ? cacTgt : potWeekText(plans[i], showWk)));
     if (hit) body += '<div class="c5d-potwk">' + (open ? "1주차 목표" : (over ? "8주 마감" : "이번 주 목표"))
       + ' : <b>' + esc(tgtAll.join(" / ")) + '</b>'
       + (open ? ' · 12/17(목) 09:00 오픈 후 사냥으로 첫 <b>선인장 25 · 대추야자 25</b> 획득' : ' · 주 <b>선인장 ' + SP_PER_WEEK + ' + 대추야자 ' + SP_PER_WEEK + ' = ' + (SP_PER_WEEK * 2) + '개</b> (레벨 범위 몬스터 사냥)')
@@ -6680,19 +6924,24 @@
     }
     body += '</div>';
 
+    if (CR) body += potRecHtml(CR);
+
     /* ② 드링크별 카드 */
     body += '<div class="c5d-pots">';
     for (i = 0; i < plans.length; i++) {
       var p = plans[i], wrow = p.weeks[showWk - 1];
+      var isCac = (p.d.key === "cactus"), dynC = !!(isCac && CR);
+      var tgtTxt = dynC ? (CR.hasGain ? cactusComboLabel(CR.top.L, CR.cur) : "지금 레벨 유지") : potWeekText(p, showWk);
+      var cumTxt = dynC ? (CR.curKnown && cactusCurText(CR) ? ("지금까지 " + esc(cactusCurText(CR)) + " · 남은 " + comma(CR.rem) + "pt") : ("기록 없음 · 누적 " + comma(CR.avail) + "pt 기준"))
+        : ((hit ? "지금까지 " : (open ? "" : "계획상 ")) + esc(open ? stateText(p.d.rows, zeros(p.d.rows)) : stateText(p.d.rows, wrow.lv)));
       body += '<div class="c5d-potd">'
         + '<div class="c5d-potdh">' + potIconHtml(B, p.d, 20) + '<b>' + esc(p.d.name) + '</b>'
         + '<span class="c5d-potk">' + esc(p.d.kind) + '</span></div>'
         + '<div class="c5d-potbig mono">6·6·5·3·2</div>'
-        + '<div class="c5d-pottgt">이번 주 목표 → <b>' + esc(potWeekText(p, showWk)) + '</b></div>'
+        + '<div class="c5d-pottgt">' + (dynC ? "이번 주 최적 → " : "이번 주 목표 → ") + '<b>' + esc(tgtTxt) + '</b></div>'
         /* v139 (뮤즈 v138 P1) — 게임 기록이 없는데 «지금까지 보스 데미지 4»처럼 계획값을 실제 기록처럼 적었어요.
            기록이 있으면 «지금까지», 없으면 «계획상»으로 나눠 적어요. */
-        + '<div class="c5d-potcum">' + (hit ? "지금까지 " : (open ? "" : "계획상 "))
-        + esc(open ? stateText(p.d.rows, zeros(p.d.rows)) : stateText(p.d.rows, wrow.lv)) + '</div>'
+        + '<div class="c5d-potcum">' + cumTxt + '</div>'
         + '</div>';
     }
     body += '</div>';
@@ -6737,6 +6986,7 @@
       + '<div class="c5d-nl">· <b>주 25개면 한 능력치를 4레벨</b>까지 올릴 수 있어요.</div>'
       + '<div class="c5d-nl">· 남는 재료는 다음 주로 넘어가고, 8주가 끝나면 <b>6·6·5·3·2 = 200개</b>가 딱 맞아요.</div>'
       + '<div class="c5d-nl">· 이벤트는 <b>2/17 23:59</b>까지라 <b>9주차(2/11~2/17)</b>가 한 주 더 있어요<br>&nbsp;&nbsp;→ 계획(드링크별 200개)은 8주에 끝나고, 9주차는 <b>놓친 주를 메우는 여유분</b>이에요</div>'
+      + (CR ? '<div class="c5d-nl">· 이번 주 선인장 추천은 등록 캐릭터의 <b>보스 세팅 재구성 스탯</b>(노블레스 패시브 포함)으로 계산한 최적 조합이에요</div>' : '')
       + '</div>'
       + '<div class="c5d-note">260 전에는 선인장(보스 데미지·방무)부터 찍어요<br>'
       + '대추야자는 <b>몬스터 파크 6Lv</b>면 주간 미션 6회와 같이 써요<br>'
@@ -6744,9 +6994,13 @@
       + '주 5회(1만 마리) · 최대 40회 = 드링크마다 200개</div>';
 
     /* v139 (뮤즈 v138 P1) — 위 순서와 주차 계획(SP_BLOCKS)이 달랐어요.
-       계획은 보스 데미지 4 → (다음 주) 방어율 무시 4 → 보스 데미지 5·6 → 방어율 무시 5·6 → … 순으로 올려요. */
-    body += localRow(B, { id: "r_pot_cactus", t: "선인장 드링크 <b>6·6·5·3·2</b> 완료",
-      m: "보스 데미지4 → 방어율 무시4 → 보스 데미지6 → 방어율 무시6 → 공격력·마력5 → 올스탯3 → 경험치2" })
+       계획은 보스 데미지 4 → (다음 주) 방어율 무시 4 → 보스 데미지 5·6 → 방어율 무시 5·6 → … 순으로 올려요.
+       v198 — 등록 캐릭터의 보스 세팅 스탯이 있으면 고정 순서 대신 그 스탯 기준 최적 추천을 적어요. */
+    var recMsg = CR ? (CR.hasGain
+      ? ('이번 주 최적: <b>' + esc(cactusComboLabel(CR.top.L, CR.cur)) + '</b> (잔여 ' + CR.top.left + 'pt) · 보스 최종 딜 <b>+' + (CR.top.g300 * 100).toFixed(2) + '%</b> (@300%) / <b>+' + (CR.top.g380 * 100).toFixed(2) + '%</b> (@380%) · 보스 세팅 재구성 스탯 기준')
+      : (CR.rem <= 0 ? '이번 주 예산을 다 썼어요 — 다음 주 재료가 들어오면 다시 계산해요' : '남은 pt로는 더 올릴 조합이 없어요'))
+      : "보스 데미지4 → 방어율 무시4 → 보스 데미지6 → 방어율 무시6 → 공격력·마력5 → 올스탯3 → 경험치2";
+    body += localRow(B, { id: "r_pot_cactus", t: "선인장 드링크 <b>6·6·5·3·2</b> 완료", m: recMsg })
       + localRow(B, { id: "r_pot_date", t: "대추야자 드링크 <b>6·6·5·3·2</b> 완료",
         m: "몬스터 파크6 → 어센틱 심볼6 → 그란디스 일일 퀘스트5 → 솔 에르다3 → 아케인 심볼2" });
 
@@ -8532,7 +8786,11 @@
     /* 50차 (v129) — 보스컷 표기의 «스펙 충족 / 입장 가능» 분리를 테스트가 직접 확인할 수 있게 노출
        (화면은 specStrip·현황판 칩이 같은 함수를 쓴다 — 런타임 영향 없음) */
     bossCutLabel: bossCutLabel,
-    bossCutHtml: bossCutHtml
+    bossCutHtml: bossCutHtml,
+    /* v198 — 겨울 보약 선인장 드링크 최적 조합(등록 캐릭터 보스 세팅 RECON 스탯 기준) — 테스트용 노출 */
+    cactusState: cactusState,
+    cactusRec: cactusRec,
+    cactusComboLabel: cactusComboLabel
   };
 
   /* 긴 스킬명 탭 시 전체 펼침 토글 */

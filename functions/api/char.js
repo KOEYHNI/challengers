@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v9/char";   /* v186 — 칭호 만료 일시(date_option_expire·date_expire) 포함: v8 → v9 */
+const CACHE_PATH = "/__ch5_cache/v10/char";   /* v198 — guild_skill 에 guild_noblesse_skill 4종도 합침 (v186: 칭호 만료 일시 포함) */
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -1074,7 +1074,10 @@ export async function onRequestGet(context) {
           guildBasic = gb.data || {};
         }
       }
-      payload.guild_skill = rows(obj(guildBasic).guild_skill).map((r) => ({ name: r.skill_name || "", effect: String(r.skill_effect || "").replace(/\r/g, " ").replace(/\n/g, " | ") }));
+      /* v198 — 1.2.422에서 노블레스 길드 스킬 4종이 패시브가 돼 전투력·스탯에 포함돼요.
+         guild_skill 일반 패시브 + guild_noblesse_skill 4종을 거르지 말고 전부 내려줘요. */
+      payload.guild_skill = rows(obj(guildBasic).guild_skill).concat(rows(obj(guildBasic).guild_noblesse_skill))
+        .map((r) => ({ name: r.skill_name || "", effect: String(r.skill_effect || "").replace(/\r/g, " ").replace(/\n/g, " | ") }));
     } catch (eSk) { /* 실패해도 기존 페이로드는 그대로 */ }
     const bodyStr = JSON.stringify(payload);
 

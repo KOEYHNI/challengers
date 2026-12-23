@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v14"         # v186: 칭호 만료 일시(date_option_expire·date_expire) 포함 — 옛 캐시 무효화
+CACHE_VER = "ch5-v15"         # v198: guild_skill 에 guild_noblesse_skill 4종 패시브 합침 · v186: 칭호 만료 일시(date_option_expire·date_expire) 포함
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -580,7 +580,9 @@ def _skills13(s1, s2, s3):
 
 
 def _guild_skill(basic, key=None):
-    """v176 — 길드 공통 스킬(guild/id → guild/basic). 노블레스 같은 액티브는 클라이언트가 걸러요."""
+    """v176 — 길드 공통 스킬(guild/id → guild/basic) + v198 — 1.2.422 패시브 노블레스 길드 스킬 4종.
+    · v198: 노블레스 길드 스킬 4종(보스 킬링 머신·방어력은 숫자일 뿐·길드의 이름으로·크게 한방)이
+      액티브 → 패시브로 바뀌고 공식대로 전투력·스탯에 포함돼요. guild_noblesse_skill 도 그대로 내려줘요."""
     try:
         gn = (basic.get("character_guild_name") or "").strip()
         wn = (basic.get("world_name") or "").strip()
@@ -591,9 +593,11 @@ def _guild_skill(basic, key=None):
         if not gid:
             return []
         gb = nx("guild/basic?oguild_id=" + urllib.parse.quote(gid), key=key) or {}
+        gb = _dict(gb)
+        rows = list(_rows(gb.get("guild_skill"))) + list(_rows(gb.get("guild_noblesse_skill")))
         return [{"name": s.get("skill_name") or "",
                  "effect": re.sub(r"\s+", " ", str(s.get("skill_effect") or "").replace("\r", " ").replace("\n", " | ")).strip()}
-                for s in _rows(_dict(gb).get("guild_skill"))]
+                for s in rows if (s.get("skill_name") or "").strip()]
     except Exception:
         return []
 
@@ -1172,7 +1176,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec4"          # v195: union_raider_stat 추가 · recon.union 프리셋 원본 문자열 정상화(장착 프리셋 비의존)
+SPEC_KEY_VER = "spec5"          # v198: guild_noblesse_skill 4종 패시브 반영(recon.guild 에 합침) · v195: union_raider_stat 추가
 
 
 def _spec_ability(lst):
@@ -1256,7 +1260,8 @@ def _recon_block(data, basic, guild_basic):
             skills.append({"g": {"skillHa": "hyperactive"}.get(g, g.replace("skill", "")), "n": nm,
                            "l": _int(s.get("skill_level")), "e": _flat_eff(s.get("skill_effect"))})
     guild = [{"n": s.get("skill_name") or "", "e": _flat_eff(s.get("skill_effect"))}
-             for s in _rows(_dict(guild_basic).get("guild_skill")) if (s.get("skill_name") or "").strip()]
+             for s in (list(_rows(_dict(guild_basic).get("guild_skill"))) + list(_rows(_dict(guild_basic).get("guild_noblesse_skill"))))
+             if (s.get("skill_name") or "").strip()]
     symbols = [{"f": _int(s.get("symbol_force")), "s": _int(s.get("symbol_str")), "d": _int(s.get("symbol_dex")),
                 "i": _int(s.get("symbol_int")), "l": _int(s.get("symbol_luk")), "hp": _int(s.get("symbol_hp"))}
                for s in _rows(_dict(data.get("symbol")).get("symbol"))]

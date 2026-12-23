@@ -1898,7 +1898,8 @@
     }
 
     function build(d, combo, opts) {
-      var CP_ONLY = !!(opts && opts.cp);   /* v197 — 전투력 전용 카드(스킬·길드·링크 스탯 제외) */
+      var CP_ONLY = !!(opts && opts.cp);   /* v197 — 전투력 전용 카드(스킬·링크 스탯 제외, 길드는 v198부터 포함) */
+      var CP_BASE = CP_ONLY && !!(opts && opts.cpBase);   /* v198 — v197의 「노버프 기본 전투력」 재현(길드 패시브까지 제외) */
       var rec = d.recon || {};
       var R = newR(d); R._cpMode = CP_ONLY;
       var eq = d.equip || {};
@@ -2129,16 +2130,26 @@
           else if (lnm === '와일드 레이지') { m = /데미지\s*(\d+)%/.exec(lef); if (m) R.dmg += nv(m[1]); }
         }
       }
-      /* 길드 공통 스킬 — 전투력(CP) 카드에서는 제외해요(공식 제외 항목) */
-      var gs = CP_ONLY ? [] : (rec.guild || []);
+      /* v198 — 길드 스킬(일반 패시브 + 1.2.422 패시브 노블레스 4종)은 전투력(CP)에도 상시 포함해요.
+       *  · 1.2.422 패치(2026-12-17): 노블레스 길드 스킬 4종(보스 킬링 머신·방어력은 숫자일 뿐·길드의 이름으로·크게 한방)이
+       *    액티브 → 패시브로 바뀌고 「패시브 길드 스킬은 전투력에 포함됨」이 공식 문구예요.
+       *  · v197까지 CP_ONLY 는 길드 스킬을 전부 뺐지만 이제 「길드의 노하우」 같은 일반 패시브 + 노블레스 패시브를
+       *    모두 반영해요. CP_BASE(옵션)만 v197 「노버프 기본 전투력」 재현을 위해 길드를 빼요.
+       *  · 액티브 길드 스킬(함께하는 모험·너에게 갈게 등)은 스탯 문장이 없어 parseSeg 가 아무것도 더하지 않아요. */
+      var gs = CP_BASE ? [] : (rec.guild || []);
       for (i = 0; i < gs.length; i++) {
         var gnm = String(gs[i].n || ''), gef = String(gs[i].e || '');
-        if (gnm.indexOf('길드의 노하우') !== 0) continue;
-        var reG;
-        reG = /공격력\s*(\d+),\s*마력\s*(\d+)\s*증가/g; while ((m = reG.exec(gef))) { R.atkFlat += nv(m[1]); R.magFlat += nv(m[2]); }
-        reG = /힘\s*(\d+),\s*민첩\s*(\d+),\s*지력\s*(\d+),\s*운\s*(\d+)/g;
-        while ((m = reG.exec(gef))) R.flatAll += nv(m[1]);
-        reG = /일반 몬스터 공격 시 데미지\s*(\d+)%/g; while ((m = reG.exec(gef))) R.normal += nv(m[1]);
+        if (!gef) continue;
+        if (gnm.indexOf('길드의 노하우') === 0) {
+          var reG;
+          reG = /공격력\s*(\d+),\s*마력\s*(\d+)\s*증가/g; while ((m = reG.exec(gef))) { R.atkFlat += nv(m[1]); R.magFlat += nv(m[2]); }
+          reG = /힘\s*(\d+),\s*민첩\s*(\d+),\s*지력\s*(\d+),\s*운\s*(\d+)/g;
+          while ((m = reG.exec(gef))) R.flatAll += nv(m[1]);
+          reG = /일반 몬스터 공격 시 데미지\s*(\d+)%/g; while ((m = reG.exec(gef))) R.normal += nv(m[1]);
+        } else {
+          /* 노블레스 패시브 4종: 보스 킬링 머신(보공)·방어력은 숫자일 뿐(방무)·길드의 이름으로(데미지)·크게 한방(크뎀) */
+          parseSeg(gef, R, gnm);
+        }
       }
       /* 스킬 패시브 */
       parseSkills(R);
@@ -2598,6 +2609,7 @@
      *  (제논·데몬어벤져는 HP/3스탯 합산 구조라 이번 라운드에서는 기존 경로 유지) */
     state._clean = null;
     state._cpClean = null;
+    state._cpCleanBase = null;
     let reconOn = false, reconCombo = null;
     try {
       if (state.data && state.data.recon && cls !== '레테') {   /* v180+ 레테는 표본 없음 → 종전 경로 유지 */
@@ -2607,8 +2619,11 @@
          *  → 게임에서 어떤 프리셋을 끼고 있든 환산·헥사·보스컷이 완전히 같아요(프리셋 불변). */
         reconCombo = bossComboOf(state.data, state.preset || {});
         state._clean = RECON.build(state.data, reconCombo);
-        /* v197 — 전투력(CP) 전용 카드: 같은 보스 조합이되 스킬·길드·링크로 얻은 스탯은 제외(넥슨 공식) */
+        /* v198 — 전투력(CP) 전용 카드: 같은 보스 조합이되 스킬·링크 스탯은 제외.
+         *  길드 패시브(일반 패시브 + 1.2.422 노블레스 4종 패시브)는 공식대로 상시 포함해요(_cpClean).
+         *  _cpCleanBase 는 길드까지 뺀 v197 「노버프 기본 전투력」 재현용 카드예요. */
         try { state._cpClean = RECON.build(state.data, reconCombo, { cp: true }); } catch (eCpB) { state._cpClean = null; }
+        try { state._cpCleanBase = RECON.build(state.data, reconCombo, { cp: true, cpBase: true }); } catch (eCpB2) { state._cpCleanBase = null; }
         reconOn = true;
       }
     } catch (eR) { state._clean = null; reconOn = false; reconCombo = null; }
@@ -2823,28 +2838,48 @@
     /* ══ v197 — 전투력은 넥슨 인게임 전투력(CP) 공식으로 순수 계산 ══
      *  CP = floor( (4·주스탯 + 부스탯)/100 × 총공격력 × (1 + (데미지 + 보스데미지)/100) × (1.35 + 크리데미지/100) × (1 + 무기최종데미지/100) )
      *  · 방어율 무시 · 크리티컬 확률 · 숙련도 · 레벨 · 포스는 전투력에 들어가지 않아요.
-     *  · 입력은 전투력 전용 카드(state._cpClean) — 같은 자동 보스 조합이되 스킬·길드·링크 스탯은 뺀 값.
+     *  · 입력은 전투력 전용 카드 — 같은 자동 보스 조합이되 스킬·링크 스탯은 뺀 값.
+     *  · v198 — 길드 패시브(일반 패시브 + 1.2.422 노블레스 4종 패시브)는 공식대로 상시 포함(_cpClean → cpNoble·실전),
+     *           v197의 「노버프 기본 전투력」은 길드까지 뺀 _cpCleanBase → cpBase·cp 로 그대로 내려요.
      *  · 무기 해방 스킬(초월 : 결전의 의지 / 파괴의 얄다바오트)의 최종 데미지 10% 는 전투력에 포함돼요.
      *  · 장착 프리셋(P1/P2/P3)·API 전투력·character/stat 은 전혀 쓰지 않아요 → 프리셋 스왑에 불변. */
+    const cpOfClean = (cc) => {
+      const ct = cc.totals || {};
+      let cM = 0, cS = 0;
+      if (mp0.mainName === 'STR+DEX+LUK') { cM = (ct.STR || 0) + (ct.DEX || 0) + (ct.LUK || 0); cS = 0; }
+      else if (mp0.mainName === 'HP') { cM = ct.HP || 0; cS = ct.STR || 0; }
+      else {
+        cM = ct[mp0.mainName] || 0; cS = ct[mp0.subName] || 0;
+        /* 2부스탯 직업(섀도어·듀얼블레이더·카데나) — 공식: 4×주스탯 + 부스탯1 + 부스탯2 */
+        if (clsKey === '섀도어' || clsKey === '듀얼블레이더' || clsKey === '카데나') cS += ct.STR || 0;
+      }
+      const cAtk2 = (_isMag ? (cc.mag && cc.mag.total) : (cc.atk && cc.atk.total)) || 0;
+      const cFd = 1 + ((cc.fd || 0) / 100);
+      return Math.floor(((4 * cM + cS) / 100) * cAtk2
+        * (1 + ((cc.dmg || 0) + (cc.boss || 0)) / 100) * (1.35 + (cc.cd || 0) / 100) * cFd);
+    };
+    let siteCpBase = siteCp, siteCpNoble = siteCp, cpHasNoble = false, cpGuildOn = false;
+    if (reconOn && state._cpCleanBase) {
+      try { siteCpBase = cpOfClean(state._cpCleanBase); } catch (eCppB) {}
+    }
     if (reconOn && state._cpClean) {
       try {
-        const cc = state._cpClean;
-        const ct = cc.totals || {};
-        let cM = 0, cS = 0;
-        if (mp0.mainName === 'STR+DEX+LUK') { cM = (ct.STR || 0) + (ct.DEX || 0) + (ct.LUK || 0); cS = 0; }
-        else if (mp0.mainName === 'HP') { cM = ct.HP || 0; cS = ct.STR || 0; }
-        else {
-          cM = ct[mp0.mainName] || 0; cS = ct[mp0.subName] || 0;
-          /* 2부스탯 직업(섀도어·듀얼블레이더·카데나) — 공식: 4×주스탯 + 부스탯1 + 부스탯2 */
-          if (clsKey === '섀도어' || clsKey === '듀얼블레이더' || clsKey === '카데나') cS += ct.STR || 0;
-        }
-        const cAtk2 = (_isMag ? (cc.mag && cc.mag.total) : (cc.atk && cc.atk.total)) || 0;
-        const cFd = 1 + ((cc.fd || 0) / 100);
-        siteCp = Math.floor(((4 * cM + cS) / 100) * cAtk2
-          * (1 + ((cc.dmg || 0) + (cc.boss || 0)) / 100) * (1.35 + (cc.cd || 0) / 100) * cFd);
+        siteCpNoble = cpOfClean(state._cpClean);
+        if (state._cpClean === state._cpCleanBase) siteCp = siteCpBase;
         cpAnchored = false; cpComboDiff = true;
       } catch (eCpp) {}
     }
+    /* v198 — 노블레스 패시브 유무 (표시 문구용) */
+    try {
+      const _gn = ((state.data && state.data.recon && state.data.recon.guild) || []);
+      for (let _gi = 0; _gi < _gn.length; _gi++) {
+        const _nm = String(_gn[_gi] && _gn[_gi].n || '');
+        if (/킬링 머신|방어력은 숫자일 뿐|길드의 이름으로|크게 한방/.test(_nm)) cpHasNoble = true;
+        if (/길드의 노하우|킬링 머신|방어력은 숫자일 뿐|길드의 이름으로|크게 한방/.test(_nm)) cpGuildOn = true;
+      }
+    } catch (eGNo) {}
+    /* v197 호환: cp(기본 전투력)는 길드 패시브까지 뺀 노버프 값, cpNoble 은 길드·노블레스 패시브를 넣은 실전 전투력이에요. */
+    siteCp = siteCpBase;
     const dps = Math.round(2.007 * Math.pow(Math.max(1, estConvert), 2.4248));
 
     /* ══ v176 — 전투력 자동 검산 ══
@@ -2873,7 +2908,9 @@
 
     return {
       cpCheck: cpCheck, cpComboDiff: cpComboDiff,
-      cp: siteCp, cpAnchored: cpAnchored, cpSetDelta: cpSetDelta,
+      cp: siteCp, cpBase: siteCpBase, cpNoble: siteCpNoble, cpLive: siteCpNoble,
+      cpGuildDelta: Math.round(siteCpNoble - siteCpBase), cpHasNoble: cpHasNoble, cpGuildOn: cpGuildOn,
+      cpAnchored: cpAnchored, cpSetDelta: cpSetDelta,
       cpConv: Math.round(convCp), rawCp: statVal('전투력'), sa: Math.round(sa), statAtk: statAtkCalc,
       pf: pf, saRatio: saRatio,
       estConvert, estHexa, coreSum: cores.reduce((a, c) => a + U.num(c.lv), 0),
@@ -2886,7 +2923,8 @@
         * ((xenLow || xenLowR) ? XENON_LOW_B300H : 1)),
       hexaCut: hexaCut, reconOn: reconOn, xenLow: (xenLow || xenLowR), xenLowR: xenLowR,
       reconCard: (reconOn && state._clean) ? { totals: state._clean.totals, atk: state._clean.atk.total, dmg: state._clean.dmg, boss: state._clean.boss, cd: state._clean.cd, crit: state._clean.crit, fd: state._clean.fd, ignore: state._clean.ignoreEff } : null,
-      cpCard: (reconOn && state._cpClean) ? { totals: state._cpClean.totals, atk: state._cpClean.atk.total, mag: state._cpClean.mag.total, dmg: state._cpClean.dmg, boss: state._cpClean.boss, cd: state._cpClean.cd, fd: state._cpClean.fd } : null,
+      cpCard: (reconOn && state._cpCleanBase) ? { totals: state._cpCleanBase.totals, atk: state._cpCleanBase.atk.total, mag: state._cpCleanBase.mag.total, dmg: state._cpCleanBase.dmg, boss: state._cpCleanBase.boss, cd: state._cpCleanBase.cd, fd: state._cpCleanBase.fd } : null,
+      cpCardLive: (reconOn && state._cpClean) ? { totals: state._cpClean.totals, atk: state._cpClean.atk.total, mag: state._cpClean.mag.total, dmg: state._cpClean.dmg, boss: state._cpClean.boss, cd: state._cpClean.cd, fd: state._cpClean.fd } : null,
       boss380: estConvert, hexa380: estHexa, conv: estConvert, hexa: estHexa,
       dps, cls, coef,
       main: Math.round(newMain), sub, atk: Math.round(newAtk),

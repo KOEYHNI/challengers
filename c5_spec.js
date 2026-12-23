@@ -379,7 +379,10 @@
     }
     return {
       conv: num(s.estConvert), hexa: num(s.estHexa), hexaCut: num(s.hexaCut != null ? s.hexaCut : s.estHexa), reconOn: !!s.reconOn, xenLow: !!s.xenLow, reconCard: s.reconCard || null, cpCard: s.cpCard || null, cpCheck: s.cpCheck || null, cls: s.cls || "", pf: num(s.pf, 1),
-      cp: num(s.cp), rawCp: num(s.rawCp), cpAnchored: !!s.cpAnchored, cpComboDiff: !!s.cpComboDiff, sa: num(s.sa),
+      cp: num(s.cp), cpBase: num(s.cpBase != null ? s.cpBase : s.cp), cpNoble: num(s.cpNoble != null ? s.cpNoble : s.cp),
+      cpGuildDelta: num(s.cpGuildDelta), cpHasNoble: !!s.cpHasNoble, cpGuildOn: !!s.cpGuildOn,
+      cpCardLive: s.cpCardLive || null,
+      rawCp: num(s.rawCp), cpAnchored: !!s.cpAnchored, cpComboDiff: !!s.cpComboDiff, sa: num(s.sa),
       boss300: num(s.boss300), hexa300: num(s.hexa300),
       eq: eq, pick: pick, cuts: cuts, byFull: rows,
       level: charLv(), world: worldName(),
