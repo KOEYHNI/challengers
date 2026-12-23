@@ -4166,15 +4166,16 @@
     return hxParse(s);
   }
   /* 단계별 소모(조각·기운) — 이전 레벨에서 목표 레벨까지 누적표 차이 */
-  function hxCosts(X, steps, start) {
+  function hxCosts(X, steps, start, B) {
     /* v185 — 시작 레벨: 현재 강화·강코 30렙은 X.cur(캐릭터 현재 코어 레벨)에서, 초기화 후는 0에서 시작해요 */
     var prev = {}, out = [], i, kk;
+    var bd = B || hxCurData();
     if (start !== "reset" && X && X.cur && typeof X.cur === "object") {
       for (kk in X.cur) if (Object.prototype.hasOwnProperty.call(X.cur, kk)) prev[kk] = hxInt(X.cur[kk]);
     }
     for (i = 0; i < steps.length; i++) {
       var s = steps[i], core = (X.cores || [])[s.c - 1] || {};
-      var tb = (core.tb && X.tables) ? X.tables[core.tb] : null;
+      var tb = hxCostTable(bd, X, core);
       var from = prev[s.c] == null ? 0 : prev[s.c];
       var done = (start === "c30" && i === 0);      /* 강코 30렙 — 이미 30인 상태 표시 */
       var row = { from: done ? s.lv : from, piece: 0, sole: 0, has: !!tb, done: done };
@@ -4198,6 +4199,40 @@
   var HEXA_STAT_ICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEUElEQVRYhb2X3XXdOAyEP+dsA9MCtwSmBG0JSgl3S4hLsEvYW0JUwqoEs4SgBZTgPAD80XXyap5zLVkiicEAGFBPXMc7nzOePtwA729vPz/F+tevfw/bHcD729tPmuV/nr8cRaACSFhzJHAHd+c8HfwyHZQXiW0Trfl8LFGq8e+3fwCenrrxs8WifRPHETsKqBVUBAJrjjWfxhzMnFIVQNKKFMb3XZQi3J3WwM1xhAAliL/GXrn+vhgvpbsPdjqtOW4wIKTn7XTqBtaCqdut4A5FWpgAMzB3rKmTtABYb7ozRah7bo5ZIPV1Qe7Ujdeqsc1pTvc5HNJDrBYAAN938Xz3gW5lZxj3x5eT9lpFrRFzS0fMQXKQqHiGZy7/shp5vs9s0mogf9uPR+vw8lIvxs/TaRaMNJvg3eb/6y5fLrvN0D4yBcDxrVwfCF5fGyrp+TmNeW5y2zXc6cb/yMAw3IEYH4eAvUyKJGpRJJj5MNzf3Y9co2nHFu8GAHn89roAsrV+c+JWuNW4ikhSlfS8A89AbxsjP15umu+WMZKwg2zntGUGxaOMisDl+OncEZxRq6VoUN7Tt9tolgIGPB+BzluwVMsDgNsuVDJZWiYSUYJ1F8UCveF4qmFHbT2xBKr54CHbR4j/VIaq81oQLXdtLQSp3ITfHTfRgywUKngsu5pTkpm6hNPcQ21Twj8AWEcpTH13OA9nQ9QEYdbFPlRwOCGogm0PwQnVZGxWBO2hvn4LwNogDgfMw8vqUe/OFKRe+xLD83Z6NqtOuw8mJLF0k1kFdgZQa5EDfcq+xQIDzhal1o31ftHTYdsVlWOd6mxAPqvERsI8MHA/HB1JfyaQuziS4n2H48jMVs6zCA+KxmNn6n3nrgWWVeCujeTSjMLr3YUJ9j2o7PE+UlD6erOluXgUoLQkM6JUcAtWWotm5rpWwocceHVHTWxy9u+iHZ5tdM6ZIJxtE3ZGz/cGnA8bltCCOJjEGmNW0gXAtkVCecabPFjUndABjy43NH1NaAnvXXBJUuU+pQQjpSyHlwsAdaNLP8+JXVAu9ghwkSseikjc+zI7gGqEoG7KPIn3sxtKM50Xg129LgrmUAhqf6duve5V1g3isurGBcBqe990kVrXulkvP1EKeMv9Wz8xLVQ18jSk4R8590MIao0S26rYapRga04pIccp72F8nJKnZoSTnnspjmh5X/agdJwrJ8kTQMtkOVu8bpn2Zkvr964B4b3lAaSK0TsimjPGZdcozYKup2ouzUiDmrMtauXEifaEUjOTK9gBx+nDeM+DUpZkfTxc5rP18RSi5YNDC0dFUIuot+5dyPVxhvicXSByft3FefchWnY6JV9a8w+gJgPdg/FhkVSvVWFw3FPR/Epl9946/b1hFq7tWtcQXT7N7q8+OFqB7rs47p3m9Wg+qSp1fkOs65XnuXE4EVCun2Z9vP/3438+Y3Tj488K4lMQLHZ/AaXnwsA9qhAEAAAAAElFTkSuQmCC";
   function hxIsHexaStat(core) {
     return !!core && (core.t === "X" || /헥사스탯/.test(String(core.n || "")) || /헥사스탯/.test(String(core.icon || "")));
+  }
+  /* v201 — HEXA 스탯 코어 개방(활성화) 비용. 1.2.422 기준 «솔 에르다 기운 · 조각»:
+     I (5·10) / II (10·200) / III (15·350) / IV (20·550).
+     · tables.hexastat 은 개방 후 0→20레벨 순수 강화 기대값(조각 323 · 기운 0)이에요.
+     · 아직 안 연 코어면 hexa_stat.cores[N-1].open 으로 판정해 개방비를 더해요(전직업 공통). */
+  var HX_STAT_OPEN = { 1: { s: 5, p: 10 }, 2: { s: 10, p: 200 }, 3: { s: 15, p: 350 }, 4: { s: 20, p: 550 } };
+  function hxCurData() {
+    try { return (root.CH5 && root.CH5.state && root.CH5.state.data) || null; } catch (e0) { return null; }
+  }
+  function hxHexaStatOpened(B, no) {
+    var d = (B && B.data) ? B.data : (B || null);
+    var hs = d && d.hexa_stat;
+    if (!hs || typeof hs !== "object") return null;
+    var cores = hs.cores || [], i;
+    if (!cores.length) return (hs.open && hs.open.length) ? (hs.open.map(hxInt).indexOf(no) >= 0) : null;
+    for (i = 0; i < cores.length; i++) {
+      var c = cores[i] || {};
+      if (hxInt(c.no || (i + 1)) === no) return !!(c.open || hxInt(c.grade) > 0 || hxInt(c.level_sum) > 0);
+    }
+    return false;
+  }
+  function hxCostTable(B, X, core) {
+    var tb = (core && core.tb && X && X.tables) ? X.tables[core.tb] : null;
+    if (!tb || !tb.p || !tb.s) return tb;
+    if (!hxIsHexaStat(core)) return tb;
+    var no = hxHexaStatNo(core.n), op = HX_STAT_OPEN[no];
+    if (!op) return tb;
+    if (hxHexaStatOpened(B, no) === true) return tb;   /* 이미 개방 → 순수 강화값 그대로 */
+    var p2 = [], s2 = [], i;
+    for (i = 0; i < tb.p.length; i++) {
+      p2.push(hxInt(tb.p[i]) + (i > 0 ? op.p : 0));
+      s2.push(hxInt(tb.s[i]) + (i > 0 ? op.s : 0));
+    }
+    return { p: p2, s: s2 };
   }
   function hxIcon(B, core) {
     /* 36차 — renderHero/skIcon 과 같은 순서로 찾는다: API skill_icons → c5_skill_icons.js
@@ -4343,7 +4378,7 @@
         + '<i>초록 테두리 = 이미 달성한 레벨 · 작은 숫자 = 내 코어 레벨</i></div>';
     }
     /* v188 — 히어로 아코디언과 같은 타일 버튼(hxTile · data-hx="tile")이라 타일 탭 플로팅 툴팁(#c5hx-tip)이 뜬다 */
-    var costs = hxCosts(X, steps, st.start), nextIdx = hxNextIdx(B, X, steps, st.spec), reachN = hxReachN(B, X, steps, costs, st);
+    var costs = hxCosts(X, steps, st.start, B), nextIdx = hxNextIdx(B, X, steps, st.spec), reachN = hxReachN(B, X, steps, costs, st);
     h += hxModeBlocks(B, X, steps, costs, st);
     h += hxSelBox(B, X, steps, costs, st);
     h += '<div class="c5hx-grid">';
@@ -4546,7 +4581,7 @@
       + (d.done ? '' : '<div class="c5hx-tip-row c5hx-tip-cum">현재 강화 대비(누적)<br>기운 <b class="c5hx-tip-sole">' + comma(d.cumSole) + '개</b>, 조각 <b class="c5hx-tip-piece">' + comma(d.cumPiece) + '개</b> 필요</div>');
   }
   function hxTipAt(X, st, idx) {
-    var steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start);
+    var steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start, hxCurData());
     return hxTipHTML(X, steps, costs, idx);
   }
   try {
@@ -4581,7 +4616,7 @@
     try {
       var X = hxTipScopeX(doc, scope);
       if (!X) return;
-      var st = hxState(scope), steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start);
+      var st = hxState(scope), steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start, hxCurData());
       if (!steps[idx]) return;
       var tile = anchor;
       if (!tile || typeof tile.getBoundingClientRect !== "function" || !doc.createElement || !doc.body) return;
@@ -4658,7 +4693,7 @@
       if (useChar) { lv = myCoreLv(B, c.n); }
       else if (X.cur && typeof X.cur === "object") { lv = hxInt(X.cur[c.i]); }
       if (!lv) continue;
-      tb = (c.tb && X.tables) ? X.tables[c.tb] : null;
+      tb = hxCostTable(B || hxCurData(), X, c);
       if (!tb || !tb.p || !tb.s) continue;
       if (lv >= tb.p.length) lv = tb.p.length - 1;
       tp += hxInt(tb.p[lv]); ts += hxInt(tb.s[lv]);
@@ -4706,7 +4741,7 @@
   /* ── 아코디언 본문(두 블록) ── */
   function hxBody(B, H) {
     var X = H.hexaScouter || {}, st = hxState();
-    var steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start);
+    var steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start, B);
     var i, n = steps.length;
 
     /* 블록 1 — 옵션 */
@@ -4997,7 +5032,7 @@
     X = X || {};
     var st = hxState(sc);
     if (!X.orders) return '<div class="c5d-note c5d-sixnone">이 직업의 6차 강화 순서 데이터를 불러오지 못했어요.</div>';
-    var steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start);
+    var steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start, B);
     var h = '<div class="c5d-lab"><span class="c5d-li">🔥</span>지금 강화해야 할 6차 코어'
       + sixEffSeg(st) + '</div>'
       + '<div class="c5d-sixs">';

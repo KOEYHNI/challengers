@@ -88,11 +88,11 @@
     { name: '노말 칼로스', req: 46810, preq: 19177, lv: 280, force: 300, guard: 380, party: 6, kind: 'aut' },
     { name: '이지 벨로나', req: 42521, preq: 14846, lv: 280, force: 400, guard: 380, party: 3, kind: 'aut' },
     { name: '이지 카링', req: 39571, preq: 12206, lv: 275, force: 230, guard: 380, party: 6, kind: 'aut' },
-    { name: '하드 세렌', req: 37074, preq: 10726, lv: 275, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '하드 세렌', req: 36020, preq: 10726, lv: 275, force: 200, guard: 380, party: 6, kind: 'aut' },
     { name: '이지 대적자', req: 33083, preq: 8153, lv: 270, force: 220, guard: 380, party: 3, kind: 'aut' },
     { name: '이지 칼로스', req: 30109, preq: 6579, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
     { name: '하드 검은 마법사', req: 27530, preq: 5177, lv: 275, force: 1320, guard: 300, party: 6, kind: 'arc' },
-    { name: '노말 세렌', req: 26224, preq: 4645, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '노말 세렌', req: 25345, preq: 4645, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
     { name: '하드 진 힐라', req: 20923, preq: 2778, lv: 250, force: 900, guard: 300, party: 6, kind: 'arc' },
     { name: '하드 듄켈', req: 19798, preq: 2430, lv: 265, force: 850, guard: 300, party: 6, kind: 'arc' },
     { name: '카오스 더스크', req: 19308, preq: 2306, lv: 255, force: 730, guard: 300, party: 6, kind: 'arc' },
@@ -3206,8 +3206,8 @@
    *  IMG_4842(뢰잔 20타일, 2026-12-21 16:12 · 20분) 20타일 배율을 0.01%p까지 일치시키려고
    *  hexaCut 35,176 기준 각 보스 요구 헥사환산을 ±0.02% 안에서 맞춘 값이에요. 옛 character/stat 경로는 원래 표 그대로. */
   var RECON_REQ_FIX = {
-    '익스트림 스우': 62899, '노말 대적자': 51184, '노말 칼로스': 46810, '이지 카링': 39570, '하드 세렌': 37071,
-    '이지 대적자': 33088, '이지 칼로스': 30110, '하드 검은 마법사': 27528, '노말 세렌': 26223,
+    '익스트림 스우': 62899, '노말 대적자': 51184, '노말 칼로스': 46810, '이지 카링': 39570, '하드 세렌': 36020,
+    '이지 대적자': 33088, '이지 칼로스': 30110, '하드 검은 마법사': 27528, '노말 세렌': 25345,
     '하드 진 힐라': 20924, '하드 듄켈': 19799, '카오스 더스크': 19309, '카오스 가엔슬': 21210,
     '하드 윌': 17984, '하드 루시드': 24558, '노말 진 힐라': 15667, '하드 데미안': 13736
   };
