@@ -1176,7 +1176,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec6"          # v200: recon.symbols 에 k(arc/aut) 추가 · v198: guild_noblesse_skill 4종 패시브 반영(recon.guild) · v195: union_raider_stat 추가
+SPEC_KEY_VER = "spec7"          # v202: recon.petset(펫 세트 유도)·flag 0 펫장비 · v200: recon.symbols.k · v198: guild_noblesse_skill · v195: union_raider_stat
 
 
 def _spec_ability(lst):
@@ -1249,6 +1249,56 @@ def _flat_eff(v):
     return re.sub(r"\s+", " ", str(v or "").replace("\r", " ").replace("\n", " | ")).strip(" |")
 
 
+# v202 — 펫 세트 버프 표(메이플 공식 가이드 「펫 세트 버프 스킬」): Lv.1 1종류 · Lv.2 서로 다른 2마리 · Lv.3 서로 다른 3마리(누적 공/마)
+_PET_SET_TIER = {"루나 쁘띠": (8, 18, 36), "루나 드림": (7, 16, 27), "루나 스윗": (6, 14, 24), "원더 블랙": (5, 12, 21)}
+_PET_SET_BASE = (3, 8, 15)
+_PET_SET_EFF_RE = re.compile(r"^공격력\s*\d+\s*,\s*마력\s*\d+증가$")
+
+
+def _pet_recon(pt, skills):
+    """v202 — 활성 펫(pet_activate_flag 0 캐릭터 · 1 월드 공유 · 2 월드 링크)의 펫장비 옵션과 펫 세트 효과.
+
+    넥슨 API 의 set-effect · skill(grade 0) 가 펫 세트(쁘띠 블러드 「피의 갈망」 등)를 간헐적으로 빼고
+    내려요(2026-12-24 03:40 이후 뢰잔). 펫 설명에 적힌 세트 효과 이름과 같은 세트의 서로 다른 펫 수로
+    세트 버프를 직접 계산해요(전직업·전캐릭터 공통, 캐릭터별 상수 없음). API 가 이미 펫 세트 스킬
+    (「공격력 N, 마력 N증가」)을 내려주면 그 값을 쓰고 여기서는 비워요(이중 합산 방지)."""
+    pt = _dict(pt)
+    pf = _int(pt.get("pet_activate_flag"))
+    pet = []
+    prefix = "world_share_pet_" if pf == 1 else ("world_link_pet_" if pf == 2 else "pet_")
+    if pf in (1, 2):
+        key_ = "world_share_pet_equipment_preset" if pf == 1 else "world_link_pet_equipment_preset"
+        for it in _rows(pt.get(key_)):
+            if _int(it.get("preset_no"), 1) != 1:
+                continue
+            for o in _rows(it.get("item_option")):
+                pet.append({"t": o.get("option_type") or "", "v": _num(o.get("option_value"))})
+    else:
+        for i in (1, 2, 3):
+            for o in _rows(_dict(pt.get("pet_%d_equipment" % i)).get("item_option")):
+                pet.append({"t": o.get("option_type") or "", "v": _num(o.get("option_value"))})
+    petset = []
+    if any(_PET_SET_EFF_RE.match(str(s.get("e") or "")) for s in skills):
+        return pet, petset
+    groups = {}
+    for i in (1, 2, 3):
+        nm = str(pt.get(prefix + "%d_name" % i) or "").strip()
+        if not nm:
+            continue
+        desc = str(pt.get(prefix + "%d_description" % i) or "")
+        m = re.search(r"(?:장착\s*시|장착하면)\s*([^.,\n]{1,24}?)\s*(?:세트\s*효과|스킬)", desc)
+        if not m:
+            continue
+        eff = re.sub(r"\s+", " ", m.group(1)).strip()
+        g = groups.setdefault(eff, {"names": set(), "type": str(pt.get(prefix + "%d_pet_type" % i) or "")})
+        g["names"].add(nm)
+    for eff, g in groups.items():
+        n = max(1, min(len(g["names"]), 3))
+        v = _PET_SET_TIER.get(g["type"], _PET_SET_BASE)[n - 1]
+        petset.append({"n": eff, "c": len(g["names"]), "atk": v, "mag": v})
+    return pet, petset
+
+
 def _recon_block(data, basic, guild_basic):
     """v176 — 순수 스탯 재구성(RECON) 입력 블록. core.js RECON.build 포팅이 읽는 재료만."""
     skills = []
@@ -1295,16 +1345,7 @@ def _recon_block(data, basic, guild_basic):
     pr = _dict(data.get("propensity"))
     propensity = {"ch": _num(pr.get("charisma_level")), "ins": _num(pr.get("insight_level")),
                   "wil": _num(pr.get("willingness_level")), "sen": _num(pr.get("sensibility_level"))}
-    pt = _dict(data.get("pet"))
-    pet = []
-    pf = _int(pt.get("pet_activate_flag"))
-    if pf in (1, 2):
-        key_ = "world_share_pet_equipment_preset" if pf == 1 else "world_link_pet_equipment_preset"
-        for it in _rows(pt.get(key_)):
-            if _int(it.get("preset_no"), 1) != 1:
-                continue
-            for o in _rows(it.get("item_option")):
-                pet.append({"t": o.get("option_type") or "", "v": _num(o.get("option_value"))})
+    pet, petset = _pet_recon(_dict(data.get("pet")), skills)   # v202
     other = []
     for r in _rows(_dict(data.get("other")).get("other_stat")):
         other.append({"type": r.get("other_stat_type") or "",
@@ -1334,7 +1375,7 @@ def _recon_block(data, basic, guild_basic):
         return out_
     return {
         "skills": skills, "guild": guild, "symbols": symbols, "hexastat": hexastat, "sets": sets, "hyper": hyper,
-        "propensity": propensity, "pet": pet, "other": other, "titles": titles, "artifact": artifact,
+        "propensity": propensity, "pet": pet, "petset": petset, "other": other, "titles": titles, "artifact": artifact,
         "union": {"no": _int(ur.get("use_preset_no"), 1) or 1, "state": strl(ur.get("union_state_stat")),
                   "raider": strl(ur.get("union_raider_stat")),
                   "state_presets": _spec_union_rows(ur),

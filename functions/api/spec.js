@@ -23,7 +23,7 @@
 
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 480;			/* 초 — 5~10분 사이(계획서 300~600) */
-const CACHE_PATH = "/__ch5_cache/v8/spec";   /* v200 — recon.symbols 에 k(arc/aut) 추가 (v198: recon.guild 에 guild_noblesse_skill 합침 · v195 union_raider_stat) */
+const CACHE_PATH = "/__ch5_cache/v9/spec";   /* v202 — recon.petset(펫 세트 유도) · flag 0 펫장비 추가 (v200: recon.symbols.k · v198: guild · v195 union) */
 
 /* 넥슨 호출 타임아웃·재시도 */
 const NX_TIMEOUT_MS = 8000;		/* 이 시간이 지나면 끊고 오류로 돌려준다 */
@@ -639,6 +639,53 @@ function buildPayload(name, data) {
 function flatEff(v) {
   return String(v || "").replace(/\r/g, " ").replace(/\n/g, " | ").replace(/\s+/g, " ").replace(/^\s*\|\s*|\s*\|\s*$/g, "").trim();
 }
+/* v202 — 펫 세트 버프 표(메이플 공식 가이드 「펫 세트 버프 스킬」): Lv.1 1종류 · Lv.2 서로 다른 2마리 · Lv.3 서로 다른 3마리(누적 공/마) */
+const PET_SET_TIER = { "루나 쁘띠": [8, 18, 36], "루나 드림": [7, 16, 27], "루나 스윗": [6, 14, 24], "원더 블랙": [5, 12, 21] };
+const PET_SET_BASE = [3, 8, 15];
+const PET_SET_EFF_RE = /^공격력\s*\d+\s*,\s*마력\s*\d+증가$/;
+
+/* v202 — 활성 펫(pet_activate_flag 0 캐릭터 · 1 월드 공유 · 2 월드 링크)의 펫장비 옵션과 펫 세트 효과.
+ *  넥슨 API 의 set-effect · skill(grade 0) 가 펫 세트(쁘띠 블러드 「피의 갈망」 등)를 간헐적으로 빼고 내려요
+ *  (2026-12-24 03:40 이후 뢰잔). 펫 설명의 세트 효과 이름과 같은 세트의 서로 다른 펫 수로 직접 계산해요.
+ *  API 가 이미 펫 세트 스킬(「공격력 N, 마력 N증가」)을 내려주면 그 값을 쓰고 여기서는 비워요(이중 합산 방지). */
+function petRecon(pt, skills) {
+  pt = obj(pt);
+  const pf = intVal(pt.pet_activate_flag);
+  const pet = [];
+  const prefix = pf === 1 ? "world_share_pet_" : (pf === 2 ? "world_link_pet_" : "pet_");
+  if (pf === 1 || pf === 2) {
+    const lst = rows(pf === 1 ? pt.world_share_pet_equipment_preset : pt.world_link_pet_equipment_preset);
+    for (const it of lst) {
+      if (intVal(it.preset_no, 1) !== 1) continue;
+      for (const o of rows(it.item_option)) pet.push({ t: o.option_type || "", v: num(o.option_value) });
+    }
+  } else {
+    for (const i of [1, 2, 3]) {
+      for (const o of rows(obj(pt["pet_" + i + "_equipment"]).item_option)) pet.push({ t: o.option_type || "", v: num(o.option_value) });
+    }
+  }
+  const petset = [];
+  if (skills.some((s) => PET_SET_EFF_RE.test(String(s.e || "")))) return { pet, petset };
+  const groups = {};
+  for (const i of [1, 2, 3]) {
+    const nm = String(pt[prefix + i + "_name"] || "").trim();
+    if (!nm) continue;
+    const desc = String(pt[prefix + i + "_description"] || "");
+    const m = /(?:장착\s*시|장착하면)\s*([^.,\n]{1,24}?)\s*(?:세트\s*효과|스킬)/.exec(desc);
+    if (!m) continue;
+    const eff = m[1].replace(/\s+/g, " ").trim();
+    if (!groups[eff]) groups[eff] = { names: {}, type: String(pt[prefix + i + "_pet_type"] || "") };
+    groups[eff].names[nm] = 1;
+  }
+  for (const eff of Object.keys(groups)) {
+    const g = groups[eff];
+    const n = Math.max(1, Math.min(Object.keys(g.names).length, 3));
+    const v = (PET_SET_TIER[g.type] || PET_SET_BASE)[n - 1];
+    petset.push({ n: eff, c: Object.keys(g.names).length, atk: v, mag: v });
+  }
+  return { pet, petset };
+}
+
 function buildRecon(data, guildBasic) {
   const skills = [];
   for (const g of ["0", "1", "2", "3", "4", "hyperactive", "5", "6"]) {
@@ -684,15 +731,8 @@ function buildRecon(data, guildBasic) {
   }
   const pr = obj(data.propensity);
   const propensity = { ch: num(pr.charisma_level), ins: num(pr.insight_level), wil: num(pr.willingness_level), sen: num(pr.sensibility_level) };
-  const pt = obj(data.pet), pet = [];
-  const pf = intVal(pt.pet_activate_flag);
-  if (pf === 1 || pf === 2) {
-    const lst = rows(pf === 1 ? pt.world_share_pet_equipment_preset : pt.world_link_pet_equipment_preset);
-    for (const it of lst) {
-      if (intVal(it.preset_no, 1) !== 1) continue;
-      for (const o of rows(it.item_option)) pet.push({ t: o.option_type || "", v: num(o.option_value) });
-    }
-  }
+  const pt = obj(data.pet);
+  const prc = petRecon(pt, skills), pet = prc.pet, petset = prc.petset;   /* v202 — flag 0 펫장비 + 펫 세트 유도 */
   const other = [];
   for (const r of rows(obj(data.other).other_stat)) {
     const stats = [];
@@ -719,7 +759,7 @@ function buildRecon(data, guildBasic) {
     return [];
   });
   return {
-    skills, guild, symbols, hexastat, sets, hyper, propensity, pet, other, titles, artifact,
+    skills, guild, symbols, hexastat, sets, hyper, propensity, pet, petset, other, titles, artifact,
     union: { no: intVal(ur.use_preset_no, 1) || 1, state: strList(ur.union_state_stat), raider: strList(ur.union_raider_stat),
       state_presets: specUnionRows(ur),
       raider_presets: urPresetList(ur.union_raider_stat_preset) },

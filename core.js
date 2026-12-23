@@ -2055,6 +2055,13 @@
         if (pets[i].t === '공격력') R.atkFlat += nv(pets[i].v);
         else if (pets[i].t === '마력') R.magFlat += nv(pets[i].v);
       }
+      /* v202 — 펫 세트 버프(쁘띠 블러드 「피의 갈망」 등) 공/마 — 백엔드가 pet_equipment 에서 유도한 값.
+       *  넥슨 set-effect·skill0 가 펫 세트를 간헐 누락해도 세트 펫 종류 수로 계산해요(전직업 공통).
+       *  API 가 펫 세트 스킬을 내려줄 땐 백엔드가 비워 두므로 이중 합산되지 않아요. */
+      var psets = rec.petset || [];
+      for (i = 0; i < psets.length; i++) {
+        R.atkFlat += nv(psets[i].atk); R.magFlat += nv(psets[i].mag);
+      }
 
       /* ── 월드 분기 ── */
       var isChall = R.world.indexOf('챌린저스') >= 0;
