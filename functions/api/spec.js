@@ -23,7 +23,7 @@
 
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 480;			/* 초 — 5~10분 사이(계획서 300~600) */
-const CACHE_PATH = "/__ch5_cache/v9/spec";   /* v202 — recon.petset(펫 세트 유도) · flag 0 펫장비 추가 (v200: recon.symbols.k · v198: guild · v195 union) */
+const CACHE_PATH = "/__ch5_cache/v10/spec";   /* v203 — RECON 도핑 포함 기준·세트 옵션표 보완 (v202: recon.petset · flag 0 펫장비 · v200: recon.symbols.k · v198: guild · v195 union) */
 
 /* 넥슨 호출 타임아웃·재시도 */
 const NX_TIMEOUT_MS = 8000;		/* 이 시간이 지나면 끊고 오류로 돌려준다 */

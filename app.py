@@ -1176,7 +1176,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec7"          # v202: recon.petset(펫 세트 유도)·flag 0 펫장비 · v200: recon.symbols.k · v198: guild_noblesse_skill · v195: union_raider_stat
+SPEC_KEY_VER = "spec8"          # v203: RECON 도핑 포함 기준·여명 등 세트 옵션표 보완 · v202: recon.petset(펫 세트 유도)·flag 0 펫장비 · v200: recon.symbols.k · v198: guild_noblesse_skill · v195: union_raider_stat
 
 
 def _spec_ability(lst):
