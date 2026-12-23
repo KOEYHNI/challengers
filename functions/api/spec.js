@@ -23,7 +23,7 @@
 
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 480;			/* 초 — 5~10분 사이(계획서 300~600) */
-const CACHE_PATH = "/__ch5_cache/v7/spec";   /* v198 — recon.guild 에 guild_noblesse_skill 4종 패시브도 합침 (v195 union_raider_stat 추가) */
+const CACHE_PATH = "/__ch5_cache/v8/spec";   /* v200 — recon.symbols 에 k(arc/aut) 추가 (v198: recon.guild 에 guild_noblesse_skill 합침 · v195 union_raider_stat) */
 
 /* 넥슨 호출 타임아웃·재시도 */
 const NX_TIMEOUT_MS = 8000;		/* 이 시간이 지나면 끊고 오류로 돌려준다 */
@@ -656,7 +656,10 @@ function buildRecon(data, guildBasic) {
   }
   const symbols = [];
   for (const s of rows(obj(data.symbol).symbol)) {
-    symbols.push({ f: intVal(s.symbol_force), s: intVal(s.symbol_str), d: intVal(s.symbol_dex),
+    /* v200 — 아케인/어센틱 구분(k)을 함께 내려 core.js RECON 이 포스를 심볼 합 + 스킬·길드 패시브로 재구성해요 */
+    const snm = String(s.symbol_name || "");
+    const skind = /아케인/.test(snm) ? "arc" : (/어센틱|어센틱|그랜드|프라임/.test(snm) ? "aut" : "");
+    symbols.push({ k: skind, f: intVal(s.symbol_force), s: intVal(s.symbol_str), d: intVal(s.symbol_dex),
       i: intVal(s.symbol_int), l: intVal(s.symbol_luk), hp: intVal(s.symbol_hp) });
   }
   const hs = obj(data.hexastat), hexastat = [];

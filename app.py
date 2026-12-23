@@ -1176,7 +1176,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec5"          # v198: guild_noblesse_skill 4종 패시브 반영(recon.guild 에 합침) · v195: union_raider_stat 추가
+SPEC_KEY_VER = "spec6"          # v200: recon.symbols 에 k(arc/aut) 추가 · v198: guild_noblesse_skill 4종 패시브 반영(recon.guild) · v195: union_raider_stat 추가
 
 
 def _spec_ability(lst):
@@ -1262,7 +1262,15 @@ def _recon_block(data, basic, guild_basic):
     guild = [{"n": s.get("skill_name") or "", "e": _flat_eff(s.get("skill_effect"))}
              for s in (list(_rows(_dict(guild_basic).get("guild_skill"))) + list(_rows(_dict(guild_basic).get("guild_noblesse_skill"))))
              if (s.get("skill_name") or "").strip()]
-    symbols = [{"f": _int(s.get("symbol_force")), "s": _int(s.get("symbol_str")), "d": _int(s.get("symbol_dex")),
+    # v200 — 아케인/어센틱 구분(k)을 함께 내려 core.js RECON 이 포스를 재구성해요
+    def _sym_kind(s_):
+        nm_ = str(s_.get("symbol_name") or "")
+        if "아케인" in nm_:
+            return "arc"
+        if ("어센틱" in nm_) or ("그랜드" in nm_) or ("프라임" in nm_):
+            return "aut"
+        return ""
+    symbols = [{"k": _sym_kind(s), "f": _int(s.get("symbol_force")), "s": _int(s.get("symbol_str")), "d": _int(s.get("symbol_dex")),
                 "i": _int(s.get("symbol_int")), "l": _int(s.get("symbol_luk")), "hp": _int(s.get("symbol_hp"))}
                for s in _rows(_dict(data.get("symbol")).get("symbol"))]
     hs = _dict(data.get("hexastat"))

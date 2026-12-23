@@ -273,7 +273,9 @@
    *     비 = (방무계수300 ÷ 방무계수380)^β ,  β = 25.545·IED − 24.381 (일반) / 25.893·IED − 24.761 (헥사)
    *  실측 10캐릭 보스300/380 비율 오차 ≤0.13%. (IED 는 0~1 소수)
    *  헥사 배율: 미개방 코어(m = 12 − 코어 수)마다 손실 0.010 추가(HERO_FIT.extraMiss). */
-  const HERO_FIT = { b0: -0.14572705, pf: 0.75328905, dm: -0.09039977, de: 1.92354121, extraMiss: 0.010,
+  /* v200 — dope 기본값에 vip(보공 20·공/마 50)가 들어가면서 옛 경로 히어로가 10캐릭 실측 대비 +1.79% 치우쳤어요.
+   *  그만큼 b0 를 −0.016 내려 12-21 10캐릭 실측 적합(380g RMS 1.18% · 380h 0.89% · 전원 ±2%)을 유지해요. */
+  const HERO_FIT = { b0: -0.16172705, pf: 0.75328905, dm: -0.09039977, de: 1.92354121, extraMiss: 0.010,
     b300g: [25.545, 24.3809], b300h: [25.893, 24.7606] };
   /* v195 — RECON(자동 보스 프리셋 직접 재구성) 경로 전용 히어로 보정.
    *  종전 HERO_FIT 은 「장착 프리셋 깥스탯 × presetFactor」 기준으로 피트돼 pf 항이 들어 있었어요.
@@ -945,7 +947,8 @@
     data: null,
     _clean: null,             // v176 — RECON 깡스탯 카드(있으면 statVal 이 이 값을 먼저 읽는다)
     bosses: BOSSES,
-    dope: { guild: true, vip: false, sayram: false, drug: true },
+    /* v200 — maplescouter 기본 「영달포 제외 풀도핑」에 VIP 버프(보공 20 · 공/마 50)가 포함 → vip 기본 ON */
+    dope: { guild: true, vip: true, sayram: false, drug: true },
     sim: { stat: 0, statPct: 0, atk: 0, atkPct: 0, boss: 0, cd: 0, fd: 0 },
     preset: { eq: null, ab: null, ur: null, lk: null },
     presetAuto: false,        // 자동(보스 세팅) 선택이 적용됨
@@ -1687,7 +1690,9 @@
       ['에메랄드', { atk: 80, normal: 150, boss: 70, ignore: 70, crit: 50, cd: 40, buff: 60, all: 100, hp: 5000 }],
       ['사파이어', { atk: 80, normal: 150, boss: 70, ignore: 70, crit: 60, cd: 40, buff: 60, all: 100, hp: 5000 }]
     ];
-    var BURNING = { all: 30, atk: 30, boss: 20, ignore: 20, hp: 1500 };
+    /* v200 — 버닝 BEYOND MAX 공식 효과(1.2.422): 올스탯 30 · 공/마 30 · 보공 20 · 방무 20 · HP 1500 · 아케인포스 100 · 어센틱포스 100.
+     *  API 스킬 효과 문구가 비어 있어(caracter/skill) 포스 100+100 은 상수로 보충해요. */
+    var BURNING = { all: 30, atk: 30, boss: 20, ignore: 20, hp: 1500, arc: 100, aut: 100 };
     var ACTIVE_HINT = [' 소비', '재사용 대기시간', '초 동안'];   /* 「최대 MP 5% 증가」 같은 패시브를 액티브로 오인하지 않게 'MP ' 제거 */
     var EXCLUDED = { '소울마스터': { '라이징 선': 1, '폴링 문': 1, '솔루나 타임': 1, '솔루나 마스터리': 1, '마스터 오브 더 소드': 1 } };
     var DYN_COMBO = { '콤보 시너지': 1, '어드밴스드 콤보': 1, '소드 일루전': 1, '콤보 인스팅트': 1, '콤보 인스팅트 강화': 1, '소드 오브 버닝 소울 강화': 1 };
@@ -1764,6 +1769,9 @@
       /* 크리티컬 데미지 */
       re = /크리티컬 데미지\s*(\d+(?:\.\d+)?)\s*%\s*(?!\s*감소)(?:증가|[,\s|]|$)/g;
       while ((m = re.exec(seg))) { R.cd += nv(m[1]); }
+      /* v200 — 아케인포스 · 어센틱포스 (윈터 파워업 · 길드 특별한 힘 등 패시브/이벤트 스킬 효과) */
+      re = /아케인포스\s*(\d+)\s*증가/g; while ((m = re.exec(seg))) { R.arcForce += nv(m[1]); }
+      re = /어센틱포스\s*(\d+)\s*증가/g; while ((m = re.exec(seg))) { R.autForce += nv(m[1]); }
       /* 공격력/마력 % */
       re = /공격력과 마력\s*(\d+(?:\.\d+)?)\s*%/g;
       while ((m = re.exec(seg))) { R.atkPct += nv(m[1]); }
@@ -1840,7 +1848,7 @@
         exS: 0, exD: 0, exI: 0, exL: 0, exStat: 0, exUC_S: 0, exUC_D: 0, exUC_I: 0, exUC_L: 0, exUC_All: 0, exUC_Atk: 0,
         atkFlat: 0, atkPct: 0, atkFlatEx: 0, magFlat: 0, magPct: 0, magFlatEx: 0,
         dmg: 0, boss: 0, cd: 0, crit: 0, ignoreAdd: 0, compIgnore: 0, ignList: [], critRate: 0, fdList: [], normal: 0,
-        hpFlat: 0, hpPct: 0, buffDur: 0, apPct: 0, ap: [0, 0, 0, 0], _src: {} };
+        hpFlat: 0, hpPct: 0, buffDur: 0, apPct: 0, ap: [0, 0, 0, 0], arcForce: 0, autForce: 0, _src: {} };
     }
 
     /* 페이로드 슬림 아이템(잠재 줄 포함) 총합 → 잠재 파싱 */
@@ -1982,11 +1990,16 @@
         else if (stn === '공격력/마력') { R.atkFlatEx += val; R.magFlatEx += val; }
         else if (stn === '일반 몬스터 공격 시 데미지 증가') R.normal += val;
       }
-      /* 심볼 */
+      /* 심볼 — v200: k(arc/aut) 가 있으면 아케인·어센틱 포스를 따로 합산해요 */
       var syms = rec.symbols || [];
+      var symArc = 0, symAut = 0, symKind = false;
       for (i = 0; i < syms.length; i++) {
         var sy = syms[i] || {};
         R.exS += nv(sy.s); R.exD += nv(sy.d); R.exI += nv(sy.i); R.exL += nv(sy.l); R.hpFlat += nv(sy.hp);
+        var syk = String(sy.k || '');
+        if (syk) symKind = true;
+        if (syk === 'arc') symArc += nv(sy.f);
+        else if (syk === 'aut' || syk === 'grand' || syk === 'prime') symAut += nv(sy.f);
       }
       /* 헥사스탯 */
       var hxs = rec.hexastat || [];
@@ -2052,18 +2065,23 @@
           var tn = CH_TIERS[ti][0];
           for (var q = 0; q < skList.length; q++) if (String(skList[q].n || '') === ('챌린저스 ' + tn)) tier = CH_TIERS[ti];
         }
-        var hasChallSkill = false, hasBurning = false;
+        var hasChallSkill = false, hasBurning = false, burnEff = '';
         for (q = 0; q < skList.length; q++) {
           var nn = String(skList[q].n || '');
           if (nn === '챌린저스' || nn.indexOf('챌린저스 ') === 0) hasChallSkill = true;
-          if (nn === '버닝 BEYOND MAX') hasBurning = true;
+          if (nn === '버닝 BEYOND MAX') { hasBurning = true; burnEff = String(skList[q].e || ''); }
         }
         if (hasChallSkill) {
           var tv = tier[1];
           R.atkFlat += tv.atk; R.normal += tv.normal; R.boss += tv.boss; R.ignoreAdd += tv.ignore; R.ignList.push(tv.ignore);
           R.crit += tv.crit; R.cd += tv.cd; R.buffDur += tv.buff; R.flatAll += tv.all; R.hpFlat += tv.hp;
         }
-        if (hasBurning) { R.flatAll += BURNING.all; R.atkFlat += BURNING.atk; R.boss += BURNING.boss; R.ignoreAdd += BURNING.ignore; R.ignList.push(BURNING.ignore); R.hpFlat += BURNING.hp; }
+        if (hasBurning) {
+          R.flatAll += BURNING.all; R.atkFlat += BURNING.atk; R.boss += BURNING.boss; R.ignoreAdd += BURNING.ignore; R.ignList.push(BURNING.ignore); R.hpFlat += BURNING.hp;
+          /* v200 — 버닝 BEYOND MAX 포스 +100/+100. API 스킬 문구에 포스가 생기면 parseSeg 몫과 겹치지 않게 건너뛰어요. */
+          if (burnEff.indexOf('아케인포스') < 0) R.arcForce += BURNING.arc;
+          if (burnEff.indexOf('어센틱포스') < 0) R.autForce += BURNING.aut;
+        }
       } else {
         var ur = rec.union || {};
         var urd = d.union_raider || {};
@@ -2236,6 +2254,11 @@
       out.mag = { basic: magBasic, pct: R.atkPct, exempt: R.magFlatEx, total: magTotal };
       out.dmg = R.dmg; out.boss = R.boss; out.cd = R.cd; out.crit = crit; out.fd = fd;
       out.ignoreEff = ignoreEff; out.ignoreAdd = R.ignoreAdd; out.compIgnore = R.compIgnore;
+      /* v200 — 아케인포스·어센틱포스 재구성: 심볼 포스 합 + 스킬·길드 패시브 포스(k 정보가 없으면 null → 종전 경로) */
+      out.arcForce = symKind ? (symArc + R.arcForce) : null;
+      out.autForce = symKind ? (symAut + R.autForce) : null;
+      out.symArc = symKind ? symArc : null; out.symAut = symKind ? symAut : null;
+      out.skillArc = R.arcForce; out.skillAut = R.autForce;
       out.normal = R.normal; out.hpFlat = R.hpFlat; out.hpPct = R.hpPct; out.buffDur = R.buffDur;
       out.map = {
         'STR': String(out.totals['STR']), 'DEX': String(out.totals['DEX']),
@@ -2749,8 +2772,9 @@
     if (hexaMult == null) hexaMult = 0.875 + 0.125 * Math.pow(hp.ratio, 0.679451);
     /* v154 — 히어로 헥사환산 실측 보정(뢰잔 34,913: 엔진 0.5% 낮음) */
     if (String(cls).trim() === '히어로') {
-      /* v195 — RECON 경로는 자동 보스 프리셋 직접 재구성 피트값(1.007266), 옛 페이로드 경로는 종전 1.00502 */
-      hexaMult *= reconOn ? 1.007266 : 1.00502;
+      /* v195 — RECON 경로는 자동 보스 프리셋 직접 재구성 피트값(1.007266), 옛 페이로드 경로는 종전 1.00502.
+       * v200 — RECON 히어로 헥사 보정 1.007266 → 1.00483: maplescouter Lv.280 실측 헥사 40,036 에 맞춤(구 40,133, +0.24%). */
+      hexaMult *= reconOn ? 1.00483 : 1.00502;
       if (janusOverrideApplied(cores)) hexaMult *= 0.996930;
     }
     let estHexa = Math.round(estConvert * hexaMult);
@@ -2922,7 +2946,9 @@
                               : nonHeroBoss300Mult(ignore, true, worldNow.indexOf('챌린저스') >= 0))) * (reconOn ? RECON_FIT.hexa300 : 1)
         * ((xenLow || xenLowR) ? XENON_LOW_B300H : 1)),
       hexaCut: hexaCut, reconOn: reconOn, xenLow: (xenLow || xenLowR), xenLowR: xenLowR,
-      reconCard: (reconOn && state._clean) ? { totals: state._clean.totals, atk: state._clean.atk.total, dmg: state._clean.dmg, boss: state._clean.boss, cd: state._clean.cd, crit: state._clean.crit, fd: state._clean.fd, ignore: state._clean.ignoreEff } : null,
+      forceArc: (reconOn && state._clean && state._clean.arcForce != null) ? state._clean.arcForce : null,
+      forceAut: (reconOn && state._clean && state._clean.autForce != null) ? state._clean.autForce : null,
+      reconCard: (reconOn && state._clean) ? { totals: state._clean.totals, atk: state._clean.atk.total, dmg: state._clean.dmg, boss: state._clean.boss, cd: state._clean.cd, crit: state._clean.crit, fd: state._clean.fd, ignore: state._clean.ignoreEff, arcForce: state._clean.arcForce, autForce: state._clean.autForce, symArc: state._clean.symArc, symAut: state._clean.symAut } : null,
       cpCard: (reconOn && state._cpCleanBase) ? { totals: state._cpCleanBase.totals, atk: state._cpCleanBase.atk.total, mag: state._cpCleanBase.mag.total, dmg: state._cpCleanBase.dmg, boss: state._cpCleanBase.boss, cd: state._cpCleanBase.cd, fd: state._cpCleanBase.fd } : null,
       cpCardLive: (reconOn && state._cpClean) ? { totals: state._cpClean.totals, atk: state._cpClean.atk.total, mag: state._cpClean.mag.total, dmg: state._cpClean.dmg, boss: state._cpClean.boss, cd: state._cpClean.cd, fd: state._cpClean.fd } : null,
       boss380: estConvert, hexa380: estHexa, conv: estConvert, hexa: estHexa,
@@ -3863,8 +3889,11 @@
       ur: U.num(P.ur) || U.num(pick.ur) || 1,
       lk: U.num(P.lk) || U.num(pick.lk) || 1,
       hp: U.num(P.hp) || U.num(pick.hp) || autoHyperNo(d),
+      /* v200 — 칭호 기본값은 API 장착 칭호(title_no 0). 종전 bestTitleNo 자동 선택은 v200 에서 제거(DOM 실측:
+       *  maplescouter 전투력·환산은 장착 칭호 기준 — 뢰잔 도전자→쑥쑥 새싹 전환 시 사이트 전투력 112.89M vs
+       *  장착 칭호 112.92M(+0.03%) · 자동 도전자 115.33M(+2.16%)). UI 에서 고르면 그 번호가 우선해요. */
       tt: (P.tt != null && P.tt !== '') ? U.num(P.tt)
-        : ((rc.titles && Object.keys(rc.titles).length) ? RECON.bestTitleNo(rc) : (rc.title_no != null ? U.num(rc.title_no) : 0))
+        : (rc.title_no != null ? U.num(rc.title_no) : 0)
     };
   }
   // 보스 세팅 프리셋 자동 선택 (사냥 세팅 제외 — 위 규칙)

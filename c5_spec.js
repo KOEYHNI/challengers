@@ -116,6 +116,13 @@
    *    /api/char 페이로드(CH5.data().symbols)를 써요. 둘 다 없으면 null(= 포스 판정 불가). */
   var _forceMemo = { name: "", v: null };
   function forceInfo() {
+    /* v200 — RECON 재구성 포스(심볼 포스 + 윈터 파워업 · 버닝 BEYOND MAX · 길드 특별한 힘)가 있으면 그걸 써요.
+       character/stat 의 아케인포스는 접속 중 인게임 버프에 따라 1110~1300 으로 흔들려서(뢰잔 실측) 보스컷·모달이 틀어졌어요. */
+    try {
+      if (ST.spec && ST.spec.reconOn && ST.spec.forceArc != null) {
+        return { arc: num(ST.spec.forceArc), aut: num(ST.spec.forceAut), recon: true };
+      }
+    } catch (eF0) {}
     if (_forceMemo.name === ST.name) return _forceMemo.v;
     var arc = 0, aut = 0, has = false;
     var d = ST.payload;
@@ -351,6 +358,8 @@
 
     var cuts = [];
     var cutO = cutOptsNow();
+    /* v200 — 포스는 RECON 재구성값(심볼 + 스킬·길드 패시브 포스)을 우선해요 */
+    if (s.reconOn && s.forceArc != null) { cutO.arc = num(s.forceArc); cutO.aut = num(s.forceAut); }
     var cutHv = (s.hexaCut != null) ? s.hexaCut : s.estHexa;
     try { cuts = E.bossCutRows(cutHv, cutO) || []; } catch (e) { cuts = []; }
     var rows = {};
@@ -384,6 +393,7 @@
       cpCardLive: s.cpCardLive || null,
       rawCp: num(s.rawCp), cpAnchored: !!s.cpAnchored, cpComboDiff: !!s.cpComboDiff, sa: num(s.sa),
       boss300: num(s.boss300), hexa300: num(s.hexa300),
+      forceArc: (s.forceArc != null ? num(s.forceArc) : null), forceAut: (s.forceAut != null ? num(s.forceAut) : null),
       eq: eq, pick: pick, cuts: cuts, byFull: rows,
       level: charLv(), world: worldName(),
       notes: notes(), note: notes()[0] || "",
