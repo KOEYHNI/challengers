@@ -1,0 +1,19 @@
+# Cloudflare Pages 설정 — 챌린저스 가이드 (c5s.pages.dev)
+# compatibility_date 는 Cloudflare UTC 기준 오늘(2026-12-23) 이하여야 배포가 돼요.
+# (2026-12-24 로 두면 "Can't set compatibility date in the future" 로 배포 실패)
+name = "c5s"
+compatibility_date = "2026-12-23"
+pages_build_output_dir = "."
+
+# v204 서버 DB 상태(/api/state) 바인딩은 D1 또는 KV 중 하나를 연결해요.
+# 연결 전에는 functions/api/state.js 가 503 binding_missing 을 돌려주고 앱은 기기 저장으로 계속 동작해요.
+#   · D1 : migrations/0001_character_state.sql 적용 후 아래 주석 해제
+#   · KV : 대시보드에서 KV 네임스페이스 생성 후 아래 주석 해제
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "challengers-state"
+# database_id = "여기에_D1_database_id"
+
+# [[kv_namespaces]]
+# binding = "STATE_KV"
+# id = "여기에_KV_namespace_id"
