@@ -1,4 +1,6 @@
-# Cloudflare Pages 설정 — 챌린저스 가이드 (c5s.pages.dev)
+# Cloudflare Pages 설정 예시 — 챌린저스 가이드 (c5s.pages.dev)
+# ⚠️ 저장소 루트에 wrangler.toml 을 두면 Pages 자동 빌드가 실패할 수 있어 이 파일은 예시(deploy/wrangler.toml.example)로 둡니다.
+#    D1/KV 바인딩을 쓸 때 Cloudflare 대시보드 Settings → Bindings 에서 직접 연결하거나 이 파일을 wrangler.toml 로 복사해 설정하세요.
 # v204 서버 DB 상태(/api/state) 바인딩은 아래 둘 중 하나를 연결해요.
 #   · D1 : migrations/0001_character_state.sql 적용 후 [[d1_databases]] 주석 해제
 #   · KV : 대시보드에서 KV 네임스페이스 생성 후 [[kv_namespaces]] 주석 해제

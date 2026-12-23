@@ -1,7 +1,7 @@
 ## v204 (2026-12-24 KST · 서버 DB 상태(보스 누적·목표/패스·해방 흔적) · 겨울 보약 API 옵션 역산 · 📝 내 메모 블록 삭제 · 도핑 기준 전직업 포함(1.0) 통일)
 
 - **☁️ 서버 DB 상태 (`/api/state?name=<닉네임>` · 비밀번호 없음)** — 사용자 확정 3종만 저장해요: ① `boss_clears` ② `goal`·`passes` ③ `liberation_traces`. 체크리스트(`ch5k_prog_*`)·메모·겨울 보약은 저장하지 않아요.
-  - **백엔드**: `app.py` `GET/POST /api/state` (미니앱 데이터 폴더 `state_<해시>.json` 영구 저장) · `functions/api/state.js` (Cloudflare Pages Functions — D1 `DB` 또는 KV `STATE_KV` 바인딩, 미연결 시 `503 {error:"binding_missing"}`) · `wrangler.toml` · `migrations/0001_character_state.sql`.
+  - **백엔드**: `app.py` `GET/POST /api/state` (미니앱 데이터 폴더 `state_<해시>.json` 영구 저장) · `functions/api/state.js` (Cloudflare Pages Functions — D1 `DB` 또는 KV `STATE_KV` 바인딩, 미연결 시 `503 {error:"binding_missing"}`) · `deploy/wrangler.toml.example` · `migrations/0001_character_state.sql`.
   - **클리어 보스 누적**: API 스케줄러에서 한 번이라도 격파된 보스는 누적 추가(난이도 높은 쪽 유지). 수동 입력·변경·해제(`미격파` = `""` tombstone)는 누르는 즉시 DB 반영하며, API 자동 누적·동기화가 사용자가 직접 해제한 보스를 되살리지 않아요.
   - **초기 시드(`뢰잔`)**: 16종 (`46,700점`, `Lv.280` 레벨 `15,700` = 총점 `62,400`) — `zakum:chaos · magnus:hard · vellum:chaos · papulatus:chaos · lotus:hard · damien:hard · guardian-angel-slime:chaos · lucid:hard · will:hard · giant-monster-gloom:chaos · verus-hilla:hard · guard-captain-darknell:hard · meilin:normal · chosen-seren:normal · kalos-the-guardian:easy · hilde:normal`.
   - **목표 · 패스**: `goal`·`passes` 변경 즉시 DB · 로드 시 DB 값을 이 기기 설정에 병합.
