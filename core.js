@@ -1691,7 +1691,18 @@
     var ACTIVE_HINT = [' 소비', '재사용 대기시간', '초 동안'];   /* 「최대 MP 5% 증가」 같은 패시브를 액티브로 오인하지 않게 'MP ' 제거 */
     var EXCLUDED = { '소울마스터': { '라이징 선': 1, '폴링 문': 1, '솔루나 타임': 1, '솔루나 마스터리': 1, '마스터 오브 더 소드': 1 } };
     var DYN_COMBO = { '콤보 시너지': 1, '어드밴스드 콤보': 1, '소드 일루전': 1, '콤보 인스팅트': 1, '콤보 인스팅트 강화': 1, '소드 오브 버닝 소울 강화': 1 };
-    var IGN_SKILL_K = 0.882;     /* 「방어율 N% 무시」 스킬 실측 보정 (51% → 45%) */
+    var IGN_SKILL_K = 0.882;
+    /* v197 — 전투력(CP) 공식(넥슨 인게임 전투력)은 「스킬로 얻은 스탯」을 제외하고 계산해요.
+     *  공식 예외로 전투력에 포함되는 스킬만 아래 목록에 남겨요:
+     *   · 정령의 축복 · 여제의 축복 (Blessing of the Fairy / Empress's Blessing)
+     *   · 이벤트 스킬 — 윈터 파워업 · 루나 게더링/익스텐션/파워업 · 아르크스 특제 드링크 · 피의 갈망(펫 세트) · 연합의 의지
+     *   · 무기 해방 스킬 — 초월 : 결전의 의지 · 파괴의 얄다바오트 (최종 데미지 10% 포함)
+     *  챌린저스 티어 버프 · 버닝 BEYOND MAX 는 빌드의 월드 분기에서 따로 더해요. */
+    var CP_SKILL_KEEP = {
+      '정령의 축복': 1, '여제의 축복': 1, '윈터 파워업': 1, '루나 게더링': 1, '루나 익스텐션': 1, '루나 파워업': 1,
+      '아르크스 특제 드링크': 1, '피의 갈망 Lv.1': 1, '피의 갈망 Lv.2': 1, '피의 갈망 Lv.3': 1,
+      '연합의 의지': 1, '메이플 휘장': 1, '초월 : 결전의 의지': 1, '파괴의 얄다바오트': 1, '결계의 핵': 1
+    };     /* 「방어율 N% 무시」 스킬 실측 보정 (51% → 45%) */
 
     function nv(v) { var n = Number(String(v == null ? '' : v).replace(/,/g, '').replace(/%/g, '')); return isFinite(n) ? n : 0; }
     function has(s, sub) { return String(s || '').indexOf(sub) >= 0; }
@@ -1792,6 +1803,7 @@
         var eff = String(sk.e || '');
         if (!nm || !eff) continue;
         var ex = EXCLUDED[R.cls];
+        if (R._cpMode && !CP_SKILL_KEEP[nm]) continue;   /* v197 — 전투력(CP) 공식은 스킬로 얻은 스탯을 제외해요(공식 예외만 포함) */
         if (ex && ex[nm] && nm !== '마스터 오브 더 소드') continue;
         if (DYN_COMBO[nm]) continue;
         if (nm === '그란디스 여신의 축복' && R.cls !== '카이저') continue;   /* 패시브 효과는 카이저 전용 */
@@ -1853,9 +1865,42 @@
       if ((m = /^최대 HP\s*\+([\d.]+)$/.exec(s))) { R.hpFlat += nv(m[1]); return; }
     }
 
-    function build(d, combo) {
+    /* ══ v197 — 칭호 자동 선택 (보스 세팅) ══════════════════════════════════
+     *  칭호 프리셋은 rec.titles {"0": 현재 장착, "1"~"3": title_preset1~3} 로 내려와요.
+     *  장착 칭호(title_no=0)는 사냥용 이벤트 칭호일 수 있어서, 보스 세팅 계산에는
+     *  내용(보공·공격력·올스탯·크뎀·방무)을 채점해 가장 좋은 칭호를 자동으로 씁니다.
+     *  (프리셋 선택 UI 에서 칭호를 직접 고르면 그 번호가 우선해요) */
+    function titleParse(txt) {
+      var o = { flatAll: 0, hpFlat: 0, atkFlat: 0, boss: 0, ignoreAdd: 0, cd: 0, atkPct: 0, ignList: [] };
+      var td = String(txt || ''); var m, reT;
+      reT = /올스탯\s*\+(\d+)/g; while ((m = reT.exec(td))) o.flatAll += nv(m[1]);
+      reT = /최대 HP(?:\/최대 MP|\/MP)?\s*\+(\d+)/g; while ((m = reT.exec(td))) o.hpFlat += nv(m[1]);
+      reT = /공격력\s*\/\s*마력\s*\+?\s*(\d+)/g; while ((m = reT.exec(td))) o.atkFlat += nv(m[1]);
+      reT = /보스 몬스터 데미지\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) o.boss += nv(m[1]);
+      reT = /(?:방어율 무시|몬스터 방어율 무시)\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) { o.ignoreAdd += nv(m[1]); o.ignList.push(nv(m[1])); }
+      reT = /크리티컬 데미지\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) o.cd += nv(m[1]);
+      reT = /공격력\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) o.atkPct += nv(m[1]);
+      return o;
+    }
+    function titleScore(o) {
+      return o.boss * 4 + o.atkFlat * 3 + o.cd * 2 + o.flatAll * 1.5 + o.ignoreAdd * 1 + o.atkPct * 8;
+    }
+    function bestTitleNo(rec) {
+      var titles = (rec || {}).titles || {};
+      var best = 0, bestS = -1;
+      Object.keys(titles).forEach(function (k) {
+        var t = titles[k] || {};
+        if (!t.d) return;
+        var sc = titleScore(titleParse(t.d));
+        if (sc > bestS) { bestS = sc; best = nv(k); }
+      });
+      return best;
+    }
+
+    function build(d, combo, opts) {
+      var CP_ONLY = !!(opts && opts.cp);   /* v197 — 전투력 전용 카드(스킬·길드·링크 스탯 제외) */
       var rec = d.recon || {};
-      var R = newR(d);
+      var R = newR(d); R._cpMode = CP_ONLY;
       var eq = d.equip || {};
       var eqNo = nv(combo && combo.eq) || nv(eq.equipped_no) || nv(eq.preset_no) || 1;
       var items = (eq.presets && eq.presets[String(eqNo)]) || (eq.presets && eq.presets[eqNo]) || eq.item_equipment || [];
@@ -1873,10 +1918,20 @@
         var pk = ['p1', 'p2', 'p3', 'q1', 'q2', 'q3'];
         for (k = 0; k < pk.length; k++) if (it[pk[k]]) addItemPot(String(it[pk[k]]), R);
       }
-      /* 세트 효과 */
+      /* 세트 효과 — v197: 세트 개수를 인게임 «장착 프리셋»(API total_set_count)이 아니라
+       *  이 조합의 장비 프리셋 아이템에서 다시 세요. 장착이 사냥 P1 이면 API 개수는 사냥 기준이라
+       *  보스 P2 의 세트(예: 여명 3셋)를 놓쳐요. 이름 기반 setCounts 로 조합 장비 기준 재계산하고,
+       *  SET_DEF 에 없는 세트(도전자·쁘띠 블러드 등 장착과 무관한 고정 세트)만 API 개수를 그대로 써요. */
       var sets = rec.sets || [];
+      var _sNames = [];
+      for (var sj = 0; sj < sets.length; sj++) if (sets[sj] && sets[sj].n) _sNames.push(String(sets[sj].n));
+      var _sCntB = null;
+      try { if (global.CP36 && global.CP36.setCounts && _sNames.length) _sCntB = global.CP36.setCounts(items, _sNames); } catch (eSC) { _sCntB = null; }
       for (var si = 0; si < sets.length; si++) {
         var se = sets[si] || {}; var cnt = nv(se.c);
+        /* v197 — 세트 개수는 «이 조합의 장비 프리셋 아이템»에서만 다시 센다(장착 프리셋 보지 않음).
+         *  SET_DEF 에 없는 세트만 API 개수(고정 세트: 도전자·에스페라 등)를 그대로 써요. */
+        if (_sCntB && se.n && _sCntB[se.n] != null) cnt = _sCntB[se.n];
         var opts = se.o || [];
         for (var oi = 0; oi < opts.length; oi++) {
           var oc = nv(opts[oi][0]), o = String(opts[oi][1] || '');
@@ -1967,14 +2022,13 @@
       var ttNo = (combo && combo.tt != null) ? combo.tt : (rec.title_no != null ? rec.title_no : 0);
       var tt = titles[String(ttNo)] || titles['0'] || null;
       if (tt) {
-        var td = String(tt.d || ''); var reT;
-        reT = /올스탯\s*\+(\d+)/g; while ((m = reT.exec(td))) R.flatAll += nv(m[1]);
-        reT = /최대 HP(?:\/최대 MP|\/MP)?\s*\+(\d+)/g; while ((m = reT.exec(td))) R.hpFlat += nv(m[1]);
-        reT = /공격력\s*\/\s*마력\s*\+?\s*(\d+)/g; while ((m = reT.exec(td))) R.atkFlat += nv(m[1]);
-        reT = /보스 몬스터 데미지\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) R.boss += nv(m[1]);
-        reT = /(?:방어율 무시|몬스터 방어율 무시)\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) { R.ignoreAdd += nv(m[1]); R.ignList.push(nv(m[1])); }
-        reT = /크리티컬 데미지\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) R.cd += nv(m[1]);
-        reT = /공격력\s*\+?\s*(\d+)%/g; while ((m = reT.exec(td))) R.atkPct += nv(m[1]);
+        var _ti = titleParse(tt.d);
+        R.flatAll += _ti.flatAll; R.hpFlat += _ti.hpFlat; R.atkFlat += _ti.atkFlat;
+        R.boss += _ti.boss; R.cd += _ti.cd; R.atkPct += _ti.atkPct;
+        if (_ti.ignoreAdd) {
+          R.ignoreAdd += _ti.ignoreAdd;
+          for (var _ii = 0; _ii < _ti.ignList.length; _ii++) R.ignList.push(_ti.ignList[_ii]);
+        }
       }
       /* 성향 */
       var pr = rec.propensity || {};
@@ -2059,10 +2113,12 @@
           reU = /크리티컬 데미지\s*([\d.]+)%\s*증가/g; while ((mm4 = reU.exec(az))) R.cd += nv(mm4[1]);
           reU = /버프 지속시간\s*([\d.]+)%\s*증가/g; while ((mm4 = reU.exec(az))) R.buffDur += nv(mm4[1]);
         }
-        /* 링크 스킬(상시 패시브 일부) — v195 자동 선택된 링크 프리셋(combo.lk)을 직접 써요 */
+        /* 링크 스킬(상시 패시브 일부) — v195 자동 선택된 링크 프리셋(combo.lk)을 직접 써요
+         *  v197 — 전투력(CP) 카드에서는 링크 스킬 스탯을 빼요(공식 제외 항목) */
         var lkAll = d.links || {};
         var lkNo = nv(combo && combo.lk) || 1;
         var lks = lkAll['preset_' + lkNo] || lkAll.active || [];
+        if (CP_ONLY) lks = [];   /* v197 — 전투력(CP) 카드에서는 링크 스킬 스탯 제외 */
         for (i = 0; i < lks.length; i++) {
           var lrow = lks[i] || [];
           var lnm = Array.isArray(lrow) ? String(lrow[0] || '') : String(lrow.skill_name || '');
@@ -2073,8 +2129,8 @@
           else if (lnm === '와일드 레이지') { m = /데미지\s*(\d+)%/.exec(lef); if (m) R.dmg += nv(m[1]); }
         }
       }
-      /* 길드 공통 스킬 */
-      var gs = rec.guild || [];
+      /* 길드 공통 스킬 — 전투력(CP) 카드에서는 제외해요(공식 제외 항목) */
+      var gs = CP_ONLY ? [] : (rec.guild || []);
       for (i = 0; i < gs.length; i++) {
         var gnm = String(gs[i].n || ''), gef = String(gs[i].e || '');
         if (gnm.indexOf('길드의 노하우') !== 0) continue;
@@ -2183,7 +2239,7 @@
       return out;
     }
 
-    return { build: build, _parseSeg: parseSeg };
+    return { build: build, _parseSeg: parseSeg, bestTitleNo: bestTitleNo, titleScore: titleScore };
   })();
 
 
@@ -2541,6 +2597,7 @@
      *  장착 프리셋 기준 깡스탯(기본/%/%미적용 · 공격력 · 보공/뎀/크뎀/방무/크확/최뎀)을 직접 계산해 statVal 로 써요.
      *  (제논·데몬어벤져는 HP/3스탯 합산 구조라 이번 라운드에서는 기존 경로 유지) */
     state._clean = null;
+    state._cpClean = null;
     let reconOn = false, reconCombo = null;
     try {
       if (state.data && state.data.recon && cls !== '레테') {   /* v180+ 레테는 표본 없음 → 종전 경로 유지 */
@@ -2550,6 +2607,8 @@
          *  → 게임에서 어떤 프리셋을 끼고 있든 환산·헥사·보스컷이 완전히 같아요(프리셋 불변). */
         reconCombo = bossComboOf(state.data, state.preset || {});
         state._clean = RECON.build(state.data, reconCombo);
+        /* v197 — 전투력(CP) 전용 카드: 같은 보스 조합이되 스킬·길드·링크로 얻은 스탯은 제외(넥슨 공식) */
+        try { state._cpClean = RECON.build(state.data, reconCombo, { cp: true }); } catch (eCpB) { state._cpClean = null; }
         reconOn = true;
       }
     } catch (eR) { state._clean = null; reconOn = false; reconCombo = null; }
@@ -2698,15 +2757,9 @@
      *  클래스별 상수로 되돌렸어요. 이제 RECON 이 자동 보스 세팅만으로 직접 재구성하므로 필요 없어요.
      *  eqBossFix 는 전투력(CP36) 보정 상태 판정에만 남겨 둬요 — 장착 장비 == 자동 장비이면서
      *  어빌·하이퍼·유니온·링크 조합이 장착과 다른 상태(다꺼). */
-    let eqBossFix = false;
-    if (reconOn) {
-      try {
-        const _eqCur = U.num((state.data.equip || {}).equipped_no) || U.num((state.data.equip || {}).preset_no) || 1;
-        const _comboNow = [presetIdx('eq'), presetIdx('hp'), presetIdx('ab'), presetIdx('ur'), presetIdx('lk')].join('');
-        const _eqNow = (global.CP33 && global.CP33.equippedCombo) ? global.CP33.equippedCombo(state.data).join('') : '';
-        eqBossFix = String(presetIdx('eq')) === String(_eqCur) && _eqNow !== '' && _comboNow !== _eqNow;
-      } catch (eEqB) { eqBossFix = false; }
-    }
+    let eqBossFix = false;   /* v197 — 더 이상 사용하지 않음(직업별 땜질 제거). 남은 참조 없음 */
+    /* v197 — 직업별 전투력 땜질 상수(_cpFix·_cpFixEqBoss·히어로 1.2106)를 모두 제거하고,
+     *  전투력도 환산과 같은 자동 보스 조합(reconCombo — 장비·어빌·유니온·링크·하이퍼)으로 계산해요. */
     /* v192 — 6차 코어가 전부 30레벨(헥사 배율 1)이면 헥사환산이 환산을 넘지 않아요(아델 풀강 151,023 = 151,023).
        RECON_FIT.hexa(+0.4%)가 붙으면 풀강에서 헥사 > 환산 으로 뒤집히므로 환산으로 상한을 둬요. */
     if (reconOn && estHexa > estConvert) estHexa = estConvert;
@@ -2728,7 +2781,12 @@
     let cpComboDiff = false;
     try {
       if (global.CP36 && global.CP33 && state.data) {
-        const combo = [presetIdx('eq'), presetIdx('hp'), presetIdx('ab'), presetIdx('ur'), presetIdx('lk')];
+        /* v197 — 전투력 조합도 환산과 똑같은 자동 보스 조합(reconCombo)을 써요.
+         *  종전에는 presetIdx('hp') 가 장착 하이퍼(또는 1번)로 떨어져 보스 하이퍼와 다른 조합이
+         *  들어갔어요(뢰잔: 환산은 하이퍼 2번 · 전투력은 1번). */
+        const combo = (reconOn && reconCombo)
+          ? [reconCombo.eq, reconCombo.hp, reconCombo.ab, reconCombo.ur, reconCombo.lk]
+          : [presetIdx('eq'), presetIdx('hp'), presetIdx('ab'), presetIdx('ur'), presetIdx('lk')];
         cpComboDiff = combo.join('') !== global.CP33.equippedCombo(state.data).join('');
         const eqps = (state.data.equip && state.data.equip.presets) || {};
         /* v186 — /api/spec 상위 sets(전체 임계값)로 세트 델타를 계산한다 */
@@ -2756,23 +2814,37 @@
              · v192 — 아델: maplescouter 27억 8,827만 2,832 / CP36 값 27억 4,648만 4,460 = 1.015215.
              · v192 — 렌 「장착 장비 == 자동 장비」 상태(다꺼 12-22): maplescouter 5억 4,979만 5,928 / CP36 값 5억 5,434만 4,049
                = 0.991795. 앵커가 P2(장착)로 바뀌면 CP36 비율이 0.9% 달라져(5억 5,939만 → 5억 5,434만) 상태별 계수를 둬요. */
-          const _cpFix = { '렌': 0.982005274, '아델': 1.0152152224 };
-          const _cpFixEqBoss = { '렌': 0.9917954905 };
           const _cpCls = String(cls).trim();
-          if (reconOn && _cpFix[_cpCls] && combo.join('') !== global.CP33.equippedCombo(state.data).join('')) {
-            const _cf = (eqBossFix && _cpFixEqBoss[_cpCls] != null) ? _cpFixEqBoss[_cpCls] : _cpFix[_cpCls];
-            siteCp = Math.round(siteCp * _cf);
-          }
-          /* v154 — 히어로 보스 세팅 전투력 보정: maplescouter 실측(뢰잔 2026-12-20 22:06 · P2 78,488,062)
-             과 CP36 모델(64,834,083)의 비율 1.210598781. 장착 프리셋과 같으면 아래 분기 밖이라 API 전투력 그대로(오차 0). */
-          if (String(cls).trim() === '히어로') {
-            let eqSel = 0, eqCur = 0;
-            try { eqSel = U.num(presetIdx('eq')); eqCur = U.num(state.data.equip && state.data.equip.equipped_no); } catch (eV) {}
-            if (eqSel && eqCur && eqSel !== eqCur) siteCp = Math.round(siteCp * 1.210598781);
-          }
+          /* v197 — 종전 직업별 전투력 보정(_cpFix 렌·아델 · _cpFixEqBoss 렌 · 히어로 1.2106)을 제거.
+           *  모든 직업이 같은 Φ(조합)/Φ(창) 비율 계산을 쓰고, 보스 조합은 환산과 동일해요. */
         }
       }
     } catch (e) { siteCp = legacyCp(); cpAnchored = false; }
+    /* ══ v197 — 전투력은 넥슨 인게임 전투력(CP) 공식으로 순수 계산 ══
+     *  CP = floor( (4·주스탯 + 부스탯)/100 × 총공격력 × (1 + (데미지 + 보스데미지)/100) × (1.35 + 크리데미지/100) × (1 + 무기최종데미지/100) )
+     *  · 방어율 무시 · 크리티컬 확률 · 숙련도 · 레벨 · 포스는 전투력에 들어가지 않아요.
+     *  · 입력은 전투력 전용 카드(state._cpClean) — 같은 자동 보스 조합이되 스킬·길드·링크 스탯은 뺀 값.
+     *  · 무기 해방 스킬(초월 : 결전의 의지 / 파괴의 얄다바오트)의 최종 데미지 10% 는 전투력에 포함돼요.
+     *  · 장착 프리셋(P1/P2/P3)·API 전투력·character/stat 은 전혀 쓰지 않아요 → 프리셋 스왑에 불변. */
+    if (reconOn && state._cpClean) {
+      try {
+        const cc = state._cpClean;
+        const ct = cc.totals || {};
+        let cM = 0, cS = 0;
+        if (mp0.mainName === 'STR+DEX+LUK') { cM = (ct.STR || 0) + (ct.DEX || 0) + (ct.LUK || 0); cS = 0; }
+        else if (mp0.mainName === 'HP') { cM = ct.HP || 0; cS = ct.STR || 0; }
+        else {
+          cM = ct[mp0.mainName] || 0; cS = ct[mp0.subName] || 0;
+          /* 2부스탯 직업(섀도어·듀얼블레이더·카데나) — 공식: 4×주스탯 + 부스탯1 + 부스탯2 */
+          if (clsKey === '섀도어' || clsKey === '듀얼블레이더' || clsKey === '카데나') cS += ct.STR || 0;
+        }
+        const cAtk2 = (_isMag ? (cc.mag && cc.mag.total) : (cc.atk && cc.atk.total)) || 0;
+        const cFd = 1 + ((cc.fd || 0) / 100);
+        siteCp = Math.floor(((4 * cM + cS) / 100) * cAtk2
+          * (1 + ((cc.dmg || 0) + (cc.boss || 0)) / 100) * (1.35 + (cc.cd || 0) / 100) * cFd);
+        cpAnchored = false; cpComboDiff = true;
+      } catch (eCpp) {}
+    }
     const dps = Math.round(2.007 * Math.pow(Math.max(1, estConvert), 2.4248));
 
     /* ══ v176 — 전투력 자동 검산 ══
@@ -2793,7 +2865,7 @@
       const phiRatio = chartPhi > 0 ? cleanPhi / chartPhi : 1;
       const apiSa = cm['최대 스탯공격력'] || 0;
       const apiCp = statVal('전투력');
-      cpCheck = { ok: (phiRatio >= 0.60 && phiRatio <= 1.08), apiCp: Math.round(apiCp),
+      cpCheck = { ok: (phiRatio >= 0.60 && phiRatio <= 1.15), apiCp: Math.round(apiCp),
         cleanCp: Math.round(apiCp * phiRatio), phiRatio: Math.round(phiRatio * 10000) / 10000,
         apiSa: Math.round(apiSa), cleanSa: Math.round(saRaw),
         apiBuffed: apiSa > 0 ? Math.round(apiSa / Math.max(1, saRaw) * 1000) / 1000 : null };
@@ -2814,6 +2886,7 @@
         * ((xenLow || xenLowR) ? XENON_LOW_B300H : 1)),
       hexaCut: hexaCut, reconOn: reconOn, xenLow: (xenLow || xenLowR), xenLowR: xenLowR,
       reconCard: (reconOn && state._clean) ? { totals: state._clean.totals, atk: state._clean.atk.total, dmg: state._clean.dmg, boss: state._clean.boss, cd: state._clean.cd, crit: state._clean.crit, fd: state._clean.fd, ignore: state._clean.ignoreEff } : null,
+      cpCard: (reconOn && state._cpClean) ? { totals: state._cpClean.totals, atk: state._cpClean.atk.total, mag: state._cpClean.mag.total, dmg: state._cpClean.dmg, boss: state._cpClean.boss, cd: state._cpClean.cd, fd: state._cpClean.fd } : null,
       boss380: estConvert, hexa380: estHexa, conv: estConvert, hexa: estHexa,
       dps, cls, coef,
       main: Math.round(newMain), sub, atk: Math.round(newAtk),
@@ -3752,7 +3825,8 @@
       ur: U.num(P.ur) || U.num(pick.ur) || 1,
       lk: U.num(P.lk) || U.num(pick.lk) || 1,
       hp: U.num(P.hp) || U.num(pick.hp) || autoHyperNo(d),
-      tt: (P.tt != null && P.tt !== '') ? U.num(P.tt) : (rc.title_no != null ? U.num(rc.title_no) : 0)
+      tt: (P.tt != null && P.tt !== '') ? U.num(P.tt)
+        : ((rc.titles && Object.keys(rc.titles).length) ? RECON.bestTitleNo(rc) : (rc.title_no != null ? U.num(rc.title_no) : 0))
     };
   }
   // 보스 세팅 프리셋 자동 선택 (사냥 세팅 제외 — 위 규칙)

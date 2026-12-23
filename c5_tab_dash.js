@@ -1557,7 +1557,7 @@
         var spP = (root.C5_SPEC && root.C5_SPEC.ready && root.C5_SPEC.ready()) ? root.C5_SPEC.spec() : null;
         var eqP = spP ? num(spP.eq) : 0, eqC0 = num(preset.equipped_no || 0);
         /* v192 — 장비 프리셋이 같아도 어빌·유니온·링크·하이퍼가 장착과 다르면(환산에 쓴 조합 ≠ 장착 조합) API 전투력이 아니라 계산값을 써요(다꺼: 장착 P2 + 어빌·유니온·링크 사냥 2번 → API 4억 5,625만 대신 5억 4,979만). */
-        if (spP && spP.cp > 0 && eqP && eqC0 && (eqP !== eqC0 || (spP.reconOn && spP.cpComboDiff))) { cpShow = spP.cp; cpBoss = true; }
+        if (spP && spP.cp > 0 && (spP.reconOn || (eqP && eqC0 && eqP !== eqC0))) { cpShow = spP.cp; cpBoss = true; }
       } catch (eCp) {}
       chips += '<span class="c5d-cp"' + (cpBoss ? ' title="보스 세팅 장비 기준으로 계산한 전투력이에요 — 지금 접속 장비 기준 API 전투력은 ' + esc(B.fmt(d0.combat)) + '"' : '') + '>전투력 <b>' + esc(B.fmt(cpShow)) + '</b>'
         + (cpBoss ? '<i> · 보스 세팅 기준</i>' : (seenTxt ? '<i> · ' + esc(seenTxt) + ' 기준</i>' : '')) + '</span>';

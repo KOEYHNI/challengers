@@ -342,7 +342,8 @@
     else if (selValue && selValue !== "auto") eq = num(selValue, eq) || eq;
 
     var keep = E.state.preset;
-    E.state.preset = { eq: eq, ab: num(pick.ab, 1) || 1, ur: num(pick.ur, 1) || 1, lk: num(pick.lk, 1) || 1 };
+    /* v197 — 하이퍼 프리셋(pick.hp)도 함께 넘겨 전투력·환산이 같은 자동 보스 조합을 쓰게 해요 */
+    E.state.preset = { eq: eq, hp: num(pick.hp, 1) || 1, ab: num(pick.ab, 1) || 1, ur: num(pick.ur, 1) || 1, lk: num(pick.lk, 1) || 1 };
     var s = null;
     try { s = E.spec(); } catch (e) { s = null; }
     E.state.preset = keep;
@@ -377,7 +378,7 @@
       };
     }
     return {
-      conv: num(s.estConvert), hexa: num(s.estHexa), hexaCut: num(s.hexaCut != null ? s.hexaCut : s.estHexa), reconOn: !!s.reconOn, xenLow: !!s.xenLow, reconCard: s.reconCard || null, cpCheck: s.cpCheck || null, cls: s.cls || "", pf: num(s.pf, 1),
+      conv: num(s.estConvert), hexa: num(s.estHexa), hexaCut: num(s.hexaCut != null ? s.hexaCut : s.estHexa), reconOn: !!s.reconOn, xenLow: !!s.xenLow, reconCard: s.reconCard || null, cpCard: s.cpCard || null, cpCheck: s.cpCheck || null, cls: s.cls || "", pf: num(s.pf, 1),
       cp: num(s.cp), rawCp: num(s.rawCp), cpAnchored: !!s.cpAnchored, cpComboDiff: !!s.cpComboDiff, sa: num(s.sa),
       boss300: num(s.boss300), hexa300: num(s.hexa300),
       eq: eq, pick: pick, cuts: cuts, byFull: rows,
@@ -706,6 +707,7 @@
       try { E.applyPresets(d, (d.equip && d.equip.presets) || {}, {}); } catch (e) {}
       E.state.preset = {
         eq: num(ST.spec.eq, 1) || 1,
+        hp: num((ST.spec.pick || {}).hp, 1) || 1,
         ab: num((ST.spec.pick || {}).ab, 1) || 1,
         ur: num((ST.spec.pick || {}).ur, 1) || 1,
         lk: num((ST.spec.pick || {}).lk, 1) || 1
