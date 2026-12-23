@@ -2833,17 +2833,10 @@
     const nhFit = reconOn
       ? nonHeroFitMultR(clsKey, saCurve, ignore, fd, coreSumNow, worldNow, effAtk, dmg, boss, ringMult)
       : nonHeroFitMult(clsKey, saCurve, ignore, fd, coreSumNow, worldNow, effAtk);
-    let dopeComp = 1;
-    if (!NONHERO_SKIP[clsKey]) {
-      const newAtkN = newAtk - dp.atk, newMainN = newMain - dp.stat;
-      const statRatioN = ((4 * newMainN + sub) / (4 * main + sub)) * (newAtkN / atk);
-      const multRatioN = ((100 + dmg + boss + dBoss - dp.boss + dDmg) / Math.max(1, 100 + dmg + boss))
-        * ((100 + cd + dCd - dp.cd) / Math.max(1, 100 + cd))
-        * ((1 + (fd + dFd) / 100) / (1 + fd / 100));
-      const saEstN = saCurve * statRatioN * multRatioN * pf;
-      dopeComp = (Math.pow(statRatioN, convExpAt(saEstN)) / Math.pow(statRatio, convExpAt(saEst)))
-        * Math.pow(multRatioN / multRatio, CONV_B_MULT);
-    }
+    /* v204 — 전직업 도핑 포함(1.0) 통일: 비히어로만 도핑 몫을 되돌리던 dopeComp 비대칭 제거.
+     *  사용자 선택(2026-12-24): 「전직업 도핑 포함(1.0)으로 통일」 — 노블레스 패시브(보공30·크뎀30)
+     *  + VIP 버프(보공20·공50) 포함 스탯을 그대로 쓴다. 버중땐 72,401 · 뢰잔 49,953 · 다꺼 108,285 · 아델 160,727. */
+    const dopeComp = 1;
     /* v180 — 제논 저스펙 판정(스탯창 경로) + v181 — RECON 전직업 전환으로 제논 저스펙도 RECON 경로에서 같은 보정 적용 */
     const _dxNow = Math.log(Math.max(1e-9, saCurve) / 1e6) - CONV_CURVE_X0;
     const xenLow = (!reconOn && clsKey === '제논' && _dxNow < -1.6);

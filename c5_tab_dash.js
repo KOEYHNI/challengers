@@ -239,11 +239,14 @@
     try {
       dvSet(KEY_BOSS_SEL, JSON.stringify({ name: curName, bosses: map, at: (t.getMonth() + 1) + "/" + t.getDate() }));
     } catch (e) {}
+    /* v204 — 누르는 즉시 서버 DB 반영 (미격파 "" tombstone 포함) */
+    try { if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushBossOp === "function") root.CH5_STATE_SYNC.pushBossOp(id, df); } catch (eSync) {}
     return bossSelManual(curName, B && B.CALC);
   }
   function bossSelManualClear() {
     try { dvDel(KEY_BOSS_SEL); } catch (e) {}
     try { lsDel(KEY_BOSS_SEL); } catch (e2) {}
+    try { if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushBossReset === "function") root.CH5_STATE_SYNC.pushBossReset(); } catch (eSync2) {}
     return {};
   }
   /* v149 — API 격파(이번 주) ∪ 수동 선택. 사용자가 직접 건드린 보스(난이도 변경·미격파 "")는 API보다 우선해요.
@@ -1682,8 +1685,8 @@
       /* 52차 (v131 P1) — 등록 취소 버튼 (등록된 캐릭터에만 · 수동 전용 카드에는 없음).
          처리: index.html onAppClick → unregisterChar() */
       + (manualOnly ? '' : ('<div class="c5d-unregrow">'
-        + '<button type="button" class="c5d-unreg" data-unreg="1" title="등록을 지우고 수동 입력으로 돌아가요 — 체크·메모·수동 레벨과 그 캐릭터의 패스·목표·직업 설정은 이 기기에 남아요">등록 취소</button>'
-        + '<span class="c5d-unregnote">등록을 지우고 <b>수동 입력</b>으로 돌아가요<br>체크·메모·레벨·패스·목표는 기기에 남아요</span>'
+        + '<button type="button" class="c5d-unreg" data-unreg="1" title="등록을 지우고 수동 입력으로 돌아가요 — 체크·수동 레벨과 그 캐릭터의 패스·목표·직업 설정은 이 기기에 남아요">등록 취소</button>'
+        + '<span class="c5d-unregnote">등록을 지우고 <b>수동 입력</b>으로 돌아가요<br>체크·레벨·패스·목표는 기기에 남아요</span>'
         + '</div>'))
       + '</div></section>';
   }
@@ -6694,57 +6697,137 @@
     crit: [5, 10, 15, 20, 25, 30], buff: [5, 10, 15, 20, 25, 30], normal: [5, 10, 15, 20, 30, 40],
     arc: [10, 20, 30, 40, 50, 60], aut: [10, 20, 30, 40, 50, 60]
   };
+  /* v204 — 대추야자 드링크 공식 레벨별 효과 표 (1.2.422 · 업데이트 819) */
+  var DATE_TBL = {
+    sol: [10, 20, 40, 60, 80, 100], collect: [10, 20, 40, 60, 80, 100], mpark: [5, 10, 20, 30, 40, 50],
+    arcxp: [5, 10, 20, 30, 40, 50], arcsym: [2, 4, 8, 12, 16, 20],
+    grandxp: [5, 10, 20, 30, 40, 50], grandsym: [2, 3, 4, 5, 7, 9], union: [100, 150, 200, 250, 300, 400]
+  };
+  var DRINK_OPT_KO = {
+    boss: "보뎀", ign: "방무", atk: "공마", all: "올스탯", hp: "최대 HP", crit: "크리", buff: "버프 지속", normal: "일몹뎀", arc: "아케인포스", aut: "어센틱포스", xp: "경험치",
+    mpark: "몬파", sol: "솔 에르다", collect: "몬컬", union: "유니온 코인", arcxp: "아케인 심볼", arcsym: "아케인 심볼", grandxp: "그란디스", grandsym: "그란디스"
+  };
   function cactusCum(lv) { var s = 0; for (var i = 0; i < lv && i < SP_MARGINAL.length; i++) s += SP_MARGINAL[i]; return s; }
-  function cactusInv(arr, v) {
+  function potInferLv(arr, v) {
     var best = 0, bd = 1e9, i;
     for (i = 0; i < arr.length; i++) { var dd = Math.abs(arr[i] - v); if (dd < bd) { bd = dd; best = i + 1; } }
-    return (bd <= Math.max(0.01, Math.abs(v) * 0.001 + 0.05)) ? best : 0;
+    /* 공식 표와 정확히 맞는 값만 레벨로 인정해요(반올림 오차 0.011 이내) */
+    return (bd <= 0.011) ? best : 0;
   }
-  function cactusNum(s) { var n = parseFloat(String(s == null ? "" : s).replace(/,/g, "")); return isFinite(n) ? n : 0; }
-  /* 0차 스킬(skill0)·drink.lines 에서 선인장 드링크의 현재 레벨을 읽어요. 못 찾으면 전부 0(기록 없음). */
-  function cactusState(B) {
-    var out = { found: false, lv: { boss: 0, ign: 0, atk: 0, all: 0, hp: 0, xp: 0, crit: 0, buff: 0, normal: 0, arc: 0, aut: 0 }, used: 0 };
+  function potNum(s) { var n = parseFloat(String(s == null ? "" : s).replace(/,/g, "")); return isFinite(n) ? n : 0; }
+  function potPct(seg) { var m = /(\d+(?:\.\d+)?)\s*%/.exec(String(seg || "")); return m ? parseFloat(m[1]) : null; }
+  function drinkEmptyLv() {
+    return { boss: 0, ign: 0, atk: 0, all: 0, hp: 0, crit: 0, buff: 0, normal: 0, arc: 0, aut: 0, xp: 0,
+      mpark: 0, sol: 0, collect: 0, union: 0, arcxp: 0, arcsym: 0, grandxp: 0, grandsym: 0 };
+  }
+  /* 아르크스 특제 드링크(skill0)의 옵션 문장을 공식 표로 역산해 각 옵션의 레벨을 구해요.
+     · 예: 「보스 몬스터 공격 시 데미지 30% 증가」 → 보뎀 5Lv (30%) · 「몬스터파크 퇴장 시 획득하는 경험치 40% 증가」 → 몬파 5Lv (40%)
+     · 윈터 파워업은 같은 문구가 있어도 보약이 아니라 별개 이벤트 버프라 제외해요. */
+  function parseDrinkEffect(effect, out) {
+    var segs = String(effect || "").split(/\s*(?:·|\||\n)\s*/);
+    for (var i = 0; i < segs.length; i++) {
+      var seg = String(segs[i] || "").trim();
+      if (!seg) continue;
+      var m, v, L, lv = out.lv, dlv = out.date;
+      function setTbl(dst, key, tbl, val) { var q = potInferLv(tbl, val); if (q > 0 && q > dst[key]) dst[key] = q; }
+      if (/몬스터\s*파크/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(dlv, "mpark", DATE_TBL.mpark, v);
+      } else if (/아케인리버/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(dlv, "arcxp", DATE_TBL.arcxp, v);
+        if ((m = /(\d+)\s*개/.exec(seg))) setTbl(dlv, "arcsym", DATE_TBL.arcsym, potNum(m[1]));
+      } else if (/그란디스/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(dlv, "grandxp", DATE_TBL.grandxp, v);
+        if ((m = /(\d+)\s*개/.exec(seg))) setTbl(dlv, "grandsym", DATE_TBL.grandsym, potNum(m[1]));
+      } else if (/솔\s*에르다/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(dlv, "sol", DATE_TBL.sol, v);
+      } else if (/몬스터\s*컬렉션/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(dlv, "collect", DATE_TBL.collect, v);
+      } else if (/유니온|드래곤\s*퇴치/.test(seg)) {
+        if ((m = /(\d+)\s*(?:개|코인)?/.exec(seg))) setTbl(dlv, "union", DATE_TBL.union, potNum(m[1]));
+      } else if (/아케인\s*포스/.test(seg)) {
+        if ((m = /(\d+)\s*(?:증가|%|\b)/.exec(seg)) || (m = /아케인\s*포스\s*(\d+)/.exec(seg))) setTbl(lv, "arc", CACTUS_TBL.arc, potNum(m[1]));
+      } else if (/어센틱\s*포스/.test(seg)) {
+        if ((m = /(\d+)\s*(?:증가|%|\b)/.exec(seg)) || (m = /어센틱\s*포스\s*(\d+)/.exec(seg))) setTbl(lv, "aut", CACTUS_TBL.aut, potNum(m[1]));
+      } else if (/일반\s*몬스터/.test(seg) && /데미지/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(lv, "normal", CACTUS_TBL.normal, v);
+      } else if (/보스\s*몬스터/.test(seg) && /데미지/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(lv, "boss", CACTUS_TBL.boss, v);
+      } else if (/방어율\s*무시/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(lv, "ign", CACTUS_TBL.ign, v);
+      } else if (/크리티컬\s*확률/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(lv, "crit", CACTUS_TBL.crit, v);
+      } else if (/버프\s*지속/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(lv, "buff", CACTUS_TBL.buff, v);
+      } else if (/올스탯/.test(seg)) {
+        if ((m = /올스탯\s*(\d+(?:\.\d+)?)/.exec(seg))) setTbl(lv, "all", CACTUS_TBL.all, potNum(m[1]));
+        if ((m = /최대\s*HP(?:\s*\/\s*MP)?\s*([\d,]+)/.exec(seg))) setTbl(lv, "hp", CACTUS_TBL.hp, potNum(m[1]));
+      } else if (/최대\s*HP/.test(seg)) {
+        if ((m = /최대\s*HP(?:\s*\/\s*MP)?\s*([\d,]+)/.exec(seg))) setTbl(lv, "hp", CACTUS_TBL.hp, potNum(m[1]));
+      } else if (/공격력|마력/.test(seg)) {
+        if ((m = /공격력\s*(?:\/\s*마력|과\s*마력|,\s*마력)?\s*(\d+)(?!\s*%)/.exec(seg)) || (m = /(\d+)(?!\s*%)/.exec(seg))) setTbl(lv, "atk", CACTUS_TBL.atk, potNum(m[1]));
+      } else if (/경험치/.test(seg)) {
+        if ((v = potPct(seg)) != null) setTbl(lv, "xp", CACTUS_TBL.xp, v);
+      }
+    }
+  }
+  /* 0차 스킬(skill0)·drink.lines 에서 보약 스킬(아르크스 특제 드링크 · 구 선인장/대추야자 표기)의 옵션을 역산해요. */
+  function drinkState(B) {
+    var out = { found: false, source: "", lv: drinkEmptyLv(), date: {}, used: 0, dateUsed: 0, options: [] };
+    /* out.lv 는 선인장 옵션, out.date 는 대추야자 옵션을 담아요 */
+    var tmp = { lv: out.lv, date: out.date };
+    for (var kk in drinkEmptyLv()) if (Object.prototype.hasOwnProperty.call(drinkEmptyLv(), kk)) out.date[kk] = 0;
     var d = (B && B.data) || null; if (!d) return out;
     var rows = [], i;
     var s0 = d.skill0 || [];
     for (i = 0; i < s0.length; i++) { var a = s0[i] || {}; rows.push({ name: a.name || a.skill_name || "", level: num(a.level != null ? a.level : a.skill_level), effect: String(a.effect != null ? a.effect : (a.skill_effect || "")) }); }
     var dl = (d.drink && d.drink.lines) || [];
     for (i = 0; i < dl.length; i++) { var b = dl[i] || {}; rows.push({ name: b.name || "", level: num(b.level), effect: String(b.effect || "") }); }
-    var lv = out.lv, T = CACTUS_TBL;
+    var seenRows = {}, list = [];
     for (i = 0; i < rows.length; i++) {
-      var nm = String(rows[i].name || "");
-      if (nm.indexOf("선인장") < 0 || nm.indexOf("대추야자") >= 0) continue;
+      var nm = String(rows[i].name || ""), ef = String(rows[i].effect || "");
+      var isDrink = /아르크스\s*특제\s*드링크|특제\s*드링크/.test(nm) || (nm.indexOf("선인장") >= 0 && nm.indexOf("대추야자") < 0) || nm.indexOf("대추야자") >= 0;
+      if (!isDrink) continue;
+      if (/윈터\s*파워업/.test(nm)) continue;
+      var rk = nm + "|" + ef;
+      if (seenRows[rk]) continue; seenRows[rk] = 1;
       out.found = true;
-      var nl = rows[i].level | 0, m, ef = String(rows[i].effect || "");
+      if (!out.source) out.source = nm;
+      parseDrinkEffect(ef, tmp);
+      var nl = rows[i].level | 0, em = ef;
+      /* 예전 표기(«선인장 드링크» 스킬 이름 + level)도 계속 지원 */
       if (nl >= 1 && nl <= 6) {
-        if (/보스\s*(?:몬스터)?\s*데미지/.test(nm)) lv.boss = Math.max(lv.boss, nl);
-        if (/방어율\s*무시/.test(nm)) lv.ign = Math.max(lv.ign, nl);
-        if (/공격력|마력|공마/.test(nm)) lv.atk = Math.max(lv.atk, nl);
-        if (/올스탯/.test(nm)) lv.all = Math.max(lv.all, nl);
-        if (/경험치/.test(nm)) lv.xp = Math.max(lv.xp, nl);
-        if (/일반\s*몬스터/.test(nm)) lv.normal = Math.max(lv.normal, nl);
-        if (/아케인\s*포스/.test(nm)) lv.arc = Math.max(lv.arc, nl);
-        if (/어센틱\s*포스/.test(nm)) lv.aut = Math.max(lv.aut, nl);
-        if (/크리티컬\s*확률/.test(nm)) lv.crit = Math.max(lv.crit, nl);
-        if (/버프\s*지속/.test(nm)) lv.buff = Math.max(lv.buff, nl);
+        if (/보스\s*(?:몬스터)?\s*데미지/.test(nm)) out.lv.boss = Math.max(out.lv.boss, nl);
+        if (/방어율\s*무시/.test(nm)) out.lv.ign = Math.max(out.lv.ign, nl);
+        if (/공격력|마력|공마/.test(nm)) out.lv.atk = Math.max(out.lv.atk, nl);
+        if (/올스탯/.test(nm)) out.lv.all = Math.max(out.lv.all, nl);
+        if (/경험치/.test(nm)) out.lv.xp = Math.max(out.lv.xp, nl);
+        if (/일반\s*몬스터/.test(nm)) out.lv.normal = Math.max(out.lv.normal, nl);
+        if (/아케인\s*포스/.test(nm)) out.lv.arc = Math.max(out.lv.arc, nl);
+        if (/어센틱\s*포스/.test(nm)) out.lv.aut = Math.max(out.lv.aut, nl);
+        if (/크리티컬\s*확률/.test(nm)) out.lv.crit = Math.max(out.lv.crit, nl);
+        if (/버프\s*지속/.test(nm)) out.lv.buff = Math.max(out.lv.buff, nl);
+        if (/몬스터\s*파크/.test(nm)) out.date.mpark = Math.max(out.date.mpark, nl);
+        if (/솔\s*에르다/.test(nm)) out.date.sol = Math.max(out.date.sol, nl);
+        if (/몬스터\s*컬렉션/.test(nm)) out.date.collect = Math.max(out.date.collect, nl);
+        if (/유니온/.test(nm)) out.date.union = Math.max(out.date.union, nl);
+        if (/아케인리버/.test(nm)) { out.date.arcxp = Math.max(out.date.arcxp, nl); out.date.arcsym = Math.max(out.date.arcsym, nl); }
+        if (/그란디스/.test(nm)) { out.date.grandxp = Math.max(out.date.grandxp, nl); out.date.grandsym = Math.max(out.date.grandsym, nl); }
       }
-      if (!ef) continue;
-      if ((m = /보스\s*몬스터\s*(?:공격\s*시\s*)?데미지\s*(?:가|의|는)?\s*(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.boss = Math.max(lv.boss, cactusInv(T.boss, cactusNum(m[1])));
-      if ((m = /(?:몬스터(?:의)?\s*)?방어율\s*무시\s*(?:가|를|는)?\s*(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.ign = Math.max(lv.ign, cactusInv(T.ign, cactusNum(m[1])));
-      if ((m = /공격력\s*(?:[\/·,]|과)?\s*(?:마력)?\s*(\d+)(?!\s*%)/.exec(ef))) lv.atk = Math.max(lv.atk, cactusInv(T.atk, cactusNum(m[1])));
-      if ((m = /올스탯\s*(\d+)/.exec(ef))) lv.all = Math.max(lv.all, cactusInv(T.all, cactusNum(m[1])));
-      if ((m = /최대\s*HP\s*(?:\/\s*MP)?\s*([\d,]+)/.exec(ef))) lv.hp = Math.max(lv.hp, cactusInv(T.hp, cactusNum(m[1])));
-      if ((m = /(?:획득\s*)?경험치\s*(?:가|를)?\s*(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.xp = Math.max(lv.xp, cactusInv(T.xp, cactusNum(m[1])));
-      if ((m = /크리티컬\s*확률\s*(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.crit = Math.max(lv.crit, cactusInv(T.crit, cactusNum(m[1])));
-      if ((m = /버프\s*지속\s*시간.*?(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.buff = Math.max(lv.buff, cactusInv(T.buff, cactusNum(m[1])));
-      if ((m = /일반\s*몬스터\s*(?:공격\s*시\s*)?데미지\s*(\d+(?:\.\d+)?)\s*%/.exec(ef))) lv.normal = Math.max(lv.normal, cactusInv(T.normal, cactusNum(m[1])));
-      if ((m = /아케인\s*포스\s*(\d+)/.exec(ef))) lv.arc = Math.max(lv.arc, cactusInv(T.arc, cactusNum(m[1])));
-      if ((m = /어센틱\s*포스\s*(\d+)/.exec(ef))) lv.aut = Math.max(lv.aut, cactusInv(T.aut, cactusNum(m[1])));
+      list.push({ name: nm, level: nl, effect: ef });
     }
-    /* 쓴 SP — 올스탯+최대 HP/MP 는 한 스킬이라 한 번만 세요 */
+    var lv = out.lv, dlv = out.date;
+    /* 쓴 재료 — 선인장: 올스탯+최대 HP/MP 는 한 스킬이라 한 번만 세요 */
     out.used = cactusCum(lv.boss) + cactusCum(lv.ign) + cactusCum(lv.atk) + cactusCum(Math.max(lv.all, lv.hp))
       + cactusCum(lv.crit) + cactusCum(lv.buff) + cactusCum(lv.normal) + cactusCum(lv.xp) + cactusCum(lv.arc) + cactusCum(lv.aut);
+    /* 대추야자: 경험치+심볼은 한 스킬(아케인리버 · 그란디스)이라 한 번만 세요 */
+    out.dateUsed = cactusCum(dlv.mpark) + cactusCum(dlv.sol) + cactusCum(dlv.collect) + cactusCum(dlv.union)
+      + cactusCum(Math.max(dlv.arcxp, dlv.arcsym)) + cactusCum(Math.max(dlv.grandxp, dlv.grandsym));
+    out.rows = list;
     return out;
+  }
+  function cactusState(B) {
+    var d = drinkState(B);
+    return { found: d.found, lv: d.lv, used: d.used, date: d.date, dateUsed: d.dateUsed, source: d.source, rows: d.rows };
   }
   var _cactusRecMemo = { key: "", out: null };
   function cactusRec(B) {
@@ -6765,7 +6848,7 @@
       var key = [nmB, eq, combo.hp, combo.ab, combo.ur, combo.lk, combo.tt, num(sp.cp), num(sp.cpNoble), num(sp.conv), wk, cur.join("."), P.found ? 1 : 0, P.used].join("|");
       if (_cactusRecMemo.key === key && _cactusRecMemo.out) return _cactusRecMemo.out;
       /* 선인장 드링크 스킬 줄을 뺀 「드링크 없음」 기준으로 RECON 재구성 → 현재 레벨은 공식 표로 다시 얹어요 */
-      var rs = ((d.recon && d.recon.skills) || []).filter(function (s) { return String((s && s.n) || "").indexOf("선인장") < 0; });
+      var rs = ((d.recon && d.recon.skills) || []).filter(function (s) { var nn = String((s && s.n) || ""); return !(/아르크스\s*특제\s*드링크|특제\s*드링크|선인장|대추야자/.test(nn)); });
       var r2 = {}, k2;
       for (k2 in d.recon) if (Object.prototype.hasOwnProperty.call(d.recon, k2)) r2[k2] = d.recon[k2];
       r2.skills = rs;
@@ -6872,6 +6955,17 @@
     for (i = 0; i < 4; i++) if (cur[i] > 0) out.push(CACTUS_NAMES[i] + " " + cur[i] + "Lv");
     return out.join(" · ");
   }
+  /* v204 — 옵션 역산 결과를 사람이 읽는 한 줄로 (선인장 · 대추야자 각각) */
+  var CACTUS_OPT_ORDER = ["boss", "ign", "atk", "all", "crit", "buff", "normal", "arc", "aut", "xp"];
+  var DATE_OPT_ORDER = ["mpark", "sol", "collect", "union", "arcxp", "grandxp"];
+  function drinkOptText(lv, order) {
+    var out = [], i, k, v;
+    for (i = 0; i < order.length; i++) {
+      k = order[i]; v = num(lv && lv[k]);
+      if (v > 0) out.push((DRINK_OPT_KO[k] || k) + " " + v + "Lv");
+    }
+    return out.join(" · ");
+  }
   function potRecHtml(CR) {
     var top = CR.top, h = '<div class="c5d-potrec">';
     h += '<div class="c5d-potrow"><span class="c5d-potbd on">추천</span>'
@@ -6899,7 +6993,10 @@
 
   function potionSection(B) {
     var D = (B.data && B.data.drink) || null;
-    var hit = !!(D && D.found && num(D.level) > 0);
+    /* v204 — 아르크스 특제 드링크 옵션 문장(skill0)을 공식 레벨별 효과 표로 역산 (DB·수동 입력 없음) */
+    var DS = null;
+    try { DS = drinkState(B); } catch (eDS) { DS = null; }
+    var hit = !!(D && D.found && num(D.level) > 0) || !!(DS && DS.found && (DS.used > 0 || DS.dateUsed > 0));
     var wk = seasonWeek(), open = wk === 0, over = wk > SP_WEEKS;
     var showWk = open ? 1 : (over ? SP_WEEKS : wk);
     var plans = potPlans(), i;
@@ -6914,12 +7011,13 @@
     /* ① 이번 주 상태 — 실제 보약이 잡히면 레벨·효과, 아니면 주차·목표 */
     body += '<div class="c5d-potstat' + (hit ? " on" : "") + '">';
     if (hit) {
-      var lv = num(D.level), mx = num(D.max_level) || 6;
+      var lv = num(D && D.level), mx = num(D && D.max_level) || 6;
+      var autoOpt = !!(DS && DS.found && (DS.used > 0 || DS.dateUsed > 0));
       body += '<div class="c5d-potrow"><span class="c5d-potbd on">게임 기록</span>'
-        + '<b class="c5d-potnm">' + esc(D.name) + '</b>'
-        + '<span class="c5d-potlv mono">Lv.' + lv + ' / ' + mx + '</span></div>'
-        + (D.effect ? '<div class="c5d-poteff">' + esc(D.effect) + '</div>' : '')
-        + '<div class="c5d-potbar"><i style="width:' + Math.min(100, Math.max(2, Math.round(100 * lv / mx))) + '%"></i></div>';
+        + '<b class="c5d-potnm">' + esc((D && D.name) || "아르크스 특제 드링크") + '</b>'
+        + '<span class="c5d-potlv mono">' + (autoOpt ? '옵션 자동 역산' : ('Lv.' + lv + ' / ' + mx)) + '</span></div>'
+        + ((D && D.effect) ? '<div class="c5d-poteff">' + esc(D.effect) + '</div>' : '')
+        + '<div class="c5d-potbar"><i style="width:' + Math.min(100, Math.max(2, Math.round(100 * (autoOpt ? Math.max(DS.used, DS.dateUsed) : lv) / (autoOpt ? 70 : mx)))) + '%"></i></div>';
     } else {
       var spNow = open ? 0 : Math.min(wk, SP_WEEKS) * SP_PER_WEEK;
       var tgtShort = [];
@@ -6956,6 +7054,11 @@
         for (i = 0; i < D.lines.length; i++) other.push(esc(D.lines[i].name) + ' <b>Lv.' + num(D.lines[i].level) + '</b>');
         body += '<div class="c5d-potwk">게임에서 확인된 보약: ' + other.join(' · ') + '</div>';
       }
+      if (DS && DS.found && (DS.used > 0 || DS.dateUsed > 0)) {
+        var cOptTxt = drinkOptText(DS.lv, CACTUS_OPT_ORDER), dOptTxt = drinkOptText(DS.date, DATE_OPT_ORDER);
+        body += '<div class="c5d-potwk">옵션 문장 역산 — 🌵 선인장: <b>' + esc(cOptTxt || "기록 없음") + '</b> <span class="mono">(' + DS.used + '개)</span>'
+          + ' · 🌴 대추야자: <b>' + esc(dOptTxt || "기록 없음") + '</b> <span class="mono">(' + DS.dateUsed + '개)</span></div>';
+      }
     }
     body += '</div>';
 
@@ -6967,8 +7070,11 @@
       var p = plans[i], wrow = p.weeks[showWk - 1];
       var isCac = (p.d.key === "cactus"), dynC = !!(isCac && CR);
       var tgtTxt = dynC ? (CR.hasGain ? cactusComboLabel(CR.top.L, CR.cur) : "지금 레벨 유지") : potWeekText(p, showWk);
+      var isDateD = (p.d.key === "date");
+      var dOptTxt2 = (isDateD && DS && DS.found && DS.dateUsed > 0) ? drinkOptText(DS.date, DATE_OPT_ORDER) : "";
       var cumTxt = dynC ? (CR.curKnown && cactusCurText(CR) ? ("지금까지 " + esc(cactusCurText(CR)) + " · 남은 " + comma(CR.rem) + "pt") : ("기록 없음 · 누적 " + comma(CR.avail) + "pt 기준"))
-        : ((hit ? "지금까지 " : (open ? "" : "계획상 ")) + esc(open ? stateText(p.d.rows, zeros(p.d.rows)) : stateText(p.d.rows, wrow.lv)));
+        : (dOptTxt2 ? ("지금까지 " + esc(dOptTxt2) + " · 남은 " + comma(Math.max(0, SP_PER_WEEK * wk - DS.dateUsed)) + "pt")
+          : ((hit ? "지금까지 " : (open ? "" : "계획상 ")) + esc(open ? stateText(p.d.rows, zeros(p.d.rows)) : stateText(p.d.rows, wrow.lv))));
       body += '<div class="c5d-potd">'
         + '<div class="c5d-potdh">' + potIconHtml(B, p.d, 20) + '<b>' + esc(p.d.name) + '</b>'
         + '<span class="c5d-potk">' + esc(p.d.kind) + '</span></div>'
@@ -8861,6 +8967,8 @@
     /* v198 — 겨울 보약 선인장 드링크 최적 조합(등록 캐릭터 보스 세팅 RECON 스탯 기준) — 테스트용 노출 */
     cactusState: cactusState,
     cactusRec: cactusRec,
+    drinkState: drinkState,
+    cactusState: cactusState,
     cactusComboLabel: cactusComboLabel
   };
 

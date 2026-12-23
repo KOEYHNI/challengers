@@ -2271,6 +2271,263 @@ def _warm_price_bg():
             _PRICE_WARMING = False
     threading.Thread(target=_run, daemon=True).start()
 
+
+# ════════════════════════════════════════════════════════════════════════
+# v204 — 서버 DB 상태 (비밀번호 없음 · 사용자 확정 3종만 저장)
+#   · GET  /api/state?name=<닉네임>  → {ok, name, state, storage:"json"}
+#   · POST /api/state?name=<닉네임>  → 병합 저장(보스 누적 · 목표/패스 · 해방 흔적)
+#   · 저장 대상: boss_clears · goal/passes · liberation_traces
+#     (체크리스트 ch5k_prog_* · 메모 · 겨울 보약은 저장하지 않음 — 보약은 API 역산)
+#   · Cloudflare Pages 쪽은 functions/api/state.js 가 같은 규칙(D1/KV)으로 처리해요.
+# ════════════════════════════════════════════════════════════════════════
+STATE_VERSION = 1
+STATE_SEED_BOSS = {
+    "뢰잔": {
+        "zakum": "chaos", "magnus": "hard", "vellum": "chaos", "papulatus": "chaos",
+        "lotus": "hard", "damien": "hard", "guardian-angel-slime": "chaos", "lucid": "hard",
+        "will": "hard", "giant-monster-gloom": "chaos", "verus-hilla": "hard",
+        "guard-captain-darknell": "hard", "meilin": "normal", "chosen-seren": "normal",
+        "kalos-the-guardian": "easy", "hilde": "normal",
+    },
+}
+_DIFF_RANK = {"easy": 1, "normal": 2, "hard": 3, "chaos": 4, "extreme": 5}
+_STATE_MEM_LOCK = threading.Lock()
+
+
+def _state_file(name):
+    safe = hashlib.sha1(("ch5-state|" + name).encode("utf-8")).hexdigest()[:20]
+    return os.path.join(DATA_DIR, "state_" + safe + ".json")
+
+
+def _state_clean_name(name):
+    return re.sub(r"\s+", " ", str(name or "")).strip()[:40]
+
+
+def _state_empty(name):
+    api = dict(STATE_SEED_BOSS.get(name) or {})
+    return {
+        "v": STATE_VERSION, "name": name,
+        "boss_api": api, "boss_manual": {}, "boss_clears": dict(api),
+        "goal": None, "passes": None, "liberation_traces": None,
+        "updated_at": "", "rev": 0,
+    }
+
+
+def _state_effective(st):
+    """boss_api + boss_manual(수동 변경·미격파 "") → 보여 줄 boss_clears."""
+    out = {}
+    for k, v in (st.get("boss_api") or {}).items():
+        if isinstance(k, str) and isinstance(v, str) and v:
+            out[k] = v
+    man = st.get("boss_manual") or {}
+    for k, v in man.items():
+        if not isinstance(k, str):
+            continue
+        if v == "":
+            out[k] = ""          # 사용자가 «미격파»로 덮어쓴 tombstone — API 자동 누적이 되살리지 않는다
+        elif isinstance(v, str) and v:
+            out[k] = v
+    return out
+
+
+def _state_public(st):
+    out = {
+        "v": st.get("v") or STATE_VERSION, "name": st.get("name") or "",
+        "boss_clears": _state_effective(st),
+        "boss_manual": dict(st.get("boss_manual") or {}),
+        "goal": st.get("goal"), "passes": st.get("passes"),
+        "liberation_traces": None,
+        "updated_at": st.get("updated_at") or "", "rev": int(st.get("rev") or 0),
+    }
+    lt = st.get("liberation_traces")
+    if isinstance(lt, dict):
+        base = lt.get("base_traces")
+        bat = str(lt.get("base_at") or "")
+        after, items = 0, []
+        for e in (lt.get("clears") or []):
+            if not isinstance(e, dict):
+                continue
+            at = str(e.get("at") or "")
+            if bat and at <= bat:
+                continue
+            try:
+                b = int(e.get("base") or 0)
+            except Exception:
+                b = 0
+            if b > 0:
+                after += b
+                items.append(e)
+        eff1 = min(6500, int(base or 0) + after) if isinstance(base, (int, float)) else None
+        out["liberation_traces"] = {
+            "base_traces": int(base) if isinstance(base, (int, float)) else None,
+            "base_at": bat, "clears": list(lt.get("clears") or []),
+            "after_traces": after, "effective_1x": eff1,
+        }
+    return out
+
+
+def _state_load(name):
+    p = _state_file(name)
+    try:
+        with open(p, encoding="utf-8") as f:
+            raw = json.load(f)
+        if isinstance(raw, dict):
+            st = _state_empty(name)
+            st.update(raw)
+            return st
+    except Exception:
+        pass
+    return _state_empty(name)
+
+
+def _state_save(name, st):
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        p = _state_file(name)
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, p)
+        return True
+    except Exception:
+        return False
+
+
+def _state_merge(name, body):
+    with _STATE_MEM_LOCK:
+        st = _state_load(name)
+        body = body if isinstance(body, dict) else {}
+        api = dict(st.get("boss_api") or {})
+        man = dict(st.get("boss_manual") or {})
+        changed = False
+
+        # 1) API 스케줄러에서 한 번이라도 격파된 보스 자동 누적 (수동 미격파·수동 변경은 건드리지 않음)
+        acs = body.get("api_cleared_sel")
+        if isinstance(acs, dict):
+            for bid, diff in acs.items():
+                bid = str(bid or "")[:64]
+                diff = str(diff or "").lower()[:16]
+                if not bid or not diff:
+                    continue
+                if bid in man:
+                    continue                       # 사용자가 직접 건드린 보스는 수동값 유지 ("" 포함)
+                cur = api.get(bid) or ""
+                if _DIFF_RANK.get(diff, 0) > _DIFF_RANK.get(cur, 0):
+                    api[bid] = diff; changed = True
+
+        # 2) 수동 입력·변경·미격파 덮어쓰기 — 누르는 즉시 DB 반영
+        bs = body.get("boss_set")
+        if isinstance(bs, dict):
+            bid = str(bs.get("id") or "")[:64]; diff = str(bs.get("diff") or "").lower()[:16]
+            if bid and diff:
+                man[bid] = diff; changed = True
+        bu = body.get("boss_unset")
+        if isinstance(bu, str) and bu.strip():
+            bid = bu.strip()[:64]
+            if man.get(bid) != "":
+                man[bid] = ""; changed = True
+        if body.get("boss_clear_overrides") is True:
+            if man:
+                man = {}; changed = True
+        bulk = body.get("boss_bulk")
+        if isinstance(bulk, dict):
+            for bid, diff in bulk.items():
+                bid = str(bid or "")[:64]; diff = str(diff or "").lower()[:16]
+                if bid and diff and bid not in api and bid not in man:
+                    api[bid] = diff; changed = True
+                    # 로컬 기존 기록은 수동값으로도 남긴다
+                    man[bid] = diff
+
+        # 3) 목표 · 패스 설정
+        if "goal" in body and isinstance(body.get("goal"), str) and body.get("goal"):
+            g = body.get("goal")[:32]
+            if st.get("goal") != g:
+                st["goal"] = g; changed = True
+        if isinstance(body.get("passes"), dict):
+            pp = body["passes"]
+            norm_pp = {k: bool(pp.get(k)) for k in ("expPass", "premPass", "genPass", "genPlus")}
+            if st.get("passes") != norm_pp:
+                st["passes"] = norm_pp; changed = True
+
+        # 4) 해방 보유 흔적 — base_traces·base_at 저장 + base_at 이후 격파만 (리셋 키+보스 id) 중복 없이 누적
+        lt = st.get("liberation_traces")
+        if body.get("lib_auto") is True:
+            if lt is not None:
+                lt = None; changed = True
+        snap_base = "lib_base" in body
+        if snap_base:
+            try:
+                bv = int(body.get("lib_base") or 0)
+            except Exception:
+                bv = 0
+            bv = max(0, min(6500, bv))
+            old_clears = list((lt or {}).get("clears") or []) if isinstance(lt, dict) else []
+            lt = {"base_traces": bv, "base_at": _kst_now().isoformat(), "clears": old_clears}
+            changed = True
+        if lt is None and body.get("lib_clears"):
+            lt = {"base_traces": None, "base_at": "", "clears": []}
+        if isinstance(lt, dict) and isinstance(body.get("lib_clears"), list):
+            clears = len(lt.get("clears") or []) <= 2000 and list(lt.get("clears") or [])
+            seen = set((str(e.get("key")), str(e.get("boss"))) for e in clears if isinstance(e, dict))
+            now_iso = lt.get("base_at") if snap_base else _kst_now().isoformat()
+            for c in body.get("lib_clears")[:60]:
+                if not isinstance(c, dict):
+                    continue
+                key = str(c.get("key") or "")[:24]
+                boss = str(c.get("boss") or "")[:24]
+                if not key or not boss or (key, boss) in seen:
+                    continue
+                try:
+                    base = int(c.get("base") or 0)
+                except Exception:
+                    base = 0
+                if base <= 0:
+                    continue
+                clears.append({"key": key, "boss": boss,
+                               "name": str(c.get("name") or "")[:24],
+                               "diff": str(c.get("diff") or "")[:16],
+                               "base": base, "at": now_iso})
+                seen.add((key, boss)); changed = True
+            if changed or snap_base:
+                lt["clears"] = clears
+                st["liberation_traces"] = lt
+        elif snap_base:
+            st["liberation_traces"] = lt
+
+        if body.get("lib_auto") is True and lt is None:
+            st["liberation_traces"] = None
+        st["boss_api"] = api
+        st["boss_manual"] = man
+        st["boss_clears"] = _state_effective(st)
+        if changed:
+            st["rev"] = int(st.get("rev") or 0) + 1
+            st["updated_at"] = _kst_now().isoformat()
+            _state_save(name, st)
+        return _state_public(st)
+
+
+@app.get("/api/state")
+def api_state_get():
+    name = _state_clean_name(request.args.get("name") or "")
+    if not name:
+        return jsonify({"ok": False, "error": "nickname_required"}), 400
+    return jsonify({"ok": True, "name": name, "state": _state_public(_state_load(name)), "storage": "json"})
+
+
+@app.post("/api/state")
+def api_state_post():
+    name = _state_clean_name(request.args.get("name") or "")
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        body = {}
+    if not name:
+        name = _state_clean_name(body.get("name") or "")
+    if not name:
+        return jsonify({"ok": False, "error": "nickname_required"}), 400
+    st = _state_merge(name, body)
+    return jsonify({"ok": True, "name": name, "state": st, "storage": "json"})
+
+
 @app.get("/api/load")
 def api_load():
     """앱이 열릴 때 한 번 — 시즌·점검 정보."""

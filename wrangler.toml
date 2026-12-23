@@ -1,0 +1,17 @@
+# Cloudflare Pages 설정 — 챌린저스 가이드 (c5s.pages.dev)
+# v204 서버 DB 상태(/api/state) 바인딩은 아래 둘 중 하나를 연결해요.
+#   · D1 : migrations/0001_character_state.sql 적용 후 [[d1_databases]] 주석 해제
+#   · KV : 대시보드에서 KV 네임스페이스 생성 후 [[kv_namespaces]] 주석 해제
+# 연결 전에는 /api/state 가 503 binding_missing 을 돌려주고 앱은 기기 저장으로 계속 동작해요.
+name = "challengers"
+compatibility_date = "2026-12-24"
+pages_build_output_dir = "."
+
+# [[d1_databases]]
+# binding = "DB"                       # functions/api/state.js 가 env.DB 로 읽어요
+# database_name = "challengers-state"
+# database_id = "여기에_D1_database_id"
+
+# [[kv_namespaces]]
+# binding = "STATE_KV"                 # functions/api/state.js 가 env.STATE_KV 로 읽어요
+# id = "여기에_KV_namespace_id"

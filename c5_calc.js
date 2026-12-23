@@ -2551,6 +2551,53 @@
     }
     return 0;
   }
+  /* ══ v204 — 서버 DB 해방 흔적 (기본 흔적 + base_at 이후 격파 누적) ══
+     · 서버 state.liberation_traces = { base_traces, base_at, clears:[{key,boss,base,at,...}] }
+     · base_at 시점 스냅샷(at <= base_at)은 제외하고, 그 뒤 리셋 주차/월 단위로 잡힌 보스만
+       중복 없이 더해요(서버가 key+boss 로 이미 중복 제거). 패스 배수는 지금 계산기 패스(×1/×3). */
+  C5._dbLib = null;
+  function libDbCalc(pass) {
+    var db = C5._dbLib;
+    if (!db || typeof db !== "object" || db.base_traces == null || !isFinite(Number(db.base_traces))) return null;
+    var base = clamp(int(db.base_traces, 0), 0, LIB_TOTAL);
+    var bat = String(db.base_at || "");
+    var clears = Array.isArray(db.clears) ? db.clears : [];
+    var extra = 0, items = [], i;
+    for (i = 0; i < clears.length; i++) {
+      var e = clears[i];
+      if (!e || typeof e !== "object") continue;
+      var at = String(e.at || "");
+      if (bat && at <= bat) continue;
+      var b = int(e.base, 0);
+      if (b > 0) { extra += b; items.push(e); }
+    }
+    /* 서버가 같은 key+boss 를 중복 제거해 내려주지만, 혹시 중복이 섞여도 한 번만 세요 */
+    var seen = {}, uniq = [], j, kk;
+    for (i = 0; i < items.length; i++) {
+      kk = String(items[i].key || "") + "|" + String(items[i].boss || "");
+      if (seen[kk]) continue; seen[kk] = 1; uniq.push(items[i]);
+    }
+    if (uniq.length !== items.length) {
+      extra = 0; for (j = 0; j < uniq.length; j++) extra += int(uniq[j].base, 0);
+      items = uniq;
+    }
+    var mult = pass ? 3 : 1;
+    var added = extra * mult;
+    var total = clamp(base + added, 0, LIB_TOTAL);
+    return { base: base, baseAt: bat, extra: extra, mult: mult, added: added, total: total, count: items.length, items: items };
+  }
+  C5._dbLibCalc = libDbCalc;
+  function applyDbLibState(st) {
+    var dbt = null;
+    try { dbt = libDbCalc(st && st.pass); } catch (e) { dbt = null; }
+    if (!dbt) return st;
+    st.held = dbt.total; st.editing = true;
+    st.dbBase = dbt.base; st.dbBaseAt = dbt.baseAt; st.dbAdded = dbt.added;
+    st.dbExtra1x = dbt.extra; st.dbTotal = dbt.total; st.dbCount = dbt.count;
+    return st;
+  }
+  C5._applyDbLibState = applyDbLibState;
+
   function libState(api) {
     var saved = C5._read(C5._KEY_LIB, null);
     var base = libDefaults(api);
@@ -2568,7 +2615,7 @@
       low.charLv = charLv;
       return low;
     }
-    if (!saved || typeof saved !== "object") return withWeeksMax(base);
+    if (!saved || typeof saved !== "object") return applyDbLibState(withWeeksMax(base));
     var st = {
       /* 저장된 시작일이 0002-12-17 처럼 깨져 있으면 오늘로 되돌린다 (P0 · 연도 붕괴)
          · 시즌5 밖(2026-12-17 이전 · 2027-03-17 이후) 값은 시즌 경계로 당긴다 — 지난 시즌 시작일이
@@ -2619,7 +2666,7 @@
         diffSet: locked
       };
     }
-    return withWeeksMax(st);
+    return applyDbLibState(withWeeksMax(st));
   }
   /* 주 가정 상한 — 시작일부터 지난 주 수 +1(이번 주 포함). 첫 페인트도 같은 값을 본다 */
   function withWeeksMax(st) {
@@ -3084,6 +3131,11 @@
         '· 주 가정 ' + st.weeks + '주 = <b>이번 주 포함</b>(1주 = 이번 주만 · 최대 ' + (st.weeksMax || 60) + '주까지 — 시작일부터 지난 주 수)' +
         ' · 월간 검은 마법사는 <b>격파 체크한 경우만</b> 보유에 넣고, 해방 일정에는 <b>매월 1회</b>씩 반영해요' +
         (est.capped ? " · 6,500 상한 적용" : "") + '</div>');
+    } else if (st.dbBase != null) {
+      h.push('<div class="c5c-note"><b>서버 저장 흔적 = 기본 ' + comma(num(st.dbBase, 0)) + ' + 이후 격파 ' + comma(num(st.dbAdded, 0)) +
+        ' (' + num(st.dbCount, 0) + '건 × ' + (st.pass ? 3 : 1) + '배) = ' + comma(num(st.held, 0)) + '</b><br>' +
+        '· 기준 시각 <b>' + esc(st.dbBaseAt || "—") + '</b> · 그 뒤 잡힌 보스는 리셋 주차·월 단위로 중복 없이 더해요' +
+        ' · 직접 숫자를 고치면 새 기준으로 다시 저장해요</div>');
     } else {
       h.push('<div class="c5c-note"><b>직접 입력값 ' + comma(num(st.held, 0)) + '을 써요.</b> ' +
         '(자동 계산값 ' + comma(autoEst.traces) + ')<br>' +
@@ -3312,7 +3364,11 @@
         st.held = clamp(int(autoEst.traces, 0), 0, LIB_TOTAL);
         st.editing = true; save(); libRefresh(api, openBossId, true);
       }
-      else if (a === "auto-held" || a === "mode-auto") { st.held = null; st.editing = false; save(); libRefresh(api, openBossId); }
+      else if (a === "auto-held" || a === "mode-auto") {
+        st.held = null; st.editing = false; save();
+        try { if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLib === "function") root.CH5_STATE_SYNC.pushLib("auto", null); } catch (eAuto) {}
+        libRefresh(api, openBossId);
+      }
     };
     box.onchange = function (e) {
       var t = e.target, key = t.getAttribute && t.getAttribute("data-k");
@@ -3348,6 +3404,13 @@
         var rawH = String(t.value == null ? "" : t.value).trim();
         if (rawH === "") { box._libMsg = "보유 흔적을 비우면 자동 계산값을 써요."; st.held = null; st.editing = false; }
         else { st.held = clamp(int(rawH, 0), 0, LIB_TOTAL); st.editing = true; }
+        save();
+        try {
+          if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLib === "function")
+            root.CH5_STATE_SYNC.pushLib(st.editing ? "base" : "auto", st.editing ? st.held : null);
+        } catch (eHeld) {}
+        libRefresh(api, openBossId);
+        return;
       }
       else return;
       save();
