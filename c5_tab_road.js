@@ -122,7 +122,7 @@ var EV = {
   luna: evUrl(1441), artifact: evUrl(1440), dvaSignal: evUrl(1439), dvaMeka: evUrl(1438),
   warmup: evUrl(1437), whiteArks: evUrl(1436), snowfall: evUrl(1435), snowRush: evUrl(1434),
   tradeShop: evUrl(1433), nickname: evUrl(1432), beauty: evUrl(1431), goldrich: evUrl(1430),
-  sauna: evUrl(1428), christmas: evUrl(1427), pcRoom: evUrl(1410)
+  sauna: evUrl(1428), christmas: evUrl(1427), pcRoom: evUrl(1410), newName: evUrl(1452)
 };
 var NOTICE_ASTRA = "https://maplestory.nexon.com/News/Notice/All/150611";     /* 12/17 아스트라 보조무기 사양 변경·복구 */
 var NOTICE_SELECTION = "https://maplestory.nexon.com/News/Notice/All/150613"; /* SELECTION 쇼케이스 선물지급 */
@@ -2655,7 +2655,9 @@ function nodeStart(ctx) {
     + "· <b>1.2.422 15:28 수정</b> — 「이름 변경 후 1주일 미경과 시 이용 불가」·「생성 후 90일 지난 캐릭만 추출 가능」 두 제한이 <b>삭제</b>됐어요. 이제 이름을 바꾼 지 얼마 안 된 캐릭, 만든 지 90일이 안 된 캐릭도 바로 뽑을 수 있어요<br>"
     + "· 남은 주의 — 마을에서만 · 한 번에 이름 1개만 보유(적용해야 다시 추출) · 추출 후 <b>취소 불가</b> · 적용한 이름은 <b>1주일간 뉴네임 옥션 등록 불가</b> · 이벤트가 끝나면 미적용 이름은 삭제<br>"
     + "· 뷰티는 <b>12/17 점검 전 생성 캐릭</b>에서 뽑아 <b>12/17 점검 후 생성 + 같은 직업·같은 성별</b> 캐릭에만 적용(101레벨+) "
-    + linkTag(EV.nickname, "닉네임", "") + " " + linkTag(EV.beauty, "뷰티", ""));
+    + linkTag(EV.nickname, "닉네임", "") + " " + linkTag(EV.beauty, "뷰티", "") + "<br>"
+    + "· <b>뉴네임 옥션</b> 12/23 10:00 ~ 1/13 23:59 (판매 등록은 1/10 23:59까지) — <b>챌린저스 월드에서도 이용할 수 있어요</b> · 그린PC에서만 · 구매는 10레벨 이상 캐릭터 / 판매는 생성 3개월·이름 변경 7일 지난 캐릭터만 · 닉네임 익스프레스로 뽑아 둔 이름은 옥션에서 사용할 수 없어요 "
+    + linkTag(EV.newName, "뉴네임 옥션", ""));
   body += trow("<b>아이템 버닝 PLUS</b> 수락 → 도전자 장비",
     "받고 바로 장착 · 10단계까지 보상 " + linkTag(EV.itemBurning, "아이템 버닝 PLUS", ""), { done: ch && lv >= 200 });
   body += trow("구매한 <b>패스</b> 확인",
