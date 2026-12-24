@@ -77,7 +77,7 @@
     { name: '노말 발드릭스', req: 107792, preq: 141841, lv: 290, force: 700, guard: 380, party: 3, kind: 'aut' },
     { name: '하드 카링', req: 107692, preq: 138899, lv: 285, force: 350, guard: 380, party: 6, kind: 'aut' },
     { name: '익스트림 세렌', req: 106699, preq: 135762, lv: 280, force: 200, guard: 380, party: 6, kind: 'aut' },
-    { name: '익스트림 검은 마법사', req: 94380, preq: 107500, lv: 280, force: 1320, guard: 300, party: 6, kind: 'arc' },
+    { name: '익스트림 검은 마법사', req: 94380, preq: 107500, lv: 280, force: 1320, guard: 300, party: 6, kind: 'arc', fcap: 1.1 },
     { name: '노말 림보', req: 97161, preq: 108694, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
     { name: '카오스 칼로스', req: 90605, preq: 91603, lv: 285, force: 330, guard: 380, party: 6, kind: 'aut' },
     { name: '노말 벨로나', req: 85140, preq: 78554, lv: 280, force: 450, guard: 380, party: 3, kind: 'aut' },
@@ -91,7 +91,7 @@
     { name: '하드 세렌', req: 36020, preq: 10726, lv: 275, force: 200, guard: 380, party: 6, kind: 'aut' },
     { name: '이지 대적자', req: 33083, preq: 8153, lv: 270, force: 220, guard: 380, party: 3, kind: 'aut' },
     { name: '이지 칼로스', req: 30109, preq: 6579, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
-    { name: '하드 검은 마법사', req: 27530, preq: 5177, lv: 275, force: 1320, guard: 300, party: 6, kind: 'arc' },
+    { name: '하드 검은 마법사', req: 26500, preq: 5177, lv: 275, force: 1320, guard: 300, party: 6, kind: 'arc', fcap: 1.1 },
     { name: '노말 세렌', req: 25345, preq: 4645, lv: 270, force: 200, guard: 380, party: 6, kind: 'aut' },
     { name: '하드 진 힐라', req: 20923, preq: 2778, lv: 250, force: 900, guard: 300, party: 6, kind: 'arc' },
     { name: '하드 듄켈', req: 19798, preq: 2430, lv: 265, force: 850, guard: 300, party: 6, kind: 'arc' },
@@ -3215,10 +3215,14 @@
     if (d <= -40) return 0;
     return 2.5 * (40 + d) / 100;   /* v169: maplescouter 레벨 계수와 같은 정확값(올림 제거 · d=-9 77.5%) */
   }
-  function bossForceMult(have, need, kind) {
+  function bossForceMult(have, need, kind, cap) {
     const f = U.num(have), r = U.num(need), k = String(kind || 'aut') === 'arc' ? 'arc' : 'aut';
     if (!(r > 0)) return { mult: 1, max: 1, ratio: 1, kind: k };
-    const max = (k === 'arc') ? 1.5 : 1.25;
+    /* v206 — 상한(max)은 보스별 「상시 포스 배율」(b.fcap)을 우선해요: 검은 마법사 2종 1.1 · 없으면 아케인 1.5 · 어센틱 1.25.
+       maplescouter 툴팁 실측(IMG_4916): 검마 "아케인포스 1320 / 유저 1380 / 배율 100% · 최종뎀 9.09% 반감 (기준 1.1배 1452)".
+       검마는 요구 1,320의 1.3배(1,716)가 일반적으로 불가능해 상시 기준이 110%예요(다른 아케인 보스는 150%). */
+    const capN = U.num(cap);
+    const max = (k === 'arc') ? (capN > 0 ? capN : 1.5) : 1.25;
     /* 보유 포스를 알 수 없으면(심볼 정보 없음) 포스 배율은 건너뛰어요(풀 배율) */
     if (have === null || have === undefined || have === "" || !isFinite(Number(have))) return { mult: max, max: max, ratio: 1, kind: k };
     let m;
@@ -3239,15 +3243,17 @@
       else if (d >= 0) m = 1 + d * 0.005;
       else m = Math.max(0.05, 1 + d * 0.01);
     }
-    /* v169: 아케인포스가 부족(m<1)하면 사이트 반감은 기준 100% 대비 m (예: 하드 검은마법사 1270/1320 → 80%) */
-    const ratio = (k === 'arc' && m < 1) ? m : m / max;
+    /* v206 — 사이트 보스컷은 어느 구간이든 「기준 상시 배율」로 나눠요: 검마 1,270/1,320 → 80%/110%=72.7%,
+       1,380/1,320 → 100%/110%=90.9%(9.09% 반감) · 일반 아케인 1.3배 → 130%/150% · 어센틱 125% 기준.
+       (v169 의 m<1 이면 ratio=m 특례는 검마 상한을 100%로 잘못 본 데서 나온 값이라 제거했어요.) */
+    const ratio = m / max;
     return { mult: m, max: max, ratio: ratio, kind: k };
   }
   function bossCutMult(opts, boss) {
     const o = opts || {}, b = boss || {};
     const kind = String(b.kind || 'aut') === 'arc' ? 'arc' : 'aut';
     const lvM = bossLvMult(o.level, b.lv);
-    const fm = bossForceMult(kind === 'arc' ? o.arc : o.aut, b.force, kind);
+    const fm = bossForceMult(kind === 'arc' ? o.arc : o.aut, b.force, kind, b.fcap);
     const lvRatio = lvM / 1.2;
     const totalRatio = lvRatio * fm.ratio;
     /* 소수점 부동오차 여유 */
@@ -3285,7 +3291,7 @@
    *  hexaCut 35,176 기준 각 보스 요구 헥사환산을 ±0.02% 안에서 맞춘 값이에요. 옛 character/stat 경로는 원래 표 그대로. */
   var RECON_REQ_FIX = {
     '익스트림 스우': 62899, '노말 대적자': 51184, '노말 칼로스': 46810, '이지 카링': 39570, '하드 세렌': 36020,
-    '이지 대적자': 33088, '이지 칼로스': 30110, '하드 검은 마법사': 27528, '노말 세렌': 25345,
+    '이지 대적자': 33088, '이지 칼로스': 30110, '하드 검은 마법사': 26602, '익스트림 검은 마법사': 92710, '노말 세렌': 25345,
     '하드 진 힐라': 20924, '하드 듄켈': 19799, '카오스 더스크': 19309, '카오스 가엔슬': 21210,
     '하드 윌': 17984, '하드 루시드': 24558, '노말 진 힐라': 15667, '하드 데미안': 13736
   };
@@ -3293,7 +3299,7 @@
    *  요구치(레벨·포스 배율은 종전 표 그대로 두고 요구 헥사환산만 보정). v181 부터 RECON 경로의 제논 저스펙도 이 표를 우선해요. */
   var XENON_LOW_CUT_FIX = {
     '하드 힐데': 40599, '이지 카링': 36185, '하드 세렌': 33782, '이지 대적자': 29986, '이지 칼로스': 27052,
-    '하드 검은 마법사': 25452, '노말 세렌': 23873, '노멀 힐데': 20767, '하드 진 힐라': 19326, '하드 듄켈': 18287,
+    '하드 검은 마법사': 24470, '노말 세렌': 23873, '노멀 힐데': 20767, '하드 진 힐라': 19326, '하드 듄켈': 18287,
     '카오스 더스크': 17899, '카오스 가엔슬': 19574, '하드 윌': 16670, '하드 루시드': 23002,
     '노말 진 힐라': 14523, '하드 데미안': 12733, '하드 스우': 11300,
     '노말 더스크': 10050   /* 사이트(헥사300 기준) 1000% 이상 제외 → 엔진(헥사380 기준) 990% 로 남지 않게 */
@@ -3324,7 +3330,7 @@
       /* v169 — 레벨 반감은 «입장 레벨»이 아니라 «보스 몬스터 레벨»(bossLv)로 계산.
        *  patchBossGateLv 가 b.lv 를 입장 레벨로 덮어써서 익스트림 스우(190)·하드 검은마법사(255) 등이 틀어졌어요. */
       const bossLv = (b.bossLv != null && U.num(b.bossLv) > 0) ? U.num(b.bossLv) : b.lv;
-      const wm = bossCutMult(opts2, { lv: bossLv, force: b.force, kind: b.kind });
+      const wm = bossCutMult(opts2, { lv: bossLv, force: b.force, kind: b.kind, fcap: b.fcap });
       const xReq = state._xenLow ? xenonLowCutReq(b.name) : null;
       /* v181 — 제논 저스펙은 RECON 경로에서도 XENON_LOW_CUT_FIX 를 우선해요(v180 IMG_4850 17타일 기준) */
       const reqUse = (xReq != null) ? xReq : ((state._reconOn && RECON_REQ_FIX[b.name] != null) ? RECON_REQ_FIX[b.name] : b.req);
@@ -3332,7 +3338,7 @@
       const ratio = raw * wm.totalRatio;
       const band = cutBandOf(ratio, b.party);
       const verdict = band.label, cls = band.cls;
-      return { boss: b.name, req: reqUse, ratio, ratioRaw: raw, verdict, cls, tone: band.tone, party: b.party, lv: b.lv, bossLv: bossLv, force: b.force, guard: b.guard,
+      return { boss: b.name, req: reqUse, ratio, ratioRaw: raw, verdict, cls, tone: band.tone, party: b.party, lv: b.lv, bossLv: bossLv, force: b.force, fcap: b.fcap, guard: b.guard,
         kind: wm.kind, lvMult: wm.lvMult, lvRatio: wm.lvRatio, forceMult: wm.forceMult, forceMax: wm.forceMax,
         forceRatio: wm.forceRatio, totalRatio: wm.totalRatio, lvBadge: wm.lvBadge, fBadge: wm.fBadge };
     });
