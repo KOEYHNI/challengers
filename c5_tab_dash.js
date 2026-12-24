@@ -7463,36 +7463,53 @@
       .replace(/&lt;br\s*\/?&gt;/g, "<br>");
   }
 
-  /* 매주 금·토·일 오전 10시 자동 업데이트되는 이번 주 썬데이 메이플 데이터 */
+  /* 매주 목(금요일이 공휴일인 주 · 공지 조기 공개)·금·토·일 오전 10시 자동 업데이트되는 이번 주 썬데이 메이플 데이터
+     v205 — 2026-12-27(일) 스페셜 썬데이 메이플 (공식 이벤트 1453 · 12/24(목) 10:00 조기 공개 · 크리스마스 금요일 공휴일 주) */
   var SUNDAY_MAPLE = {
-    sundayDate: "2026-12-20",
+    sundayDate: "2026-12-27",
     title: "스페셜 썬데이 메이플",
     perks: [
-      "트레져 헌터 경험치 3배 & 등장 확률 2배",
-      "트레져 헌터 보물 발견 가능 횟수 15회로 증가 (하루 최대 15회)",
-      "룬 기본 지속시간 50% 증가 (룬 퍼시스턴스 중복 · 기본 지속시간에 곱적용)",
-      "룬 경험치 버프 +100% (기본 룬 300% · 축복의 룬 400%)",
-      "콤보킬 경험치 획득량 +300% (콤보킬 어드밴티지 중복)",
-      "사냥을 통해 획득할 수 있는 솔 에르다 2배 증가 (사냥 외 방법 제외)"
+      "어빌리티 재설정 명성치 비용 50% 할인 (어빌리티 고급 재설정에 쓰는 메소는 제외)",
+      "트레져 헌터 경험치 3배",
+      "주문의 흔적 강화 비용 50% 할인 (메소를 이용한 주문서 강화에 쓰는 메소는 제외)",
+      "스타포스 10성 이하에서 강화 시 1+1",
+      "21성 이하에서 스타포스 강화 시 파괴 확률 30% 감소 (슈페리얼 장비는 제외)",
+      "몬스터파크 클리어 경험치 추가 250% (평일 100% + 일요일 50% + 썬데이 250% = 400% · 익스트림 몬스터파크 제외)",
+      "[HEXA 스탯] 메인 스탯이 5레벨 이상일 때 메인 스탯의 강화 확률 20% 증가 (기존 확률에 곱적용)",
+      "몬스터 컬렉션 신규 몬스터 등록 확률 2배",
+      "몬스터 컬렉션 의문의 모몽 3개 지급 (교환 불가 · 영구 · 메이플ID당 1회 · 12/27(일) 23:59까지 수령)",
+      "사냥 시 소환되는 엘리트 몬스터 수 증가 (기존 1마리 → 3마리 · 어둠의 룬·엘리트 보스 등장 시 제외)"
     ],
     tips: [
-      "일요일 하루에 사냥 재화를 몰아 쓰는 날 — 소재(사냥)·경쿠·VIP 부스터를 12/20에 집중",
-      "트레져 헌터는 하루 15회까지니 룬·콤보킬이 겹치는 260~269 구간 사냥에 붙이기",
-      "솔 에르다 2배는 사냥 한정(보스·아이템 사용분 제외) — 일요일 사냥으로 6차 코강 재료까지 챙기기"
+      "몬파 경험치가 400%로 오르는 날 — 일요일에 몬스터파크 7판을 몰아서 돌려요 (익스트림 몬파는 제외)",
+      "스타포스 10성 이하 1+1 · 21성 이하 파괴 30% 감소 — 일요일까지 메소를 모아 10성 이하 부위를 한 번에 강화해요",
+      "어빌리티 명성치 재설정 50% 할인 · 주문의 흔적 강화 50% 할인 — 어빌리티와 주흔 작업도 일요일에 몰아서 해요",
+      "HEXA 스탯 메인 스탯이 5레벨 이상이면 강화 확률 +20% — 메인 스탯 5레벨을 먼저 찍고 일요일에 강화해요",
+      "트레져 헌터 경험치 3배 · 엘리트 몬스터 3마리 — 사냥도 일요일에 몰아서 해요",
+      "의문의 모몽 3개는 화면 왼쪽 이벤트 리스트에서 직접 받아요 — 12/27(일) 23:59 전에 꼭 챙겨요"
     ],
     image: "assets/sunday-maple.png",
-    url: "https://maplestory.nexon.com/News/Event/1450"
+    url: "https://maplestory.nexon.com/News/Event/1453"
   };
   root.C5_SUNDAY_MAPLE = SUNDAY_MAPLE;
+  /* v205 — 썬데이 카드 노출 창: 평소엔 금·토·일, 공휴일 주(금요일 공휴일) 목요일에 새 sundayDate 공지가 조기 공개되면 목요일 당일부터
+     · 어느 요일이든 이번 주 일요일(sundayDate)과 오늘이 같은 주일 때만 보여요 — 목요일에 아직 지난주 sundayDate 면 그대로 숨어요 */
+  function sundayWindow(now) {
+    var dow = now.getDay(); /* 4=목, 5=금, 6=토, 0=일 */
+    if (dow !== 4 && dow !== 5 && dow !== 6 && dow !== 0) return null;
+    var addDays = (dow === 4) ? 3 : (dow === 5) ? 2 : (dow === 6 ? 1 : 0);
+    var sun = new Date(now.getFullYear(), now.getMonth(), now.getDate() + addDays);
+    var sunYmd = ymd(sun);
+    if (!SUNDAY_MAPLE || !SUNDAY_MAPLE.sundayDate || SUNDAY_MAPLE.sundayDate !== sunYmd) return null;
+    return { dow: dow, sun: sun, sunYmd: sunYmd };
+  }
+  root.C5_SUNDAY_WINDOW = sundayWindow;
   function sundayMapleHtml() {
     try {
       var now = todayD();
-      var dow = now.getDay(); /* 5=금, 6=토, 0=일 */
-      if (dow !== 5 && dow !== 6 && dow !== 0) return "";
-      var addDays = (dow === 5) ? 2 : (dow === 6 ? 1 : 0);
-      var sun = new Date(now.getFullYear(), now.getMonth(), now.getDate() + addDays);
-      var sunYmd = ymd(sun);
-      if (!SUNDAY_MAPLE || !SUNDAY_MAPLE.sundayDate || SUNDAY_MAPLE.sundayDate !== sunYmd) return "";
+      var win = sundayWindow(now);
+      if (!win) return "";
+      var sun = win.sun;
       if ((!Array.isArray(SUNDAY_MAPLE.perks) || !SUNDAY_MAPLE.perks.length) && !SUNDAY_MAPLE.image) return "";
       var md = (sun.getMonth() + 1) + "/" + sun.getDate() + "(일)";
       var h = '<div class="c5d-sun"><div class="c5d-sun-h">'
@@ -7517,7 +7534,7 @@
       var sunTxt = [SUNDAY_MAPLE.title || ""].concat(SUNDAY_MAPLE.perks || [], SUNDAY_MAPLE.tips || []).join(" ");
       var evType = /미라클/.test(sunTxt) ? "miracle" : (/샤타|샤이닝|스타포스/.test(sunTxt) ? "shata" : "");
       if (SUNDAY_MAPLE.action === "price" || evType) {
-        h += '<button type="button" class="c5d-sun-go" data-sun-go="price" data-sun-ev="' + esc(evType) + '">💹 스펙업 효율 · 시세 스냅샷(12/15) 바로가기 →</button>';
+        h += '<button type="button" class="c5d-sun-go" data-sun-go="price" data-sun-ev="' + esc(evType) + '">💹 스펙업 효율 · 시세 스냅샷 바로가기 →</button>';
       }
       /* v141 — url 필드를 실제로 쓰이게 한다(전에는 값만 있고 링크가 없었어요) */
       if (SUNDAY_MAPLE.url) {

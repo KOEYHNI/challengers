@@ -5235,8 +5235,8 @@
       if (sm && sm.sundayDate) {
         var now = new Date(Date.now() + 9 * 3600000);
         var dow = now.getUTCDay();
-        if (dow === 5 || dow === 6 || dow === 0) {
-          var add = (dow === 5) ? 2 : (dow === 6 ? 1 : 0);
+        if (dow === 4 || dow === 5 || dow === 6 || dow === 0) {
+          var add = (dow === 4) ? 3 : (dow === 5) ? 2 : (dow === 6 ? 1 : 0);
           var sun = new Date(now.getTime() + add * 86400000);
           var sunYmd = sun.toISOString().slice(0, 10);
           if (sm.sundayDate === sunYmd) {
