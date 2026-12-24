@@ -3712,7 +3712,10 @@
     }
     return { html: h.join(""), ob: ob };
   }
-  function paintCw(api, box, openBossId) {
+  function paintCw(api, box, openBossId, live) {
+    /* live = v207 — 레벨 입력칸에서 타이핑 중(디바운스)일 때의 부분 갱신.
+       · <input data-k="level"> 와 .c5cw-lvwrap 는 손대지 않고, 그 앞뒤 형제(빠른 설정 안내·경고·보스 그리드·결과 영역)만
+         새 HTML 로 바꾼다 — innerHTML 재생성은 iOS 키보드·커서를 끊고, 중간 값이 덮이던 원인이었어요. */
     /* 일반 월드 — 챌린저스 포인트·티어 계산기는 이 캐릭터에 해당하지 않는다 (P0 · 2026-12-17 v124)
        · 전에는 일반 월드 캐릭터에도 프리셋·보스 타일·코인 총량이 그대로 떠서 체크·계산이 됐다
        · 저장값도 건드리지 않는다(계산기 상태를 아예 쓰지 않음) */
@@ -3770,9 +3773,11 @@
     h.push('<div class="c5cw-sec">');
     h.push('<div class="c5cw-lvwrap">');
     h.push('<div class="c5cw-lvtxt"><b>목표 레벨</b><span>기본값 = 캐릭터 Lv. · 260 ~ 295</span></div>');
-    h.push('<input type="number" class="c5cw-lvinp" data-k="level" min="260" max="295" step="1" placeholder="260~295" value="' + (st.level || "") + '"' +
+    h.push('<input type="number" class="c5cw-lvinp" data-k="level" min="260" max="295" step="1" inputmode="numeric" enterkeyhint="done" placeholder="260~295" value="' + (st.level || "") + '"' +
       /* 숫자 입력칸은 포커스 상태에서 휠을 굴리면 값이 바뀌다 — 스크롤하려다 레벨이 바뀌는 사고 방지 (P1) */
-      ' onwheel="this.blur();return false;" onfocus="this.dataset.old=this.value" onblur="if(this.dataset.old!==undefined){delete this.dataset.old;}">');
+      ' onwheel="this.blur();return false;" onfocus="this.dataset.old=this.value" onblur="if(this.dataset.old!==undefined){delete this.dataset.old;}"' +
+      /* v207 — Enter 로도 확정(blur → change) · 모바일 키패드에 '완료' */
+      ' onkeydown="if(event.key===\'Enter\'||event.keyCode===13){event.preventDefault();this.blur();}">');
     h.push('</div>');
     /* v193 — 주간 미션 참여 주차 셀렉트 없앰 — 주간 성장 미션은 포인트 0점(챌린저스 코인 1,500/주)이에요 */
     /* 레벨 입력이 범위를 벗어나 잘린 경우 그 사실을 보여 준다(조용히 바꾸지 않아요) */
@@ -3913,7 +3918,48 @@
          중간 티어를 건너뛰지 않는 문구로 합쳤다(아래 게이트 목록 줄이 본문) */
     }
     h.push('</div></div>');
-    box.innerHTML = h.join("");
+    var htmlAll = h.join("");
+    /* v207 — innerHTML 로 갈아엎는 동안 포커스된 레벨 입력칸이 제거되면 blur→change 가 그 자리에서 튀어
+       재진입 paint + «node to be removed» 오류가 났어요(프리셋 클릭 때 입력칸에 미확정 값이 있으면).
+       이때의 change 는 화면 갱신 부산물이라 box.onchange 가 box._cwPainting 을 보고 무시한다. */
+    box._cwPainting = true;
+    try {
+      if (live && box.querySelector && root.document && root.document.createElement) {
+      /* v207 — 입력칸 DOM 보존 부분 갱신. 구조가 예상과 다르면 통째로 그린다 */
+      var doneLive = false;
+      try {
+        var tmpLv = root.document.createElement("div");
+        tmpLv.innerHTML = htmlAll;
+        var oldC5c = box.querySelector(".c5c"), newC5c = tmpLv.querySelector(".c5c");
+        var oldSecL = oldC5c ? oldC5c.querySelector(".c5cw-sec") : null;
+        var newSecL = newC5c ? newC5c.querySelector(".c5cw-sec") : null;
+        var oldWrap = oldSecL ? oldSecL.querySelector(".c5cw-lvwrap") : null;
+        var newWrap = newSecL ? newSecL.querySelector(".c5cw-lvwrap") : null;
+        var oldResL = oldC5c ? oldC5c.querySelector(".c5cw-res") : null;
+        var newResL = newC5c ? newC5c.querySelector(".c5cw-res") : null;
+        if (oldC5c && newC5c && oldSecL && newSecL && oldWrap && newWrap && oldResL && newResL) {
+          var cL, iL, arrL = [];
+          /* ① .c5cw-sec 앞쪽(빠른 설정 버튼·안내) 교체 */
+          for (cL = oldC5c.firstChild; cL && cL !== oldSecL; cL = cL.nextSibling) arrL.push(cL);
+          for (iL = 0; iL < arrL.length; iL++) oldC5c.removeChild(arrL[iL]);
+          arrL = [];
+          for (cL = newC5c.firstChild; cL && cL !== newSecL; cL = cL.nextSibling) arrL.push(cL);
+          for (iL = 0; iL < arrL.length; iL++) oldC5c.insertBefore(arrL[iL], oldSecL);
+          /* ② .c5cw-sec 안의 lvwrap 뒤쪽(경고·빈 레벨 안내·보스 그리드) 교체 — lvwrap 은 그대로 둔다 */
+          for (cL = oldSecL.firstChild; cL; ) { var nxL = cL.nextSibling; if (cL !== oldWrap) oldSecL.removeChild(cL); cL = nxL; }
+          arrL = [];
+          for (cL = newWrap.nextSibling; cL; cL = cL.nextSibling) arrL.push(cL);
+          for (iL = 0; iL < arrL.length; iL++) oldSecL.appendChild(arrL[iL]);
+          /* ③ 결과 영역(.c5cw-res) 교체 */
+          oldC5c.replaceChild(newResL, oldResL);
+          doneLive = true;
+        }
+      } catch (eLive) { doneLive = false; }
+      if (!doneLive) box.innerHTML = htmlAll;
+      } else {
+        box.innerHTML = htmlAll;
+      }
+    } finally { try { box._cwPainting = false; } catch (eWp) {} }
 
     if (ob) {
       try {
@@ -3941,6 +3987,10 @@
     }
 
     function save() { st.touched = true; st.cwVer = 193; C5._write(C5._KEY_CW, st); }
+    /* v207 — 레벨 입력 디바운스 타이머. 확정(change·Enter)이나 다른 조작(프리셋 등) 때 반드시 취소해
+       늦게 도착한 타이머가 확정값을 덮어쓰지 않게 한다 */
+    var _lvT = null;
+    function cancelLvT() { if (_lvT) { try { clearTimeout(_lvT); } catch (eT) {} _lvT = null; } }
     /* 계산기는 독립 시뮬레이터 — 현황판(CH5.score)을 덮어쓰지 않고 계산기 내부만 갱신해요.
        다만 같은 화면의 '지금 계산값'·머리글 문구는 바로 맞추고, 현황판의 코인·점수 카드도
        api.rerender() 로 다시 그린다(코인 값이 옛 값으로 남던 문제 · P0 · 2026-12-17) */
@@ -3953,8 +4003,32 @@
       try { if (api && typeof api.rerender === "function") api.rerender(); } catch (eR) {}
       try { if (C5._api && C5._api !== api && typeof C5._api.rerender === "function") C5._api.rerender(); } catch (eR2) {}
     }
-    /* 레벨 입력 적용 — change(blur)·input(타자) 두 곳에서 같이 쓴다 */
+    /* v207 — 입력 중(타이핑) 실시간 반영.
+       · 중간 값("" · "2" · "28" 등 260 미만, 295 초과, 숫자 아님)은 절대 클램프하거나 입력칸 value 를 덮어쓰지 않는다.
+       · 유효한 정수(260~295)일 때만 st.level 을 바꿔 저장하고, <input> DOM 을 보존한 채
+         paintCw(..., true) 로 계산 영역(보스 게이트·티어 게이지·총점·헤드라인)만 다시 그린다.
+       · api.rerender()(전체 paint)는 부르지 않는다 — 입력칸이 파괴돼 커서·iOS 키보드가 튀었던 원인 */
+    function applyLevelLive(raw) {
+      raw = String(raw == null ? "" : raw).trim();
+      if (!/^\d+$/.test(raw)) return false;
+      var n = parseInt(raw, 10);
+      if (n < 260 || n > 295) return false;
+      if (st.level === n && st.lvManual && !box._cwLvMsg && !box._cwPresetNote) return true;   /* 이미 같은 값 — 다시 그리지 않음 */
+      st.level = n;
+      st.lvManual = true;
+      box._cwLvMsg = "";
+      box._cwPresetNote = "";
+      save();
+      paintCw(api, box, openBossId, true);
+      try {
+        var curL = C5.cwResult();
+        syncScoreTexts(curL.totalPoint, curL.tier ? curL.tier.name : "", true, cwBasisText(C5._cwEffective()));
+      } catch (eL) {}
+      return true;
+    }
+    /* 레벨 입력 확정 — change(blur)·Enter 에서 부른다. 범위 밖은 260~295 로 클램프 + 안내(_cwLvMsg) */
     function applyLevel(raw, refocus) {
+      cancelLvT();   /* v207 — 대기 중인 입력 타이머가 확정값을 덮어쓰지 않게 */
       raw = String(raw == null ? "" : raw).trim();
       var n = raw === "" ? 0 : int(raw, 0);
       /* 조용히 잘라 버리면 사용자는 왜 숫자가 바뀌었는지 모른다 → 안내를 남긴다 */
@@ -3977,6 +4051,7 @@
       }
     }
     box.onclick = function (e) {
+      cancelLvT();   /* v207 — 프리셋·초기화 등 다른 조작 전에 대기 중인 레벨 입력 타이머 취소 */
       var t = e.target.closest ? e.target.closest("[data-a]") : null;
       if (!t) {
         if (openBossId && !(e.target.closest && e.target.closest(".c5cw-tip"))) {
@@ -4060,19 +4135,22 @@
       }
     };
     box.onchange = function (e) {
+      /* v207 — 화면 갱신 중 제거되는 입력칸의 blur→change(paint 재진입)는 무시 */
+      if (box._cwPainting || root._IN_PAINT) return;
       var t = e.target, key = t.getAttribute && t.getAttribute("data-k");
       if (key !== "level") return;
       applyLevel(t.value, false);
     };
     /* 레벨 입력은 blur(change)를 기다리지 않고 타자와 동시에 반영한다 (P1 · 2026-12-17)
-       · 280ms 디바운스 후 다시 그리고 입력칸에 포커스만 돌려 준다(숫자 입력이라 커서 유지가 단순) */
-    var _lvT = null;
+       · v207 — 280ms 디바운스 뒤 applyLevelLive 로 '유효한 값(260~295)'만 입력칸 보존 부분 갱신.
+         예전에는 applyLevel(v, true) 가 통째로 다시 그려 중간 값 "2"·"28" 이 260으로 클램프되고
+         입력칸이 파괴돼 커서·iOS 키보드가 튀었어요(사용자 제보: 286이 안 쳐짐) */
     box.oninput = function (e) {
       var t = e.target;
       if (!t || !t.getAttribute || t.getAttribute("data-k") !== "level") return;
       var v = t.value;
-      if (_lvT) clearTimeout(_lvT);
-      _lvT = setTimeout(function () { _lvT = null; applyLevel(v, true); }, 280);
+      cancelLvT();
+      _lvT = setTimeout(function () { _lvT = null; applyLevelLive(v); }, 280);
     };
     /* 화면을 처음 그릴 때도 '지금 계산값'을 현재 상태로 맞춘다(프리셋 기본값 포함)
        · 머리글 문구: 실제 캐릭터(Lv.260+)가 있으면 '내 캐릭터 기준', 없어서 목표 프리셋을

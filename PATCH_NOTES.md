@@ -1,3 +1,22 @@
+## v207 (2026-12-25 00:15 KST · 🛠️ 티어 계산기 목표 레벨 입력 버그 수정 — 타이핑 중 클램프·입력칸 DOM 재생성 제거 · 전직업 공통)
+
+- **🐛 사용자 제보**: "티어계산기목펴레벨숫자입력하면" · "이상하게쳐짐" · "286을치거싶은데안쳐짐" (첨부 영상 `ScreenRecording_12-24-2026 23-54-32`).
+- **원인 (`c5_calc.js` `applyLevel` · `box.oninput` · `afterChange`)**:
+  - `oninput` 이 280ms 디바운스 뒤 `applyLevel(v, true)` 를 불렀는데, 입력 중간 값("2" · "28" 등 260 미만)이 `n > 0 && n < 260` 조건에 걸려 `st.level = 260` 으로 강제 클램프됐어요.
+  - `paintCw`(box 전체 innerHTML 재생성) + `afterChange`(`api.rerender()` = 앱 전체 paint)가 `<input data-k="level">` DOM 을 파괴·재생성해 포커스·커서가 망가지고 iOS 키보드가 튀었어요.
+  - `onchange` · 프리셋 클릭 때 대기 중인 `_lvT` 타이머를 `clearTimeout` 하지 않아 이전 입력이 프리셋을 덮어쓸 수 있었어요.
+  - 입력칸이 포커스된 채 값이 바뀐 상태로 프리셋을 누르면 innerHTML 교체 중 blur→change 가 재진입해 «node to be removed» 오류가 나며 입력값이 프리셋을 덮었어요.
+- **수정 (전직업 공통 · `RECON` · 보스컷 · 프리셋 · 저장값 로직 불변)**:
+  - `applyLevelLive(raw)` 신설 — `^\d+$` 이고 `260 <= n <= 295` 인 유효 정수일 때만 `st.level` 갱신·저장, 중간 값(빈 칸 · "2" · "28" · "300" · 문자)은 클램프도 덮어쓰기도 하지 않아요.
+  - `paintCw(api, box, openBossId, live)` — live 모드는 `.c5cw-lvwrap` · `<input data-k="level">` DOM 을 그대로 두고 앞뒤 형제(빠른 설정 안내 · 경고 · 보스 그리드 · `.c5cw-res` 결과 · 티어 게이지 · 헤드라인)만 새 HTML 로 교체 + `syncScoreTexts` 로 '지금 계산값'만 갱신(`api.rerender()` 호출 안 함).
+  - `cancelLvT()` — 확정(change · Enter) · 프리셋/초기화 등 `box.onclick` · `box.oninput` 재예약 때 대기 중 `_lvT` 취소.
+  - 확정(change/blur/Enter)에서 `""`→0점 안내, `<260`→260, `>295`→295 클램프 + `_cwLvMsg` 안내 후 `save()` · `paintCw()` · `afterChange(api)`.
+  - `box._cwPainting` · `root._IN_PAINT` 가드로 화면 갱신 중 제거되는 입력칸의 blur→change 재진입을 무시.
+  - 입력칸에 `inputmode="numeric"` · `enterkeyhint="done"` · Enter→blur(확정) 추가.
+  - `?v=206`→`?v=207` 26곳(미니앱·레포) · `PATCH_NOTES.md` · `notes.md` v207.
+- **검증**: `tests/c5/v207_test.py` 신규(62 PASS · 0 FAIL) — Playwright 실측 1440×900 · 390×844: 280 전체 삭제 → 350ms 간격 2 → 8 → 6 = **286 유지**(260 으로 안 튐 · 입력칸 DOM·포커스 유지) · 286 즉시 Lv.286 기준 **26,700점 · 플래티넘**('지금 계산값' 도 같이) · 280→끝자리 삭제·6 = 286 · 250→blur **260**+안내 · 300→blur **295**+안내 · 빈 칸→blur **0점** 안내 · 디바운스 대기 중 마스터 프리셋 → **282 · 71,400 · 마스터 유지** · 270→Enter 확정 · JS 오류 0. `render_test.py`(168/0/0) · `dom_test.py`(0) · `link_test.py`(35/0) · 기존 회귀 v142~v206 0 FAIL · `?v=207` 26곳 · `?v=206` 0곳.
+- **배포**: (배포 후 기록)
+
 ## v206 (2026-12-24 19:30 KST · 하드·익스트림 검은 마법사 아케인포스 배율 기준 교정 — 보스별 상시 배율 `fcap` 110% · 전직업 공통)
 
 - **⚔️ 검은 마법사 아케인포스 반감 과대 계산 수정 (`core.js` `bossForceMult`·`bossCutMult` · `fcap`)**
