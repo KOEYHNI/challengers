@@ -54,7 +54,7 @@
       return w;
     } catch (e) { return ""; }
   }
-  /* 캐릭터 레벨 — 일반 월드에서 유료 패스(제네시스·PLUS)를 살 수 있는지 판단할 때만 본다 (v133) */
+  /* 캐릭터 레벨 — 일반 월드에서 유료 패스(제네시스)를 살 수 있는지 판단할 때만 본다 (v133) */
   var PASS_BUY_LV = 255;
   function charLvOf() {
     try {
@@ -259,7 +259,7 @@
            "제네시스 무기 22성 (해방 필수)",
            "파풀마·여명 얼굴/귀고리 직작은 교체 대상"],
       roadTo: 285, libMode: "need", libNeed: true,
-      lib: "해방 필수 + PLUS(벨로나 2/18)까지",
+      lib: "해방 필수 · 벨로나(2/18)까지",
       note: "<b>150,000점 + 익스트림 힐데 1인</b>(추정컷 63,000)<br>· 22성 · 에테르넬 · 칠흑 다수<br>· 이 구간만 과감한 세팅이 정당",
       gate: { diff: "extreme", cut: 63000, txt: "힐데 익스트림 1인 · 추정컷 헥사환산 63,000" },
       plan: { lv: 285, lvPt: 23700, bossNeed: 129700,
@@ -659,6 +659,8 @@
     var nm = "";
     try { nm = String((root.CH5 && root.CH5.state && root.CH5.state.name) || ""); } catch (e) { nm = ""; }
     var k = String((p && p.goal) || "").trim();
+    /* v208 — 에메랄드·다이아·마스터 목표 제거: 저장값이 남아 있어도 gm285로 폴백 */
+    if (k === "emerald" || k === "diamond" || k === "master") k = "gm285";
     if (P[k]) { _goalMemo = { name: nm, key: k }; return k; }
     if (k) return "gm285";                                   /* 모르는 키 — 기본 목표 */
     if (_goalMemo.key && _goalMemo.name === nm) return _goalMemo.key;   /* 잠깐 빈 설정 — 직전 목표 유지 */
@@ -769,18 +771,18 @@
     out.label = out.goal.label || (t.tier + " · Lv." + base.lv);
     /* 39차 — 패스 4종은 설정값 하나만 본다(기본 OFF). 예전에는 "명시적으로 false가 아니면 ON"이라
        구매하지 않은 패스도 아이템 루트에 보상처럼 떴다 (P0 #1)
-       v133 — 일반 월드 캐릭터가 Lv.255 미만이면 제네시스 패스·PLUS 는 살 수 없어요.
+       v133 — 일반 월드 캐릭터가 Lv.255 미만이면 제네시스 패스는 살 수 없어요.
               챌린저스에서 켜 둔 설정값이 남아 있어도 이 캐릭터의 패스로 쓰지 않는다(기준 분리). */
     var pe = pEff(p);
     out.pass = passSummary(pe);
     out.genPass = pe.genPass === true;
-    out.genPlus = pe.genPlus === true;
+    out.genPlus = false;   /* v208 — 옛 4번째 패스 제거 */
     out.expPass = pe.expPass === true;
     out.premPass = pe.premPass === true;
     out.passLvBlocked = !!(out.generalWorld && charLvOf() > 0 && charLvOf() < PASS_BUY_LV);
     return out;
   }
-  /* 이 캐릭터에 쓸 수 있는 패스 설정 — 일반 월드 Lv.255 미만이면 제네시스·PLUS 만 끈다 */
+  /* 이 캐릭터에 쓸 수 있는 패스 설정 — 일반 월드 Lv.255 미만이면 제네시스 패스만 끈다 */
   function pEff(p) {
     p = p || {};
     var gw = !!gwWorld();
@@ -799,7 +801,7 @@
       } catch (eOwn) { ownPass = null; }
       if (ownPass !== true) blocked = true;      /* 갖고 있다는 사실값이 없으면 기본 OFF */
     }
-    if (!blocked || (!p.genPass && !p.genPlus)) return p;
+    if (!blocked || !p.genPass) return p;
     var o = {};
     for (var f in p) if (Object.prototype.hasOwnProperty.call(p, f)) o[f] = p[f];
     o.genPass = false; o.genPlus = false;
@@ -812,7 +814,6 @@
     if (p.expPass) t.push("EXP");
     if (p.premPass) t.push("프리미엄");
     if (p.genPass) t.push("제네시스");
-    if (p.genPlus) t.push("PLUS");
     return t.length ? t.join(" · ") : "무과금";
   }
   function rowTag(id) {

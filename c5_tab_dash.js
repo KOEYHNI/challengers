@@ -1706,7 +1706,6 @@
       if (pr.expPass) tags.push("EXP 패스");
       if (pr.premPass) tags.push("프리미엄 패스");
       if (pr.genPass) tags.push("제네시스 패스");
-      if (pr.genPlus) tags.push("제네시스 PLUS");
     }
     return '<div class="c5d-prefbar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font-size:10.5px">'
       + '<span style="color:#fca5a5;font-weight:700">🎯 목표 Lv.' + (g.lv || 285) + ' · ' + esc(g.name || "그랜드마스터") + '</span>'
@@ -2288,7 +2287,7 @@
         { id: "t1_server", t: "챌린저스 <b>1~3 서버</b>에서 캐릭터 만들기", m: "본섭 <b>일반 월드</b> 리프 (에오스·헬리오스 제외)" },
         { id: "t1_200", t: "<b>테라 블링크</b>로 200레벨까지", m: "슈피겔만 모자로 건너뛰기 → 60·100·200 전직" },
         { id: "t1_260", t: "260레벨까지 바로 올리기", m: "<b>버닝 BEYOND MAX(1+1)</b> + <b>솔 야누스 30레벨</b> 지원 수령" },
-        { id: "t1_pass", t: "패스 4종 켜기", m: "<b>EXP</b> · <b>프리미엄</b> · <b>제네시스</b> · <b>PLUS</b>" },
+        { id: "t1_pass", t: "패스 3종 켜기", m: "<b>EXP</b> · <b>프리미엄</b> · <b>제네시스</b>" },
         { id: "t1_dvaoff", t: "<b>D.Va 자폭</b> 자동 발동 끄기", m: "<b>260 전엔 꼭 끄기</b> · 경험치 증가 효과가 안 붙어요 · 하루 1회, 최대 5회까지 쌓여요", hot: true },
         { id: "t1_gift", t: "겨울·쇼케이스 선물 받기", m: "에르다 10 · 조각 300" },
         { id: "t1_crimson", t: "크림슨 메카베리 받을 캐릭터 정하기", m: "12/30 23:59까지 · 280레벨 이상만 받아요 → 12/30까지 280을 못 넘으면 <b>본섭 캐릭터</b>로 (12/31 02:00 만료)" }
@@ -2329,11 +2328,11 @@
       ]
     },
     {
-      id: "s4", n: "STEP 4", icon: "👑", title: "제네시스 PLUS ~ 본섭 이전 준비 (1/21~3/18 점검 전)",
+      id: "s4", n: "STEP 4", icon: "👑", title: "해방 후 ~ 본섭 이전 준비 (1/21~3/18 점검 전)",
       cond: function () { return ymd(today()) >= "2027-01-21"; },
       condTxt: function () { return ymd(today()) < "2027-01-21" ? "1/21 세렌부터" : "지금"; },
       items: [
-        { id: "t1_p1", t: "제네시스 PLUS <b>세렌</b>", m: "01/21" },
+        { id: "t1_p1", t: "<b>세렌</b>", m: "01/21" },
         { id: "t1_p2", t: "<b>칼로스</b>", m: "01/28" },
         { id: "t1_p3", t: "<b>대적자</b>", m: "02/04 · 코인 총 10,500개" },
         { id: "t1_p4", t: "<b>카링</b>", m: "02/11" },
@@ -2366,7 +2365,7 @@
     try { if (st && typeof st.expired === "function" && st.expired()) return false; } catch (e0) {}
     if (!g) return true;
     if (st.id === "s3") return g.lv >= 280 || g.pt >= 70000;      /* 해방·280+ 단계 */
-    if (st.id === "s4") return g.lv >= 281 || g.pt >= 110000;     /* 제네시스 PLUS ~ 리프 */
+    if (st.id === "s4") return g.lv >= 281 || g.pt >= 110000;     /* 해방 후 ~ 리프 */
     return true;
   }
   function stepItemAllowed(id, g) {
@@ -8161,7 +8160,7 @@
         { date: "2026-12-17", time: "09:00", title: "챌린저스 시즌5 오픈" },
         { date: "2026-12-30", time: "", title: "크림슨 메카베리 수령" },
         { date: "2027-01-01", time: "", title: "제네시스 무기 최단 해방" },
-        { date: "2027-01-21", time: "", title: "제네시스 PLUS 세렌 · 주간 초기화" },
+        { date: "2027-01-21", time: "", title: "세렌 · 주간 초기화" },
         { date: "2027-03-17", time: "23:59", title: "시즌 종료" },
         { date: "2027-03-31", time: "23:59", title: "리프 마감" }
       ];

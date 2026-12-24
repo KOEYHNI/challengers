@@ -2061,7 +2061,7 @@
     var g = "gm285";
     try {
       var pr = root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null;
-      if (pr && pr.goal && CW_PRESETS[pr.goal]) g = pr.goal;
+      if (pr && pr.goal && (pr.goal === "gm281" || pr.goal === "gm285" || pr.goal === "challenger") && CW_PRESETS[pr.goal]) g = pr.goal;
     } catch (e) {}
     var p = CW_PRESETS[g] || CW_PRESETS.gm285;
     var bosses = {}, k;
@@ -2482,7 +2482,7 @@
   }
 
   /* ── 6-1. 해방 계산기 ─────────────────────────────────────────────────── */
-  /* 온보딩·설정의 패스 선택(genPass·genPlus) — 계산기 기본값이 이 값을 따르게 한다(37차) */
+  /* 온보딩·설정의 패스 선택(genPass, genPlus는 항상 false) — 계산기 기본값이 이 값을 따르게 한다(37차) */
   function prefsOf() {
     try { if (root.CH5 && typeof root.CH5.prefs === "function") return root.CH5.prefs() || {}; } catch (e) {}
     return {};
@@ -2497,8 +2497,7 @@
     return libPassForChar(pf.genPass === true);
   }
   function canonPlus() {
-    var pf = prefsOf();
-    return pf.genPlus === true || pf.genesisPlus === true;
+    return false;   /* v208 — 옛 4번째 패스 제거: 저장값과 무관하게 항상 false */
   }
   function libDefaults(api) {
     var lib = api && api.liberation ? api.liberation() : null;
@@ -3738,9 +3737,9 @@
     var h = [];
     h.push('<div class="c5c">');
 
-    /* 1. 빠른 설정 — 등록 모달과 동일한 6개 목표 + 초기화 */
+    /* 1. 빠른 설정 — 목표 3개(281+그마 · 285+그마 · 챌린저) + 초기화 */
     h.push('<div class="c5c-row"><span class="c5c-f">빠른 설정</span>');
-    ["emerald", "diamond", "master", "gm281", "gm285", "challenger", "reset"].forEach(function (k) {
+    ["gm281", "gm285", "challenger", "reset"].forEach(function (k) {
       var pv = CW_PRESETS[k] || {};
       var tip = (k === "reset")
         ? "목표 레벨·보스 선택·점수를 모두 비움(0점 · 저장값도 비움) — 현황판·캐릭터 기록·설정은 그대로예요"
@@ -3753,15 +3752,13 @@
        · 숫자는 cwPresetFor() 가 계산한 값만 쓴다(하드코딩 금지 — 표가 바뀌면 같이 바뀌게)
        · '최소 조합'이 아니라 '목표 티어 루트(예시)' — 실제 값은 목표보다 여유가 있다 */
     h.push('<div class="c5c-note"><b>빠른 설정 = 목표 티어 루트(예시 조합)</b><br>');
-    ["emerald", "diamond", "master", "gm281", "gm285", "challenger"].forEach(function (k) {
+    ["gm281", "gm285", "challenger"].forEach(function (k) {
       var pf = null;
       try { pf = cwPresetFor(k); } catch (e0) { pf = null; }
       if (!pf) return;
       h.push('· ' + esc((CW_PRESETS[k] || {}).label || k) + ' ' + comma(pf.total) + '점'
         + (pf.target ? ' <span class="c5c-sub">(목표 ' + comma(pf.target) + ' · +' + comma(Math.max(0, pf.total - pf.target)) + ')</span>' : '')
-        + (k === "master" ? ' (힐데 노멀)' : (k === "gm281" || k === "gm285" ? ' (+ 힐데 하드)' : (k === "challenger" ? ' (+ 힐데 익스트림)' : '')))
-        /* 메이린 입장 레벨 — 이 루트들에는 메이린(노멀)이 들어 있는데 Lv.260 조건이 안 보였다 (v126) */
-        + ((k === "emerald" || k === "diamond" || k === "master") ? ' <span class="c5c-sub">· 메이린(노멀) <b>입장 Lv.260</b></span>' : '')
+        + (k === "gm281" || k === "gm285" ? ' (+ 힐데 하드)' : (k === "challenger" ? ' (+ 힐데 익스트림)' : ''))
         + '<br>');
     });
     h.push('· <b>메이린(노멀)</b> = 입장 <b>Lv.260</b> + 챌린저스 월드·아이템 버닝 미션 진행 캐릭터만 · 1인 격파만 인정<br>');
@@ -6985,7 +6982,7 @@
       keep.unshift("· 위 카드(①)는 <b>챌린저스 패스 ×3</b> 기준 일정이라 이 캐릭터의 패스 OFF(×1) 날짜와 달라요 — ①은 「패스 ON이면 이대로」라는 기준표예요.");
     } else {
       head = "② <b>" + basisLbl + "</b>" + lvTag + " — 패스 ON(흔적 3배) → 최단 <b>" + ko + " 해방</b>" +
-        (canonPlus() ? " · PLUS로 벨로나(2/18) 이후 에디셔널 잠재" : " · 벨로나 해방은 PLUS 필요");
+        " · 벨로나(2/18) 해방 후 에디셔널 잠재 작업을 시작해요";
     }
     return [head].concat(keep).join("<br>");
   }

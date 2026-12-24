@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=207" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=207">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=207">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=207">
+<link rel="icon" href="favicon.ico?v=208" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=208">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=208">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=208">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -581,6 +581,9 @@ section[id],.sec,details{scroll-margin-top:64px}
 .c5m-lbl span{font-size:10px;font-weight:500;color:#7e8699}
 .c5m-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .c5m-chips.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.c5m-chips.g3 .c5m-chip{padding:8px 7px;min-width:0}
+.c5m-chips.g3 .c5m-chip b{font-size:11px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.c5m-chips.g3 .c5m-chip small{font-size:9px;overflow-wrap:anywhere}
 .c5m-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 9px;border-radius:10px;background:#1a1a1a;border:1px solid #2c2c2c;color:#cfd6e6;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
 .c5m-chip b{font-size:11.5px;font-weight:700;color:#eef1f7}
 .c5m-chip small{font-size:9.5px;color:#8e96a8;line-height:1.25}
@@ -855,7 +858,8 @@ input[type=number]{font-variant-numeric:tabular-nums}
   html body .tab{min-height:44px}
   html body .qchip, html body .c5d-calgo, html body .c5d-sun-go{min-height:44px}
   /* 수동 모달의 패스·목표 칩 — 길이에 따라 들쭉날쭉하게 줄바꿈되던 것을 2열 고정 (직업 줄은 제외) */
-  html body #mprefs-pass, html body #mprefs-goal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+  html body #mprefs-pass, html body #mprefs-goal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+  html body #mprefs-pass .mchip2, html body #mprefs-goal .mchip2{font-size:10px;padding:4px 6px}
   html body .mchip2{justify-content:flex-start;white-space:normal;text-align:left;width:100%;min-height:44px;line-height:1.25}
   html body .mchip2 .mchk{flex:none;margin-right:4px}
   html body .crow, html body .c5r-row, html body .arow{min-height:44px}
@@ -1077,7 +1081,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" src="assets/challengers-logo.png?v=207" alt="챌린저스 월드">챌린저스 가이드</h1>
+        <h1><img class="hlogo" src="assets/challengers-logo.png?v=208" alt="챌린저스 월드">챌린저스 가이드</h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1172,30 +1176,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=207" defer></script>
-<script src="c5_item_icons.js?v=207" defer></script>
-<script src="c5_skill_icons.js?v=207" defer></script>
-<script src="c5_calc.js?v=207" defer></script>
-<script src="c5_hero.js?v=207" defer></script>
+<script src="c5_icons.js?v=208" defer></script>
+<script src="c5_item_icons.js?v=208" defer></script>
+<script src="c5_skill_icons.js?v=208" defer></script>
+<script src="c5_calc.js?v=208" defer></script>
+<script src="c5_hero.js?v=208" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=207" defer></script>
-<script src="c5_jobs_p2.js?v=207" defer></script>
-<script src="c5_jobs_p3.js?v=207" defer></script>
-<script src="c5_jobs_hexa.js?v=207" defer></script>
+<script src="c5_jobs_data.js?v=208" defer></script>
+<script src="c5_jobs_p2.js?v=208" defer></script>
+<script src="c5_jobs_p3.js?v=208" defer></script>
+<script src="c5_jobs_hexa.js?v=208" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=207" defer></script>
-<script src="class_coef_extra.js?v=207" defer></script>
-<script src="core.js?v=207" defer></script>
-<script src="c5_spec.js?v=207" defer></script>
+<script src="job_cuts_extra.js?v=208" defer></script>
+<script src="class_coef_extra.js?v=208" defer></script>
+<script src="core.js?v=208" defer></script>
+<script src="c5_spec.js?v=208" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=207" defer></script>
-<script src="c5_tab_dash.js?v=207" defer></script>
-<script src="c5_gh_nexon.js?v=207" defer></script>
-<script src="c5_tab_road.js?v=207" defer></script>
-<script src="c5_janus_imgs.js?v=207" defer></script>
-<script src="c5_janus_imgs2.js?v=207" defer></script>
-<script src="c5_janus_imgs3.js?v=207" defer></script>
-<script src="c5_tab_rest.js?v=207" defer></script>
+<script src="c5_goal.js?v=208" defer></script>
+<script src="c5_tab_dash.js?v=208" defer></script>
+<script src="c5_gh_nexon.js?v=208" defer></script>
+<script src="c5_tab_road.js?v=208" defer></script>
+<script src="c5_janus_imgs.js?v=208" defer></script>
+<script src="c5_janus_imgs2.js?v=208" defer></script>
+<script src="c5_janus_imgs3.js?v=208" defer></script>
+<script src="c5_tab_rest.js?v=208" defer></script>
 <script>
 (function(){
 "use strict";
@@ -2268,7 +2272,7 @@ var STEPS = [
       {id:"t1_server", t:"챌섭 <b>1~3 서버</b> 선택", m:"본섭 <b>일반 월드</b> 리프 (에오스·헬리오스 제외)"},
       {id:"t1_200", t:"<b>테라 블링크</b> → 200", m:""},
       {id:"t1_260", t:"260 즉시 찍기", m:"<b>버닝 BEYOND MAX(1+1)</b> + <b>솔 야누스 30레벨</b> 지원 수령"},
-      {id:"t1_pass", t:"패스 4종 활성화", m:"<b>EXP</b> · <b>프리미엄</b> · <b>제네시스</b> · <b>PLUS</b>"},
+      {id:"t1_pass", t:"패스 3종 활성화", m:"<b>EXP</b> · <b>프리미엄</b> · <b>제네시스</b>"},
       {id:"t1_dvaoff", t:"<b>D.Va 자폭</b> 자동 발동 OFF", m:"<b>260 전 필수</b> · 메플ID당 일 1회 · 경쿠 미적용", hot:true},
       {id:"t1_gift", t:"겨울 · 쇼케이스 선물 수령", m:"에르다 10 · 조각 300"},
       {id:"t1_crimson", t:"크림슨 수령 캐릭 결정", m:"12/31 02시 만료 · 280+ 전용 → 12/30까지 280 미달이면 <b>다꺼</b>"}
@@ -2311,12 +2315,12 @@ var STEPS = [
     ]
   },
   {
-    id:"s4", n:"STEP 4", icon:"👑", title:"제네시스 PLUS ~ 리프 대비 (1/21~3/18 점검 전)",
+    id:"s4", n:"STEP 4", icon:"👑", title:"해방 후 ~ 리프 대비 (1/21~3/18 점검 전)",
     from: dateAt(2027,1,21),
     cond:function(){ return dayStr() >= "2027-01-21"; },
     condTxt:function(){ return dayStr() < "2027-01-21" ? "1/21 세렌부터" : "지금"; },
     items:[
-      {id:"t1_p1", t:"제네시스 PLUS <b>세렌</b>", m:"01/21"},
+      {id:"t1_p1", t:"<b>세렌</b>", m:"01/21"},
       {id:"t1_p2", t:"<b>칼로스</b>", m:"01/28"},
       {id:"t1_p3", t:"<b>대적자</b>", m:"02/04 · 코인 총 10,500개"},
       {id:"t1_p4", t:"<b>카링</b>", m:"02/11"},
@@ -2679,7 +2683,7 @@ function todoActions(){
     out.push(["em","검밑솔 · 하드 힐데","그랜드마스터 조건"]);
   } else {
     out.push(["em","그랜드마스터 110,000점","하드 힐데 1인 격파"]);
-    out.push(["em","제네시스 PLUS 주간","세렌→칼로스→대적자→카링→벨로나"]);
+    out.push(["em","해방 후 주간 보스","세렌→칼로스→대적자→카링→벨로나"]);
   }
   var gaps = [];
   for (var i = 0; i < EQ.length; i++){
@@ -2878,7 +2882,7 @@ function p2(){
       qrow('t1_server','챌섭 <b>1~3 서버</b> 선택','본섭 <b>일반 월드</b> 리프 (에오스·헬리오스 제외)')
     + qrow('t1_200','<b>테라 블링크</b> → 200','')
     + qrow('t1_260','260 즉시 찍기','<b>버닝 BEYOND MAX(1+1)</b> + <b>솔 야누스 30레벨</b> 지원 수령')
-    + qrow('t1_pass','패스 4종 활성화','<b>EXP</b> · <b>프리미엄</b> · <b>제네시스</b> · <b>PLUS</b>')
+    + qrow('t1_pass','패스 3종 활성화','<b>EXP</b> · <b>프리미엄</b> · <b>제네시스</b>')
     + qrow('t1_gift','겨울 · 쇼케이스 선물 수령','에르다 10 · 조각 300')
     + qrow('t1_crimson','크림슨 수령 캐릭 결정','12/31 02시 만료 · 280+ 전용 → 12/30까지 280 미달이면 <b>다꺼</b>'));
 
@@ -2892,7 +2896,7 @@ function p2(){
     + qrow('t1_w2','<span class="mono">12/24~12/30</span> · 2주차','270~275 · 블루베리 1장 32%대 · 루윌 · 진힐라')
     + qrow('t1_w34','<span class="mono">12/31~01/14</span> · 3~4주차','280+ · 검밑솔 · 제네시스 해방'));
 
-  h += sec('🔓','제네시스 PLUS 5주','01/21~02/18 · 이지 이상 파티 가능',
+  h += sec('🔓','해방 후 주간 보스 5주','01/21~02/18 · 이지 이상 파티 가능',
       qrow('t1_p1','<span class="mono">01/21</span> · 세렌','')
     + qrow('t1_p2','<span class="mono">01/28</span> · 칼로스','')
     + qrow('t1_p3','<span class="mono">02/04</span> · 대적자','코인 총 10,500개')
@@ -5165,7 +5169,7 @@ function applyManualAll(closeAfter){
   var naught = (emptyLv && !ch && !manualLv());
   var emsg = '레벨이 비어 있고 바뀐 <b>패스·목표</b>도 없어 <b>저장할 내용이 없어요</b> — <b>1~300</b> 숫자를 넣어 주세요';
   var emsg2 = '레벨은 그대로 두고 <b>패스·목표</b>만 저장했어요';
-  /* 52차 (v131 P1) — 일반 월드 캐릭터에 «패스 제네시스·PLUS · 목표 285+그마»를 찍지 않아요.
+  /* 52차 (v131 P1) — 일반 월드 캐릭터에 «패스 제네시스 · 목표 285+그마»를 찍지 않아요.
      · 저장 요약이 챌린저스 월드 설정을 그대로 보여 줘서, 일반 월드 캐릭터를 쓰는 사람에게
        「내 캐릭터에 챌섭 패스가 적용됐어요」처럼 읽혔어요. 일반 월드는 레벨·직업만 써요. */
   var gwNow = isGeneralWorldData(state.data);
@@ -5513,7 +5517,7 @@ var maccDraft = null;
 function maccDraftGet(){
   if (!maccDraft) {
     var p = readPrefs();
-    maccDraft = { expPass: !!p.expPass, premPass: !!p.premPass, genPass: !!p.genPass, genPlus: !!p.genPlus, goal: p.goal, job: manualJob() };
+    maccDraft = { expPass: !!p.expPass, premPass: !!p.premPass, genPass: !!p.genPass, genPlus: false, goal: p.goal, job: manualJob() };
   } else if (maccDraft.job === undefined) {
     maccDraft.job = manualJob();          /* 예전에 만들어진 초안 호환 */
   }
@@ -5633,34 +5637,24 @@ function onMaccPrefClick(e){
   var p = maccDraftGet();
   if (pb){
     var k = pb.getAttribute('data-mpass');
-    if (k === 'expPass' || k === 'premPass' || k === 'genPass' || k === 'genPlus') p[k] = !p[k];
-    /* PLUS 의존성 — PLUS 는 독립 패스가 아니라 «제네시스 패스 구매 + 해방 완료» 뒤 이벤터요.
-       PLUS 만 켜면 저장값이 모순되므로 제네시스 패스를 같이 켜 준다(끄면 같이 끔). */
-    if (k === 'genPlus'){
-      if (p.genPlus && !p.genPass) p.genPass = true;
-    }
-    if (k === 'genPass' && !p.genPass) p.genPlus = false;
+    if (k === 'expPass' || k === 'premPass' || k === 'genPass') p[k] = !p[k];
   } else if (gb){
     var gk = gb.getAttribute('data-mgoal');
-    if (gk && CH5_GOALS[gk]) p.goal = gk;
+    if (gk && CH5_GOAL_KEYS.indexOf(gk) >= 0) p.goal = gk;
   }
   syncMaccPrefs();
   var hint = document.getElementById('mprefs-hint');
   if (hint) hint.innerHTML = '✅ <b>적용</b>이나 <b>완료</b>를 누르면 저장해요 · 패스 <b>' + esc(passText(p) || '무과금') + '</b> · 목표 <b>'
-    + esc((CH5_GOALS[p.goal] || {}).label || p.goal) + '</b>'
-    + (p.genPlus ? '<br>ℹ️ PLUS는 <b>제네시스 패스 + 해방 완료</b> 뒤 이벤트라 제네시스 패스를 함께 켰어요.' : '');
+    + esc((CH5_GOALS[p.goal] || {}).label || p.goal) + '</b>';
 }
 /* [완료] — 초안을 실제로 저장하고 모든 탭을 다시 그린다 */
 function applyMaccDraft(){
   var d = maccDraft, p = readPrefs(), changed = false;
   if (state.loading) return false;              /* 조회 중에는 캐릭터 컨텍스트를 바꾸지 않는다 */
   if (d){
-    /* 제네시스 해방(+) 체크 검증 — PLUS 는 제네시스 패스 없이 성립하지 않아요.
-       초안이 PLUS만 켜져 있으면 저장 전에 제네시스 패스를 같이 켠 값으로 고쳐요. */
-    if (d.genPlus && !d.genPass) d.genPass = true;
-    if (!d.genPass && d.genPlus) d.genPlus = false;
+    d.genPlus = false;
     changed = (!!p.expPass !== !!d.expPass) || (!!p.premPass !== !!d.premPass) || (!!p.genPass !== !!d.genPass)
-      || (!!p.genPlus !== !!d.genPlus) || (p.goal !== d.goal);
+      || (p.goal !== d.goal);
     if (changed) savePrefs(d);
   }
   /* 직업 — 초안이 있으면 초안 값(select 가 다시 그려져도 살아 있음), 없으면 select 값 */
@@ -5689,7 +5683,6 @@ function passText(p){
   if (p.expPass) t.push('EXP');
   if (p.premPass) t.push('프리미엄');
   if (p.genPass) t.push('제네시스');
-  if (p.genPlus) t.push('PLUS');
   return t.join(' · ');
 }
 /* 수동입력 모달 닫기 — ✕ · 바탕 클릭 · Esc · [완료] 뒤 모두 이 한 곳으로 모아요.
@@ -6059,10 +6052,9 @@ function onbTempPrefs(){
   p.expPass = !!el.querySelector('[data-onpass="expPass"].on');
   p.premPass = !!el.querySelector('[data-onpass="premPass"].on');
   p.genPass = !!el.querySelector('[data-onpass="genPass"].on');
-  p.genPlus = !!el.querySelector('[data-onpass="genPlus"].on');
-  if (p.genPlus) p.genPass = true;        /* PLUS = 제네시스 패스 + 해방 완료 후 이벤트 (의존성) */
+  p.genPlus = false;
   if (on) p.goal = on.getAttribute('data-ongoal');
-  if (!CH5_GOALS[p.goal]) p.goal = 'gm285';
+  if (CH5_GOAL_KEYS.indexOf(p.goal) < 0) p.goal = 'gm285';
   return p;
 }
 function ensureOnboard(){
@@ -6154,7 +6146,7 @@ function openOnboard(){
     + '<button type="button" class="keyhelp" data-onb="keyhelp">발급·등록 방법 ?</button></div>'
     + '<div class="keynote" hidden>키를 넣으면 내 키로 조회해요 · <b>이 기기에만</b> 저장 · openapi.nexon.com에서 무료 발급</div>'
     + '<div class="c5m-lbl" style="margin-top:12px">패스 선택 <span>구매하거나 구매 예정인 패스를 선택하세요 · 복수 선택 가능</span></div>'
-    + '<div class="c5m-chips">';
+    + '<div class="c5m-chips g3">';
   for (var i = 0; i < CH5_PASS_DEFS.length; i++) {
     var pd = CH5_PASS_DEFS[i];
     h += '<button type="button" data-onpass="' + pd.k + '" class="c5m-chip' + (p[pd.k] ? ' on' : '') + '">'
@@ -6443,7 +6435,7 @@ var CH5_STATE_SYNC = (function(){
   function curGoalPasses(){
     try {
       var p = readPrefs();
-      return { goal: p.goal, passes: { expPass: !!p.expPass, premPass: !!p.premPass, genPass: !!p.genPass, genPlus: !!p.genPlus } };
+      return { goal: p.goal, passes: { expPass: !!p.expPass, premPass: !!p.premPass, genPass: !!p.genPass, genPlus: false } };
     } catch (e) { return null; }
   }
   function apiClearedSel(d){
@@ -6490,10 +6482,10 @@ var CH5_STATE_SYNC = (function(){
       if (st.goal || st.passes) {
         try {
           var m = prefsMap(), key = encName(name), c0 = m[key] || compactPrefs(normPrefs(null));
-          if (st.goal && CH5_GOALS[st.goal]) c0.goal = st.goal;
+          if (st.goal && CH5_GOAL_KEYS.indexOf(st.goal) >= 0) c0.goal = st.goal;
           if (st.passes) {
             c0.e = st.passes.expPass ? 1 : 0; c0.pr = st.passes.premPass ? 1 : 0;
-            c0.g = st.passes.genPass ? 1 : 0; c0.gp = st.passes.genPlus ? 1 : 0;
+            c0.g = st.passes.genPass ? 1 : 0; c0.gp = 0;
           }
           m[key] = c0; writePrefsMap(m); _PREFS_C = { key: "", val: null };
           try { maccDraftReset(); } catch (eM) {}
@@ -6751,20 +6743,20 @@ function calEvents(){
       title: "해방 마무리 (1/7)",
       desc: "검은 마법사를 제외하고 주간 보스만 돌렸을 때의 해방 마무리 시점(1/7 목). 늦어져도 이 주에 끝내고 해방 후 무기·보조 직작을 시작하세요." },
     { id: "plus_seren", date: "2027-01-21", time: "", cat: "boss", short: "세렌",
-      title: "제네시스 PLUS 세렌 · 주간 초기화(스우~둔켈)",
-      desc: "제네시스 PLUS 세렌 개방(1/21)과 매주 목요일 0시 주간 보스 초기화 — 스우 · 데미안 · 루시드 · 윌 · 더스크 · 진 힐라 · 듄켈." },
+      title: "세렌 · 주간 초기화(스우~둔켈)",
+      desc: "세렌 개방(1/21)과 매주 목요일 0시 주간 보스 초기화 — 스우 · 데미안 · 루시드 · 윌 · 더스크 · 진 힐라 · 듄켈." },
     { id: "plus_kalos", date: "2027-01-28", time: "", cat: "boss", short: "칼로스",
-      title: "제네시스 PLUS 칼로스",
+      title: "칼로스 주간 미션",
       desc: "칼로스 이지 1인 격파(연습 모드 인정)." },
     { id: "plus_adversary", date: "2027-02-04", time: "", cat: "boss", short: "대적자",
-      title: "제네시스 PLUS 대적자 · 대적자 코인",
+      title: "대적자 · 대적자 코인",
       desc: "대적자 격파 후 대적자 코인 총 10,500개로 제네시스 무기를 마무리해요." },
     { id: "plus_kaling", date: "2027-02-11", time: "", cat: "boss", short: "카링",
-      title: "제네시스 PLUS 카링",
+      title: "카링 주간 미션",
       desc: "카링 이지 1인 격파." },
     { id: "lib_0218", date: "2027-02-18", time: "", cat: "liberation", short: "해방·벨로나",
-      title: "패스 없음 해방 · 제네시스 PLUS 벨로나",
-      desc: "제네시스 패스를 사지 않았다면 해방 예상 시점(흔적 1배 · 2/18경). PLUS 보유 시 이날 벨로나까지 격파하면 에디셔널 잠재 작업을 시작해요." },
+      title: "패스 없음 해방 · 벨로나",
+      desc: "제네시스 패스를 사지 않았다면 해방 예상 시점(흔적 1배 · 2/18경). 이날 벨로나까지 격파하면 에디셔널 잠재 작업을 시작해요." },
     { id: "hilde_gate", date: "2027-02-19", time: "", cat: "boss", short: "힐데",
       title: "힐데 게이트 (2/19~3/17)",
       desc: "마스터 노멀 · 그랜드마스터 하드 1인 · 챌린저 익스트림 1인 격파가 티어 조건이에요. 힐데는 1인 전용." },
@@ -7180,8 +7172,8 @@ window.CH5 = {
   libEta: libEta,
   libCalc: libCalcSummary,
   notifyLibChange: notifyLibChange,
-  passFlags: function(){ var p = readPrefs(); return { expPass: !!p.expPass, premPass: !!p.premPass, genPass: !!p.genPass, genPlus: !!p.genPlus,
-    challengersExp: !!p.expPass, challengersPrem: !!p.premPass, genesisPass: !!p.genPass, genesisPlus: !!p.genPlus }; },
+  passFlags: function(){ var p = readPrefs(); return { expPass: !!p.expPass, premPass: !!p.premPass, genPass: !!p.genPass, genPlus: false,
+    challengersExp: !!p.expPass, challengersPrem: !!p.premPass, genesisPass: !!p.genPass, genesisPlus: false }; },
   setPassFlag: setPassFlag,
   curChar: curChar,
   readSnapshot: readCharSnapshot,
@@ -7447,29 +7439,29 @@ var CH5_GOALS = {
 };
 var PREFS_KEY = "ch5_prefs_v1";
 var PREFS_MAP_KEY = "prefs_map_v2";        /* 캐릭터별 설정 { 이름토큰: {e,pr,g,gp,goal} } — 쿠키가 작게 */
-var DEFAULT_PREFS = { expPass: false, premPass: false, genPass: false, genPlus: false, goal: "gm285" };  /* 38차 — 구매한 패스만 켜세요(유료 패스 4종 기본 OFF) */
+var DEFAULT_PREFS = { expPass: false, premPass: false, genPass: false, genPlus: false, goal: "gm285" };  /* 38차 — 구매한 패스만 켜세요(패스 3종 기본 OFF · genPlus는 항상 false) */
 var _PREFS_C = { key: "", val: null };
 function prefsMap(){
   try { var raw = DEV.get(PREFS_MAP_KEY); var o = raw ? JSON.parse(raw) : null; return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
 }
 function writePrefsMap(m){ try { DEV.set(PREFS_MAP_KEY, JSON.stringify(m || {})); } catch (e) {} }
 function compactPrefs(p){
-  return { e: p.expPass ? 1 : 0, pr: p.premPass ? 1 : 0, g: p.genPass ? 1 : 0, gp: p.genPlus ? 1 : 0,
-    goal: CH5_GOALS[p.goal] ? p.goal : "gm285" };
+  return { e: p.expPass ? 1 : 0, pr: p.premPass ? 1 : 0, g: p.genPass ? 1 : 0, gp: 0,
+    goal: CH5_GOAL_KEYS.indexOf(p.goal) >= 0 ? p.goal : "gm285" };
 }
 function expandPrefs(c){
   c = c || {};
-  return { expPass: !!c.e, premPass: !!c.pr, genPass: !!c.g, genPlus: !!c.gp,
-    goal: CH5_GOALS[c.goal] ? c.goal : "gm285" };
+  return { expPass: !!c.e, premPass: !!c.pr, genPass: !!c.g, genPlus: false,
+    goal: CH5_GOAL_KEYS.indexOf(c.goal) >= 0 ? c.goal : "gm285" };
 }
 function normPrefs(p){
   var out = Object.assign({}, DEFAULT_PREFS, p || {});
   out.expPass = !!out.expPass; out.premPass = !!out.premPass;
-  out.genPass = !!out.genPass; out.genPlus = !!out.genPlus;
-  if (!CH5_GOALS[out.goal]) out.goal = DEFAULT_PREFS.goal;
+  out.genPass = !!out.genPass; out.genPlus = false;   /* v208 — 옛 4번째 패스 제거: 저장값이 남아 있어도 항상 false */
+  if (CH5_GOAL_KEYS.indexOf(out.goal) < 0) out.goal = DEFAULT_PREFS.goal;   /* v208 — 에메랄드·다이아·마스터 목표 제거: gm285로 폴백 */
   /* 탭 모듈이 예전·새 이름을 모두 읽을 수 있게 같은 값을 두 이름으로 내려 준다 */
   out.challengersExp = out.expPass; out.challengersPrem = out.premPass;
-  out.genesisPass = out.genPass; out.genesisPlus = out.genPlus;
+  out.genesisPass = out.genPass; out.genesisPlus = false;
   return out;
 }
 function readPrefs() {
@@ -7501,7 +7493,7 @@ function savePrefs(p) {
       writePrefsMap(m);
     } else {
       DEV.set(PREFS_KEY, JSON.stringify({ expPass: out.expPass, premPass: out.premPass,
-        genPass: out.genPass, genPlus: out.genPlus, goal: out.goal }));
+        genPass: out.genPass, genPlus: false, goal: out.goal }));
     }
   } catch (e) {}
   _PREFS_C = { key: "", val: null };
@@ -7544,9 +7536,10 @@ function seedCharPrefs(name, d){
 }
 /* 패스 하나만 바꾸기 — 계산기 · 설정 팝업 · 아코디언이 모두 이 함수를 쓴다(단일 출처) */
 function setPassFlag(k, on){
-  if (!(k === 'expPass' || k === 'premPass' || k === 'genPass' || k === 'genPlus')) return readPrefs();
+  if (!(k === 'expPass' || k === 'premPass' || k === 'genPass')) return readPrefs();
   var p = Object.assign({}, readPrefs());   /* 읽기 캐시를 건드리지 않게 복사 */
   p[k] = !!on;
+  p.genPlus = false;
   savePrefs(p);
   _REFINE_VER++;
   return readPrefs();
@@ -7604,10 +7597,9 @@ function ensureSetupModal() {
         expPass: !!el.querySelector('[data-pass="expPass"].on'),
         premPass: !!el.querySelector('[data-pass="premPass"].on'),
         genPass: !!el.querySelector('[data-pass="genPass"].on'),
-        genPlus: !!el.querySelector('[data-pass="genPlus"].on'),
+        genPlus: false,
         goal: (el.querySelector("[data-goal].on") || {}).getAttribute ? el.querySelector("[data-goal].on").getAttribute("data-goal") : "gm285"
       };
-      if (np.genPlus) np.genPass = true;   /* PLUS 는 제네시스 패스 없이 성립하지 않는다 */
       try { var ki2 = el.querySelector("#c5-skey"); if (ki2) setApiKey(ki2.value); } catch (e) {}
       savePrefs(np);
       setupRestore = null;                 /* 적용했으면 이 캐릭터로 확정 (P0 #2) */
@@ -7627,10 +7619,9 @@ function ensureSetupModal() {
 var CH5_PASS_DEFS = [
   { k: "expPass",  t: "EXP 패스",          s: "사우나 12장 · EXP 6,000" },
   { k: "premPass", t: "프리미엄 패스",     s: "경쿠 4배 · 심볼 · 큐브" },
-  { k: "genPass",  t: "제네시스 패스",     s: "해방 흔적 3배 · 파티" },
-  { k: "genPlus",  t: "제네시스 PLUS",     s: "벨로나 해방 · 에디잠재" }
+  { k: "genPass",  t: "제네시스 패스",     s: "해방 흔적 3배 · 파티" }
 ];
-var CH5_GOAL_KEYS = ["emerald", "diamond", "master", "gm281", "gm285", "challenger"];
+var CH5_GOAL_KEYS = ["gm281", "gm285", "challenger"];   /* v208 — 목표 선택은 281+그마·285+그마·챌린저 3개만 */
 function openSetupModal(pendingName, opts) {
   setupPendingName = (pendingName || "").trim();
   /* 목표·패스만 바꾸는 팝업이면 취소 시 되돌릴 등록 스냅샷을 지운다 (P0 #2) */
@@ -7664,7 +7655,7 @@ function openSetupModal(pendingName, opts) {
   if (gw) {
     h += '<div class="c5m-sec"><div class="c5m-warnbox" style="background:rgba(255,255,255,.04)">'
       + '<b>일반 월드 캐릭터예요</b> — 아래 <b>챌린저스 시즌5 전용</b> 기능은 쓸 수 없어요\n'
-      + '· <b>티어 · 목표 티어 · 패스 4종 · 챌섭 점수 · 서플라이/리프</b>'
+      + '· <b>티어 · 목표 티어 · 패스 3종 · 챌섭 점수 · 서플라이/리프</b>'
       + '</div>'
       + '<div class="c5m-note2" style="margin-top:6px">· 그 외 <b>스펙 · 장비 · 환산 · 보스컷 · 아이템 추천 · 육성 · 직업 · 주간 보스</b> 기능은 그대로 써요</div>'
       + '<div class="c5m-note2" style="margin-top:4px">· API로 불러온 레벨·직업 그대로 <b>일반 월드 모드</b>로 바로 열려요</div>'
@@ -7676,7 +7667,7 @@ function openSetupModal(pendingName, opts) {
     el.hidden = false;
     return;
   }
-  h += '<div class="c5m-sec"><div class="c5m-lbl">패스 선택 <span>구매하거나 구매 예정인 패스를 선택하세요 · 복수 선택 가능</span></div><div class="c5m-chips">';
+  h += '<div class="c5m-sec"><div class="c5m-lbl">패스 선택 <span>구매하거나 구매 예정인 패스를 선택하세요 · 복수 선택 가능</span></div><div class="c5m-chips g3">';
   for (var i = 0; i < passDefs.length; i++) {
     var pd = passDefs[i];
     h += '<button type="button" data-pass="' + pd.k + '" class="c5m-chip' + (p[pd.k] ? ' on' : '') + '">'
