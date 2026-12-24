@@ -23,7 +23,7 @@
 
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 480;			/* 초 — 5~10분 사이(계획서 300~600) */
-const CACHE_PATH = "/__ch5_cache/v10/spec";   /* v203 — RECON 도핑 포함 기준·세트 옵션표 보완 (v202: recon.petset · flag 0 펫장비 · v200: recon.symbols.k · v198: guild · v195 union) */
+const CACHE_PATH = "/__ch5_cache/v11/spec";   /* v209 — recon.cash(캐시장비 개별 옵션·마스터라벨) · recon.champion(유니온 챔피언 휘장) · recon.ring(예비 특수 반지) (v203: RECON 도핑 포함 기준·세트 옵션표 보완 · v202: recon.petset · flag 0 펫장비 · v200: recon.symbols.k · v198: guild · v195 union) */
 
 /* 넥슨 호출 타임아웃·재시도 */
 const NX_TIMEOUT_MS = 8000;		/* 이 시간이 지나면 끊고 오류로 돌려준다 */
@@ -623,7 +623,9 @@ function buildPayload(name, data) {
     links,
     hexa: { character_hexa_core_equipment: cores },
     sets: topSets,
-    hyper: topHyper
+    hyper: topHyper,
+    /* v209 — 예비 특수 반지 원본(ring-reserve-skill-equipment) */
+    ring_exchange: obj(data.ring)
   };
   return out;
 }
@@ -684,6 +686,73 @@ function petRecon(pt, skills) {
     petset.push({ n: eff, c: Object.keys(g.names).length, atk: v, mag: v });
   }
   return { pet, petset };
+}
+
+/* v209 — 캐시장비(마스터라벨·코디 세트)의 개별 스탯 옵션.
+ *  · 개별 옵션은 character/cashitem-equipment 의 cash_item_option 에만 있고 item-equipment·set-effect 에는 없다.
+ *  · 세트 효과(마스터 어밴든 · 에스페라 · 소멸의 여로 등)는 character/set-effect 가 이미 내려줘서 여기서는 안 더한다(이중 합산 금지).
+ *  · 마스터라벨 플러스(전투 플러스)는 character/other-stat 으로 오므로 여기서도 안 더한다(이중 합산 금지). */
+const CASH_STAT_TYPES = { "STR": "STR", "DEX": "DEX", "INT": "INT", "LUK": "LUK",
+  "최대 HP": "HP", "최대 MP": "MP", "공격력": "ATK", "마력": "MAG" };
+
+function cashOptActive(exp) {
+  const s = String(exp || "").trim();
+  if (!s) return true;
+  const t = Date.parse(s);
+  if (!Number.isFinite(t)) return true;
+  return t > Date.now();
+}
+
+function cashRecon(c) {
+  c = obj(c);
+  if (!Object.keys(c).length) return null;
+  const flag = intVal(c.world_share_master_label_activate_flag);
+  let items = rows(c.cash_item_equipment_base).slice();
+  if (flag === 1) items = items.concat(rows(c.world_share_master_label_base));
+  const outItems = [], opt = {};
+  for (const it of items) {
+    const slot = String(it.cash_item_equipment_slot || "").trim();
+    const nm = String(it.cash_item_name || "").trim();
+    if (!nm) continue;
+    const lab = String(it.cash_item_label || "");
+    const exp = String(it.date_option_expire || "");
+    const o = {};
+    if (cashOptActive(exp)) {
+      for (const op of rows(it.cash_item_option)) {
+        const k = CASH_STAT_TYPES[String(op.option_type || "").trim()];
+        if (!k) continue;
+        const v = num(op.option_value);
+        if (!v) continue;
+        o[k] = (o[k] || 0) + v;
+        opt[k] = (opt[k] || 0) + v;
+      }
+    }
+    outItems.push({ slot, name: nm, label: lab, exp: exp.slice(0, 25),
+      opt: Object.keys(o).map((k) => [k, Math.round(o[k] * 100) / 100]) });
+  }
+  const optOut = {};
+  for (const k of Object.keys(opt)) optOut[k] = Math.round(opt[k] * 100) / 100;
+  return { flag, n: outItems.length, opt: optOut, items: outItems };
+}
+
+/* v209 — user/union-champion: 이 캐릭터가 유니온 챔피언으로 등록된 경우에만 챔피언 휘장 총 효과.
+ *  공식: 「챔피언으로 등록된 캐릭터만 휘장 능력치 반영」(챌린저스 월드는 이용 불가 → API 빈 배열). */
+function championRecon(ch, name) {
+  ch = obj(ch);
+  const who = String(name || "").trim();
+  const champs = rows(ch.union_champion);
+  const isChamp = !!who && champs.some((x) => String(x.champion_name || "").trim() === who);
+  if (!isChamp) return { on: false, stats: [] };
+  const stats = rows(ch.champion_badge_total_info).map((t) => String(t.stat || "").trim()).filter(Boolean);
+  return { on: true, stats };
+}
+
+/* v209 — character/ring-reserve-skill-equipment → 예비 특수 반지(이름·레벨) */
+function ringRecon(r) {
+  r = obj(r);
+  const nm = String(r.special_ring_reserve_name || "").trim();
+  const lv = intVal(r.special_ring_reserve_level);
+  return { n: nm, lv: nm ? lv : 0 };
 }
 
 function buildRecon(data, guildBasic) {
@@ -763,6 +832,8 @@ function buildRecon(data, guildBasic) {
     union: { no: intVal(ur.use_preset_no, 1) || 1, state: strList(ur.union_state_stat), raider: strList(ur.union_raider_stat),
       state_presets: specUnionRows(ur),
       raider_presets: urPresetList(ur.union_raider_stat_preset) },
+    /* v209 — 캐시장비 개별 옵션 · 유니온 챔피언 휘장 · 예비 특수 반지 */
+    cash: cashRecon(data.cash), champion: championRecon(data.champion, String(obj(data.basic).character_name || "")), ring: ringRecon(data.ring),
     ability_no: intVal(obj(data.ability).preset_no, 1) || 1,
     equip_no: intVal(eqRaw.preset_no, 1) || 1,
     title_no: 0
@@ -869,7 +940,11 @@ export async function onRequestGet(context) {
       propensity: "character/propensity" + q,
       pet: "character/pet-equipment" + q,
       other: "character/other-stat" + q,
-      artifact: "user/union-artifact?ocid=" + encodeURIComponent(ocid)
+      artifact: "user/union-artifact?ocid=" + encodeURIComponent(ocid),
+      /* v209 — 캐시장비(마스터라벨 개별 옵션) · 유니온 챔피언 휘장 · 예비 특수 반지 */
+      cash: "character/cashitem-equipment" + q,
+      champion: "user/union-champion?ocid=" + encodeURIComponent(ocid),
+      ring: "character/ring-reserve-skill-equipment" + q
     };
     const keys = Object.keys(paths);
     const results = await Promise.all(keys.map((k) => nxSafeMeta(paths[k], key)));

@@ -1176,7 +1176,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec8"          # v203: RECON 도핑 포함 기준·여명 등 세트 옵션표 보완 · v202: recon.petset(펫 세트 유도)·flag 0 펫장비 · v200: recon.symbols.k · v198: guild_noblesse_skill · v195: union_raider_stat
+SPEC_KEY_VER = "spec9"          # v209: recon.cash(캐시장비 개별 옵션·마스터라벨) · recon.champion(유니온 챔피언 휘장) · recon.ring(예비 특수 반지) · v203: RECON 도핑 포함 기준·여명 등 세트 옵션표 보완 · v202: recon.petset(펫 세트 유도)·flag 0 펫장비 · v200: recon.symbols.k · v198: guild_noblesse_skill · v195: union_raider_stat
 
 
 def _spec_ability(lst):
@@ -1299,6 +1299,88 @@ def _pet_recon(pt, skills):
     return pet, petset
 
 
+# v209 — 캐시장비(마스터라벨·코디 세트)의 개별 스탯 옵션.
+#   · 개별 옵션은 character/cashitem-equipment 의 cash_item_option 에만 있고 item-equipment·set-effect 에는 없어요.
+#   · 세트 효과(마스터 어밴든 · 에스페라 · 소멸의 여로 등)는 character/set-effect 가 이미 내려줘서 여기서는 안 더해요(이중 합산 금지).
+#   · 마스터라벨 플러스(전투 플러스)는 character/other-stat 으로 오므로 여기서도 안 더해요(이중 합산 금지).
+_CASH_STAT_TYPES = {"STR": "STR", "DEX": "DEX", "INT": "INT", "LUK": "LUK",
+                    "최대 HP": "HP", "최대 MP": "MP", "공격력": "ATK", "마력": "MAG"}
+
+
+def _cash_opt_active(exp):
+    """캐시 옵션 유효기간(date_option_expire)이 남았으면 True. 빈 값이면 영구."""
+    s = str(exp or "").strip()
+    if not s:
+        return True
+    try:
+        from datetime import datetime, timedelta, timezone
+        t = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone(timedelta(hours=9)))
+        return t > _kst_now()
+    except Exception:
+        return True
+
+
+def _cash_recon(c):
+    """v209 — character/cashitem-equipment → 지금 착용 중인 캐시장비의 개별 스탯 옵션(경량 정규화).
+    · cash_item_equipment_base = 현재 착용(코디 프리셋 적용 결과).
+    · world_share_master_label_activate_flag == 1 이면 world_share_master_label_base(월드 공유 마스터라벨 슬롯)도 착용.
+    · 옵션 유효기간이 지난 아이템의 옵션은 빼요(세트 효과는 set-effect 가 따로 내려줘요)."""
+    c = _dict(c)
+    if not c:
+        return None
+    flag = _int(c.get("world_share_master_label_activate_flag"))
+    items = list(_rows(c.get("cash_item_equipment_base")))
+    if flag == 1:
+        items = items + list(_rows(c.get("world_share_master_label_base")))
+    out_items, opt = [], {}
+    for it in items:
+        slot = str(it.get("cash_item_equipment_slot") or "").strip()
+        nm = str(it.get("cash_item_name") or "").strip()
+        if not nm:
+            continue
+        lab = str(it.get("cash_item_label") or "")
+        exp = str(it.get("date_option_expire") or "")
+        o = {}
+        if _cash_opt_active(exp):
+            for op in _rows(it.get("cash_item_option")):
+                k = _CASH_STAT_TYPES.get(str(op.get("option_type") or "").strip())
+                if not k:
+                    continue
+                v = _num(op.get("option_value"))
+                if not v:
+                    continue
+                o[k] = o.get(k, 0) + v
+                opt[k] = opt.get(k, 0) + v
+        out_items.append({"slot": slot, "name": nm, "label": lab, "exp": exp[:25],
+                          "opt": [[k, round(v, 2)] for k, v in o.items()]})
+    return {"flag": flag, "n": len(out_items), "opt": {k: round(v, 2) for k, v in opt.items()},
+            "items": out_items}
+
+
+def _champion_recon(ch, name):
+    """v209 — user/union-champion: 이 캐릭터가 유니온 챔피언으로 등록된 경우에만 챔피언 휘장 총 효과.
+    · 공식: 「챔피언으로 등록된 캐릭터만 휘장 능력치 반영」(챌린저스 월드는 이용 불가 → API 빈 배열).
+    · champion_badge_total_info 는 등급별 휘장(올스탯·HP/MP·공/마·보공·크뎀·방무)의 합산 문장."""
+    ch = _dict(ch)
+    champs = _rows(ch.get("union_champion"))
+    who = str(name or "").strip()
+    is_champ = any(str(x.get("champion_name") or "").strip() == who for x in champs)
+    if not is_champ or not who:
+        return {"on": False, "stats": []}
+    stats = [str(t.get("stat") or "").strip() for t in _rows(ch.get("champion_badge_total_info")) if str(t.get("stat") or "").strip()]
+    return {"on": True, "stats": stats}
+
+
+def _ring_recon(r):
+    """v209 — character/ring-reserve-skill-equipment → 예비 특수 반지(이름·레벨)."""
+    r = _dict(r)
+    nm = str(r.get("special_ring_reserve_name") or "").strip()
+    lv = _int(r.get("special_ring_reserve_level"))
+    return {"n": nm, "lv": lv if nm else 0}
+
+
 def _recon_block(data, basic, guild_basic):
     """v176 — 순수 스탯 재구성(RECON) 입력 블록. core.js RECON.build 포팅이 읽는 재료만."""
     skills = []
@@ -1362,6 +1444,9 @@ def _recon_block(data, basic, guild_basic):
         titles["0"] = {"n": t0.get("title_name") or "", "d": str(t0.get("title_description") or ""),
                        "exp": t0.get("date_option_expire") or t0.get("date_expire") or ""}
     artifact = [e.get("name") or "" for e in _rows(_dict(data.get("artifact")).get("union_artifact_effect"))]
+    cash = _cash_recon(data.get("cash"))                                  # v209
+    champion = _champion_recon(data.get("champion"), basic.get("character_name"))   # v209
+    ring = _ring_recon(data.get("ring"))                                  # v209
     ur = _dict(data.get("union"))
     strl = lambda v: [str(x) for x in (v or []) if x]
     def _u_presets(rows_):
@@ -1380,6 +1465,7 @@ def _recon_block(data, basic, guild_basic):
                   "raider": strl(ur.get("union_raider_stat")),
                   "state_presets": _spec_union_rows(ur),
                   "raider_presets": _u_presets(ur.get("union_raider_stat_preset"))},
+        "cash": cash, "champion": champion, "ring": ring,
         "ability_no": _int(_dict(data.get("ability")).get("preset_no"), 1) or 1,
         "equip_no": _int(eq_raw.get("preset_no"), 1) or 1, "title_no": 0,
     }
@@ -1433,6 +1519,10 @@ def _spec_payload(name, key=None):
         "pet": "character/pet-equipment" + q,
         "other": "character/other-stat" + q,
         "artifact": "user/union-artifact?ocid=" + ocid,
+        # v209 — 캐시장비(마스터라벨 개별 옵션) · 유니온 챔피언 휘장 · 예비 특수 반지
+        "cash": "character/cashitem-equipment" + q,
+        "champion": "user/union-champion?ocid=" + ocid,
+        "ring": "character/ring-reserve-skill-equipment" + q,
     }
     data, metas = {}, {}
     with ThreadPoolExecutor(max_workers=len(paths)) as ex:

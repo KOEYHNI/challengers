@@ -1781,7 +1781,7 @@
       /* 공격력 고정 — 「공격력 20, 마력 20」「공격력/마력 20 증가」「공격력 30, 마력 30 증가」「공격력, 마력 30 증가」 */
       re = /공격력\s*(?:\/\s*마력|과 마력|,\s*마력)?\s*(\d+)(?!\s*%)\s*(?:증가|,|$)/g;
       while ((m = re.exec(seg))) { R.atkFlat += nv(m[1]); }
-      re = /(?:^|[, |])마력\s*(\d+)(?!\s*%)\s*(?:증가|,|$)/g;
+      re = /(?:^|[, |/])마력\s*(\d+)(?!\s*%)\s*(?:증가|,|$)/g;
       while ((m = re.exec(seg))) { R.magFlat += nv(m[1]); }
       /* 일반 데미지 */
       re = /(?<!보스 몬스터 )(?<!공격 시 )(?<!최종 )(?<!크리티컬 )데미지\s*(\d+(?:\.\d+)?)\s*%\s*(?!\s*감소)(?:증가|[,\s|]|$)/g;
@@ -2036,6 +2036,39 @@
           }
         }
       } catch (eFB) {}
+      /* ══ v209 — 캐시장비(온라인 옷·마스터라벨·코디 세트) 개별 스탯 옵션 ══════════════
+       *  · character/cashitem-equipment 의 cash_item_option(올스탯 30 · 공/마 30 · HP/MP 1500 …)은
+       *    item-equipment · set-effect 어디에도 없어서 종전 RECON·CP 에서 빠져 있었어요.
+       *  · 세트 효과(마스터 어밴든·에스페라·소멸의 여로 등)는 character/set-effect → rec.sets 로 이미 들어와요.
+       *    여기서 또 더하지 않아요(이중 합산 금지).
+       *  · 마스터라벨 플러스(전투 플러스)는 character/other-stat → rec.other 로 이미 들어와요(여기서 안 더함).
+       *  · 옵션 유효기간(exp)이 지난 아이템은 건너뜁니다(서버가 이미 걸렀어도 이중 방어). */
+      var csh = rec.cash || null;
+      if (csh && csh.items && csh.items.length) {
+        for (i = 0; i < csh.items.length; i++) {
+          var cit = csh.items[i] || {};
+          var cexp = String(cit.exp || '');
+          if (cexp) { var cexpT = Date.parse(cexp); if (isFinite(cexpT) && cexpT <= Date.now()) continue; }
+          var cops = cit.opt || [];
+          for (k = 0; k < cops.length; k++) {
+            var ck = String(cops[k][0] || '').toUpperCase(), cv = nv(cops[k][1]);
+            if (!cv) continue;
+            if (ck === 'STR') R.flatS += cv; else if (ck === 'DEX') R.flatD += cv;
+            else if (ck === 'INT') R.flatI += cv; else if (ck === 'LUK') R.flatL += cv;
+            else if (ck === 'HP') R.hpFlat += cv; else if (ck === 'MP') R.mpFlat = (R.mpFlat || 0) + cv;
+            else if (ck === 'ATK') R.atkFlat += cv; else if (ck === 'MAG') R.magFlat += cv;
+          }
+        }
+      }
+      /* ══ v209 — 유니온 챔피언 휘장(user/union-champion) ══════════════════════════
+       *  · 공식: 「챔피언으로 등록된 캐릭터만 휘장 능력치 반영」 — 백엔드가 등록 캐릭터일 때만 on=true 로 내려줘요.
+       *    (챌린저스 월드는 유니온 챔피언 불가 → API 빈 배열 → on=false)
+       *  · 등급별 휘장 누적 합산 문장(올스탯·HP/MP·공/마·보공·크뎀·방무)을 parseSeg 로 읽어요. */
+      var chp = rec.champion || null;
+      if (chp && chp.on) {
+        var cst = chp.stats || [];
+        for (i = 0; i < cst.length; i++) parseSeg(String(cst[i] || ''), R, 'champion');
+      }
       /* 어빌리티 */
       var ab = d.ability || {};
       var abNo = nv(combo && combo.ab) || nv(ab.equipped_no) || nv(ab.no) || 1;
@@ -2097,16 +2130,21 @@
           }
         }
       }
-      /* other-stat (제네시스 패스 · 챌린저스 아티팩트 등) */
+      /* other-stat (제네시스 패스 · 챌린저스 아티팩트 · 마스터라벨 플러스 등) */
       var oth = rec.other || [];
       var OM = { 'STR': 'flatS', 'DEX': 'flatD', 'INT': 'flatI', 'LUK': 'flatL', 'HP': 'hpFlat', '공격력': 'atkFlat', '마력': 'magFlat',
-        '보스 몬스터 데미지': 'boss', '방어율 무시': 'ignoreAdd', 'STR (+%)': 'pctS', 'DEX (+%)': 'pctD', 'INT (+%)': 'pctI', 'LUK (+%)': 'pctL' };
+        '보스 몬스터 데미지': 'boss', '방어율 무시': 'ignoreAdd', 'STR (+%)': 'pctS', 'DEX (+%)': 'pctD', 'INT (+%)': 'pctI', 'LUK (+%)': 'pctL',
+        /* v209 — 아티팩트 '최대 HP (+%)' 누락 보완(데몬어벤져 HP 환산용) */
+        '최대 HP (+%)': 'hpPct' };
       for (i = 0; i < oth.length; i++) {
         var og = oth[i] || {}; var sts = og.stats || [];
         for (k = 0; k < sts.length; k++) {
           var snm = String(sts[k].n || ''); var skey = OM[snm];
           if (skey) { R[skey] += nv(sts[k].v); if (skey === 'ignoreAdd') R.ignList.push(nv(sts[k].v)); }
           else if (snm === '버프 지속시간') R.buffDur += nv(sts[k].v);
+          /* v209 — 포스는 지금은 0 이지만 들어오면 반영(누락 방지) */
+          else if (snm === '아케인포스') R.arcForce += nv(sts[k].v);
+          else if (snm === '어센틱포스') R.autForce += nv(sts[k].v);
         }
       }
       /* 칭호 (장착 칭호 — 없으면 0번) */
@@ -2195,9 +2233,15 @@
         if (rlist && rlist.length && typeof rlist[0] === 'object') rlist = [];
         for (i = 0; i < rlist.length; i++) {
           var rl = String(rlist[i] || ''); var mm3;
-          reU = /(STR|DEX|INT|LUK)\s*(\d+)\s*증가/g; while ((mm3 = reU.exec(rl))) R['exUC_' + mm3[1][0]] += nv(mm3[2]);
-          reU = /ALLSTAT\s*(\d+)/g; while ((mm3 = reU.exec(rl))) R.exUC_All += nv(mm3[1]);
-          reU = /STR, DEX, LUK\s*(\d+)\s*증가/g; while ((mm3 = reU.exec(rl))) { R.exUC_S += nv(mm3[1]); R.exUC_D += nv(mm3[1]); R.exUC_L += nv(mm3[1]); }
+          /* v209 — 'STR, DEX, LUK N 증가' 는 단일 스탯 정규식이 'LUK N' 을 한 번 더 잡아 LUK 을 이중 합산했어요.
+           *  3스탯 줄을 먼저 따로 더하고, 그 구간을 지운 줄(rlNo3)에만 단일 스탯 정규식을 돌립니다. */
+          var rlNo3 = rl.replace(/(?:STR|DEX|INT|LUK)\s*,\s*(?:STR|DEX|INT|LUK)\s*,\s*(?:STR|DEX|INT|LUK)\s*\d+\s*증가/g, function (seg) {
+            var m3 = /(\d+)\s*증가/.exec(seg), v3 = m3 ? nv(m3[1]) : 0;
+            R.exUC_S += v3; R.exUC_D += v3; R.exUC_L += v3;
+            return '';
+          });
+          reU = /(STR|DEX|INT|LUK)\s*(\d+)\s*증가/g; while ((mm3 = reU.exec(rlNo3))) R['exUC_' + mm3[1][0]] += nv(mm3[2]);
+          reU = /ALLSTAT\s*(\d+)/g; while ((mm3 = reU.exec(rlNo3))) R.exUC_All += nv(mm3[1]);
           reU = /크리티컬 데미지\s*([\d.]+)%\s*증가/g; while ((mm3 = reU.exec(rl))) R.cd += nv(mm3[1]);
           reU = /크리티컬 확률\s*([\d.]+)%\s*증가/g; while ((mm3 = reU.exec(rl))) R.crit += nv(mm3[1]);
           reU = /보스 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/g; while ((mm3 = reU.exec(rl))) R.boss += nv(mm3[1]);
@@ -2470,11 +2514,21 @@
     });
     return lv;
   }
-  /** 리레·컨티뉴어스 환산 배율 — 선택한 장비 프리셋 + 예비 특수 반지까지 본다 */
+  /** 리레·컨티뉴어스 환산 배율 — 선택한 장비 프리셋 + 예비 특수 반지까지 본다
+   *  v209 — 프리셋의 `예비 특수 반지` 슬롯 · 현재 장착의 예비 슬롯에 더해
+   *    /api/spec `recon.ring`(character/ring-reserve-skill-equipment) · /api/char `ring_exchange` 도 읽습니다.
+   *    (ringLevelOf 가 같은 링은 최대 레벨만 쓰므로 중복 나열해도 이중 합산이 없습니다) */
   function ringConvMult(presetEq) {
-    const eqd = (state.data && state.data.equip) || {};
+    const d = state.data || {};
+    const eqd = d.equip || {}, rec = d.recon || {};
     const list = items(presetEq).concat((eqd.item_equipment || [])
       .filter(it => it && /^예비/.test(String(it.slot || ''))));
+    const rx = rec.ring || {};
+    if (rx.n && U.num(rx.lv) > 0) list.push({ name: String(rx.n), srl: U.num(rx.lv), slot: '예비 특수 반지' });
+    const rxe = d.ring_exchange || {};
+    if (rxe.special_ring_reserve_name && U.num(rxe.special_ring_reserve_level) > 0) {
+      list.push({ name: String(rxe.special_ring_reserve_name), srl: U.num(rxe.special_ring_reserve_level), slot: '예비 특수 반지' });
+    }
     const rl = ringLevelOf(list, /리스트레인트/);
     const cl = ringLevelOf(list, /컨티뉴어스/);
     return (1 + RING_RETAIN_PER_LV * rl) * (cl ? 1 + RING_CONTI_BASE + RING_CONTI_PER_LV * cl : 1);
