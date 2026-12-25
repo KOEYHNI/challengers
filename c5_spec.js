@@ -198,7 +198,9 @@
   var AUTH_SYM_BOSS = {
     "세렌": "세르니움", "칼로스": "아르크스", "대적자": "오디움", "카링": "도원경",
     "림보": "카르시온", "발드릭스": "탈라하트", "유피테르": "기어드락",
-    "벨로나": "탈라하트", "흉성": "탈라하트", "찬란한 흉성": "탈라하트"
+    /* v212 — 벨로나·흉성은 탈라하트가 아니라 아르테리아(어센틱 심볼)예요. 2026-12-25 다꺼 실측:
+       maplescouter 는 벨로나·흉성 타일에 S 배지를 달지 않았고(아르테리아 Lv.11 = 최고), 발드릭스·유피테르에만 달았어요. */
+    "벨로나": "아르테리아", "흉성": "아르테리아", "찬란한 흉성": "아르테리아"
   };
   function authSymOf(name) {
     var nm = String(name || "").replace(/^(익스트림|카오스|하드|노말|이지)\s+/, "").trim();
@@ -361,6 +363,9 @@
     /* v200 — 포스는 RECON 재구성값(심볼 + 스킬·길드 패시브 포스)을 우선해요 */
     if (s.reconOn && s.forceArc != null) { cutO.arc = num(s.forceArc); cutO.aut = num(s.forceAut); }
     var cutHv = (s.hexaCut != null) ? s.hexaCut : s.estHexa;
+    /* v212 — 방어율 300 보스는 보스300 헥사환산 기준(maplescouter), 심볼 최고 레벨이 아닌 지역(S)은 배율 보정 */
+    if (s.hexa300Cut != null) cutO.hv300 = num(s.hexa300Cut);
+    cutO.symTest = function (nm) { try { return sBadgeOf(nm, { force: 1 }); } catch (e) { return false; } };
     try { cuts = E.bossCutRows(cutHv, cutO) || []; } catch (e) { cuts = []; }
     var rows = {};
     for (var i = 0; i < cuts.length; i++) {
@@ -392,7 +397,7 @@
       cpGuildDelta: num(s.cpGuildDelta), cpHasNoble: !!s.cpHasNoble, cpGuildOn: !!s.cpGuildOn,
       cpCardLive: s.cpCardLive || null,
       rawCp: num(s.rawCp), cpAnchored: !!s.cpAnchored, cpComboDiff: !!s.cpComboDiff, sa: num(s.sa),
-      boss300: num(s.boss300), hexa300: num(s.hexa300),
+      boss300: num(s.boss300), hexa300: num(s.hexa300), hexa300Cut: num(s.hexa300Cut),
       forceArc: (s.forceArc != null ? num(s.forceArc) : null), forceAut: (s.forceAut != null ? num(s.forceAut) : null),
       eq: eq, pick: pick, cuts: cuts, byFull: rows,
       level: charLv(), world: worldName(),
