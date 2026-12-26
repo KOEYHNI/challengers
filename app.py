@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v15"         # v198: guild_skill 에 guild_noblesse_skill 4종 패시브 합침 · v186: 칭호 만료 일시(date_option_expire·date_expire) 포함
+CACHE_VER = "ch5-v16"         # v215: 프리셋 2·3 빈 칭호 → 1번 프리셋 칭호 연동 · v198: guild_skill 에 guild_noblesse_skill 4종 패시브 합침 · v186: 칭호 만료 일시(date_option_expire·date_expire) 포함
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -508,28 +508,55 @@ def _android_item(android_raw):
     }
 
 
+def _title_raw_for(eq_raw, preset_no=None):
+    """v215 — 프리셋별 «실효» 칭호 원본 객체.
+
+    2026-06-18(1.2.416) 패치: 1번 프리셋에 장착한 칭호는 2·3번 프리셋에 별도로 장착한
+    칭호가 없을 경우 자동으로 적용돼요(연동). 넥슨 API 는 연동되지 않은 프리셋의
+    title_presetN.title_name 을 null 로 내려줘요(예: title_preset3 null · title_preset1 에 칭호).
+      · 프리셋 N: title_presetN 의 title_name 이 있으면 그것
+      · 비어 있고 N!=1 이면 title_preset1 (1번 프리셋 칭호 연동)
+      · preset_no 가 없으면(지금 장착) 최상위 title — API가 이미 실효 칭호를 내려줘요
+      · title_preset1~3 키 자체가 없는 옛 응답이면 최상위 title 로 폴백
+    """
+    eq = _dict(eq_raw)
+    keys = ("title_preset1", "title_preset_1", "title_preset2", "title_preset_2",
+            "title_preset3", "title_preset_3")
+    has_preset_keys = any(isinstance(eq.get(k), dict) for k in keys)
+    if not preset_no or not has_preset_keys:
+        return _dict(eq.get("title"))
+    try:
+        n = int(preset_no)
+    except Exception:
+        n = 0
+    if not n:
+        return _dict(eq.get("title"))
+
+    def _pick(nn):
+        for pk in ("title_preset%d" % nn, "title_preset_%d" % nn):
+            v = eq.get(pk)
+            if isinstance(v, dict):
+                return v
+        return None
+
+    t = _pick(n)
+    if not (t and str(t.get("title_name") or "").strip()):
+        if n != 1:
+            t1 = _pick(1)
+            if t1 and str(t1.get("title_name") or "").strip():
+                t = t1
+    return t or {}
+
+
 def _title_item(eq_raw, preset_no=None):
     """v158 — item-equipment 응답의 title 객체 → items 의 slot '칭호' 행.
 
     v165 — 프리셋별 칭호: title_preset{no}(또는 title_preset_{no}) 객체가 있으면 그 칭호를 쓰고,
     그 키가 아예 없을 때만 최상위 title(현재 장착 프리셋)로 폴백해요.
-    (칭호가 없는 프리셋은 title_presetN 의 title_name 이 null → 칭호 행 없음)
+    v215 — 프리셋 2·3 의 title_presetN 이 비어 있으면 1번 프리셋 칭호(title_preset1)를
+    연동 적용해요(1.2.416 패치: 1번 프리셋 칭호는 2·3번에 별도 칭호가 없으면 자동 적용).
     """
-    eq = _dict(eq_raw)
-    t = None
-    if preset_no:
-        try:
-            n = int(preset_no)
-        except Exception:
-            n = 0
-        if n:
-            for pk in ("title_preset%d" % n, "title_preset_%d" % n):
-                v = eq.get(pk)
-                if isinstance(v, dict):
-                    t = v
-                    break
-    if t is None:
-        t = _dict(eq.get("title"))
+    t = _title_raw_for(eq_raw, preset_no)
     nm = str(t.get("title_name") or "").strip()
     if not nm:
         return None
@@ -1176,7 +1203,7 @@ def _cw_buff(skill):
 #   · 다꺼 앱의 50KB 페이로드에서 캐시장비·코디·펫·도장 같은 스펙 무관 필드를 뺀 28KB 수준.
 #   · 프리셋 번호는 고정하지 않는다 — 보스 세팅 자동 판정은 core.js 의 pickPresets 가 해요.
 # ════════════════════════════════════════════════════════════════════════
-SPEC_KEY_VER = "spec9"          # v209: recon.cash(캐시장비 개별 옵션·마스터라벨) · recon.champion(유니온 챔피언 휘장) · recon.ring(예비 특수 반지) · v203: RECON 도핑 포함 기준·여명 등 세트 옵션표 보완 · v202: recon.petset(펫 세트 유도)·flag 0 펫장비 · v200: recon.symbols.k · v198: guild_noblesse_skill · v195: union_raider_stat
+SPEC_KEY_VER = "spec10"         # v215: recon.titles 프리셋 2·3 칭호 연동(title_preset1) · v209: recon.cash(캐시장비 개별 옵션·마스터라벨) · recon.champion(유니온 챔피언 휘장) · recon.ring(예비 특수 반지) · v203: RECON 도핑 포함 기준·여명 등 세트 옵션표 보완 · v202: recon.petset(펫 세트 유도)·flag 0 펫장비 · v200: recon.symbols.k · v198: guild_noblesse_skill · v195: union_raider_stat
 
 
 def _spec_ability(lst):
@@ -1435,14 +1462,16 @@ def _recon_block(data, basic, guild_basic):
     eq_raw = _dict(data.get("equip"))
     titles = {}
     for no in (1, 2, 3):
-        t = eq_raw.get("title_preset%d" % no)
-        if t:
+        # v215 — 비어 있는 프리셋 2·3 은 1번 프리셋 칭호 연동(title_preset1)을 반영해요
+        t = _title_raw_for(eq_raw, no)
+        if t and str(t.get("title_name") or "").strip():
             titles[str(no)] = {"n": t.get("title_name") or "", "d": str(t.get("title_description") or ""),
                                "exp": t.get("date_option_expire") or t.get("date_expire") or ""}
     if eq_raw.get("title"):
-        t0 = eq_raw["title"]
-        titles["0"] = {"n": t0.get("title_name") or "", "d": str(t0.get("title_description") or ""),
-                       "exp": t0.get("date_option_expire") or t0.get("date_expire") or ""}
+        t0 = _title_raw_for(eq_raw, None)
+        if t0 and str(t0.get("title_name") or "").strip():
+            titles["0"] = {"n": t0.get("title_name") or "", "d": str(t0.get("title_description") or ""),
+                           "exp": t0.get("date_option_expire") or t0.get("date_expire") or ""}
     artifact = [e.get("name") or "" for e in _rows(_dict(data.get("artifact")).get("union_artifact_effect"))]
     cash = _cash_recon(data.get("cash"))                                  # v209
     champion = _champion_recon(data.get("champion"), basic.get("character_name"))   # v209

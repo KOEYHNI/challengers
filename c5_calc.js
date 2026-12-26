@@ -5683,7 +5683,7 @@
     title: { key: "title", name: "부티크 보스용 칭호", tag: "30일 기간제", label: "칭호", days: 30, refEok: 26,
       optTxt: "보스 몬스터 데미지 +30% · 방어율 무시 +30% · 공격력/마력 +30" },
     heart: { key: "heart", name: "블랙 하트", tag: "20일 기간제", label: "기계심장", days: 20, refEok: 17.6,
-      optTxt: "올스탯 +10 · 최대 HP +100 · 공격력/마력 +77 · 방어율 무시 +30% · 보스 몬스터 데미지 +30% (스타포스·잠재 없음)" }
+      optTxt: "블랙 하트 고정옵(올스탯 +10 · HP +100 · 공/마 +77 · 방무 +30% · 보공 +30%, 잠재·에디·스타포스 없음)" }
   };
   function periodPriceSaved() {
     var s = null;
@@ -5724,7 +5724,14 @@
         + " · 최종뎀 " + (pct >= 0 ? "+" : "−") + (Math.round(Math.abs(pct) * 100) / 100).toFixed(2) + "%";
       var sub;
       if (key === "title") {
-        sub = "보스 세팅 칭호(" + (pg.curTitle || "없음") + ") 대비 · " + def.optTxt + " · 380% 방어율 기준";
+        /* v215 — «대비» 뒤에는 새 칭호 총 옵션이 아니라 현재 칭호 대비 순수 차이(new − old)를 적어요 */
+        var tdiff = (pg.title && pg.title.diffText) || "";
+        if (pg.curTitle) {
+          sub = tdiff ? ("현재(" + pg.curTitle + ") 대비 · " + tdiff + " · 380% 방어율 기준")
+            : ("현재(" + pg.curTitle + ")와 옵션 차이 없음 · 380% 방어율 기준");
+        } else {
+          sub = "현재 칭호 없음 → 교체 · 부티크 보스용 칭호 옵션 · " + (tdiff || def.optTxt) + " · 380% 방어율 기준";
+        }
         if (gain <= 0.0001) sub += " — 이미 같거나 더 좋은 칭호를 착용 중이에요";
       } else {
         sub = (pg.curHeart ? ("현재 " + pg.curHeart + " → 교체") : "기계 심장 미착용 → 교체") + " · " + def.optTxt + " · 380% 방어율 기준";

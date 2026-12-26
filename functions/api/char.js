@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v10/char";   /* v198 — guild_skill 에 guild_noblesse_skill 4종도 합침 (v186: 칭호 만료 일시 포함) */
+const CACHE_PATH = "/__ch5_cache/v11/char";   /* v215 — title_presetN 빈 프리셋 2·3 → 1번 프리셋 칭호 연동 (v198: guild_skill 에 guild_noblesse_skill 4종도 합침 · v186: 칭호 만료 일시 포함) */
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -474,23 +474,42 @@ function androidItem(androidRaw) {
   };
 }
 
+function titleRawFor(eqRaw, presetNo) {
+  /* v215 — 프리셋별 «실효» 칭호 원본 객체.
+     2026-06-18(1.2.416) 패치: 1번 프리셋에 장착한 칭호는 2·3번 프리셋에 별도로 장착한 칭호가
+     없을 경우 자동으로 적용돼요(연동). 넥슨 API 는 연동되지 않은 프리셋의 title_presetN.title_name 을 null 로 내려줘요.
+       · 프리셋 N: title_presetN 의 title_name 이 있으면 그것
+       · 비어 있고 N!=1 이면 title_preset1 (1번 프리셋 칭호 연동)
+       · presetNo 없음(지금 장착)이면 최상위 title — API가 이미 실효 칭호를 내려줘요 */
+  const eq = obj(eqRaw);
+  const keys = ["title_preset1", "title_preset_1", "title_preset2", "title_preset_2", "title_preset3", "title_preset_3"];
+  const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+  const hasPresetKeys = keys.some((k) => isObj(eq[k]));
+  if (!presetNo || !hasPresetKeys) return obj(eq.title);
+  const n = intVal(presetNo);
+  if (!n) return obj(eq.title);
+  const pick = (nn) => {
+    for (const k of ["title_preset" + nn, "title_preset_" + nn]) {
+      if (isObj(eq[k])) return eq[k];
+    }
+    return null;
+  };
+  let t = pick(n);
+  if (!(t && String(t.title_name || "").trim())) {
+    if (n !== 1) {
+      const t1 = pick(1);
+      if (t1 && String(t1.title_name || "").trim()) t = t1;
+    }
+  }
+  return t || {};
+}
+
 function titleItem(eqRaw, presetNo) {
   /* v158 — item-equipment 응답의 title 객체 → items 의 slot '칭호' 행
      v165 — 프리셋별 칭호: title_preset{no}(또는 title_preset_{no}) 객체가 있으면 그 칭호를 쓰고,
      키가 아예 없을 때만 최상위 title(현재 장착 프리셋)로 폴백해요.
-     (칭호가 없는 프리셋은 title_presetN 의 title_name 이 null → 칭호 행 없음) */
-  const eq = obj(eqRaw);
-  let t = null;
-  if (presetNo) {
-    const n = intVal(presetNo);
-    if (n) {
-      for (const k of ["title_preset" + n, "title_preset_" + n]) {
-        const v = eq[k];
-        if (v && typeof v === "object" && !Array.isArray(v)) { t = v; break; }
-      }
-    }
-  }
-  if (!t) t = obj(eq.title);
+     v215 — 프리셋 2·3 의 title_presetN 이 비어 있으면 title_preset1(1번 프리셋 칭호 연동)을 써요. */
+  const t = titleRawFor(eqRaw, presetNo);
   const nm = String(t.title_name || "").trim();
   if (!nm) return null;
   const out = {

@@ -5314,6 +5314,9 @@
     ".c5d-eqcorner.lv{color:#fca5a5}",
     /* v158 — SKILLRING(예비 특수 반지) 2열 6행 칸 라벨 */
     ".c5d-eqskl{position:absolute;left:0;right:0;bottom:0;text-align:center;font-style:normal;font-size:6px;font-weight:900;letter-spacing:.03em;line-height:1.55;color:#cfe3ff;background:rgba(8,8,10,.84);border-top:1px solid rgba(125,211,252,.32);pointer-events:none;white-space:nowrap;overflow:hidden;z-index:1}",
+    /* v215 — 예비 특수 반지(스킬링)가 없는 프리셋: SKILLRING 라벨·점선 박스 없이 완전히 빈 자리(자리·정렬은 유지) */
+    ".c5d-eqsklblank{border-color:transparent;background:transparent;opacity:0;pointer-events:none}",
+    ".c5d-eqsklblank:active{filter:none}",
     /* v158 — 가운데 3×4 캐릭터 박스(인게임 비율 확대 scale(2) · 몸통(밀도) 중심 정렬 · 블랙/다크 차콜 그라데이션) */
     ".c5d-eqava{position:relative;min-width:0;min-height:0;border-radius:9px;overflow:hidden;border:1px solid #2b2b2e;",
     "background:linear-gradient(180deg,#27272b 0%,#1c1c20 38%,#2e2e2e 68%,#1e1e21 100%)}",
@@ -8605,7 +8608,9 @@
     var pos = ' style="grid-column:' + m.col + ';grid-row:' + m.row + '"';
     var skl = slot === '예비 특수 반지';
     var sklLabel = skl ? '<i class="c5d-eqskl">SKILLRING</i>' : '';
-    if (!it) return '<span class="c5d-eqslot c5d-eqempty' + (skl ? ' c5d-eqsklslot' : '') + '" aria-hidden="true"' + pos + '>' + sklLabel + '</span>';
+    /* v215 — 스킬링(예비 특수 반지)이 없는 프리셋은 SKILLRING 텍스트·점선 박스도 안 보이게 빈 자리로 둬요(7×6 정렬 유지) */
+    if (!it && skl) return '<span class="c5d-eqslot c5d-eqsklblank" aria-hidden="true"' + pos + '></span>';
+    if (!it) return '<span class="c5d-eqslot c5d-eqempty" aria-hidden="true"' + pos + '></span>';
     var gk = eqGradeKey(it.pot), st = eqNum(it.star), srl = eqNum(it.srl);
     var corner = srl ? '<span class="c5d-eqcorner lv">Lv' + srl + '</span>' : (st ? '<span class="c5d-eqcorner">★' + st + '</span>' : '');
     return '<button type="button" class="c5d-eqslot ' + (gk ? 'g-' + gk : '') + (skl ? ' c5d-eqsklslot' : '') + '" data-eq-i="' + i + '"' + pos

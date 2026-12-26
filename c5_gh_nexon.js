@@ -366,20 +366,32 @@
     return out;
   }
   /* v186 — item-equipment 응답의 title/title_preset1~3 → items 의 slot '칭호' 행
-     · date_option_expire 우선, 없으면 date_expire (칭호 옵션 만료 일시) */
+     · date_option_expire 우선, 없으면 date_expire (칭호 옵션 만료 일시)
+     v215 — 2026-06-18(1.2.416) 패치: 1번 프리셋 칭호는 2·3번 프리셋에 별도 칭호가 없으면 자동 적용.
+     title_presetN.title_name 이 비어 있고 N!=1 이면 title_preset1 을 쓴다. */
   function titleItem(eqRaw, presetNo) {
     var eq = obj(eqRaw), t = null;
-    if (presetNo) {
+    var isObj = function (v) { return v && typeof v === "object" && Object.prototype.toString.call(v) !== "[object Array]"; };
+    var pick = function (nn) {
+      var keys = ["title_preset" + nn, "title_preset_" + nn];
+      for (var ki = 0; ki < keys.length; ki++) { var v = eq[keys[ki]]; if (isObj(v)) return v; }
+      return null;
+    };
+    var hasPresetKeys = false;
+    for (var hi = 1; hi <= 3; hi++) { if (pick(hi)) { hasPresetKeys = true; break; } }
+    if (presetNo && hasPresetKeys) {
       var n = intVal(presetNo);
       if (n) {
-        var keys = ["title_preset" + n, "title_preset_" + n];
-        for (var ki = 0; ki < keys.length; ki++) {
-          var v = eq[keys[ki]];
-          if (v && typeof v === "object" && Object.prototype.toString.call(v) !== "[object Array]") { t = v; break; }
+        t = pick(n);
+        if (!(t && String(t.title_name || "").trim()) && n !== 1) {
+          var t1 = pick(1);
+          if (t1 && String(t1.title_name || "").trim()) t = t1;
         }
       }
+      if (!t) return null;
+    } else {
+      t = obj(eq.title);
     }
-    if (!t) t = obj(eq.title);
     var nm = String(t.title_name || "").trim();
     if (!nm) return null;
     var row = {

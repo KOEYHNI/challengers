@@ -911,6 +911,41 @@
     return { ratio: r, pct: (Math.pow(r, E.EFF_DPS_EXP) - 1) * 100, conv: b.conv * (r - 1),
       beforeConv: b.conv, afterConv: a.conv, beforeHexa: b.hexa, afterHexa: a.hexa };
   }
+  /* v215 — 칭호 설명 텍스트 옵션 수치 → 순수 차이(delta) 표기.
+   *  RECON 의 칭호 파싱(titleParse, core.js)과 같은 규칙·전직업·전칭호 공통이에요.
+   *  «현재(기존 칭호) 대비 +20%p·+30%…» 처럼 새 칭호 총 옵션이 아니라 new − old 차이를 보여 줘요. */
+  function titleOptsOf(txt) {
+    var o = { boss: 0, ignore: 0, cd: 0, atk: 0, atkPct: 0, flatAll: 0, hp: 0 };
+    var s = String(txt || ""), m, re;
+    re = /올스탯\s*\+?\s*(\d+(?:\.\d+)?)/g; while ((m = re.exec(s))) o.flatAll += num(m[1]);
+    re = /최대 HP(?:\/최대 MP|\/MP)?\s*\+?\s*(\d+(?:\.\d+)?)/g; while ((m = re.exec(s))) o.hp += num(m[1]);
+    re = /공격력\s*\/\s*마력\s*\+?\s*(\d+(?:\.\d+)?)/g; while ((m = re.exec(s))) o.atk += num(m[1]);
+    re = /보스 몬스터\s*(?:공격 시\s*)?데미지\s*\+?\s*(\d+(?:\.\d+)?)%/g; while ((m = re.exec(s))) o.boss += num(m[1]);
+    re = /(?:몬스터\s*)?방어율 무시\s*\+?\s*(\d+(?:\.\d+)?)%/g; while ((m = re.exec(s))) o.ignore += num(m[1]);
+    re = /크리티컬 데미지\s*\+?\s*(\d+(?:\.\d+)?)%/g; while ((m = re.exec(s))) o.cd += num(m[1]);
+    re = /공격력\s*\+?\s*(\d+(?:\.\d+)?)%/g; while ((m = re.exec(s))) o.atkPct += num(m[1]);
+    return o;
+  }
+  function titleDeltaParts(oldD, newD) {
+    var o = titleOptsOf(oldD), n = titleOptsOf(newD), out = [];
+    function fmt(v) {
+      var a = Math.abs(v);
+      return String(Math.round(a * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+    function add(label, key, unit) {
+      var dv = Math.round((n[key] - o[key]) * 100) / 100;
+      if (!dv) return;
+      out.push(label + " " + (dv > 0 ? "+" : "-") + fmt(dv) + unit);
+    }
+    add("보공", "boss", "%p");
+    add("방무", "ignore", "%p");
+    add("크뎀", "cd", "%p");
+    add("공/마", "atk", "");
+    add("공%", "atkPct", "%");
+    add("올스탯", "flatAll", "");
+    add("최대 HP", "hp", "");
+    return out;
+  }
   function periodic() {
     if (!ST.payload || !ST.spec) return null;
     var raw = ST.payload;
@@ -934,6 +969,8 @@
     var s0 = runSpecOn(base);
     if (!s0) return null;
     var curTitle = (titles[String(bno)] && String(titles[String(bno)].n || "")) || "";
+    var curTitleDesc = (titles[String(bno)] && String(titles[String(bno)].d || "")) || "";
+    var titleDiff = titleDeltaParts(curTitleDesc, PERIOD_TITLE.desc);
     /* ① 부티크 보스용 칭호 */
     var p1 = JSON.parse(JSON.stringify(base));
     if (!p1.recon.titles) p1.recon.titles = {};
@@ -953,7 +990,8 @@
     var s2 = runSpecOn(p2);
     return {
       eq: eq, curTitle: curTitle, curHeart: curHeart,
-      title: { days: PERIOD_TITLE.days, before: s0, after: s1, eff: swapEff(s0, s1) },
+      title: { days: PERIOD_TITLE.days, before: s0, after: s1, eff: swapEff(s0, s1),
+        diff: titleDiff, diffText: titleDiff.join(" · ") },
       heart: { days: PERIOD_HEART.days, before: s0, after: s2, eff: swapEff(s0, s2) }
     };
   }

@@ -1,3 +1,24 @@
+## v215 (2026-12-26 15:55 KST · 🏷️ 프리셋 3 칭호 연동(1번 프리셋 칭호 자동 적용) · 스킬링 없는 프리셋 SKILLRING 빈칸 숨김 · 추천 기간제 2종 아이콘 · 부티크 칭호 문구 순수 차이)
+
+- **사용자 요청**: "이거프리셋3하면 칭호안나옴" · "그리고 스킬링이없는 프리셋이면 그냥 아무거도안나오게못함?" · "스킬링표시랑 점선저거도안나오게" · "이미지도넣어줘" · "근데 기존칭호대비20퍼오르는거아님?" / "근데왜30으로나오냐?"
+- **① 프리셋 3 칭호 — 1번 프리셋 칭호 연동** (app.py `_title_raw_for`·`_title_item`·`_spec_payload` / functions/api/char.js `titleRawFor`·`titleItem` / functions/api/spec.js `titleRawFor` / c5_gh_nexon.js `titleItem`)
+  - **넥슨 Open API 실호출 (2026-12-26 15:29 KST `character/item-equipment`)**: 다꺼 `title_preset3.title_name = null` — 3번 프리셋에 실제로 별도 칭호가 장착돼 있지 않음(`title_preset1`=`title_preset2`=MYSTERY SPELL·KGICLOPA) · 뢰잔 `title_preset1` 쑥쑥 새싹 / `title_preset2` 챌린저스 월드의 도전자 / `title_preset3` null · 버중땐 `title_preset1` BLACK SPELL / `title_preset2`·`title_preset3` null.
+  - **게임 규칙**: 2026-06-18 클라이언트 1.2.416 "장비 프리셋 변경 시 칭호도 함께 적용" — 1번 프리셋에 장착한 칭호는 2·3번 프리셋에 별도로 장착한 칭호가 없을 경우 자동으로 적용. API 최상위 `title` 도 실효 칭호를 내려줌(뢰잔 `preset_no=3` 스냅샷: `title`=쑥쑥 새싹 = `title_preset1`).
+  - **수정**: 프리셋 N 은 `title_presetN` 의 `title_name` 이 있으면 그것, 비어 있고 N≠1 이면 `title_preset1` 연동. 1번에도 없으면 없음. 지금 장착(0)은 최상위 `title`. `/api/spec` `titles` 맵도 같은 규칙. 캐시 갱신 app.py `ch5-v16`·`spec10` · char.js `/__ch5_cache/v11/char` · spec.js `/__ch5_cache/v12/spec`.
+  - **결과**: 다꺼 P1·P2·P3 = MYSTERY SPELL · 뢰잔 P1 쑥쑥 새싹 / P2 챌린저스 월드의 도전자 / P3 쑥쑥 새싹 · 버중땐 P1·P2·P3 = BLACK SPELL. 계산(RECON) 숫자 변동 없음(뢰잔 51,457→52,020 · 다꺼 100,774 그대로).
+- **② 스킬링(예비 특수 반지) 없는 프리셋 — SKILLRING 라벨·점선 박스 숨김** (c5_tab_dash.js `eqSlotTag`·`.c5d-eqsklblank`)
+  - 예비 특수 반지 자리에 아이템이 없으면 `c5d-eqempty` 점선 대신 `c5d-eqsklblank`(border·background transparent · opacity:0 · pointer-events:none) — 텍스트·테두리 없이 빈 자리(7×6 그리드 자리·정렬 유지 · aria-hidden). 스킬링이 있는 프리셋은 기존처럼 `SKILLRING` 라벨 표시.
+- **③ 추천 목록 기간제 2종 아이콘** (c5_item_icons.js — 246→248종 · 파일 추가 없음)
+  - `부티크 보스용 칭호` = MYSTERY SPELL 공식 아이콘 `KGICLOPA`(넥슨 Open API `title_icon` · 다꺼 title_preset1) · `블랙 하트` = KMS item 1672076 아이콘. 30일·20일 두 행 왼쪽 `.c5p-ico` 28px 아이콘 표시.
+- **④ 기간제 문구 — 부티크 «현재 칭호 대비 순수 차이»** (c5_spec.js `titleOptsOf`·`titleDeltaParts` / c5_calc.js `buildPeriodicUnits`·`PERIOD_DEF`)
+  - 원인: «보스 세팅 칭호(도전자) 대비 · 보스 몬스터 데미지 +30% …» 로 «대비» 뒤에 새 칭호 총 옵션이 찍혀 +30% 상승처럼 오해.
+  - 수정: RECON 칭호 파싱과 같은 규칙으로 old/new 옵션을 파싱해 new−old 순수 차이만 표기(0 항목 생략 · 보공/방무/크뎀/공·마/공%/올스탯/최대 HP · 전직업·전칭호 공통).
+    - 뢰잔(도전자): `현재(챌린저스 월드의 도전자) 대비 · 보공 +20%p · 방무 +30%p · 공/마 +20 · 올스탯 -20 · 최대 HP -1,000 · 380% 방어율 기준`
+    - 다꺼(MYSTERY SPELL): `현재(MYSTERY SPELL)와 옵션 차이 없음 · 380% 방어율 기준`
+  - 블랙 하트: `현재 플라즈마 하트 → 교체 · 블랙 하트 고정옵(올스탯 +10 · HP +100 · 공/마 +77 · 방무 +30% · 보공 +30%, 잠재·에디·스타포스 없음) · 380% 방어율 기준` — 고정옵 명시.
+  - 검증: `title_preset2`(도전자) 원문 = 올스탯 +20 · 최대 HP/최대 MP +1000 · 공격력/마력+10 · 보스 몬스터 데미지+10% — before 환산 51,457 에 반영(15:35 `api/spec` payload), 차이 **+1,470 · +7.07%**.
+- ?v=214→?v=215 26곳 · PATCH_NOTES·notes.md v215 · tests/c5/v215_test.py 신규 · v214_test 갱신 0 FAIL · render_test(168/0/0) · dom_test 0 FAIL · link_test 35 OK · 파일 추가 0(80파일 유지) · 저장값 11개 유지.
+
 ## v214 (2026-12-26 15:10 KST · 🎁 아이템 추천에 기간제 2종 추가(부티크 보스용 칭호 30일 · 블랙 하트 20일) · 직업 탭 핵심 4스킬 알약 배지 · 보스 난이도 툴팁 선택 즉시 닫기)
 
 - **사용자 요청**: "챌섭앱 아이템추천에 보스칭호도넣어줘" · "블하도" · "이두개는안나오지" · (IMG_4978) "주력기 이동기 저거 동그라미말고그냥" · "위에 유니크 레전드리처럼바꿔" · (IMG_4979) "이거 툴팁도 카오스랑 노말이런버튼 누르면 툴팁도닫히게좀해줘" · "이런식으로 적용되있는 다른툴팁도 그렇게바꿔"

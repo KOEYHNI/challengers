@@ -23,7 +23,7 @@
 
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 480;			/* 초 — 5~10분 사이(계획서 300~600) */
-const CACHE_PATH = "/__ch5_cache/v11/spec";   /* v209 — recon.cash(캐시장비 개별 옵션·마스터라벨) · recon.champion(유니온 챔피언 휘장) · recon.ring(예비 특수 반지) (v203: RECON 도핑 포함 기준·세트 옵션표 보완 · v202: recon.petset · flag 0 펫장비 · v200: recon.symbols.k · v198: guild · v195 union) */
+const CACHE_PATH = "/__ch5_cache/v12/spec";   /* v215 — titles 프리셋 2·3 칭호 연동(title_preset1) · v209 — recon.cash(캐시장비 개별 옵션·마스터라벨) · recon.champion(유니온 챔피언 휘장) · recon.ring(예비 특수 반지) (v203: RECON 도핑 포함 기준·세트 옵션표 보완 · v202: recon.petset · flag 0 펫장비 · v200: recon.symbols.k · v198: guild · v195 union) */
 
 /* 넥슨 호출 타임아웃·재시도 */
 const NX_TIMEOUT_MS = 8000;		/* 이 시간이 지나면 끊고 오류로 돌려준다 */
@@ -809,12 +809,29 @@ function buildRecon(data, guildBasic) {
     other.push({ type: r.other_stat_type || "", stats });
   }
   const eqRaw = obj(data.equip), titles = {};
+  /* v215 — 프리셋별 «실효» 칭호: 2026-06-18(1.2.416) 패치로 1번 프리셋 칭호는 2·3번에
+     별도 칭호가 없으면 자동 적용돼요. title_presetN.title_name 이 비어 있고 N!=1 이면 title_preset1 을 써요. */
+  const titleRawFor = (n) => {
+    const pick = (nn) => {
+      for (const k of ["title_preset" + nn, "title_preset_" + nn]) {
+        const v = eqRaw[k];
+        if (v && typeof v === "object" && !Array.isArray(v)) return v;
+      }
+      return null;
+    };
+    let t = pick(n);
+    if (!(t && String(t.title_name || "").trim()) && n !== 1) {
+      const t1 = pick(1);
+      if (t1 && String(t1.title_name || "").trim()) t = t1;
+    }
+    return t;
+  };
   for (const no of [1, 2, 3]) {
-    const t = eqRaw["title_preset" + no];
-    if (t) titles[String(no)] = { n: t.title_name || "", d: String(t.title_description || ""),
+    const t = titleRawFor(no);
+    if (t && String(t.title_name || "").trim()) titles[String(no)] = { n: t.title_name || "", d: String(t.title_description || ""),
       exp: t.date_option_expire || t.date_expire || "" };
   }
-  if (eqRaw.title) titles["0"] = { n: eqRaw.title.title_name || "", d: String(eqRaw.title.title_description || ""),
+  if (eqRaw.title && String(eqRaw.title.title_name || "").trim()) titles["0"] = { n: eqRaw.title.title_name || "", d: String(eqRaw.title.title_description || ""),
     exp: eqRaw.title.date_option_expire || eqRaw.title.date_expire || "" };
   const artifact = [];
   for (const e of rows(obj(data.artifact).union_artifact_effect)) artifact.push(e.name || "");
