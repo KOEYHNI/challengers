@@ -1,4 +1,4 @@
-## v215 (2026-12-26 15:55 KST · 🏷️ 프리셋 3 칭호 연동(1번 프리셋 칭호 자동 적용) · 스킬링 없는 프리셋 SKILLRING 빈칸 숨김 · 추천 기간제 2종 아이콘 · 부티크 칭호 문구 순수 차이)
+## v215 (2026-12-26 15:50 KST · 🏷️ 프리셋 3 칭호 연동(1번 프리셋 칭호 자동 적용) · 스킬링 없는 프리셋 SKILLRING 빈칸 숨김 · 추천 기간제 2종 아이콘 · 부티크 칭호 문구 순수 차이)
 
 - **사용자 요청**: "이거프리셋3하면 칭호안나옴" · "그리고 스킬링이없는 프리셋이면 그냥 아무거도안나오게못함?" · "스킬링표시랑 점선저거도안나오게" · "이미지도넣어줘" · "근데 기존칭호대비20퍼오르는거아님?" / "근데왜30으로나오냐?"
 - **① 프리셋 3 칭호 — 1번 프리셋 칭호 연동** (app.py `_title_raw_for`·`_title_item`·`_spec_payload` / functions/api/char.js `titleRawFor`·`titleItem` / functions/api/spec.js `titleRawFor` / c5_gh_nexon.js `titleItem`)
@@ -17,7 +17,12 @@
     - 다꺼(MYSTERY SPELL): `현재(MYSTERY SPELL)와 옵션 차이 없음 · 380% 방어율 기준`
   - 블랙 하트: `현재 플라즈마 하트 → 교체 · 블랙 하트 고정옵(올스탯 +10 · HP +100 · 공/마 +77 · 방무 +30% · 보공 +30%, 잠재·에디·스타포스 없음) · 380% 방어율 기준` — 고정옵 명시.
   - 검증: `title_preset2`(도전자) 원문 = 올스탯 +20 · 최대 HP/최대 MP +1000 · 공격력/마력+10 · 보스 몬스터 데미지+10% — before 환산 51,457 에 반영(15:35 `api/spec` payload), 차이 **+1,470 · +7.07%**.
-- ?v=214→?v=215 26곳 · PATCH_NOTES·notes.md v215 · tests/c5/v215_test.py 신규 · v214_test 갱신 0 FAIL · render_test(168/0/0) · dom_test 0 FAIL · link_test 35 OK · 파일 추가 0(80파일 유지) · 저장값 11개 유지.
+- ?v=214→?v=215 26곳 · PATCH_NOTES·notes.md v215 · tests/c5/v215_test.py 신규(73 PASS) · v214_test(54)·v213_test(33) 갱신 0 FAIL · render_test(168/0/0) · dom_test 0 FAIL · link_test 35 OK · 파일 추가 0(80파일 유지) · 저장값 11개 유지.
+- **배포**: KOEYHNI/challengers `main` `d9cd377` 푸시 → 15:38 https://c5s.pages.dev/?v=215 반영(`?v=215` 26곳 · `?v=214` 0곳 · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` 동시 업데이트).
+  - 라이브 API(15:37~15:40): `/api/char` 다꺼 P1·P2·P3=MYSTERY SPELL · 뢰잔 P1 쑥쑥 새싹 / P2 챌린저스 월드의 도전자 / P3 쑥쑥 새싹 · 버중땐 P1·P2·P3=BLACK SPELL · `/api/spec` `recon.titles["3"]` 도 1번 프리셋 칭호로 채워짐.
+  - Playwright 390×844 라이브 검수 — 다꺼 `프리셋 3(사냥)`: 7×6 장비창 칭호 칸(6열6행) `aria-label="MYSTERY SPELL 상세 보기"` · `SKILLRING` 텍스트 0 · `c5d-eqsklblank` 1개(2열6행, 투명 빈 자리) · 슬롯 27칸 유지 · JS 오류 0. 뢰잔 프리셋 3 은 `쑥쑥 새싹 상세 보기`(1번 프리셋 칭호 연동).
+  - 아이템 탭 추천(라이브) — 뢰잔 자동(보스 P2) 1순위 `부티크 보스용 칭호 (30일)` 아이콘 36×34 · 환산 +1,470 · 최종뎀 +7.07% · 억당 +56.5 · 문구 `현재(챌린저스 월드의 도전자) 대비 · 보공 +20%p · 방무 +30%p · 공/마 +20 · 올스탯 -20 · 최대 HP -1,000 · 380% 방어율 기준` · `블랙 하트 (20일)` 아이콘 30×32 · +338 · +1.60% · 억당 +19.2 · 고정옵 문구. 다꺼: 부티크 `현재(MYSTERY SPELL)와 옵션 차이 없음 · 380% 방어율 기준` · +0 · 0.00% · 블랙 하트 −659 · −2.21%.
+  - 스크린샷: `downloads/screenshots_v215/v215_dakko_preset3_390.png`(다꺼 프리셋 3 칭호 표시·스킬링 숨김) · `v215_item_periodic_icons_390.png`(다꺼 두 기간제 행 아이콘) · `v215_raejan_item_periodic_rows_390.png`(뢰잔 부티크·블랙 하트 두 행 아이콘+문구) · `v215_raejan_item_periodic_top_390.png`(아이템 탭 상단) · `v215_raejan_preset3_390.png`.
 
 ## v214 (2026-12-26 15:10 KST · 🎁 아이템 추천에 기간제 2종 추가(부티크 보스용 칭호 30일 · 블랙 하트 20일) · 직업 탭 핵심 4스킬 알약 배지 · 보스 난이도 툴팁 선택 즉시 닫기)
 
