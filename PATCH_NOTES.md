@@ -18,7 +18,7 @@
   - 계산 탭 목표 보스 미션 툴팁(c5_calc.js paintCw · bossdiff): `paintCw(api, box, null)`.
   - 해방 탭 해방 계산기 툴팁(c5_calc.js paintLib · libdiff · libparty · libcleared): 선택 저장 뒤 `libRefresh(api, null)`.
   - 그 밖에 점검: 장비 프리셋 변경 팝오버(eqPresetPick — 이미 선택 즉시 닫힘 ✓) · 야누스 배치도 팝업(C5_JANUS — 보기 전용, 옵션 버튼 없음) · 보스 상세 정보(c5binfo) · 장비 툴팁(eqTip) · 6차 스탯 툴팁(c5hx-tip) · 스펙 효율 ? 툴팁(c5e-pop) · 썬데이 상세(c5t-tip) — 모두 정보 표시 전용(선택 버튼 없음) · 직업 검색·그룹 선택(c5d-jpick · select)은 팝오버가 아니라 화면을 다시 그려요 ✓ · 목표·패스 설정 모달(#macc)은 여러 값을 한 번에 고치는 편집형 팝업이라 유지 · 다중 토글(어빌리티 줄 펼침 · 6차 코어 이름 펼침 · 경험치 효율 아코디언)은 토글 그대로 유지.
-- ?v=213→?v=214 26곳 · PATCH_NOTES·notes.md v214 · tests/c5/v214_test.py 신규 · v209~v213_test 버전 기대값 갱신 · render_test/dom_test 통과 · 파일 추가 0(80파일 유지) · 저장값 11개 유지.
+- ?v=213→?v=214 26곳 · PATCH_NOTES·notes.md v214 · tests/c5/v214_test.py 신규(54 PASS) · v209~v213_test 버전 기대값 갱신 0 FAIL · render_test(168/0/0) · dom_test 0 FAIL · link_test 35 OK · 파일 추가 0(80파일 유지) · 저장값 11개 유지 · KOEYHNI/challengers main aee3101 푸시 → https://c5s.pages.dev/?v=214 (라이브 390×844: ?v=214 26곳 · ?v=213 0곳 · 스크롤 넘침 0 · JS 오류는 기존 /api/state 503 1건뿐) · 미니앱 업데이트(79파일 · 저장값 11개 유지 · api/load 200 401ms).
 
 ## v213 (2026-12-26 10:00 KST · 🗺️ 야누스 배치도 최신화 — 아르테리아 「최하층 통로 6」 신규 3야누스 빌드 반영)
 
