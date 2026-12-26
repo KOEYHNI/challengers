@@ -844,6 +844,120 @@
     return maxN ? out.slice(0, maxN) : out;
   }
 
+  /* ═══════════════════════════════════════════════════════════════
+   * v214 — 기간제 아이템(부티크 보스용 칭호 30일 · 블랙 하트 20일) 스펙 변화
+   *   · 보스 세팅 프리셋(자동 보스 조합)만으로 시뮬레이션해요 — 장착 프리셋은 보지 않아요.
+   *   · ① 부티크 보스용 칭호: 보스 세팅 프리셋의 칭호(titles[보스 장비 프리셋 번호])를
+   *        «부티크 보스용 칭호» 옵션(보스 몬스터 데미지 +30% · 방어율 무시 +30% · 공격력/마력 +30)으로 바꿔
+   *        RECON 깡스탯을 다시 계산해요.
+   *   · ② 블랙 하트: 보스 세팅 장비 프리셋의 기계 심장 자리를 공식 고정 옵션
+   *        (올스탯 +10 · 최대 HP +100 · 공격력/마력 +77 · 방어율 무시 +30% · 보스 몬스터 데미지 +30% · 잠재/스타포스 없음)으로
+   *        통째 교체해요 — 현재 하트의 스타포스·잠재·에디·추옵은 전부 빠지고 칠흑 세트 개수도 다시 세어요.
+   *   · «순수 옵션 차이»의 환산 상승·최종뎀%는 스펙 효율(specEfficiency)과 같은 채널로 계산해요:
+   *        스탯·공격력 → convExpAt 곡선 · 보총뎀·크뎀·최종뎀 → CONV_B_MULT · 방무 → 380% 방어율 계수 비 × CONV_B_MULT
+   *        최종뎀% = (환산 비율)^2.4248 − 1. 전직업 공통 로직이에요.
+   * ═══════════════════════════════════════════════════════════════ */
+  var PERIOD_TITLE = {
+    name: "부티크 보스용 칭호", days: 30,
+    desc: "보스 몬스터 데미지 +30%\n몬스터 방어율 무시 +30%\n공격력/마력 +30\n옵션 적용 기간: 30일"
+  };
+  var PERIOD_HEART = {
+    name: "블랙 하트", days: 20,
+    item: { slot: "기계 심장", name: "블랙 하트", lv: 120, star: 0, pot: "", addpot: "",
+      total: { str: 10, dex: 10, int: 10, luk: 10, max_hp: 100, attack_power: 77, magic_power: 77,
+        ignore_monster_armor: 30, boss_damage: 30 } }
+  };
+  /* 페이로드 사본으로 보스 세팅 조합을 그대로 다시 계산해 snap 만 돌려줘요 */
+  function runSpecOn(payload) {
+    var E = DK();
+    if (!E || !payload) return null;
+    var pick = (ST.spec && ST.spec.pick) || {};
+    var eq = num(ST.spec && ST.spec.eq, 1) || 1;
+    var keepData = E.state.data, keepPreset = E.state.preset, keepCore = E.state.hsCore;
+    var keepClean = E.state._clean, keepRecon = E.state._reconOn;
+    var out = null;
+    try {
+      E.state.data = payload;
+      try { E.applyPresets(payload, (payload.equip && payload.equip.presets) || {}, {}); } catch (e0) {}
+      E.state.preset = { eq: eq, hp: num(pick.hp, 1) || 1, ab: num(pick.ab, 1) || 1, ur: num(pick.ur, 1) || 1, lk: num(pick.lk, 1) || 1 };
+      E.state.hsCore = {};
+      var s = E.spec();
+      if (s) {
+        var mp = null;
+        try { mp = E.mainStatPair(s.cls); } catch (e1) { mp = null; }
+        out = {
+          conv: num(s.estConvert), hexa: num(s.estHexa), sa: num(s.sa),
+          main: num(mp && mp.main), sub: num(mp && mp.sub),
+          atk: num(s.atk), dmg: num(s.dmg), boss: num(s.boss), cd: num(s.cd), fd: num(s.fd), ignore: num(s.ignore),
+          cls: s.cls || ""
+        };
+      }
+    } catch (e) { out = null; }
+    try { E.state.data = keepData; E.state.preset = keepPreset; E.state.hsCore = keepCore; E.state._clean = keepClean; E.state._reconOn = keepRecon; } catch (e2) {}
+    return out;
+  }
+  /* 교체 전후 스냅샷의 순수 옵션 차이 → 환산 비율·최종뎀%·환산 증가량 (스펙 효율과 같은 공식) */
+  function swapEff(b, a) {
+    if (!b || !a) return null;
+    var E = DK();
+    if (!E) return null;
+    var exp = Math.max(0.05, E.convExpAt(b.sa));
+    var statR = ((4 * a.main + a.sub) / Math.max(1, 4 * b.main + b.sub)) * (a.atk / Math.max(1, b.atk));
+    var multR = ((100 + a.boss + a.dmg) / Math.max(1, 100 + b.boss + b.dmg))
+      * ((100 + a.cd) / Math.max(1, 100 + b.cd))
+      * ((1 + a.fd / 100) / Math.max(1e-9, 1 + b.fd / 100));
+    var defR = E.effDefFactor(380, a.ignore) / Math.max(1e-9, E.effDefFactor(380, b.ignore));
+    var r = Math.pow(Math.max(1e-9, statR), exp) * Math.pow(Math.max(1e-9, multR), E.CONV_B_MULT) * Math.pow(Math.max(1e-9, defR), E.CONV_B_MULT);
+    return { ratio: r, pct: (Math.pow(r, E.EFF_DPS_EXP) - 1) * 100, conv: b.conv * (r - 1),
+      beforeConv: b.conv, afterConv: a.conv, beforeHexa: b.hexa, afterHexa: a.hexa };
+  }
+  function periodic() {
+    if (!ST.payload || !ST.spec) return null;
+    var raw = ST.payload;
+    if (!raw.recon) return null;
+    var eq = num(ST.spec.eq, 1) || 1;
+    var titles = raw.recon.titles || {};
+    /* 보스 세팅 프리셋의 칭호 = 보스 장비 프리셋 번호의 칭호(title_presetN), 없으면 장착 칭호(title_no) */
+    var bno = num(raw.recon.title_no, 0);
+    var bt = titles[String(eq)];
+    if (bt && String(bt.d || "").trim()) bno = eq;
+    else if (!(titles[String(bno)] && String(titles[String(bno)].d || "").trim())) {
+      bno = 0;
+      if (!(titles["0"] && String(titles["0"].d || "").trim())) {
+        for (var kk in titles) {
+          if (Object.prototype.hasOwnProperty.call(titles, kk) && titles[kk] && String(titles[kk].d || "").trim()) { bno = num(kk, 0); break; }
+        }
+      }
+    }
+    var base = JSON.parse(JSON.stringify(raw));
+    base.recon.title_no = bno;
+    var s0 = runSpecOn(base);
+    if (!s0) return null;
+    var curTitle = (titles[String(bno)] && String(titles[String(bno)].n || "")) || "";
+    /* ① 부티크 보스용 칭호 */
+    var p1 = JSON.parse(JSON.stringify(base));
+    if (!p1.recon.titles) p1.recon.titles = {};
+    p1.recon.titles[String(bno)] = { n: PERIOD_TITLE.name, d: PERIOD_TITLE.desc, exp: "" };
+    var s1 = runSpecOn(p1);
+    /* ② 블랙 하트 — 보스 세팅 장비 프리셋의 기계 심장 자리를 통째로 교체 */
+    var p2 = JSON.parse(JSON.stringify(base));
+    var items = (p2.equip && p2.equip.presets && p2.equip.presets[String(eq)]) || (p2.equip && p2.equip.item_equipment) || [];
+    var hi = -1, i;
+    for (i = 0; i < items.length; i++) {
+      var it = items[i] || {};
+      if (/기계\s*심장/.test(String(it.slot || "")) || /하트|언더컨트롤/.test(String(it.name || ""))) { hi = i; break; }
+    }
+    var curHeart = hi >= 0 ? String((items[hi] || {}).name || "") : "";
+    if (hi >= 0) items[hi] = JSON.parse(JSON.stringify(PERIOD_HEART.item));
+    else items.push(JSON.parse(JSON.stringify(PERIOD_HEART.item)));
+    var s2 = runSpecOn(p2);
+    return {
+      eq: eq, curTitle: curTitle, curHeart: curHeart,
+      title: { days: PERIOD_TITLE.days, before: s0, after: s1, eff: swapEff(s0, s1) },
+      heart: { days: PERIOD_HEART.days, before: s0, after: s2, eff: swapEff(s0, s2) }
+    };
+  }
+
   root.C5_SPEC = {
     rows: rows,
     nextBoss: nextBoss,
@@ -908,6 +1022,7 @@
     fmtPct: fmtPct,
     fmtRatio: fmtRatio,
     verdict: verdict,
+    periodic: periodic,
     ready: function () { return !!(ST.spec && ST.payload); }
   };
 })(typeof window !== "undefined" ? window : globalThis);

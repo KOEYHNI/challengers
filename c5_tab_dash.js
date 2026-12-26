@@ -3034,7 +3034,7 @@
         var it = kItems[ki], val = String(ks[it.k] || "없음").trim() || "없음";
         var isNone = (val === "없음" || val === "-");
         out += '<div class="c5d-kchip k-' + it.k + (isNone ? " none" : "") + '" title="' + esc(it.lb + " · " + val) + '">'
-          + '<span class="c5d-ktag k-' + it.k + '">' + esc(it.lb) + '</span>'
+          + '<span class="c5d-grade c5d-ktag k-' + it.k + '">' + esc(it.lb) + '</span>'
           + (isNone
             ? '<span class="c5d-kno">—</span>'
             : '<span class="c5d-kico">' + skIcon(B, val) + '</span>')
@@ -6289,7 +6289,8 @@
     "@media (max-width:480px){.c5d-kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}",
     ".c5d-kchip{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:9px 6px 8px;border-radius:10px;background:#161616;border:1px solid #303030;min-width:0}",
     ".c5d-kchip.none{opacity:.55;border-style:dashed}",
-    ".c5d-ktag{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:-.01em;line-height:1.25;border:1px solid transparent}",
+    /* v214 — 핵심 4스킬 배지: 어빌리티 유니크·레전드리 배지(.c5d-grade)와 같은 알약형을 그대로 쓰고, 역할별 색만 덮어요 */
+    ".c5d-ktag{margin-left:0}",
     ".c5d-ktag.k-main{background:rgba(248,113,113,.16);color:#ff9b9b;border-color:rgba(248,113,113,.42)}",
     ".c5d-ktag.k-bind{background:rgba(167,139,250,.16);color:#d2c4ff;border-color:rgba(167,139,250,.42)}",
     ".c5d-ktag.k-iframe{background:rgba(52,211,153,.16);color:#6ee7b7;border-color:rgba(52,211,153,.42)}",
@@ -6399,7 +6400,7 @@
   CSS += [
     /* 터치 타깃 — 티어 스트립·칩·스텝 행·달력 이동 같은 손가락 대상 */
     "@media (pointer:coarse){",
-    ".c5d-tb,.c5d-ktag,[data-c5spec-ps],.c5d-calgo,.c5d-calbtn,.c5d-det>summary,.c5d-step>summary,.c5d .crow{min-height:44px}",
+    ".c5d-tb,[data-c5spec-ps],.c5d-calgo,.c5d-calbtn,.c5d-det>summary,.c5d-step>summary,.c5d .crow{min-height:44px}",
     ".c5d-tb{padding:6px 2px}",
     ".c5d-manbtn,.c5hx-b{min-height:44px}",
     ".c5d-ul li{padding-top:5px;padding-bottom:5px}",

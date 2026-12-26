@@ -2313,6 +2313,11 @@
     ".c5p-tag.buy{color:#86efac;border-color:rgba(74,222,128,.35);background:rgba(34,197,94,.1)}",
     ".c5p-tag.req{color:#fca5a5;border-color:rgba(248,113,113,.4);background:rgba(239,68,68,.12);font-weight:700}",
     ".c5p-tag.step{color:#ffd7d7;border-color:rgba(239,68,68,.32);background:#1b1216;font-weight:700}",
+    /* v214 — 기간제 배지 · 참고가 직접 수정 */
+    ".c5p-tag.period{color:#ffd7d7;border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.16);font-weight:800}",
+    ".c5p-peditwrap{display:inline-flex;align-items:center;gap:4px;margin-left:2px}",
+    ".c5p-pedlb{font-size:10px;color:#8b93a6;font-weight:600}",
+    ".c5p-pedit{width:58px;padding:2px 5px;border-radius:6px;border:1px solid #3a3a3a;background:#111;color:#ffd0d0;font:inherit;font-size:11px;font-weight:700;text-align:right}",
     /* 구매 순서 · 주의 (2026-12-17) */
     ".c5p-order{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:2px 0 4px;padding:6px 8px;border-radius:8px;",
     ".c5p-acc{margin:2px 0 8px}",
@@ -3337,13 +3342,17 @@
         var bb2 = libBoss(bid2);
         var mp2 = (bb2 && bb2.maxParty && bb2.maxParty[dv]) || (bid2 === "lotus" ? 2 : 6);
         if ((st.bosses[bid2].party || 1) > mp2) st.bosses[bid2].party = mp2;
-        save(); libRefresh(api, bid2);
+        save();
+        /* v214 — 난이도를 고르면 툴팁을 바로 닫아요 */
+        libRefresh(api, null);
       }
       else if (a === "libparty") {
         var bid3 = t.getAttribute("data-boss"), pv = int(t.getAttribute("data-party"), 1) || 1;
         if (!st.bosses[bid3]) st.bosses[bid3] = { difficulty: null, party: 1, cleared: false };
         st.bosses[bid3].party = pv;
-        save(); libRefresh(api, bid3);
+        save();
+        /* v214 — 인원을 고르면 툴팁을 바로 닫아요 */
+        libRefresh(api, null);
       }
       else if (a === "libcleared") {
         var bid4 = t.getAttribute("data-boss");
@@ -3356,7 +3365,9 @@
         } else {
           st.bosses[bid4].clearedDiff = null;
         }
-        save(); libRefresh(api, bid4);
+        save();
+        /* v214 — 격파 표시를 누르면 툴팁을 바로 닫아요 */
+        libRefresh(api, null);
       }
       else if (a === "edit-held" || a === "mode-manual") {
         /* 수동으로 바꿀 때는 지금 보이는 자동값을 채워 둔다 — 빈칸으로 바뀌어 0 이 되는 일 방지 */
@@ -4127,7 +4138,9 @@
            프리셋 미리보기 상태에서 같은 난이도를 한 번 더 누르면 그 보스가 꺼져 '초기화'된 것처럼 보였다(P0) */
         st.bosses[bid2] = diff2 || null;
         box._cwPresetNote = "";
-        save(); paintCw(api, box, bid2);
+        save();
+        /* v214 — 난이도(미격파 포함)를 고르면 값 저장 뒤 툴팁을 바로 닫아요 */
+        paintCw(api, box, null);
         afterChange(api);
       }
     };
@@ -5660,6 +5673,78 @@
     if (r && r.label && r.label !== "목표 밖") return r.label;
     return grp || (r && r.label) || "기타";
   }
+  /* ══ v214 — 기간제 아이템 추천 (부티크 보스용 칭호 30일 · 블랙 하트 20일) ══════════
+   *  · api.itemprice.kr 시세표에 없는 품목 → 시세표에 조회되면 실거래를 쓰고,
+   *    미조회면 참고가(부티크 26억 · 블랙 하트 17.6억)를 쓰고 직접 수정할 수 있어요.
+   *  · 스펙 상승은 보스 세팅 프리셋 기준 순수 옵션 차이(C5_SPEC.periodic)로 계산해요 — 전직업 공통.
+   *  · 30일·20일 기간제 배지로 영구 장비와 구분해요. */
+  var PRICE_PERIOD_KEY = "c5c_price_period_v1";
+  var PERIOD_DEF = {
+    title: { key: "title", name: "부티크 보스용 칭호", tag: "30일 기간제", label: "칭호", days: 30, refEok: 26,
+      optTxt: "보스 몬스터 데미지 +30% · 방어율 무시 +30% · 공격력/마력 +30" },
+    heart: { key: "heart", name: "블랙 하트", tag: "20일 기간제", label: "기계심장", days: 20, refEok: 17.6,
+      optTxt: "올스탯 +10 · 최대 HP +100 · 공격력/마력 +77 · 방어율 무시 +30% · 보스 몬스터 데미지 +30% (스타포스·잠재 없음)" }
+  };
+  function periodPriceSaved() {
+    var s = null;
+    try { s = C5._read(PRICE_PERIOD_KEY, null); } catch (e) { s = null; }
+    return (s && typeof s === "object") ? s : {};
+  }
+  function periodPriceSave(key, eok) {
+    var s = periodPriceSaved();
+    if (eok != null && isFinite(Number(eok)) && Number(eok) >= 0) s[key] = Math.round(Number(eok) * 100) / 100;
+    else delete s[key];
+    try { C5._write(PRICE_PERIOD_KEY, s); } catch (e) {}
+  }
+  function periodPriceOf(key, def, items) {
+    var re = key === "title" ? /부티크.*칭호|칭호.*부티크/ : /^(손상된\s*)?블랙\s*하트$/;
+    for (var i = 0; i < (items || []).length; i++) {
+      var it = items[i] || {};
+      if (re.test(String(it.name || "")) && num(it.meso, 0) > 0) {
+        return { eok: num(it.meso, 0) / 1e8, live: true, override: false, name: String(it.name || "") };
+      }
+    }
+    var saved = periodPriceSaved(), ov = saved[key];
+    var hasOv = (ov != null && ov !== "" && isFinite(Number(ov)));
+    return { eok: hasOv ? Math.max(0, Number(ov)) : def.refEok, live: false, override: hasOv, name: def.name };
+  }
+  function buildPeriodicUnits(spec, items, budget) {
+    var S = root.C5_SPEC;
+    if (!S || typeof S.periodic !== "function") return [];
+    var pg = null;
+    try { pg = S.periodic(); } catch (e) { pg = null; }
+    if (!pg) return [];
+    var out = [], keys = ["title", "heart"];
+    for (var k = 0; k < keys.length; k++) {
+      var key = keys[k], def = PERIOD_DEF[key], pp = pg[key];
+      if (!pp || !pp.eff) continue;
+      var pr = periodPriceOf(key, def, items);
+      var gain = num(pp.eff.conv, 0), pct = num(pp.eff.pct, 0);
+      var gTxt = (gain >= 0 ? "환산 +" : "환산 −") + comma(Math.round(Math.abs(gain)))
+        + " · 최종뎀 " + (pct >= 0 ? "+" : "−") + (Math.round(Math.abs(pct) * 100) / 100).toFixed(2) + "%";
+      var sub;
+      if (key === "title") {
+        sub = "보스 세팅 칭호(" + (pg.curTitle || "없음") + ") 대비 · " + def.optTxt + " · 380% 방어율 기준";
+        if (gain <= 0.0001) sub += " — 이미 같거나 더 좋은 칭호를 착용 중이에요";
+      } else {
+        sub = (pg.curHeart ? ("현재 " + pg.curHeart + " → 교체") : "기계 심장 미착용 → 교체") + " · " + def.optTxt + " · 380% 방어율 기준";
+        if (gain <= 0.0001) sub += " — 이미 더 좋은 기계 심장을 착용 중이에요";
+      }
+      out.push({
+        kind: "item", group: "period", periodic: true, periodKey: key,
+        title: def.name + " (" + def.days + "일)", name: def.name, item: null,
+        periodTag: def.tag, label: def.label, icon: itemIconUrlOf(def.name, null),
+        mode: "period", est: false, liveBuy: false,
+        eok: pr.eok, priceLive: !!pr.live, priceOverride: !!pr.override,
+        priceText: (pr.live ? "" : (pr.override ? "내 가격 " : "참고 ")) + fmtEokNum(pr.eok),
+        gain: gain, gainSrc: "calc", gainText: gTxt, pct: pct,
+        eff: (gain > 0.0001 && pr.eok > 0) ? gain / pr.eok : null,
+        subNote: sub, pri: 8,
+        aff: budget > 0 ? (pr.eok <= budget + 1e-9) : null
+      });
+    }
+    return out;
+  }
   function buildPriceUnits(st, goal) {
     var d = (st && st.data) || {};
     /* v130 — 시세표와 «같은 배열»(시드링 한 줄로 합침)을 쓴다 → 같은 링의 가격이 두 곳에서 달라지지 않는다 */
@@ -5752,6 +5837,10 @@
         });
       }
     }
+    /* v214 — 기간제 아이템(부티크 보스용 칭호 30일 · 블랙 하트 20일) 을 추천 목록에 함께 담아요 */
+    var perUnits = [];
+    try { perUnits = buildPeriodicUnits(spec, items, budget); } catch (ePer) { perUnits = []; }
+    for (i = 0; i < perUnits.length; i++) units.push(perUnits[i]);
     if (spec.ready) {
       for (i = 0; i < spec.gear.length; i++) {
         var g = spec.gear[i];
@@ -5821,7 +5910,8 @@
   }
   function renderPriceUnitRow(u, budget, goalKey) {
     var prTxt;
-    if (u.priceUnknown) prTxt = "시세표 밖";
+    if (u.priceText) prTxt = u.priceText;
+    else if (u.priceUnknown) prTxt = "시세표 밖";
     else if (u.est) prTxt = (u.range ? "약 " + fmtEokNum(u.eok) + "~" + fmtEokNum(u.range[1]) : "약 " + fmtEokNum(u.eok));
     else if (u.liveBuy) prTxt = esc(fmtEokNum(u.eok));
     else if (u.kind === "item" && u.item) prTxt = priceDisplayOf(u.item);
@@ -5861,6 +5951,7 @@
     var step = (u.step != null && u.step !== 0) ? u.step : (u.req ? priceBuyStep(u.name, goalKey) : 0);
     return '<div class="c5p-row c5p-up-item">' + icoHtml + '<span class="nm" title="' + esc((u.title || u.name || "") + (u.est ? " · 노작 실거래가 + 강화·잠재 기댓값" : "")) + '">' +
       esc(u.title || u.name || "-") +
+      (u.periodTag ? ' <span class="c5p-tag period">' + esc(u.periodTag) + "</span>" : "") +
       (u.evTag ? ' <span class="c5p-tag ev">' + esc(u.evTag) + "</span>" : "") +
       (u.challengerOnly ? ' <span class="c5p-tag no" title="챌린저스 월드 전용 — 시즌이 끝나면 회수되는 장비예요">챌린저스 전용</span>' : "") +
       (u.kind === "item" ? (u.mode === "buy" || u.liveBuy ? ' <span class="c5p-tag buy">완작 구매</span>' : ((u.mode === "craft" || (u.est && !u.evTag)) ? ' <span class="c5p-tag craft">직작</span>' : (u.est ? ' <span class="c5p-tag craft">직작</span>' : (u.item ? ' <span class="c5p-tag buy">시세</span>' : "")))) : "") +
@@ -5868,9 +5959,11 @@
       (step ? ' <span class="c5p-tag step">' + step + "순위</span>" : "") +
       (u.kind === "item" ? ' <span class="c5p-tag">' + esc(u.label || "") + "</span>" : "") +
       '<span class="c5p-metrics"><span class="m pr2">' + esc(prTxt) + "</span>" +
-      '<span class="m gn">' + esc(priceGainText(u)) + "</span>" +
+      '<span class="m gn">' + esc(u.gainText != null ? u.gainText : priceGainText(u)) + "</span>" +
       '<span class="m ef">' + esc(effTxt) + "</span></span>" +
-      '<span class="c5p-sub">' + esc(sub) + "</span></span>" +
+      '<span class="c5p-sub">' + esc(sub) + "</span>" +
+      (u.periodic ? '<span class="c5p-peditwrap"><span class="c5p-pedlb">' + (u.priceLive ? "실거래가" : "참고가(미조회)") + '</span><input type="number" class="c5p-pedit" data-pk="pedit" data-pkey="' + esc(u.periodKey) + '" value="' + esc(String(Math.round(num(u.eok, 0) * 100) / 100)) + '" inputmode="decimal" min="0" step="0.5" aria-label="' + esc(u.name) + ' 가격(억)"><span class="c5p-pedlb">억</span></span>' : "") +
+      "</span>" +
       priceAffTag(u.aff, u.eok, budget) + "</div>";
   }
 
@@ -5982,6 +6075,10 @@
     }
 
     var top = itemUnits.slice(0, reveal);
+    /* v214 — 기간제(부티크 보스용 칭호 · 블랙 하트)는 교체 이득이 없어도 늘 보이는 목록 끝에 함께 보여요 */
+    for (i = 0; i < itemUnits.length; i++) {
+      if (itemUnits[i] && itemUnits[i].periodic && top.indexOf(itemUnits[i]) < 0) top.push(itemUnits[i]);
+    }
     var isScroll = reveal > 5;
     h.push('<div class="c5p-scroll-wrap">');
     h.push('<div class="c5p-list' + (isScroll ? " scroll" : "") + '">');
@@ -6194,6 +6291,18 @@
         PRICE._fiveH = 0;
         rerender();
       };
+      /* v214 — 기간제 아이템 참고가 직접 수정 (억) → 저장하고 추천 목록만 다시 그려요 */
+      var pes = box.querySelectorAll('[data-pk="pedit"]');
+      for (var pi = 0; pi < pes.length; pi++) {
+        pes[pi].onchange = function () {
+          var k = this.getAttribute("data-pkey") || "";
+          var v = num(String(this.value || "").replace(/,/g, ""), -1);
+          if (k === "title" || k === "heart") { if (v >= 0) periodPriceSave(k, v); }
+          var adv2 = box.querySelector('[data-pk="advice"]');
+          if (adv2) { adv2.innerHTML = renderPriceAdviceHtml(PRICE, priceGoalProfile()); bindAdvice(); }
+        };
+        pes[pi].onkeydown = function (e) { if (e && (e.key === "Enter" || e.keyCode === 13)) this.blur(); };
+      }
     }
     function bind() {
       var btn = box.querySelector('[data-pk="load"]');
