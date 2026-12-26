@@ -10,9 +10,11 @@
   - 심볼 합과 총 포스가 같으면 숫자 하나만(`아케인포스 1,320`) · 스펙(포스) 미도착 시에는 심볼 합만(`심볼 합계`) · 0(어센틱 미개방 등)도 안전 표시.
   - 툴팁: "아케인포스 1,450 — 심볼 특성치 1,260 + 추가 버프 190 (윈터 파워업·길드·이벤트 등)".
   - 390px 가로 넘침 0(sw=cw=390) · 칩 168×41px · 말줄임 0.
-- ?v=216→?v=217 26곳 · PATCH_NOTES·notes.md v217 · tests/c5/v217_test.py 신규 · v216_test·v215_test·v214_test 버전 기대값 갱신 · render_test(168/0/0) · dom_test 0 FAIL · 파일 추가 0(80파일 유지) · 저장값 유지.
-- **배포**: KOEYHNI/challengers `main` → https://c5s.pages.dev/?v=217 · 미니앱 8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7 동시 업데이트.
-- 스크린샷: `downloads/screenshots_v217/v217_raejan_symbols_390.png`(뢰잔) · `v217_dakko_symbols_390.png`(다꺼).
+- 검증: `tests/c5/v217_test.py` 신규 **64 PASS** · `v216_test.py` 77 PASS · `v215_test.py` 73 PASS · `v214_test.py` 54 PASS · `render_test.py` 168/0/0 · `dom_test.py` 0 FAIL · `link_test.py` 35 OK.
+- ?v=216→?v=217 26곳 · PATCH_NOTES·notes.md v217 · 파일 추가 0(80파일 유지) · 저장값 유지.
+- **배포**: KOEYHNI/challengers `main` `ff565a7` 푸시 → https://c5s.pages.dev/?v=217 반영(`?v=217` 26곳 · `?v=216` 0곳 · `c5_tab_dash.js`에 `symForceRow`) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update` 완료(80파일 유지 · 파일 추가 0 · 저장값 11개 유지 · api/load 200 319ms).
+- 라이브 검수(2026-12-27 05:45 KST · 390×844 Playwright): 뢰잔 — 아케인포스 1,450(심볼 1,260 + 추가 190) · 어센틱포스 390(심볼 260 + 추가 130) · 칩 168×41px · 가로 넘침 0(sw=cw=390) · 말줄임 0 · JS 오류 0 / 다꺼(엘리시움) — 아케인포스 1,410(심볼 1,320 + 추가 90) · 어센틱포스 760(심볼 730 + 추가 30) · 헤더 «아케인 120/120 · 그랜드 7/22» 유지 · JS 오류 0.
+- 스크린샷: `downloads/screenshots_v217/v217_raejan_symbols_390.png`(뢰잔) · `v217_dakko_symbols_390.png`(다꺼) · 카드 단독 `v217_*_symbols_390_card.png` (`attachments/2026-12-27/` 사본 있음).
 
 ## v216 (2026-12-26 16:15 KST · 🌐 일반 월드 아이템 탭 샤타·미라클 토글 개방 · 직작 후보 계산 수정(미라클 potGrade·v186 부위 회귀) · 🎲 미라클 0부위 안내)
 
