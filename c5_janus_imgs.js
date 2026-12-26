@@ -1,6 +1,6 @@
 /*!
  * c5_janus_imgs.js — maplebuild.kr/janus 전 사냥터(260~304 · 카르시온·탈라하트·기어드락·울티마 폴리스 포함) 「3야누스」 배치도 모음
- * mini-apps/challengers-s5-guide/ · 2026-12-21 v168 전면 최신화
+ * mini-apps/challengers-s5-guide/ · 2026-12-21 v168 전면 최신화 · 2026-12-26 v213 최하층 통로 6 추가(144곳)
  *
  *   window.C5_JANUS_IMGS[사냥터이름] = { reg, lv, mobs, j, f, z, m, src }
  *     reg   지역 이름 (세르니움 ~ 울티마 폴리스)
@@ -9,9 +9,9 @@
  *     m     maplebuild.kr 맵 id (?m=… 로 원본 페이지를 연다)
  *     src   배치도 이미지 (JPEG data URI · 가로 720px · quality 78)
  *
- *   출처 — maplebuild.kr/janus 「운영자 추천」 빌드 (API https://maplebuild.kr/api/janus · 2026-12-21 ts).
+ *   출처 — maplebuild.kr/janus 「운영자 추천」 빌드 (API https://maplebuild.kr/api/janus · 2026-12-26 ts).
  *     맵 그림 + 히든포탈 + 3누스/파운틴 범위 + 직접 사냥 구역 + 워터마크를 같은 방식으로 다시 그렸다(상단 사이트 머리글 제외 · 가로 720px · JPEG q78).
- *   운영자 추천 빌드가 있는 맵 142곳 전부 + 유저 커뮤니티 빌드 1곳(잠긴 문 뒤 실험실 2 · cm:1) = 143곳.
+ *   운영자 추천 빌드가 있는 맵 143곳 전부(2026-12-26 최하층 통로 6 추가) + 유저 커뮤니티 빌드 1곳(잠긴 문 뒤 실험실 2 · cm:1) = 144곳.
  *   ※ 미니앱 80개 파일·파일당 5MB 한도라 이미지를 3개 파일(c5_janus_imgs.js · 2 · 3)로 나눠 base64 로 묶었다.
  */
 window.C5_JANUS_IMGS = {
