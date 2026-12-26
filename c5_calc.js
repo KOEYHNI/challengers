@@ -5292,6 +5292,7 @@
           slot: String(si[k].slot || ""),
           star: num(si[k].star, 0),
           potGrade: String(si[k].potGrade || si[k].pot_grade || si[k].pot || ""),
+          pot: String(si[k].potGrade || si[k].pot_grade || si[k].pot || ""),
           icon: si[k].icon || ""
         });
       } catch (e0) {}
@@ -5345,6 +5346,13 @@
     if (/레어/.test(p)) return 1;
     return 0;
   }
+  /* v216 — 장비 객체의 윗잠(주 잠재) 등급 문자열 — C5_SPEC.items() 는 potGrade, 캐릭터 items 는 pot 으로 넘어와요.
+     v70 부터 착용 목록이 potGrade 만 담아 potRankOf(eq.pot) 이 늘 0("잠재 없음")이 되며
+     미라클(🎲) 후보가 전직업 0부위였어요 — 두 키를 모두 읽는 한 곳으로 모읍니다. */
+  function eqPotOf(eq) {
+    if (!eq) return "";
+    return String(eq.pot || eq.potGrade || eq.pot_grade || eq.potential_option_grade || "");
+  }
   /* 스타포스 한 단계(star → star+1)당 환산 상승 추정.
      · 전에는 12→18·18→21·21→22 어느 구간이든 '목표 성 수'의 만점 gain을 그대로 넣어서
        21성 → 22성 별 하나에 18→22성 만점(2,600)이 붙는 과대 계산이 됐다 (사용자 지적 · P0 · 2026-12-17)
@@ -5387,7 +5395,9 @@
       if (evMode === "shata") {
         /* v186 — 아스트라·실드·블레이드 보조무기는 스타포스 가능, 엠블렘·일반 보조무기는 제외 */
         if (!priceCanStarforceName(nm, sl)) continue;
-      } else if (!/엠블렘|보조무기/.test(sl)) continue;
+      }
+      /* v216 — v186 에서 미라클이 «엠블렘·보조무기만» 통과하게 바뀌어 모자·상의·반지 등 윗잠 유니크 장비가
+         전부 빠지던 회귀를 원래 범위(v40)로 되돌려요 — 미라클 분기의 등급·부위 조건이 그대로 거릅니다. */
       if (seen[nm + "@" + sl]) continue;
       seen[nm + "@" + sl] = 1;
       var lv = priceItemLevel(nm) || num(eq.lv, 160);
@@ -5448,7 +5458,7 @@
           });
         }
       } else if (evMode === "miracle") {
-        var pr = potRankOf(eq.pot);
+        var pr = potRankOf(eqPotOf(eq));
         var isWep = /보조무기|엠블렘/.test(sl);
         var isGlv = /장갑/.test(sl);
         if (pr > 0 && pr < 3 && /보조무기|엠블렘|장갑|반지|펜던트|얼굴장식|눈장식|귀고리|벨트|망토|상의|하의|모자|신발|어깨장식/.test(sl)) {
@@ -5528,7 +5538,7 @@
         else add("12성 미만(직작 이득이 적어 후보에서 뺌)");
       } else if (evMode === "miracle") {
         if (/칭호|훈장|뱃지|포켓|하트|안드로이드/.test(sl)) { add("부위 기준 밖"); continue; }
-        var pr = potRankOf(eq.pot);
+        var pr = potRankOf(eqPotOf(eq));
         if (pr > 0 && pr < 3 && /보조무기|엠블렘|장갑|반지|펜던트|얼굴장식|눈장식|귀고리|벨트|망토|상의|하의|모자|신발|어깨장식/.test(sl)) continue;
         if (pr === 3 && /보조무기|엠블렘|장갑|눈장식|얼굴장식|반지|벨트|귀고리|펜던트/.test(sl)) continue;
         if (pr >= 4) add("이미 레전드리(등업 불필요)");
@@ -6060,7 +6070,7 @@
 
     h.push('<div class="c5p-h">🎯 추천 아이템 <span class="c5p-sub">전체 아이템 · 직작·완작 포함 · 억당 효율순</span></div>');
     if (gwName) {
-      h.push('<div class="c5c-note">🌐 <b>일반 월드</b> — 지금 착용 장비에서 <b>스펙이 오르는 후보</b>를 옥션·직접 파밍 기준으로 골라 <b>억당 효율순</b>으로 보여요. 챌린저스 전용 구매 순서·코인 계획만 빼고, 칠흑·여명·에테르넬·아케인·시드링 모두 그대로 추천해요.</div>');
+      h.push('<div class="c5c-note">🌐 <b>일반 월드</b> — 지금 착용 장비에서 <b>스펙이 오르는 후보</b>를 옥션·직접 파밍 기준으로 골라 <b>억당 효율순</b>으로 보여요. 위 <b>⭐ 샤타포스·🎲 미라클</b> 기준 토글로 <b>내 장비 직작</b>(별 달기·윗잠 등업) 기대비용도 보고, 챌린저스 전용 구매 순서·코인 계획만 빼요. 칠흑·여명·에테르넬·아케인·시드링 모두 그대로 추천해요.</div>');
     } else {
       h.push(renderPriceGuideHtml(goalKey));
     }
@@ -6145,8 +6155,9 @@
     h.push("</div>");
     if (st.loading) h.push(renderPriceLoadingBox(st));
     var curEv = activePriceEventMode();
-    /* 일반 월드 — 샤타/미라클 토글·구매 추천은 목표(챌린저스 티어) 기반이라 숨긴다 */
-    if (!gwName) {
+    /* v216 — 샤타/미라클 토글을 일반 월드에도 연다(사용자: "다꺼로조회하면 왜 샤타나 미라클 선택못함?").
+       챌린저스 전용인 구매 순서·코인 계획만 빼고, 내 착용 장비 직작(⭐ 샤타 18→21/22성 · 21→22성, 🎲 미라클)은
+       두 월드 같은 로직(sfGoalCap 전체 아이템 · 전직업 공통)이에요. */
     h.push('<div class="c5p-evbar"><span class="c5p-evlbl">기준</span>'
       + '<button type="button" class="c5p-evb' + (curEv === "normal" ? " on" : "") + '" data-pk-ev="normal">평시</button>'
       + '<button type="button" class="c5p-evb' + (curEv === "shata" ? " on" : "") + '" data-pk-ev="shata">⭐ 샤타포스</button>'
@@ -6156,9 +6167,9 @@
        전에는 토글만 있고 방향이 없어, 샤타를 고르면 완작 구매 줄과 섭여 왜 숫자가 다른지,
        미라클을 고르면 이미 레전드리인 부위가 왜 빠졌는지 알 수 없었어요. */
     if (curEv === "shata") {
-      h.push('<div class="c5c-note">· <b>⭐ 샤타포스 기준</b> — 추천에서 <b>⭐ 샤타</b> 표시가 붙은 줄(<b>내 장비를 직작</b>으로 올릴 때)은 샤타 비용·파괴율로 계산했어요. 나머지 <b>완작 구매</b> 줄은 평시 시세 그대로이니 둘 중 하나만 고르세요(18성 미만 → 18성, 챌린저 목표만 21·22성까지).</div>');
+      h.push('<div class="c5c-note">· <b>⭐ 샤타포스 기준</b> — 추천에서 <b>⭐ 샤타</b> 표시가 붙은 줄(<b>내 장비를 직작</b>으로 올릴 때)은 샤타 비용·파괴율로 계산했어요. 나머지 <b>완작 구매</b> 줄은 평시 시세 그대로이니 둘 중 하나만 고르세요(내 착용 장비 직작 · 18성 미만 → 18성 · 18~20성 → 21·22성 · 21성 → 22성 · 전직업 공통).</div>');
     } else if (curEv === "miracle") {
-      h.push('<div class="c5c-note">· <b>🎲 미라클 기준</b> — 추천에서 <b>🎲 미라클</b> 표시가 붙은 줄은 잠재 <b>등업</b>(에픽 → 유니크 → 레전드리) 방향으로 미라클 확률을 적용했어요. 이미 레전드리인 부위는 등업 대상이 아니라 그 줄이 빠지고, <b>완작 구매</b> 줄은 평시 시세 그대로예요.</div>');
+      h.push('<div class="c5c-note">· <b>🎲 미라클 기준</b> — 추천에서 <b>🎲 미라클</b> 표시가 붙은 줄은 윗잠(주 잠재) <b>등업</b>(에픽 → 유니크 → 레전드리) 방향으로 미라클 확률을 적용했어요. 이미 레전드리인 부위는 등업 대상이 아니라 그 줄이 빠지고, 에디셔널(에디 에픽 → 유니크 등) 등업은 계산 범위 밖이에요. <b>완작 구매</b> 줄은 평시 시세 그대로예요.</div>');
     }
     /* 샤타/미라클 후보 0 — 토글 바로 아래 한 줄로만 말한다 (P1 · 2026-12-17 v124)
        · 전에는 목록 위에서 한 번, 안내문에서 또 한 번 다른 문장으로 말해 "후보 없음"과
@@ -6173,13 +6184,19 @@
         h.push('<div class="c5c-note">· <b>' + evNm + '</b> 기준은 <b>내 캐릭터 장비</b>가 있어야 계산돼요 — 캐릭터를 등록하면 장비별 기대비용이 여기 나와요. 지금 목록은 <b>평시(구매·완작)</b> 기준이에요.</div>');
       } else if (!evN2) {
         var why2 = eventSkipReasonText(curEv, eqNow, (goal && goal.key) || "");
+        /* v216 — 미라클 0부위: 윗잠이 이미 레전드리인 부위뿐이면 왜 없는지와 계산 범위(에디셔널 제외)를 같이 적어요 */
+        var whyM = "";
+        if (curEv === "miracle" && /이미 레전드리/.test(why2)) {
+          whyM = "윗잠이 이미 레전드리인 부위는 등업 대상이 아니에요 · 이 기준은 윗잠(주 잠재) 에픽·유니크 → 레전드리 등업만 계산하고 에디셔널(에디 에픽 → 유니크 등) 등업은 범위 밖이에요";
+        }
+        var tail2 = whyM ? ('<b>' + esc(whyM) + '</b>')
+          : ('이 조건에 걸려 빠졌어요' + ((!gwName && goal && goal.label) ? '(목표: ' + esc(goal.label) + ')' : ''));
         h.push('<div class="c5c-warn">' + evNm + ' 기준 <b>후보 0부위</b> — ' + (why2 ? '<b>' + esc(why2) + '</b> — ' : '') +
-          '이 조건에 걸려 빠졌어요' + (goal && goal.label ? '(목표: ' + esc(goal.label) + ')' : '') + '. 아래 목록은 <b>평시 기준</b>이에요.</div>');
+          tail2 + '. 아래 목록은 <b>평시 기준</b>이에요.</div>');
       } else {
         h.push('<div class="c5c-note">· ' + evNm + ' 기준 <b>후보 ' + evN2 + '부위</b>' +
-          (curEv === "shata" ? ' — 18성 미만 → 18성(챌린저 목표만 21·22성)' : ' — 에픽·유니크 → 레전드리 등업 방향') + '</div>');
+          (curEv === "shata" ? ' — 내 착용 장비 직작 · 18성 미만 → 18성 · 18~20성 → 21·22성 · 21성 → 22성' : ' — 내 착용 윗잠 에픽·유니크 → 레전드리 등업 방향(에디셔널 제외)') + '</div>');
       }
-    }
     }
 
     var d = st.data;
