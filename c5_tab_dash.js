@@ -588,7 +588,7 @@
       lib: { held: 0, need: 6500, remaining: 6500, weeks: 0, end: "", endDate: "", basis: "", pass: false,
              done: false, weapon: "", weekly: 0, estimated: true, base: 470, stage: null, corps: [],
              manual: false, auto: 0 },
-      sym: { arc: 0, aut: 0, grand: 0, arcNext: 0, autNext: 0, arcMax: 120, autMax: 66, grandMax: 22,
+      sym: { arc: 0, aut: 0, grand: 0, arcPow: 0, autPow: 0, arcNext: 0, autNext: 0, arcMax: 120, autMax: 66, grandMax: 22,
              arcane: [], authentic: [] },
       sc: { clears: 0, limit: 12, left: 12, cleared: [], date: "" }
     };
@@ -770,6 +770,9 @@
     c.sym.aut = Math.max(0, Math.min(sumLevels(c.sym.authentic), c.sym.autMax));
     c.sym.grand = Math.max(0, Math.min(sumLevels(sy.grand || []), c.sym.grandMax));
     c.sym.grandList = sy.grand || [];
+    /* v217 — 장착 심볼의 특성치 포스 합(아케인포스 / 어센틱포스). 어센틱포스는 그랜드·프라임 심볼도 더해요 */
+    c.sym.arcPow = symPowOf(c.sym.arcane);
+    c.sym.autPow = symPowOf(c.sym.authentic) + symPowOf(sy.grand || []) + symPowOf(sy.prime || []);
     c.sym.arcNext = nextTarget(c.sym.arc, [60, 80, 100, c.sym.arcMax]);
     var autSteps = [20, 30, 40, 50, 60], autList = [];
     for (var ai = 0; ai < autSteps.length; ai++) if (autSteps[ai] < c.sym.autMax) autList.push(autSteps[ai]);
@@ -1036,6 +1039,12 @@
   function sumLevels(a) {
     var s = 0;
     for (var i = 0; i < (a || []).length; i++) s += num(a[i].level);
+    return s;
+  }
+  /* v217 — 심볼 특성치(symbol_force) 합 — 아케인포스·어센틱포스 표시용 */
+  function symPowOf(a) {
+    var s = 0;
+    for (var i = 0; i < (a || []).length; i++) s += num((a[i] || {}).force);
     return s;
   }
   /* 심볼 총 만렙 — C5_CALC.symbols.REGIONS 의 타입별 지역 수 × 만렙. 없으면 기본값(120·66·22) */
@@ -1990,6 +1999,46 @@
     var dt = addDays(todayD(), days);
     return (dt.getMonth() + 1) + "/" + dt.getDate() + " (" + days + "일)";
   }
+  /* v217 — 장착 심볼의 포스(아케인포스 · 어센틱포스) 요약.
+     · 심볼 순수 포스: /api/char symbols[].force 합(아케인 / 어센틱+그랜드+프라임)
+     · 총 포스: RECON 재구성값(심볼 + 윈터 파워업·길드·버닝 BEYOND MAX 등) → 없으면 C5_SPEC.force()
+       (스탯창 final_stat 아케인포스·어센틱포스, 그것도 없으면 심볼 합) */
+  function symForceTotal() {
+    var sp = SP();
+    try {
+      if (sp && sp.reconOn && sp.forceArc != null && sp.forceAut != null) {
+        return { arc: num(sp.forceArc), aut: num(sp.forceAut) };
+      }
+    } catch (e0) {}
+    try {
+      var fi = spa("force", null);
+      if (fi && fi.arc != null && fi.aut != null) return { arc: num(fi.arc), aut: num(fi.aut) };
+    } catch (e1) {}
+    return null;
+  }
+  function symForceChip(label, sym, total) {
+    var s = num(sym), t = (total == null) ? null : num(total);
+    var add = (t == null) ? 0 : (t - s);
+    if (t == null || t < s) {
+      return '<span class="c5d-syf" title="' + label + ' — 심볼 특성치 합 ' + comma(s) + '">'
+        + '<span class="c5d-syfl">' + label + '</span><b>' + comma(s) + '</b><i>심볼 합계</i></span>';
+    }
+    if (add > 0) {
+      return '<span class="c5d-syf" title="' + label + ' ' + comma(t) + ' — 심볼 특성치 ' + comma(s)
+        + ' + 추가 버프 ' + comma(add) + ' (윈터 파워업·길드·이벤트 등)">'
+        + '<span class="c5d-syfl">' + label + '</span><b>' + comma(t) + '</b>'
+        + '<i>심볼 ' + comma(s) + ' + 추가 ' + comma(add) + '</i></span>';
+    }
+    return '<span class="c5d-syf" title="' + label + ' ' + comma(t) + ' (심볼 특성치와 같은 값)">'
+      + '<span class="c5d-syfl">' + label + '</span><b>' + comma(t) + '</b></span>';
+  }
+  function symForceRow(c) {
+    var tot = symForceTotal();
+    return '<div class="c5d-syfor">'
+      + symForceChip('아케인포스', c.sym.arcPow, tot ? tot.arc : null)
+      + symForceChip('어센틱포스', c.sym.autPow, tot ? tot.aut : null)
+      + '</div>';
+  }
   function symBlock(B, c) {
     var S = c.sym;
     var i, r, last = 0, lastName = "";
@@ -2014,6 +2063,7 @@
       + (c.has && S.grand > 0 ? '<em class="c5d-pbg" title="그랜드 심볼 합계"> · 그랜드 ' + S.grand + '/' + grandMax + '</em>' : '')
       + '</span></div>'
       + symTiles(B, c)
+      + (c.has ? symForceRow(c) : '')
       + (mixSym ? '<div class="c5d-snote" style="margin:6px 0 0">심볼 수치는 <b>API Lv.' + num(B.data && B.data.apiLevel) + '</b> 때 게임 기록 그대로예요 — 화면 레벨만 수동 <b>Lv.'
         + num(B.data && B.data.level) + '</b> 로 바뀌고, 심볼 수치·EXP 를 수동 레벨 기준으로 다시 계산하지 않아요</div>' : '')
       + '<div class="c5d-pbf">';
@@ -5623,6 +5673,12 @@
     ".c5d-sydays{display:block;font-size:8px;font-weight:500;color:#94a3b8}",
     ".c5d-syt.full .c5d-syeta{color:#4ade80}",
     ".c5d-synone{margin-top:8px;font-size:10.5px;color:#8b93a6;line-height:1.5}",
+    /* v217 — 장착 심볼 정보 카드의 포스(아케인포스 · 어센틱포스) 요약 칩 */
+    ".c5d-syfor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:6px}",
+    ".c5d-syf{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 5px;min-width:0;padding:5px 7px;border-radius:8px;background:#141414;border:1px solid #292929;line-height:1.25}",
+    ".c5d-syfl{font-size:10px;font-weight:700;color:#c3ccdd;white-space:nowrap}",
+    ".c5d-syf b{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:800;color:#ffd0d0;font-variant-numeric:tabular-nums;letter-spacing:-.01em}",
+    ".c5d-syf i{font-style:normal;flex:1 1 100%;min-width:0;font-size:9px;color:#8b93a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
 
     /* 내 6차 코어 진행 상태 — 타입별 평균 레벨 바 */
     ".c5d-hxrows{display:grid;gap:4px;margin-top:6px}",
