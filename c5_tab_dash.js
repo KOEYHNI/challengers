@@ -3367,8 +3367,8 @@
          탭(.open)하면 분리된 부분을 숨기고 원문 전체(em.c5d-abfull)를 펼쳐 보여 준다. */
       var sp = abSplitLine(ln);
       ul += sp
-        ? '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(sp.label) + "</span><b>" + esc(sp.val)
-          + '</b><em class="c5d-abfull">' + esc(ln) + "</em></li>"
+        ? '<li class="' + lc + '" title="' + esc(ln) + '"><em class="c5d-abfull">' + esc(ln)
+          + '</em><span>' + esc(sp.label) + "</span><b>" + esc(sp.val) + "</b></li>"
         : '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(ln) + "</span></li>";
     }
     if (!ul) return "";
@@ -6078,10 +6078,11 @@
     ".c5d-ab li.open span{white-space:normal;overflow:visible;text-overflow:clip}",
     /* v223 — 오른쪽 수치(b)도 왼쪽 옵션명(span)과 같은 글씨 폰트·크기로 통일 (monospace 별도 폰트 제거) */
     ".c5d-ab li b{color:inherit;font-family:inherit;font-size:inherit;font-weight:inherit;white-space:nowrap;opacity:1}",
-    /* v223 — 분리 줄(abSplitLine)의 원문 전체는 평소 숨기고, 탭(.open)하면 옵션명·수치 대신 원문 전체를 펼쳐 보여 준다 */
+    /* v223 — 분리 줄(abSplitLine)의 원문 전체(em.c5d-abfull)는 평소 숨기고, 탭(.open)하면 span·b 대신 원문 전체를 펼쳐 보여 준다.
+       em 을 li 안 맨 앞에 두고 «em + span / em + span + b» 를 숨겨, em 이 없는 히어로 추천 줄(.open 시 span 줄바꿈)은 건드리지 않는다. */
     ".c5d-ab li em.c5d-abfull{display:none;font-style:normal}",
-    ".c5d-ab li.open span,.c5d-ab li.open b{display:none}",
     ".c5d-ab li.open em.c5d-abfull{display:block;flex:1 1 auto;min-width:0;font-style:normal;font-size:10px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere}",
+    ".c5d-ab li.open em.c5d-abfull + span,.c5d-ab li.open em.c5d-abfull + span + b{display:none}",
     ".c5d-sub{display:flex;align-items:baseline;gap:6px;margin:12px 0 0;flex-wrap:wrap}",
     ".c5d-sub b{font-size:10.5px;font-weight:800;letter-spacing:-.01em;color:#dfe4ee}",
     ".c5d-sub b.req{color:#ffc2c2}",
