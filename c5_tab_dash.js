@@ -3321,6 +3321,39 @@
       + (title ? ' title="' + esc(title) + '"' : "")
       + ">" + esc(grade) + "</span>";
   }
+  /* v223 — 어빌리티 줄 원문(단일 문자열)을 왼쪽 «옵션명» + 오른쪽 «수치»로 자동 분리한다.
+     전 48직업 공통 — 타 47직업 추천 줄(renderJobGeneric → abBox)과 모든 직업 «내 어빌리티»(API 원문)에
+     똑같이 적용돼 히어로 추천 줄({option, value})과 같은 모양(왼쪽 ellipsis · 오른쪽 수치 고정)이 된다.
+     분리가 안 되는 문장은 null → 기존처럼 원문을 <span> 하나에 통째로 표시한다. */
+  function abSplitLine(txt) {
+    var s = String(txt == null ? "" : txt).trim(), m;
+    if (!s) return null;
+    /* ① 패시브 스킬 레벨이 1 증가 (액티브 혼합형, …) → 패시브 스킬 레벨 | +1 · «패시브 스킬 레벨 +1» 도 같은 표시 */
+    if ((m = s.match(/^패시브 스킬 레벨(?:이|\s*)?\s*\+?\s*(\d+)\s*(?:증가)?/)))
+      return { label: "패시브 스킬 레벨", val: "+" + m[1] };
+    /* ② 스킬 사용 시 18% 확률로 재사용 대기시간이 미적용 → 스킬 사용 시 재사용 미적용 | 18% */
+    if ((m = s.match(/^스킬 사용 시\s*(\d+(?:\.\d+)?)%\s*확률로\s*재사용/)))
+      return { label: "스킬 사용 시 재사용 미적용", val: m[1] + "%" };
+    /* ③ 10레벨마다 공격력 1 증가 → 10레벨마다 공격력 | 1 증가 (숫자 «n레벨마다» 는 왼쪽에 유지) */
+    if ((m = s.match(/^(\d+\s*레벨마다\s*(?:공격력|마력))\s+(\d+\s*증가)$/)))
+      return { label: m[1], val: m[2] };
+    /* ④ DEX 38 증가, INT 19 증가 → DEX, INT | 38, 19 증가 */
+    if ((m = s.match(/^([A-Z]{3})\s+(\d+)\s*증가,\s*([A-Z]{3})\s+(\d+)\s*증가$/)))
+      return { label: m[1] + ", " + m[3], val: m[2] + ", " + m[4] + " 증가" };
+    /* ⑤ AP를 직접 투자한 INT의 9% 만큼 LUK 증가 → AP를 직접 투자한 INT의 | 9% 만큼 LUK 증가 */
+    if ((m = s.match(/^(AP를 직접 투자한\s+[A-Z]{3}의)\s+(\d+(?:\.\d+)?%\s*만큼\s*[A-Z]{3}\s*증가)$/)))
+      return { label: m[1], val: m[2] };
+    /* ⑥ 방어력의 50%만큼 데미지 고정값 증가 → 방어력 데미지 고정값 | 50% */
+    if ((m = s.match(/^방어력의\s*(\d+(?:\.\d+)?)%\s*만큼\s*데미지 고정값\s*증가$/)))
+      return { label: "방어력 데미지 고정값", val: m[1] + "%" };
+    /* ⑦ 일반 — 끝의 «N% 증가/감소» */
+    if ((m = s.match(/^(.+?)\s+(\d+(?:\.\d+)?%\s*(?:증가|감소)?)$/)))
+      return { label: m[1], val: m[2] };
+    /* ⑧ 일반 — 끝의 «N 증가/감소» · «N단계 증가» */
+    if ((m = s.match(/^(.+?)\s+(\d+\s*(?:단계\s*)?(?:증가|감소))$/)))
+      return { label: m[1], val: m[2] };
+    return null;
+  }
   function abBox(label, grade, lines, isMine, allLegend, gradeTitle, lineGrades) {
     var ls = lines || [], q, ul = "";
     for (q = 0; q < ls.length; q++) {
@@ -3330,7 +3363,13 @@
       var lc = (ls[q] && ls[q].grade)
         ? abGradeCls(ls[q].grade)
         : (isMine ? abMyLineGrade(ln, grade, q, lg) : ((allLegend || q === 0) ? "g-legend" : "g-uniq"));
-      ul += '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(ln) + "</span></li>";
+      /* v223 — 모든 어빌리티 줄을 «옵션명 <span> + 수치 <b>» 로 분리 · 분리 안 되면 원문 그대로 · title 은 항상 원문 전체
+         탭(.open)하면 분리된 부분을 숨기고 원문 전체(em.c5d-abfull)를 펼쳐 보여 준다. */
+      var sp = abSplitLine(ln);
+      ul += sp
+        ? '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(sp.label) + "</span><b>" + esc(sp.val)
+          + '</b><em class="c5d-abfull">' + esc(ln) + "</em></li>"
+        : '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(ln) + "</span></li>";
     }
     if (!ul) return "";
     return '<div class="c5d-ab"><div class="c5d-abh"><b>' + esc(label) + "</b>"
@@ -3752,11 +3791,9 @@
       /* 40차 P0 #6 — 다른 직업을 보는 중에는 «내 어빌리티»를 섮지 않는다 */
       + abMineBox;
     if (abCards) {
+      /* v223 — 어빌리티 카드 우상단 카운트 배지(.c5d-cnt) 제거 · 제목만 (사용자 선택 «배지 빼기 (제목만)») */
       h += '<div class="c5d-card c5d-hcard">'
-        + '<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티'
-        + '<span class="c5d-cnt">' + (jd
-            ? ('레전드리 기준 추천' + (isOwn ? (abLines.length ? ' vs 내 기록' : ' · 내 기록 없음') : ''))
-            : '내 기록') + "</span></div>"
+        + '<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티</div>'
         + '<div class="c5d-abs">' + abCards + "</div>"
         + '<div class="c5d-note">'
         + (jd
@@ -4094,8 +4131,8 @@
     var abMine = (d0 && d0.ability) || {};
     var abLines = abMine.lines || [];
     abCards += abMineCard(abMine, isOwn);
-    var abCnt = "레전드리 기준 추천" + (isOwn ? (abLines.length ? " vs 내 기록" : " · 내 기록 없음") : "");
-    var body = '<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티<span class="c5d-cnt">' + abCnt + '</span></div>'
+    /* v223 — 어빌리티 카드 우상단 카운트 배지(.c5d-cnt) 제거 · 제목만 (타 직업 renderJobGeneric 과 동일) */
+    var body = '<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티</div>'
       + '<div class="c5d-abs">' + abCards + '</div>';
     var abNote = esc(ab.note || "");
     if (abNote) {
@@ -6039,7 +6076,12 @@
     ".c5d-ab li.g-rare{background:#163b63;border-color:rgba(56,189,248,.42);color:#e0f2fe}",
     ".c5d-ab li span{color:inherit;flex:1 1 auto;min-width:0;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-ab li.open span{white-space:normal;overflow:visible;text-overflow:clip}",
-    ".c5d-ab li b{color:inherit;font-family:'JetBrains Mono',monospace;font-size:9.5px;white-space:nowrap;opacity:.92}",
+    /* v223 — 오른쪽 수치(b)도 왼쪽 옵션명(span)과 같은 글씨 폰트·크기로 통일 (monospace 별도 폰트 제거) */
+    ".c5d-ab li b{color:inherit;font-family:inherit;font-size:inherit;font-weight:inherit;white-space:nowrap;opacity:1}",
+    /* v223 — 분리 줄(abSplitLine)의 원문 전체는 평소 숨기고, 탭(.open)하면 옵션명·수치 대신 원문 전체를 펼쳐 보여 준다 */
+    ".c5d-ab li em.c5d-abfull{display:none;font-style:normal}",
+    ".c5d-ab li.open span,.c5d-ab li.open b{display:none}",
+    ".c5d-ab li.open em.c5d-abfull{display:block;flex:1 1 auto;min-width:0;font-style:normal;font-size:10px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere}",
     ".c5d-sub{display:flex;align-items:baseline;gap:6px;margin:12px 0 0;flex-wrap:wrap}",
     ".c5d-sub b{font-size:10.5px;font-weight:800;letter-spacing:-.01em;color:#dfe4ee}",
     ".c5d-sub b.req{color:#ffc2c2}",
