@@ -1,3 +1,20 @@
+## v222 (2026-12-28 08:10 KST · 🎲 어빌리티 줄별 등급 4단계 전수 교정 — API 줄별 ability_grade(lineGrades) 전달 + 공식 수치표(레어·에픽·유니크·레전드리)로 abMyLineGrade 재작성)
+
+- **사용자 지적**: `"공15 유니크어빌아님?"` (`뢰잔` 2줄 `공격력 15 증가`가 보라=에픽으로 표시) · `"다꺼 패보상 저거 레전이야"` · `"세줄다근데유니크로나옴"` (`다꺼` 2·3줄이 노랑=유니크로 표시)
+- **원인**
+  - `c5_tab_dash.js` `abMyLineGrade` 에 2·3줄(`idx>=1`)용 `g-legend` 분기가 없어 레전드리 옵션(`보공 15~20%`, `상추뎀 9~10%`, `재사용 15~20%`, `드롭 18~20%` 등)이 전부 유니크로 깎였어요. 공격력/마력 임계값도 구값 `18/12` 라 `공격력 15`(유니크 15~21)가 에픽으로, `공격력 27·30`(레전드리)이 유니크로 표시됐어요.
+  - 넥슨 Open API `/maplestory/v1/character/ability` 의 `ability_info` 행에는 줄별 `ability_grade` 가 이미 들어 있는데, `/api/char` 요약 `ability` 가 `lines`(문자열)만 내려주고 등급을 버렸어요(`app.py` · `functions/api/char.js`).
+- **사실 확인 (넥슨 공식 확률표 · 나무위키 2026-12-24 수정 기준)**
+  - 실제 API 원시 줄별 등급: `뢰잔` `ability_preset_3` = [레전드리 보공 17% · 유니크 공격력 15 · 유니크 상추뎀 7%] / `다꺼` `ability_preset_1` = [레전드리 패시브 스킬 레벨 1 · 레전드리 상추뎀 10% · 레전드리 보공 20%] (**3줄 모두 레전드리**) / `버중땐` `ability_preset_1` = [레전드리 재사용 18% · 유니크 보공 6% · 유니크 상추뎀 7%].
+  - 공식 수치표 4등급: 보공·재사용·최대 HP/MP % = 유니크 5~10 · 레전드리 15~20 / 상추뎀·일반몹·AP 투자 부스탯 = 레어 2~3 · 에픽 4~5 · 유니크 7~8 · 레전드리 9~10 / 공격력·마력 = 에픽 6~12(6·9·12) · 유니크 15~21(15·18·21) · 레전드리 24~30(실제 27·30) / 크확 = 에픽 5~10 · 유니크 15~20 · 레전드리 25~30 / 버프 지속 = 레어 7~13 · 에픽 19~25 · 유니크 32~38 · 레전드리 44~50 / 드롭률·메소 획득 = 레어 3~5 · 에픽 8~10 · 유니크 13~15 · 레전드리 18~20 / 스탯(단일·복합·모든 능력치) = 레어 5~10 · 에픽 15~20 · 유니크 25~30 · 레전드리 35~40 / 최대 HP·MP 고정값 = 레어 75~150 · 에픽 225~300 · 유니크 375~450 · 레전드리 525~600 / 방어력의 N% 만큼 데미지 고정값 = 유니크 13~25 · 레전드리 38~50 / 레벨마다 공·마 1 · 패시브 스킬 레벨 1 · 다수 공격 대상 1 · 공격 속도 1단계 = 레전드리 전용.
+- **수정 (48직업 공통 · `?v=221→?v=222` 26곳)**
+  - `app.py` · `functions/api/char.js` `/api/char` 요약 `ability` 에 `lineGrades` 추가 — 넥슨 `ability_info[].ability_grade` 를 `lines` 와 1:1 같은 순서로 그대로 내려줘요.
+  - `c5_tab_dash.js` `abMyLineGrade(txt, cardGrade, idx, apiGrade)` — 1줄(`idx===0`)은 `cardGrade`(어빌리티 등급 자체) 우선, 2·3줄은 API `lineGrades` 우선, 없으면 공식 4등급 수치표로 판별해요. `«레벨마다»` 를 `«공격력|마력»` 보다 먼저 체크해 `10레벨마다 공격력 1 증가` 를 레전드리로 처리해요.
+  - `abBox` 에 7번째 인자 `lineGrades` 추가 · `abMineCard` 가 `abMine.lineGrades`(또는 `line_grades`)를 전달 — 47직업 `renderJobGeneric` 과 히어로 `heroBasicCard` 가 같은 헬퍼를 써요.
+- 검증: `tests/c5/v222_test.py` 신규 **63 PASS** (옵션×4등급 경계값 121건 · API 등급 우선 · `뢰잔`/`다꺼`/`버중땐` 실제 API 응답 원시 `ability_grade` 대조 · lineGrades 유무 양쪽 · 48직업 회귀 0) · v221_test 52 PASS(새 `abBox`·`abMyLineGrade` 시그니처 기대값 갱신) · v214~v220 PASS · render_test(168/0/0) · dom_test 0 FAIL · link_test 35 OK. `?v=221→?v=222` 26곳 · 파일 추가 0(80파일 유지) · 저장값 11개 유지.
+- 배포: KOEYHNI/challengers `main` ac0a34c 푸시 → https://c5s.pages.dev/?v=222 (`?v=222` 26곳 · `?v=221` 0곳 · `/api/char` `lineGrades` 반환 확인) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update` 완료(80파일 · 저장값 11개 유지).
+- 라이브 검수(2026-12-28 08:09 KST · 390×844 Playwright · https://c5s.pages.dev/?v=222 — `?v=222` 26곳 · `?v=221` 0곳 · 가로 넘침 0(sw=cw=390) · JS 오류 0): `뢰잔`(히어로) 내 어빌리티 3줄 [**g-legend 초록** 보공 17% · **g-uniq 노랑** 공격력 15 · **g-uniq 노랑** 상추뎀 7%] / `다꺼`(렌) 내 어빌리티 3줄 [**g-legend 초록 ×3** 패시브 스킬 레벨 1 · 상추뎀 10% · 보공 20%] / `버중땐`(카데나) 내 어빌리티 3줄 [**g-legend** 재사용 18% · **g-uniq** 보공 6% · **g-uniq** 상추뎀 7%] · 일반/고급 추천 2칸도 v221 색 유지(일반 [legend, uniq, uniq] · 고급 [legend×3]) · 카드 박스 167×126 · 배지·줄 overflow −10px · 배지 «레전드리» 같은 줄(중심 y 차 0px) · 스크린샷 `downloads/screenshots_v222/`: `v222_raejan_ability_390_card.png` · `v222_raejan_job_ability_390.png` · `v222_dakko_ability_390_card.png` · `v222_dakko_job_ability_390.png` · `v222_beojung_ability_390_card.png` · `v222_beojung_job_ability_390.png`.
+
 ## v221 (2026-12-28 07:35 KST · 🎲 어빌리티 배지 한 줄 정렬 — 일반·고급 배지 «레전드리» 통일 · 히어로 「내 어빌리티」 3번째 칸 추가)
 
 - **사용자 지적**: "일반어빌왜 밑으로내려감" · "1줄레전드리저부분" (v220 어빌리티 카드 390px 캡처 `downloads/screenshots_v220/v220_raejan_ability_390_card.png`) → "다른직업은 내어빌리티도뜨는데" · "히어로만안뜸" · "그냥 레전드리로통합해도될듯"
