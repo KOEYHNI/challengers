@@ -1,3 +1,19 @@
+## v221 (2026-12-28 07:35 KST · 🎲 어빌리티 배지 한 줄 정렬 — 일반·고급 배지 «레전드리» 통일 · 히어로 「내 어빌리티」 3번째 칸 추가)
+
+- **사용자 지적**: "일반어빌왜 밑으로내려감" · "1줄레전드리저부분" (v220 어빌리티 카드 390px 캡처 `downloads/screenshots_v220/v220_raejan_ability_390_card.png`) → "다른직업은 내어빌리티도뜨는데" · "히어로만안뜸" · "그냥 레전드리로통합해도될듯"
+- **원인**
+  - v220 에서 `.c5d-abh` 에 `flex-wrap:wrap` 을 넣고 배지 문구를 «1줄 레전드리 · 2·3줄 유니크» / «3줄 모두 레전드리» 로 길게 둬서, 390px 화면(박스 내폭 약 142px)에서 배지가 «일반 어빌리티» 제목 아랫줄로 밀려 내려갔어요.
+  - 히어로 전용 `heroBasicCard` 에는 타 직업 47종(`abBox` 호출부)에 있는 «내 어빌리티» 3번째 칸이 통째로 빠져 있었어요.
+- **수정 (48직업 공통)**
+  - **배지 «레전드리» 통일** — 일반 어빌리티·고급 어빌리티 배지 문구를 모두 `AB_BADGE_TEXT` = `레전드리` 로 압축했어요. 등급 구분 설명은 배지 `title` 툴팁(`AB_BADGE_TITLE_GEN` = `1줄 레전드리 · 2·3줄 유니크` · `AB_BADGE_TITLE_ADV` = `3줄 모두 레전드리`)으로 남겨요. 줄 색은 v220 그대로 — 일반 어빌리티 1줄 초록 `g-legend` · 2·3줄 노랑 `g-uniq`, 고급 어빌리티 3줄 모두 `g-legend`.
+  - `c5_tab_dash.js` — `renderJobGeneric` 안에만 있던 어빌리티 빌더(`abGradeCls` · `abMyLineGrade` · `abBox` · `abEmptyBox`)를 모듈 최상위로 꺼내고, 배지 한 칸을 만드는 `abGradeBadge(grade, title)`, «내 어빌리티» 칸을 만드는 `abMineCard(abMine, isOwn)` · 안내 꼬리말 `abMineNote(isOwn, hasLines)` 공통 헬퍼를 추가했어요 → 타 직업 47종과 히어로가 같은 코드를 써요.
+  - `heroBasicCard` — `isOwn`(내 캐릭터 직업이 히어로)이면 `abMineCard(B.data.ability, isOwn)` 로 «내 어빌리티» 3번째 칸을 붙이고, 카운트(`c5d-cnt`)를 `레전드리 기준 추천 vs 내 기록` / `레전드리 기준 추천 · 내 기록 없음` 으로, 하단 안내 문구도 타 직업과 같은 규칙(`abMineNote`)으로 맞췄어요. 다른 직업 캐릭터로 히어로 탭을 볼 때는 «내 어빌리티»를 섞지 않아요.
+  - `c5_hero.js` `ability` — `general.grade` · `advanced.grade` 를 `"레전드리"` 로, 상세 등급은 `gradeTitle`(`1줄 레전드리 · 2·3줄 유니크` / `3줄 모두 레전드리`)로 옮겼어요. `note` 는 기존 상세 문구(`일반은 1줄 레전드리·2·3줄 유니크, 고급은 3줄 모두 레전드리 기준.`) 그대로.
+  - CSS `.c5d-abh` `flex-wrap:wrap` → `flex-wrap:nowrap` — 390px에서도 제목과 배지가 무조건 한 줄(같은 y좌표)에 나란히 정렬돼요.
+- 검증: `tests/c5/v221_test.py` 신규 · v220_test 갱신 · v214~v219_test PASS · render_test(168/0/0) · dom_test 0 FAIL · link_test 35 OK.
+- ?v=220→?v=221 26곳 · 파일 추가 0(80파일 유지) · 저장값 11개 유지.
+- 배포: KOEYHNI/challengers `main` → https://c5s.pages.dev/?v=221 · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update` 완료.
+
 ## v220 (2026-12-28 07:20 KST · 🎲 히어로 어빌리티 등급·색상 교정 — 일반 어빌리티 1줄 보공 20%를 «레전드리» 초록으로, 2·3줄만 유니크)
 
 - **사용자 지적**: "일반어빌 윗줄1개는 레전더리인데 왜유니크로되어있니" (직업 탭 히어로 `뢰잔` 어빌리티 카드 캡처 `IMG_5005`)

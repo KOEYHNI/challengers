@@ -3239,6 +3239,97 @@
     return '<div class="c5d-card c5d-hcard">' + H + "</div>";
   }
 
+  /* ── 어빌리티 카드 공통 빌더 (v221) — 타 직업 47종(renderJobGeneric)과 히어로(heroBasicCard)가 같은 헬퍼를 쓴다.
+     v221 사용자 지시: 배지 문구는 일반·고급 모두 «레전드리» 한 단어로 통일(390px에서 제목과 한 줄 정렬).
+     등급 구분 설명은 배지 title 툴팁으로 남긴다. 줄 색은 v220 그대로 —
+     일반 어빌리티는 1줄 초록(g-legend)·2·3줄 노랑(g-uniq), 고급 어빌리티는 3줄 모두 초록(g-legend)이다. */
+  var AB_BADGE_TEXT = "레전드리";
+  var AB_BADGE_TITLE_GEN = "1줄 레전드리 · 2·3줄 유니크";
+  var AB_BADGE_TITLE_ADV = "3줄 모두 레전드리";
+  var AB_MINE_EMPTY = "넥슨 API에 어빌리티 기록이 없어요 — 게임에서 어빌리티를 정하면 다음 조회에 함께 떠요";
+  function abGradeCls(g) {
+    g = String(g || "");
+    if (/레전/.test(g)) return "g-legend";
+    if (/유니/.test(g)) return "g-uniq";
+    if (/에픽/.test(g)) return "g-epic";
+    if (/레어/.test(g)) return "g-rare";
+    return "";
+  }
+  function abMyLineGrade(txt, cardGrade, idx) {
+    if (idx === 0) return abGradeCls(cardGrade);
+    var s = String(txt || "");
+    var m;
+    if (/보스 몬스터 공격 시 데미지/.test(s) && (m = s.match(/(\d+)/))) {
+      var v = Number(m[1]); return v >= 9 ? "g-uniq" : (v >= 5 ? "g-epic" : "g-rare");
+    }
+    if (/상태 이상에 걸린 대상/.test(s) && (m = s.match(/(\d+)/))) {
+      var v2 = Number(m[1]); return v2 >= 7 ? "g-uniq" : (v2 >= 4 ? "g-epic" : "g-rare");
+    }
+    if (/크리티컬 확률/.test(s) && (m = s.match(/(\d+)/))) {
+      var v3 = Number(m[1]); return v3 >= 15 ? "g-uniq" : (v3 >= 8 ? "g-epic" : "g-rare");
+    }
+    if (/재사용 대기시간/.test(s) && (m = s.match(/(\d+)/))) {
+      var v4 = Number(m[1]); return v4 >= 7 ? "g-uniq" : (v4 >= 4 ? "g-epic" : "g-rare");
+    }
+    if (/버프 스킬 지속 시간/.test(s) && (m = s.match(/(\d+)/))) {
+      var v5 = Number(m[1]); return v5 >= 32 ? "g-uniq" : (v5 >= 19 ? "g-epic" : "g-rare");
+    }
+    if (/(공격력|마력)/.test(s) && (m = s.match(/(\d+)/))) {
+      var v6 = Number(m[1]); return v6 >= 18 ? "g-uniq" : (v6 >= 12 ? "g-epic" : "g-rare");
+    }
+    if (/(드롭률|메소)/.test(s) && (m = s.match(/(\d+)/))) {
+      var v7 = Number(m[1]); return v7 >= 13 ? "g-uniq" : (v7 >= 8 ? "g-epic" : "g-rare");
+    }
+    return /레전/.test(cardGrade) ? "g-uniq" : abGradeCls(cardGrade);
+  }
+  /* 배지 한 칸 — 등급 글자(«레전드리» 등)는 색 클래스가 정하고, 상세 등급 설명은 title 툴팁에 담는다 */
+  function abGradeBadge(grade, title) {
+    if (!grade) return "";
+    return '<span class="c5d-grade ' + abGradeCls(grade) + '"'
+      + (title ? ' title="' + esc(title) + '"' : "")
+      + ">" + esc(grade) + "</span>";
+  }
+  function abBox(label, grade, lines, isMine, allLegend, gradeTitle) {
+    var ls = lines || [], q, ul = "";
+    for (q = 0; q < ls.length; q++) {
+      var ln = jdName(ls[q]);
+      if (!ln) continue;
+      var lc = (ls[q] && ls[q].grade)
+        ? abGradeCls(ls[q].grade)
+        : (isMine ? abMyLineGrade(ln, grade, q) : ((allLegend || q === 0) ? "g-legend" : "g-uniq"));
+      ul += '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(ln) + "</span></li>";
+    }
+    if (!ul) return "";
+    return '<div class="c5d-ab"><div class="c5d-abh"><b>' + esc(label) + "</b>"
+      + abGradeBadge(grade, gradeTitle)
+      + "</div><ul>" + ul + "</ul></div>";
+  }
+  /* 41차 — 고급(legend)은 3줄 전부 레전드리 색, 일반(normal)은 1줄만 레전드리 + 2·3줄 유니크 */
+  /* 42차 — 등급 표기를 명확히: 일반은 1줄만 레전드리, 고급은 3줄 모두 레전드리 */
+  /* 54차 (v134) — 어빌리티 «내 기록» 칸이 사라지는데 문구는 «마지막 칸이 내 어빌리티»라고 하던 문제.
+     기록이 없으면 빈 칸 대신 «기록 없음» 칸을 그대로 두어 칸 수와 안내가 맞게 해요. */
+  function abEmptyBox(label, msg) {
+    return '<div class="c5d-ab c5d-ab-empty"><div class="c5d-abh"><b>' + esc(label) + '</b>'
+      + '<span class="c5d-grade g-rare">기록 없음</span></div>'
+      + '<ul><li class="g-rare" title="' + esc(msg) + '"><span>' + esc(msg) + '</span></li></ul></div>';
+  }
+  /* 내 어빌리티 칸 — 47직업(renderJobGeneric)과 히어로(heroBasicCard)가 함께 쓴다.
+     40차 P0 #6 — 다른 직업을 보는 중(!isOwn)에는 «내 어빌리티»를 섞지 않는다. */
+  function abMineCard(abMine, isOwn) {
+    if (!isOwn) return "";
+    var lines = (abMine && abMine.lines) || [];
+    return lines.length
+      ? abBox("내 어빌리티", ((abMine && abMine.grade) || "기록"), lines, true)
+      : abEmptyBox("내 어빌리티", AB_MINE_EMPTY);
+  }
+  /* «내 어빌리티» 안내 꼬리말 — isOwn 이면 기록 유무에 따라, 아니면 내 직업 화면 안내 */
+  function abMineNote(isOwn, hasLines) {
+    if (!isOwn) return " 내 어빌리티는 <b>내 직업</b> 화면에서만 보여 드려요.";
+    return hasLines
+      ? " 마지막 칸이 넥슨 API에 기록된 <b>내 어빌리티</b>예요. 누르면 긴 줄 전체를 볼 수 있어요."
+      : " 마지막 칸은 <b>내 어빌리티</b>인데 넥슨 API에 기록이 없어 비어 있어요(게임에서 어빌리티를 정하면 다음 조회에 채워져요).";
+  }
+
   function renderJobGeneric(B, job, finalJob) {
     var d = B.data || {};
     MY_JOB_OK = true;               /* 아래에서 isOwn 으로 다시 정한다 */
@@ -3621,72 +3712,10 @@
     var abLines = abMine.lines || [];
     var abNormal = abRec.normal || abRec.general || abRec.unique || [];
     var abLegend = abRec.legend || abRec.advanced || abRec.legendary || [];
-    function abGradeCls(g) {
-      g = String(g || "");
-      if (/레전/.test(g)) return "g-legend";
-      if (/유니/.test(g)) return "g-uniq";
-      if (/에픽/.test(g)) return "g-epic";
-      if (/레어/.test(g)) return "g-rare";
-      return "";
-    }
-    function abMyLineGrade(txt, cardGrade, idx) {
-      if (idx === 0) return abGradeCls(cardGrade);
-      var s = String(txt || "");
-      var m;
-      if (/보스 몬스터 공격 시 데미지/.test(s) && (m = s.match(/(\d+)/))) {
-        var v = Number(m[1]); return v >= 9 ? "g-uniq" : (v >= 5 ? "g-epic" : "g-rare");
-      }
-      if (/상태 이상에 걸린 대상/.test(s) && (m = s.match(/(\d+)/))) {
-        var v2 = Number(m[1]); return v2 >= 7 ? "g-uniq" : (v2 >= 4 ? "g-epic" : "g-rare");
-      }
-      if (/크리티컬 확률/.test(s) && (m = s.match(/(\d+)/))) {
-        var v3 = Number(m[1]); return v3 >= 15 ? "g-uniq" : (v3 >= 8 ? "g-epic" : "g-rare");
-      }
-      if (/재사용 대기시간/.test(s) && (m = s.match(/(\d+)/))) {
-        var v4 = Number(m[1]); return v4 >= 7 ? "g-uniq" : (v4 >= 4 ? "g-epic" : "g-rare");
-      }
-      if (/버프 스킬 지속 시간/.test(s) && (m = s.match(/(\d+)/))) {
-        var v5 = Number(m[1]); return v5 >= 32 ? "g-uniq" : (v5 >= 19 ? "g-epic" : "g-rare");
-      }
-      if (/(공격력|마력)/.test(s) && (m = s.match(/(\d+)/))) {
-        var v6 = Number(m[1]); return v6 >= 18 ? "g-uniq" : (v6 >= 12 ? "g-epic" : "g-rare");
-      }
-      if (/(드롭률|메소)/.test(s) && (m = s.match(/(\d+)/))) {
-        var v7 = Number(m[1]); return v7 >= 13 ? "g-uniq" : (v7 >= 8 ? "g-epic" : "g-rare");
-      }
-      return /레전/.test(cardGrade) ? "g-uniq" : abGradeCls(cardGrade);
-    }
-    function abBox(label, grade, lines, isMine, allLegend) {
-      var ls = lines || [], q, ul = "";
-      var gc = abGradeCls(grade);
-      for (q = 0; q < ls.length; q++) {
-        var ln = jdName(ls[q]);
-        if (!ln) continue;
-        var lc = (ls[q] && ls[q].grade)
-          ? abGradeCls(ls[q].grade)
-          : (isMine ? abMyLineGrade(ln, grade, q) : ((allLegend || q === 0) ? "g-legend" : "g-uniq"));
-        ul += '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(ln) + "</span></li>";
-      }
-      if (!ul) return "";
-      return '<div class="c5d-ab"><div class="c5d-abh"><b>' + esc(label) + "</b>"
-        + (grade ? '<span class="c5d-grade ' + gc + '">' + esc(grade) + "</span>" : "")
-        + "</div><ul>" + ul + "</ul></div>";
-    }
-    /* 41차 — 고급(legend)은 3줄 전부 레전드리 색, 일반(normal)은 1줄만 레전드리 + 2·3줄 유니크 */
-    /* 42차 — 등급 표기를 명확히: 일반은 1줄만 레전드리, 고급은 3줄 모두 레전드리 */
-    /* 54차 (v134) — 어빌리티 «내 기록» 칸이 사라지는데 문구는 «마지막 칸이 내 어빌리티»라고 하던 문제.
-       기록이 없으면 빈 칸 대신 «기록 없음» 칸을 그대로 두어 칸 수와 안내가 맞게 해요. */
-    function abEmptyBox(label, msg) {
-      return '<div class="c5d-ab c5d-ab-empty"><div class="c5d-abh"><b>' + esc(label) + '</b>'
-        + '<span class="c5d-grade g-rare">기록 없음</span></div>'
-        + '<ul><li class="g-rare" title="' + esc(msg) + '"><span>' + esc(msg) + '</span></li></ul></div>';
-    }
-    var abMineBox = isOwn
-      ? (abLines.length ? abBox("내 어빌리티", (abMine.grade || "기록"), abLines, true)
-                        : abEmptyBox("내 어빌리티", "넥슨 API에 어빌리티 기록이 없어요 — 게임에서 어빌리티를 정하면 다음 조회에 함께 떠요"))
-      : "";
-    var abCards = abBox("일반 어빌리티", "1줄 레전드리 · 2·3줄 유니크", abNormal, false, false)
-      + abBox("고급 어빌리티", "3줄 모두 레전드리", abLegend, false, true)
+    /* v221 — 배지 문구는 일반·고급 모두 «레전드리»(AB_BADGE_TEXT) · 상세 등급은 title 툴팁(AB_BADGE_TITLE_*) */
+    var abMineBox = abMineCard(abMine, isOwn);
+    var abCards = abBox("일반 어빌리티", AB_BADGE_TEXT, abNormal, false, false, AB_BADGE_TITLE_GEN)
+      + abBox("고급 어빌리티", AB_BADGE_TEXT, abLegend, false, true, AB_BADGE_TITLE_ADV)
       /* 40차 P0 #6 — 다른 직업을 보는 중에는 «내 어빌리티»를 섮지 않는다 */
       + abMineBox;
     if (abCards) {
@@ -4003,29 +4032,45 @@
   /* 어빌리티 — 하이퍼 패시브는 자동 지급이라 뺀다
      v220 — 타 직업(abBox)과 같은 등급 규칙: 일반 어빌리티 = 1줄 레전드리(g-legend) · 2·3줄 유니크(g-uniq),
      고급 어빌리티 = 3줄 모두 레전드리(g-legend). v219 이하에서는 카드 등급(gc2) 하나를 3줄에 일괄 적용해
-     일반 어빌리티 1줄(보공 20%)까지 유니크(노랑)로 나왔다. */
+     일반 어빌리티 1줄(보공 20%)까지 유니크(노랑)로 나왔다.
+     v221 — 배지 문구는 타 직업과 같이 «레전드리» 로 통일(title 툴팁에 등급 설명) · isOwn 이면 타 직업과 같이
+     «내 어빌리티» 3번째 칸(abMineCard 공통 헬퍼)을 붙이고, 카운트·안내 문구도 타 직업(renderJobGeneric)과 같은 규칙이다. */
   function heroBasicCard(B, H) {
     var ab = H.ability || {};
     var abCards = "";
     var list = [ab.general, ab.advanced];
+    var abTitles = [AB_BADGE_TITLE_GEN, AB_BADGE_TITLE_ADV];
     for (var j = 0; j < list.length; j++) {
       var a = list[j];
       if (!a) continue;
       var lines = "";
-      var lAll = /모두/.test(a.grade || "") || j === 1;   /* 고급 어빌리티 = 3줄 모두 레전드리 */
-      var gc2 = /레전/.test(a.grade || "") ? "g-legend" : (/유니/.test(a.grade || "") ? "g-uniq" : (/에픽/.test(a.grade || "") ? "g-epic" : (/레어/.test(a.grade || "") ? "g-rare" : "")));
+      var lAll = j === 1 || /모두/.test(a.gradeTitle || "") || /모두/.test(a.grade || "");   /* 고급 어빌리티 = 3줄 모두 레전드리 */
+      var gTitle = a.gradeTitle || abTitles[j] || "";
       for (var k = 0; k < (a.lines || []).length; k++) {
         var lnTxt = String(a.lines[k].option || "") + (a.lines[k].value ? " " + a.lines[k].value : "");
         var lc2 = (lAll || k === 0) ? "g-legend" : "g-uniq";
         lines += '<li class="' + lc2 + '" title="' + esc(lnTxt) + '"><span>' + esc(a.lines[k].option) + '</span><b>' + esc(a.lines[k].value) + '</b></li>';
       }
       abCards += '<div class="c5d-ab">'
-        + '<div class="c5d-abh"><b>' + esc(a.label || "") + '</b><span class="c5d-grade ' + gc2 + '">' + esc(a.grade || "") + '</span></div>'
+        + '<div class="c5d-abh"><b>' + esc(a.label || "") + "</b>" + abGradeBadge(a.grade || "", gTitle) + "</div>"
         + '<ul>' + lines + '</ul></div>';
     }
-    var body = '<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티<span class="c5d-cnt">등급별 추천</span></div>'
+    /* v221 — «내 어빌리티» 3번째 칸: 타 직업(abMineCard)과 똑같이 isOwn 일 때만 붙인다 */
+    var d0 = (B && B.data) || null;
+    var isOwn = !!(d0 && d0.job && finalJobOf(d0.job).name === "히어로");
+    var abMine = (d0 && d0.ability) || {};
+    var abLines = abMine.lines || [];
+    abCards += abMineCard(abMine, isOwn);
+    var abCnt = "레전드리 기준 추천" + (isOwn ? (abLines.length ? " vs 내 기록" : " · 내 기록 없음") : "");
+    var body = '<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티<span class="c5d-cnt">' + abCnt + '</span></div>'
       + '<div class="c5d-abs">' + abCards + '</div>';
-    if (ab.note) body += '<div class="c5d-note">' + esc(ab.note) + '</div>';
+    var abNote = esc(ab.note || "");
+    if (abNote) {
+      abNote += !d0
+        ? " 닉네임을 등록하면 <b>내 어빌리티</b>가 마지막 칸에 함께 떠서 추천과 바로 비교할 수 있어요."
+        : abMineNote(isOwn, !!abLines.length);
+      body += '<div class="c5d-note">' + abNote + '</div>';
+    }
     return '<div class="c5d-card c5d-hcard">' + body + '</div>';
   }
 
@@ -5944,7 +5989,7 @@
     ".c5d-hp span{display:block;font-size:9.5px;color:#7c8398;margin-top:2px;line-height:1.4}",
     ".c5d-abs{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:6px}",
     ".c5d-ab{background:#121212;border:1px solid #262626;border-radius:9px;padding:8px 9px;min-width:0}",
-    ".c5d-abh{display:flex;align-items:center;gap:5px;margin-bottom:5px;flex-wrap:wrap}",
+    ".c5d-abh{display:flex;align-items:center;gap:5px;margin-bottom:5px;flex-wrap:nowrap}",
     ".c5d-abh b{font-size:10.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}",
     ".c5d-grade{font-size:8.5px;font-weight:800;color:#ffc2c2;background:rgba(239,68,68,.12);",
     "border:1px solid rgba(239,68,68,.3);border-radius:99px;padding:1px 6px;margin-left:auto;white-space:nowrap}",
