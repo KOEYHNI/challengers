@@ -17,10 +17,10 @@
   - **아델** 앵커 (145.6, 160.1) · 이전 (145.4, 160.1) → 0.2px → 0.0px (원래 맞던 캐릭터는 그대로)
   - 머리 중심이 박스 중앙보다 ~10px 위인 건 «본체(머리~발) 중심»을 중앙에 놓았기 때문이에요(정상 캐릭터들이 원래 그렇게 보였음). 발끝은 프리셋 뱃지 위 29~35px · 머리 꼭대기 위 여백 60~64px → 잘림·가림 0.
   - 수정 전 `data-c5ava`: 뢰잔 15,−45 · 다꺼 9,−15 · 버중땐 6,−14 · 아델 4,−9 → 수정 후 뢰잔 4,−10 · 다꺼 1,−10 · 버중땐 2,−12 · 아델 4,−9.
-- 검증: `tests/c5/v219_test.py` 신규 (실제 PNG 4캐릭터 알파를 QuickJS 로 읽혀 앵커·transform 실측 대조 + 무기 추가 시 앵커 불변 + fallback + 캐시) · v218_test 43 PASS · v217_test 64 · v216_test 77 · v215_test 73 · v214_test 54 · render_test 168/0/0 · dom_test 0 FAIL · link_test 35 OK. v214~v218_test 버전 기대값 ?v=219 갱신.
+- 검증: `tests/c5/v219_test.py` 신규 38 PASS (실제 PNG 4캐릭터 알파를 QuickJS 로 읽혀 앵커·transform 실측 대조 + 무기 추가 시 앵커 불변 + fallback + 캐시) · v218_test 43 PASS · v217_test 64 · v216_test 77 · v215_test 73 · v214_test 54 · render_test 168/0/0 · dom_test 0 FAIL · link_test 35 OK. v214~v218_test 버전 기대값 ?v=219 갱신.
 - ?v=218→?v=219 26곳 · PATCH_NOTES·notes.md v219 · 파일 추가 0(80파일 유지) · 저장값 11개 유지.
-- 배포: KOEYHNI/challengers `main` __COMMIT__ 푸시 → https://c5s.pages.dev/?v=219 · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update` 완료(80파일 유지 · 저장값 11개 유지).
-- 라이브 검수(__LIVE_AT__ KST · 390×844 Playwright): __LIVE__
+- 배포: KOEYHNI/challengers `main` 39caaa7 푸시 → https://c5s.pages.dev/?v=219 · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update` 완료(80파일 유지 · 저장값 11개 유지).
+- 라이브 검수(20:32 KST · 390×844 Playwright): 라이브 검수(2026-12-27 20:32 KST · 390×844 Playwright · https://c5s.pages.dev/?v=219): ?v=219 26곳 · ?v=218 0곳 · `C5_TAB_DASH.avaFitOf` 노출 · `data-c5ava` 뢰잔 **4,−10**(matrix −63.82, −103.29) · 다꺼 **1,−10**(−66.23, −103.05) · 버중땐 **2,−12**(−65.37, −105.39) · 아델 **4,−9**(−63.77, −102.05) · 캐릭터 박스 137×188 · 뱃지 top 424(박스 위 163px · 발끝과 29~35px 간격) · 가로 넘침 0(sw=cw=390) · JS 오류 0 (4캐릭터 모두). 스크린샷 `downloads/screenshots_v219/v219_raejan_eq_390.png` · `v219_raejan_center_check.png` · `v219_dakko_eq_390.png` · `v219_beojung_eq_390.png` · `v219_adel_eq_390.png` (+ 박스 단독 `v219_*_eqbox_390.png` · 중심선 `v219_*_eqbox_center_check.png`).
 
 ## v218 (2026-12-27 10:50 KST · 🎁 힐데 프리아 오류 사과 보상 반영(공지 150712) · 🗺️ 최하층 통로 6 야누스 배치도 갱신)
 
