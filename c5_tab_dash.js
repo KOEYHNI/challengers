@@ -8315,8 +8315,18 @@
      · CSS(.c5d-ava flex center · img position:absolute left/top:50% + translate(-50%,-50%))는 이미 중심인데,
        넥슨 캐릭터 PNG(300×300) 안에서 캐릭터가 캔버스 정가운데에 그려지지 않아요
        (예: 뢰잔 → 불투명 픽셀 bbox 중심이 129.5, 175.5 — 캔버스 중앙 150, 150 대비 왼쪽 −20.5 · 아래 +25.5px)
-     · 그래서 이미지의 불투명 픽셀 경계(알파 bbox)를 읽어 그 중심이 요소 중심에 오도록 translate 를 보정해요
-     · 같은 이미지 src 는 한 번만 측정(AVA_FIT_CACHE) · canvas 를 읽을 수 없으면(다른 출처 이미지) 기존 정렬 그대로 */
+     · 그래서 이미지를 읽어 본체 중심이 요소 중심에 오도록 translate 를 보정해요
+     · 같은 이미지 src 는 한 번만 측정(AVA_FIT_CACHE) · canvas 를 읽을 수 없으면(다른 출처 이미지) 고정 앵커로 같은 정렬 */
+  /* v219 — 정렬 기준을 v155 의 «전체 픽셀 알파 밀도 중심» → «캐릭터 본체(머리·몸통) 중심» 으로 교체.
+     · 실측(2026-12-27 · 넥슨 Open API character_image 300×300 · 30캐릭터 = 뢰잔·다꺼·버중땐·아델·걔보우·끄므늑·희동쌤 + site 픽스처 23명):
+       넥슨은 무기·날개·이펙트가 아무리 커도 캐릭터 본체를 캔버스의 같은 자리에 그려요 —
+       머리 중심 (146.6, 150.3) ± (1.9, 2.2)px · 본체(머리~발) 중심 (146.8, 161.4) ± (1.9, 4.2)px.
+       반면 전체 알파 밀도 중심은 x 127.7~186.4 · y 130.3~199.9 로 무기·이펙트에 따라 50px 넘게 흔들렸어요
+       (뢰잔 밀도 중심 133.3, 199.9 → 머리 145.4, 149.7 이 +12.1, −50.2px 밀려 본체가 박스 오른쪽·위로 치우침).
+     · 그래서 캔버스 한가운데 «본체 창»(가로 40~60% × 세로 40~70%) 안의 알파 가중 중심만 앵커로 써요.
+       큰 무기·날개·이펙트는 이 창 밖이라 무게에 잡히지 않아요(전 캐릭터 공통 · 캐릭터별 분기 없음).
+     · canvas 를 읽을 수 없으면 실측 고정 앵커 비율(AVA_BODY.fx·fy)로 같은 정렬을 해요. */
+  var AVA_BODY = { x0: 0.40, x1: 0.60, y0: 0.40, y1: 0.70, fx: 0.489, fy: 0.538 };
   var AVA_FIT_CACHE = {};
   function avaFitOf(img) {
     var src = "";
@@ -8330,26 +8340,20 @@
       var cx = cv.getContext("2d");
       cx.drawImage(img, 0, 0);
       var dd = cx.getImageData(0, 0, W, H).data;
-      var x0 = W, y0 = H, x1 = -1, y1 = -1, x, y;
-      /* v155 — 바운딩 박스 중심 대신 «불투명 픽셀의 밀도(알파 가중) 중심».
-         뢰잔처럼 긴 검·망토·이펙트가 한쪽으로 뻗어 bbox 가 넓어져도 머리·몸통 본체가 박스 정가운데에 오게 해요.
-         (예: 뢰잔 bbox 중심 x=129.5 → 밀도 중심 x=141.5 — bbox 기준이면 몸통이 오른쪽으로 쏠렸음) */
-      var sx = 0, sy = 0, sa = 0;
-      for (y = 0; y < H; y++) {
-        for (x = 0; x < W; x++) {
+      /* v219 — 본체 창(캔버스 가로 40~60% · 세로 40~70%) 안의 알파 가중 중심.
+         (v155 의 전체 픽셀 밀도 중심은 뢰잔의 거대한 날개·낫이 중심을 왼쪽·아래로 끌고 갔어요) */
+      var wx0 = Math.floor(W * AVA_BODY.x0), wx1 = Math.ceil(W * AVA_BODY.x1);
+      var wy0 = Math.floor(H * AVA_BODY.y0), wy1 = Math.ceil(H * AVA_BODY.y1);
+      if (wx1 > W) wx1 = W; if (wy1 > H) wy1 = H;
+      var sx = 0, sy = 0, sa = 0, x, y;
+      for (y = wy0; y < wy1; y++) {
+        for (x = wx0; x < wx1; x++) {
           var av = dd[(y * W + x) * 4 + 3];
-          if (av > 8) {
-            if (x < x0) x0 = x; if (x > x1) x1 = x;
-            if (y < y0) y0 = y; if (y > y1) y1 = y;
-            if (av > 32) { sx += x * av; sy += y * av; sa += av; }
-          }
+          if (av > 32) { sx += x * av; sy += y * av; sa += av; }
         }
       }
       var out = null;
-      if (x1 >= 0) {
-        if (sa > 0) out = { W: W, H: H, bx: sx / sa, by: sy / sa };
-        else out = { W: W, H: H, bx: (x0 + x1) / 2, by: (y0 + y1) / 2 };
-      }
+      if (sa > 0) out = { W: W, H: H, bx: sx / sa, by: sy / sa };
       if (src) AVA_FIT_CACHE[src] = out;
       return out;
     } catch (e) {
@@ -8361,14 +8365,17 @@
     try {
       if (!img || String(img.tagName || "").toUpperCase() !== "IMG") return;
       var fit = avaFitOf(img);
-      if (!fit) return;
+      /* v219 — canvas 를 못 읽으면(fit null) 실측 고정 앵커 비율(AVA_BODY.fx·fy)로 같은 정렬 */
+      var W = fit ? fit.W : (img.naturalWidth || 0), H = fit ? fit.H : (img.naturalHeight || 0);
+      if (!W || !H) return;
+      var bx = fit ? fit.bx : W * AVA_BODY.fx, by = fit ? fit.by : H * AVA_BODY.fy;
       var ew = img.clientWidth || img.offsetWidth || 0, eh = img.clientHeight || img.offsetHeight || 0;
       if (!ew || !eh) return;
       /* object-fit:contain — 요소 안에 실제로 그려진 그림의 크기·위치 */
-      var s = Math.min(ew / fit.W, eh / fit.H);
-      var ox = (ew - fit.W * s) / 2, oy = (eh - fit.H * s) / 2;
-      var dx = ox + fit.bx * s - ew / 2;
-      var dy = oy + fit.by * s - eh / 2;
+      var s = Math.min(ew / W, eh / H);
+      var ox = (ew - W * s) / 2, oy = (eh - H * s) / 2;
+      var dx = ox + bx * s - ew / 2;
+      var dy = oy + by * s - eh / 2;
       var lim = Math.min(ew, eh) * 0.25;
       dx = Math.max(-lim, Math.min(lim, dx));
       dy = Math.max(-lim, Math.min(lim, dy));
@@ -9016,6 +9023,7 @@
     /* 62차 (v145) — 캐릭터 이미지 가운데 정렬 (아바타 img onload · paintBody 후 호출) */
     centerAva: centerAva,
     centerAvaImg: centerAvaImg,
+    avaFitOf: avaFitOf,   /* v219 — 테스트·검증용(본체 창 앵커 {W,H,bx,by}) */
     /* v160 — 현황판 기본 7×6 장비창(eqViewHtml·eqGridHtml) + 인게임 장비 툴팁 모달 (토글 제거) */
     eqPick: eqPick,
     eqTipOpen: eqTipOpen,
