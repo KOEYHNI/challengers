@@ -3615,7 +3615,7 @@
         : '<div class="c5d-note">내 6차 코어 진행 상태는 <b>내 캐릭터(' + esc(d.job || "직업 미등록") + ')</b> 화면에만 보여요</div>')
       + "</div>";
 
-    /* ③ 어빌리티 — 일반(유니크) / 고급(레전드리) 추천 + 내 API 어빌리티 (heroBasicCard 와 같은 틀) */
+    /* ③ 어빌리티 — 일반(1줄 레전드리 · 2·3줄 유니크) / 고급(3줄 모두 레전드리) 추천 + 내 API 어빌리티 (heroBasicCard 와 같은 틀) */
     var abRec = (jd && (jd.ability || jd.abilities)) || {};
     var abMine = d.ability || {};
     var abLines = abMine.lines || [];
@@ -4000,7 +4000,10 @@
     return h;
   }
 
-  /* 어빌리티 — 하이퍼 패시브는 자동 지급이라 뺀다 */
+  /* 어빌리티 — 하이퍼 패시브는 자동 지급이라 뺀다
+     v220 — 타 직업(abBox)과 같은 등급 규칙: 일반 어빌리티 = 1줄 레전드리(g-legend) · 2·3줄 유니크(g-uniq),
+     고급 어빌리티 = 3줄 모두 레전드리(g-legend). v219 이하에서는 카드 등급(gc2) 하나를 3줄에 일괄 적용해
+     일반 어빌리티 1줄(보공 20%)까지 유니크(노랑)로 나왔다. */
   function heroBasicCard(B, H) {
     var ab = H.ability || {};
     var abCards = "";
@@ -4009,10 +4012,12 @@
       var a = list[j];
       if (!a) continue;
       var lines = "";
+      var lAll = /모두/.test(a.grade || "") || j === 1;   /* 고급 어빌리티 = 3줄 모두 레전드리 */
       var gc2 = /레전/.test(a.grade || "") ? "g-legend" : (/유니/.test(a.grade || "") ? "g-uniq" : (/에픽/.test(a.grade || "") ? "g-epic" : (/레어/.test(a.grade || "") ? "g-rare" : "")));
       for (var k = 0; k < (a.lines || []).length; k++) {
         var lnTxt = String(a.lines[k].option || "") + (a.lines[k].value ? " " + a.lines[k].value : "");
-        lines += '<li class="' + gc2 + '" title="' + esc(lnTxt) + '"><span>' + esc(a.lines[k].option) + '</span><b>' + esc(a.lines[k].value) + '</b></li>';
+        var lc2 = (lAll || k === 0) ? "g-legend" : "g-uniq";
+        lines += '<li class="' + lc2 + '" title="' + esc(lnTxt) + '"><span>' + esc(a.lines[k].option) + '</span><b>' + esc(a.lines[k].value) + '</b></li>';
       }
       abCards += '<div class="c5d-ab">'
         + '<div class="c5d-abh"><b>' + esc(a.label || "") + '</b><span class="c5d-grade ' + gc2 + '">' + esc(a.grade || "") + '</span></div>'
@@ -5939,8 +5944,8 @@
     ".c5d-hp span{display:block;font-size:9.5px;color:#7c8398;margin-top:2px;line-height:1.4}",
     ".c5d-abs{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:6px}",
     ".c5d-ab{background:#121212;border:1px solid #262626;border-radius:9px;padding:8px 9px;min-width:0}",
-    ".c5d-abh{display:flex;align-items:center;gap:5px;margin-bottom:5px}",
-    ".c5d-abh b{font-size:10.5px;font-weight:800;letter-spacing:-.01em}",
+    ".c5d-abh{display:flex;align-items:center;gap:5px;margin-bottom:5px;flex-wrap:wrap}",
+    ".c5d-abh b{font-size:10.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}",
     ".c5d-grade{font-size:8.5px;font-weight:800;color:#ffc2c2;background:rgba(239,68,68,.12);",
     "border:1px solid rgba(239,68,68,.3);border-radius:99px;padding:1px 6px;margin-left:auto;white-space:nowrap}",
     ".c5d-grade.g-legend{color:#a7f3d0;background:rgba(16,185,129,.16);border-color:rgba(52,211,153,.45)}",
