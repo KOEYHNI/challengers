@@ -860,9 +860,12 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
       }
     }
   }
+  const abBestOut = abBestRows.filter((a) => a && a.ability_value);
   const ability = {
     grade: abBestGrade,
-    lines: abBestRows.map((a) => a.ability_value).filter(Boolean)
+    lines: abBestOut.map((a) => a.ability_value),
+    /* v222 — 넥슨 Open API ability_info 줄별 ability_grade 를 그대로 전달(전에는 버렸음) */
+    lineGrades: abBestOut.map((a) => a.ability_grade || "")
   };
 
   const scheduler = parseScheduler(sched);

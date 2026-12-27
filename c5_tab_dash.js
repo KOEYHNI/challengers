@@ -3255,30 +3255,62 @@
     if (/레어/.test(g)) return "g-rare";
     return "";
   }
-  function abMyLineGrade(txt, cardGrade, idx) {
-    if (idx === 0) return abGradeCls(cardGrade);
-    var s = String(txt || "");
-    var m;
-    if (/보스 몬스터 공격 시 데미지/.test(s) && (m = s.match(/(\d+)/))) {
-      var v = Number(m[1]); return v >= 9 ? "g-uniq" : (v >= 5 ? "g-epic" : "g-rare");
+  /* v222 — 어빌리티 줄별 등급 판별을 4등급(레어·에픽·유니크·레전드리) 전수로 교정.
+     출처: 메이플스토리 어빌리티 공식 확률표 · 나무위키 2026-12-24 수정 기준.
+     ① API 가 줄별 등급(ability_grade → payload lineGrades)을 주면 그걸 최우선으로 쓴다.
+     ② 없으면 아래 수치표로 판별한다.
+     1줄(idx===0)은 어빌리티 등급 자체(cardGrade)가 첫 줄 기준이므로 cardGrade 를 우선한다. */
+  function abMyLineGrade(txt, cardGrade, idx, apiGrade) {
+    if (idx === 0) return abGradeCls(cardGrade) || abGradeCls(apiGrade);
+    var ag = abGradeCls(apiGrade);
+    if (ag) return ag;
+    var s = String(txt || ""), m;
+    /* 레전드리 전용 — «공격력/마력» 보다 먼저 체크(»n레벨마다 공격력 1 증가« 오분류 방지) */
+    if (/레벨마다/.test(s)) return "g-legend";
+    if (/패시브 스킬/.test(s) || /다수 공격 스킬/.test(s) || /공격 속도/.test(s)) return "g-legend";
+    /* AP를 직접 투자한 주스탯 N% 만큼 부스탯 증가 — 일반몹·상추뎀과 같은 4등급 */
+    if (/AP를 직접 투자한/.test(s) && (m = s.match(/(\d+)/))) {
+      var v0 = Number(m[1]); return v0 >= 9 ? "g-legend" : (v0 >= 7 ? "g-uniq" : (v0 >= 4 ? "g-epic" : "g-rare"));
     }
-    if (/상태 이상에 걸린 대상/.test(s) && (m = s.match(/(\d+)/))) {
-      var v2 = Number(m[1]); return v2 >= 7 ? "g-uniq" : (v2 >= 4 ? "g-epic" : "g-rare");
+    /* 일반 몬스터 / 상태 이상에 걸린 대상 — 레전 9~10 · 유니크 7~8 · 에픽 4~5 · 레어 2~3 */
+    if (/(상태 이상에 걸린 대상|일반 몬스터 공격 시 데미지)/.test(s) && (m = s.match(/(\d+)/))) {
+      var v1 = Number(m[1]); return v1 >= 9 ? "g-legend" : (v1 >= 7 ? "g-uniq" : (v1 >= 4 ? "g-epic" : "g-rare"));
     }
+    /* 보스 몬스터 / 재사용 대기시간 미적용 — 레전 15~20 · 유니크 5~10 (에픽·레어 미등장) */
+    if (/(보스 몬스터 공격 시 데미지|재사용 대기시간)/.test(s) && (m = s.match(/(\d+)/))) {
+      var v2 = Number(m[1]); return v2 >= 15 ? "g-legend" : (v2 >= 5 ? "g-uniq" : "g-rare");
+    }
+    /* 최대 HP/MP % 증가 — 보공·재사용과 같은 15~20 / 5~10 */
+    if (/최대\s*(HP|MP)/.test(s) && /%/.test(s) && (m = s.match(/(\d+)/))) {
+      var v3 = Number(m[1]); return v3 >= 15 ? "g-legend" : (v3 >= 5 ? "g-uniq" : "g-rare");
+    }
+    /* 최대 HP/MP 고정값(15×스탯) — 레전 525~600 · 유니크 375~450 · 에픽 225~300 · 레어 75~150 */
+    if (/최대\s*(HP|MP)/.test(s) && (m = s.match(/(\d+)/))) {
+      var v4 = Number(m[1]); return v4 >= 525 ? "g-legend" : (v4 >= 375 ? "g-uniq" : (v4 >= 225 ? "g-epic" : "g-rare"));
+    }
+    /* 방어력의 N% 만큼 데미지 고정값 — 레전 38~50 · 유니크 13~25 */
+    if (/방어력의.*데미지 고정값/.test(s) && (m = s.match(/(\d+)/))) {
+      var v5 = Number(m[1]); return v5 >= 38 ? "g-legend" : (v5 >= 13 ? "g-uniq" : "g-rare");
+    }
+    /* 크리티컬 확률 — 레전 25~30 · 유니크 15~20 · 에픽 5~10 (레어 미등장) */
     if (/크리티컬 확률/.test(s) && (m = s.match(/(\d+)/))) {
-      var v3 = Number(m[1]); return v3 >= 15 ? "g-uniq" : (v3 >= 8 ? "g-epic" : "g-rare");
+      var v6 = Number(m[1]); return v6 >= 25 ? "g-legend" : (v6 >= 15 ? "g-uniq" : (v6 >= 5 ? "g-epic" : "g-rare"));
     }
-    if (/재사용 대기시간/.test(s) && (m = s.match(/(\d+)/))) {
-      var v4 = Number(m[1]); return v4 >= 7 ? "g-uniq" : (v4 >= 4 ? "g-epic" : "g-rare");
+    /* 버프 스킬 지속시간 — 레전 44~50 · 유니크 32~38 · 에픽 19~25 · 레어 7~13 */
+    if (/버프 스킬/.test(s) && /지속/.test(s) && (m = s.match(/(\d+)/))) {
+      var v7 = Number(m[1]); return v7 >= 44 ? "g-legend" : (v7 >= 32 ? "g-uniq" : (v7 >= 19 ? "g-epic" : "g-rare"));
     }
-    if (/버프 스킬 지속 시간/.test(s) && (m = s.match(/(\d+)/))) {
-      var v5 = Number(m[1]); return v5 >= 32 ? "g-uniq" : (v5 >= 19 ? "g-epic" : "g-rare");
+    /* 아이템 드롭률 / 메소 획득량 — 레전 18~20 · 유니크 13~15 · 에픽 8~10 · 레어 3~5 */
+    if (/(드롭률|메소 획득)/.test(s) && (m = s.match(/(\d+)/))) {
+      var v8 = Number(m[1]); return v8 >= 18 ? "g-legend" : (v8 >= 13 ? "g-uniq" : (v8 >= 8 ? "g-epic" : "g-rare"));
     }
+    /* 공격력 / 마력 증가(«레벨마다» 제외) — 레전 24~30(27·30) · 유니크 15~21 · 에픽 6~12 */
     if (/(공격력|마력)/.test(s) && (m = s.match(/(\d+)/))) {
-      var v6 = Number(m[1]); return v6 >= 18 ? "g-uniq" : (v6 >= 12 ? "g-epic" : "g-rare");
+      var v9 = Number(m[1]); return v9 >= 24 ? "g-legend" : (v9 >= 15 ? "g-uniq" : (v9 >= 6 ? "g-epic" : "g-rare"));
     }
-    if (/(드롭률|메소)/.test(s) && (m = s.match(/(\d+)/))) {
-      var v7 = Number(m[1]); return v7 >= 13 ? "g-uniq" : (v7 >= 8 ? "g-epic" : "g-rare");
+    /* 스탯(한 능력치·복합·모든 능력치) — 레전 35~40 · 유니크 25~30 · 에픽 15~20 · 레어 5~10 */
+    if (/(STR|DEX|INT|LUK|모든 능력치)/.test(s) && (m = s.match(/(\d+)/))) {
+      var v10 = Number(m[1]); return v10 >= 35 ? "g-legend" : (v10 >= 25 ? "g-uniq" : (v10 >= 15 ? "g-epic" : "g-rare"));
     }
     return /레전/.test(cardGrade) ? "g-uniq" : abGradeCls(cardGrade);
   }
@@ -3289,14 +3321,15 @@
       + (title ? ' title="' + esc(title) + '"' : "")
       + ">" + esc(grade) + "</span>";
   }
-  function abBox(label, grade, lines, isMine, allLegend, gradeTitle) {
+  function abBox(label, grade, lines, isMine, allLegend, gradeTitle, lineGrades) {
     var ls = lines || [], q, ul = "";
     for (q = 0; q < ls.length; q++) {
       var ln = jdName(ls[q]);
       if (!ln) continue;
+      var lg = (lineGrades && lineGrades[q]) || "";
       var lc = (ls[q] && ls[q].grade)
         ? abGradeCls(ls[q].grade)
-        : (isMine ? abMyLineGrade(ln, grade, q) : ((allLegend || q === 0) ? "g-legend" : "g-uniq"));
+        : (isMine ? abMyLineGrade(ln, grade, q, lg) : ((allLegend || q === 0) ? "g-legend" : "g-uniq"));
       ul += '<li class="' + lc + '" title="' + esc(ln) + '"><span>' + esc(ln) + "</span></li>";
     }
     if (!ul) return "";
@@ -3319,7 +3352,7 @@
     if (!isOwn) return "";
     var lines = (abMine && abMine.lines) || [];
     return lines.length
-      ? abBox("내 어빌리티", ((abMine && abMine.grade) || "기록"), lines, true)
+      ? abBox("내 어빌리티", ((abMine && abMine.grade) || "기록"), lines, true, false, "", (abMine && (abMine.lineGrades || abMine.line_grades)) || [])
       : abEmptyBox("내 어빌리티", AB_MINE_EMPTY);
   }
   /* «내 어빌리티» 안내 꼬리말 — isOwn 이면 기록 유무에 따라, 아니면 내 직업 화면 안내 */

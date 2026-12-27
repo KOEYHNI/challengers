@@ -915,6 +915,9 @@ def _compact(name, key=None):
         "grade": ab_best_grade,
         "lines": [a.get("ability_value") for a in ab_best_rows
                   if a.get("ability_value")],
+        # v222 — 넥슨 Open API ability_info 줄별 ability_grade 를 그대로 전달(전에는 버렸음)
+        "lineGrades": [a.get("ability_grade") or "" for a in ab_best_rows
+                       if a.get("ability_value")],
     }
 
     # ── 스케줄러(이번 주 잡은 보스 · 결정석 남은 수) ──
