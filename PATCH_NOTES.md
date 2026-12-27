@@ -1,3 +1,42 @@
+## v223 (2026-12-28 08:31 KST · 🎲 어빌리티 카드 우상단 배지 제거(제목만) + 전 48직업 3칸 수치 분리(abSplitLine → 옵션명 span + 수치 b + 탭하면 원문 em) + 수치 폰트 inherit 통일)
+
+- **사용자 요청 (3단계)**
+  - ① `어빌리티` 카드 우상단 배지 문구(`레전드리 기준 추천 vs 내 기록`) 선택 카드에서 **«배지 빼기 (제목만)»** 선택.
+  - ② `\"내어빌 수치도\"` — `내 어빌리티` 칸이 API 원문 통째로 `<span>` 하나에 들어가 `보스 몬스터 공격 시 데미지 1…` / `상태 이상에 걸린 대상 공격 시 …` 처럼 수치(`17%`·`10%`·`20%`·`7%`)가 `...` 으로 잘림.
+  - ③ `\"ㅇㅇ모든직업다\"` · `\"히어로윗부분에만그렇게적용되있능거같은데\"` — `v222_dakko_ability_390_card.png` 에서 타 47직업(`renderJobGeneric` → `abBox`)의 `일반 어빌리티`·`고급 어빌리티` 추천 칸조차 `<span>` 하나라 `보스 몬스터 공격 시 데미지 2…` / `스킬 사용 시 20% 확률로 재…` 로 수치가 전부 잘림 (`heroBasicCard` 만 `<span>옵션명</span><b>수치</b>` 로 나뉘어 있었음).
+  - ④ `\"숫자폰트도 글씨폰트랑똑같게해\"` — 오른쪽 수치 `b` 가 `JetBrains Mono 9.5px` 였어서 왼쪽 옵션명(10px 본문 폰트)과 달라 보임.
+- **원인**
+  - `c5_tab_dash.js` `renderJobGeneric`(타 47직업)과 `heroBasicCard`(히어로) 모두 `.c5d-lab` 안에 `<span class="c5d-cnt">` 카운트 배지를 붙이고 있었음 — 어빌리티 카드에만 필요 없다는 선택.
+  - `abBox` 가 모든 단일 문자열 줄을 `<li><span>원문 전체</span></li>` 로만 렌더 — 히어로 추천 줄(`c5_hero.js` 의 `{option, value}` 객체 → `heroBasicCard` 렌더)만 `<span>옵션명</span><b>수치</b>` 였고, 타 47직업 추천 줄과 48직업 전부의 `내 어빌리티`(API 원문 문자열)는 잘렸어요.
+  - `.c5d-ab li b{font-family:'JetBrains Mono',monospace;font-size:9.5px;opacity:.92}` — 수치만 다른 폰트.
+- **수정 (`?v=222→?v=223` 26곳 · 48직업 공통 · 2커밋)**
+  - **카드 헤더 배지 제거 (2곳)** — `renderJobGeneric` · `heroBasicCard` 의 `🎲 어빌리티` 카드 `.c5d-lab` 에서 `<span class="c5d-cnt">…</span>` 와 `abCnt` 변수 삭제 → `<div class="c5d-lab"><span class="c5d-li">🎲</span>어빌리티</div>` 제목만. 다른 카드(6차 코어·핵심 4스킬·극딜 순서·5차 코강·링크 스킬·장비 등)의 `.c5d-cnt` **14곳**은 그대로 (`16→14`). 안내 문구(`c5d-note`)는 그대로 — 기록 유무·내 직업 안내는 note 가 맡아요.
+  - **`abSplitLine(txt)` 새 파서 (모듈 최상위)** — API 원문/추천 문자열을 `{label, val}` 로 분리.
+    - ① `패시브 스킬 레벨이 1 증가 (액티브 혼합형, …)` / `패시브 스킬 레벨 +1` → `패시브 스킬 레벨` | **`+1`**
+    - ② `스킬 사용 시 18% 확률로 재사용 대기시간이 미적용` → `스킬 사용 시 재사용 미적용` | **`18%`**
+    - ③ `n레벨마다 공격력/마력 1 증가` → `n레벨마다 공격력` | **`1 증가`** (숫자 «n레벨마다» 는 왼쪽 유지)
+    - ④ `DEX 38 증가, INT 19 증가` → `DEX, INT` | **`38, 19 증가`**
+    - ⑤ `AP를 직접 투자한 INT의 9% 만큼 LUK 증가` → `AP를 직접 투자한 INT의` | **`9% 만큼 LUK 증가`**
+    - ⑥ `방어력의 50%만큼 데미지 고정값 증가` → `방어력 데미지 고정값` | **`50%`**
+    - ⑦ 일반 `… N% 증가/감소` → 왼쪽 옵션명 | **`N% 증가`** (보공·상추뎀·일반몹·버프 지속·크확·드롭·메소·최대 HP% 등)
+    - ⑧ 일반 `… N 증가/감소`·`N단계 증가` → 왼쪽 옵션명 | **`N 증가`** (공격력·마력·최대 HP·모든 능력치·STR/DEX/INT/LUK·다수 공격 대상·공격 속도)
+    - 분리 불가 문장은 `null` → 기존처럼 `<span>원문</span>` 하나로 안전 표시(fallback).
+  - **`abBox` 전 줄 공통 분리** — `var sp = abSplitLine(ln)` 를 `isMine` 구분 없이 모든 줄에 적용 → 타 47직업 `일반 어빌리티` · `고급 어빌리티` 추천 줄 + 48직업 전부 `내 어빌리티` API 줄이 한 번에 통일. 히어로 추천 줄(`heroBasicCard` 의 `{option, value}` 객체)은 그대로 `<span>옵션명</span><b>수치</b>`.
+    - 분리 줄 HTML: `<li class="lc" title="API 원문"><em class="c5d-abfull">API 원문</em><span>옵션명</span><b>수치</b></li>` — `title` 은 항상 원문 전체.
+  - **탭(`.open`) 하면 원문 전체** — `.c5d-ab li em.c5d-abfull{display:none}` · `.c5d-ab li.open em.c5d-abfull{display:block;flex:1 1 auto;font-size:10px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere}` · `.c5d-ab li.open em.c5d-abfull + span,.c5d-ab li.open em.c5d-abfull + span + b{display:none}`. em 이 없는 히어로 추천 줄은 기존 `.c5d-ab li.open span{white-space:normal…}` 대로 줄바꿈 (탭해도 사라지지 않음 — 중간 커밋 `de4311e` 에서 span·b 를 무조건 숨기던 것을 `bccde75` 에서 em-first 마크업으로 보정).
+  - **수치 폰트 통일** — `.c5d-ab li b{color:inherit;font-family:inherit;font-size:inherit;font-weight:inherit;white-space:nowrap;opacity:1}` (`JetBrains Mono 9.5px · opacity .92` 제거) → 왼쪽 옵션명과 같은 폰트·10px·700.
+- **검증**
+  - `tests/c5/v223_test.py` 신규 **56 PASS** — 파서 24케이스 (옵션명·수치·원문 em·title 1:1) · 분리 불가 fallback · 48직업 × 3칸 × 3줄 = 432줄 전부 span+b+em 분리·수치에 숫자 · 48직업 카드 헤더 배지 0 · 다른 카드 c5d-cnt 6곳 유지 · `뢰잔`·`다꺼`·`버중땐` 3칸 9줄 (옵션명, 수치) 일치 + 줄 색 유지 · 상태별(히어로 3칸·비히어로 2칸·기록 없음·캐릭터 없음) note 안내.
+  - 기존 테스트 갱신: `v221_test` 52 PASS (카운트 기대값 → 배지 없음 `cnt ''`, 내 어빌리티 줄 원문은 `title` 로 검증) · `v222_test` 63 PASS (마이 줄 원문은 `title` 로) · `v214` 54 · `v216` 77 · `v217` 64 · `v218` 43 · `v219` 38 · `v220` 40 PASS · `v215` 72 PASS · 1 FAIL (v220 때부터의 기존 «뢰잔 추천 5행 c5p-ico» 체크) — 이전 버전 회귀 1건은 v220 때부터 있던 것 · `render_test` 168/0/0 · `dom_test` 0 FAIL · `link_test` 35 OK · `?v=222→?v=223` 26곳 · 파일 추가 0(80파일 유지) · 저장값 11개 유지.
+- **배포**: KOEYHNI/challengers `main` `de4311e`(기능) + `bccde75`(open 보정) 푸시 → https://c5s.pages.dev/?v=223 · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update` 완료(80파일 · 저장값 11개 유지).
+- **라이브 검수 (2026-12-28 08:30 KST · 390×844 Playwright · https://c5s.pages.dev/?v=223 — `?v=223` 26곳 · `?v=222` 0곳 · 가로 넘침 0(sw=cw=390) · JS 오류 0)**
+  - 카드 366×369 · 3칸 각 167×129 · **카드 안 `.c5d-cnt` 0** · 헤더 `🎲 어빌리티` 제목만.
+  - `뢰잔`(히어로): 일반 [**`20% 증가`** · **`8% 증가`** · **`21 증가`**] / 고급 [**`1 증가`** · **`20% 증가`** · **`10% 증가`**] / 내 어빌리티 [**`17% 증가`** · **`15 증가`** · **`7% 증가`**] — 9줄 전부.
+  - `다꺼`(렌): 일반 [20% 증가 · 8% 증가 · 21 증가] / 고급 [20% 증가 · 10% 증가 · **`20%`**(스킬 사용 시 재사용 미적용)] / 내 어빌리티 [**`+1`**(패시브 스킬 레벨) · 10% 증가 · 20% 증가].
+  - `버중땐`(카데나): 일반 [20% 증가 · 8% 증가 · **`10%`**] / 고급 [**`20%`** · 20% 증가 · 10% 증가] / 내 어빌리티 [**`18%`** · **`6% 증가`** · **`7% 증가`**].
+  - 폰트: `b` 와 `span` 모두 `Pretendard Variable, Pretendard, Noto Sans KR, …` · 10px · 700 동일. 수치 `b` 는 `overflow` 없음(li 오른쪽 안쪽 −9px · 잘림 0). 탭 open: 분리 줄은 em 원문 129×27 표시(li 147×39), 히어로 추천 줄은 span·b 그대로 표시(줄바꿈 79×27, 사라지지 않음).
+  - 스크린샷 `downloads/screenshots_v223/`: `v223_raejan_ability_390_card.png` · `v223_raejan_job_ability_390.png` · `v223_dakko_ability_390_card.png` · `v223_dakko_job_ability_390.png` · `v223_beojung_ability_390_card.png` · `v223_beojung_job_ability_390.png` (검수 스크립트 `work_v223/live_v223.py`·`work_v223/live_v223.json`).
+
 ## v222 (2026-12-28 08:10 KST · 🎲 어빌리티 줄별 등급 4단계 전수 교정 — API 줄별 ability_grade(lineGrades) 전달 + 공식 수치표(레어·에픽·유니크·레전드리)로 abMyLineGrade 재작성)
 
 - **사용자 지적**: `"공15 유니크어빌아님?"` (`뢰잔` 2줄 `공격력 15 증가`가 보라=에픽으로 표시) · `"다꺼 패보상 저거 레전이야"` · `"세줄다근데유니크로나옴"` (`다꺼` 2·3줄이 노랑=유니크로 표시)
