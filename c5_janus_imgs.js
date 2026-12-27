@@ -1,6 +1,6 @@
 /*!
  * c5_janus_imgs.js — maplebuild.kr/janus 전 사냥터(260~304 · 카르시온·탈라하트·기어드락·울티마 폴리스 포함) 「3야누스」 배치도 모음
- * mini-apps/challengers-s5-guide/ · 2026-12-21 v168 전면 최신화 · 2026-12-26 v213 최하층 통로 6 추가(144곳)
+ * mini-apps/challengers-s5-guide/ · 2026-12-21 v168 전면 최신화 · 2026-12-26 v213 최하층 통로 6 추가 · 2026-12-27 v218 최하층 통로 6 배치도 갱신(144곳)
  *
  *   window.C5_JANUS_IMGS[사냥터이름] = { reg, lv, mobs, j, f, z, m, src }
  *     reg   지역 이름 (세르니움 ~ 울티마 폴리스)
