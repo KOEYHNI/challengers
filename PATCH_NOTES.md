@@ -13,10 +13,10 @@
   - 수치: 보스 몬스터 공격 시 데미지 유니크 5~10% · 레전드리 15~20% / 상태 이상에 걸린 대상 공격 시 데미지 유니크 7~8% · 레전드리 9~10% / 공격력 유니크 15·18·21 · 레전드리 27·30 / 패시브 스킬 레벨 +1은 레전드리 전용. 옵션 종류는 세 줄에 중복 등장하지 않음.
   - → 히어로 일반 어빌리티(1줄 보공 20% = 레전드리 최대 · 2·3줄 상추뎀 8% · 공격력 21 = 유니크 최대)는 «레유유» 보상공 정설, 고급 어빌리티(패시브 스킬 레벨 +1 · 보공 20% · 상추뎀 10% = «레레레» 고급 재설정 최종 종결)도 세 수치 모두 레전드리 최대치로 사실과 일치 — 데이터 수치 변경 없음.
   - 48직업 `ability` 전수 감사(일반 1줄 레전드리 범위 · 2·3줄 유니크 범위, 고급 3줄 레전드리 범위, 옵션 중복 0): 위반 0건. `C5_JOBS_DATA["히어로"]` ability 와 `C5_HERO.ability` 줄 내용 동일.
-- 검증: `tests/c5/v220_test.py` 신규 <VPASS> PASS · v214~v219_test PASS · render_test(168/0/0) · dom_test 0 FAIL · link_test 35 OK.
+- 검증: `tests/c5/v220_test.py` 신규 40 PASS · v214~v219_test PASS(v214 54 · v216 77 · v217 64 · v218 43 · v219 38 · v215 72 PASS/1 FAIL — v220 변경 전 기준선에서도 같던 기존 «뢰잔 추천 5행 c5p-ico» 체크) · render_test(168/0/0) · dom_test 0 FAIL · link_test 35 OK.
 - ?v=219→?v=220 26곳 · PATCH_NOTES·notes.md v220 · 파일 추가 0(80파일 유지) · 저장값 11개 유지.
-- 배포: KOEYHNI/challengers `main` <HASH> 푸시 → https://c5s.pages.dev/?v=220 · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update` 완료.
-- 라이브 검수(<LIVE>).
+- 배포: KOEYHNI/challengers `main` b83c729 푸시 → https://c5s.pages.dev/?v=220 · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update` 완료.
+- 라이브 검수(2026-12-28 07:12 KST · 390×844 Playwright · https://c5s.pages.dev/?v=220 — ?v=220 26곳 · ?v=219 0곳 · 뢰잔(히어로) 직업 탭 어빌리티 카드 366×239: 일반 어빌리티 배지 «1줄 레전드리 · 2·3줄 유니크»(g-legend · 초록) · 줄 색 [g-legend rgb(15,79,51) 초록(보스 몬스터 공격 시 데미지 20% 증가) · g-uniq rgb(104,75,9) 노랑(상추뎀 8% · 공격력 21) · g-uniq] · 고급 어빌리티 배지 «3줄 모두 레전드리» · 3줄 모두 g-legend(패시브 스킬 레벨 1 · 보공 20% · 상추뎀 10%) · note «등급별 추천 세팅이에요. 일반은 1줄 레전드리·2·3줄 유니크, 고급은 3줄 모두 레전드리 기준.» · 배지·줄 overflow −10px · 제목 «일반 어빌리티» 55×15px 한 줄(이전 12px 세로 꺾임 해소) · 가로 넘침 0(sw=cw=390) · JS 오류 0 / 팔라딘(타 직업) 같은 규칙(일반 [g-legend, g-uniq, g-uniq] · 고급 [g-legend×3] · 제목 55×15 한 줄) · JS 오류 0 / 다꺼(렌) 3칸(추천 2 + 내 어빌리티) 그대로 · JS 오류 0. 스크린샷 downloads/screenshots_v220/: v220_raejan_job_ability_390.png · v220_raejan_ability_390_card.png · v220_raejan_paladin_job_ability_390.png · v220_raejan_paladin_ability_390_card.png · v220_dakko_job_ability_390.png · v220_dakko_ability_390_card.png).
 
 ## v219 (2026-12-27 20:40 KST · 🎯 현황판 캐릭터 이미지 «본체 중심» 가운데 정렬 — 무기·날개·이펙트에 끌려가던 정렬 교정)
 
