@@ -3052,7 +3052,7 @@ function calendarBlock() {
     var at = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]),
       c.hm ? Number(c.hm.split(":")[0]) : 23, c.hm ? Number(c.hm.split(":")[1]) : 59);
     var past = now > at;
-    rows += '<div style="display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:7px;align-items:baseline;'
+    rows += '<div style="display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:7px;align-items:baseline;'
       + 'padding:5px 0;border-top:1px solid rgba(255,255,255,.05);' + (past ? 'opacity:.45;' : '') + '">'
       + '<span class="mono" style="font-size:10px;font-weight:800;color:' + (past ? DIM2 : RED) + ';white-space:nowrap">'
       + dateKoLabel(c.d) + (c.hm ? " " + c.hm : "") + (c.plus ? ' <span class="pill" style="font-size:8px;padding:0 4px">+1</span>' : "") + "</span>"
