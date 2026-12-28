@@ -313,7 +313,10 @@
     /* v176 — reconReq: 순수 스탯 재구성 경로(깡스탯)에서 IMG_4842 20타일에 맞춘 미세 보정 요구치 */
     { diff: "노멀", name: "힐데", req: 22849, reconReq: 22848, xenReq: 20767, lv: 270, party: 1, src: "환산주스탯 기준", nBadge: true },
     { diff: "하드", name: "힐데", req: 44712, reconReq: 44708, xenReq: 40599, lv: 280, party: 1, src: "환산주스탯 기준", nBadge: true },
-    { diff: "익스트림", name: "힐데", req: 58573, reconReq: 58568, lv: 285, party: 1, src: "환산주스탯 기준", nBadge: true }
+    { diff: "익스트림", name: "힐데", req: 58573, reconReq: 58568, lv: 285, party: 1, src: "환산주스탯 기준", nBadge: true },
+    /* v231 — 노말 메이린(1.2.422 Lv.235 · HP -92.4% · 1인 전용 · 챌린저스 월드 전용)이 컷 표에서 빠져 있었어요.
+       maplescouter 전체 보기 뢰잔 타일 «노말 메이린 44,942 · 6593%»(IMG_5033) 앵커 역산 — 44,171 로 6,593% 나오는 req. */
+    { diff: "노멀", name: "메이린", req: 7851, reconReq: 7851, lv: 235, party: 1, src: "환산주스탯 기준", nBadge: true }
   ];
 
   /* 보스컷 배율 — core.js bossCutRatio(요구 헥사환산 대비 ^2.4248) × 레벨·포스 배율 (v154) */

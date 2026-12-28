@@ -71,8 +71,18 @@
     { name: '데스티니 카링', req: 99840, preq: 99840, lv: 285, force: 350, guard: 380, party: 1, kind: 'aut', cutM: 0.97757 },
     { name: '데스티니 칼로스', req: 90600, preq: 90600, lv: 285, force: 330, guard: 380, party: 1, kind: 'aut' },
     { name: '데스티니 세렌', req: 70459, preq: 70459, lv: 275, force: 200, guard: 380, party: 1, kind: 'aut' },
-    { name: '챔피언 대적자', req: 54603, preq: 54603, lv: 285, force: 340, guard: 380, party: 1, kind: 'aut' },
-    { name: '챔피언 스우', req: 41434, preq: 41434, lv: 285, force: 0, guard: 380, party: 1, kind: 'aut', cutM: 0.98108 },
+    /* v231 — 2026-12-29 maplescouter 뢰잔 실측(raejan_tiles 07:57 「데스티니/유챔 확인」 ON · IMG_5031 내 기준보기)로
+       «챔피언» 5종을 다시 세웠어요. v228 의 «챔피언 대적자»(54,603)는 실은 챔피언 칼로스 타일(43,504 · 57.30%)이었고
+       «챔피언 스우»(41,434 · 익스트림 스우 스펙 lv 285 · cutM 0.98108)는 잘못 복사된 값이라 지웠어요(뢰잔 Lv.282 → 20.92% 반감).
+       · 유니온 챔피언 평가전 = 하드/노말 보스 기반 · 최종뎀 -30%(실질 HP × 1/0.7) · 1인 전용(party 1)
+         하드 스우 실질 HP 20.75조 → 챔피언 스우 29.64조 = × 1/0.7 → 요구 12,576 × (1/0.7)^(1/2.4248) = 14,569
+       · 챔피언 스우는 하드 스우와 같은 Lv.210 · 방어율 300 · 포스 0 → 반감(LV·F) 없음 · cutM 없음
+       · 나머지 4종은 뢰잔 타일 앵커(칼로스 57.30 · 세렌 113.9 · 검은 마법사 232.5 · 진 힐라 424.2%) 역산 req(preq = req) */
+    { name: '챔피언 스우', req: 14569, preq: 14569, lv: 210, force: 0, guard: 300, party: 1, kind: 'arc' },
+    { name: '챔피언 진 힐라', req: 24520, preq: 24520, lv: 250, force: 900, guard: 300, party: 1, kind: 'arc' },
+    { name: '챔피언 검은 마법사', req: 30210, preq: 30210, lv: 275, force: 1320, guard: 300, party: 1, kind: 'arc', fcap: 1.1 },
+    { name: '챔피언 칼로스', req: 53982, preq: 53982, lv: 280, force: 300, guard: 380, party: 1, kind: 'aut' },
+    { name: '챔피언 세렌', req: 41533, preq: 41533, lv: 275, force: 200, guard: 380, party: 1, kind: 'aut' },
     { name: '익스트림 발드릭스', req: 238433, preq: 1050348, lv: 290, force: 830, guard: 380, party: 3, kind: 'aut' },
     { name: '익스트림 림보', req: 223531, preq: 668546, lv: 285, force: 810, guard: 380, party: 3, kind: 'aut' },
     { name: '하드 유피테르', req: 213596, preq: 500314, lv: 295, force: 810, guard: 380, party: 3, kind: 'aut' },

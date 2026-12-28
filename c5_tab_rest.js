@@ -431,6 +431,18 @@
     ".c5r-scpct.s-min{color:#fde047}",
     ".c5r-scpct.s-ok{color:#86efac}",
     ".c5r-scpct.s-over{color:#fca5a5}",
+    /* v231 — 보스컷 기준표 상단 컨트롤(maplescouter 「내 기준보기 | 전체 보기」 캡슐 세그먼트 · 「데스티니/유챔 확인」 스위치) */
+    ".c5r-cutctl{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;margin:0 0 9px;max-width:100%}",
+    ".c5r-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:#2b2b2e;border:1px solid #3a3a3f;box-sizing:border-box;max-width:100%}",
+    ".c5r-segb{appearance:none;-webkit-appearance:none;font:inherit;font-size:12px;font-weight:700;line-height:1;letter-spacing:-.02em;color:#d6d9e2;background:transparent;border:0;border-radius:999px;min-height:30px;padding:0 13px;cursor:pointer;white-space:nowrap}",
+    ".c5r-segb.on{background:#f26722;color:#fff;font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}",
+    ".c5r-segb:active{transform:scale(.97)}",
+    ".c5r-sw{appearance:none;-webkit-appearance:none;font:inherit;display:inline-flex;align-items:center;gap:7px;background:transparent;border:0;padding:3px 0;min-height:36px;cursor:pointer;color:#d6d9e2}",
+    ".c5r-swtr{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:#4b4b51;transition:background .15s}",
+    ".c5r-swtr i{position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#e5e7eb;transition:transform .15s}",
+    ".c5r-sw.on .c5r-swtr{background:#f26722}",
+    ".c5r-sw.on .c5r-swtr i{transform:translateX(14px);background:#fff}",
+    ".c5r-swlb{font-size:11.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}",
     ".c5r-acc>summary:active{background:#191919}",
     ".c5r-steps{margin-top:2px}",
     ".c5r-step.now .c5r-acc{border-color:rgba(34,197,94,.42)}",
@@ -1672,7 +1684,9 @@
     if (cr) {
       out.crystalName = cr.name; out.crystalMaxParty = cr.maxParty;
       try { out.crystal = (root.C5_CALC.crystals.price)(cr, out.diffKr); } catch (e2) { out.crystal = 0; }
-      if (cr.maxParty) out.party = cr.maxParty;
+      /* v231 — 결정석 maxParty 로 컷의 party 를 덮지 않아요. 챔피언 스우(party 1)가 결정석 「스우 · 최대 2인」으로
+         덮여 👥 2 로 보였어요 → 인원은 컷이 정한 값을 그대로 보여요(1인 전용 보스 = 👥 1). */
+      if (!c.party && cr.maxParty) out.party = cr.maxParty;
     }
     if (!out.party) out.party = 1;
     return out;
@@ -2027,7 +2041,42 @@
     for (var i = 0; i < CUT_ORDER.length; i++) if (String(CUT_ORDER[i]).replace(/노말/g, "노멀") === l) return i;
     return 999;
   }
-  /* 보스컷 배율 표 — maplescouter 처럼 15% ≤ 배율 < 1000%(10배) 만 고정 순서로 (뢰잔 실측 20타일과 같아요) */
+  /* ═══════════════════════════════════════════════════════════════════
+   * v231 — 보스컷 기준표 보기 설정 (maplescouter 상단 컨트롤 그대로)
+   *   · 「내 기준보기」(기본) = 지금 배율이 15% ~ 1000% 구간에 드는 보스만 (예전 그대로)
+   *   · 「전체 보기」 = 배율과 무관하게 컷 표의 모든 보스
+   *   · 「데스티니/유챔 확인」(기본 OFF) = 데스티니 → 유니온 챔피언(챔피언) 보스 타일을 보여요
+   *   · 두 모드 모두 배율(ratio %) 낮은 순(오름차순) 정렬
+   * ═══════════════════════════════════════════════════════════════════ */
+  var CUT_VIEW_KEY = "ch5r_cut_view";     /* "mine" | "all" */
+  var CUT_DC_KEY = "ch5r_cut_dc";         /* "1" 이면 데스티니·챔피언 포함 */
+  function cutView() { return LS.get(CUT_VIEW_KEY) === "all" ? "all" : "mine"; }
+  function cutDcOn() { return LS.get(CUT_DC_KEY) === "1"; }
+  function setCutView(v) { LS.set(CUT_VIEW_KEY, v === "all" ? "all" : "mine"); }
+  function setCutDc(on) { LS.set(CUT_DC_KEY, on ? "1" : "0"); }
+  function cutControlsHtml() {
+    var view = cutView(), dc = cutDcOn();
+    return '<div class="c5r-cutctl">'
+      + '<div class="c5r-seg" role="group" aria-label="보스컷 보기 범위">'
+      + '<button type="button" class="c5r-segb' + (view === "mine" ? " on" : "") + '" data-c5cutview="mine" aria-pressed="' + (view === "mine" ? "true" : "false") + '">내 기준보기</button>'
+      + '<button type="button" class="c5r-segb' + (view === "all" ? " on" : "") + '" data-c5cutview="all" aria-pressed="' + (view === "all" ? "true" : "false") + '">전체 보기</button>'
+      + "</div>"
+      + '<button type="button" class="c5r-sw' + (dc ? " on" : "") + '" role="switch" aria-checked="' + (dc ? "true" : "false") + '" data-c5cutdc="1">'
+      + '<span class="c5r-swtr"><i></i></span><span class="c5r-swlb">데스티니/유챔 확인</span></button>'
+      + "</div>";
+  }
+  function onCutCtlClick(e) {
+    var t = e && e.target;
+    if (!t || !t.closest) return;
+    var vb = null, sw = null;
+    try { vb = t.closest("[data-c5cutview]"); sw = t.closest("[data-c5cutdc]"); } catch (e0) { return; }
+    if (!vb && !sw) return;
+    if (e.preventDefault) { try { e.preventDefault(); } catch (e1) {} }
+    if (vb) setCutView(vb.getAttribute("data-c5cutview"));
+    else setCutDc(!cutDcOn());
+    repaintOwn(LAST_CTX);
+  }
+  /* 보스컷 배율 표 — v231: 배율 낮은 순 정렬 · 내 기준보기/전체 보기 · 데스티니/유챔 확인 */
   function specTableBody(ctx) {
     var S = SPEC(), h = "";
     if (!S || (S.ready && !S.ready())) {
@@ -2036,23 +2085,32 @@
     var rows = [];
     try { rows = S.rows ? S.rows() : []; } catch (e0) { rows = []; }
     var gwT = !!gwNameOf(ctx);            /* v174 — 일반 월드에는 힐데·메이린 같은 챌린저스 전용 보스를 그리지 않아요 */
+    var view = cutView(), dcOn = cutDcOn();
     var cards = [];
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i] || {};
       if (gwT && /힐데|메이린/.test(String(r.name || ""))) continue;
+      /* v231 — 데스티니(무기 초월 결전) · 챔피언(유니온 챔피언 평가전)은 「데스티니/유챔 확인」 ON 일 때만 */
+      if ((r.diff === "데스티니" || r.diff === "챔피언") && !dcOn) continue;
       var raw = num(r.ratio, 0);                      /* 최종 배율(레벨·포스 반영) — maplescouter 표시 % 와 같은 값 */
-      if (raw < 0.15 || raw >= 10) continue;          /* maplescouter 내 기준보기: 15% 미만 · 1000% 이상 컷 제외 */
+      if (view === "mine" && (raw < 0.15 || raw >= 10)) continue;   /* 내 기준보기: 15% 미만 · 1000% 이상 컷 제외(예전 그대로) */
       var c = null;
       try { c = S.cutBadge(r.name, r.diff); } catch (e) { c = null; }
       if (!c) continue;
       var label = r.diff + " " + r.name;
-      cards.push({ name: r.name, diff: r.diff, c: c, label: label, ord: cutOrderIdx(label) });
+      cards.push({ name: r.name, diff: r.diff, c: c, label: label, ord: cutOrderIdx(label), req: num(c.req, 0), ratio: typeof c.ratioRaw === "number" ? c.ratioRaw : raw });
     }
+    /* v231 — 사용자 지시: 「보스순서는 배율낮은순으로 정렬해야지 뒤죽박죽나오게하지마」
+       · maplescouter 자체 순서(CUT_ORDER)를 따라 하지 않고 배율 오름차순 · 동률이면 요구 헥사환산 높은 순 */
     cards.sort(function (a, b) {
-      if (a.ord !== b.ord) return a.ord - b.ord;
-      return (b.c.ratioRaw || 0) - (a.c.ratioRaw || 0);
+      if (a.ratio !== b.ratio) return a.ratio - b.ratio;
+      if (a.req !== b.req) return b.req - a.req;
+      return a.ord - b.ord;
     });
-    if (!cards.length) return note("지금 스펙에서 15%~1000% 구간에 드는 보스컷이 없어요.");
+    h += cutControlsHtml();
+    if (!cards.length) {
+      return h + note(view === "mine" ? "지금 스펙에서 15%~1000% 구간에 드는 보스컷이 없어요 — <b>전체 보기</b>로 모든 보스를 볼 수 있어요." : "지금 스펙에서 보여 줄 보스컷이 없어요.");
+    }
     var TONE_MAP = {
       gray: ["s-no", "s-no", "s-no"], purple: ["s-party", "s-pmin", "s-party"],
       blue: ["s-party", "s-party", "s-party"], orange: ["s-min", "s-min", "s-min"],
@@ -2069,7 +2127,7 @@
       if (c.lvBadge) fl += '<span class="c5r-scflag lv" title="레벨로 인한 데미지 손실이 있어요 — 보스 Lv.' + esc(String(c.bossLv || c.lv || 0)) + ' vs 내 Lv.' + esc(String(S.level ? S.level() : 0)) + ' · 레벨 배율 ' + esc(String(Math.round(num(c.lvMult, 1.2) * 100))) + '%">LV</span>';
       if (c.sBadge) fl += '<span class="c5r-scflag s" title="해당 지역 심볼이 최고 레벨이 아니에요 · 일반적으로 불가능한 포스 뽕을 받고 있어요">S</span>';
       if (c.fBadge) fl += '<span class="c5r-scflag f" title="포스로 인한 데미지 손실이 있어요 — 요구 ' + esc(String(c.force || 0)) + ' · 포스 배율 ' + esc(String(Math.round(num(c.forceMult, 1) * 100))) + '%">F</span>';
-      var dfEn = ({ "익스트림": "extreme", "하드": "hard", "노멀": "normal", "카오스": "chaos", "이지": "easy" })[String(it.diff || "")] || String(it.diff || "");
+      var dfEn = ({ "익스트림": "extreme", "하드": "hard", "노멀": "normal", "카오스": "chaos", "이지": "easy", "데스티니": "destiny", "챔피언": "champion" })[String(it.diff || "")] || String(it.diff || "");
       h += '<div class="c5r-sccard ' + cardCls + ' c5r-tap" role="button" tabindex="0" data-c5bi="' + esc(it.name) + '|' + esc(dfEn) + '"'
         + ' title="' + esc(it.label + " · " + c.label + " · 적용 헥사환산 " + comma(c.dispHexa) + " · 요구 헥사환산 " + comma(c.req)) + '">'
         + '<div class="c5r-scimg">' + ic("b:" + it.name, DIFF_KR(it.diff))
@@ -2085,6 +2143,7 @@
     h += '</div>';
     h += note("요구 환산 = <b>보스 380 · 20분 제한 · 솔플 최소컷(100%)</b> 기준 헥사환산(maplescouter 12-20 교정)<br>"
       + "<b>적용중인 보스 시간 : 20분</b> · 카드 위 숫자 = 레벨·포스 반영 <b>적용 헥사환산</b> · 아래 % = 보스컷 배율(내 헥사환산 기준)<br>"
+      + "· <b>배율 낮은 순</b> 정렬 · <b>내 기준보기</b> = 15%~1000% 구간 · <b>전체 보기</b> = 모든 보스 · <b>데스티니/유챔 확인</b> = 데스티니·챔피언 보스 포함<br>"
       + "· <b>LV</b> 레벨로 인한 데미지 손실 · <b>S</b> 해당 지역 심볼이 최고 레벨이 아님 · <b>F</b> 포스로 인한 데미지 손실 · <b>N</b> 보스 배율 변경<br>"
       + "· <b>자체 구현 추정치라 오차가 있을 수 있어요</b> · 컷 경계 보스는 여유를 두고 판단하세요");
     return h;
@@ -4288,6 +4347,7 @@
       DOC.addEventListener("change", onDocChange, true);
       DOC.addEventListener("click", onRowTap, false);
       DOC.addEventListener("click", onBossInfoClick, false);
+      DOC.addEventListener("click", onCutCtlClick, false);   /* v231 — 보스컷 기준표 보기 · 데스티니/유챔 확인 */
     } catch (e) {}
     /* 아이콘·계산기 모듈이 늦게 붙으면 한 번만 다시 그린다 */
     if (root.addEventListener) {
@@ -4330,6 +4390,9 @@
     mount: mountCalcs,
     /* 테스트 훅 — 체크 해제 동작(onDocChange)·체크 집계 갱신을 DOM 없이 검증한다 (v127) */
     __onDocChange: onDocChange,
+    /* v231 — 보스컷 기준표 보기 설정 훅(C5_SPEC · C5_TAB_REST) */
+    cutView: cutView, setCutView: setCutView, cutDcOn: cutDcOn, setCutDc: setCutDc,
+    cutControlsHtml: cutControlsHtml, __onCutCtlClick: onCutCtlClick,
     __paintTopProgress: paintTopProgress,
     refresh: repaintOwn,
     repaint: repaintOwn,
