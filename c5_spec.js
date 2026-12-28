@@ -77,7 +77,7 @@
   /* 이 앱의 난이도 키(영문) → 다꺼 표의 한글 난이도. v138 — 표기는 «노멀» 로 통일해요.
      · core.js 의 컷 표는 «노말 세렌» 처럼 «노말» 로 적혀 있어서, 키를 만들 때만 normDiffKr() 로 «노멀» 로 맞춰요.
        (읽는 쪽·보여 주는 쪽은 모두 «노멀») */
-  var DIFF = { normal: "노멀", hard: "하드", chaos: "카오스", extreme: "익스트림", easy: "이지" };
+  var DIFF = { normal: "노멀", hard: "하드", chaos: "카오스", extreme: "익스트림", easy: "이지", destiny: "데스티니", champion: "챔피언" };
   /* 한글 난이도 표기 정규화 — «노말»(예전 표·엔진 표) → «노멀» */
   function normDiffKr(s) {
     return String(s == null ? "" : s).replace(/노말/g, "노멀");
@@ -203,7 +203,7 @@
     "벨로나": "아르테리아", "흉성": "아르테리아", "찬란한 흉성": "아르테리아"
   };
   function authSymOf(name) {
-    var nm = String(name || "").replace(/^(익스트림|카오스|하드|노말|이지)\s+/, "").trim();
+    var nm = String(name || "").replace(/^(익스트림|카오스|하드|노말|이지|데스티니|챔피언)\s+/, "").trim();
     return AUTH_SYM_BOSS[nm] || "";
   }
   function symbolsNow() {
