@@ -39,6 +39,7 @@ function emptyState(name) {
     v: STATE_VERSION, name,
     boss_api: api, boss_manual: {}, boss_clears: Object.assign({}, api),
     goal: null, passes: null, liberation_traces: null,
+    lib_held_manual: null,
     updated_at: "", rev: 0
   };
 }
@@ -53,6 +54,11 @@ function effectiveBoss(st) {
   }
   return out;
 }
+function libHeldOf(v) {
+  /* v226 — 현황판 「흔적 입력」 값(0~6500 정수) 또는 null */
+  if (typeof v !== "number" || !isFinite(v)) return null;
+  return Math.max(0, Math.min(6500, Math.trunc(v)));
+}
 function publicState(st) {
   const out = {
     v: st.v || STATE_VERSION, name: st.name || "",
@@ -61,6 +67,7 @@ function publicState(st) {
     goal: st.goal == null ? null : st.goal,
     passes: st.passes || null,
     liberation_traces: null,
+    lib_held_manual: libHeldOf(st.lib_held_manual),
     updated_at: st.updated_at || "", rev: Number(st.rev) || 0
   };
   const lt = st.liberation_traces;
@@ -170,6 +177,12 @@ function mergeState(name, st, body) {
     const pp = {};
     for (const k of PASS_KEYS) pp[k] = !!body.passes[k];
     if (JSON.stringify(st.passes || null) !== JSON.stringify(pp)) { st.passes = pp; changed = true; }
+  }
+  /* 3-2) v226 — 현황판 「흔적 입력」 직접 입력 보유 흔적(계산기 liberation_traces 와 별개 필드) */
+  if (Object.prototype.hasOwnProperty.call(body, "lib_held_manual")) {
+    const rawLH = body.lib_held_manual;
+    const nv = (rawLH === null || rawLH === undefined || rawLH === "") ? null : libHeldOf(Number(rawLH));
+    if ((st.lib_held_manual === undefined ? null : st.lib_held_manual) !== nv) { st.lib_held_manual = nv; changed = true; }
   }
   /* 4) 해방 보유 흔적 — base_traces · base_at + base_at 이후 격파(리셋 키+보스 id) 중복 없이 누적 */
   let lt = st.liberation_traces;

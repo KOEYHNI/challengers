@@ -970,10 +970,165 @@
     return (raw && raw.bosses) ? raw.bosses : {};
   }
 
+  /* ══════════════════════════════════════════════════════════════════
+   * v226 — 현황판 「흔적 입력」 (직접 입력한 실제 보유 흔적 · 캐릭터별)
+   *   · 해방 계산기(c5c_lib_v1 · C5_CALC)와 저장 키·상태가 완전히 분리돼요.
+   *   · 저장 키 ch5_lib_held 는 PC_KEYS 로 캐릭터별 격리 · 서버 DB /api/state 의
+   *     lib_held_manual 필드와 동기화해요(계산기 DB liberation_traces 와 별개).
+   *   · 값이 있으면 현황판 카드와 오늘의 코멘트(무기 해방)가 계산기 상태(libEta)를
+   *     쓰지 않고 C5_CALC.liberation.calc 로 직접 계산해요.
+   * ══════════════════════════════════════════════════════════════════ */
+  var KEY_LIB_HELD = "ch5_lib_held";
+  var LIB_INPUT_OPEN = false;
+  var LIB_INPUT_ERR = "";
+  function libHeldCurName() {
+    try {
+      var st = root.CH5 && root.CH5.state;
+      if (st && st.data && st.data.ok && st.data.name) return String(st.data.name);
+      if (st && st.name) return String(st.name);
+    } catch (e) {}
+    try { if (root.CH5 && typeof root.CH5.curChar === "function") return String(root.CH5.curChar() || ""); } catch (e2) {}
+    return "";
+  }
+  function libHeldInfo(curName) {
+    var raw = null;
+    try { raw = dvGet(KEY_LIB_HELD); } catch (e) { raw = null; }
+    var o = null;
+    try { o = raw ? JSON.parse(raw) : null; } catch (e2) { o = null; }
+    if (!o || typeof o !== "object") return null;
+    var nm = curName ? String(curName) : "";
+    if (o.name && nm && String(o.name) !== nm) return null;
+    var v = Number(o.held);
+    if (o.held === null || o.held === "" || !isFinite(v) || v < 0 || v > 6500) return null;
+    return { held: Math.round(v), at: String(o.at || ""), name: String(o.name || "") };
+  }
+  function libHeldManual(curName) {
+    var i = libHeldInfo(curName);
+    return i ? i.held : null;
+  }
+  /* 계산기 상태와 무관한 보스 선택 — 해방 보스 전부 최고 난이도 · 이번 주 격파분은
+     이미 보유 흔적에 들어 있으므로 clearedThisWeek: true (이중 계산 금지) */
+  function libManualBosses(B) {
+    var L = B && B.CALC && B.CALC.liberation;
+    var out = {};
+    if (!L || !L.BOSSES) return out;
+    for (var i = 0; i < L.BOSSES.length; i++) {
+      var b = L.BOSSES[i], keys = [], k;
+      for (k in (b.diffs || {})) if (Object.prototype.hasOwnProperty.call(b.diffs, k)) keys.push(k);
+      if (!keys.length) continue;
+      out[b.id] = { difficulty: keys[keys.length - 1], party: 1, clearedThisWeek: true };
+    }
+    return out;
+  }
+  function libManualCalc(B, c, held) {
+    var L = B && B.CALC && B.CALC.liberation;
+    if (!L || typeof L.calc !== "function") return null;
+    var v = Math.max(0, Math.min(6500, Math.round(num(held))));
+    return safe(function () {
+      return L.calc({
+        startDate: ymd(today()), heldTraces: v, stage: "van-leon",
+        genesisPass: c.lib.pass === true, bosses: libManualBosses(B)
+      });
+    }, null);
+  }
+  function applyManualRange(c, held, res) {
+    var v = Math.max(0, Math.min(6500, Math.round(num(held))));
+    c.lib.manualHeld = true;
+    c.lib.manual = false;
+    c.lib.held = v;
+    c.lib.remaining = Math.max(0, 6500 - v);
+    c.lib.estimated = false;
+    c.lib.basis = "직접 입력 " + comma(v);
+    if (res && res.feasible && res.days !== null && num(res.days) >= 0) {
+      c.lib.weeks = (num(res.days) > 0) ? Math.ceil(num(res.days) / 7) : 0;
+      c.lib.end = res.endLabel || "";
+      c.lib.endDate = res.endDate || "";
+    }
+    c.lib.weekly = res ? (num(res.weeklyGain) + num(res.monthlyGain)) : 0;
+  }
+  /* 입력값 검증 — 0~6,500 정수만 (콤마·공백은 허용) */
+  function libHeldParse(v) {
+    var s = String(v == null ? "" : v).replace(/[,\s]/g, "");
+    if (!/^[0-9]+$/.test(s)) return null;
+    var n = Number(s);
+    if (!isFinite(n) || Math.floor(n) !== n || n < 0 || n > 6500) return null;
+    return n;
+  }
+  function libHeldSet(v) {
+    var n = libHeldParse(v);
+    if (n === null) return { ok: false, error: "0 ~ 6,500 사이 정수로 입력해 주세요" };
+    var nm = libHeldCurName();
+    try { dvSet(KEY_LIB_HELD, JSON.stringify({ name: nm, held: n, at: ymd(today()) })); } catch (e) {}
+    try { if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLibHeld === "function") root.CH5_STATE_SYNC.pushLibHeld(n); } catch (eS) {}
+    LIB_INPUT_OPEN = false; LIB_INPUT_ERR = "";
+    try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (eN) {}
+    return { ok: true, held: n };
+  }
+  function libHeldAuto() {
+    try { dvDel(KEY_LIB_HELD); } catch (e) {}
+    try { lsDel(KEY_LIB_HELD); } catch (e2) {}
+    try { if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLibHeld === "function") root.CH5_STATE_SYNC.pushLibHeld(null); } catch (eS) {}
+    LIB_INPUT_OPEN = false; LIB_INPUT_ERR = "";
+    try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (eN) {}
+    return true;
+  }
+  function libHeldOpen() {
+    LIB_INPUT_OPEN = !LIB_INPUT_OPEN; LIB_INPUT_ERR = "";
+    try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (e) {}
+    if (LIB_INPUT_OPEN) {
+      try {
+        var el = root.document && root.document.getElementById ? root.document.getElementById("c5dLibHeldIn") : null;
+        if (el && el.focus) el.focus();
+      } catch (e2) {}
+    }
+    return LIB_INPUT_OPEN;
+  }
+  function libHeldCancel() {
+    LIB_INPUT_OPEN = false; LIB_INPUT_ERR = "";
+    try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (e) {}
+    return false;
+  }
+  function libHeldSave(btn) {
+    var inp = null;
+    try {
+      var box = btn && btn.closest ? btn.closest(".c5d-libin") : null;
+      inp = box && box.querySelector ? box.querySelector("[data-c5libheldin]") : null;
+    } catch (e) {}
+    if (!inp) { try { inp = root.document && root.document.getElementById ? root.document.getElementById("c5dLibHeldIn") : null; } catch (e2) {} }
+    var res = libHeldSet(inp ? inp.value : "");
+    if (!res.ok) {
+      LIB_INPUT_ERR = res.error;
+      try {
+        var box2 = btn && btn.closest ? btn.closest(".c5d-libin") : null;
+        var er = box2 && box2.querySelector ? box2.querySelector(".c5d-libin-err") : null;
+        if (er) er.textContent = res.error;
+      } catch (e3) {}
+    }
+    return res;
+  }
+  /* 서버 DB(/api/state)의 lib_held_manual 을 이 기기 저장으로 반영 — 계산기와 무관 */
+  function libHeldApplyServer(name, val) {
+    if (val === null || val === undefined || val === "") return false;
+    var n = Number(val);
+    if (!isFinite(n) || n < 0 || n > 6500) return false;
+    n = Math.round(n);
+    var nm = String(name || libHeldCurName());
+    var cur = libHeldInfo(nm);
+    if (cur && cur.held === n) return false;
+    try { dvSet(KEY_LIB_HELD, JSON.stringify({ name: nm, held: n, at: ymd(today()), db: 1 })); } catch (e) {}
+    return true;
+  }
+
   /* 해방: 남은 흔적 · 남은 주차 · 예상 해방일 */
   function libRange(B, c, lib) {
     var remain = Math.max(0, 6500 - c.lib.held);
     c.lib.remaining = remain;
+    /* v226 — 현황판 「흔적 입력」 값이 있으면 계산기 상태(libEta)를 쓰지 않고 이 값으로 직접 계산 */
+    var mhInfo = safe(function () { return libHeldInfo(String((B && B.data && B.data.name) || "")); }, null);
+    if (mhInfo && !c.lib.done && num(c.lv) >= 255) {
+      var mres = libManualCalc(B, c, mhInfo.held);
+      if (mres) { applyManualRange(c, mhInfo.held, mres); return; }
+    }
     if (typeof window !== "undefined" && window.CH5 && typeof window.CH5.libEta === "function") {
       var eta = safe(function () { return window.CH5.libEta(); }, null);
       if (eta && eta.endLabel) {
@@ -1449,6 +1604,10 @@
   function srcChip(B, kind, c){
     var d = B && B.data;
     if (!d) return "";
+    /* v226 — 현황판 「흔적 입력」으로 저장한 보유 흔적이면 출처 배지를 «직접 입력»으로 */
+    if (kind === "lib" && c && c.lib && c.lib.manualHeld) {
+      return '<span class="c5d-src man" title="' + esc("직접 입력한 보유 흔적 " + comma(c.lib.held) + " 기준으로 계산한 카드예요 — 해방 계산기와 따로 저장돼요") + '">직접 입력</span>';
+    }
     var manOnly = d.manualOnly === true;
     var mix = manualLvMix(d);
     var lv = num(d.level), api = num(d.apiLevel);
@@ -1878,7 +2037,7 @@
       + '<div class="c5d-sh"><span class="c5d-shi">' + genesisIcon(B) + '</span>'
       + '<b>제네시스 해방</b>'
       + '<span class="c5d-st ' + stCls + '">' + status + '</span>'
-      + srcChip(B, 'lib')
+      + srcChip(B, 'lib', c)
       + '<span class="c5d-pass' + (L.pass ? " on" : "") + '">'
       + (L.pass ? passIcon(B) + libPassOnLabel(c) : libPassOffLabel(c))
       + '</span></div>';
@@ -1889,9 +2048,28 @@
         + '<span class="c5d-sub2">지금 Lv.' + c.lv + ' — Lv.255가 되면 흔적·예상 해방일을 계산해요</span></div>'
         + '</div>';
     }
+    /* v226 — 미해방(Lv.255+) 캐릭터에만 «흔적 입력» 버튼 · /6,500 바로 오른쪽(% 왼쪽 빈 공간) */
+    var canHeldIn = !L.done;
     h += '<div class="c5d-big"><b>' + comma(L.held) + '</b><i>/6,500</i>'
-      + '<span class="c5d-pc">' + p + '%</span></div>'
-      + '<div class="c5d-bar c5d-bar-lg"><i style="width:' + p + '%"></i>';
+      + (canHeldIn
+        ? '<button type="button" class="c5d-libin-btn' + (LIB_INPUT_OPEN ? ' on' : '') + '" data-c5libheldopen="1" aria-haspopup="true" aria-expanded="' + (LIB_INPUT_OPEN ? 'true' : 'false') + '" aria-controls="c5dLibIn" title="게임에서 확인한 보유 흔적을 직접 입력해요 — 해방 계산기와 따로 저장돼요" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.libHeldOpen)window.C5_TAB_DASH.libHeldOpen()">흔적 입력</button>'
+        : '')
+      + '<span class="c5d-pc">' + p + '%</span></div>';
+    if (canHeldIn && LIB_INPUT_OPEN) {
+      h += '<div class="c5d-libin" id="c5dLibIn" role="group" aria-label="보유 흔적 직접 입력">'
+        + '<div class="c5d-libin-h"><b>보유 흔적 직접 입력</b><span>0 ~ 6,500 · 정수 · 해방 계산기와 따로 저장돼요</span></div>'
+        + '<div class="c5d-libin-row">'
+        + '<input type="number" class="c5d-libin-in" id="c5dLibHeldIn" data-c5libheldin="1" min="0" max="6500" step="1" inputmode="numeric" pattern="[0-9]*" value="' + Math.round(num(L.held)) + '" aria-label="보유 흔적 (0~6500)" autocomplete="off">'
+        + '<span class="c5d-libin-of">/6,500</span>'
+        + '<button type="button" class="c5d-libin-save" data-c5libheldsave="1" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.libHeldSave)window.C5_TAB_DASH.libHeldSave(this)">저장</button>'
+        + '</div>'
+        + '<div class="c5d-libin-row2">'
+        + '<button type="button" class="c5d-libin-auto" data-c5libheldauto="1" title="직접 입력값을 지우고 API 이번 주 격파 기록 자동 계산으로 돌아가요" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.libHeldAuto)window.C5_TAB_DASH.libHeldAuto()">자동으로</button>'
+        + '<button type="button" class="c5d-libin-cancel" data-c5libheldcancel="1" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.libHeldCancel)window.C5_TAB_DASH.libHeldCancel()">취소</button>'
+        + '<span class="c5d-libin-err">' + esc(LIB_INPUT_ERR || '') + '</span>'
+        + '</div></div>';
+    }
+    h += '<div class="c5d-bar c5d-bar-lg"><i style="width:' + p + '%"></i>';
     for (var i = 0; i < cuts.length; i++) {
       if (cuts[i].cut >= 6500) continue;
       h += '<span class="c5d-cut' + (st && st.id === cuts[i].id ? " on" : "") + '" style="left:'
@@ -1922,11 +2100,12 @@
       if (L.end) h += ' · 예상 <b>' + esc(L.end) + '</b>';
       h += '<span class="c5d-sub2">' + (L.pass ? "제네시스 패스로 흔적 3배(×3)" : libPassOffLabel(c))
         + ' · 이번 주 예상 흔적 <b>' + comma(L.weekly) + '</b>'
-        + (L.manual ? ' · 보유 흔적 직접 입력' : (c.has ? ' · 이번 주 기록으로 계산' : ' · 불러오기 전 예상'))
+        + ((L.manual || L.manualHeld) ? ' · 보유 흔적 직접 입력' : (c.has ? ' · 이번 주 기록으로 계산' : ' · 불러오기 전 예상'))
         + (c.has && !L.weapon ? ' · 제네시스 무기 없음' : '') + '</span>';
       /* 일반 월드 — 보유 흔적을 게임에서 읽어 오지 못하므로 «주차·날짜»를 확정 일정으로 쓰지 않는다 */
-      if (c.generalWorld) h += '<span class="c5d-note2">일반 월드 — 계산기에 <b>보유 흔적</b>을 넣으면 날짜가 다시 계산돼요</span>';
-      if (L.manual) h += '<span class="c5d-note2">계산기에 입력한 <b>보유 흔적</b> 그대로예요</span>';
+      if (c.generalWorld && !L.manualHeld) h += '<span class="c5d-note2">일반 월드 — 계산기에 <b>보유 흔적</b>을 넣으면 날짜가 다시 계산돼요</span>';
+      if (L.manualHeld) h += '<span class="c5d-note2">직접 입력한 보유 흔적 기준으로 계산했어요</span>';
+      else if (L.manual) h += '<span class="c5d-note2">계산기에 입력한 <b>보유 흔적</b> 그대로예요</span>';
       else if (L.estimated) {
         h += '<span class="c5d-note2">'
           + (!c.has
@@ -6709,6 +6888,43 @@
     ".c5d-tbsel{color:#ffd0d0}"
   ].join("");
 
+  /* ── v226 — 현황판 「제네시스 해방」 카드 «흔적 입력» 버튼 + 인라인 입력 ── */
+  CSS += [
+    /* «3,210 /6,500» 오른쪽 · «49.4%» 왼쪽 빈 공간에 붙는 작은 검빨 칩(한 줄 유지) */
+    ".c5d-big .c5d-libin-btn{flex:0 0 auto;align-self:center;margin-left:5px;font:inherit;font-size:10.5px;font-weight:800;",
+    "color:#ffc9c9;background:linear-gradient(180deg,#2c1215,#1b0d0f);border:1px solid rgba(239,68,68,.6);border-radius:7px;",
+    "padding:2px 7px;line-height:1.35;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}",
+    ".c5d-big .c5d-libin-btn:active{background:#3a1418}",
+    ".c5d-big .c5d-libin-btn.on{background:rgba(239,68,68,.22);border-color:#ef4444;color:#fff}",
+    /* 모바일의 «#app button{min-height:44px}» 를 무시하는 슬림 칩(숫자 옆 한 줄 유지 · v160 장비 프리셋 배지처럼 ID 셀렉터) */
+    "#app .c5d-big .c5d-libin-btn{min-height:0;height:auto;padding:2px 7px;line-height:1.35}",
+    ".c5d-libin{margin-top:7px;padding:8px 9px;border-radius:9px;background:#151011;border:1px solid rgba(239,68,68,.42);min-width:0}",
+    ".c5d-libin-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0}",
+    ".c5d-libin-h b{font-size:11.5px;font-weight:800;color:#ffe1e1}",
+    ".c5d-libin-h span{font-size:10px;color:#9aa2b4}",
+    ".c5d-libin-row{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0}",
+    ".c5d-libin-in{flex:1 1 70px;min-width:0;width:100%;font:inherit;font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:800;color:#ffd0d0;",
+    "background:#0f0f0f;border:1px solid #3a3a3a;border-radius:8px;padding:7px 9px;box-sizing:border-box;text-align:right;",
+    "font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}",
+    ".c5d-libin-in::-webkit-outer-spin-button,.c5d-libin-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}",
+    ".c5d-libin-in:focus{outline:none;border-color:#ef4444}",
+    ".c5d-libin-of{flex:0 0 auto;font-size:10.5px;color:#8b93a6;white-space:nowrap}",
+    ".c5d-libin-save{flex:0 0 auto;font:inherit;font-size:11.5px;font-weight:800;color:#fff;padding:8px 12px;border-radius:8px;",
+    "border:1px solid #ef4444;background:linear-gradient(180deg,#dc2626,#991b1b);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}",
+    ".c5d-libin-save:active{background:#7f1d1d}",
+    ".c5d-libin-row2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;min-width:0}",
+    ".c5d-libin-auto,.c5d-libin-cancel{flex:0 0 auto;font:inherit;font-size:11px;font-weight:800;padding:6px 10px;border-radius:8px;",
+    "border:1px solid #333;background:#1a1a1a;color:#cfd6e6;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}",
+    ".c5d-libin-auto{color:#ffd0d0;border-color:rgba(239,68,68,.4)}",
+    ".c5d-libin-err{flex:1 1 100%;min-width:0;font-size:10.5px;font-weight:700;color:#fca5a5;line-height:1.4}",
+    ".c5d-libin-err:empty{display:none}",
+    "@media(pointer:coarse),(max-width:640px){",
+    "#app .c5d-big .c5d-libin-btn{font-size:11px !important;min-height:0;padding:3px 8px}",
+    "html body .c5d-libin-save,html body .c5d-libin-auto,html body .c5d-libin-cancel{font-size:12px !important}",
+    "html body .c5d-libin-h span,html body .c5d-libin-of,html body .c5d-libin-err{font-size:11px !important}",
+    "}"
+  ].join("");
+
   function ensureStyle(doc) {
     doc = doc || ((typeof document !== "undefined") ? document : null);
     if (!doc || !doc.createElement) return;
@@ -7625,7 +7841,7 @@
       else if (lv < 255) { gwVal = "Lv.255 해금"; gwMemo = "지금 Lv." + lv + " · 해방 퀘스트 전 · " + libPassOffLabel(c); }
       else {
         gwVal = "예상 " + libEtaShort(c);
-        gwMemo = (c.lib.manual
+        gwMemo = ((c.lib.manualHeld || c.lib.manual)
             ? "흔적 " + comma(c.lib.held) + "/6,500 · 직접 입력"
             : (c.lib.auto > 0 ? "이번 주 격파 " + comma(c.lib.auto) + " 기준 추정" : "보유 흔적 미확인"))
           + " · " + (c.lib.pass ? "제네시스 패스 ON ×3" : libPassOffLabel(c));
@@ -7647,7 +7863,7 @@
     if (c.lib.done) out.push(cell("무기 해방", "완료", c.lib.weapon ? "해방 완료" : "패스/무기 확인"));
     else if (lv < 255) out.push(cell("무기 해방", "Lv.255 해금", "지금 Lv." + lv + " · 해방 퀘스트 전"));
     else out.push(cell("무기 해방", "예상 " + libEtaShort(c),
-      "흔적 " + comma(c.lib.held) + "/6,500" + (c.lib.pass ? " · 패스 적용 ×3" : " · 패스 없음 ×1")));
+      "흔적 " + comma(c.lib.held) + "/6,500" + (c.lib.manualHeld ? " · 직접 입력" : "") + (c.lib.pass ? " · 패스 적용 ×3" : " · 패스 없음 ×1")));
     /* 3) 목표 티어 — 목표 티어를 고를 수 없는 상태(값 «—»)면 빈 카드를 만들지 않는다 (v130 P0) */
     var gm = etaGoalTierTxt(B, c, goal);
     if (gm && gm.v && gm.v !== "—") out.push(cell(goal.name, gm.v, gm.m));
@@ -9159,6 +9375,16 @@
     bossSelCount: bossSelCount,
     weeklyMissionInfo: weeklyMissionInfo,
     weeklyMissionWeeks: weeklyMissionWeeks,
+    /* v226 — 현황판 「흔적 입력」(직접 입력한 보유 흔적 · 계산기와 분리 · 캐릭터별) */
+    libHeldInfo: libHeldInfo,
+    libHeldManual: libHeldManual,
+    libHeldSet: libHeldSet,
+    libHeldAuto: libHeldAuto,
+    libHeldOpen: libHeldOpen,
+    libHeldCancel: libHeldCancel,
+    libHeldSave: libHeldSave,
+    libHeldApplyServer: libHeldApplyServer,
+    libHeldParse: libHeldParse,
     /* 62차 (v145) — 캐릭터 이미지 가운데 정렬 (아바타 img onload · paintBody 후 호출) */
     centerAva: centerAva,
     centerAvaImg: centerAvaImg,

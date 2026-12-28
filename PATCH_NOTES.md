@@ -1,3 +1,25 @@
+## v226 (2026-12-28 17:05 KST · 🧾 현황판 「제네시스 해방」 카드 «흔적 입력» — 직접 입력한 보유 흔적을 해방 계산기와 완전히 분리해 카드·진행바·%·남은 흔적·예상 해방일·오늘의 코멘트(무기 해방)까지 한 값으로)
+
+- **사용자 요청**: `IMG_5010` + `"보유흔적량수정이나입력"`, `"버튼만들어차라리"`, `"직접 입력"` 선택, `"그건계산기라 그거로쓰면안된다"` → 현황판 「제네시스 해방」 카드의 `3,210 /6,500` 옆에 버튼 → 변경 지시 `"흔적입력 ㄱㄱ"` 으로 버튼 문구 확정.
+- **버튼 문구**: `3,210 /6,500` 바로 오른쪽(`49.4%` 왼쪽 빈 공간)의 작은 검빨 다크 칩 **`흔적 입력`** (`data-c5libheldopen` · 미해방 `!c.lib.done` 이고 Lv.255↑ 인 캐릭터만 · 해방 완료 `다꺼`·Lv.254 미노출). 모바일 `#app button{min-height:44px}` 는 `#app .c5d-big .c5d-libin-btn{min-height:0}` 로 무시하는 슬림 칩(390px 한 줄 정렬 · 겹침 0).
+- **인라인 입력 패널**: 탭하면 카드 안에 `보유 흔적 직접 입력` 패널이 열려 숫자 입력(`0 ~ 6,500` 정수 · 잘못된 값 거부) + **`저장`**·**`자동으로`**·**`취소`** 버튼. 저장하면 즉시 카드·진행바·%·남은 흔적·주차·예상 해방일과 `오늘의 코멘트` 「무기 해방」 칸(예상 날짜 · `흔적 X/6,500`)이 같은 값으로 다시 그려진다.
+- **계산기와 완전 분리 (저장 구조)**
+  - 저장 키 **`ch5_lib_held`** — `PC_KEYS` 에 추가해 캐릭터별 격리(`ch5d_ch5_lib_held@<이름토큰>` 쿠키 + IndexedDB 백업 · `libHeldInfo/libHeldSet/libHeldAuto`). 해방 계산기 키(`c5c_lib_v1` · `C5_CALC`)는 읽지도 쓰지도 않는다.
+  - 서버 DB는 기존 `/api/state` 상태 문서에 **`lib_held_manual`** 필드를 추가(`app.py` `_state_empty/_state_public/_state_merge`, `functions/api/state.js` 동일) — 계산기의 `liberation_traces`(base_traces) 와 별개라서 계산기 `libState`·`applyDbLibState` 가 건드리지 않는다. `CH5_STATE_SYNC.pushLibHeld(값|null)` 으로 즉시 POST(저장 4620 → `{lib_held_manual:4620}` · 자동으로 → `{lib_held_manual:null}`), `load()` 때 서버 값이 있으면 기기 저장으로 반영하고 서버에 없고 로컬에만 있으면 첫 동기화에서 DB로 올린다.
+- **계산 (libRange 수동 분기 · 이중 계산 방지)**
+  - `libRange(B,c,lib)` 맨 앞에서 `libHeldInfo(캐릭터)` 가 있으면 `window.CH5.libEta()`(계산기 상태)를 타지 않고 `C5_CALC.liberation.calc({ startDate: 오늘(2026-12-28), heldTraces: 수동값, stage: "van-leon", genesisPass: 패스, bosses: libManualBosses(B) })` 로 직접 계산한다.
+  - `libManualBosses` = 해방 보스 전부 **최고 난이도**(하드 검마 포함) + **`clearedThisWeek: true`** — 수동 보유 흔적에 이번 주 격파분이 이미 들어 있으므로 시작 주에 다시 더하지 않는다(이중 계산 0).
+  - `applyManualRange` 로 `c.lib.manualHeld=true · held · remaining · weeks(ceil(days/7)) · end · endDate · weekly` 를 채워 카드와 `오늘의 코멘트`(`etaBlock` → `libEtaShort(c)` · `흔적 X/6,500`)가 같은 `c.lib` 를 쓴다.
+- **표시 전환**: 수동 저장 중에는 상단 출처 배지가 `API` → **`직접 입력`**(`.c5d-src.man`) · 본문 안내가 `"보유 흔적을 게임에서 알 수 없어 이번 주 격파 기록으로 계산했어요"` → **`"직접 입력한 보유 흔적 기준으로 계산했어요"`** · 하단 줄에 `보유 흔적 직접 입력` · 오늘의 코멘트 메모에 `· 직접 입력`. `자동으로` 를 누르면 저장값을 지우고 넥슨 API `이번 주 격파 기록` 자동 계산으로 복귀(배지 `API` · 문구 원복).
+- **검증 수치 (뢰잔 · 패스 ×3 · 2026-12-28 · 보스 7종 하드 + 하드 검마)**
+  - 기본: `3,210 /6,500` (49.4%) · 남은 3,290 · 2주 · **예상 2027년 1월 7일(목)** · 오늘의 코멘트 `예상 1/7(목)` · `흔적 3,210/6,500`.
+  - `4,620` 저장: `4,620 /6,500` (**71.1%**) · 남은 **1,880** · 1주 · **예상 2027년 1월 1일(금)** · 오늘의 코멘트 `예상 1/1(금)` · `흔적 4,620/6,500 · 직접 입력` — 12/31(목) 주간 +1,410 → 6,030, 1/1(금) 검마 +1,800 → 7,830 ≥ 6,500.
+  - `자동으로` → `3,210 /6,500` · 49.4% · 예상 1/7(목) · 배지 `API` 복귀. 새로고침(쿠키 이어받기)에도 4,620 유지.
+  - 계산기 무오염: `c5c_lib_v1` 저장값 없음 · `C5_CALC.liberation.summary()` touched false · traces 3,210 · editing false · manualHeld null · eta 2027-01-07 · `CH5.libEta()` held 3,210 그대로.
+- **검증**: `tests/c5/v226_test.py` 신규 **NN PASS** — 버전·동기화(?v=226 26곳 · ?v=225 0곳) · 소스 · quickjs 기능(기본/열기/취소/잘못된 입력 거부/4,620 저장/새로고침 유지/자동으로 복귀/경계 0·6,500/해방 완료·Lv.254·Lv.255·다꺼 노출/캐릭터 격리/계산기 무오염) · DB 동기화(app.py · state.js · CH5_STATE_SYNC) · Playwright 라이브 390×844·1440×900(1줄 정렬·겹침 0·가로 넘침 0·JS 오류 0). 기존 회귀 `render_test.py` · `dom_test.py` · `link_test.py` · `v214~v225_test.py` PASS(기존 `v215_test` 무관 1 FAIL 제외 · 버전 문자열 ?v=226 갱신) · 파일 추가 0(80파일 유지) · 저장값 11개 유지.
+- **배포**: KOEYHNI/challengers main `COMMIT_HASH` → https://c5s.pages.dev/?v=226 · 미니앱 8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7 `mini-app update`(80파일 · 저장값 11개 유지).
+- **라이브 검수 (LIVE_TIME KST · 390×844 · 1440×900 Playwright · https://c5s.pages.dev/?v=226 — `?v=226` 26곳 · `?v=225` 0곳 · 가로 넘침 0 · JS 오류 0)**: LIVE_DETAIL
+
 ## v225 (2026-12-28 16:20 KST · 📌 두 캘린더 단일 소스(SSOT) 통합 — 육성 「마감 캘린더」 CAL → window.CH5.CAL → 모달 calEvents·다가오는 일정·.ics + 수령/사용(강화/효과·종료/사용·판매/효과) 두 줄 칩)
 
 - **사용자 요청**: `v224` 보고에서 제안한 ①두 캘린더 통합 ②수령/사용 두 줄 칩 — `"ㄱㄱ"`, `"둘이같은캘린더릉"`, `"쓰는게아니엮음?"`

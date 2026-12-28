@@ -2431,6 +2431,7 @@ def _state_empty(name):
         "v": STATE_VERSION, "name": name,
         "boss_api": api, "boss_manual": {}, "boss_clears": dict(api),
         "goal": None, "passes": None, "liberation_traces": None,
+        "lib_held_manual": None,
         "updated_at": "", "rev": 0,
     }
 
@@ -2452,6 +2453,16 @@ def _state_effective(st):
     return out
 
 
+def _state_lib_held(v):
+    """v226 — 현황판 「흔적 입력」 값(0~6500 정수) 또는 None."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    try:
+        return max(0, min(6500, int(v)))
+    except Exception:
+        return None
+
+
 def _state_public(st):
     out = {
         "v": st.get("v") or STATE_VERSION, "name": st.get("name") or "",
@@ -2459,6 +2470,7 @@ def _state_public(st):
         "boss_manual": dict(st.get("boss_manual") or {}),
         "goal": st.get("goal"), "passes": st.get("passes"),
         "liberation_traces": None,
+        "lib_held_manual": _state_lib_held(st.get("lib_held_manual")),
         "updated_at": st.get("updated_at") or "", "rev": int(st.get("rev") or 0),
     }
     lt = st.get("liberation_traces")
@@ -2570,6 +2582,13 @@ def _state_merge(name, body):
             norm_pp = {k: bool(pp.get(k)) for k in ("expPass", "premPass", "genPass", "genPlus")}
             if st.get("passes") != norm_pp:
                 st["passes"] = norm_pp; changed = True
+
+        # 3-2) v226 — 현황판 「흔적 입력」 직접 입력 보유 흔적 (계산기 liberation_traces 와 별개 필드)
+        if "lib_held_manual" in body:
+            raw_lh = body.get("lib_held_manual")
+            nv = _state_lib_held(raw_lh) if raw_lh not in (None, "") else None
+            if st.get("lib_held_manual") != nv:
+                st["lib_held_manual"] = nv; changed = True
 
         # 4) 해방 보유 흔적 — base_traces·base_at 저장 + base_at 이후 격파만 (리셋 키+보스 id) 중복 없이 누적
         lt = st.get("liberation_traces")

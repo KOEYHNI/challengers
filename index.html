@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=225" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=225">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=225">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=225">
+<link rel="icon" href="favicon.ico?v=226" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=226">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=226">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=226">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1095,7 +1095,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" src="assets/challengers-logo.png?v=225" alt="챌린저스 월드">챌린저스 가이드</h1>
+        <h1><img class="hlogo" src="assets/challengers-logo.png?v=226" alt="챌린저스 월드">챌린저스 가이드</h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1190,30 +1190,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=225" defer></script>
-<script src="c5_item_icons.js?v=225" defer></script>
-<script src="c5_skill_icons.js?v=225" defer></script>
-<script src="c5_calc.js?v=225" defer></script>
-<script src="c5_hero.js?v=225" defer></script>
+<script src="c5_icons.js?v=226" defer></script>
+<script src="c5_item_icons.js?v=226" defer></script>
+<script src="c5_skill_icons.js?v=226" defer></script>
+<script src="c5_calc.js?v=226" defer></script>
+<script src="c5_hero.js?v=226" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=225" defer></script>
-<script src="c5_jobs_p2.js?v=225" defer></script>
-<script src="c5_jobs_p3.js?v=225" defer></script>
-<script src="c5_jobs_hexa.js?v=225" defer></script>
+<script src="c5_jobs_data.js?v=226" defer></script>
+<script src="c5_jobs_p2.js?v=226" defer></script>
+<script src="c5_jobs_p3.js?v=226" defer></script>
+<script src="c5_jobs_hexa.js?v=226" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=225" defer></script>
-<script src="class_coef_extra.js?v=225" defer></script>
-<script src="core.js?v=225" defer></script>
-<script src="c5_spec.js?v=225" defer></script>
+<script src="job_cuts_extra.js?v=226" defer></script>
+<script src="class_coef_extra.js?v=226" defer></script>
+<script src="core.js?v=226" defer></script>
+<script src="c5_spec.js?v=226" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=225" defer></script>
-<script src="c5_tab_dash.js?v=225" defer></script>
-<script src="c5_gh_nexon.js?v=225" defer></script>
-<script src="c5_tab_road.js?v=225" defer></script>
-<script src="c5_janus_imgs.js?v=225" defer></script>
-<script src="c5_janus_imgs2.js?v=225" defer></script>
-<script src="c5_janus_imgs3.js?v=225" defer></script>
-<script src="c5_tab_rest.js?v=225" defer></script>
+<script src="c5_goal.js?v=226" defer></script>
+<script src="c5_tab_dash.js?v=226" defer></script>
+<script src="c5_gh_nexon.js?v=226" defer></script>
+<script src="c5_tab_road.js?v=226" defer></script>
+<script src="c5_janus_imgs.js?v=226" defer></script>
+<script src="c5_janus_imgs2.js?v=226" defer></script>
+<script src="c5_janus_imgs3.js?v=226" defer></script>
+<script src="c5_tab_rest.js?v=226" defer></script>
 <script>
 (function(){
 "use strict";
@@ -1536,7 +1536,7 @@ function migrateChecksTo(name){
 /* ── 기기 저장 키도 캐릭터별로 (수동 레벨·수동 티어/점수·헥사 설정) ──
    · 이름이 없으면 예전 공용 키 그대로 → 이름 없는 화면/테스트도 그대로 동작
    · 이름이 있으면 <키>@<이름토큰> 에 저장하고, 없을 때만 예전 공용 값을 기본값으로 읽는다 */
-var PC_KEYS = { 'manual_lv': 1, 'ch5_tier_man': 1, 'ch5_point_man': 1, 'ch5_boss_sel': 1, 'ch5_hx': 1, 'job_man': 1 };
+var PC_KEYS = { 'manual_lv': 1, 'ch5_tier_man': 1, 'ch5_point_man': 1, 'ch5_boss_sel': 1, 'ch5_hx': 1, 'job_man': 1, 'ch5_lib_held': 1 };
 function pcScoped(k){ var n = curChar(); return n ? (k + '@' + encName(n)) : k; }
 function pcGetRaw(k){
   var n = curChar();
@@ -6514,6 +6514,11 @@ var CH5_STATE_SYNC = (function(){
           if (typeof window.C5_CALC._applyDbLibState === "function") window.C5_CALC._applyDbLibState({ pass: false });
         }
       } catch (eL) {}
+      /* ④ v226 — 현황판 「흔적 입력」 직접 입력 보유 흔적(계산기 liberation_traces 와 별개 필드) */
+      try {
+        if (window.C5_TAB_DASH && typeof window.C5_TAB_DASH.libHeldApplyServer === "function")
+          window.C5_TAB_DASH.libHeldApplyServer(name, st.lib_held_manual);
+      } catch (eLH) {}
     } finally { applying = false; }
     if (!opts.quiet) {
       try { _REFINE_VER++; _MERGE = { a: null, m: 0, nm: "", out: null }; } catch (eM2) {}
@@ -6538,6 +6543,10 @@ var CH5_STATE_SYNC = (function(){
         if (window.C5_TAB_DASH && typeof window.C5_TAB_DASH.bossSelOverrides === "function")
           localMan = window.C5_TAB_DASH.bossSelOverrides(name, window.C5_CALC) || {};
       } catch (eLM) {}
+      /* v226 — 서버에 아직 없는 로컬 «흔적 입력» 값은 첫 동기화 때 DB로 올려요(서버 값이 있으면 서버 우선) */
+      var localHeld0 = null;
+      try { if (window.C5_TAB_DASH && typeof window.C5_TAB_DASH.libHeldManual === "function") localHeld0 = window.C5_TAB_DASH.libHeldManual(name); } catch (eLH0) {}
+      var srvHeld0 = (rec && rec.state && typeof rec.state.lib_held_manual === "number") ? rec.state.lib_held_manual : null;
       applyServerState(rec, name);
       /* 지금 조회한 API 스케줄러 격파분·로컬 기존 기록도 바로 누적 반영 */
       var d = charData || null;
@@ -6545,6 +6554,7 @@ var CH5_STATE_SYNC = (function(){
       if (d && d.ok) {
         var body = { api_cleared_sel: apiClearedSel(d), lib_clears: libClearsFrom(d) };
         if (localMan && Object.keys(localMan).length) body.boss_bulk = localMan;
+        if (localHeld0 !== null && localHeld0 !== undefined && srvHeld0 === null) body.lib_held_manual = localHeld0;
         var gp = curGoalPasses(); if (gp) { body.goal = gp.goal; body.passes = gp.passes; }
         return post(name, body);
       }
@@ -6599,12 +6609,20 @@ var CH5_STATE_SYNC = (function(){
     var gp = curGoalPasses(); if (gp) { body.goal = gp.goal; body.passes = gp.passes; }
     return post(nameNow(), body);
   }
+  /* v226 — 현황판 「흔적 입력」 값을 서버 DB(/api/state · lib_held_manual)에 즉시 반영 · null 이면 자동으로 초기화 */
+  function pushLibHeld(val){
+    if (applying) return null;
+    var body = { lib_held_manual: (val === null || val === undefined || val === "") ? null : Math.max(0, Math.min(6500, Math.round(Number(val) || 0))) };
+    var pr = post(nameNow(), body);
+    try { if (pr && typeof pr.then === "function") pr.then(function(rec){ try { notifyLibChange(); } catch (eN) {} return rec; }); } catch (eT) {}
+    return pr;
+  }
   function seedState(name){
     return { name: name, boss_clears: {}, goal: null, passes: null, liberation_traces: null };
   }
   return {
     load: load, pushPrefs: pushPrefs, pushBossOp: pushBossOp, pushBossReset: pushBossReset,
-    pushLib: pushLib, pushApiSync: pushApiSync,
+    pushLib: pushLib, pushApiSync: pushApiSync, pushLibHeld: pushLibHeld,
     isApplying: function(){ return applying; },
     current: function(){ return server || seedState(curName); },
     status: function(){ return { name: curName, available: available, error: lastError, hasState: !!server, rev: server ? server.rev : 0 }; },
