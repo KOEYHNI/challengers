@@ -1,3 +1,13 @@
+## v232 (2026-12-29 08:35 KST · 💊 보스컷 알약 슬림화 — 내 기준보기|전체 보기 캡슐 28px · 데스티니/유챔 확인 스위치 34×19 · 선택 필 빨강(--red #da2727))
+
+- **사용자 지시**: `"알약너무커"`(v231 캡처) · `"빨간색으로"` · `"요사이즈로"`(IMG_5035 — 아이템 탭 스펙 효율 캡슐) — `내 기준보기 | 전체 보기` 알약을 `.c5e-segwrap/.c5e-sg`와 같은 크기·패딩·폰트·빨강으로 복사.
+- **c5_tab_rest.js CSS만 변경(로직 0)**: `.c5r-seg` 트랙 `padding:1px;border:1px solid #2c2c2c;background:#161616;border-radius:99px;gap:2px` · `#app .c5r-segb` `height:20px;min-height:0;padding:0 10px;padding-top:1px;font-size:11.5px;font-weight:800;line-height:1;border-radius:99px`(전역 `#app button{min-height:44px}` 무시) · `.c5r-segb.on` `linear-gradient(180deg,#ef4444,#c81e1e)` · `#app .c5r-sw` 슬림(`min-height:0`) · `.c5r-swtr` 34×19px · 노브 15px · `translateX(15px)` · ON 색 같은 빨강 그라디언트 · 라벨 11.5px.
+- **흔적 입력 폼 슬림화(`"데미안이랑 흔적입력칸너무커"` · IMG_5034 · 현황판 «보유 흔적 직접 입력» + 보스·해방 계산기 2칸 폼 공용 `c5lq`)**:
+  - `c5_calc.js` `LIBQ_CSS`: `.c5lq-btn`·`.c5lq-in` 높이 42→**34px**(`#app button.c5lq-btn`·`#app input.c5lq-in`도 `min-height:0;height:34px`) · 보스 아이콘 24→**22px** · 입력 `padding:0 48px 0 9px;line-height:32px` · 폰트는 기존 유지(버튼 13px·입력 14px) · 라운드 9→8px · 그리드 gap 7→6·margin-top 6→5 · 라벨 11px·margin-bottom 3 · 합계 문구 11px·margin-top 5 · `c5lq-mbtn` 28px·padding 2px 9px · 목록 옵션 36px 유지.
+  - `c5_tab_dash.js` `.c5d-libin`: padding 8/9→**6/8px** · margin-top 7→5 · 버튼 줄 margin-top 8→6·gap 5 · `저장`·`자동으로`·`취소` `#app` 보정 `height:32px;min-height:0;padding:0 12px;line-height:30px;font-size:11.5px`.
+- **검증**: `v231_test.py` CSS 기대값 v232 갱신 후 통과 · Playwright 390×844 실측 캡슐 24px(버튼 20px, 스펙 효율 캡슐과 동일)·스위치 34×19·흔적 입력 필드 34px·버튼 32px · 가로 넘침 0 · 콘솔 오류 0 · `?v=232` 26곳.
+- **배포**: KOEYHNI/challengers `main` · https://c5s.pages.dev/?v=232 · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update`.
+
 ## v231 (2026-12-29 08:20 KST · ⚖️ 유챔(챔피언) 5종 교정 · 데스티니/유챔 확인 · 내 기준보기|전체 보기 · 보스컷 배율 낮은 순 정렬 · 👥 party 교정)
 
 - **사용자 지시**: `"유챔 스우배율이왜이럼 뢰잔"`(IMG_5028) · `"반감이뭔20.92임"` · `"스우가왜레벨285보스임그리고"` · `"하드스우야그리거우챔스우야"` · `"최초의대적자 챔피언모드도없어그리고"` · `"맨마지막 스우 대적자 세렌은 갑자기어디서나언거임!"`(IMG_5029) · `"ㅇㅇ그리고 보스순서는 배율낮은순으로 정렬해야지"` / `"뒤죽박죽나오게하지마"` · `"이거도만들어줘"`(IMG_5030 — `내 기준보기 | 전체 보기` 캡슐 세그먼트).

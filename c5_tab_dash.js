@@ -7088,7 +7088,7 @@
     ".c5d-big .c5d-libin-btn.on{background:rgba(239,68,68,.22);border-color:#ef4444;color:#fff}",
     /* 모바일의 «#app button{min-height:44px}» 를 무시하는 슬림 칩(숫자 옆 한 줄 유지 · v160 장비 프리셋 배지처럼 ID 셀렉터) */
     "#app .c5d-big .c5d-libin-btn{min-height:0;height:auto;padding:2px 7px;line-height:1.35}",
-    ".c5d-libin{margin-top:7px;padding:8px 9px;border-radius:9px;background:#151011;border:1px solid rgba(239,68,68,.42);min-width:0}",
+    ".c5d-libin{margin-top:5px;padding:6px 8px;border-radius:9px;background:#151011;border:1px solid rgba(239,68,68,.42);min-width:0}",
     ".c5d-libin-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0}",
     ".c5d-libin-h b{font-size:11.5px;font-weight:800;color:#ffe1e1}",
     ".c5d-libin-h span{font-size:10px;color:#9aa2b4}",
@@ -7098,19 +7098,19 @@
     ".c5d-libin-in::-webkit-outer-spin-button,.c5d-libin-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}",
     ".c5d-libin-in:focus{outline:none;border-color:#ef4444}",
     ".c5d-libin-of{flex:0 0 auto;font-size:10.5px;color:#8b93a6;white-space:nowrap}",
-    ".c5d-libin-save{flex:0 0 auto;font:inherit;font-size:11.5px;font-weight:800;color:#fff;padding:8px 14px;border-radius:8px;",
+    ".c5d-libin-save{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:11.5px;font-weight:800;color:#fff;padding:4px 12px;border-radius:8px;line-height:1.25;",
     "border:1px solid #ef4444;background:linear-gradient(180deg,#dc2626,#991b1b);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}",
     ".c5d-libin-save:active{background:#7f1d1d}",
-    ".c5d-libin-row2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;min-width:0}",
-    ".c5d-libin-auto,.c5d-libin-cancel{flex:0 0 auto;font:inherit;font-size:11px;font-weight:800;padding:6px 10px;border-radius:8px;",
+    ".c5d-libin-row2{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px;min-width:0}",
+    ".c5d-libin-auto,.c5d-libin-cancel{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:11px;font-weight:800;padding:4px 10px;border-radius:8px;line-height:1.25;",
     "border:1px solid #333;background:#1a1a1a;color:#cfd6e6;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}",
     ".c5d-libin-auto{color:#ffd0d0;border-color:rgba(239,68,68,.4)}",
     ".c5d-libin-err{flex:1 1 100%;min-width:0;font-size:10.5px;font-weight:700;color:#fca5a5;line-height:1.4}",
     ".c5d-libin-err:empty{display:none}",
     "@media(pointer:coarse),(max-width:640px){",
     "#app .c5d-big .c5d-libin-btn{font-size:11px !important;min-height:0;padding:3px 8px}",
-    "html body .c5d-libin-save,html body .c5d-libin-auto,html body .c5d-libin-cancel{font-size:12px !important;min-height:38px;padding:7px 12px}",
-    "html body .c5d-libin-h span,html body .c5d-libin-of,html body .c5d-libin-err{font-size:11px !important}",
+    "#app .c5d-libin-save,#app .c5d-libin-auto,#app .c5d-libin-cancel{font-size:11.5px !important;min-height:0;height:32px;padding:0 12px;line-height:30px}",
+    "html body .c5d-libin-h span,html body .c5d-libin-of,html body .c5d-libin-err{font-size:10.5px !important}",
     "}"
   ].join("");
   /* v227 — 커스텀 보스 드롭다운 + 2칸 폼(c5lq) 스타일은 c5_calc.js 와 공유해요 (현황판·계산기 같은 모양) */
