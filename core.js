@@ -1992,11 +1992,23 @@ const CLASS_COEF_RECON = {
     function build(d, combo, opts) {
       var CP_ONLY = !!(opts && opts.cp);   /* v197 — 전투력 전용 카드(스킬·링크 스탯 제외, 길드는 v198부터 포함) */
       var CP_BASE = CP_ONLY && !!(opts && opts.cpBase);   /* v198 — v197의 「노버프 기본 전투력」 재현(길드 패시브까지 제외) */
+      var NO_GUILD = !!(opts && opts.noGuild);            /* v229 — 제논 cpBase 카드(환산 카드에서 길드만 제외) */
       var rec = d.recon || {};
       var R = newR(d); R._cpMode = CP_ONLY;
       var eq = d.equip || {};
       var eqNo = nv(combo && combo.eq) || nv(eq.equipped_no) || nv(eq.preset_no) || 1;
       var items = (eq.presets && eq.presets[String(eqNo)]) || (eq.presets && eq.presets[eqNo]) || eq.item_equipment || [];
+      /* v229 — 같은 슬롯 아이템 중복 제거(전 직업 공통). 제로는 API 프리셋에 「보조무기」가 둘(라피스·아스트라 아워글라스)
+       *  내려와 둘 다 더하면 공격력·보공이 과대해져요(경광등 카드 공격력 13,207 vs 스탯창 10,869 · 보공 644 vs 452).
+       *  게임은 슬롯당 한 개만 반영하므로 같은 slot 은 첫 번째만 남겨요(중복이 없으면 배열 그대로). */
+      var _seenSlot = {}, _dedup = [], _ds;
+      for (_ds = 0; _ds < items.length; _ds++) {
+        var _slt = String((items[_ds] || {}).slot || '');
+        if (_slt && _seenSlot[_slt]) continue;
+        if (_slt) _seenSlot[_slt] = 1;
+        _dedup.push(items[_ds]);
+      }
+      items = _dedup;
       var i, k, m, it, t;
       var KEYS = [['str', 'flatS'], ['dex', 'flatD'], ['int', 'flatI'], ['luk', 'flatL'], ['all_stat', 'allPct'],
         ['attack_power', 'atkFlat'], ['magic_power', 'magFlat'], ['boss_damage', 'boss'], ['damage', 'dmg'],
@@ -2320,7 +2332,7 @@ const CLASS_COEF_RECON = {
        *  · v197까지 CP_ONLY 는 길드 스킬을 전부 뺐지만 이제 「길드의 노하우」 같은 일반 패시브 + 노블레스 패시브를
        *    모두 반영해요. CP_BASE(옵션)만 v197 「노버프 기본 전투력」 재현을 위해 길드를 빼요.
        *  · 액티브 길드 스킬(함께하는 모험·너에게 갈게 등)은 스탯 문장이 없어 parseSeg 가 아무것도 더하지 않아요. */
-      var gs = CP_BASE ? [] : (rec.guild || []);
+      var gs = (CP_BASE || NO_GUILD) ? [] : (rec.guild || []);
       for (i = 0; i < gs.length; i++) {
         var gnm = String(gs[i].n || ''), gef = String(gs[i].e || '');
         if (!gef) continue;
@@ -2809,6 +2821,7 @@ const CLASS_COEF_RECON = {
     state._clean = null;
     state._cpClean = null;
     state._cpCleanBase = null;
+    state._cleanBase = null;
     let reconOn = false, reconCombo = null;
     try {
       if (state.data && state.data.recon && cls !== '레테') {   /* v180+ 레테는 표본 없음 → 종전 경로 유지 */
@@ -2823,6 +2836,8 @@ const CLASS_COEF_RECON = {
          *  _cpCleanBase 는 길드까지 뺀 v197 「노버프 기본 전투력」 재현용 카드예요. */
         try { state._cpClean = RECON.build(state.data, reconCombo, { cp: true }); } catch (eCpB) { state._cpClean = null; }
         try { state._cpCleanBase = RECON.build(state.data, reconCombo, { cp: true, cpBase: true }); } catch (eCpB2) { state._cpCleanBase = null; }
+        /* v229 — 제논 cpBase 카드: 환산 카드(_clean)에서 길드 패시브만 뺀 카드 */
+        try { if (cls === '제논') state._cleanBase = RECON.build(state.data, reconCombo, { noGuild: true }); } catch (eClB) { state._cleanBase = null; }
         reconOn = true;
       }
     } catch (eR) { state._clean = null; reconOn = false; reconCombo = null; }
@@ -3052,10 +3067,13 @@ const CLASS_COEF_RECON = {
      *  · 장착 프리셋(P1/P2/P3)·API 전투력·character/stat 은 전혀 쓰지 않아요 → 프리셋 스왑에 불변. */
     const cpOfClean = (cc) => {
       const ct = cc.totals || {};
-      let cM = 0, cS = 0;
+      let cM = 0, cS = 0, cMul = 4;
       /* v228 — 제논: 주스탯 = (STR+DEX+LUK)/3 (공식 CP 의 0.875/2.625 = 1/3 보정을 그대로 식에 넣음) */
       if (mp0.mainName === 'STR+DEX+LUK') { cM = ((ct.STR || 0) + (ct.DEX || 0) + (ct.LUK || 0)) / 3; cS = 0; }
-      else if (mp0.mainName === 'HP') { cM = ct.HP || 0; cS = ct.STR || 0; }
+      /* v229 — 데몬어벤져: 공식 스탯 반영치 = (⌊순HP/3.5⌋ + 0.8·⌊추가HP/3.5⌋ + STR) × 0.01.
+       *  totals.HP 가 이미 그 「HP 환산치」(순HP/3.5 + 0.8·추가HP/3.5)라 4×주스탯을 다시 곱하지 않아요.
+       *  ×4 를 그대로 두면 전투력이 4~6배 과대(으파 3.1B vs 넥슨 전투력 550M). */
+      else if (mp0.mainName === 'HP') { cM = ct.HP || 0; cS = ct.STR || 0; cMul = 1; }
       else {
         cM = ct[mp0.mainName] || 0; cS = ct[mp0.subName] || 0;
         /* 2부스탯 직업(섀도어·듀얼블레이더·카데나) — 공식: 4×주스탯 + 부스탯1 + 부스탯2 */
@@ -3063,11 +3081,14 @@ const CLASS_COEF_RECON = {
       }
       const cAtk2 = (_isMag ? (cc.mag && cc.mag.total) : (cc.atk && cc.atk.total)) || 0;
       const cFd = 1 + ((cc.fd || 0) / 100);
-      return Math.floor(((4 * cM + cS) / 100) * cAtk2
+      return Math.floor(((cMul * cM + cS) / 100) * cAtk2
         * (1 + ((cc.dmg || 0) + (cc.boss || 0)) / 100) * (1.35 + (cc.cd || 0) / 100) * cFd);
     };
     let siteCpBase = siteCp, siteCpNoble = siteCp, cpHasNoble = false, cpGuildOn = false;
-    if (reconOn && state._cpCleanBase) {
+    if (reconOn && clsKey === '제논' && state._cleanBase) {
+      /* v229 — 제논 cpBase: v228 의 제논 카드 경로(_clean + 3스탯 평균)와 같은 환산 카드에서 길드만 뺀 것 */
+      try { siteCpBase = cpOfClean(state._cleanBase); } catch (eCppBx) { siteCpBase = siteCp; }
+    } else if (reconOn && state._cpCleanBase) {
       try { siteCpBase = cpOfClean(state._cpCleanBase); } catch (eCppB) {}
     }
     if (reconOn && state._cpClean) {
