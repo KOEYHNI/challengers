@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=223" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=223">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=223">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=223">
+<link rel="icon" href="favicon.ico?v=224" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=224">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=224">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=224">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1081,7 +1081,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" src="assets/challengers-logo.png?v=223" alt="챌린저스 월드">챌린저스 가이드</h1>
+        <h1><img class="hlogo" src="assets/challengers-logo.png?v=224" alt="챌린저스 월드">챌린저스 가이드</h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1176,30 +1176,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=223" defer></script>
-<script src="c5_item_icons.js?v=223" defer></script>
-<script src="c5_skill_icons.js?v=223" defer></script>
-<script src="c5_calc.js?v=223" defer></script>
-<script src="c5_hero.js?v=223" defer></script>
+<script src="c5_icons.js?v=224" defer></script>
+<script src="c5_item_icons.js?v=224" defer></script>
+<script src="c5_skill_icons.js?v=224" defer></script>
+<script src="c5_calc.js?v=224" defer></script>
+<script src="c5_hero.js?v=224" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=223" defer></script>
-<script src="c5_jobs_p2.js?v=223" defer></script>
-<script src="c5_jobs_p3.js?v=223" defer></script>
-<script src="c5_jobs_hexa.js?v=223" defer></script>
+<script src="c5_jobs_data.js?v=224" defer></script>
+<script src="c5_jobs_p2.js?v=224" defer></script>
+<script src="c5_jobs_p3.js?v=224" defer></script>
+<script src="c5_jobs_hexa.js?v=224" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=223" defer></script>
-<script src="class_coef_extra.js?v=223" defer></script>
-<script src="core.js?v=223" defer></script>
-<script src="c5_spec.js?v=223" defer></script>
+<script src="job_cuts_extra.js?v=224" defer></script>
+<script src="class_coef_extra.js?v=224" defer></script>
+<script src="core.js?v=224" defer></script>
+<script src="c5_spec.js?v=224" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=223" defer></script>
-<script src="c5_tab_dash.js?v=223" defer></script>
-<script src="c5_gh_nexon.js?v=223" defer></script>
-<script src="c5_tab_road.js?v=223" defer></script>
-<script src="c5_janus_imgs.js?v=223" defer></script>
-<script src="c5_janus_imgs2.js?v=223" defer></script>
-<script src="c5_janus_imgs3.js?v=223" defer></script>
-<script src="c5_tab_rest.js?v=223" defer></script>
+<script src="c5_goal.js?v=224" defer></script>
+<script src="c5_tab_dash.js?v=224" defer></script>
+<script src="c5_gh_nexon.js?v=224" defer></script>
+<script src="c5_tab_road.js?v=224" defer></script>
+<script src="c5_janus_imgs.js?v=224" defer></script>
+<script src="c5_janus_imgs2.js?v=224" defer></script>
+<script src="c5_janus_imgs3.js?v=224" defer></script>
+<script src="c5_tab_rest.js?v=224" defer></script>
 <script>
 (function(){
 "use strict";
@@ -2303,7 +2303,7 @@ var STEPS = [
     cond:function(){ return lvl() >= 279 || dayStr() >= "2026-12-31"; },
     condTxt:function(){ return !lvl() ? "12/31 · Lv.280" : (lvl() < 279 && dayStr() < "2026-12-31" ? "Lv.280(또는 12/31)" : "지금"); },
     items:[
-      {id:"t2_farm3", t:"<b>크림슨 메카베리</b> 수령", m:"280~284 전용 · 12/31 02시 만료"},
+      {id:"t2_farm3", t:"<b>크림슨 메카베리</b> 수령", m:"280~299 전용 · 12/31 02시 만료"},
       {id:"t3_quest", t:"해방 퀘스트 <b>선행 수락</b>", m:"검밑솔 돌기 전에 먼저"},
       {id:"t3_geommit", t:"검밑솔 + 검마 주간 확보", m:"해방 목표는 패스에 따라 달라요 — 패스 3배 1/1~1/7 · 패스 없음 2/18경"},
       {id:"t3_hill", t:"<b>하드 힐데</b> 1인 격파", m:"그랜드마스터 조건"},
@@ -2677,7 +2677,7 @@ function todoActions(){
     out.push(["em","루윌 · 진힐라 주간","2주차 270~275"]);
   } else if (lv === 279){
     out.push(["gold","블루베리 농장","1장 13.1% · 280부터 2.45조(7.3%)"]);
-    out.push(["gold","280 찍고 크림슨으로","280~284 전용"]);
+    out.push(["gold","280 찍고 크림슨으로","280~299 전용"]);
   } else if (lv <= 284){
     out.push(["gold","크림슨 메카베리 농장 적기","12/31 02시 만료"]);
     out.push(["em","검밑솔 · 하드 힐데","그랜드마스터 조건"]);
@@ -3044,9 +3044,9 @@ function p3(){
     + '<div class="farm' + (blue ? ' now' : '') + '"><div class="fh"><span>🫐</span><b>블루베리 농장</b><span class="fl blue">260~350</span>'
     + (blue ? '<span class="nowtag">지금 적기</span>' : '') + '</div>'
     + '<div class="fd">30분 1회가 <b>260~269 62~72%</b>(2장=1업) · 270~274 32%대 · 285+ 2.59% 이하</div></div>'
-    + '<div class="farm' + (crim ? ' now' : '') + '"><div class="fh"><span>🍒</span><b>크림슨 메카베리 농장</b><span class="fl red">280~284</span>'
+    + '<div class="farm' + (crim ? ' now' : '') + '"><div class="fh"><span>🍒</span><b>크림슨 메카베리 농장</b><span class="fl red">280~299</span>'
     + (crim ? '<span class="nowtag">지금 적기</span>' : '') + '</div>'
-    + '<div class="fd"><b>12/31 02시 만료</b> · 280~284 전용</div></div>'
+    + '<div class="fd"><b>12/31 02시 만료</b> · 280~299 전용</div></div>'
     + qrow('t2_farm1','황금 딸기 수령','부캐 · 메가버닝용')
     + qrow('t2_farm2','블루베리 농장 확보','260부터 · 260~269가 2장=1업')
     + qrow('t2_farm3','크림슨 수령 캐릭 확정','12/30 전 280 여부로 결정'));
@@ -6733,7 +6733,7 @@ function calEvents(){
       desc: "12/17(목) 03:00~09:00 정기점검 후 오픈. 시즌5 기간은 2026.12.17~2027.03.17. 챌린저스 월드에서 캐릭터를 만들고 본섭 일반 월드(에오스·헬리오스 제외)로 리프할 수 있어요." },
     { id: "crimson", date: "2026-12-30", time: "", cat: "reward", short: "크림슨",
       title: "크림슨 메카베리 수령",
-      desc: "280~284 전용. 12/30까지 280레벨을 찍었으면 챌린저스 캐릭터로 수령하고, 아니면 본섭 캐릭터로 받으세요. 12/31(목) 02:00 만료." },
+      desc: "280~299 전용. 12/30까지 280레벨을 찍었으면 챌린저스 캐릭터로 수령하고, 아니면 본섭 캐릭터로 받으세요. 12/31(목) 02:00 만료." },
     { id: "crimson_end", date: "2026-12-31", time: "02:00", cat: "deadline", short: "",
       title: "크림슨 메카베리 수령 마감 (02:00)",
       desc: "12/31(목) 02:00까지 수령." },
