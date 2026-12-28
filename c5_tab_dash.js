@@ -544,8 +544,8 @@
   /* ── 3. 데이터 계산 ───────────────────────────────────────────────────── */
   /* 해방 퀘스트 단계·군단장 기본값 (C5_CALC 이 없어도 화면이 비지 않게) */
   var LIB_STAGES_FB = [
-    { id: "van-leon", name: "반 래온", need: 500 },
-    { id: "arkarium", name: "아카이람", need: 500 },
+    { id: "van-leon", name: "반 레온", need: 500 },
+    { id: "arkarium", name: "아카이럼", need: 500 },
     { id: "magnus", name: "매그너스", need: 500 },
     { id: "lotus", name: "스우", need: 1000 },
     { id: "damien", name: "데미안", need: 1000 },
@@ -981,6 +981,86 @@
   var KEY_LIB_HELD = "ch5_lib_held";
   var LIB_INPUT_OPEN = false;
   var LIB_INPUT_ERR = "";
+  var LIB_INPUT_STAGE = "";     /* v227 — 현재 퀘스트(단계 id). "" 이면 창을 열 때 현재 값에서 역산 */
+  var LIB_INPUT_TRACE = null;    /* v227 — 현재 단계 흔적(0~need). null 이면 위와 같음 */
+  var _LIB_UI_B = null, _LIB_UI_C = null;   /* 실시간 미리보기용 마지막 렌더 컨텍스트 */
+
+  /* ══ v227 — 단계 ↔ 누적 흔적 (c5_calc.js 의 LIB_STAGES 단일 출처를 그대로 써요) ══
+     현황판 «흔적 입력» 과 «보스·해방» 계산기가 같은 변환·같은 c5lq 드롭다운 컴포넌트를 써요.
+     저장 키는 그대로 분리(현황판 ch5_lib_held ↔ 계산기 키) — 여기서는 합산 누적 정수(0~6,500)로 저장. */
+  function libCalcLib() {
+    try { return (window.C5_CALC && window.C5_CALC.liberation) ? window.C5_CALC.liberation : null; } catch (e) {}
+    return null;
+  }
+  function libStagesList() {
+    var l = libCalcLib();
+    return (l && l.STAGES && l.STAGES.length) ? l.STAGES : LIB_STAGES_FB;
+  }
+  function libStageIdOf(stageId) {
+    var list = libStagesList(), s = String(stageId == null ? "" : stageId);
+    for (var i = 0; i < list.length; i++) if (list[i].id === s) return s;
+    return list[0].id;
+  }
+  function libStageNeedOf(stageId) {
+    var l = libCalcLib(), sid = libStageIdOf(stageId);
+    if (l && typeof l.stageNeed === "function") return num(l.stageNeed(sid)) || 500;
+    var list = libStagesList();
+    for (var i = 0; i < list.length; i++) if (list[i].id === sid) return num(list[i].need);
+    return 500;
+  }
+  function libSplitOf(held) {
+    var l = libCalcLib();
+    if (l && typeof l.stageSplit === "function") return l.stageSplit(held);
+    /* c5_calc.js 가 없을 때만 쓰는 최소 분해 */
+    var v = Math.max(0, Math.min(6500, Math.round(num(held)))), acc = 0, list = libStagesList();
+    for (var i = 0; i < list.length; i++) {
+      var need = num(list[i].need);
+      if (v < acc + need || i === list.length - 1) {
+        return { idx: i, id: list[i].id, name: list[i].name, need: need, traces: Math.max(0, Math.min(need, v - acc)), prefix: acc, cut: acc + need, total: 6500 };
+      }
+      acc += need;
+    }
+    return { idx: 0, id: list[0].id, name: list[0].name, need: num(list[0].need) || 500, traces: 0, prefix: 0, cut: 0, total: 6500 };
+  }
+  function libJoinOf(stageId, traces) {
+    var l = libCalcLib(), sid = libStageIdOf(stageId);
+    if (l && typeof l.stageJoin === "function") return l.stageJoin(sid, traces);
+    var list = libStagesList(), pre = 0;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === sid) return pre + Math.max(0, Math.min(num(list[i].need), Math.round(num(traces))));
+      pre += num(list[i].need);
+    }
+    return 0;
+  }
+  function libStageDdOf(stageId, base, disabled, ctx) {
+    var l = libCalcLib();
+    if (l && typeof l.stageDd === "function") {
+      return l.stageDd({ ctx: ctx || "dash", stage: libStageIdOf(stageId), base: base || "assets/", disabled: !!disabled });
+    }
+    return "";
+  }
+  function libShortKo(ymdStr) {
+    try {
+      var l = libCalcLib(), p = (l && typeof l.dateParts === "function") ? l.dateParts(ymdStr) : null;
+      if (p && p.ko && p.ko !== "—") return p.ko;
+    } catch (e) {}
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymdStr || ""));
+    if (!m) return "";
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return Number(m[2]) + "/" + Number(m[3]) + "(" + dayName(d) + ")";
+  }
+  /* v227 — «누적 4,620 / 6,500 · 남은 1,880 · 예상 1/1(금)» (흔적 입력 실시간 미리보기) */
+  function libHeldSumText(B, c, held) {
+    var v = Math.max(0, Math.min(6500, Math.round(num(held))));
+    var s = "누적 " + comma(v) + " / 6,500 · 남은 " + comma(6500 - v);
+    if (v >= 6500) return s + " · 해방 가능";
+    var res = libManualCalc(B, c, v);
+    if (res && res.feasible && res.endDate) {
+      var ko = libShortKo(res.endDate);
+      if (ko) s += " · 예상 " + ko;
+    }
+    return s;
+  }
   function libHeldCurName() {
     try {
       var st = root.CH5 && root.CH5.state;
@@ -1039,6 +1119,11 @@
     c.lib.remaining = Math.max(0, 6500 - v);
     c.lib.estimated = false;
     c.lib.basis = "직접 입력 " + comma(v);
+    /* v227 — 현재 단계도 누적 흔적을 LIB_STAGES 로 분해한 단계로 (진행바 컷·현재 단계 줄 통일) */
+    try {
+      var spM = libSplitOf(v);
+      if (spM) c.lib.stage = { id: spM.id, name: spM.name, need: spM.need, cut: spM.cut };
+    } catch (eSt) {}
     if (res && res.feasible && res.days !== null && num(res.days) >= 0) {
       c.lib.weeks = (num(res.days) > 0) ? Math.ceil(num(res.days) / 7) : 0;
       c.lib.end = res.endLabel || "";
@@ -1060,7 +1145,7 @@
     var nm = libHeldCurName();
     try { dvSet(KEY_LIB_HELD, JSON.stringify({ name: nm, held: n, at: ymd(today()) })); } catch (e) {}
     try { if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLibHeld === "function") root.CH5_STATE_SYNC.pushLibHeld(n); } catch (eS) {}
-    LIB_INPUT_OPEN = false; LIB_INPUT_ERR = "";
+    LIB_INPUT_OPEN = false; LIB_INPUT_ERR = ""; LIB_INPUT_STAGE = ""; LIB_INPUT_TRACE = null;
     try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (eN) {}
     return { ok: true, held: n };
   }
@@ -1068,12 +1153,39 @@
     try { dvDel(KEY_LIB_HELD); } catch (e) {}
     try { lsDel(KEY_LIB_HELD); } catch (e2) {}
     try { if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLibHeld === "function") root.CH5_STATE_SYNC.pushLibHeld(null); } catch (eS) {}
-    LIB_INPUT_OPEN = false; LIB_INPUT_ERR = "";
+    LIB_INPUT_OPEN = false; LIB_INPUT_ERR = ""; LIB_INPUT_STAGE = ""; LIB_INPUT_TRACE = null;
     try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (eN) {}
     return true;
   }
+  /* v227 — (현재 퀘스트, 그 단계 흔적) → 합산 누적 정수로 저장 (단계 need 를 넘으면 need 로 clamp)
+     · 저장 키 ch5_lib_held · DB lib_held_manual 은 v226 그대로 합산 누적 정수(0~6,500) — 하위 호환 100%. */
+  function libHeldSetStageTrace(stageId, traceRaw) {
+    var sid = libStageIdOf(stageId), need = libStageNeedOf(sid);
+    var raw = String(traceRaw == null ? "" : traceRaw).trim().replace(/[,\s]/g, "");
+    if (!/^[0-9]+$/.test(raw)) return { ok: false, error: "0 ~ " + comma(need) + " 사이 정수로 입력해 주세요" };
+    var n = parseInt(raw, 10);
+    if (n > need) n = need;
+    var res = libHeldSet(libJoinOf(sid, n));
+    if (res.ok) { res.stage = sid; res.trace = n; }
+    return res;
+  }
   function libHeldOpen() {
-    LIB_INPUT_OPEN = !LIB_INPUT_OPEN; LIB_INPUT_ERR = "";
+    if (LIB_INPUT_OPEN) {
+      LIB_INPUT_OPEN = false; LIB_INPUT_ERR = ""; LIB_INPUT_STAGE = ""; LIB_INPUT_TRACE = null;
+    } else {
+      LIB_INPUT_OPEN = true; LIB_INPUT_ERR = "";
+      /* v227 — 지금 값(수동 저장값 또는 API 자동 추정값)을 (단계, 단계 흔적)으로 역산해 채워요
+         3,210 → 데미안 710/1,000 · 500 → 아카이럼 0/500 · 4,500 → 루시드 0/1,000 · 0 → 반 레온 0/500 */
+      var held0 = libHeldManual(libHeldCurName());
+      if (held0 === null) {
+        try {
+          var eta0 = (window.CH5 && typeof window.CH5.libEta === "function") ? window.CH5.libEta() : null;
+          if (eta0 && typeof eta0.held === "number") held0 = eta0.held;
+        } catch (e0) {}
+      }
+      var sp0 = libSplitOf(held0 === null ? 0 : held0);
+      LIB_INPUT_STAGE = sp0.id; LIB_INPUT_TRACE = sp0.traces;
+    }
     try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (e) {}
     if (LIB_INPUT_OPEN) {
       try {
@@ -1084,23 +1196,84 @@
     return LIB_INPUT_OPEN;
   }
   function libHeldCancel() {
-    LIB_INPUT_OPEN = false; LIB_INPUT_ERR = "";
+    LIB_INPUT_OPEN = false; LIB_INPUT_ERR = ""; LIB_INPUT_STAGE = ""; LIB_INPUT_TRACE = null;
     try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (e) {}
     return false;
   }
-  function libHeldSave(btn) {
-    var inp = null;
+  /* v227 — 커스텀 보스 드롭다운에서 현재 퀘스트 선택 → 흔적값을 새 최대치(need)로 clamp 하고 다시 그려요 */
+  function libHeldPick(arg) {
+    var stageId = (arg && arg.getAttribute) ? arg.getAttribute("data-c5lq-val") : String(arg || "");
+    var sid = libStageIdOf(stageId), need = libStageNeedOf(sid);
+    var cur = LIB_INPUT_TRACE;
     try {
-      var box = btn && btn.closest ? btn.closest(".c5d-libin") : null;
-      inp = box && box.querySelector ? box.querySelector("[data-c5libheldin]") : null;
+      if (arg && arg.closest) {
+        var box = arg.closest(".c5d-libin");
+        var inp = box && box.querySelector ? box.querySelector("[data-c5libheldin]") : null;
+        if (inp) cur = inp.value;
+      }
+    } catch (e0) {}
+    var rawC = String(cur == null ? "" : cur).trim().replace(/[,\s]/g, "");
+    var n = /^-?\d+$/.test(rawC) ? parseInt(rawC, 10) : 0;
+    if (!isFinite(n) || n < 0) n = 0;
+    LIB_INPUT_STAGE = sid;
+    LIB_INPUT_TRACE = Math.max(0, Math.min(need, n));
+    try { if (window.C5_CALC && typeof window.C5_CALC.closeStageDds === "function") window.C5_CALC.closeStageDds(null); } catch (e1) {}
+    try { if (root.CH5 && typeof root.CH5.notifyLibChange === "function") root.CH5.notifyLibChange(); } catch (e2) {}
+    return { stage: LIB_INPUT_STAGE, trace: LIB_INPUT_TRACE, held: libJoinOf(LIB_INPUT_STAGE, LIB_INPUT_TRACE) };
+  }
+  /* v227 — 입력 중 실시간 미리보기: 누적 · 남은 흔적 · 예상 해방일
+     inp: 입력 요소(또는 테스트용 문자열 값) */
+  function libHeldTraceInput(inp) {
+    var isEl = !!(inp && typeof inp === "object" && inp.value !== undefined);
+    var val = isEl ? inp.value : (inp == null ? "" : String(inp));
+    LIB_INPUT_TRACE = val;
+    try {
+      var box = (isEl && inp.closest) ? inp.closest(".c5d-libin") : null;
+      var dd = box && box.querySelector ? box.querySelector(".c5lq-dd") : null;
+      var sid = dd ? dd.getAttribute("data-c5lq-val") : libStageIdOf(LIB_INPUT_STAGE);
+      var need = libStageNeedOf(sid);
+      var raw = String(val).trim().replace(/[,\s]/g, "");
+      var tr = /^-?\d+$/.test(raw) ? Math.max(0, Math.min(need, parseInt(raw, 10))) : 0;
+      var sum = box && box.querySelector ? box.querySelector("[data-c5lq-sum]") : null;
+      if (sum && _LIB_UI_B && _LIB_UI_C) sum.textContent = libHeldSumText(_LIB_UI_B, _LIB_UI_C, libJoinOf(sid, tr));
+      /* 웹 문서가 없을 때(테스트)는 여기서 미리보기 텍스트를 돌려줘요 */
+      if (!sum && _LIB_UI_B && _LIB_UI_C) return libHeldSumText(_LIB_UI_B, _LIB_UI_C, libJoinOf(sid, tr));
+      return LIB_INPUT_TRACE;
+    } catch (e) { return LIB_INPUT_TRACE; }
+  }
+  /* v227 — 입력칸을 벗어날 때 0~need 정수로 clamp 해 표시 */
+  function libHeldTraceClamp(inp) {
+    try {
+      var isEl = !!(inp && typeof inp === "object" && inp.value !== undefined);
+      var box = (isEl && inp.closest) ? inp.closest(".c5d-libin") : null;
+      var dd = box && box.querySelector ? box.querySelector(".c5lq-dd") : null;
+      var sid = dd ? dd.getAttribute("data-c5lq-val") : libStageIdOf(LIB_INPUT_STAGE);
+      var need = libStageNeedOf(sid);
+      var v0 = isEl ? inp.value : inp;
+      var raw = String(v0 == null ? "" : v0).trim().replace(/[,\s]/g, "");
+      var n = /^-?\d+$/.test(raw) ? Math.max(0, Math.min(need, parseInt(raw, 10))) : 0;
+      if (isEl && inp.value !== undefined) inp.value = String(n);
+      LIB_INPUT_STAGE = sid; LIB_INPUT_TRACE = n;
+      var sum = box && box.querySelector ? box.querySelector("[data-c5lq-sum]") : null;
+      if (sum && _LIB_UI_B && _LIB_UI_C) sum.textContent = libHeldSumText(_LIB_UI_B, _LIB_UI_C, libJoinOf(sid, n));
+      return n;
+    } catch (e) { return 0; }
+  }
+  function libHeldSave(btn) {
+    var box = null, sid = LIB_INPUT_STAGE || "van-leon", raw = "";
+    try {
+      box = btn && btn.closest ? btn.closest(".c5d-libin") : null;
+      if (!box) box = root.document && root.document.getElementById ? root.document.getElementById("c5dLibIn") : null;
+      var dd = box && box.querySelector ? box.querySelector(".c5lq-dd") : null;
+      if (dd) sid = dd.getAttribute("data-c5lq-val") || sid;
+      var inp = box && box.querySelector ? box.querySelector("[data-c5libheldin]") : null;
+      if (inp) raw = inp.value;
     } catch (e) {}
-    if (!inp) { try { inp = root.document && root.document.getElementById ? root.document.getElementById("c5dLibHeldIn") : null; } catch (e2) {} }
-    var res = libHeldSet(inp ? inp.value : "");
+    var res = libHeldSetStageTrace(sid, raw);
     if (!res.ok) {
       LIB_INPUT_ERR = res.error;
       try {
-        var box2 = btn && btn.closest ? btn.closest(".c5d-libin") : null;
-        var er = box2 && box2.querySelector ? box2.querySelector(".c5d-libin-err") : null;
+        var er = box && box.querySelector ? box.querySelector(".c5d-libin-err") : null;
         if (er) er.textContent = res.error;
       } catch (e3) {}
     }
@@ -2019,6 +2192,7 @@
 
   function libBlock(B, c) {
     var L = c.lib;
+    _LIB_UI_B = B; _LIB_UI_C = c;   /* v227 — «흔적 입력» 실시간 미리보기용 */
     /* 57차 (v138 P1) — 불러오기 전에는 «0 /6,500 · 예상 2027년 2월 18일» 같은 숫자를 그리지 않아요.
        (계산된 값처럼 읽혀서, 등록도 안 했는데 내 해방 일정이 있는 것처럼 보였어요) */
     if (!c.has) return phCard(B, c, genesisIcon(B), "제네시스 해방", "흔적 /6,500");
@@ -2056,14 +2230,30 @@
         : '')
       + '<span class="c5d-pc">' + p + '%</span></div>';
     if (canHeldIn && LIB_INPUT_OPEN) {
+      /* v227 — 인게임 퀘스트 방식: «현재 퀘스트» 커스텀 드롭다운(보스 아이콘 + 이름 ▾) + «보유 흔적량» 0~need 입력
+         · 단계·누적 변환은 c5_calc.js 의 LIB_STAGES 단일 출처(stageSplit/stageJoin)를 그대로 써요.
+         · 저장은 v226 그대로 합산 누적 정수(0~6,500) — 열 때 현재 값을 (단계, 단계 흔적)으로 역산해 채워요. */
+      var spIn = libSplitOf(L.held);
+      var sidIn = libStageIdOf(LIB_INPUT_STAGE || spIn.id);
+      var needIn = libStageNeedOf(sidIn);
+      var rawIn = (LIB_INPUT_TRACE === null || LIB_INPUT_TRACE === undefined) ? null : String(LIB_INPUT_TRACE).trim().replace(/[,\s]/g, "");
+      var trIn = (rawIn === null) ? Math.min(spIn.traces, needIn)
+        : (/^-?\d+$/.test(rawIn) ? Math.max(0, Math.min(needIn, parseInt(rawIn, 10))) : 0);
       h += '<div class="c5d-libin" id="c5dLibIn" role="group" aria-label="보유 흔적 직접 입력">'
-        + '<div class="c5d-libin-h"><b>보유 흔적 직접 입력</b><span>0 ~ 6,500 · 정수 · 해방 계산기와 따로 저장돼요</span></div>'
-        + '<div class="c5d-libin-row">'
-        + '<input type="number" class="c5d-libin-in" id="c5dLibHeldIn" data-c5libheldin="1" min="0" max="6500" step="1" inputmode="numeric" pattern="[0-9]*" value="' + Math.round(num(L.held)) + '" aria-label="보유 흔적 (0~6500)" autocomplete="off">'
-        + '<span class="c5d-libin-of">/6,500</span>'
-        + '<button type="button" class="c5d-libin-save" data-c5libheldsave="1" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.libHeldSave)window.C5_TAB_DASH.libHeldSave(this)">저장</button>'
+        + '<div class="c5d-libin-h"><b>보유 흔적 직접 입력</b><span>게임 퀘스트의 현재 단계와 흔적량을 그대로 넣어요 · 해방 계산기와 따로 저장돼요</span></div>'
+        + '<div class="c5lq-grid" data-c5lq-grid="1">'
+        + '<div class="c5lq-col"><div class="c5lq-lab">현재 퀘스트</div>'
+        + libStageDdOf(sidIn, "assets/", false, "dash")
         + '</div>'
+        + '<div class="c5lq-col"><div class="c5lq-lab">보유 흔적량</div><div class="c5lq-inwrap">'
+        + '<input type="number" class="c5lq-in c5d-libin-in" id="c5dLibHeldIn" data-c5libheldin="1" data-c5lq-trace="1" min="0" max="' + needIn + '" step="1" inputmode="numeric" pattern="[0-9]*" value="' + trIn + '" aria-label="현재 단계 보유 흔적 (0~' + comma(needIn) + ')" autocomplete="off"'
+        + ' oninput="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.libHeldTraceInput)window.C5_TAB_DASH.libHeldTraceInput(this)"'
+        + ' onchange="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.libHeldTraceClamp)window.C5_TAB_DASH.libHeldTraceClamp(this)">'
+        + '<span class="c5lq-of" data-c5lq-of="1">/ ' + comma(needIn) + '</span></div></div>'
+        + '</div>'
+        + '<div class="c5lq-sum" id="c5dLibSum" data-c5libsum="1" data-c5lq-sum="1">' + esc(libHeldSumText(B, c, libJoinOf(sidIn, trIn))) + '</div>'
         + '<div class="c5d-libin-row2">'
+        + '<button type="button" class="c5d-libin-save" data-c5libheldsave="1" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.libHeldSave)window.C5_TAB_DASH.libHeldSave(this)">저장</button>'
         + '<button type="button" class="c5d-libin-auto" data-c5libheldauto="1" title="직접 입력값을 지우고 API 이번 주 격파 기록 자동 계산으로 돌아가요" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.libHeldAuto)window.C5_TAB_DASH.libHeldAuto()">자동으로</button>'
         + '<button type="button" class="c5d-libin-cancel" data-c5libheldcancel="1" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.libHeldCancel)window.C5_TAB_DASH.libHeldCancel()">취소</button>'
         + '<span class="c5d-libin-err">' + esc(LIB_INPUT_ERR || '') + '</span>'
@@ -6903,16 +7093,15 @@
     ".c5d-libin-h b{font-size:11.5px;font-weight:800;color:#ffe1e1}",
     ".c5d-libin-h span{font-size:10px;color:#9aa2b4}",
     ".c5d-libin-row{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0}",
-    ".c5d-libin-in{flex:1 1 70px;min-width:0;width:100%;font:inherit;font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:800;color:#ffd0d0;",
-    "background:#0f0f0f;border:1px solid #3a3a3a;border-radius:8px;padding:7px 9px;box-sizing:border-box;text-align:right;",
-    "font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}",
+    /* v227 — 보유 흔적량 입력은 c5lq-inwrap + c5lq-in 안에 들어가요(/ need 접미사는 c5lq-of) */
+    ".c5d-libin-in{font-family:inherit;font-size:14px;font-weight:800;color:#f1f2f7;text-align:left;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}",
     ".c5d-libin-in::-webkit-outer-spin-button,.c5d-libin-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}",
     ".c5d-libin-in:focus{outline:none;border-color:#ef4444}",
     ".c5d-libin-of{flex:0 0 auto;font-size:10.5px;color:#8b93a6;white-space:nowrap}",
-    ".c5d-libin-save{flex:0 0 auto;font:inherit;font-size:11.5px;font-weight:800;color:#fff;padding:8px 12px;border-radius:8px;",
+    ".c5d-libin-save{flex:0 0 auto;font:inherit;font-size:11.5px;font-weight:800;color:#fff;padding:8px 14px;border-radius:8px;",
     "border:1px solid #ef4444;background:linear-gradient(180deg,#dc2626,#991b1b);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}",
     ".c5d-libin-save:active{background:#7f1d1d}",
-    ".c5d-libin-row2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;min-width:0}",
+    ".c5d-libin-row2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;min-width:0}",
     ".c5d-libin-auto,.c5d-libin-cancel{flex:0 0 auto;font:inherit;font-size:11px;font-weight:800;padding:6px 10px;border-radius:8px;",
     "border:1px solid #333;background:#1a1a1a;color:#cfd6e6;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}",
     ".c5d-libin-auto{color:#ffd0d0;border-color:rgba(239,68,68,.4)}",
@@ -6920,10 +7109,12 @@
     ".c5d-libin-err:empty{display:none}",
     "@media(pointer:coarse),(max-width:640px){",
     "#app .c5d-big .c5d-libin-btn{font-size:11px !important;min-height:0;padding:3px 8px}",
-    "html body .c5d-libin-save,html body .c5d-libin-auto,html body .c5d-libin-cancel{font-size:12px !important}",
+    "html body .c5d-libin-save,html body .c5d-libin-auto,html body .c5d-libin-cancel{font-size:12px !important;min-height:38px;padding:7px 12px}",
     "html body .c5d-libin-h span,html body .c5d-libin-of,html body .c5d-libin-err{font-size:11px !important}",
     "}"
   ].join("");
+  /* v227 — 커스텀 보스 드롭다운 + 2칸 폼(c5lq) 스타일은 c5_calc.js 와 공유해요 (현황판·계산기 같은 모양) */
+  try { if (root.C5_CALC && root.C5_CALC.libDdCss) CSS += root.C5_CALC.libDdCss; } catch (eLq) {}
 
   function ensureStyle(doc) {
     doc = doc || ((typeof document !== "undefined") ? document : null);
@@ -9385,6 +9576,14 @@
     libHeldSave: libHeldSave,
     libHeldApplyServer: libHeldApplyServer,
     libHeldParse: libHeldParse,
+    /* v227 — 인게임 퀘스트 방식 «흔적 입력» (단계 드롭다운 + 그 단계 흔적) */
+    libHeldSetStageTrace: libHeldSetStageTrace,
+    libHeldPick: libHeldPick,
+    libHeldTraceInput: libHeldTraceInput,
+    libHeldTraceClamp: libHeldTraceClamp,
+    libHeldSplit: libSplitOf,
+    libHeldJoin: libJoinOf,
+    libHeldSumText: libHeldSumText,
     /* 62차 (v145) — 캐릭터 이미지 가운데 정렬 (아바타 img onload · paintBody 후 호출) */
     centerAva: centerAva,
     centerAvaImg: centerAvaImg,

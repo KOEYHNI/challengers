@@ -240,6 +240,95 @@
     return found ? from : LIB_TOTAL;
   }
 
+  /* ══ v227 — 퀘스트 단계 ↔ 누적 흔적 변환 (단일 출처 LIB_STAGES) ══════════
+     인게임 Quest Helper 처럼 «현재 퀘스트 + 그 단계 흔적»으로 입력받아요.
+       · libStageSplit(누적) → { idx, id, name, need, traces, prefix, cut, total }
+         0 → 반 레온 0/500 · 500 → 아카이럼 0/500 · 3,210 → 데미안 710/1,000 · 6,500 → 진 힐라 1,000/1,000
+       · libStageJoin(단계, 단계 흔적) → 누적(0~6,500) · 흔적은 0~need 로 clamp
+       · 현황판 «흔적 입력»(ch5_lib_held)과 «보스·해방» 계산기(c5c_lib_v1)가 같은 함수를 써요 — 저장 키는 각자 분리. */
+  function libStageIndex(stage) {
+    var s = String(stage == null ? "" : stage);
+    for (var i = 0; i < LIB_STAGES.length; i++) if (LIB_STAGES[i].id === s) return i;
+    var n = parseInt(s, 10);
+    if (isFinite(n) && n >= 0 && n < LIB_STAGES.length) return n;
+    return 0;
+  }
+  function libStagePrefix(idx) {
+    var n = clamp(int(idx, 0), 0, LIB_STAGES.length - 1), sum = 0;
+    for (var i = 0; i < n; i++) sum += int(LIB_STAGES[i].need, 0);
+    return sum;
+  }
+  function libStageSplit(held) {
+    var v = clamp(Math.round(num(held, 0)), 0, LIB_TOTAL), acc = 0, last = LIB_STAGES.length - 1;
+    for (var i = 0; i <= last; i++) {
+      var sg = LIB_STAGES[i], need = int(sg.need, 0);
+      if (v < acc + need || i === last) {
+        return { idx: i, id: sg.id, name: sg.name, need: need, traces: clamp(v - acc, 0, need),
+          prefix: acc, cut: acc + need, total: LIB_TOTAL };
+      }
+      acc += need;
+    }
+    return null;
+  }
+  function libStageJoin(stage, traces) {
+    var idx = libStageIndex(stage), sg = LIB_STAGES[idx], need = int(sg.need, 0);
+    var tr = clamp(Math.round(num(traces, 0)), 0, need);
+    return clamp(libStagePrefix(idx) + tr, 0, LIB_TOTAL);
+  }
+  /* 누적 흔적 + 저장된 현재 단계 id 가 서로 맞으면 그 단계를 그대로 보여 줘요.
+     예: 매그너스 500/500 (누적 1,500) · 루시드 120/1,000 (누적 4,620)
+     저장된 단계가 누적 범위 밖(옛 저장값·어긋난 값)이면 누적을 LIB_STAGES 로 다시 분해한 단계를 써요. */
+  function libStagePref(stageId, held) {
+    var v = clamp(Math.round(num(held, 0)), 0, LIB_TOTAL);
+    var sid = String(stageId == null ? "" : stageId);
+    for (var i = 0; i < LIB_STAGES.length; i++) {
+      if (LIB_STAGES[i].id !== sid) continue;
+      var pre = libStagePrefix(i), need = int(LIB_STAGES[i].need, 0);
+      if (pre <= v && v <= pre + need) {
+        return { idx: i, id: LIB_STAGES[i].id, name: LIB_STAGES[i].name, need: need, traces: v - pre,
+          prefix: pre, cut: pre + need, total: LIB_TOTAL };
+      }
+      break;
+    }
+    return libStageSplit(v);
+  }
+
+  /* v227 — 커스텀 보스 드롭다운 (현황판 «흔적 입력» · «보스·해방» 계산기 공용)
+     기본 <select> 는 iOS/모바일에서 <option> 안 이미지를 못 그려서 [아이콘] 이름 ▾ 버튼 + 다크 팝오버 목록으로 만들어요.
+     아이콘은 앱 assets/ 에 이미 있는 lib-<보스>.png (25×25) 를 그대로 써요. */
+  var LIB_STAGE_IMG = {
+    "van-leon": "lib-van-leon.png", "arkarium": "lib-arkarium.png", "magnus": "lib-magnus.png",
+    "lotus": "lib-lotus.png", "damien": "lib-damien.png", "will": "lib-will.png",
+    "lucid": "lib-lucid.png", "hilla": "lib-verus-hilla.png"
+  };
+  function libStageIconHtml(stageId, base) {
+    var id = LIB_STAGES[libStageIndex(stageId)].id;
+    return '<img class="c5lq-ico" src="' + esc(base || "assets/") + (LIB_STAGE_IMG[id] || "lib-van-leon.png") +
+      '" alt="" width="24" height="24" data-c5lq-ico="1">';
+  }
+  /* opts = { ctx:"dash"|"calc", stage, traces|null, held|null, disabled, base } */
+  function libStageDdHtml(opts) {
+    opts = opts || {};
+    var sid = opts.stage ? LIB_STAGES[libStageIndex(opts.stage)].id
+      : (opts.held != null ? libStageSplit(opts.held).id : "van-leon");
+    var cur = libStage(sid) || LIB_STAGES[0];
+    var base = opts.base || "assets/", dis = !!opts.disabled, ctx = opts.ctx || "calc";
+    var h = '<div class="c5lq-dd' + (dis ? " is-dis" : "") + '" data-c5lq-dd="' + esc(ctx) + '" data-c5lq-val="' + esc(sid) + '">';
+    h += '<button type="button" class="c5lq-btn" data-c5lq="btn" aria-haspopup="listbox" aria-expanded="false"' +
+      (dis ? ' disabled aria-disabled="true"' : '') +
+      ' onclick="if(window.C5_CALC&&window.C5_CALC.lqClick)window.C5_CALC.lqClick(this)">' + libStageIconHtml(sid, base) +
+      '<span class="c5lq-nm">' + esc(cur.name) + '</span><span class="c5lq-arr" aria-hidden="true">▾</span></button>';
+    h += '<div class="c5lq-pop" role="listbox" data-c5lq="pop" aria-label="현재 퀘스트 단계" hidden>';
+    for (var i = 0; i < LIB_STAGES.length; i++) {
+      var sg = LIB_STAGES[i], sel = sg.id === sid;
+      h += '<button type="button" class="c5lq-opt' + (sel ? " sel" : "") + '" role="option" aria-selected="' + (sel ? "true" : "false") +
+        '" data-c5lq="opt" data-c5lq-val="' + esc(sg.id) + '" onclick="if(window.C5_CALC&&window.C5_CALC.lqClick)window.C5_CALC.lqClick(this)">' + libStageIconHtml(sg.id, base) +
+        '<span class="c5lq-onm">' + esc(sg.name) + '</span><i class="c5lq-oneed">' + comma(sg.need) + '</i></button>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+
   /* 1인 기준 흔적(내림: 인원 나누기 → 패스 배율) */
   function libPerBoss(boss, difficulty, party, mult) {
     var d = boss && boss.diffs ? boss.diffs[difficulty] : null;
@@ -1422,6 +1511,12 @@
     BOSSES: LIB_BOSSES, STAGES: LIB_STAGES, TOTAL: LIB_TOTAL, PASS_END: GENESIS_PASS_END,
     calc: liberationCalc, estimateTraces: liberationEstimateTraces,
     perBoss: libPerBoss, stageNeed: libStageNeed, remainingTotal: libRemainingTotal,
+    /* v227 — 단계 ↔ 누적 흔적 단일 변환 (현황판 흔적 입력·해방 계산기 공용 · LIB_STAGES 단일 출처) */
+    stageSplit: libStageSplit, stageJoin: libStageJoin, stageIndex: libStageIndex, stagePrefix: libStagePrefix,
+    stagePref: libStagePref,
+    stageIcon: libStageIconHtml, stageDd: libStageDdHtml, dateParts: libDateParts,
+    calcForHeld: libCalcForHeld, sumText: libCalcSumText,
+    setManual: libManualApply, setAuto: libAutoApply,
     boss: libBoss, bossByName: libBossByName, diffLabel: diffLabel, normDiff: normDiff,
     pass: canonPass,
     /* ── 해방 날짜·주차 단일 출처 (v134 · 2026-12-17 트랙2) ─────────────────
@@ -1475,7 +1570,7 @@
       }
       var out = { touched: touched, cleared: cleared, traces: est.traces, basis: est.basis, formula: est.formula,
         weekly: est.weekly, monthly: est.monthly, pass: pass, count: cleared.length,
-        stage: st.stage, startDate: st.startDate, weeks: est.weeks,
+        stage: st.editing ? libStagePref(st.stage, est.traces).id : libStageSplit(est.traces).id, startDate: st.startDate, weeks: est.weeks,
         manualHeld: st.held, editing: !!st.editing, autoTraces: (rr.autoEst || est).traces,
         remaining: res.remaining, endDate: res.endDate || "", endLabel: res.endLabel || "",
         days: res.days, feasible: !!res.feasible, locked200: !!st.locked200 };
@@ -2408,11 +2503,76 @@
     ".c5e-empty{font-size:12px;color:#9aa3b5;padding:9px 8px;text-align:center;line-height:1.55}"
   ].join("");
 
+  /* ── v227 — 현재 퀘스트 커스텀 드롭다운 + 보유 흔적량 2칸 폼 (현황판 · 해방 계산기 공용) ── */
+  var LIBQ_CSS = [
+    ".c5lq-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;align-items:end;margin-top:6px;min-width:0}",
+    ".c5lq-col{min-width:0}",
+    ".c5lq-lab{font-size:11.5px;font-weight:700;color:#c7cedd;text-align:center;margin-bottom:4px;line-height:1.2;white-space:nowrap}",
+    ".c5lq-dd{position:relative;min-width:0}",
+    ".c5lq-btn{display:flex;align-items:center;gap:6px;width:100%;min-width:0;box-sizing:border-box;background:#121214;color:#eef0f6;",
+    "border:1px solid #3a3a40;border-radius:9px;padding:6px 8px;font:inherit;font-size:13px;font-weight:700;line-height:1.25;",
+    "cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}",
+    ".c5lq-btn:focus{outline:none;border-color:#ef4444}",
+    ".c5lq-dd.open .c5lq-btn{border-color:#ef4444;background:#17171a}",
+    ".c5lq-dd.is-dis .c5lq-btn{opacity:.85;border-style:dashed;background:#0e0e0e;cursor:default}",
+    ".c5lq-ico{width:24px;height:24px;flex:0 0 24px;border-radius:5px;object-fit:cover;background:#0d0d0d;display:block}",
+    ".c5lq-nm{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5lq-arr{flex:0 0 auto;font-size:10px;color:#aab2c5;line-height:1;transition:transform .12s}",
+    ".c5lq-dd.open .c5lq-arr{transform:rotate(180deg)}",
+    ".c5lq-pop{position:absolute;z-index:70;left:0;top:calc(100% + 4px);min-width:100%;width:max-content;max-width:min(240px,calc(100vw - 32px));",
+    "background:#1b1b1e;border:1px solid #3a3a40;border-radius:10px;padding:4px;box-shadow:0 14px 30px rgba(0,0,0,.72);",
+    "max-height:min(60vh,360px);overflow-y:auto;-webkit-overflow-scrolling:touch}",
+    ".c5lq-pop[hidden]{display:none}",
+    ".c5lq-opt{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;background:transparent;border:0;border-radius:7px;",
+    "padding:5px 8px;font:inherit;font-size:12.5px;font-weight:700;color:#dfe3ee;cursor:pointer;text-align:left;white-space:nowrap;",
+    "-webkit-tap-highlight-color:transparent;min-height:36px}",
+    ".c5lq-opt:hover,.c5lq-opt:active{background:#2c2c31}",
+    ".c5lq-opt.sel{background:#36363c;color:#fff}",
+    ".c5lq-onm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}",
+    ".c5lq-oneed{font-style:normal;font-size:11px;font-weight:700;color:#9aa2b4;font-variant-numeric:tabular-nums}",
+    ".c5lq-inwrap{position:relative;min-width:0}",
+    ".c5lq-in{display:block;width:100%;min-width:0;box-sizing:border-box;background:#121214;color:#f1f2f7;border:1px solid #3a3a40;",
+    "border-radius:9px;padding:0 50px 0 10px;height:42px;font:inherit;font-size:14px;font-weight:800;line-height:40px;text-align:left;",
+    "font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}",
+    ".c5lq-in::-webkit-outer-spin-button,.c5lq-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}",
+    ".c5lq-in:focus{outline:none;border-color:#ef4444}",
+    ".c5lq-in:disabled{opacity:.85;border-style:dashed;background:#0e0e0e}",
+    ".c5lq-of{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11.5px;font-weight:700;color:#7c8398;",
+    "pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}",
+    ".c5lq-sum{margin-top:7px;font-size:11.5px;font-weight:700;color:#ffd0d0;text-align:center;line-height:1.4;",
+    "font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}",
+    ".c5lq-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 1px}",
+    ".c5lq-title{font-size:12px;font-weight:800;color:#e9ecf5;margin-right:auto}",
+    ".c5lq-mbtn{flex:0 0 auto;font:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:8px;border:1px solid #333;background:#1a1a1a;color:#cfd6e6;cursor:pointer}",
+    ".c5lq-mbtn.on{background:linear-gradient(180deg,#2a1113,#1d0d0f);border-color:#7f1d1d;color:#ffc2c2}",
+    /* 해방 계산기의 .c5c button 기본 스타일보다 우선 */
+    /* 해방 계산기의 .c5c input[type=number]{width:74px;text-align:right} 보다 우선 — 2칸 폼 입력칸 */
+    ".c5c input.c5lq-in{width:100%;min-width:0;padding:0 50px 0 10px;height:42px;text-align:left;font-family:inherit;font-size:14px;",
+    "font-weight:800;color:#f1f2f7;background:#121214;border:1px solid #3a3a40;border-radius:9px;line-height:40px;box-sizing:border-box}",
+    ".c5c input.c5lq-in:focus{outline:none;border-color:#ef4444}",
+    ".c5c input.c5lq-in:disabled{opacity:.85;border-style:dashed;background:#0e0e0e}",
+    ".c5c button.c5lq-btn{display:flex;align-items:center;gap:6px;width:100%;min-width:0;background:#121214;color:#eef0f6;",
+    "border:1px solid #3a3a40;border-radius:9px;padding:6px 8px;font-size:13px;font-weight:700;line-height:1.25;text-align:left}",
+    ".c5c button.c5lq-btn:active{transform:none}",
+    ".c5c button.c5lq-opt{display:flex;align-items:center;gap:8px;width:100%;background:transparent;border:0;border-radius:7px;",
+    "padding:5px 8px;font-size:12.5px;font-weight:700;color:#dfe3ee;text-align:left;white-space:nowrap;min-height:36px}",
+    ".c5c button.c5lq-opt:active{transform:none}",
+    ".c5c button.c5lq-opt.sel{background:#36363c;color:#fff}",
+    ".c5c button.c5lq-mbtn{padding:4px 10px;border-radius:8px;border:1px solid #333;background:#1a1a1a;color:#cfd6e6;font-size:11.5px;font-weight:700}",
+    ".c5c button.c5lq-mbtn.on{background:linear-gradient(180deg,#2a1113,#1d0d0f);border-color:#7f1d1d;color:#ffc2c2}",
+    /* 모바일 #app button{min-height:44px} 보정 — 필드 42px · 목록 36px 로 통일 */
+    "#app button.c5lq-btn{min-height:42px;height:42px;padding:4px 8px}",
+    "#app input.c5lq-in{min-height:42px;height:42px}",
+    "#app button.c5lq-opt{min-height:36px;height:36px;padding:4px 8px}",
+    "#app button.c5lq-mbtn{min-height:30px;height:30px;padding:3px 10px}",
+    "@media(max-width:360px){.c5lq-btn{gap:4px;padding:4px 6px;font-size:12px}.c5lq-ico{flex-basis:20px;width:20px;height:20px}.c5lq-in{padding-right:44px}}"
+  ].join("");
+
   function style() {
     if (!root.document) return;
     if (root.document.getElementById(CSS_ID)) return;
     var st = root.document.createElement("style");
-    st.id = CSS_ID; st.textContent = CSS;
+    st.id = CSS_ID; st.textContent = CSS + LIBQ_CSS;
     (root.document.head || root.document.documentElement).appendChild(st);
   }
   function esc(s) {
@@ -2443,19 +2603,96 @@
     for (i = 0; list && i < list.length; i++) if (out.indexOf(list[i]) < 0) out.push(list[i]);
     return out;
   }
+  /* v227 — 커스텀 보스 드롭다운(.c5lq-dd.open) 닫기 — 다른 드롭다운 열기 · 바깥 클릭 · ESC */
+  function closeLqDds(except) {
+    var doc = root.document;
+    if (!doc || !doc.querySelectorAll) return;
+    try {
+      var dds = doc.querySelectorAll(".c5lq-dd.open");
+      for (var i = 0; i < dds.length; i++) {
+        if (except && (dds[i] === except || (dds[i].contains && dds[i].contains(except)))) continue;
+        dds[i].classList.remove("open");
+        var pp = dds[i].querySelector ? dds[i].querySelector(".c5lq-pop") : null;
+        var bb = dds[i].querySelector ? dds[i].querySelector(".c5lq-btn") : null;
+        if (pp) pp.hidden = true;
+        if (bb) bb.setAttribute("aria-expanded", "false");
+      }
+    } catch (e) {}
+  }
+  C5.closeStageDds = closeLqDds;
+  /* v227 — 커스텀 보스 드롭다운 클릭 처리 (현황판 «흔적 입력» · «보스·해방» 계산기 공용)
+     버튼 클릭 → 팝오버 열기/닫기 (다른 드롭다운은 자동으로 닫아요)
+     항목 클릭 → 해당 화면의 선택 처리(box._lqPick 또는 C5_TAB_DASH.libHeldPick) 후 즉시 닫아요 */
+  C5.lqClick = function (el) {
+    if (!el || !el.getAttribute) return;
+    var kind = el.getAttribute("data-c5lq");
+    var dd = el.closest ? el.closest(".c5lq-dd") : null;
+    if (!dd) return;
+    if (kind === "btn") {
+      if (dd.classList.contains("is-dis") || el.disabled) return;
+      var willOpen = !dd.classList.contains("open");
+      closeLqDds(dd);
+      dd.classList.toggle("open", willOpen);
+      var pop = dd.querySelector(".c5lq-pop");
+      if (pop) pop.hidden = !willOpen;
+      el.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      return;
+    }
+    if (kind === "opt") {
+      var box = el.closest ? el.closest('[data-calc="liberation"], #calc-lib, .c5d-libin') : null;
+      if (box && typeof box._lqPick === "function") { box._lqPick(el.getAttribute("data-c5lq-val") || "van-leon", el); return; }
+      try {
+        if (root.C5_TAB_DASH && typeof root.C5_TAB_DASH.libHeldPick === "function") root.C5_TAB_DASH.libHeldPick(el);
+      } catch (e) {}
+    }
+  };
+  function installLqDocClose() {
+    var doc = root.document;
+    if (!doc || !doc.addEventListener || doc.__c5lqDocClose) return;
+    doc.__c5lqDocClose = true;
+    doc.addEventListener("click", function (e) {
+      var tgt = e && e.target;
+      try {
+        var dds = doc.querySelectorAll(".c5lq-dd.open");
+        for (var i = 0; i < dds.length; i++) {
+          if (dds[i].contains && tgt && dds[i].contains(tgt)) continue;
+          dds[i].classList.remove("open");
+          var pp = dds[i].querySelector ? dds[i].querySelector(".c5lq-pop") : null;
+          var bb = dds[i].querySelector ? dds[i].querySelector(".c5lq-btn") : null;
+          if (pp) pp.hidden = true;
+          if (bb) bb.setAttribute("aria-expanded", "false");
+        }
+      } catch (e2) {}
+    }, true);
+  }
+  C5.installLqDocClose = installLqDocClose;
   /* Esc 로 열린 보스 팝오버를 닫는다 (P1 · 2026-12-17)
      · 계산기(해방·포인트) 팝오버는 캡처 단계 keydown 이 없어 탭·모달이 먼저 먹었다
      · 문서에 한 번만 건다 */
   var _keysBound = false;
   function installKeys() {
     var doc = root.document;
-    if (_keysBound || !doc || !doc.addEventListener) return;
+    if (!doc || !doc.addEventListener) return;
+    try { installLqDocClose(); } catch (eLq) {}
+    if (_keysBound) return;
     _keysBound = true;
     doc.addEventListener("keydown", function (e) {
       if (!e) return;
       var k = e.key || "";
       if (k !== "Escape" && k !== "Esc" && e.keyCode !== 27) return;
       var closed = 0, i;
+      /* v227 — 열려 있는 커스텀 보스 드롭다운도 ESC 로 닫아요 */
+      try {
+        var dds = doc.querySelectorAll(".c5lq-dd.open");
+        for (i = 0; i < dds.length; i++) {
+          dds[i].classList.remove("open");
+          var pp = dds[i].querySelector ? dds[i].querySelector(".c5lq-pop") : null;
+          var bb = dds[i].querySelector ? dds[i].querySelector(".c5lq-btn") : null;
+          if (pp) pp.hidden = true;
+          if (bb) bb.setAttribute("aria-expanded", "false");
+          closed++;
+        }
+      } catch (eDd) {}
       var libs = findMounts("liberation", "calc-lib");
       for (i = 0; i < libs.length; i++) {
         if (libs[i]._openLibBoss) { try { paintLib(C5._api, libs[i], null); closed++; } catch (e1) {} }
@@ -2914,7 +3151,7 @@
       try {
         var bx = libBoxes();
         for (var j = 0; j < bx.length; j++) {
-          var inp = bx[j].querySelector ? bx[j].querySelector('[data-k="held"]') : null;
+          var inp = bx[j].querySelector ? bx[j].querySelector('[data-k="heldtrace"]') : null;
           if (inp) { inp.disabled = false; if (inp.focus) try { inp.focus(); } catch (eF) {} if (inp.select) try { inp.select(); } catch (eS) {} }
         }
       } catch (e2) {}
@@ -2927,6 +3164,81 @@
     var bm = libBoss("blackmage"), cfg = (st && st.bosses && st.bosses.blackmage) || {};
     if (!bm || !cfg.difficulty || bm.diffs[cfg.difficulty] == null) return 0;
     return libPerBoss(bm, cfg.difficulty, cfg.party, st.pass ? 3 : 1);
+  }
+
+  /* v227 — 누적 흔적(0~6,500) 하나로 해방 일정 계산 (LIB_STAGES 로 단계 분해 → liberationCalc)
+     · 화면의 실시간 누적 미리보기(libCalcSumText)와 본 계산(libCompute)이 같은 함수를 써요.
+     · 인게임처럼 «지금 단계 + 그 단계 흔적»으로 입력받으므로 liberationCalc 에는 그 단계의
+       시작 이전 누적(prefix)을 뺀 «이번 단계 흔적»과 그 단계 id 를 넘긴다 →
+       남은 흔적 = (지금 단계~끝 요구) - 이번 단계 흔적 = 6,500 - 누적 (모든 단계에서 같아요).
+     · 6,500 을 다 채운 경우는 단계 판정이 뒤집히지 않게 van-leon·6,500 으로 계산하고,
+       표시용 단계 필드만 마지막 단계 1,000/1,000 으로 맞춘다. */
+  function libCalcForHeld(st, held) {
+    var v = clamp(Math.round(num(held, 0)), 0, LIB_TOTAL);
+    /* 직접 입력: 사용자가 고른 현재 단계(st.stage)가 누적 범위 안이면 그 단계를 그대로 (예: 매그너스 500/500 = 1,500)
+       자동 계산·어긋난 저장값: 누적을 LIB_STAGES 로 분해한 단계 */
+    var sp = (st && st.editing) ? libStagePref(st.stage, v) : libStageSplit(v);
+    var full = v >= LIB_TOTAL;
+    var bsel = {}, bi, bb2, s2;
+    for (bi = 0; bi < LIB_BOSSES.length; bi++) {
+      bb2 = LIB_BOSSES[bi];
+      s2 = (st.bosses && st.bosses[bb2.id]) || {};
+      bsel[bb2.id] = { difficulty: s2.difficulty, party: s2.party, clearedThisWeek: !!s2.cleared };
+    }
+    /* 검은 마법사: '이번 달 격파'가 체크돼 있으면 그 몫은 이미 보유에 들어 있다 → 일정 쪽은 시작일에 월간을
+       넣지 않는다(매월 1회·이중 계산 금지). 체크 해제 상태면 시작일(이번 달 안)에 1회 적용돼요. */
+    var monthlyInHeld = !!((st.bosses || {}).blackmage || {}).cleared;
+    var res = liberationCalc({
+      startDate: st.startDate, heldTraces: full ? LIB_TOTAL : (v - sp.prefix),
+      stage: full ? "van-leon" : sp.id, genesisPass: st.pass, bosses: bsel, monthlyInHeld: monthlyInHeld
+    });
+    res.stage = sp.id;
+    res.stageNow = sp.need;
+    res.stageNeed = LIB_TOTAL - sp.prefix;
+    res.totalNeeded = LIB_TOTAL - sp.prefix;
+    res.heldTraces = full ? (LIB_TOTAL - sp.prefix) : (v - sp.prefix);
+    return res;
+  }
+
+  /* v227 — 계산기 «누적 3,210 / 6,500 · 남은 3,290 · 예상 1/7(목)» 한 줄 */
+  function libCalcSumText(st, held) {
+    var v = clamp(Math.round(num(held, 0)), 0, LIB_TOTAL);
+    var s = "누적 " + comma(v) + " / 6,500 · 남은 " + comma(LIB_TOTAL - v);
+    if (v >= LIB_TOTAL) { s += " · 해방 가능"; return s; }
+    try {
+      var r = libCalcForHeld(st, v);
+      if (r && r.feasible && r.endDate) {
+        var p = libDateParts(r.endDate);
+        if (p && p.ko && p.ko !== "—") s += " · 예상 " + p.ko;
+      }
+    } catch (e) {}
+    return s;
+  }
+
+    /* v227 — 인게임처럼 «현재 퀘스트 + 그 단계 흔적» → 누적 정수(st.held)에 저장
+       · 저장값(st.held)은 기존과 같은 합산 누적 정수(0~6,500) — 하위 호환 100%.
+       · st.stage 는 사용자가 고른 현재 단계 id (누적과 서로 맞는 범위) 로 저장해요. */
+  function libManualApply(stageId, traces) {
+    var st = libResult(C5._api).st;
+    var sid = LIB_STAGES[libStageIndex(stageId)].id;
+    var cum = libStageJoin(sid, traces);
+    var sp = libStagePref(sid, cum);
+    st.held = cum; st.stage = sid; st.editing = true; st.touched = true;
+    C5._write(C5._KEY_LIB, st);
+    try { if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLib === "function") root.CH5_STATE_SYNC.pushLib("base", cum); } catch (e) {}
+    try { libRefresh(C5._api, null); } catch (e2) {}
+    return { ok: true, held: cum, stage: sid, traces: sp.traces, need: sp.need };
+  }
+  /* v227 — 계산기 «자동 계산» 복귀 */
+  function libAutoApply() {
+    var rr = libResult(C5._api);
+    var st = rr.st, auto = rr.autoEst || rr.est;
+    st.held = null; st.editing = false; st.touched = true;
+    st.stage = libStageSplit(auto ? auto.traces : 0).id;
+    C5._write(C5._KEY_LIB, st);
+    try { if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLib === "function") root.CH5_STATE_SYNC.pushLib("auto", null); } catch (e) {}
+    try { libRefresh(C5._api, null); } catch (e2) {}
+    return { ok: true, editing: false, stage: st.stage };
   }
 
   /* 해방 계산 결과 한 곳 — 화면(paintLib) · summary() · eta() 가 같은 함수를 쓴다(해방 날짜 통일)
@@ -2977,17 +3289,11 @@
       };
       return { st: st, est: est, autoEst: autoEst, res: lockRes, editing: !!st.editing, lib: lib, sched: sched, monthlyInHeld: false, locked200: true };
     }
-    var bsel = {}, bi, bb2, s2;
-    for (bi = 0; bi < LIB_BOSSES.length; bi++) {
-      bb2 = LIB_BOSSES[bi];
-      s2 = (st.bosses && st.bosses[bb2.id]) || {};
-      bsel[bb2.id] = { difficulty: s2.difficulty, party: s2.party, clearedThisWeek: !!s2.cleared };
-    }
-    /* 검은 마법사: '이번 달 격파'가 체크돼 있으면 그 몫은 이미 보유에 들어 있다 → 일정 쪽은 시작일에 월간을
-       넣지 않는다(매월 1회·이중 계산 금지). 체크 해제 상태면 시작일(이번 달 안)에 1회 적용돼요. */
+    /* ★ v227 — 현재 퀘스트 단계는 누적 흔적(est.traces)을 LIB_STAGES 로 분해한 단계예요.
+       (v226까지의 단계 select 는 화면에서 사라짐 — 누적을 분해한 단계가 언제나 현재 단계)
+       libCalcForHeld 가 그 단계를 계산하고 res.stage/stageNow/stageNeed 도 그 단계로 맞춰요. */
+    var res = libCalcForHeld(st, est.traces);
     var monthlyInHeld = !!((st.bosses || {}).blackmage || {}).cleared;
-    var res = liberationCalc({ startDate: st.startDate, heldTraces: est.traces, stage: st.stage,
-      genesisPass: st.pass, bosses: bsel, monthlyInHeld: monthlyInHeld });
     return { st: st, est: est, autoEst: autoEst, res: res, editing: !!st.editing, lib: lib, sched: sched, monthlyInHeld: monthlyInHeld };
   }
 
@@ -3036,13 +3342,17 @@
               주차 표 행 수(초기화 횟수)는 `periods` 로 이름을 나눠 남긴다 — 두 값은 다른 뜻이어요. */
     var dayWeeks = (r.days === null || r.days === undefined) ? rows.length
       : (num(r.days, 0) > 0 ? Math.ceil(num(r.days, 0) / 7) : 0);
+    /* v227 — held 는 «합산 누적»(0~6,500). 계산 결과 r.heldTraces 는 이번 단계 흔적이므로
+       rr.est.traces(누적)를 싣는다 (locked200 은 기존처럼 0). */
+    var heldCum = rr.locked200 ? num(r.heldTraces, 0)
+      : ((rr.est && rr.est.traces != null) ? num(rr.est.traces, 0) : num(r.heldTraces, 0));
     return {
       ok: !!r.feasible, feasible: !!r.feasible, reason: r.reason || "",
       endDate: r.endDate || "", endLabel: r.endLabel || "", short: p.short, ko: p.ko,
       assume: assume, label: (okDate ? p.ko + " 해방 · " + assume : "해방일 계산 불가"),
       headline: (okDate ? p.ko + " 해방" : "해방일 계산 불가"),
-      startDate: startDate, stage: st.stage || r.stage || "", pass: !!r.pass, mult: r.mult,
-      held: r.heldTraces, remaining: r.remaining, days: r.days,
+      startDate: startDate, stage: rr.locked200 ? (st.stage || r.stage || "") : (st.editing ? libStagePref(st.stage, heldCum).id : libStageSplit(heldCum).id), pass: !!r.pass, mult: r.mult,
+      held: heldCum, remaining: r.remaining, days: r.days,
       weekly: (r.weeklyGain || 0) + (r.monthlyGain || 0), weeklyOnly: r.weeklyGain, monthly: r.monthlyGain,
       weeks: dayWeeks, periods: rows.length, rows: rows, formula: rr.est && rr.est.formula,
       locked200: !!rr.locked200, touched: !!st.touched
@@ -3096,12 +3406,6 @@
     /* 상단 설정 */
     h.push('<div class="c5c-row">');
     h.push('<label class="c5c-f">시작일 <input type="date" data-k="startDate" min="' + LIB_SEASON_START + '" max="' + LIB_SEASON_END + '" value="' + esc(st.startDate) + '"></label>');
-    h.push('<label class="c5c-f">지금 단계 <select data-k="stage">');
-    for (var i = 0; i < LIB_STAGES.length; i++) {
-      var sg = LIB_STAGES[i];
-      h.push('<option value="' + sg.id + '"' + (sg.id === st.stage ? " selected" : "") + '>' + esc(sg.name) + " · " + comma(sg.need) + '</option>');
-    }
-    h.push('</select></label>');
     /* 패스 버튼 — 월드와 무관하게 켜고 꺼요 (공식 1.2.422: 일반 월드도 255+ 해방 진행 캐릭터면 구매·적용) */
     var gwChar = !!st.generalWorld;
     h.push('<button type="button" data-a="pass" class="' + (st.pass ? "on" : "") + '" title="' +
@@ -3115,21 +3419,30 @@
       (libPassBuyNote() ? '<br>· ' + libPassBuyNote() : '') + '</div>');
     if (box._libMsg) h.push('<div class="c5c-warn">' + box._libMsg + '</div>');
 
-    /* 보유 흔적 — 자동/수동 두 모드를 명확히 나눈다 (P0 · 2026-12-17)
-       · 자동: 매주 체크한 보스 × 주 가정 + 월간 1회 = 보유 흔적
-       · 수동: 사용자가 넣은 숫자만 보유 흔적으로 쓰고, 주 가정은 쓰지 않는다(이중 계산 방지) */
+    /* 보유 흔적 — v227: 인게임 퀘스트처럼 «현재 퀘스트(드롭다운) + 보유 흔적량(현재 단계 0~need)»
+       2칸 폼으로 입력받아요 (현황판 «흔적 입력» 과 같은 c5lq 컴포넌트 · 같은 LIB_STAGES 단일 출처).
+       · 자동: 매주 체크한 보스 × 주 가정 + 월간 1회 = 추정 누적을 (단계, 단계 흔적)으로 분해해 비활성 표시
+       · 수동: (단계, 단계 흔적) → 누적 정수를 c5c_lib_v1 에 저장 · 주 가정은 쓰지 않는다(이중 계산 방지) */
     var manualHeld = !!editing;
-    h.push('<div class="c5c-row">');
-    h.push('<span class="c5c-f">보유 흔적</span>');
-    h.push('<button type="button" data-a="mode-auto" class="' + (!manualHeld ? "on" : "") + '">자동 계산</button>');
-    h.push('<button type="button" data-a="mode-manual" class="' + (manualHeld ? "on" : "") + '">직접 입력</button>');
+    var heldNow = manualHeld ? clamp(Math.round(num(st.held, 0)), 0, LIB_TOTAL)
+      : clamp(Math.round(num(est.traces, 0)), 0, LIB_TOTAL);
+    var spNow = manualHeld ? libStagePref(st.stage, heldNow) : libStageSplit(heldNow);
+    var assetBase = (api && api.assetBase) || "assets/";
+    h.push('<div class="c5lq-head"><span class="c5lq-title">보유 흔적</span>');
+    h.push('<button type="button" data-a="mode-auto" class="c5lq-mbtn' + (!manualHeld ? " on" : "") + '">자동 계산</button>');
+    h.push('<button type="button" data-a="mode-manual" class="c5lq-mbtn' + (manualHeld ? " on" : "") + '">직접 입력</button>');
     h.push('</div>');
-    h.push('<div class="c5c-row">');
-    h.push('<label class="c5c-f">현재 보유 흔적 <input type="number" data-k="held" min="0" max="6500" step="1"' +
-      (manualHeld ? "" : " disabled") + ' value="' + esc(manualHeld ? num(st.held, 0) : est.traces) + '"></label>');
-    h.push('<label class="c5c-f">주 가정(이번 주 포함) <input type="number" data-k="weeks" min="1" max="' + (st.weeksMax || 60) + '" step="1"' +
-      (manualHeld ? " disabled" : "") + ' value="' + st.weeks + '"></label>');
+    h.push('<div class="c5lq-grid" data-c5lq-grid="1">');
+    h.push('<div class="c5lq-col"><div class="c5lq-lab">현재 퀘스트</div>' +
+      libStageDdHtml({ ctx: "calc", stage: spNow.id, base: assetBase, disabled: !manualHeld }) + '</div>');
+    h.push('<div class="c5lq-col"><div class="c5lq-lab">보유 흔적량</div><div class="c5lq-inwrap">' +
+      '<input type="number" class="c5lq-in" data-k="heldtrace" min="0" max="' + spNow.need + '" step="1" inputmode="numeric" pattern="[0-9]*"' +
+      (manualHeld ? "" : " disabled") + ' value="' + spNow.traces + '" aria-label="현재 단계 보유 흔적 (0~' + comma(spNow.need) + ')" autocomplete="off">' +
+      '<span class="c5lq-of" data-c5lq-of="1">/ ' + comma(spNow.need) + '</span></div></div>');
     h.push('</div>');
+    h.push('<div class="c5lq-sum" data-c5lq-sum="1">' + esc(libCalcSumText(st, heldNow)) + '</div>');
+    h.push('<div class="c5c-row"><label class="c5c-f">주 가정(이번 주 포함) <input type="number" data-k="weeks" min="1" max="' + (st.weeksMax || 60) + '" step="1"' +
+      (manualHeld ? " disabled" : "") + ' value="' + st.weeks + '"></label></div>');
     if (!manualHeld) {
       h.push('<div class="c5c-note"><b>자동 보유 = ' + (est.formula || esc(est.basis)) + '</b><br>' +
         '· 주 가정 ' + st.weeks + '주 = <b>이번 주 포함</b>(1주 = 이번 주만 · 최대 ' + (st.weeksMax || 60) + '주까지 — 시작일부터 지난 주 수)' +
@@ -3303,7 +3616,24 @@
     }
 
     function save() { st.touched = true; C5._write(C5._KEY_LIB, st); }
+    /* v227 — (현재 퀘스트, 그 단계 흔적) → 누적 정수로 저장·재계산 (흔적은 0~need 로 clamp) */
+    function commitManual(stageId, traceRaw) {
+      var sid = LIB_STAGES[libStageIndex(stageId)].id;
+      var need = libStageNeed(sid);
+      var raw = String(traceRaw == null ? "" : traceRaw).trim().replace(/[,\s]/g, "");
+      var tr = /^[0-9]+$/.test(raw) ? clamp(parseInt(raw, 10), 0, need) : 0;
+      st.held = libStageJoin(sid, tr); st.stage = sid; st.editing = true; st.touched = true;
+      save();
+      try {
+        if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLib === "function")
+          root.CH5_STATE_SYNC.pushLib("base", st.held);
+      } catch (eH) {}
+      libRefresh(api, openBossId);
+      return st.held;
+    }
     box.onclick = function (e) {
+      /* v227 — 커스텀 보스 드롭다운 버튼·항목은 C5.lqClick(인라인 onclick)이 먼저 처리해요 */
+      if (e.target && e.target.closest && e.target.closest("[data-c5lq]")) return;
       var t = e.target.closest ? e.target.closest("[data-a]") : null;
       if (!t) {
         if (openBossId && !(e.target.closest && e.target.closest(".c5cw-tip"))) {
@@ -3372,13 +3702,40 @@
       else if (a === "edit-held" || a === "mode-manual") {
         /* 수동으로 바꿀 때는 지금 보이는 자동값을 채워 둔다 — 빈칸으로 바뀌어 0 이 되는 일 방지 */
         st.held = clamp(int(autoEst.traces, 0), 0, LIB_TOTAL);
+        st.stage = libStageSplit(st.held).id;
         st.editing = true; save(); libRefresh(api, openBossId, true);
       }
       else if (a === "auto-held" || a === "mode-auto") {
-        st.held = null; st.editing = false; save();
+        st.held = null; st.editing = false;
+        st.stage = libStageSplit(autoEst.traces).id;
+        save();
         try { if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLib === "function") root.CH5_STATE_SYNC.pushLib("auto", null); } catch (eAuto) {}
         libRefresh(api, openBossId);
       }
+    };
+    /* v227 — 드롭다운 항목 선택 (C5.lqClick → 여기로): 단계 변경 시 현재 단계 흔적을 새 최대치(need)로 clamp 해 저장·재계산 */
+    box._lqPick = function (newStage, optEl) {
+      if (!st.editing) return;   /* 자동 계산 모드에서는 바꿀 수 없어요 */
+      var newNeed = libStageNeed(newStage);
+      var inpNow = box.querySelector('[data-k="heldtrace"]');
+      var curRaw = inpNow ? String(inpNow.value == null ? "" : inpNow.value).trim().replace(/[,\s]/g, "") : "0";
+      var curTr = /^-?\d+$/.test(curRaw) ? clamp(parseInt(curRaw, 10), 0, newNeed) : 0;
+      try { closeLqDds(null); } catch (eC1) {}
+      commitManual(newStage, curTr);
+    };
+    /* v227 — 흔적 입력 중 실시간 미리보기 (누적 · 남은 흔적 · 예상 해방일) */
+    box.oninput = function (e) {
+      var t = e.target;
+      if (!t || !t.getAttribute || t.getAttribute("data-k") !== "heldtrace") return;
+      try {
+        var ddI = box.querySelector(".c5lq-dd");
+        var sidI = ddI ? ddI.getAttribute("data-c5lq-val") : "van-leon";
+        var needI = libStageNeed(sidI);
+        var rawI = String(t.value == null ? "" : t.value).trim().replace(/[,\s]/g, "");
+        var trI = /^-?\d+$/.test(rawI) ? clamp(parseInt(rawI, 10), 0, needI) : 0;
+        var sumEl = box.querySelector("[data-c5lq-sum]");
+        if (sumEl) sumEl.textContent = libCalcSumText(st, libStageJoin(sidI, trI));
+      } catch (eIn) {}
     };
     box.onchange = function (e) {
       var t = e.target, key = t.getAttribute && t.getAttribute("data-k");
@@ -3410,16 +3767,11 @@
           ? '⚠️ 주 가정은 시작일(' + esc(st.startDate) + ')부터 지난 주 수인 <b>' + wMax + '주</b>까지만 넣을 수 있어요 — ' + wMax + '주로 계산했어요 (1주 = 이번 주만 · 이번 주 포함)'
           : '';
       }
-      else if (key === "held") {
-        var rawH = String(t.value == null ? "" : t.value).trim();
-        if (rawH === "") { box._libMsg = "보유 흔적을 비우면 자동 계산값을 써요."; st.held = null; st.editing = false; }
-        else { st.held = clamp(int(rawH, 0), 0, LIB_TOTAL); st.editing = true; }
-        save();
-        try {
-          if (root.CH5_STATE_SYNC && typeof root.CH5_STATE_SYNC.pushLib === "function")
-            root.CH5_STATE_SYNC.pushLib(st.editing ? "base" : "auto", st.editing ? st.held : null);
-        } catch (eHeld) {}
-        libRefresh(api, openBossId);
+      else if (key === "heldtrace") {
+        /* v227 — 현재 퀘스트의 흔적(0~need)만 넣으면 누적(이전 단계 합 + 이 단계 흔적)으로 저장해요 */
+        var ddC = box.querySelector(".c5lq-dd");
+        var sidC = ddC ? ddC.getAttribute("data-c5lq-val") : "van-leon";
+        commitManual(sidC, t.value);
         return;
       }
       else return;
@@ -7311,6 +7663,7 @@
   };
 
   root.C5_CALC = C5;
+  C5.libDdCss = LIBQ_CSS;   /* v227 — 현황판(c5_tab_dash)도 같은 c5lq 스타일을 붙인다 */
   if (typeof module !== "undefined" && module.exports) module.exports = C5;
 
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
