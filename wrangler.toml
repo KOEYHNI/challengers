@@ -5,15 +5,13 @@ name = "c5s"
 compatibility_date = "2026-12-23"
 pages_build_output_dir = "."
 
-# v204 서버 DB 상태(/api/state) 바인딩은 D1 또는 KV 중 하나를 연결해요.
-# 연결 전에는 functions/api/state.js 가 503 binding_missing 을 돌려주고 앱은 기기 저장으로 계속 동작해요.
-#   · D1 : migrations/0001_character_state.sql 적용 후 아래 주석 해제
-#   · KV : 대시보드에서 KV 네임스페이스 생성 후 아래 주석 해제
+# v204 서버 DB 상태(/api/state) + muse-hook 웹훅 저장(STATE_KV)
+[[kv_namespaces]]
+binding = "STATE_KV"
+id = "26b2cbc8e1de40498668cd442d53476e"
+
+# D1을 쓰고 싶을 때만 아래 주석 해제 (migrations/0001_character_state.sql 적용 후)
 # [[d1_databases]]
 # binding = "DB"
 # database_name = "challengers-state"
 # database_id = "여기에_D1_database_id"
-
-# [[kv_namespaces]]
-# binding = "STATE_KV"
-# id = "여기에_KV_namespace_id"
