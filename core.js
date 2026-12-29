@@ -309,7 +309,9 @@
    *  일반 월드 히어로에는 그 스탯이 없어 같은 피트가 그대로는 맞지 않아요(둘 다 12-29 실측).
    *  → 히어로 피트에도 월드 항을 두고 12-29 실측 2표본(뢰잔 53,241 · 최리여 113,969)으로 chall·bc 를 재적합.
    *     c = ln(0.99998/1.15896) = −0.147546 · 1.16220 × 1.15896 → 1.346945 */
-  const HERO_FIT_RECON = { b0: -0.196444, dm: -0.09438, de: 0.60000, chall: -0.147546 };   /* v230 — 챌린저스 월드 항 추가(뢰잔·최리여 2표본) */
+  /* v233 — 564표본 재적합: 크리티컬 데미지(lcd) · 주스탯(lstat) · 공격력(latk) 항 추가(히어로 12표본 + 앵커 최리여·뢰잔 고정).
+   *  환산 공통식에 크뎀 축이 빠져 있던 구조 오류를 히어로 경로에도 반영. b0·dm·de·chall 도 같은 식으로 재적합. */
+  const HERO_FIT_RECON = { b0: -0.986045, dm: -0.059754, de: 0.134009, chall: -0.022828, lcd: 0.626383, lstat: 0.342078, latk: -0.289371 };   /* v233 — 564표본 재적합(히어로 · 크뎀 항 추가) */
   /* v211 — HERO_FIT_RECON 을 RECON 경로 전용 (b0 · dm · de) 3계수로 확장.
    *  뢰잔 maplescouter 3스냅샷(12-24 05:38 Lv.280 50,407 · 12-25 01:41 Lv.280 51,061 · 12-25 10:22 Lv.282 51,228)을
    *  로그최소제곱: 방무 탄력도 de 1.9235 → 0.60 (사이트 「세부 스펙 효율」의 방무 탄력도 0.5~0.6 과 일치 —
@@ -320,14 +322,18 @@
     const ied = Math.max(0, Math.min(0.9999, U.num(ignore) / 100));
     return Math.max(1e-4, 1 - pdr * (1 - ied));
   }
-  function heroFitFactor(cls, pf, dmPct, ignore, isRecon) {
+  function heroFitFactor(cls, pf, dmPct, ignore, isRecon, cdVal, mainVal, subVal, atkVal) {
     if (String(cls || '').trim() !== '히어로') return 1;
     const d380 = heroDefFactor(ignore, 3.8);
     const dmv = Math.max(0.05, U.num(dmPct) / 600);
     const pfv = Math.max(1e-6, U.num(pf));
     if (isRecon) {
       const _cy = String((state.data && state.data.basic && state.data.basic.world_name) || '').indexOf('챌린저스') >= 0 ? 1 : 0;
-      return Math.exp(HERO_FIT_RECON.b0 + HERO_FIT_RECON.dm * Math.log(dmv) + HERO_FIT_RECON.de * Math.log(d380 / 0.94) + (HERO_FIT_RECON.chall || 0) * _cy);
+      const _lcd = Math.log(1 + U.num(cdVal) / 100);
+      const _lstat = Math.log(Math.max(1, (4 * U.num(mainVal) + U.num(subVal)) / 100));
+      const _latk = Math.log(Math.max(1, U.num(atkVal) || 1));
+      return Math.exp(HERO_FIT_RECON.b0 + HERO_FIT_RECON.dm * Math.log(dmv) + HERO_FIT_RECON.de * Math.log(d380 / 0.94) + (HERO_FIT_RECON.chall || 0) * _cy
+        + (HERO_FIT_RECON.lcd || 0) * _lcd + (HERO_FIT_RECON.lstat || 0) * _lstat + (HERO_FIT_RECON.latk || 0) * _latk);
     }
     return Math.exp(HERO_FIT.b0 + HERO_FIT.pf * Math.log(pfv) + HERO_FIT.dm * Math.log(dmv)
       + HERO_FIT.de * Math.log(d380 / 0.94));
@@ -411,54 +417,54 @@
    제논은 v228 공식(주스탯=(STR+DEX+LUK)/3 · 환산 카드)만으로 0.011% 일치해 1.0 이에요. */
 const CP_CLS_K = { '나이트로드': 1.087371, '나이트워커': 1.205335, '다크나이트': 0.986401, '데몬슬레이어': 0.981624, '데몬어벤져': 0.713171, '듀얼블레이드': 1.056056, '듀얼블레이더': 1.056056, '라라': 1.028484, '레테': 1.000000, '렌': 0.994209, '루미너스': 0.924154, '메르세데스': 1.020250, '메카닉': 1.058873, '미하일': 0.943884, '바이퍼': 1.019928, '배틀메이지': 0.980466, '보우마스터': 1.108492, '블래스터': 1.013757, '비숍': 0.972164, '섀도어': 1.087916, '소울마스터': 1.003639, '스트라이커': 1.012004, '신궁': 1.003732, '아델': 0.967781, '아란': 1.048854, '아크': 1.033915, '아크메이지(불,독)': 0.973781, '아크메이지(썬,콜)': 1.063233, '에반': 0.993416, '엔젤릭버스터': 1.132657, '와일드헌터': 1.035570, '윈드브레이커': 1.012681, '은월': 1.034793, '일리움': 0.953368, '제논': 1.000100, '제로': 0.998204, '카데나': 1.015470, '카이저': 1.063051, '카인': 0.970334, '칼리': 1.002645, '캐논마스터': 1.018505, '캡틴': 1.042767, '키네시스': 1.016287, '팔라딘': 0.955268, '패스파인더': 1.090633, '팬텀': 0.991014, '플레임위자드': 0.963918, '호영': 1.075662, '히어로': 1.013944 };
 const CLASS_COEF_RECON = {
-    '나이트로드': 0.944920,
-    '나이트워커': 0.826600,
-    '다크나이트': 0.886081,
-    '데몬슬레이어': 0.902247,
-    '데몬어벤져': 0.840666,
-    '듀얼블레이드': 0.915391,
-    '듀얼블레이더': 0.915391,
-    '라라': 0.949178,
+    '나이트로드': 0.614256,
+    '나이트워커': 0.569558,
+    '다크나이트': 0.552853,
+    '데몬슬레이어': 0.639577,
+    '데몬어벤져': 0.634885,
+    '듀얼블레이드': 0.618228,
+    '듀얼블레이더': 0.618228,
+    '라라': 0.594913,
     '레테': 0.988679,
-    '렌': 0.957846,
-    '루미너스': 1.066230,
-    '메르세데스': 0.998262,
-    '메카닉': 0.918679,
-    '미하일': 0.946504,
-    '바이퍼': 0.898481,
-    '배틀메이지': 0.947389,
-    '보우마스터': 0.757436,
-    '블래스터': 0.836864,
-    '비숍': 0.838948,
-    '섀도어': 0.751798,
-    '소울마스터': 0.940704,
-    '스트라이커': 0.861429,
-    '신궁': 0.910459,
-    '아델': 0.989749,
-    '아란': 0.972870,
-    '아크': 0.882365,
-    '아크메이지(불,독)': 0.904891,
-    '아크메이지(썬,콜)': 0.824444,
-    '에반': 0.947953,
-    '엔젤릭버스터': 0.901417,
-    '와일드헌터': 0.835791,
-    '윈드브레이커': 0.985866,
-    '은월': 0.933659,
-    '일리움': 0.858684,
-    '제논': 0.806359,
-    '제로': 0.946709,
-    '카데나': 0.951913,
-    '카이저': 0.928084,
-    '카인': 0.928592,
-    '칼리': 0.893491,
-    '캐논마스터': 0.926926,
-    '캡틴': 0.935018,
-    '키네시스': 0.902926,
-    '팔라딘': 0.961960,
-    '패스파인더': 0.896612,
-    '팬텀': 0.974114,
-    '플레임위자드': 0.920348,
-    '호영': 0.919304,
+    '렌': 0.682757,
+    '루미너스': 0.653607,
+    '메르세데스': 0.649870,
+    '메카닉': 0.649921,
+    '미하일': 0.605433,
+    '바이퍼': 0.599806,
+    '배틀메이지': 0.574409,
+    '보우마스터': 0.583224,
+    '블래스터': 0.556115,
+    '비숍': 0.542787,
+    '섀도어': 0.524316,
+    '소울마스터': 0.616453,
+    '스트라이커': 0.556441,
+    '신궁': 0.629328,
+    '아델': 0.639005,
+    '아란': 0.643575,
+    '아크': 0.619283,
+    '아크메이지(불,독)': 0.562512,
+    '아크메이지(썬,콜)': 0.540851,
+    '에반': 0.607618,
+    '엔젤릭버스터': 0.618597,
+    '와일드헌터': 0.583716,
+    '윈드브레이커': 0.629239,
+    '은월': 0.575891,
+    '일리움': 0.568901,
+    '제논': 0.588876,
+    '제로': 0.645661,
+    '카데나': 0.584623,
+    '카이저': 0.652001,
+    '카인': 0.597783,
+    '칼리': 0.600622,
+    '캐논마스터': 0.604971,
+    '캡틴': 0.579324,
+    '키네시스': 0.562600,
+    '팔라딘': 0.643734,
+    '패스파인더': 0.658021,
+    '팬텀': 0.618227,
+    '플레임위자드': 0.580854,
+    '호영': 0.621252,
     '히어로': 1.346945,
   };
 
@@ -1694,11 +1700,10 @@ const CLASS_COEF_RECON = {
      * 내히로(5개 · 미개방 7 → 0.35701) — 으로 2차식 피팅: p(m) = 0.0092035·m² − 0.01342·m  (m≤1 은 0). */
     if (list.length < 12) {
       const miss = 12 - list.length;
-      loss += Math.max(0, 0.0092035 * miss * miss - 0.01342 * miss);
-      /* v167 — 히어로 미개방 코어 보정: 실측 헥사/일반 비가 m마다 +1% 안팎 높아 +0.010 추가 */
-      if (clsKey === '히어로') loss += HERO_FIT.extraMiss * miss;
-      /* v169 — 비히어로 미개방 코어 추가 손실: m=1 +2.7% · 2 +1.9% · 3 +1.1% · 5+ 0 (실측 149표본) */
-      else if (NONHERO_SKIP[clsKey] == null) loss += Math.max(0, 0.035 - 0.008 * miss);
+      /* v233 — 미개방 코어 손실 전직업 공통 재적합(564표본 中 12코어 미만 95건): 0.0339·m − 0.0007·m².
+       * 종전 0.0092·m² − 0.0134·m + (히어로 0.010m / 비히어로 max(0, 0.035−0.008m)) 은
+       * m≥7 에서 손실을 2~6배 과대(헥사환산 과소)했어요(예: m=10 실측 0.37 vs 종전 0.72~1.14 → 0.33). */
+      loss += Math.max(0, 0.0339 * miss - 0.0007 * miss * miss);
     }
     return Math.max(0.5, Math.min(1, 1 - loss));
   }
@@ -2952,7 +2957,7 @@ const CLASS_COEF_RECON = {
     /* 36차: 시드링(리레·컨티뉴어스)은 사이트에서 환산 축에만 붙는다 → 여기서 곱해요. */
     const ringMult = ringConvMult(reconOn && reconCombo ? reconCombo.eq : presetIdx('eq'));
     /* v167 — 히어로 보정(전 구간 공통 · 다른 직업은 1) */
-    const heroFit = heroFitFactor(cls, pf, 100 + dmg + boss, ignore, reconOn);
+    const heroFit = heroFitFactor(cls, pf, 100 + dmg + boss, ignore, reconOn, cd, main, sub, (state._clean && state._clean.atk) ? state._clean.atk.total : atk);
     const hp = hexaRatio();
     const coresRaw = (state.data && state.data.hexa && state.data.hexa.character_hexa_core_equipment) || [];
     const cores = coresRaw;   /* v180: 솔 야누스 레벨 보정은 hexaMultOf 안에서 해요(원본 lv0 유지 — 히어로 보정 판정용) */
@@ -2983,6 +2988,28 @@ const CLASS_COEF_RECON = {
     state._xenLow = (xenLow || xenLowR);
     let estConvert = Math.round(CONV_A * convScaleAt(saCurve) * Math.pow(statRatio, convExpAt(saEst))
       * Math.pow(multRatio * pf, CONV_B_MULT) * coef * ringMult * heroFit * dopeComp * nhFit);
+    /* ══ v233 — 564표본(48직업 × 헥환 2만~13만 12구간) 환산 공통식 재적합 ══
+     *  사이트 환산 5축(스탯·공마·보댐·크댐·방무) 가운데 **크리티컬 데미지(lcd) 항이 빠져** 있어서,
+     *  같은 스펙이라도 크뎀이 낮은 캐릭을 과대평가·높은 캐릭을 과소평가했어요(2~5만 저스펙 구간 +10~15% 편향).
+     *  여기에 stat/atk/뎀/보공/방무/최종뎀/챌린저스 월드항 가중을 564표본으로 다시 맞춘 전직업 공통 보정.
+     *  · 앵커 54건이 그대로 유지되도록 CLASS_COEF_RECON 을 exp(클래스 시프트)만큼 함께 이동했어요(직업별 땜질 아님 — 같은 식의 상수 흡수).
+     *  · 히어로는 heroFitFactor(HERO_FIT_RECON) 쪽에서 같은 식으로 적용. */
+    if (reconOn && state._clean && clsKey !== '히어로') {
+      try {
+        const _cl = state._clean;
+        let _cm = main, _csub = sub;
+        if (clsKey === '제논') { _cm = main / 3; _csub = 0; }
+        const _lstat = Math.log(Math.max(1, (4 * _cm + _csub) / 100));
+        const _latk = Math.log(Math.max(1, (_cl.atk && _cl.atk.total) || atk));
+        const _ied = Math.max(0, Math.min(0.9999, U.num(ignore) / 100));
+        const _d380 = Math.max(1e-4, 1 - 3.8 * (1 - _ied));
+        const _cy = worldNow.indexOf('챌린저스') >= 0 ? 1 : 0;
+        const _dConv = -0.003958 * _lstat + (-0.065233) * _latk + 0.040158 * Math.log(1 + U.num(boss) / 100)
+          + 0.723091 * Math.log(1 + U.num(cd) / 100) + 0.233827 * Math.log(1 + U.num(dmg) / 100)
+          + (-0.118941) * Math.log(_d380) + 0.056384 * Math.log(1 + U.num(fd) / 100) + 0.172406 * _cy;
+        estConvert = Math.round(estConvert * Math.exp(_dConv));
+      } catch (eConv233) {}
+    }
     /* 37차: 헥사 배율은 hexaMultOf() — 타입별 거듭제곱 손실 + 직업 배율(솔 야누스 포함).
      *  헥사 코어 데이터가 아예 없을 때만 옛 진행률 곡선으로 폴백해요. */
     let hexaMult = hexaMultOf(cores, cls, (xenLow || xenLowR), reconOn);
