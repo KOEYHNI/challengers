@@ -4439,19 +4439,15 @@
            처치: 초기화는 레벨·보스·점수를 정말로 비우고(0점), touched:true + cleared:true 로 저장해
                  새로고침·탭 이동 뒤에도 «번 상태»가 유지돼요. 현황판(캐릭터 기록)은 안 봐요. */
         if (pkey === "reset") {
-          /* v148 — 초기화 시에도 현황판 «클리어 보스 입력» 기록은 기본값(초기 체크)으로 넣어 둠(단방향) */
-          var manR = {};
-          try {
-            var dR = c5CharData() || {};
-            var dashR = root.C5_TAB_DASH;
-            if (dashR && typeof dashR.bossSelManual === "function") manR = dashR.bossSelManual(dR.name, C5) || {};
-          } catch (eR) { manR = {}; }
-          var hasManR = cwBossCount(manR) > 0;
-          st = { level: 0, exp: 0, bosses: hasManR ? manR : {}, touched: true, cleared: true, mission: prev.mission, lvManual: true, cwVer: 193 };
+          /* ★ v234 — 초기화 = «진짜 0점» (뮤즈 v233 P1-2)
+             · v148~v233 은 초기화할 때 현황판 «클리어 보스 입력» 기록을 기본값으로 다시 넣어서,
+               문구는 «모두 비움(0점)»인데 실제 총점은 59,700점(클리어 보스 입력 18종 기본값)이었어요.
+               새로고침 뒤에도 그대로라 문구와 화면이 서로 달랐어요.
+             · 이제 초기화는 목표 레벨·보스 선택·점수를 모두 비워요 — 현황판 «클리어 보스 입력»(캐릭터 기록)은
+               그대로 두고 계산기는 읽지 않아요(단방향). cleared:true 로 저장해 새로고침·탭 이동 뒤에도 0점 유지. */
+          st = { level: 0, exp: 0, bosses: {}, touched: true, cleared: true, mission: prev.mission, lvManual: true, cwVer: 193 };
           box._cwLvMsg = "";
-          box._cwPresetNote = hasManR
-            ? ("초기화 — 목표 레벨·보스 선택을 비웠어요 (클리어 보스 입력 " + cwBossCount(manR) + "종은 기본값으로 유지)")
-            : "초기화 — 목표 레벨·보스 선택·점수를 모두 비웠어요 (0점 · 레벨을 넣어 주세요)";
+          box._cwPresetNote = "초기화 — 목표 레벨·보스 선택·점수를 모두 비웠어요 (0점 · 레벨을 넣어 주세요)";
           try { C5._write(C5._KEY_CW, st); } catch (eW) {}
           paintCw(api, box, null);
           if (had) showUndo(box, prev, p.label);   /* 초기화도 되돌리기 한 번 */

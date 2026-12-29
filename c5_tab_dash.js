@@ -3249,6 +3249,25 @@
       return (o && typeof o === "object") ? o : null;
     } catch (e) { return null; }
   }
+  /* v234 — 등록 모달 취소 시 직업 탭 «다른 직업 보기» 선택을 복원된 캐릭터의 «내 직업»으로 되돌려요.
+     · 모달을 여는 동안(새 캐릭터 조회) 직업 선택기가 그 캐릭터 직업으로 바뀌었다가, 취소로 앞 캐릭터가 돌아오면
+       jobPickLoad() 가 «전에 보던 다른 직업»(c5d_jobpick_<캐릭터>)을 다시 불러와
+       «내 직업(히어로) 대신 듀얼블레이더를 보는 중» 표시가 남았어요(뮤즈 v233 P1-1).
+     · 취소 = 모달 열기 전 캐릭터로 완전히 되돌리기 → 직업 탭도 그 캐릭터의 내 직업 화면으로(캐릭터별 저장값도 정리). */
+  function resetJobPickToOwn() {
+    try {
+      var d = (_lastJobCtx && bridge(_lastJobCtx)) || null;
+      var nm0 = String((d && d.data && d.data.name) || "");
+      var jb0 = String((d && d.data && d.data.job) || "").trim();
+      _jobPick = ""; _jobGrp = ""; _jobFind = "";
+      lsDel("c5d_jobpick_" + encodeURIComponent(nm0 || "guest"));
+      _jobPickOwner = nm0 + "|" + jb0;
+    } catch (e) { _jobPick = ""; _jobGrp = ""; _jobFind = ""; }
+    return true;
+  }
+  function jobPickState() {
+    return { pick: _jobPick, grp: _jobGrp, find: _jobFind, owner: _jobPickOwner };
+  }
   var _lastJobCtx = null, _jpickDocBound = false;
   function bindJobPicker(ctx) {
     var B = bridge(ctx);
@@ -9554,6 +9573,9 @@
     pointManualInfo: pointManualInfo,
     pointManualActive: pointManualActive,
     /* 63차 (v148) — 클리어 보스 입력 (캐릭터별 실제 클리어 기록 · 계산기와 분리) — v193 주간 미션 포인트 0점 */
+    /* v234 — 등록 모달 취소 시 직업 탭 «다른 직업 보기» 선택 초기화(내 직업으로) */
+    resetJobPickToOwn: resetJobPickToOwn,
+    jobPickState: jobPickState,
     bossSelManual: bossSelManual,
     bossSelManualInfo: bossSelManualInfo,
     bossSelOverrides: bossSelOverrides,
