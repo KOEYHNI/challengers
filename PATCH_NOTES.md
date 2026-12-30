@@ -1,3 +1,18 @@
+## v243 (2026-12-31 06:20 KST · 🍁 루비 단풍잎 아이콘·파비콘 전면 교체 + 앱 이름 «메이플 가이드» · 챌린저스 모드는 기존 로고 유지)
+
+- **사용자 지시(2026-12-31 06:00~06:15 KST)**: 「오른쪽으로전체교체」(`downloads/maple-ruby-clean-full.png` 2008×2008 RGBA 승인) · 「사이트이름도 메이플가이드로바꿔」 → 옵션 1 **«메이플 가이드»** · 「챌린저스 모드일때는 기존 챌린저스로고나오게할수있음?」
+- **루비 단풍잎 아이콘 생성**: 알파 bbox(1581×1826 · 중심 1003.5,1004) 기준 정사각 크롭(1900²) → premultiplied-alpha `LANCZOS`(투명 픽셀 검정 섞임 → 어두운 테두리 방지) 로 리샘플.
+  - 투명 PNG 12종: `assets/favicon-16.png`·`favicon-32.png` · `assets/icon-{48,72,96,128,144,152,180,192,256,384,512}.png` (헤더 기본 로고는 `icon-192.png` 192×192 RGBA 20px @2x/@3x).
+  - `favicon.ico` 멀티 프레임 **16/32/48 RGBA**(이전 RGB → 알파 유지).
+  - 불투명 `#0d0d0d` 배경: `assets/apple-touch-icon.png` **180×180 RGB**(잎 여백 12% · 137px) · `assets/maskable-192.png`·`maskable-512.png`(안전 여백 16% · 131px/348px). 꼭짓점 `(13,13,13)` 불투명 → 흰/검 사각 모서리 없음.
+  - **`assets/challengers-logo.png`(96×96 RGBA · 기존 챌린저스 크리스털 로고)는 그대로 보존** — `worldIconSrc`·계산기 그룹 헤더·챌린저스 모드 헤더 로고.
+- **index.html**: 파비콘 3종 · `apple-touch-icon` · `manifest.json` · 헤더 로고 링크 전부 `?v=243` (+`assets/icon-192.png?v=243` 링크 추가) · `.hlogo` 의 `image-rendering:pixelated` → `auto`(픽셀 아트용 nearest 라 루비 잎이 뭉개지던 것) · `<title>` · `apple-mobile-web-app-title` · `application-name`(신규) = **메이플 가이드** · h1 `<img id="hlogo" src="assets/icon-192.png?v=243" alt="메이플 가이드">` + `<span id="htitle">메이플 가이드</span>` · 탭 `aria-label` «메이플 가이드 탭».
+- **앱 이름 «메이플 가이드»**: `manifest.json` `name`/`short_name` = **메이플 가이드** · `icons` 11종(48~512, transparent) + maskable 2종(`purpose: maskable`) · `background_color`/`theme_color` `#0d0d0d`.
+- **헤더 이름·로고 동적 전환 (`paintDday()`, index.html)**: **챌린저스 월드** 캐릭터 활성(`isChW = world 에 "챌린저스" 포함 && manualOnly !== true`) → 제목 «챌린저스 가이드» + **기존 챌린저스 로고**(`assets/challengers-logo.png?v=243` · alt «챌린저스 월드») + `시즌5 · N일차` 배지 표시 · **일반 월드 · 미등록(수동) · 기본 상태** → 제목 «메이플 가이드» + **새 루비 단풍잎 로고**(`assets/icon-192.png?v=243` · alt «메이플 가이드») + 배지 `display:none`.
+- **미니앱 80파일 한도**: 미니앱 `assets/` 는 기존 아이콘 5개만 교체(`favicon-16.png`·`favicon-32.png`·`apple-touch-icon.png`·`icon-192.png`·`icon-512.png`) → **80파일 유지** · `challengers-logo.png` 는 기존 그대로 · 추가 사이즈 9종(`icon-48`~`icon-384`)·`maskable-192/512`·`favicon.ico` 는 레포 전용 · `index.html`·`manifest.json` 은 레포=미니앱 동일. 미니앱 제목은 페이지 `<title>` 을 따라 «메이플 가이드» 로 바뀜(카드·탭 이름).
+- **검증**: 신규 `tests/c5/v243_test.py` · `v242_test.py`·`v241_test.py`·`v240_test.py`(버전 `?v=243` 30곳 · `?v=242` 0곳 · v242 paintDday 기대값만 갱신) · `render_test.py` · `dom_test.py` · 라이브 `https://c5s.pages.dev/` 아이콘·매니페스트 HTTP 200/치수 · Playwright 390×844 뢰잔(챌린저스 가이드+기존 로고)·다꺼(메이플 가이드+루비 잎) 헤더 로고 `complete && naturalWidth > 0` · 가로 넘침 0 · JS 오류 0 · 미니앱 80파일 · `c5_icons.js` 보스·월드·스킬 아이콘 무변경.
+- **배포**: KOEYHNI/challengers `main` → https://c5s.pages.dev/?v=243 · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update` (저장값 11키 유지 · 제목 «메이플 가이드»).
+
 ## v242 (2026-12-31 06:00 KST · 🧹 아이템 추천 정리 · 하드 힐데 100% 이상 구매 순서·일자별 아이템 루트 숨김 · Lv.285+ 육성 루트 숨김 · 결정석 한도 스케줄러 등록 보스 표시 + 예상 수익 · ✕ 모서리 · 일반 월드 «메이플 가이드»)
 
 - **사용자 지시(2026-12-31 05:39~06:00 KST)**: 「x자위치 모서리쪽으로붙혀」 · 「왜비슷한아아탬이중복으로뜨냐」·「에픽두줄」·「레전 유니크2줄이상으로」·「래전2줄 래전3줄 유니크2 유니크3이렇게」 · 「아이템루트 구매순서빼버려」→「하드힐데컷 100퍼넘기면 안뜨개하자」 · 「육성루트로 285찍으면 안뜨개하셈」 · 「결정석한도는」·「스캐줄려등롣되있는보스」·「이미지불러서」·「비활성화표시처럼색빼놓고」·「깬거들만」·「색나오개하셈」·「챌린저스 티어뱃지처럼」·「그리고밑에안내에 스케줄러에등록되어있는보스가출력되요」·「12개이상 등록되어있으면 등록되어있는 상위12마리출력잉거로」·「밑에수익뜨게해」·「예상수익」 · 「일반월드에선 타이틀도 메이플 가이드로 바꾸고 시즌5.15일차이거안나오게하자」.

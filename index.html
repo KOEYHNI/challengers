@@ -14,16 +14,18 @@
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
 <meta name="theme-color" content="#111111">
 <meta name="color-scheme" content="dark">
-<title>챌린저스 가이드</title>
+<title>메이플 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=242" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=242">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=242">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=242">
-<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico?v=243" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=243">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=243">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=243">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=243">
+<link rel="manifest" href="manifest.json?v=243">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="챌린저스 가이드">
+<meta name="apple-mobile-web-app-title" content="메이플 가이드">
+<meta name="application-name" content="메이플 가이드">
 <meta name="theme-color" content="#0c0c0c">
 <style>
 :root{
@@ -133,7 +135,7 @@ img{image-rendering:-webkit-optimize-contrast}
 .hero{width:100%;max-width:980px;margin:0 auto;padding:2px 12px 0}
 .hhead{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;min-width:0;padding:2px 0;overflow:hidden}
 h1{margin:0;font-size:17px;line-height:1.15;letter-spacing:-.025em;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.hlogo{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;flex:none}
+.hlogo{width:20px;height:20px;object-fit:contain;image-rendering:auto;flex:none}
 .htitle{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto;overflow:hidden}
 .htitle h1{flex:0 1 auto;min-width:0}
 .htitle .dday{flex:0 0 auto;margin:0;align-self:center;line-height:1.25;box-sizing:border-box}
@@ -1099,7 +1101,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" src="assets/challengers-logo.png?v=242" alt="챌린저스 월드"><span id="htitle">챌린저스 가이드</span></h1>
+        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=243" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1115,7 +1117,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     </div>
     <div class="shint hide" id="shint"><span id="shintm">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></span><button class="shintx" id="shintx" type="button" aria-label="안내 닫기" title="이 안내 닫기" hidden>닫기</button></div>
   </header>
-  <nav class="tabs" id="tabs" role="tablist" aria-label="챌린저스 가이드 탭">
+  <nav class="tabs" id="tabs" role="tablist" aria-label="메이플 가이드 탭">
     <button class="tab on" id="tb1" data-tab="1" type="button" role="tab" aria-selected="true" aria-controls="p1" title="현황판">현황판</button>
     <button class="tab" id="tb2" data-tab="2" type="button" role="tab" aria-selected="false" aria-controls="p2" title="육성 루트">육성</button>
     <button class="tab" id="tb5" data-tab="5" type="button" role="tab" aria-selected="false" aria-controls="p5" title="아이템 루트">아이템</button>
@@ -1207,30 +1209,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=242" defer></script>
-<script src="c5_item_icons.js?v=242" defer></script>
-<script src="c5_skill_icons.js?v=242" defer></script>
-<script src="c5_calc.js?v=242" defer></script>
-<script src="c5_hero.js?v=242" defer></script>
+<script src="c5_icons.js?v=243" defer></script>
+<script src="c5_item_icons.js?v=243" defer></script>
+<script src="c5_skill_icons.js?v=243" defer></script>
+<script src="c5_calc.js?v=243" defer></script>
+<script src="c5_hero.js?v=243" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=242" defer></script>
-<script src="c5_jobs_p2.js?v=242" defer></script>
-<script src="c5_jobs_p3.js?v=242" defer></script>
-<script src="c5_jobs_hexa.js?v=242" defer></script>
+<script src="c5_jobs_data.js?v=243" defer></script>
+<script src="c5_jobs_p2.js?v=243" defer></script>
+<script src="c5_jobs_p3.js?v=243" defer></script>
+<script src="c5_jobs_hexa.js?v=243" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=242" defer></script>
-<script src="class_coef_extra.js?v=242" defer></script>
-<script src="core.js?v=242" defer></script>
-<script src="c5_spec.js?v=242" defer></script>
+<script src="job_cuts_extra.js?v=243" defer></script>
+<script src="class_coef_extra.js?v=243" defer></script>
+<script src="core.js?v=243" defer></script>
+<script src="c5_spec.js?v=243" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=242" defer></script>
-<script src="c5_tab_dash.js?v=242" defer></script>
-<script src="c5_gh_nexon.js?v=242" defer></script>
-<script src="c5_tab_road.js?v=242" defer></script>
-<script src="c5_janus_imgs.js?v=242" defer></script>
-<script src="c5_janus_imgs2.js?v=242" defer></script>
-<script src="c5_janus_imgs3.js?v=242" defer></script>
-<script src="c5_tab_rest.js?v=242" defer></script>
+<script src="c5_goal.js?v=243" defer></script>
+<script src="c5_tab_dash.js?v=243" defer></script>
+<script src="c5_gh_nexon.js?v=243" defer></script>
+<script src="c5_tab_road.js?v=243" defer></script>
+<script src="c5_janus_imgs.js?v=243" defer></script>
+<script src="c5_janus_imgs2.js?v=243" defer></script>
+<script src="c5_janus_imgs3.js?v=243" defer></script>
+<script src="c5_tab_rest.js?v=243" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3565,17 +3567,24 @@ function kstYmdToUtc(s){
 function paintDday(){
   var el = document.getElementById('dday');
   if (!el) return;
-  /* v173 — 일반 월드 캐릭터에는 챌린저스 시즌 일차 배지(시즌5 · N일차)를 보여 주지 않아요 */
+  /* v243 — 앱 이름은 «메이플 가이드» 가 기본 (사용자: 「사이트이름도 메이플가이드로바꿔」 · 「챌린저스 모드일때는 기존 챌린저스 로고나오게할수있음?」)
+       · 챌린저스 월드 캐릭터가 활성일 때만 «챌린저스 가이드» + 기존 챌린저스 로고(challengers-logo.png) + 시즌5 · N일차 배지
+       · 일반 월드 · 미등록(수동) · 기본 상태 → «메이플 가이드» + 새 루비 단풍잎 로고(icon-192.png) + 배지 숨김
+       (v242: 「일반월드에선 타이틀도 메이플 가이드로 바꾸고 시즌5.15일차이거안나오게하자」) */
   try {
     var sdGw = state && state.data;
-    var isGwD = !!(sdGw && sdGw.world && String(sdGw.world).indexOf("챌린저스") < 0 && sdGw.manualOnly !== true);
-    el.style.display = isGwD ? "none" : "";
-    /* v242 — 일반 월드 캐릭터면 헤더 제목도 «메이플 가이드» 로 (사용자: 「일반월드에선 타이틀도 메이플 가이드로 바꾸고 시즌5.15일차이거안나오게하자」)
-       · 챌린저스 월드 · 미등록(수동) → 종전 «챌린저스 가이드» + 시즌5·N일차 배지 그대로 */
+    var wGw = sdGw && sdGw.world ? String(sdGw.world) : "";
+    var isChW = !!wGw && wGw.indexOf("챌린저스") >= 0 && sdGw.manualOnly !== true;
+    el.style.display = isChW ? "" : "none";
     var htEl = document.getElementById('htitle');
-    if (htEl) htEl.textContent = isGwD ? "메이플 가이드" : "챌린저스 가이드";
-    try { document.title = isGwD ? "메이플 가이드" : "챌린저스 가이드"; } catch (eDT) {}
-    if (isGwD) return;
+    if (htEl) htEl.textContent = isChW ? "챌린저스 가이드" : "메이플 가이드";
+    var hlgEl = document.getElementById('hlogo');
+    if (hlgEl) {
+      hlgEl.src = isChW ? "assets/challengers-logo.png?v=243" : "assets/icon-192.png?v=243";
+      hlgEl.alt = isChW ? "챌린저스 월드" : "메이플 가이드";
+    }
+    try { document.title = isChW ? "챌린저스 가이드" : "메이플 가이드"; } catch (eDT) {}
+    if (!isChW) return;
   } catch (eGwD) {}
   var n = kstParts();
   var todayK = String(n.ymd || "");
