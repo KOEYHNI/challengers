@@ -5609,6 +5609,10 @@
     if (/에테르넬/.test(nm)) return 4;
     if (/트와일라이트|에스텔라|데이브레이크|가디언 엔젤/.test(nm)) return 3;
     if (/아케인셰이드/.test(nm)) return 3;
+    /* v241 — 도전자의 장비(챌린저스 시즌5 · 아이템 버닝 PLUS)는 18~20성 아케인셰이드급
+       · 실측 대조: 20★ 도전자의 어깨장식 총스탯 STR 139·공 70 ↔ 18★ 아케인셰이드 나이트숄더 유니크 STR 120~127·공 62~69
+       · 예전에는 규칙이 없어 tier 1(기본값 350)로 떨어져 18★ 아케인이 +1,300 환산처럼 보였어요 */
+    if (/^도전자의\s/.test(nm)) return 3;
     if (/파풀라투스|도미네이터|블랙빈|앱솔랩스/.test(nm)) return 2;
     return 1;
   }
@@ -5986,6 +5990,26 @@
     if (/^반지/.test(es)) return "반지";
     return es;
   }
+  /* v241 — 도전자의 장비 기준 가치: 20★ 유니크 = 18★ 아케인셰이드 유니크(에디 없음)
+     · 아케인 값 1,600 × 0.85 ÷ (유니크 0.8 × 20★ 0.6) = 2,833 → 이 값에서 두 장비 교체 이득이 0이 돼요
+     · 별 수 배율은 실측 비율(18★ 0.45 · 19★ 0.52 · 20★ 0.60 · 21★ 0.85 · 22★ 1.0)로 따로 매겨요
+       (실측: 18★ 도전자의 어깨장식 INT 113·공 43 → 20★ 139·70 → 22★ 165·102) */
+  var PRICE_CHALLENGER_BASE = 2833;
+  function priceChallengerStarMult(st) {
+    st = num(st, 0);
+    if (st >= 22) return 1.0;
+    if (st >= 21) return 0.85;
+    if (st >= 20) return 0.60;
+    if (st >= 19) return 0.52;
+    if (st >= 18) return 0.45;
+    if (st >= 17) return 0.38;
+    if (st >= 12) return 0.28;
+    return 0.1;
+  }
+  function priceBaseGainOf(nm, tr) {
+    if (/^도전자의\s/.test(String(nm || ""))) return PRICE_CHALLENGER_BASE;
+    return tr >= 4 ? 2600 : (tr === 3 ? 1200 : (tr === 2 ? 900 : 350));
+  }
   function eqRingGain(eq) {
     var en = String(eq.name || "");
     var tr = itemTierRank(en);
@@ -5993,7 +6017,8 @@
     var pg = String(eq.potGrade || eq.pot_grade || eq.pot || "");
     var pm = /레전/.test(pg) ? 1.0 : (/유니크/.test(pg) ? 0.8 : (/에픽/.test(pg) ? 0.5 : (/레어/.test(pg) ? 0.25 : 0.65)));
     var sm = st >= 22 ? 1.0 : (st >= 21 ? 0.85 : (st >= 18 ? 0.6 : (st >= 17 ? 0.5 : (st >= 12 ? 0.3 : 0.1))));
-    var baseG = tr >= 4 ? 2600 : (tr === 3 ? 1200 : (tr === 2 ? 900 : 350));
+    if (/^도전자의\s/.test(en)) sm = priceChallengerStarMult(st);
+    var baseG = priceBaseGainOf(en, tr);
     return baseG * pm * sm;
   }
   function equippedSlotBaseGain(slot, eqList) {
@@ -6033,6 +6058,189 @@
     if (!chosen) return "미착용(빈 슬롯)";
     var st = num(chosen.star, 0);
     return (st > 0 ? st + "성 " : "") + String(chosen.name || "");
+  }
+  /* ══ v241 — 세트 효과 변동(장비 교체 시) ══════════════════════════════════
+   *  · 부위 하나를 바꾸면 세트 개수가 문턱을 넘거나 빠질 수 있어요(예: 도전자 7→6셋, 아케인 1→2셋).
+   *  · 세트 개수는 지금 보고 있는 보스 세팅 장비 목록에서 직접 세요(core.js CP36.setCounts 와 같은 규칙 · 럭키 무기 포함).
+   *  · 옵션표는 ① 불러온 페이로드의 recon.sets 표(넥슨 API 최신 표)를 먼저 쓰고,
+   *    ② 그 세트를 하나도 안 끼고 있어 API 응답에 없는 세트만 아래 공식 표(core.js · 실측 API 와 1:1)를 써요.
+   *  · 옵션 → 환산 변환은 스펙 효율(specEfficiency)과 같은 채널(스탯·공마 → convExpAt, 보공·크뎀 → CONV_B_MULT,
+   *    방무 → 380% 방어율 계수)로 전직업 공통이에요. */
+  var PRICE_SETS = [
+    { key: "challenger", short: "도전자", re: /^도전자의 장비 세트/, prefix: "도전자의 ", opts: [
+      [2, "올스탯 +20, 최대 HP +1000, 최대 MP +1000, 공격력 +20, 마력 +20"],
+      [3, "최대 HP +1500, 최대 MP +1500, 공격력 +20, 마력 +20, 몬스터 방어율 무시 +10%"],
+      [4, "올스탯 +30, 최대 HP +1500, 최대 MP +1500, 공격력 +20, 마력 +20, 보스 몬스터 데미지 +10%"],
+      [5, "공격력 +25, 마력 +25, 방어력 +200, 보스 몬스터 데미지 +10%"],
+      [6, "공격력 +30, 마력 +30, 몬스터 방어율 무시 +10%"],
+      [7, "공격력 +30, 마력 +30, 보스 몬스터 데미지 +10%"],
+      [8, "공격력 +30, 마력 +30, 몬스터 방어율 무시 +10%"]] },
+    { key: "arcane", short: "아케인", re: /^아케인셰이드 세트/, defKey: "아케인셰이드 세트", opts: [
+      [2, "공격력 +30, 마력 +30, 보스 몬스터 데미지 +10%"],
+      [3, "공격력 +30, 마력 +30, 방어력 +400, 몬스터 방어율 무시 +10%"],
+      [4, "올스탯 +50, 공격력 +35, 마력 +35, 보스 몬스터 데미지 +10%"],
+      [5, "최대 HP +2000, 최대 MP +2000, 공격력 +40, 마력 +40, 보스 몬스터 데미지 +10%"],
+      [6, "최대 HP +30%, 최대 MP +30%, 공격력 +30, 마력 +30"],
+      [7, "공격력 +30, 마력 +30, 몬스터 방어율 무시 +10%"]] },
+    { key: "eternal", short: "에테르넬", re: /^에테르넬 세트/, defKey: "에테르넬 세트", opts: [
+      [2, "최대 HP +2500, 최대 MP +2500, 공격력 +40, 마력 +40, 보스 몬스터 데미지 +10%"],
+      [3, "올스탯 +50, 공격력 +40, 마력 +40, 방어력 +600, 보스 몬스터 데미지 +10%"],
+      [4, "최대 HP +15%, 최대 MP +15%, 공격력 +40, 마력 +40, 보스 몬스터 데미지 +10%"],
+      [5, "공격력 +40, 마력 +40, 몬스터 방어율 무시 +20%"],
+      [6, "공격력 +40, 마력 +40, 보스 몬스터 데미지 +15%"],
+      [7, "올스탯 +50, 최대 HP +2500, 최대 MP +2500, 공격력 +40, 마력 +40, 보스 몬스터 데미지 +15%"],
+      [8, "공격력 +40, 마력 +40, 보스 몬스터 데미지 +15%"]] },
+    { key: "absol", short: "앱솔", re: /^앱솔랩스 세트/, prefix: "앱솔랩스 ", opts: [
+      [2, "최대 HP +1500, 최대 MP +1500, 공격력 +20, 마력 +20, 보스 몬스터 데미지 +10%"],
+      [3, "올스탯 +30, 공격력 +20, 마력 +20, 보스 몬스터 데미지 +10%"],
+      [4, "공격력 +25, 마력 +25, 방어력 +200, 몬스터 방어율 무시 +10%"],
+      [5, "공격력 +30, 마력 +30, 보스 몬스터 데미지 +10%"],
+      [6, "최대 HP +20%, 최대 MP +20%, 공격력 +20, 마력 +20"],
+      [7, "공격력 +20, 마력 +20, 몬스터 방어율 무시 +10%"]] },
+    { key: "dawn", short: "여명", re: /^여명의 보스 세트/, defKey: "여명의 보스 세트", opts: [
+      [2, "올스탯 +10, 최대 HP +250, 공격력 +10, 마력 +10, 보스 몬스터 데미지 +10%"],
+      [3, "올스탯 +10, 최대 HP +250, 공격력 +10, 마력 +10"],
+      [4, "올스탯 +10, 최대 HP +250, 공격력 +10, 마력 +10, 방어력 +100, 몬스터 방어율 무시 +10%"]] },
+    { key: "chilheuk", short: "칠흑", re: /^칠흑의 보스 세트/, defKey: "칠흑의 보스 세트", opts: [
+      [2, "올스탯 +10, 최대 HP +250, 공격력 +10, 마력 +10, 보스 몬스터 데미지 +10%"],
+      [3, "올스탯 +10, 최대 HP +250, 공격력 +10, 마력 +10, 방어력 +250, 몬스터 방어율 무시 +10%"],
+      [4, "올스탯 +15, 최대 HP +375, 공격력 +15, 마력 +15, 크리티컬 데미지 +5%"],
+      [5, "올스탯 +15, 최대 HP +375, 공격력 +15, 마력 +15, 보스 몬스터 데미지 +10%"],
+      [6, "올스탯 +15, 최대 HP +375, 공격력 +15, 마력 +15, 몬스터 방어율 무시 +10%"],
+      [7, "올스탯 +15, 최대 HP +375, 공격력 +15, 마력 +15, 크리티컬 데미지 +5%"],
+      [8, "올스탯 +15, 최대 HP +375, 공격력 +15, 마력 +15, 보스 몬스터 데미지 +10%"],
+      [9, "올스탯 +15, 최대 HP +375, 공격력 +15, 마력 +15, 크리티컬 데미지 +5%"],
+      [10, "올스탯 +20, 최대 HP +500, 공격력 +20, 마력 +20, 보스 몬스터 데미지 +10%"]] },
+    { key: "bossacc", short: "보장", re: /^보스 장신구 세트/, defKey: "보스 장신구 세트", opts: [
+      [3, "올스탯 +10, 최대 HP +5%, 최대 MP +5%, 공격력 +5, 마력 +5"],
+      [5, "올스탯 +10, 최대 HP +5%, 최대 MP +5%, 공격력 +5, 마력 +5"],
+      [7, "올스탯 +10, 공격력 +10, 마력 +10, 방어력 +80, 몬스터 방어율 무시 +10%"],
+      [9, "올스탯 +15, 공격력 +10, 마력 +10, 방어력 +100, 보스 몬스터 데미지 +10%"]] }
+  ];
+  function priceSetTable(fam) {
+    var api = null;
+    try { api = (root.C5_SPEC && typeof root.C5_SPEC.reconSets === "function") ? root.C5_SPEC.reconSets() : null; } catch (e) { api = null; }
+    if (api && api.length) {
+      for (var i = 0; i < api.length; i++) {
+        var s = api[i] || {};
+        if (fam.re.test(String(s.n || "")) && s.o && s.o.length) return s.o;
+      }
+    }
+    return fam.opts || [];
+  }
+  function priceSetCount(items, fam) {
+    if (fam.defKey && root.CP36 && typeof root.CP36.setCounts === "function") {
+      try {
+        var o = root.CP36.setCounts(items, [fam.defKey]);
+        if (o && o[fam.defKey] != null) return num(o[fam.defKey], 0);
+      } catch (e) {}
+    }
+    var c = 0;
+    for (var i = 0; i < (items || []).length; i++) {
+      var it = items[i] || {};
+      var sl = String(it.slot || "");
+      if (!sl || /^예비/.test(sl)) continue;
+      var nm = String(it.name || "");
+      if (fam.prefix) { if (nm.indexOf(fam.prefix) === 0) c++; }
+      else if (fam.items) { if (fam.items.indexOf(nm) >= 0) c++; }
+    }
+    return c;
+  }
+  function priceSetCum(o, n) {
+    var out = { stat: 0, hp: 0, hpPct: 0, atk: 0, matk: 0, boss: 0, dmg: 0, cd: 0, ignore: 0 };
+    if (!o || !root.CP36 || typeof root.CP36.parseSetOptions !== "function") return out;
+    for (var i = 0; i < o.length; i++) {
+      var row = o[i] || [];
+      var cnt = num(row[0], 0);
+      if (!(cnt > 0) || cnt > n) continue;
+      var p = root.CP36.parseSetOptions(String(row[1] || ""));
+      for (var k in out) if (p[k]) out[k] += p[k];
+    }
+    return out;
+  }
+  function priceEffDef(def, ign) {
+    return Math.max(0.02, 1 - (num(def, 0) / 100) * (1 - Math.max(0, Math.min(100, num(ign, 0))) / 100));
+  }
+  function priceSetOptsConv(d, ctx) {
+    if (!d || !ctx || !(num(ctx.conv, 0) > 0)) return 0;
+    var CB = num((root.DK && root.DK.CONV_B_MULT), 0) || 0.4763;
+    var b = ctx.base || {};
+    var exp = Math.max(0.05, num(ctx.exp, 0.4));
+    var main = Math.max(1, num(b.main, 1)), sub = Math.max(0, num(b.sub, 0)), atk = Math.max(1, num(b.atk, 1));
+    var boss = num(b.boss, 0), dmg = num(b.dmg, 0), cd = num(b.cd, 0), ign = num(b.ignore, 0);
+    var dStat = num(d.stat, 0);
+    var dAtk = ctx.isMag ? num(d.matk, 0) : num(d.atk, 0);
+    var dBoss = num(d.boss, 0) + num(d.dmg, 0);
+    var dCd = num(d.cd, 0);
+    var dIgn = num(d.ignore, 0);
+    var statR = ((4 * (main + dStat) + (sub + dStat)) / (4 * main + sub)) * Math.max(0.01, (atk + dAtk) / atk);
+    var multR = Math.max(0.01, (100 + boss + dmg + dBoss) / Math.max(1, 100 + boss + dmg))
+      * Math.max(0.01, (100 + cd + dCd) / Math.max(1, 100 + cd));
+    var defR = 1;
+    if (dIgn) {
+      var i1 = Math.max(0, Math.min(100, ign));
+      var i2 = dIgn > 0 ? 100 * (1 - (1 - i1 / 100) * (1 - Math.min(100, dIgn) / 100))
+        : 100 * (1 - (1 - i1 / 100) / Math.max(0.01, 1 + dIgn / 100));
+      defR = priceEffDef(380, i2) / priceEffDef(380, i1);
+    }
+    var ratio = Math.pow(Math.max(1e-9, statR), exp) * Math.pow(Math.max(1e-9, multR), CB) * Math.pow(Math.max(1e-9, defR), CB);
+    return num(ctx.conv, 0) * (ratio - 1);
+  }
+  function priceSetSigned(v) {
+    var r = Math.round(num(v, 0));
+    if (!r) return "0";
+    return (r > 0 ? "+" : "−") + comma(Math.abs(r));
+  }
+  /* 교체 대상 장비 고르기 — equippedSlotLabel 과 같은 규칙(반지는 시드링 말고 가장 약한 일반 반지) */
+  function priceSetReplacedIdx(eqList, slot) {
+    var best = -1, bestScore = 1e9;
+    for (var i = 0; i < (eqList || []).length; i++) {
+      var eq = eqList[i] || {};
+      var en = String(eq.name || "");
+      if (!en) continue;
+      if (eqSlotNorm(eq.slot, en) !== slot) continue;
+      if (slot === "반지" && isSeedRingName(en)) continue;
+      var sc = itemTierRank(en) * 100 + num(eq.star, 0);
+      if (sc < bestScore) { bestScore = sc; best = i; }
+    }
+    return best;
+  }
+  /* 지금 eqList 에서 slot 한 칸을 candName 으로 바꿨을 때의 세트 효과 순변동(환산) */
+  function priceSetDeltaFor(eqList, slot, candName, ctx, counts0) {
+    var out = { conv: 0, note: "", parts: [] };
+    if (!ctx || !eqList || !eqList.length || !slot) return out;
+    var idx = priceSetReplacedIdx(eqList, slot);
+    var after = [], i;
+    for (i = 0; i < eqList.length; i++) {
+      var e = eqList[i] || {};
+      if (i === idx) after.push({ name: candName, slot: e.slot || slot });
+      else after.push({ name: String(e.name || ""), slot: e.slot || "" });
+    }
+    if (idx < 0) after.push({ name: candName, slot: slot });
+    for (i = 0; i < PRICE_SETS.length; i++) {
+      var fam = PRICE_SETS[i];
+      var c0 = num(counts0[i], 0);
+      var c1 = priceSetCount(after, fam);
+      if (c1 === c0) continue;
+      var tbl = priceSetTable(fam);
+      var a = priceSetCum(tbl, c0), b2 = priceSetCum(tbl, c1);
+      var d = {}, any = false;
+      for (var k in a) { d[k] = (b2[k] || 0) - (a[k] || 0); if (d[k]) any = true; }
+      if (!any) continue;                       /* 문턱을 안 넘었으면 옵션 변동 없음 */
+      var cD = priceSetOptsConv(d, ctx);
+      out.parts.push({ short: fam.short, from: c0, to: c1, conv: cD });
+      out.conv += cD;
+    }
+    if (out.parts.length) {
+      var ps = [];
+      for (i = 0; i < out.parts.length; i++) {
+        var p = out.parts[i];
+        ps.push(p.short + " " + p.from + "→" + p.to + "셋 (" + priceSetSigned(p.conv) + ")");
+      }
+      out.note = "세트 변동: " + ps.join(" / ")
+        + (out.parts.length > 1 ? " · 합계 " + priceSetSigned(out.conv) : "");
+    }
+    return out;
   }
   /* 도전자(챌린저스 전용) 줄 정리 — 일반 월드는 빼고, 미착용은 효율 순위에서 뒤로(v137) */
   function priceDropChallengerUnits(units, gwNow, hasGearNow) {
@@ -6114,6 +6322,10 @@
       if (!pp || !pp.eff) continue;
       var pr = periodPriceOf(key, def, items);
       var gain = num(pp.eff.conv, 0), pct = num(pp.eff.pct, 0);
+      /* v241 — 실제로 도움이 되는 기간제만 추천에 넣어요. 옵션을 비교해 이득이 없으면(gain ≤ 0.0001) 빼요.
+         · 사용자 2026-12-31: 「보스용 칭호는 매번 이름이 다르니깐 옵션 확인해서 적용하고」 — MYSTERY SPELL 같이
+           같은 옵션의 칭호를 쓰고 있으면 부티크 보스용 칭호는 환산 +0으로 목록에 끼어들지 않아요. */
+      if (!(gain > 0.0001)) continue;
       var gTxt = (gain >= 0 ? "환산 +" : "환산 −") + comma(Math.round(Math.abs(gain)))
         + " · 최종뎀 " + (pct >= 0 ? "+" : "−") + (Math.round(Math.abs(pct) * 100) / 100).toFixed(2) + "%";
       var sub;
@@ -6182,6 +6394,13 @@
     }
     var jsStat = curJobStatInfo();
     var finishedMap = (d && d.finished) ? d.finished : null;
+    /* v241 — 세트 효과 변동용 기준(스펙 효율 채널의 현재 스탯·환산) — 후보마다 다시 계산하지 않고 한 번만 */
+    var setCtx = null;
+    try { setCtx = (spec && spec.ready && root.C5_SPEC && typeof root.C5_SPEC.eff === "function") ? (root.C5_SPEC.eff({}) || null) : null; } catch (eSET) { setCtx = null; }
+    var setCounts0 = [];
+    if (setCtx && eqList && eqList.length) { for (i = 0; i < PRICE_SETS.length; i++) setCounts0.push(priceSetCount(eqList, PRICE_SETS[i])); }
+    else setCtx = null;
+    var setCache = {};
     /* ★ v152 — 추천을 «전체 아이템» 기준으로: 목표 티어 컷(cap.chilheuk·skip·구매 순서)을 없애고
        시세표의 모든 장비(에테르넬·아케인·여명·칠흑·광휘·시드링·기타 장비 …)를 직작·완작 구매 둘 다 후보로 낸다.
        현재 장착보다 스펙이 오르는 후보만 남기고, 정렬은 순수 억당 효율 내림차순(priceItemUnits). */
@@ -6207,11 +6426,19 @@
       var curSlotG = equippedSlotBaseGain(slotKey, eqList);
       var curSlotTxt = equippedSlotLabel(slotKey, eqList);
       var roleLblC = priceAllRoleLabel(itC, goalKey);
+      /* v241 — 교체할 때 세트 개수가 바뀌면 그 옵션 변동(환산)을 같이 더해요(전직업 공통 · 시드링 제외) */
+      var setD = null;
+      if (setCtx && !isSeedC) {
+        var scKey = slotKey + "|" + nmC;
+        if (!Object.prototype.hasOwnProperty.call(setCache, scKey)) setCache[scKey] = priceSetDeltaFor(eqList, slotKey, nmC, setCtx, setCounts0);
+        setD = setCache[scKey];
+      }
+      var setConv = setD ? num(setD.conv, 0) : 0;
       for (j = 0; j < opts.length; j++) {
         var o = opts[j];
         if (isFilteredByJobOrEquip(itC, o.star, jobCat, eqList, o.potRank)) continue;
         var rawGain = num(o.gain, 0) * num(o.mult, 1);
-        var netGain = rawGain - curSlotG;
+        var netGain = rawGain - curSlotG + setConv;
         /* 현재 장착 장비 대비 스펙이 오르는 후보만 (시드링은 무료 선택권이라 반지 교체 계산 없이 그대로) */
         if (!isSeedC && !(netGain > 0)) continue;
         if (netGain <= 0) netGain = rawGain;
@@ -6234,6 +6461,7 @@
           addNote: o.addNote || "", altMode: o.altMode || "", altEok: num(o.altEok, 0),
           range: o.range || null, est: !!o.est, star: num(o.star, 0), potRank: num(o.potRank, 0), gain: gain, gainSrc: "est",
           eff: (effBase > 0 && gain > 0) ? gain / effBase : null, pri: 5,
+          setNote: (setD && setD.note) ? setD.note : "",
           aff: budget > 0 ? (o.eok <= budget + 1e-9) : null
         });
       }
@@ -6347,6 +6575,8 @@
     } else {
       sub = u.sub || "";
     }
+    /* v241 — 세트 개수가 바뀌는 교체면 그 변동을 카드 부제에 붙여요(예: 세트 변동: 도전자 7→6셋 (−576) / 아케인 1→2셋 (+576) · 합계 0) */
+    if (u.setNote) sub += (sub ? " · " : "") + u.setNote;
     var icoSrc = u.icon || itemIconUrlOf(u.name || "", null);
     var icoHtml = icoSrc ? '<img class="c5p-ico" src="' + esc(icoSrc) + '" alt="">' : "";
     var step = (u.step != null && u.step !== 0) ? u.step : (u.req ? priceBuyStep(u.name, goalKey) : 0);
@@ -6476,10 +6706,8 @@
     }
 
     var top = itemUnits.slice(0, reveal);
-    /* v214 — 기간제(부티크 보스용 칭호 · 블랙 하트)는 교체 이득이 없어도 늘 보이는 목록 끝에 함께 보여요 */
-    for (i = 0; i < itemUnits.length; i++) {
-      if (itemUnits[i] && itemUnits[i].periodic && top.indexOf(itemUnits[i]) < 0) top.push(itemUnits[i]);
-    }
+    /* v241 — v214 에서 기간제(부티크 보스용 칭호 · 블랙 하트)를 이득과 무관하게 목록 끝에 늘 붙였던 강제 루프를 없앴어요.
+       · 이제 기간제도 다른 후보와 같은 기준(실제 스펙·환산 이득 > 0)으로만 목록에 들어와요. */
     var isScroll = reveal > 5;
     h.push('<div class="c5p-scroll-wrap">');
     h.push('<div class="c5p-list' + (isScroll ? " scroll" : "") + '">');
@@ -7239,7 +7467,11 @@
     _debug: { equipped: curEquippedList, eventUnits: buildEventUpgradeUnits, goalCap: sfGoalCap,
       eternalStats: priceEternalStats, eternalHtml: renderEternalTableHtml, renderCount: priceRenderCount, skipReason: eventSkipReasonText,
       canStarforce: priceCanStarforceName, canPotential: priceCanPotentialName,
-      specOptions: priceSpecOptions, filtered: isFilteredByJobOrEquip },
+      specOptions: priceSpecOptions, filtered: isFilteredByJobOrEquip,
+      /* v241 — 도전자 티어·교체 가치·세트 변동 계산을 테스트·진단에서 그대로 볼 수 있게 */
+      tierRank: itemTierRank, equipGain: eqRingGain, baseGain: priceBaseGainOf, slotKey: itemSlotKey,
+      equippedGain: equippedSlotBaseGain, equippedLabel: equippedSlotLabel,
+      setFamilies: PRICE_SETS, setCount: priceSetCount, setDelta: priceSetDeltaFor, setOptsConv: priceSetOptsConv },
     reset: function () { PRICE.data = null; PRICE.error = ""; PRICE.loading = false; PRICE.loadedAt = 0; }
   };
 

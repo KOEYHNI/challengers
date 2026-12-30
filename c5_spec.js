@@ -1064,6 +1064,8 @@
     fmtRatio: fmtRatio,
     verdict: verdict,
     periodic: periodic,
+    /* v241 — 지금 페이로드의 세트 옵션표(recon.sets) — 가격 추천의 세트 효과 변동 계산이 API 최신 표를 먼저 쓰게 */
+    reconSets: function () { var p = ST.payload; return (p && p.recon && p.recon.sets && p.recon.sets.length) ? p.recon.sets : null; },
     ready: function () { return !!(ST.spec && ST.payload); }
   };
 })(typeof window !== "undefined" ? window : globalThis);
