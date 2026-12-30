@@ -16,12 +16,12 @@
 <meta name="color-scheme" content="dark">
 <title>메이플 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=243" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=243">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=243">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=243">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=243">
-<link rel="manifest" href="manifest.json?v=243">
+<link rel="icon" href="favicon.ico?v=244" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=244">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=244">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=244">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=244">
+<link rel="manifest" href="manifest.json?v=244">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="메이플 가이드">
@@ -1085,6 +1085,33 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
 .ee-ftotal b{font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
 .ee-ftotal .rt{margin-left:auto;color:#f7c948;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ee-fmuted{margin-top:7px;font-size:9.5px;color:#758094;line-height:1.5;letter-spacing:-.01em}
+
+/* ════════════════════════════════════════════════════════════════
+   v244 — 캐릭터 빠른 전환 칩 줄 (모든 탭 · 메뉴 탭 바 바로 밑)
+   · 다크 알약(#141414 · 1px #333 · radius 999px · 흰 글자) + 안쪽 ×
+   · 활성 캐릭터 칩만 빨간 테두리(#ef4444)로 또렷하게
+   · 한 줄 가로 스크롤(스크롤바 숨김) — 320/390/430px 가로 넘침 0
+   ════════════════════════════════════════════════════════════════ */
+.qsw{width:100%;max-width:980px;margin:0 auto;padding:7px 12px 8px;min-width:0}
+.qsw[hidden]{display:none!important}
+.qsw-row{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;min-width:0;width:100%;
+  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none;padding:1px 0}
+.qsw-row::-webkit-scrollbar{display:none;width:0;height:0}
+.qsw-pill{flex:0 0 auto;display:inline-flex;align-items:center;height:38px;min-height:38px;
+  background:#141414;border:1px solid #333333;border-radius:999px;overflow:hidden;
+  line-height:1;white-space:nowrap;box-sizing:border-box;transition:border-color .15s,background .15s}
+.qsw-pill.on{border-color:#ef4444;background:#1c1114;box-shadow:0 0 0 1px rgba(239,68,68,.28),0 0 10px rgba(239,68,68,.14)}
+.qsw-nm{-webkit-appearance:none;appearance:none;border:0;background:transparent;color:#ffffff;font-family:inherit;
+  font-size:15px;font-weight:700;letter-spacing:-.03em;line-height:1;padding:0 3px 0 15px;margin:0;
+  height:100%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.qsw-x{-webkit-appearance:none;appearance:none;border:0;background:transparent;color:#838b9d;font-family:inherit;
+  font-size:17px;font-weight:500;line-height:1;padding:0 11px 0 5px;margin:0;
+  height:100%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.qsw-pill.on .qsw-x{color:#b4bbc9}
+.qsw-nm:active,.qsw-x:active{background:rgba(255,255,255,.07)}
+.qsw-nm:focus-visible,.qsw-x:focus-visible{outline:2px solid rgba(239,68,68,.6);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -1101,7 +1128,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=243" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
+        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=244" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1125,6 +1152,10 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     <button class="tab" id="tb4" data-tab="4" type="button" role="tab" aria-selected="false" aria-controls="p4" title="티어 · 계산기">티어·계산</button>
     <button class="tab" id="tb6" data-tab="6" type="button" role="tab" aria-selected="false" aria-controls="p6" title="직업 정보">직업</button>
   </nav>
+  <!-- v244 — 캐릭터 빠른 전환 칩 줄 (모든 탭 · 메뉴 탭 바 바로 밑 · 저장한 캐릭터가 있을 때만 표시) -->
+  <div class="qsw" id="qsw" hidden aria-label="즐겨찾기 캐릭터 빠른 전환">
+    <div class="qsw-row" id="qswrow"></div>
+  </div>
 </div>
 
 <div class="wrap">
@@ -1180,6 +1211,18 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     </div>
   </div>
 
+  <!-- v244 — 빠른 전환 칩 삭제 확인 팝업 (알약 안 × → 이 팝업의 빨간 [삭제]) -->
+  <div class="c5m-bd" id="c5qsm" hidden role="dialog" aria-modal="true" aria-labelledby="c5qst">
+    <div class="c5m-box c5unreg-box">
+      <div class="c5m-hd"><span class="c5m-t" id="c5qst">즐겨찾기 삭제</span><button type="button" class="c5m-x" id="c5qsx" aria-label="닫기">✕</button></div>
+      <div class="c5unreg-body" id="c5qsbody"></div>
+      <div class="c5m-ft c5unreg-ft">
+        <button type="button" class="c5m-cancel" id="c5qsno">유지</button>
+        <button type="button" class="c5m-ok" id="c5qsyes">삭제</button>
+      </div>
+    </div>
+  </div>
+
   <main id="app"></main>
 
   <div class="hmeta footmeta mono" id="hmeta" title="시즌 5 · 매일 10:00 업데이트 · 마지막 API 갱신 시각">
@@ -1209,30 +1252,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=243" defer></script>
-<script src="c5_item_icons.js?v=243" defer></script>
-<script src="c5_skill_icons.js?v=243" defer></script>
-<script src="c5_calc.js?v=243" defer></script>
-<script src="c5_hero.js?v=243" defer></script>
+<script src="c5_icons.js?v=244" defer></script>
+<script src="c5_item_icons.js?v=244" defer></script>
+<script src="c5_skill_icons.js?v=244" defer></script>
+<script src="c5_calc.js?v=244" defer></script>
+<script src="c5_hero.js?v=244" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=243" defer></script>
-<script src="c5_jobs_p2.js?v=243" defer></script>
-<script src="c5_jobs_p3.js?v=243" defer></script>
-<script src="c5_jobs_hexa.js?v=243" defer></script>
+<script src="c5_jobs_data.js?v=244" defer></script>
+<script src="c5_jobs_p2.js?v=244" defer></script>
+<script src="c5_jobs_p3.js?v=244" defer></script>
+<script src="c5_jobs_hexa.js?v=244" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=243" defer></script>
-<script src="class_coef_extra.js?v=243" defer></script>
-<script src="core.js?v=243" defer></script>
-<script src="c5_spec.js?v=243" defer></script>
+<script src="job_cuts_extra.js?v=244" defer></script>
+<script src="class_coef_extra.js?v=244" defer></script>
+<script src="core.js?v=244" defer></script>
+<script src="c5_spec.js?v=244" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=243" defer></script>
-<script src="c5_tab_dash.js?v=243" defer></script>
-<script src="c5_gh_nexon.js?v=243" defer></script>
-<script src="c5_tab_road.js?v=243" defer></script>
-<script src="c5_janus_imgs.js?v=243" defer></script>
-<script src="c5_janus_imgs2.js?v=243" defer></script>
-<script src="c5_janus_imgs3.js?v=243" defer></script>
-<script src="c5_tab_rest.js?v=243" defer></script>
+<script src="c5_goal.js?v=244" defer></script>
+<script src="c5_tab_dash.js?v=244" defer></script>
+<script src="c5_gh_nexon.js?v=244" defer></script>
+<script src="c5_tab_road.js?v=244" defer></script>
+<script src="c5_janus_imgs.js?v=244" defer></script>
+<script src="c5_janus_imgs2.js?v=244" defer></script>
+<script src="c5_janus_imgs3.js?v=244" defer></script>
+<script src="c5_tab_rest.js?v=244" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3580,7 +3623,7 @@ function paintDday(){
     if (htEl) htEl.textContent = isChW ? "챌린저스 가이드" : "메이플 가이드";
     var hlgEl = document.getElementById('hlogo');
     if (hlgEl) {
-      hlgEl.src = isChW ? "assets/challengers-logo.png?v=243" : "assets/icon-192.png?v=243";
+      hlgEl.src = isChW ? "assets/challengers-logo.png?v=244" : "assets/icon-192.png?v=244";
       hlgEl.alt = isChW ? "챌린저스 월드" : "메이플 가이드";
     }
     try { document.title = isChW ? "챌린저스 가이드" : "메이플 가이드"; } catch (eDT) {}
@@ -3665,6 +3708,8 @@ function paint(){
     try { paintBody(app); } finally { _IN_PAINT = false; }
     /* v173 — 캐릭터가 바뀌거나 등록될 때도 헤더 시즌 배지(일반 월드 숨김)를 다시 맞춰요 */
     try { paintDday(); } catch (eDD) {}
+    /* v244 — 빠른 전환 칩 줄도 지금 캐릭터(활성 강조)·목록에 맞춰 다시 */
+    try { paintQsBar(); } catch (eQsB) {}
   } finally {
     try { DEV.endMemo(); } catch (eM1) {}
   }
@@ -4059,6 +4104,22 @@ function onAppClick(e){
     var urN = String(state.name || savedCharName() || "");
     if (!urN){ setHint('등록된 캐릭터가 없어요 — 닉네임을 넣고 <b>등록</b>하면 지울 수 있어요'); return; }
     openUnregModal(urN);
+    return;
+  }
+  /* v244 — 7×6 장비창 가운데 캐릭터 이미지 우측 상단 별표(data-fav) → 즐겨찾기 넣기/빼기 → 빠른 전환 칩 줄에 바로 */
+  var fv = t && t.closest ? t.closest('[data-fav]') : null;
+  if (fv){
+    var fvN = String(state.name || '').trim();
+    if (!fvN || !(state.data && state.data.ok)){
+      setHint('캐릭터를 먼저 불러오면 우측 상단 별표로 즐겨찾기를 넣고 뺄 수 있어요');
+      return;
+    }
+    var fvWas = qsHas(fvN);
+    var fvNow = qsToggle(fvN);
+    try { paint(); } catch (eFvP) {}
+    if (fvNow === null) setHint('즐겨찾기는 <b>' + QS_MAX + '명</b>까지예요 — 칩의 ×로 먼저 하나 빼 주세요');
+    else if (fvNow) setHint('<b>' + esc(fvN) + '</b> 즐겨찾기 <b>추가</b> — 메뉴 탭 바로 밑 빠른 전환 칩에 올라왔어요');
+    else if (fvWas) setHint('<b>' + esc(fvN) + '</b> 즐겨찾기 <b>해제</b> — 빠른 전환 칩에서 뺐어요');
     return;
   }
   /* 직접 고른 직업 지우기 — API 직업으로 돌아간다 */
@@ -5388,6 +5449,174 @@ function confirmUnregModal(){
   catch (eUr) { setHint('등록 취소에 실패했어요 — 잠시 뒤 다시 시도해 주세요'); }
   return true;
 }
+/* ══════════════════════════════════════════════════════════════════════
+   v244 — 캐릭터 즐겨찾기 · 빠른 전환 칩 (모든 탭 · 메뉴 탭 바 바로 밑)
+   · 사용자 지시(12-31 06:16~06:36 KST): IMG_5067 알약 모양(다꺼 · 뢰잔) · IMG_5068 빨간 동그라미 자리(탭 바 바로 밑)
+     「캐릭옆에X표시도넣어」「삭제가능하게」「누르면팝업나와서삭제할거냐물어보고」「정렬잘맞추고」
+     「모든메뉴탭 바로밑에나오개하면될듯」「다른캐릭터누르면 상단이름이랑」「상단캐릭터이름도」「오류사항없게해」
+     → 06:35 「그거말고 캐릭터이미지우측상단모서리에 별표를 넣자」: 검색 자동 추가는 빼고, 7×6 장비창 가운데
+       캐릭터 이미지 우측 상단 별표(c5_tab_dash.js · data-fav)로 «즐겨찾기한 캐릭만» 이 칩 줄에 올라와요.
+   · 목록은 localStorage ch5_qs_v1 (즐겨찾기한 이름 배열 · 별표 누른 순서 그대로 · 최대 12명)
+   · 이름을 누르면 query(name, false) — 기존 조회 경로 그대로라 검색창 · 헤더 이름/로고/시즌 배지 · 탭 내용이 함께 바뀌어요
+   · × 를 누르면 확인 팝업(#c5qsm) → [삭제] 는 즐겨찾기에서만 빼요(지금 화면·캐릭터 기록은 그대로 · 별표는 ☆로) */
+var QS_KEY = 'ch5_qs_v1';
+var QS_MODAL_ID = 'c5qsm';
+var QS_MAX = 12;
+var _qsPending = '';
+var _qsSig = '';
+function qsList(){
+  try {
+    var o = JSON.parse(LS.get(QS_KEY) || '[]');
+    if (!o || Object.prototype.toString.call(o) !== '[object Array]') return [];
+    var out = [], seen = {}, i, v;
+    for (i = 0; i < o.length; i++){
+      v = String(o[i] == null ? '' : o[i]).trim();
+      if (!v || seen[v]) continue;
+      seen[v] = 1; out.push(v);
+      if (out.length >= QS_MAX) break;
+    }
+    return out;
+  } catch (e) { return []; }
+}
+function qsWrite(a){
+  try { LS.set(QS_KEY, JSON.stringify(a || [])); } catch (e) {}
+}
+function qsAdd(name){
+  name = String(name || '').trim();
+  if (!name) return false;
+  var a = qsList();
+  if (a.indexOf(name) >= 0) return false;
+  if (a.length >= QS_MAX) return false;
+  a.push(name);
+  qsWrite(a);
+  return true;
+}
+function qsRemove(name){
+  name = String(name || '').trim();
+  var a = qsList(), out = [], hit = false, i;
+  for (i = 0; i < a.length; i++){ if (a[i] === name) { hit = true; continue; } out.push(a[i]); }
+  if (hit) qsWrite(out);
+  return hit;
+}
+function qsHas(name){
+  name = String(name || '').trim();
+  return !!name && qsList().indexOf(name) >= 0;
+}
+/* 별표 토글 — 새 상태(true 넣음 · false 뺐음) · null 이면 할 수 없음(빈 이름·12명 초과) */
+function qsToggle(name){
+  name = String(name || '').trim();
+  if (!name) return null;
+  if (qsHas(name)) { qsRemove(name); return false; }
+  if (qsList().length >= QS_MAX) return null;
+  qsAdd(name);
+  return true;
+}
+function qsBarHtml(){
+  var a = qsList();
+  if (!a.length) return '';
+  var cur = String(state.name || '').trim(), h = '', i, nm, on;
+  for (i = 0; i < a.length; i++){
+    nm = a[i]; on = !!cur && nm === cur;
+    h += '<span class="qsw-pill' + (on ? ' on' : '') + '">'
+      + '<button type="button" class="qsw-nm" data-qssw="' + esc(nm) + '"' + (on ? ' aria-current="true"' : '') + ' title="' + esc(nm) + ' 전환">' + esc(nm) + '</button>'
+      + '<button type="button" class="qsw-x" data-qsdel="' + esc(nm) + '" aria-label="' + esc(nm) + ' 목록에서 삭제" title="목록에서 삭제">×</button>'
+      + '</span>';
+  }
+  return h;
+}
+function paintQsBar(){
+  try {
+    var bar = document.getElementById('qsw');
+    var row = document.getElementById('qswrow');
+    if (!bar || !row) return;
+    var h = qsBarHtml();
+    if (h !== _qsSig){ _qsSig = h; row.innerHTML = h; }
+    bar.hidden = !h;
+    if (!h) return;
+    /* 활성 칩이 가로로 가려졌으면 그 칩이 보이게만 옆으로 밀어요(세로 스크롤은 건드리지 않음) */
+    try {
+      var onEl = row.querySelector ? row.querySelector('.qsw-pill.on') : null;
+      if (onEl && typeof row.scrollLeft === 'number' && row.getBoundingClientRect && onEl.getBoundingClientRect && row.clientWidth){
+        var rr = row.getBoundingClientRect(), or = onEl.getBoundingClientRect();
+        if (or.left < rr.left) row.scrollLeft -= (rr.left - or.left) + 8;
+        else if (or.right > rr.right) row.scrollLeft += (or.right - rr.right) + 8;
+      }
+    } catch (eSc) {}
+  } catch (e) {}
+}
+function qsSwitch(name){
+  name = String(name || '').trim();
+  if (!name) return false;
+  if (state.loading) return false;
+  /* 이미 보고 있는 캐릭터면 다시 조회하지 않아요 */
+  if (String(state.name || '').trim() === name && state.data && state.data.ok
+      && String(state.data.name || '') === name) return false;
+  /* 검색창 이름을 바로 그 캐릭터로 — 조회 실패(null·오류)면 query 가 이전 닉네임으로 되돌려요 */
+  try { restoreNickInput(name); } catch (eN) { var ni = document.getElementById('nick'); if (ni) ni.value = name; }
+  clearErr();
+  setHint("'" + esc(name) + "' 로 전환하는 중…");
+  try { query(name, false); } catch (eQ) { return false; }
+  return true;
+}
+function onQsClick(e){
+  var t = e && e.target;
+  if (!t || !t.closest) return;
+  var del = t.closest('[data-qsdel]');
+  if (del){
+    /* × 는 이름 전환으로 번지지 않게 — 이벤트도 여기서 끊어요 */
+    try { if (e.stopPropagation) e.stopPropagation(); } catch (e0) {}
+    try { if (e.preventDefault) e.preventDefault(); } catch (e1) {}
+    var dn = String(del.getAttribute('data-qsdel') || '').trim();
+    if (dn) openQsDelModal(dn);
+    return;
+  }
+  var sw = t.closest('[data-qssw]');
+  if (!sw) return;
+  var nm = String(sw.getAttribute('data-qssw') || '').trim();
+  if (nm) qsSwitch(nm);
+}
+function openQsDelModal(name){
+  var el = document.getElementById(QS_MODAL_ID);
+  name = String(name || '').trim();
+  if (!el || !name) return false;
+  _qsPending = name;
+  var bd = document.getElementById('c5qsbody');
+  if (bd){
+    /* 받침에 맞춰 «다꺼를 · 뢰잔을» (한글이 아니면 «을» 쪽) */
+    var lc = name.charAt(name.length - 1), lcode = lc.charCodeAt(0);
+    var hasJ = (lcode >= 0xAC00 && lcode <= 0xD7A3) ? ((lcode - 0xAC00) % 28) !== 0 : true;
+    bd.innerHTML = '<b>' + esc(name) + '</b>' + (hasJ ? '을' : '를') + ' 목록에서 삭제할까요?'
+      + '<span class="c5unreg-sub">지금 보고 있는 화면과 캐릭터 기록은 그대로 남아요</span>';
+  }
+  el.hidden = false;
+  try { syncModalScrollLock(); } catch (eSL) {}
+  return true;
+}
+function closeQsDelModal(){
+  var el = document.getElementById(QS_MODAL_ID);
+  if (el) el.hidden = true;
+  _qsPending = '';
+  try { syncModalScrollLock(); } catch (eSL) {}
+  return true;
+}
+function confirmQsDelModal(){
+  var nm = _qsPending;
+  var el = document.getElementById(QS_MODAL_ID);
+  if (el) el.hidden = true;
+  _qsPending = '';
+  try { syncModalScrollLock(); } catch (eSL) {}
+  if (!nm) return false;
+  var hit = false;
+  try { hit = qsRemove(nm); } catch (eR) {}
+  /* 별표(★)도 바로 ☆로 돌아가게 — 화면을 다시 그려요(활성 캐릭터 칩이었으면 별표가 꺼져요) */
+  try { paint(); } catch (eP) {}
+  try { paintQsBar(); } catch (eB) {}
+  if (hit){
+    var isCur = String(state.name || '').trim() === nm;
+    setHint('즐겨찾기에서 <b>' + esc(nm) + '</b> 칩을 뺐어요' + (isCur ? ' — 지금 보고 있는 화면은 그대로예요' : ''));
+  }
+  return hit;
+}
 function snapshotCharState(){
   var ni = document.getElementById('nick');
   return {
@@ -5993,6 +6222,19 @@ function bind(){
   if (urYes && urYes.addEventListener) urYes.addEventListener('click', function(){ confirmUnregModal(); });
   if (urBox && urBox.addEventListener) urBox.addEventListener('click', function(ev){
     if (ev && ev.target === urBox) closeUnregModal();
+  });
+  /* v244 — 캐릭터 빠른 전환 칩 줄(#qsw · 모든 탭 공통) · 삭제 확인 팝업(#c5qsm) 리스너 */
+  var qswBar = document.getElementById('qsw');
+  if (qswBar && qswBar.addEventListener) qswBar.addEventListener('click', onQsClick);
+  var qsm = document.getElementById('c5qsm');
+  var qsmX = document.getElementById('c5qsx');
+  var qsmNo = document.getElementById('c5qsno');
+  var qsmYes = document.getElementById('c5qsyes');
+  if (qsmX && qsmX.addEventListener) qsmX.addEventListener('click', function(){ closeQsDelModal(); });
+  if (qsmNo && qsmNo.addEventListener) qsmNo.addEventListener('click', function(){ closeQsDelModal(); });
+  if (qsmYes && qsmYes.addEventListener) qsmYes.addEventListener('click', function(){ confirmQsDelModal(); });
+  if (qsm && qsm.addEventListener) qsm.addEventListener('click', function(ev){
+    if (ev && ev.target === qsm) closeQsDelModal();
   });
   syncKeyBtn();
 
@@ -7269,6 +7511,19 @@ if (window.CH5) {
   window.CH5.openUnregModal = openUnregModal;
   window.CH5.closeUnregModal = closeUnregModal;
   window.CH5.confirmUnregModal = confirmUnregModal;
+  /* v244 — 캐릭터 즐겨찾기 · 빠른 전환 칩 (테스트·다른 모듈 공용) */
+  window.CH5.qsList = qsList;
+  window.CH5.qsAdd = qsAdd;
+  window.CH5.qsRemove = qsRemove;
+  window.CH5.qsHas = qsHas;
+  window.CH5.qsToggle = qsToggle;
+  window.CH5.qsSwitch = qsSwitch;
+  window.CH5.qsBarHtml = qsBarHtml;
+  window.CH5.paintQsBar = paintQsBar;
+  window.CH5.onQsClick = onQsClick;
+  window.CH5.openQsDelModal = openQsDelModal;
+  window.CH5.closeQsDelModal = closeQsDelModal;
+  window.CH5.confirmQsDelModal = confirmQsDelModal;
   window.CH5.applyManualAll = applyManualAll;   /* 52차 (v131 P1) — [적용]·[완료] 저장 요약을 테스트가 직접 확인 */
   window.CH5.syncMaccPrefs = syncMaccPrefs;
   window.CH5.maccPrefClick = onMaccPrefClick;
@@ -7385,6 +7640,8 @@ document.addEventListener("keydown", function (ev) {
       if (el.id === "c5bossm") { try { closeBossModal(); } catch (eB) { el.hidden = true; } }
       /* v240 — 캐릭터 등록 취소 확인 팝업 */
       if (el.id === "c5unregm") { try { closeUnregModal(); } catch (eU) { el.hidden = true; } }
+      /* v244 — 빠른 전환 칩 삭제 확인 팝업 */
+      if (el.id === "c5qsm") { try { closeQsDelModal(); } catch (eQ) { el.hidden = true; } }
       break;
     }
   }

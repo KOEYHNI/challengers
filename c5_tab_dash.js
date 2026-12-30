@@ -6030,6 +6030,13 @@
     "#app .c5d-eqavabadge{min-height:0}",   /* v160 — #app button{min-height:44px} 무시하고 슬림 버튼으로 */
     ".c5d-eqpsw span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}",
     ".c5d-eqpsw svg{width:9px;height:9px;flex:none;display:block;color:#9aa2b2}",
+    /* v244 — 캐릭터 이미지 우측 상단 모서리 즐겨찾기 별표 버튼(IMG_5071 둥근 사각 다크 테두리) */
+    ".c5d-eqfav{position:absolute;top:4px;right:4px;z-index:3;width:30px;height:30px;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(16,17,20,.6);border:1px solid rgba(255,255,255,.18);cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}",
+    "#app .c5d-eqfav{min-height:0}",
+    ".c5d-eqfav:active{background:rgba(34,36,42,.85)}",
+    ".c5d-eqfav svg{width:19px;height:19px;display:block;overflow:visible;pointer-events:none}",
+    ".c5d-eqfav.on{border-color:rgba(239,68,68,.62);background:rgba(36,14,17,.66);box-shadow:0 0 8px rgba(239,68,68,.26)}",
+    ".c5d-eqfav.on svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6)) drop-shadow(0 0 3px rgba(239,68,68,.55))}",
     /* v160 — 프리셋 변경 팝오버(자동 · 프리셋 1~3 · 지금 장착) */
     ".c5d-eqpsov{position:fixed;inset:0;z-index:1325;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px 14px}",
     ".c5d-eqpscard{width:100%;max-width:320px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#19191c 0%,#101013 100%);padding:13px 12px 11px;box-shadow:0 18px 44px rgba(0,0,0,.55)}",
@@ -9563,6 +9570,42 @@
     try { if (typeof root.__c5Paint === "function") root.__c5Paint(); } catch (e3) {}
     try { if (typeof root.__c5PresetHint === "function") root.__c5PresetHint(); } catch (e4) {}
   }
+  /* v244 — 캐릭터 즐겨찾기 별표(☆/★) — 7×6 장비창 가운데 캐릭터 이미지 우측 상단 모서리
+     · 사용자 지시(12-31 06:35~06:36): 「캐릭터이미지우측상단모서리에 별표를 넣자」 · IMG_5071 둥근 사각 다크 버튼
+       「별처럼입체적으로표현해줘」 → 「빨간색으로하자」(금색 → 루비/레드 3D 패싯 그라데이션) · 「즐겨찾기되있능건 상시떠야하고」
+     · 10개 삼각 패싯: 빛 받는 5면(c5favLit 밝은 빨강 그라데이션) · 그늘 5면(c5favDim 진한 빨강) + 스페큘러 하이라이트 선
+     · 안 켜져 있으면 투명한 테두리 별(☆)만 — 클릭은 index.html onAppClick 의 [data-fav] 가지가 받아요 */
+  var FAV_STAR_D = "M12 3.1 L14.44 9.04 L20.84 9.53 L15.95 13.68 L17.47 19.92 L12 16.55 L6.53 19.92 L8.05 13.68 L3.16 9.53 L9.56 9.04 Z";
+  var FAV_TRI = [
+    "M12 12.4 L12 3.1 L14.44 9.04 Z", "M12 12.4 L14.44 9.04 L20.84 9.53 Z",
+    "M12 12.4 L20.84 9.53 L15.95 13.68 Z", "M12 12.4 L15.95 13.68 L17.47 19.92 Z",
+    "M12 12.4 L17.47 19.92 L12 16.55 Z", "M12 12.4 L12 16.55 L6.53 19.92 Z",
+    "M12 12.4 L6.53 19.92 L8.05 13.68 Z", "M12 12.4 L8.05 13.68 L3.16 9.53 Z",
+    "M12 12.4 L3.16 9.53 L9.56 9.04 Z", "M12 12.4 L9.56 9.04 L12 3.1 Z"
+  ];
+  var FAV_LIT = [1, 3, 5, 8, 9];
+  function favStarSvg(on) {
+    if (!on) {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+        + '<path d="' + FAV_STAR_D + '" fill="rgba(255,255,255,.06)" stroke="rgba(228,233,244,.66)" stroke-width="1.5" stroke-linejoin="round"/>'
+        + '</svg>';
+    }
+    var s = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><defs>'
+      + '<linearGradient id="c5favLit" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="17" y2="20">'
+      + '<stop offset="0" stop-color="#ffd6d6"/><stop offset=".34" stop-color="#ff8a8a"/><stop offset=".72" stop-color="#ef4444"/><stop offset="1" stop-color="#dc2626"/>'
+      + '</linearGradient>'
+      + '<linearGradient id="c5favDim" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="18" y2="21">'
+      + '<stop offset="0" stop-color="#e23c3c"/><stop offset=".5" stop-color="#b91c1c"/><stop offset="1" stop-color="#7f1d1d"/>'
+      + '</linearGradient></defs>';
+    for (var i = 0; i < 10; i++) {
+      s += '<path d="' + FAV_TRI[i] + '" fill="url(#' + (FAV_LIT.indexOf(i) >= 0 ? 'c5favLit' : 'c5favDim') + ')"/>';
+    }
+    s += '<path d="' + FAV_STAR_D + '" fill="none" stroke="rgba(127,29,29,.85)" stroke-width=".45" stroke-linejoin="round"/>'
+      + '<path d="M12 3.1 L9.56 9.04 L3.16 9.53" fill="none" stroke="#ffffff" stroke-opacity=".6" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<ellipse cx="11" cy="8.6" rx="1.35" ry="1.9" fill="#ffffff" opacity=".34" transform="rotate(-24 11 8.6)"/>'
+      + '</svg>';
+    return s;
+  }
   function eqGridHtml(d0) {
     var model = eqGridModel(eqItemsFor(d0));
     var cells = '', i;
@@ -9572,8 +9615,13 @@
       ? '<img src="' + img + '" crossorigin="anonymous" referrerpolicy="no-referrer" alt="' + esc((d0 && d0.name) || "") + '" onload="if(window.C5_TAB_DASH)window.C5_TAB_DASH.centerAvaImg(this)">'
       : silhouette();
     var badge = eqBadgeText(d0);
+    /* v244 — 우측 상단 모서리 별표: 즐겨찾기한 캐릭터면 ★ 상시 표시(별표 누른 캐릭만 빠른 전환 칩에 올라와요) */
+    var favOn = false;
+    try { favOn = !!(root.CH5 && typeof root.CH5.qsHas === "function" && root.CH5.qsHas((d0 && d0.name) || "")); } catch (eFv) {}
+    var favBtn = '<button type="button" class="c5d-eqfav' + (favOn ? ' on' : '') + '" id="c5dEqFavBtn" data-fav="1" aria-pressed="' + (favOn ? 'true' : 'false') + '" aria-label="' + esc(((d0 && d0.name) || "") + " 즐겨찾기") + '" title="' + (favOn ? '즐겨찾기 해제' : '즐겨찾기에 추가 (빠른 전환 칩)') + '">' + favStarSvg(favOn) + '</button>';
     var mid = '<div class="c5d-eqava" style="grid-column:3/6;grid-row:1/5">'
       + '<div class="c5d-eqavain">' + ava + '</div>'
+      + favBtn
       + (badge ? '<button type="button" class="c5d-eqavabadge c5d-eqpsw" id="c5dEqPsBtn" data-eqpsopen="1" aria-haspopup="dialog" aria-expanded="false" title="장비 프리셋 변경" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqPresetOpen)window.C5_TAB_DASH.eqPresetOpen(this)"><span>' + esc(badge) + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' : '')
       + '</div>';   /* v159 — 무기·보조무기·엠블렘 아래 3~5열 6행 빈 슬롯 박스 3개는 그리지 않아요(투명한 빈 공간) */
     return '<div class="c5d-eqbox"><div class="c5d-eqbox-h">EQUIPMENT INVENTORY</div>'
