@@ -1059,12 +1059,17 @@ def _scheduler(sched):
             rec = nm + "|" + diff
             if rec not in cleared:
                 cleared.append(rec)
+    guild_suro = None
     for c in _rows(sched.get("weekly_contents")):
         nm = (c.get("content_name") or "").strip()
         if not nm:
             continue
         if str(c.get("registration_flag")) == "true":
             registered.append(nm)
+        # v237 — 이번 주 길드 지하 수로 완료 여부만 내려준다(점수 now_count 는 응답에 담지 않음).
+        #  · 주간 목록에 항목이 있을 때(길드 있는 캐릭 · scheduler 200)만 값이 있고, 없으면 null → 앱은 막대를 숨긴다.
+        if nm == "[길드] 지하 수로":
+            guild_suro = {"done": _int(c.get("now_count")) > 0}
     for c in _rows(sched.get("daily_contents")):
         if str(c.get("registration_flag")) == "true":
             nm = (c.get("content_name") or "").strip()
@@ -1077,6 +1082,7 @@ def _scheduler(sched):
         "weekly_limit": _int(sched.get("weekly_boss_clear_limit_count")),
         "registered_weekly": registered,
         "registered_daily": daily,
+        "guild_suro": guild_suro,               # v237 — {"done": bool} | None (길드 수로 항목 있을 때만)
     }
 
 

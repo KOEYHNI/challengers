@@ -573,10 +573,13 @@ function parseScheduler(sched) {
       if (!cleared.includes(rec)) cleared.push(rec);
     }
   }
+  let guildSuro = null;
   for (const c of rows(s.weekly_contents)) {
     const nm = String(c.content_name || "").trim();
     if (!nm) continue;
     if (flagTrue(c.registration_flag)) registered.push(nm);
+    /* v237 — 이번 주 길드 지하 수로 완료 여부만(점수 now_count 는 응답에 담지 않음) · 항목 있을 때만(길드 있는 캐릭) */
+    if (nm === "[길드] 지하 수로") guildSuro = { done: intVal(c.now_count) > 0 };
   }
   for (const c of rows(s.daily_contents)) {
     if (!flagTrue(c.registration_flag)) continue;
@@ -589,7 +592,8 @@ function parseScheduler(sched) {
     weekly_clears: intVal(s.weekly_boss_clear_count),
     weekly_limit: intVal(s.weekly_boss_clear_limit_count),
     registered_weekly: registered,
-    registered_daily: daily
+    registered_daily: daily,
+    guild_suro: guildSuro                /* v237 — { done: bool } | null */
   };
 }
 

@@ -1,3 +1,17 @@
+## v237 (2026-12-30 19:30 KST · 🚰 현황판 「오늘의 코멘트」 맨 위에 「이번 주 수로」 완료 여부 한 줄 막대 추가)
+
+- **사용자 지시**: "이번주수로쳤는지여부만 앱에나오게하고싶은데" · "api로조회되는캐릭만" · "오늘의코멘트상단에어때" · "아니다a로해" · "수로안치면 이번주수로가비활성화로알려주고 쳤으면 활성화된거처럼나왔으면좋겠는데" · "빨간색으로해줘".
+- **배치(Layout A)**: 「오늘의 코멘트」 카드 맨 위(3칸 `.c5d-eta` 바로 위)에 한 줄 가로 막대 — 왼쪽 「이번 주 수로」 · 오른쪽 상태 알약 「완료」/「미완료」. 점수(`now_count`)는 UI·API 응답 어디에도 담지 않아요(완료 여부 boolean 만).
+  - **완료(`done: true`) — 빨간 활성**: 배경 `rgba(239,68,68,.10)` · 테두리 `rgba(239,68,68,.42)` · 빨간 점 `#ef4444`(+ `rgba(239,68,68,.20)` 링) · 글자 `#f1f5f9` · 알약 「완료」(`rgba(239,68,68,.20)` 배경 / `rgba(239,68,68,.55)` 테두리 / `#ffd0d0` 글자).
+  - **미완료(`done: false`) — 회색 비활성**: 배경 `#141416` · 테두리 `#26262a` · 점 `#3f3f46` · 글자 `#6b7280` · 알약 「미완료」(`#1c1c1f` / `#2e2e33` / `#6b7280`).
+  - **데이터 없음**(미조회 · `scheduler` null · `guild_suro` null/누락 — 비계정 캐릭): 막대 자체를 그리지 않아 빈 칸·오류 문구가 없어요.
+- **백엔드(추가 API 호출 0)**: `/api/char`가 이미 부르는 `scheduler/character-state`(`date` 없이 = 오늘 실시간) 응답의 `weekly_contents`에서 `[길드] 지하 수로` 항목을 찾아 `now_count > 0`을 `scheduler.guild_suro = { done: bool }`로 내려줘요. 항목이 없으면 `null`, 스케줄러 응답이 실패(400 등)면 `scheduler` 자체가 `null` → 앱은 막대를 숨겨요. `app.py` `_scheduler` · `functions/api/char.js` `parseScheduler` · `c5_gh_nexon.js` `parseScheduler` 3곳 같은 규칙 · `now_count` 는 응답에 넣지 않음.
+- **실측(12-30 19:18 KST · 넥슨 Open API)**: `뢰잔`(챌린저스 Lv.282) 200 · `[길드] 지하 수로` `now_count` 12455 → `{done:true}` · `다꺼`(엘리시움 Lv.293) 200 · 86628 → `{done:true}` · `끄므늑`(챌린저스 비계정) `scheduler/character-state` 400 `OPENAPI00004` → `scheduler: null` → 막대 없음. `now_count` 0 가정 → `{done:false}`.
+- **프론트(`c5_tab_dash.js`)**: `suroBar(B)` 신설 + `etaBlock(B, c) = suroBar(B) + etaBlockInner(B, c)` 래퍼(3곳 반환 모두 앞에 붙음). `B.data.scheduler.guild_suro.done` 이 boolean 일 때만 그림 · `.c5d-suro` CSS 추가 · 다른 파일·새 파일 없음.
+- **버전**: `?v=237` 26곳 · `?v=236` 0곳 · 파일 80개 유지.
+- **검증**: 신규 `tests/c5/v237_test.py`(버전·소스·백엔드 3곳 실측 픽스처·quickjs 렌더 완료/미완료/없음/미조회/일반월드) · `v236_test.py` · `v235_test.py` · `render_test.py` · `dom_test.py`.
+- **배포**: KOEYHNI/challengers `main` → https://c5s.pages.dev/?v=237 · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update`.
+
 ## v236 (2026-12-30 11:45 KST · 🛠️ 12/30 마감 2종 공식 교차검증 반영 + core.js 도핑 «고정 포함» 정리 — 노블레스 이중 계상 제거·재적합)
 
 - **계기**: 12-30 10:38 사용자 승인("ㅇㅇ") → 인벤 2304 48684(12/30 «오늘(12/30)까지 해야 하는 것들 모음»)의 2건을 공식 원문으로 교차검증하고, v235 점검 메모의 core.js 미결(기본 도핑 13종·노블레스 이중 계상·쓸만한 스킬 액티브)을 정리했어요.

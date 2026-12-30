@@ -6621,6 +6621,18 @@
     /* 51차 (v130) — 일반 월드: «챌린저스 목표 —» 빈 카드 대신 전폭 한 줄 안내 */
     ".c5d-eta.gw .c5d-etanote{grid-column:1/-1;font-size:9px;line-height:1.45;color:#6b7385;padding:1px 2px 0}",
     ".c5d-eta.gw .c5d-etam{white-space:normal;overflow:visible;text-overflow:clip}",
+    /* v237 — 「이번 주 수로」 완료 여부 막대 (오늘의 코멘트 맨 위 · 한 줄 가로 · 점수는 표시 안 함) */
+    ".c5d-suro{display:flex;align-items:center;gap:8px;min-width:0;box-sizing:border-box;margin:0 0 7px;padding:6px 9px;",
+    "border-radius:9px;background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.42)}",
+    ".c5d-suro-d{width:7px;height:7px;border-radius:50%;flex:none;background:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.20)}",
+    ".c5d-suro-l{flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:800;letter-spacing:-.01em;line-height:1.3;color:#f1f5f9;",
+    "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5d-suro-p{flex:none;font-size:11px;font-weight:800;line-height:1.2;padding:3px 8px;border-radius:99px;white-space:nowrap;",
+    "background:rgba(239,68,68,.20);border:1px solid rgba(239,68,68,.55);color:#ffd0d0}",
+    ".c5d-suro.off{background:#141416;border-color:#26262a}",
+    ".c5d-suro.off .c5d-suro-d{background:#3f3f46;box-shadow:none}",
+    ".c5d-suro.off .c5d-suro-l{color:#6b7280}",
+    ".c5d-suro.off .c5d-suro-p{background:#1c1c1f;border-color:#2e2e33;color:#6b7280}",
     ".c5d-diagsec{min-width:0}",
     ".c5d-dtag{font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:99px;background:#1c1c1c;border:1px solid #2f2f2f;color:#8b93a6;white-space:nowrap}",
     ".c5d-dtag.w{color:#ffd0d0;background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.42)}",
@@ -8028,7 +8040,23 @@
       m: remainMemo + " · 보스 +" + comma(bossNeed) + "점 필요" + needHildeTxt + noBossHint
     };
   }
+  /* v237 — 「이번 주 수로」 완료 여부 한 줄 막대. /api/char scheduler.guild_suro({done:bool}) 가 있을 때만(길드 있는 캐릭)
+     · 완료 = 빨간 활성 · 미완료 = 회색 비활성 · 값이 없으면(미조회·비계정 캐릭) 아예 그리지 않는다 · 숫자 점수는 표시하지 않는다 */
+  function suroBar(B) {
+    var d = B && B.data;
+    var gs = d && d.scheduler && d.scheduler.guild_suro;
+    if (!gs || typeof gs.done !== "boolean") return "";
+    var on = gs.done === true;
+    return '<div class="c5d-suro' + (on ? "" : " off") + '" data-suro="' + (on ? "done" : "none") + '">'
+      + '<span class="c5d-suro-d"></span>'
+      + '<span class="c5d-suro-l">이번 주 수로</span>'
+      + '<span class="c5d-suro-p">' + (on ? "완료" : "미완료") + '</span>'
+      + '</div>';
+  }
   function etaBlock(B, c) {
+    return suroBar(B) + etaBlockInner(B, c);
+  }
+  function etaBlockInner(B, c) {
     var pr = B && typeof B.prefs === "function" ? B.prefs() : null;
     var goals = B && B.goals ? B.goals : {};
     var goal = (pr && goals[pr.goal]) || { name: "그랜드마스터", label: "285+그마", lv: 285, pt: 110000 };
