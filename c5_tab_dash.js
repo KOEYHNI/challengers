@@ -2354,14 +2354,29 @@
   /* 심볼 현황 */
   var SYM_ALIAS = { "소멸의여로": "소멸의 여로", "츄츄아일랜드": "츄츄 아일랜드", "여로": "소멸의 여로",
     "츄츄": "츄츄 아일랜드", "호텔아르크스": "아르크스", "카로테": "기어드락" };
+  /* v238 — 지금 레벨에서 모아 둔 성장치(s.growth). symTile 과 같은 보정: 아직 만렙이 아닌데
+     모은 성장치가 필요치 이상으로 오는 그랜드 심볼(예: 3,326/581)은 0으로 본다. */
+  function symCurGrowth(B, s) {
+    var g = num(s.growth), n = num(s.need);
+    var mm = symMaxOf(B, s, "");
+    if (!(num(s.level) >= mm.max) && n > 0 && g >= n) g = 0;
+    return Math.max(0, g);
+  }
   function symCalcOne(B, c, s) {
     if (!B.CALC || !B.CALC.symbols || typeof B.CALC.symbols.calc !== "function") return null;
     var sn = shortSym(s.name);
     var key = SYM_ALIAS[sn] || sn;
     var isCh = !(B.data && B.data.world && String(B.data.world).indexOf("챌린저스") < 0);
     return safe(function () {
-      return B.CALC.symbols.calc({ region: key, from: num(s.level), useArtifact: !isCh, useWeekly: true });
+      /* v238 — 모아 둔 성장치(current)를 넘겨 '남은 성장치'로 만렙 예상일을 계산해요(전에는 s.count 를 빼고 0부터 셈). */
+      return B.CALC.symbols.calc({ region: key, from: num(s.level), current: symCurGrowth(B, s), useArtifact: !isCh, useWeekly: true });
     }, null);
+  }
+  /* v238 — 가장 늦는 심볼의 실제 획득 속도 문구 (아케인 = 일 + 목요일 주간 240 · 어센틱/그랜드 = 하루 N개) */
+  function symRateCaption(daily, weekly) {
+    var d = Math.max(0, Math.round(num(daily))), w = Math.max(0, Math.round(num(weekly)));
+    if (w > 0) return "일 " + d + "개 + 목요일 주간 " + w + "개 기준";
+    return "하루 " + d + "개 기준";
   }
   function symMaxDateTxt(days) {
     if (!days || days <= 0) return "";
@@ -2410,7 +2425,7 @@
   }
   function symBlock(B, c) {
     var S = c.sym;
-    var i, r, last = 0, lastName = "";
+    var i, r, last = 0, lastName = "", lastEta = "", lastDaily = 0, lastWeekly = 0;
     /* 52차 (v131 P1) — 수동 레벨 모드에서는 심볼 수치도 «API 레벨 시점 기록»임을 밝힌다
        (수동 레벨 기준으로 다시 계산한 값이 아니어요) */
     var mixSym = manualLvMix(B.data);
@@ -2419,10 +2434,14 @@
         var s = list[k], mm = symMaxOf(B, s, "");
         if (num(s.level) <= 0 || num(s.level) >= mm.max) continue;
         var rc = safe(function () { return symCalcOne(B, c, s); }, null);
-        if (rc && rc.days > last) { last = rc.days; lastName = shortSym(s.name); }
+        if (rc && rc.days > last) {
+          last = rc.days; lastName = shortSym(s.name); lastEta = symEtaLabel(rc);
+          lastDaily = num(rc.daily); lastWeekly = num(rc.weekly);
+        }
       }
     }
     scan(S.arcane); scan(S.authentic); scan(S.grandList || []);
+    var symAny = (S.arcane || []).length + (S.authentic || []).length + ((S.grandList || []).length);
     var arcMax = num(S.arcMax) || 120, autMax = num(S.autMax) || 66, grandMax = num(S.grandMax) || 22;
     var h = '<div class="c5d-pb">'
       + '<div class="c5d-pbh"><span class="c5d-pi">' + symHeadIcon(B) + '</span><b>장착 심볼 정보</b>'
@@ -2443,8 +2462,8 @@
         + ' · 어센틱 심볼 <b>' + S.aut + '</b>/' + autMax + (S.aut < autMax ? ' · 다음 목표 <b>' + S.autNext + '</b>' : ' <b class="ok">완료</b>')
         + (S.grand > 0 ? ' · 그랜드 심볼 <b>' + S.grand + '</b>/' + grandMax + (S.grand < grandMax ? '' : ' <b class="ok">완료</b>') : '')
         + (last > 0
-          ? '<span class="c5d-sub2">가장 늦는 심볼은 <b>' + esc(lastName) + '</b> — ' + symEtaShort(last) + ' 만렙(' + last + '일) · 하루 30개 기준</span>'
-          : '<span class="c5d-sub2">하루 30개 기준</span>');
+          ? '<span class="c5d-sub2">가장 늦는 심볼은 <b>' + esc(lastName) + '</b> — ' + (lastEta || symEtaShort(last)) + ' 만렙(' + last + '일) · ' + symRateCaption(lastDaily, lastWeekly) + '</span>'
+          : (symAny > 0 ? '<span class="c5d-sub2">모든 심볼 만렙</span>' : ''));
     }
     h += '</div></div>';
     return h;
@@ -2492,6 +2511,12 @@
     var dt = addDays(todayD(), num(days));
     return (dt.getMonth() + 1) + "월" + dt.getDate() + "일";
   }
+  /* v238 — 계산기가 돌려준 도착일(eta "YYYY-MM-DD" · KST 기준)을 "M월 D일" 로. 없으면 days 로 계산 */
+  function symEtaLabel(r) {
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String((r && r.eta) || ""));
+    if (m) return Number(m[2]) + "월" + Number(m[3]) + "일";
+    return (r && r.days > 0) ? symEtaShort(r.days) : "";
+  }
   function symTile(B, c, s, kind, first) {
     var lvRaw = num(s.level);
     var mm = symMaxOf(B, s, kind), max = mm.max;
@@ -2505,7 +2530,7 @@
     var p = full ? 100
       : (n > 0 ? Math.min(100, Math.round(g / n * 100)) : Math.min(100, Math.round(lv / max * 100)));
     var r = (!full && lv > 0) ? safe(function () { return symCalcOne(B, c, s); }, null) : null;
-    var eta = (r && r.days > 0) ? symEtaShort(r.days) : "";
+    var eta = (r && r.days > 0) ? symEtaLabel(r) : "";
     var tip = s.name + " Lv." + lv
       + (n > 0 ? " · 모은 " + comma(g) + "/" + comma(n) : "")
       + (full ? " · 만렙" : (r && r.days > 0 ? " · 만렙까지 " + r.days + "일" : ""));

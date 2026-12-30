@@ -1415,10 +1415,27 @@
     for (var i = 0; i < SYMBOL_REGIONS.length; i++) if (SYMBOL_REGIONS[i].key === key) return SYMBOL_REGIONS[i];
     return null;
   }
+  /* v238 — 기준일(기본 오늘)을 KST 달력 날짜로 만든다. Intl 이 없으면 기기 현지 날짜. */
+  function symbolTodayKst() {
+    try {
+      var f = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
+      var parts = f.formatToParts(new Date()), o = {}, i;
+      for (i = 0; i < parts.length; i++) o[parts[i].type] = parts[i].value;
+      var y = int(o.year), mo = int(o.month), da = int(o.day);
+      if (y >= 2000 && mo >= 1 && da >= 1) {
+        var d = new Date(y, mo - 1, da, 12, 0, 0, 0);
+        if (!isNaN(d.getTime()) && d.getFullYear() === y && d.getMonth() === mo - 1 && d.getDate() === da) return d;
+      }
+    } catch (e) {}
+    return todayLocal();
+  }
   /**
    * 심볼 성장 계산(한 지역).
-   * opts = { region:"세르니움", from:1, to:11, useArtifact:true, useWeekly:true, perDayExtra:0 }
-   * 반환: { region, type, from, to, growth, meso, daily, perDay, days, mainStat }
+   * opts = { region:"세르니움", from:1, to:11, current:0, useArtifact:true, useWeekly:true, perDayExtra:0, today:"2026-12-30" }
+   *  · current(별칭 curGrowth) = 지금 레벨에서 모아 둔 성장치 — 총 필요 성장치에서 빼고 '남은 성장치'로 계산해요(기본 0 = 옛 동작).
+   *  · today = 기준일(Date 또는 "YYYY-MM-DD" · 기본 KST 오늘). 1일차는 다음 날(내일)부터라 오늘 남은 시간은 세지 않아요.
+   *  · 아케인 주간 240개는 240/7 평균이 아니라 '목요일 0시 초기화'를 그대로 시뮬레이션해요(매주 목요일 +240).
+   * 반환: { region, type, from, to, maxLevel, growth(남은), totalGrowth, curGrowth, meso, daily, weekly, perDay, days, eta, mainStat }
    */
   function symbolsCalc(opts) {
     opts = opts || {};
@@ -1427,28 +1444,47 @@
     var from = clamp(int(opts.from, 1) || 1, 1, max);
     var to = clamp(int(opts.to, max) || max, 1, max);
     if (to < from) to = from;
-    var growth = 0, meso = 0, i;
+    var totalGrowth = 0, meso = 0, i;
     for (i = from; i < to; i++) {
-      growth += symbolGrowthReq(reg.type, i);
+      totalGrowth += symbolGrowthReq(reg.type, i);
       meso += (reg.costs[i - 1] || 0) * 10000;
     }
-    var daily = reg.daily + (opts.useArtifact === false ? 0 : (SYMBOL_CONST.artifact[reg.type] || 0));
+    /* v238 — 모아 둔 성장치를 빼고 '진짜 남은 성장치'로 계산(기본 0 = 옛 동작 그대로). */
+    var curRaw = (opts.current != null ? opts.current : opts.curGrowth);
+    var curGrowth = clamp(int(curRaw, 0), 0, totalGrowth);
+    var growth = Math.max(0, totalGrowth - curGrowth);
+    var daily = reg.daily + (opts.useArtifact === false ? 0 : (SYMBOL_CONST.artifact[reg.type] || 0)) + Math.max(0, num(opts.perDayExtra, 0));
     var weekly = (reg.type === "arcane" && opts.useWeekly !== false ? SYMBOL_CONST.arcWeekly : 0);
-    var perDay = daily + weekly / 7 + num(opts.perDayExtra, 0);
+    var perDay = daily + weekly / 7;
+    /* v238 — 내일(1일차)부터 하루씩 더하기 · 목요일(getDay()===4)마다 주간 +240 · 남은 성장치를 채우면 멈춰요. */
+    var days = 0, eta = "";
+    if (growth > 0 && (daily > 0 || weekly > 0)) {
+      var base = parseDate(opts.today);
+      if (!base) base = symbolTodayKst();
+      var cur = cloneDate(base), acc = 0;
+      for (var k = 1; k <= 3650; k++) {
+        cur = addDays(cur, 1);
+        acc += daily;
+        if (weekly > 0 && cur.getDay() === 4) acc += weekly;   /* 목요일 주간 초기화 */
+        if (acc >= growth) { days = k; eta = ymd(cur); break; }
+      }
+    }
     return {
       region: reg.key, type: reg.type, from: from, to: to, maxLevel: max,
-      growth: growth, meso: meso, daily: daily, weekly: weekly,
-      perDay: perDay, days: perDay > 0 && growth > 0 ? Math.ceil(growth / perDay) : 0,
+      growth: growth, totalGrowth: totalGrowth, curGrowth: curGrowth,
+      meso: meso, daily: daily, weekly: weekly,
+      perDay: perDay, days: days, eta: eta,
       mainStat: SYMBOL_CONST.mainPerLevel[reg.type] * (to - from)
     };
   }
-  /* 여러 심볼 한꺼번에: { "세르니움": [현재, 목표], ... } */
+  /* 여러 심볼 한꺼번에: { "세르니움": [현재, 목표, 모은 성장치?], ... } */
   function symbolsCalcAll(levels, opts) {
     opts = opts || {};
     var rows = [], growth = 0, meso = 0, maxDays = 0;
     for (var key in levels) {
       var lv = levels[key] || [];
-      var r = symbolsCalc({ region: key, from: lv[0], to: lv[1], useArtifact: opts.useArtifact, useWeekly: opts.useWeekly });
+      var r = symbolsCalc({ region: key, from: lv[0], to: lv[1], current: lv[2],
+        useArtifact: opts.useArtifact, useWeekly: opts.useWeekly, today: opts.today, perDayExtra: opts.perDayExtra });
       rows.push(r); growth += r.growth; meso += r.meso; maxDays = Math.max(maxDays, r.days);
     }
     return { rows: rows, growth: growth, meso: meso, days: maxDays };
