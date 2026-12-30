@@ -5314,6 +5314,11 @@
   };
   /* 강화·잠재 단계별 배수 — 같은 부위라도 18성 레전이 노작보다 환산이 높다 */
   var PRICE_SPEC_MULT = { base: 0.15, u18: 0.85, l18: 1.0, l22: 1.25 };
+  /* v242 — 아이템 추천 윗잠(주 잠재) 최소 기준: «유니크 2줄»(potRank 3) 이상만 후보로 남겨요(사용자 2026-12-31: 「왜비슷한아아탬이중복으로뜨냐」·「에픽두줄」·「레전 유니크2줄이상으로」).
+     · potRank: 2 = 에픽 2줄 · 3 = 유니크 2줄 · 4 = 레전드리 2줄/2~3줄
+     · 잠재 불가 부위(뱃지·포켓·마도서)와 시드링·기간제는 이 함수 밖에서 만들어져요(potRank 0 그대로)
+     · 에디셔널(에디 에픽 1줄/2줄+)은 같은 pushBoth 로 따로 붙어요 — 윗잠이 유니크 2줄 이상이면 그대로 허용 */
+  var PRICE_POT_MIN_RANK = 3;
   function priceItemGain(it) {
     var nm = String((it && it.name) || "");
     if (PRICE_ITEM_GAIN[nm] != null) return PRICE_ITEM_GAIN[nm];
@@ -5550,6 +5555,8 @@
       }
     }
     function pushAddTiers(key, title, estEok, sfEok, potEok, potMax, mult, star, potRank, range) {
+      /* v242 — 윗잠 «유니크 2줄» 미만(에픽 2줄·레어 이하·1줄)은 추천 후보에서 빼요 */
+      if (potRank < PRICE_POT_MIN_RANK) return;
       pushBoth(key, title, estEok, sfEok, potEok, potMax, mult, star, potRank, range);
       var r1 = range ? [range[0] + e.ae1, range[1] + e.ae1] : null;
       pushBoth(key + "_ae1", title + " · 에디 에픽 1줄", estEok + e.ae1, sfEok, potEok + e.ae1, potMax ? potMax + e.ae1 : 0, mult + 0.08, star, potRank, r1);
@@ -6601,6 +6608,18 @@
   /* ── 추천 목록 — v152: 전체 아이템 · 직작·완작 포함 · 순수 억당 효율 내림차순 ──
      · 목표 티어 컷 필터·구매 순서(buyStepRank) 묶음 정렬·같은 이름/부위 1줄 추리기를 없앴어요
      · 직작·완작·18성·22성·에디 단계를 모두 각자의 후보로 두고 효율이 높은 순서로 보여 줘요 */
+  /* v242 — 같은 (아이템 이름 · 성수) 후보의 묶음 키(중복 제거용)
+     · 사용자 2026-12-31: 「왜비슷한아아탬이중복으로뜨냐」 — 18성 커포링 유니크 2줄 · 유니크 2줄·에디 1줄 · 레전 2줄 … 이
+       같은 (이름, 성수)로 여러 줄 나오면 그중 «억당 효율»이 가장 높은 한 줄만 남겨요
+     · 18성과 22성은 성수가 달라 따로 남아요 · 시드링·기간제(블랙 하트·부티크 칭호)는 자기 키 그대로 */
+  function priceDedupeKey(u) {
+    if (!u) return "";
+    if (u.periodic) return "period:" + String(u.periodKey || u.name || "");
+    var nm = String(u.name || "").replace(/\s+/g, " ").trim();
+    if (!nm) return "";
+    if (isSeedRingName(nm)) return "seed:" + nm;
+    return nm + "|" + num(u.star, 0) + (u.priceUnknown ? "|req" : "");
+  }
   function priceItemUnits(units, goalKey) {
     var out = [], i;
     for (i = 0; i < (units || []).length; i++) if (units[i] && units[i].kind === "item") out.push(units[i]);
@@ -6611,7 +6630,15 @@
       if (ka !== kb) return ka - kb;
       return (a.eok || 0) - (b.eok || 0);
     });
-    return out;
+    /* v242 — (이름 · 성수)마다 억당 효율이 가장 높은 첫 줄만 남겨요 */
+    var seen = {}, ded = [];
+    for (i = 0; i < out.length; i++) {
+      var key = priceDedupeKey(out[i]);
+      if (key && Object.prototype.hasOwnProperty.call(seen, key)) continue;
+      if (key) seen[key] = 1;
+      ded.push(out[i]);
+    }
+    return ded;
   }
   /* 목표 구매 순서(1~5) — c5_goal.js GUIDE 를 그대로 써요. '2-1'처럼 갈래 번호가 올 수 있다 */
   function priceBuyStep(name, goalKey) {
@@ -6630,19 +6657,37 @@
     return null;
   }
   function stripTags(s) { return String(s == null ? "" : s).replace(/<[^>]*>/g, ""); }
+  /* v242 — 하드 힐데 보스컷 배율 100% 이상인가 (보스컷 표와 같은 값: C5_SPEC.cutBadge('힐데','하드').ratioRaw ≥ 1)
+     · 사용자 2026-12-31: 「아이템루트 구매순서빼버려」 → 「하드힐데컷 100퍼넘기면 안뜨개하자」
+     · 참이면 아이템 탭의 «🧭 구매 순서» 플로우와 «🎯 일자별 아이템 루트»를 숨겨요(c5_tab_rest.js 의 hardHildeCutDone 과 같은 기준)
+     · 일반 월드 · 스펙 미계산 · 컷 없음 → false (숨기지 않고 그대로 보여요) */
+  function priceHardHildeDone() {
+    try {
+      var S = root.C5_SPEC;
+      if (!S || typeof S.cutBadge !== "function") return false;
+      if (typeof S.ready === "function" && !S.ready()) return false;
+      var c = S.cutBadge("힐데", "하드");
+      if (!c) return false;
+      return num(c.ratioRaw != null ? c.ratioRaw : c.ratio, 0) >= 1;
+    } catch (e) { return false; }
+  }
   /* 구매 순서·주의 블록 — 목록 위에 한 줄, 주의사항은 접어서 */
   function renderPriceGuideHtml(goalKey) {
     var G = priceGuideOf(goalKey);
     if (!G || !G.order || !G.order.length) return "";
     var h = [], i;
-    h.push('<div class="c5p-order"><span class="lb">🧭 구매 순서</span><span class="ch">');
-    for (i = 0; i < G.order.length; i++) {
-      var o = G.order[i];
-      if (i) h.push('<i>→</i>');
-      h.push('<b>' + o.n + (o.sub ? '-' + o.sub : '') + '</b> ' + String(o.t || "") +
-        (o.d ? ' <span class="q" title="' + esc(stripTags(o.d)) + '">?</span>' : ""));
+    /* v242 — «🧭 구매 순서» 플로우 블록은 하드 힐데 배율 100% 이상이면 숨겨요.
+       «▸ 구매·코인 기준 상세 보기» 아코디언(tail)은 그대로 보여요. */
+    if (!priceHardHildeDone()) {
+      h.push('<div class="c5p-order"><span class="lb">🧭 구매 순서</span><span class="ch">');
+      for (i = 0; i < G.order.length; i++) {
+        var o = G.order[i];
+        if (i) h.push('<i>→</i>');
+        h.push('<b>' + o.n + (o.sub ? '-' + o.sub : '') + '</b> ' + String(o.t || "") +
+          (o.d ? ' <span class="q" title="' + esc(stripTags(o.d)) + '">?</span>' : ""));
+      }
+      h.push('</span></div>');
     }
-    h.push('</span></div>');
     /* ★ 구매·코인 기준 «상세» 는 기본 접힘 (v138 · 사용자 화면 지적)
        증상: 🧭 구매 순서 박스 밑에 «보조무기 상자=노작» 줄 + 레벨·여명·마깃안·시드링·코인 계산 여러 줄이
          그대로 펼쳐 있어, 정작 사야 할 추천 아이템 목록이 화면 아래로 밀렸어요.
@@ -7468,6 +7513,8 @@
       eternalStats: priceEternalStats, eternalHtml: renderEternalTableHtml, renderCount: priceRenderCount, skipReason: eventSkipReasonText,
       canStarforce: priceCanStarforceName, canPotential: priceCanPotentialName,
       specOptions: priceSpecOptions, filtered: isFilteredByJobOrEquip,
+      /* v242 — 윗잠 최소 등급(유니크 2줄=3) · 중복 제거 키 · 하드 힐데 컷 판정 */
+      potMinRank: PRICE_POT_MIN_RANK, dedupeKey: priceDedupeKey, hardHildeDone: priceHardHildeDone,
       /* v241 — 도전자 티어·교체 가치·세트 변동 계산을 테스트·진단에서 그대로 볼 수 있게 */
       tierRank: itemTierRank, equipGain: eqRingGain, baseGain: priceBaseGainOf, slotKey: itemSlotKey,
       equippedGain: equippedSlotBaseGain, equippedLabel: equippedSlotLabel,

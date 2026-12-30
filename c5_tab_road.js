@@ -4050,7 +4050,10 @@ function render(ctx) {
   h += worldGuard(ctx);      /* 일반 월드 캐릭터 — 챌린저스 전용 루트를 그대로 쓰지 않게 */
   h += toolsBlock(ctx);      /* 1. 사냥 도구 & 도핑 체크 */
   h += expEffBlock(ctx);     /* v188 — 🧮 경험치 효율 아코디언을 사냥 도구 & 도핑 체크 아래 · 육성 로드맵 바로 위로 이동 */
-  h += roadmapBlock(ctx);    /* 2. Lv.1 → 목표 하나의 순차 타임라인 */
+  /* v242 — Lv.285 이상이면 «육성 루트»(레벨 로드맵)를 숨겨요 (사용자: 「육성루트로 285찍으면 안뜨개하셈」).
+     · NOW(현재 사냥터) · 야누스 배치도 · 경험치 효율 · 도핑/농장(toolsBlock · expEffBlock)은 그대로 보여요
+     · Lv.285 미만 · 레벨 모름 → 종전 그대로 표시 */
+  if (!(lvKnown(ctx) && levelOf(ctx) >= 285)) h += roadmapBlock(ctx);    /* 2. Lv.1 → 목표 하나의 순차 타임라인 */
   return h;
 }
 

@@ -1050,15 +1050,21 @@ def _scheduler(sched):
     if not isinstance(sched, dict) or not sched.get("character_name"):
         return None
     cleared, registered, daily = [], [], []
+    registered_bosses = []            # v242 — 스케줄러에 «등록»된 주간 보스("이름|난이도") · 결정석 한도 칸의 회색 초상화용
     for b in _rows(sched.get("boss_contents")):
         nm = (b.get("content_name") or "").strip()
         diff = str(b.get("difficulty") or "").strip().lower()
+        cyc = str(b.get("cycle") or "").strip()
         if not nm:
             continue
         if str(b.get("complete_flag")) == "true":
             rec = nm + "|" + diff
             if rec not in cleared:
                 cleared.append(rec)
+        if cyc == "bossWeekly" and str(b.get("registration_flag")) == "true":
+            rec2 = nm + "|" + diff
+            if rec2 not in registered_bosses:
+                registered_bosses.append(rec2)
     guild_suro = None
     for c in _rows(sched.get("weekly_contents")):
         nm = (c.get("content_name") or "").strip()
@@ -1081,6 +1087,7 @@ def _scheduler(sched):
         "weekly_clears": _int(sched.get("weekly_boss_clear_count")),
         "weekly_limit": _int(sched.get("weekly_boss_clear_limit_count")),
         "registered_weekly": registered,
+        "registered_bosses": registered_bosses,   # v242 — 스케줄러에 등록된 주간 보스 ["스우|extreme", ...]
         "registered_daily": daily,
         "guild_suro": guild_suro,               # v237 — {"done": bool} | None (길드 수로 항목 있을 때만)
     }

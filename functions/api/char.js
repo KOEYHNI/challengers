@@ -564,13 +564,19 @@ function parseScheduler(sched) {
   const s = obj(sched);
   if (!s.character_name) return null;
   const cleared = [], registered = [], daily = [];
+  const registeredBosses = [];         /* v242 — 스케줄러에 «등록»된 주간 보스("이름|난이도") — 결정석 한도 칸의 회색 초상화용 */
   for (const b of rows(s.boss_contents)) {
     const nm = String(b.content_name || "").trim();
     const diff = String(b.difficulty || "").trim().toLowerCase();
+    const cyc = String(b.cycle || "").trim();
     if (!nm) continue;
     if (flagTrue(b.complete_flag)) {
       const rec = nm + "|" + diff;
       if (!cleared.includes(rec)) cleared.push(rec);
+    }
+    if (cyc === "bossWeekly" && flagTrue(b.registration_flag)) {
+      const rec2 = nm + "|" + diff;
+      if (!registeredBosses.includes(rec2)) registeredBosses.push(rec2);
     }
   }
   let guildSuro = null;
@@ -592,6 +598,7 @@ function parseScheduler(sched) {
     weekly_clears: intVal(s.weekly_boss_clear_count),
     weekly_limit: intVal(s.weekly_boss_clear_limit_count),
     registered_weekly: registered,
+    registered_bosses: registeredBosses,    /* v242 — 스케줄러에 등록된 주간 보스 ["스우|extreme", ...] */
     registered_daily: daily,
     guild_suro: guildSuro                /* v237 — { done: bool } | null */
   };

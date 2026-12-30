@@ -1910,6 +1910,19 @@
    * ═══════════════════════════════════════════════════════════════════ */
   function SPEC() { return root.C5_SPEC || null; }
 
+  /* v242 — 하드 힐데 보스컷 배율 100% 이상인가 (보스컷 표와 같은 값: C5_SPEC.cutBadge('힐데','하드').ratioRaw ≥ 1)
+     · 사용자 2026-12-31: 「아이템루트 구매순서빼버려」 → 「하드힐데컷 100퍼넘기면 안뜨개하자」
+     · 참이면 아이템 탭 «일자별 아이템 루트» 섹션을 숨겨요(c5_calc.js 의 구매 순서 숨김과 같은 기준)
+     · 일반 월드 · 스펙 미계산 · 컷 없음 → false (그대로 보여요) */
+  function hardHildeCutDone() {
+    var S = SPEC();
+    if (!S || (S.ready && !S.ready()) || typeof S.cutBadge !== "function") return false;
+    var c = null;
+    try { c = S.cutBadge("힐데", "하드"); } catch (e) { c = null; }
+    if (!c) return false;
+    return num(c.ratioRaw != null ? c.ratioRaw : c.ratio, 0) >= 1;
+  }
+
   function cutChip(name, diff, opt) {
     var S = SPEC(), o = opt || {};
     if (!S || (S.ready && !S.ready())) return "";
@@ -3966,6 +3979,8 @@
     }
     h += goalGuideHtml(G, gw);
     h += itemStrategyHtml(G, gw);
+    /* v242 — 하드 힐데 배율 100% 이상이면 «일자별 아이템 루트» 섹션을 숨겨요 (아래 데이터·함수는 그대로 둬요) */
+    if (!hardHildeCutDone()) {
     h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 루트</h2>'
       + '<span class="sub">' + (gw ? "12/17(목) Day 1 → 3/31(수) · 일반 월드 레벨·장비 기준"
         : "12/17(목) Day 1 → 2027-03-18(목) 점검 전 육성 → 종료 리프 3/18 점검 후 시작 ~ 3/31(수) 23:59") + '</span></div>'
@@ -3981,6 +3996,7 @@
         + "· 해방 미션 장비 착용 제한 삭제 · 아르크스·오디움·도원경 <b>일퀘 심볼 30개</b>"))
       + "</div></section>";
     }
+    }   /* if (!gw) */
     h += sec("🔗", "이벤트 · 공지", "모바일 바로가기", linkBody("item", gw));
     return '<div class="c5r" data-c5r-tab="item">' + h + "</div>";
   }

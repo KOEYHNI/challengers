@@ -2584,6 +2584,24 @@
     return String(n || "").replace(/\s+/g, "").replace(/심볼$/, "");
   }
 
+  /* v242 — 주간 결정석 보스 1인 솔플 판매가(메소) — 보스 이름·난이도(영문/한글)로 C5_CALC.crystals 표 조회.
+     · 난이도를 모르는 옛 데이터(diff 빈 값)면 그 보스의 가장 높은 결정석 값으로 */
+  function crystalSoloOf(B, name, diff) {
+    try {
+      var CR = B && B.CALC && B.CALC.crystals;
+      if (!CR || typeof CR.byName !== "function" || typeof CR.price !== "function") return 0;
+      var nm = String(name || "").replace(/^시즌 보스\s*/, "").trim();
+      var b = CR.byName(nm);
+      if (!b) return 0;
+      var dk = DIFF_KR[String(diff || "").toLowerCase()] || String(diff || "");
+      if (!dk) {
+        var best = 0;
+        for (var i = 0; i < b.diffs.length; i++) { var vv = num(b.diffs[i][1], 0); if (vv > best) best = vv; }
+        return best;
+      }
+      return num(CR.price(b, dk), 0);
+    } catch (e) { return 0; }
+  }
   /* 이번 주 보스 현황 */
   function bossBlock(B, c) {
     var sc = c.sc;
@@ -2615,6 +2633,87 @@
     if (hildeDone && !HILDE_MESO[hildeDiff]) hildeDiff = "normal";
     var hildeKr = hildeDone ? (HILDE_KR[hildeDiff] || hildeDiff) : "";
     var hildeMeso = hildeDone ? (HILDE_MESO[hildeDiff] || 0) : 0;
+
+    /* v242 — 스케줄러에 «등록»된 주간 보스도 결정석 칸에 표시해요
+       (사용자 2026-12-31: 「결정석한도는」·「스캐줄려등롣되있는보스」·「이미지불러서」·「비활성화표시처럼색빼놓고」·
+        「깬거들만」·「색나오개하셈」·「챌린저스 티어뱃지처럼」·「12개이상 등록되어있으면 등록되어있는 상위12마리출력잉거로」)
+       · 격파 = 컬러 초상화(.on) · 스케줄러에 등록만 됨(미격파) = 티어 뱃지 잠금 스타일과 같은 회색(.off: grayscale(1) + opacity .45)
+       · cleared ∪ 스케줄러 등록 보스를 BOSS_ALIAS 로 정규화·중복 제거하고 isWeeklyCrystalBoss 인 «주간 결정석 보스»만
+       · 12마리 초과 → 결정석 값(1인 솔플가) 높은 순 상위 12마리 (격파 여부·색은 그대로 붙여요)
+       · 등록만 된 보스는 결정석 clears/limit · «현재 확보» 수익에는 넣지 않아요 */
+    var regRaw = null;
+    try { regRaw = (B.data && B.data.scheduler && B.data.scheduler.registered_bosses) || null; } catch (eRB) { regRaw = null; }
+    var regEntries = [], rbi;
+    if (regRaw && regRaw.length) {
+      for (rbi = 0; rbi < regRaw.length; rbi++) {
+        var rp = String(regRaw[rbi] || "").split("|");
+        var rnm = String(rp[0] || "").trim();
+        if (rnm) regEntries.push({ name: rnm, diff: String(rp[1] || "").toLowerCase() });
+      }
+    } else if (regRaw == null) {
+      /* 옛 페이로드(registered_bosses 없음) — registered_weekly 에 보스 이름이 들어 있던 경우만 보스로 인정 */
+      for (rbi = 0; rbi < regL.length; rbi++) {
+        var wnm = String(regL[rbi] || "").trim();
+        if (wnm && isWeeklyCrystalBoss(wnm, "")) regEntries.push({ name: wnm, diff: "" });
+      }
+    }
+    function slotNormKey(name) {
+      var nm = String(name || "").replace(/\s+/g, " ").trim();
+      var ky = BOSS_ALIAS[nm] || nm;
+      var cbn = null;
+      try { cbn = (B.CALC && B.CALC.crystals && B.CALC.crystals.byName) ? B.CALC.crystals.byName(nm) : null; } catch (eSN) { cbn = null; }
+      return normName(cbn ? cbn.name : ky);
+    }
+    var regHildeDiff = "";
+    for (rbi = 0; rbi < regEntries.length; rbi++) {
+      if (String(regEntries[rbi].name || "").indexOf("힐데") >= 0 && !regHildeDiff) regHildeDiff = String(regEntries[rbi].diff || "").toLowerCase();
+      if (String(regEntries[rbi].name || "").indexOf("힐데") >= 0 && HILDE_MESO[String(regEntries[rbi].diff || "").toLowerCase()]) regHildeDiff = String(regEntries[rbi].diff || "").toLowerCase();
+    }
+    if (regHildeDiff && !HILDE_MESO[regHildeDiff]) regHildeDiff = "";
+    var hildeRegOk = !hildeDone && !!regHildeDiff && !!HILDE_MESO[regHildeDiff];
+    var hildeRegKr = hildeRegOk ? (HILDE_KR[regHildeDiff] || regHildeDiff) : "";
+    var hildeExpectMeso = hildeDone ? hildeMeso : (hildeRegOk ? HILDE_MESO[regHildeDiff] : 0);
+    var slotAll = [], slotSeen = {}, si, snm, sdf, skey;
+    for (si = 0; si < wk.length; si++) {
+      var wr = wk[si] || {};
+      snm = String(wr.name || "").replace(/^시즌 보스\s*/, "").trim();
+      sdf = String(wr.diff || "").toLowerCase();
+      if (!snm || !isWeeklyCrystalBoss(snm, sdf)) continue;
+      skey = slotNormKey(snm);
+      if (!skey || slotSeen[skey]) continue;
+      slotSeen[skey] = 1;
+      slotAll.push({ name: snm, diff: sdf, cleared: true, val: crystalSoloOf(B, snm, sdf) });
+    }
+    for (si = 0; si < regEntries.length; si++) {
+      snm = String(regEntries[si].name || "").replace(/^시즌 보스\s*/, "").trim();
+      sdf = String(regEntries[si].diff || "").toLowerCase();
+      if (!snm || String(regEntries[si].name || "").indexOf("힐데") >= 0) continue;   /* 힐데는 +1 칸 전용 */
+      if (!isWeeklyCrystalBoss(snm, sdf)) continue;
+      skey = slotNormKey(snm);
+      if (!skey || slotSeen[skey]) continue;                                          /* 이미 격파한 보스·중복 등록 */
+      slotSeen[skey] = 1;
+      slotAll.push({ name: snm, diff: sdf, cleared: false, val: crystalSoloOf(B, snm, sdf) });
+    }
+    var slotCapped = slotAll.length > limit;
+    var slotShow = slotAll;
+    if (slotCapped) {
+      slotShow = slotAll.slice(0).sort(function (a, b2) {
+        if (b2.val !== a.val) return b2.val - a.val;
+        if (a.cleared !== b2.cleared) return a.cleared ? -1 : 1;
+        return 0;
+      }).slice(0, limit);
+    }
+    var slotCells = slotShow.slice(0);
+    while (slotCells.length < limit) slotCells.push(null);
+    var slotExpCrystal = 0, slotNowCrystal = 0, slotNowN = 0, slotOffN = 0;
+    for (si = 0; si < slotShow.length; si++) {
+      slotExpCrystal += num(slotShow[si].val, 0);
+      if (slotShow[si].cleared) { slotNowCrystal += num(slotShow[si].val, 0); slotNowN++; } else slotOffN++;
+    }
+    var cryExp = slotExpCrystal + hildeExpectMeso;     /* 예상 수익 — 격파 + 등록(미격파) 상위 12마리 + 힐데 주머니(예상) */
+    var cryNow = slotNowCrystal + hildeMeso;           /* 현재 확보 — 실제 격파한 보스(+힐데 격파)만 */
+    var cryPartial = (slotOffN > 0) || (isCh && hildeRegOk);
+
     var regN = regL.length, doneN = sc.cleared.length;
     var doneCry = doneN - (isCh && hildeDone ? 1 : 0);   /* v175 — 힐데는 한도 밖(+1)이라 초과 수에서 빼요 */
     var slotGap = doneCry > clears;         /* 격파는 결정석 칸보다 많다(칸을 안 쓰는 보스 포함) */
@@ -2629,7 +2728,13 @@
       : '보스 완료 <b>—</b>';
     var hildeTip = hildeDone
       ? '시즌 보스 힐데 ' + hildeKr + ' 격파 — 주간 ' + limit + '칸 한도 밖(+1) · 결정석 대신 황금 메소 주머니 ' + mesoShort(hildeMeso)
-      : '시즌 보스 힐데 — 주간 ' + limit + '칸 한도 밖(+1) · 아직 안 잡았어요(결정석 대신 황금 메소 주머니)';
+      : (hildeRegOk
+        ? '시즌 보스 힐데 ' + hildeRegKr + ' — 스케줄러에 등록됨 (아직 미격파) · 주간 ' + limit + '칸 한도 밖(+1) · 결정석 대신 황금 메소 주머니 ' + mesoShort(hildeExpectMeso) + ' 예상'
+        : '시즌 보스 힐데 — 주간 ' + limit + '칸 한도 밖(+1) · 아직 안 잡았어요(결정석 대신 황금 메소 주머니)');
+    var pipsTitle = '결정석 칸 ' + limit + '개 중 ' + clears + '개 채움'
+      + ' · 스케줄러에 등록된 주간 결정석 보스 ' + slotShow.length + '마리(격파 ' + slotNowN + ' · 미격파 ' + slotOffN + ')'
+      + (slotCapped ? ' · 12마리 초과 → 결정석 상위 12마리' : '')
+      + (isCh ? ' · 힐데 ' + (hildeDone ? hildeKr + ' 격파' : (hildeRegOk ? hildeRegKr + ' 등록(미격파)' : '미격파')) + '(+1칸)' : '');
     var h = '<div class="c5d-pb">'
       + '<div class="c5d-pbh" title="주간 결정석 한도 — 스케줄러에 등록한 보스를 잡으면 채워지는 칸(주 '
         + limit + '칸) · 별개의 「보스 완료 · 주간 콘텐츠 등록」은 아래 줄에 있어요"><span class="c5d-pi">⚔️</span><b>결정석 한도</b>'
@@ -2637,50 +2742,65 @@
       + '<span class="c5d-pbv">' + (hasSc ? clears : "—") + '<i>/' + limit + '</i>'
       + (isCh ? '<em class="c5d-pbv-h' + (hildeDone ? " on" : "") + '" title="' + esc(hildeTip) + '">+' + (hildeDone ? 1 : 0) + '</em>' : '')
       + '</span></div>'
-      + '<div class="c5d-pips' + (isCh ? " plus" : "") + '" title="결정석 칸 ' + limit + '개 중 ' + clears + '개 채움'
-        + (isCh ? ' · 힐데 ' + (hildeDone ? hildeKr + ' 격파' : '미격파') + '(+1칸)' : '') + '">';
+      + '<div class="c5d-pips' + (isCh ? " plus" : "") + '" title="' + esc(pipsTitle) + '">';
     for (var i = 0; i < limit; i++) {
-      var rec = i < clears ? wk[i] : null;
-      var src = rec ? bossPortrait(B, rec.name) : "";
-      h += '<span class="c5d-pip' + (i < clears ? " on" : "") + '">'
-        + (i < clears ? (src ? '<img src="' + src + '" alt="">' : '<b>✓</b>') : '')
+      var sl = slotCells[i];
+      if (!sl) { h += '<span class="c5d-pip"></span>'; continue; }
+      var src = bossPortrait(B, sl.name) || "";
+      var slKr = DIFF_KR[sl.diff] || sl.diff || "";
+      var slTip = sl.name + (slKr ? " " + slKr : "") + (sl.cleared ? " · 이번 주 격파 (결정석)" : " · 스케줄러에 등록됨 (아직 미격파 — 회색)")
+        + (sl.val > 0 ? " · 결정석 " + mesoShort(sl.val) : "");
+      h += '<span class="c5d-pip ' + (sl.cleared ? "on" : "off") + '" data-boss="' + esc(sl.name) + '" data-diff="' + esc(sl.diff || "")
+        + '" data-state="' + (sl.cleared ? "cleared" : "registered") + '" title="' + esc(slTip) + '">'
+        + (src ? '<img src="' + src + '" alt="' + esc(sl.name) + '">' : '<b>' + (sl.cleared ? '✓' : '·') + '</b>')
         + '</span>';
     }
     if (isCh) {
-      var hsrc = hildeDone ? bossPortrait(B, "힐데") : "";
+      /* v242 — 힐데 칸은 항상 표시: 격파 = 컬러(.on) · 미격파 = 회색(.off) 초상화 */
+      var hsrc = bossPortrait(B, "힐데") || "";
       h += '<span class="c5d-pipsep" aria-hidden="true">+</span>'
-        + '<span class="c5d-pip c5d-hilde ' + (hildeDone ? "on" : "off") + '" data-hilde="' + (hildeDone ? esc(hildeDiff) : "0") + '"'
-        + (hildeDone ? ' data-hildemeso="' + hildeMeso + '"' : '')
+        + '<span class="c5d-pip c5d-hilde ' + (hildeDone ? "on" : "off") + '" data-hilde="' + (hildeDone ? esc(hildeDiff) : (hildeRegOk ? esc(regHildeDiff) : "0")) + '"'
+        + (hildeDone ? ' data-hildemeso="' + hildeMeso + '"' : (hildeRegOk ? ' data-hildemesoreg="' + hildeExpectMeso + '"' : ''))
         + ' title="' + esc(hildeTip) + '">'
-        + (hildeDone ? (hsrc ? '<img src="' + hsrc + '" alt="힐데">' : '<b>힐</b>') : '')
+        + (hsrc ? '<img src="' + hsrc + '" alt="힐데">' : '<b>힐</b>')
         + '</span>';
     }
     h += '</div>';
-    /* v174 — 결정석 12칸을 다 잡았을 때 주간 결정석 총액(1인 기준)
-       v175 — 챌린저스 월드는 힐데 황금 메소 주머니(격파 난이도)도 함께 합산해요 */
-    var cryTot = null;
-    try {
-      if (hasSc && B.CALC && B.CALC.crystals && typeof B.CALC.crystals.totalOf === "function") {
-        cryTot = B.CALC.crystals.totalOf(wk);
-      }
-    } catch (eCT) { cryTot = null; }
-    if (cryTot && (cryTot.total + hildeMeso) > 0) {
-      var totSum = cryTot.total + hildeMeso;
-      var cEok = mesoShort(totSum);
+    /* v242 — 아이콘 줄 아래 안내 (사용자: 「그리고밑에안내에 스케줄러에등록되어있는보스가출력되요」) */
+    h += '<div class="c5d-pipnote">스케줄러에 등록되어 있는 보스가 출력돼요'
+      + (slotCapped ? ' · 12마리 초과 시 결정석 상위 12마리만 보여요' : '')
+      + (slotOffN > 0 ? ' · 회색은 아직 안 잡은 보스예요' : '')
+      + '</div>';
+    /* v242 — 예상 수익 (사용자: 「밑에수익뜨게해」·「예상수익」)
+       · 상위 12칸에 보이는 «격파 + 스케줄러 등록» 주간 결정석 보스의 1인 솔플 결정석 합 + (챌린저스) 힐데 황금 메소 주머니
+       · «현재 확보» = 실제로 격파한 보스(+힐데 격파)만 — 등록만 된 보스는 예상에만 들어가요 */
+    if (hasSc && cryExp > 0) {
+      var cEok = mesoShort(cryExp), nowEok = mesoShort(cryNow);
+      var capTxt = slotCapped ? '상위 12마리' : ('등록 ' + slotShow.length + '마리');
+      var hPartTxt = '';
       if (isCh) {
-        var hPart = hildeDone ? ('힐데 주머니 ' + mesoShort(hildeMeso) + ' 포함') : '다 잡았을 때';
-        var cntTxt = hildeDone ? (cryTot.count > 0 ? (cryTot.count + '+1마리') : '1마리') : (cryTot.count + '마리');
-        h += '<div class="c5d-crytot" data-crytot="' + totSum + '" data-crycrystal="' + cryTot.total + '" data-hildemeso="' + hildeMeso + '">'
-          + '💰 주간 보스 <b>총 약 ' + cEok + ' 메소</b>'
-          + '<span>(1인 기준 · ' + cntTxt + ' · ' + hPart + ')</span>'
-          + (hildeDone
-              ? '<em class="c5d-crynote">· 힐데는 결정석 없음 — 황금 메소 주머니(' + esc(hildeKr) + ')로 합산했어요</em>'
-              : '<em class="c5d-crynote">· 힐데는 결정석 없음 (황금 메소 주머니 별도 — 노멀 2억 · 하드 4.5억 · 익스트림 7.5억)</em>')
-          + '</div>';
-      } else {
-        h += '<div class="c5d-crytot" data-crytot="' + cryTot.total + '">💰 주간 결정석 <b>총 약 ' + cEok + ' 메소</b>'
-          + '<span>(1인 기준 · ' + cryTot.count + '마리 · 다 잡았을 때)</span></div>';
+        if (hildeDone) hPartTxt = '힐데 주머니 ' + mesoShort(hildeMeso) + ' 포함';
+        else if (hildeRegOk) hPartTxt = '힐데 주머니 ' + mesoShort(hildeExpectMeso) + ' 예상 포함';
+        else hPartTxt = '힐데 주머니 별도';
       }
+      h += '<div class="c5d-crytot" data-crytot="' + cryExp + '" data-cryexp="' + cryExp + '" data-crynow="' + cryNow
+        + '" data-crycrystal="' + slotExpCrystal + '" data-hildemeso="' + hildeMeso + '"'
+        + (isCh ? ' data-hildeexp="' + hildeExpectMeso + '"' : '') + '>'
+        + '💰 주간 예상 수익 <b>총 약 ' + cEok + ' 메소</b>'
+        + '<span>(1인 기준 · ' + capTxt + (hPartTxt ? ' · ' + hPartTxt : '') + ')</span>'
+        + (cryPartial
+            ? (cryNow > 0
+              ? '<em class="c5d-crynow">현재 확보 약 ' + nowEok + '</em>'
+              : '<em class="c5d-crynow">아직 격파한 보스 없음 — 스케줄러에 등록된 보스 기준 예상이에요</em>')
+            : '')
+        + (isCh
+            ? (hildeDone
+              ? '<em class="c5d-crynote">· 힐데는 결정석 없음 — 황금 메소 주머니(' + esc(hildeKr) + ')로 합산했어요</em>'
+              : (hildeRegOk
+                ? '<em class="c5d-crynote">· 힐데는 결정석 없음 — 스케줄러에 등록된 힐데(' + esc(hildeRegKr) + ') 황금 메소 주머니 ' + mesoShort(hildeExpectMeso) + '을 예상에 넣었어요(아직 미격파)</em>'
+                : '<em class="c5d-crynote">· 힐데는 결정석 없음 (황금 메소 주머니 별도 — 노멀 2억 · 하드 4.5억 · 익스트림 7.5억)</em>'))
+            : '')
+        + '</div>';
     }
     h += '<div class="c5d-pbf">';
     if (!c.has || !B.data.scheduler) {
@@ -6027,8 +6147,11 @@
     /* 52차 (v131 P1) — 일반 월드 «미참여 — 티어/점수 해당 없음» 배지 */
     ".c5d-tiers-st{display:inline-block;margin:0 4px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.05);",
     "border:1px solid #343434;color:#c3cad8;font-size:9px;font-weight:800;white-space:nowrap}",
-    /* v240 — 캐릭터 카드 우측 상단 «등록 취소» ✕ (예전 카드 아래 .c5d-unregrow 줄은 제거) */
-    "#app .c5d-unregx{flex:none;width:24px;height:24px;min-width:0;min-height:0;padding:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;",
+    /* v240 — 캐릭터 카드 우측 상단 «등록 취소» ✕ (예전 카드 아래 .c5d-unregrow 줄은 제거)
+       v242 — ✕ 를 카드 모서리 쪽으로 더 붙여요(사용자: 「x자위치 모서리쪽으로붙혀」) · position:relative + top/right:-6px 로
+       카드 패딩(12px) 안쪽에서 6px 더 밖으로 — 카드 테두리에서 7px(원래 13px) · 레이아웃 높이(24px)는 그대로라
+       2×2 칩·배지와 겹치지 않아요 */
+    "#app .c5d-unregx{flex:none;width:24px;height:24px;min-width:0;min-height:0;padding:0;box-sizing:border-box;position:relative;top:-6px;right:-6px;display:flex;align-items:center;justify-content:center;",
     "font:inherit;font-size:13px;line-height:1;color:#7e8698;background:transparent;border:0;border-radius:6px;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     "#app .c5d-unregx:active{background:rgba(255,255,255,.08);color:#c3cad8}",
     ".c5d-tiers-off{opacity:.85}",
@@ -6160,6 +6283,9 @@
     ".c5d-crytot b{font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:800;color:#fff}",
     ".c5d-crytot span{color:#fca5a5;font-size:9.5px;font-weight:600}",
     ".c5d-crynote{display:block;width:100%;font-style:normal;font-size:9px;color:#fca5a5;opacity:.85;line-height:1.45}",
+    /* v242 — 아이콘 줄 아래 안내 · 현재 확보(격파분만) · 스케줄러 등록(미격파) 회색 칸 */
+    ".c5d-pipnote{margin-top:5px;font-size:9.5px;color:#6b7385;line-height:1.45}",
+    ".c5d-crynow{display:block;width:100%;font-style:normal;font-size:10px;font-weight:700;color:#e5e7eb;line-height:1.45}",
     ".c5d-sub2{display:block;margin-top:3px;font-size:9.5px;color:var(--dim2);line-height:1.45}",
     ".c5d-note2{display:block;margin-top:3px;font-size:9px;color:#6b7385;line-height:1.45}",
     ".c5d-warn{display:block;margin-top:4px;font-size:11px;color:#fca5a5}",
@@ -6225,6 +6351,9 @@
     ".c5d-pip{height:24px;border-radius:5px;border:1px solid #282828;background:#111111;",
     "display:flex;align-items:center;justify-content:center;overflow:hidden}",
     ".c5d-pip.c5d-hilde.off{border-style:dashed;border-color:#3a3a3a;background:#0d0d0d}",
+    /* v242 — 스케줄러에 등록만 된 보스(미격파) 칸: 잠금 티어 뱃지(.c5d-tb img)와 같은 회색(grayscale + opacity .45) */
+    ".c5d-pip.off{border-color:#232323;background:#0d0d0d}",
+    ".c5d-pip.off img{opacity:.45;filter:grayscale(1) brightness(1.05)}",
     ".c5d-pip.c5d-hilde.on{border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.14)}",
     /* ── 환산주스탯 헥사코어 순서(히어로 탭) ── */
     /* 1중 카드로 감싸고 390px 안에 가둬요. padding 중첩 제거 + 버튼 줄 줄바꿈 허용으로 가로 넘침 0 */
