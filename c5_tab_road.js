@@ -1008,7 +1008,7 @@ var PASS_SRC = [
 var DOPE = [
   { label: "챌섭 1.5배", group: "buffs", key: "챌섭1.5배", emo: "🍁", grp: "always" },
   { label: "하이퍼스탯", group: "buffs", key: "하이퍼스탯", emo: "📊", grp: "always" },
-  { label: "D.Va 가동", group: "buffs", key: "D.Va가동", emo: "🤖", svg:"mecha", grp: "always" },
+  { label: "D.Va 가동", group: "buffs", key: "D.Va가동", emo: "🤖", grp: "always" },
   { label: "경쿠 3배", group: "buffs", key: "경쿠3배", emo: "🎟️", grp: "use" },
   { label: "익스골드", group: "buffs", key: "익스골드", emo: "💰", grp: "use" },
   { label: "경축비", group: "buffs", key: "경축비", emo: "🥤", grp: "use" },
@@ -1560,6 +1560,7 @@ function lvRewBlock(ctx, grp) {
    1. 🧭 사냥 도구 & 도핑 체크 — 탭 최상단
    ══════════════════════════════════════════════════════════════════ */
 function toolsBlock(ctx) {
+  ensureRoadStyle();   /* v245 — Lv.285+ 에서 roadmapBlock 이 숨겨져도 NOW·추천 사냥터 CSS(.c5r-rec-*)가 빠지지 않게 */
   var lv = levelOf(ctx);
   var gw = isGeneralWorld(ctx);      /* 일반 월드 캐릭터 — 챌섭 전용 1.5배 도핑·유니온/링크 제외 문구를 쓰지 않는다 */
   var known = !!(ctx && ctx.lv) || !!(dataOf(ctx) && dataOf(ctx).level);
@@ -1639,14 +1640,13 @@ function toolsBlock(ctx) {
   var piggyNote = "<b>추가 경험치 효과 미적용</b> → 도핑 아낄 이유 없음<br>· <b>저금통 사용은 메이플ID당 일일 3회</b>(0시 초기화) — 그날 가장 높은 사냥터에서 바로 3회<br>· 교환권 → <b>금고 티켓 1개 또는 저금통 1개 선택</b> · 금고 응모는 황금·다이아 <b>각 라운드 15회</b>까지<br>· <b>일일 첫 응모</b>를 마치면 저금통 1개 지급(누적 · 원할 때 수령) · 응모 보상 수령 1/27 23:59까지<br>· 0시 초기화 · 저금통 1/21 02:00까지<br>· <b>숨은 미션</b> — 비밀금고 UI에서 <b>금고 손잡이 100번</b> 돌리기(공식 공지 외 확인값)";
   var snowNote = "<b>일일 사용 제한 없음</b><br>· 상자(열쇠 1) — 경험치 증가 적용 → 도핑 시간에<br>· 금고(열쇠 20) — 증가 미적용 → 최고렙 사냥터에서<br>· 열쇠: 주간 의뢰 2만 마리 10개 / 3만 마리 20개<br>· 그 주 미발굴분은 소실";
 
-  var mechaSvg = '<svg viewBox="0 0 24 24" width="24" height="24" role="img" aria-hidden="true" style="display:block;width:24px;height:24px" fill="none"><path d="M5 13a7 7 0 0 1 14 0v4.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V13Z" fill="#ef4444" fill-opacity=".22" stroke="#f87171" stroke-width="1.6"/><circle cx="9.5" cy="13.5" r="1.4" fill="#fca5a5"/><circle cx="14.5" cy="13.5" r="1.4" fill="#fca5a5"/><path d="M12 4v2.5M4 13H2.5M21.5 13H20" stroke="#f87171" stroke-width="1.6" stroke-linecap="round"/></svg>';
-  var boomSvg = '<svg viewBox="0 0 24 24" width="24" height="24" role="img" aria-hidden="true" style="display:block;width:24px;height:24px" fill="none"><circle cx="11" cy="14" r="6.5" fill="#ef4444" fill-opacity=".22" stroke="#f87171" stroke-width="1.6"/><path d="m15.5 9.5 2-2m1.5-2.5.8 1.6 1.7.3-1.2 1.2.2 1.7-1.5-.8-1.5.7.3-1.7-1.2-1.2 1.7-.3.7-1.5Z" stroke="#fca5a5" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  /* v245 — 임시 로봇·폭탄 SVG 제거: 1.2.422 공식 스킬 아이콘(80004500 / 80004504)을 C5_ICONS.buffs 에서 그대로 쓴다 */
 
   var toolItems = [
     {
       id: "mecha",
       title: "D.Va 메카 가동",
-      ico: mechaSvg,
+      ico: imgTag(iconData(ctx, "buffs", "D.Va가동"), 24, "🤖"),
       isOff: false,
       st: "ON",
       stCls: "on",
@@ -1658,7 +1658,7 @@ function toolsBlock(ctx) {
     {
       id: "self",
       title: "D.Va 자폭",
-      ico: boomSvg,
+      ico: imgTag(iconData(ctx, "buffs", "D.Va자폭"), 24, "💥"),
       isOff: autoOff || midBand,
       st: autoOff || midBand ? "OFF" : "ON",
       stCls: autoOff || midBand ? "off" : "on",
@@ -1741,12 +1741,7 @@ function toolsBlock(ctx) {
       /* 일반 월드에는 챌린저스 월드 전용 1.5배(챌린저스 비기너)가 없다 — 상시 ON 칩으로 띄우지 않는다 */
       if (gw && d.key === "챌섭1.5배") continue;
       var src = d.group ? iconData(ctx, d.group, d.key) : "";
-      /* D.Va 가동은 C5_ICONS 에 아이콘이 없어 빈 네모가 됐다 → 인라인 SVG(메카)로 직접 그린다 */
-      var inner = imgTag(src, 14, d.emo);
-      if (!src && d.svg === "mecha") {
-        inner = mechaSvg.replace(/width="24"/g, 'width="14"').replace(/height="24"/g, 'height="14"')
-          .replace(/width:24px/g, "width:14px").replace(/height:24px/g, "height:14px");
-      }
+      var inner = imgTag(src, 14, d.emo);   /* v245 — D.Va 가동도 공식 스킬 아이콘(80004500) */
       body += '<span style="display:inline-flex;align-items:center;gap:5px;background:#141414;'
         + 'border:1px solid #292929;border-radius:999px;padding:3px 8px 3px 4px;font-size:10px;'
         + 'color:#cfd6e6;line-height:1;white-space:nowrap">'
@@ -2417,6 +2412,7 @@ function granLevelList(lv) {
   return out;
 }
 function granRecListHtml(ctx, lv, gw) {
+  ensureRoadStyle();   /* v245 — CSS 누락 방지: 이 함수만 불려도 #c5road-style 주입 */
   var all = granLevelList(lv), list = [], force = granAuthForce(ctx), h = "", i, r, m, e, lack, have;
   /* v173 — 사용자 지시 «야누스배치없는사냥터는 추천하지마»: 야누스 배치도(janusRec)가 있는 사냥터만 추천해요.
      배치도가 없는 곳은 본문 카드·가로 스크롤 미니 카드 모두에서 빼고, 개수(N곳)도 걸러진 목록 기준이에요. */
@@ -2542,7 +2538,7 @@ var SIXTH_DOPE = [
   { label: "익스트림 골드", group: "buffs", key: "익스골드" },
   { label: "경험치 뿌리기 / MVP", group: "buffs", key: "mvp" },
   { label: "룬", group: "buffs", key: "룬", emo: "🔮" },
-  { label: "D.Va 메카 가동", svg: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="M5 13a7 7 0 0 1 14 0v4.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V13Z" fill="#ef4444" fill-opacity=".22" stroke="#f87171" stroke-width="1.6"/><circle cx="9.5" cy="13.5" r="1.4" fill="#fca5a5"/><circle cx="14.5" cy="13.5" r="1.4" fill="#fca5a5"/><path d="M12 4v2.5M4 13H2.5M21.5 13H20" stroke="#f87171" stroke-width="1.6" stroke-linecap="round"/></svg>', emo: "🤖", note: "자폭 OFF" }
+  { label: "D.Va 메카 가동", group: "buffs", key: "D.Va가동", emo: "🤖", note: "자폭 OFF" }
 ];
 
 function sixthStepBody(ctx) {
@@ -4042,6 +4038,7 @@ function worldGuard(ctx) {
 
 function render(ctx) {
   ctx = ctx || {};
+  ensureRoadStyle();   /* v245 — 육성 탭을 그리면 항상 #c5road-style 주입 (Lv.285+ roadmapBlock 숨김과 무관) */
   /* v138 — 야누스 버튼 CSS 를 «렌더 시점»에 미리 넣어요.
      예전에는 팝업을 처음 열 때만 넣어서, 누르기 전 사냥터 이름이 브라우저 기본 버튼
      (회색 박스·파란 글씨·밑줄)으로 보이고 누른 뒤에만 모양이 바뀌었다(QA P1). */

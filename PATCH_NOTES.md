@@ -1,3 +1,20 @@
+## v245 (2026-12-31 07:03 KST · 🏷️ 이름표 알약 슬림화 + 알약 줄을 고정 헤더 바깥 본문(.wrap) 맨 위로 이동 · NOW 사냥터 CSS 누락 수정 · D.Va/저금통/스노우 러시 공식 아이콘 4종)
+
+- **사용자 지시(2026-12-31 06:55~07:02 KST)**: IMG_5074(`이름표알약너무커`) · 「메뉴글씨보다작게해」 · 「그리고메뉴말고 그밑부붐에나오면안돠나」
+- **이름표 알약 슬림화 (`index.html` `.qsw` CSS)**: `.qsw-pill` 높이 **38→24px**(`min-height:0` · `.qsw-pill button{min-height:0}` · `#app .qsw-pill,#app .qsw-pill button{min-height:0}` 로 모바일 44px 강제 차단) · 닉네임 `.qsw-nm` 글자 **15→11px**·`font-weight:600`·`padding:0 2px 0 9px` · `×` `.qsw-x` **17→11px**·`padding:0 7px 0 2px` · 줄 `gap` **8→6px** · 모두 `line-height:1` + `inline-flex` 세로 가운데 정렬. 메뉴 탭 글씨(기본 13px · ≤370px 12px · ≥640px 13.5px · ≥960px 14px)보다 **모든 폭에서 1px 이상 작게**. 활성 `.on` 빨간 테두리 `#ef4444`·배경 `#1c1114` 유지, 발광만 살짝 절제(`0 0 0 1px rgba(239,68,68,.26),0 0 6px rgba(239,68,68,.10)`).
+- **알약 줄 위치 이동 (`index.html`)**: `<div class="qsw" id="qsw" hidden>` 를 고정 헤더(`.topbar`) 안 `</nav>` 뒤에서 꺼내 **`</header>` 바깥 · `.wrap` 맨 위(모달·`<main id="app">` 탭 패널들 바로 위)** 로 옮김 → 스크롤 맨 위에서는 탭 바 아래·첫 카드 바로 위에 보이고, 스크롤을 내리면 본문과 함께 올라가 sticky 헤더는 메뉴 탭 바까지만 남아요. `.qsw` 여백은 `.wrap` 안에 맞춰 `margin:-6px auto 0;padding:0 0 10px`(탭 바→알약 11px · 알약→첫 카드 11px 실측 균형). 모든 탭(1~6)에서 동일. 0명이면 종전대로 `hidden`.
+- **버튼·로고·팝업 로직 무변경**: 빨간 입체 별 버튼 `#c5dEqFavBtn`(c5_tab_dash.js)·헤더 로고·`#c5qsm` 삭제 팝업 로직은 손대지 않음. `?v=245` 30곳 전부 교체.
+- **검증**: 신규 `tests/c5/v245_test.py`(58/0) · `v244_test.py`(CSS·배치 기대값을 v245 로 갱신) · `v243/v242/v241/v240_test.py`(버전 `?v=245` 30곳 · `?v=244` 0곳) · `render_test.py` · `dom_test.py` · Playwright 390×844 + 320/430/640/960(54/0) — `.qsw` 가 `.topbar` 바깥 `.wrap` 안, 6탭 모두 첫 카드 위, 스크롤 시 헤더 높이 불변, 알약 높이 24px 실측, 글자 11px, 가로 넘침 0, 칩 전환·× 팝업 삭제 동작 · 다꺼(Lv.293) 육성 탭 NOW CSS computed style · 공식 아이콘 4종 PNG 24×24 로드 · JS 오류 0 · 미니앱 80파일 유지.
+- **같이 묶은 수정 ① — NOW 사냥터 CSS 누락 버그 (`c5_tab_road.js`)**: `ensureRoadStyle()` 가 `roadmapBlock()` 안에서만 불려서, v242 의 `Lv.285+` 육성 루트 숨김(`roadmapBlock` 미호출) 때 `#c5road-style`(`.c5r-rec-head` flex·gap, `.mono` `#fda4af`, `.c5r-rec-sort` `#86efac` 알약 등)이 `<head>` 에 안 들어가 NOW 줄이 붙고 스타일이 깨지던 문제 → **`render()` · `toolsBlock()` · `granRecListHtml()` 입구에서도 `ensureRoadStyle()` 무조건 호출**(`roadmapBlock()` 은 그대로). 다꺼(Lv.293) 육성 탭 실측: `.c5r-rec-head` `display:flex`·`gap:6px`·`flex-wrap:wrap`, `.mono` `rgb(253,164,175)`·9.5px, `.c5r-rec-sort` `rgb(134,239,172)`·`rgb(11,26,22)`·`border-radius:999px`.
+- **같이 묶은 수정 ② — 사냥 도구·도핑 공식 아이콘 4종 (`c5_icons.js` · `c5_tab_road.js`)**: 임시 SVG(로봇·폭탄)·이모지 대체(🪙·❄️) 제거, 모두 **PNG data URI** 로 `c5_icons.js` 에 넣어 파일 수 증가 0(미니앱 80파일 유지).
+  - `buffs["D.Va가동"]` — 1.2.422 **공식 스킬 아이콘 80004500 `D.Va 메카 가동!`** (32×32 RGBA · meaegi 1.2.422 패치 데이터 `assets.meaegi.com/wz/img/3a/45/3a455e…png`).
+  - `buffs["D.Va자폭"]` — 공식 스킬 **80004504 `자폭`** 아이콘(게임 데이터상 80004500 과 같은 메카 아이콘 · 툴팁 `5092e4…png` 로 확인).
+  - `rewards.goldrich_piggy` — **공식 이벤트 1430 「골드리치의 비밀금고」** 페이지 보드(`lwi.nexon.com/maplestory/2026/1217_board/1217_H9UKQO30IGNW9ZXW.png`)의 «골드리치의 저금통» 툴팁 아이콘을 잘라 배경 제거(64×64).
+  - `rewards.snow_rush_booster` — **공식 이벤트 1434 「아르크스 스노우 러시」** 보드(`lwi.nexon.com/maplestory/2026/1217_board/1217_E0PF7R15QFMVZMQO.png`)의 «혹한의 폭실리언 결정» 아이콘을 잘라 배경 제거(64×64) — `얼어붙은 폭실리언 결정` 도 같은 보드에서 확인.
+  - `c5_tab_road.js`: `mechaSvg`/`boomSvg` 삭제 → 타일 2개는 `imgTag(iconData(ctx,"buffs","D.Va가동"/"D.Va자폭"),24,…)`, `사냥 도핑 추천` 의 `D.Va 가동` 칩·6차 전직 도핑의 D.Va 도 같은 공식 아이콘. `D.Va` 인라인 SVG 경로(`svg:"mecha"`) 제거.
+- **버전**: `?v=245` 30곳 · `?v=244` 0곳 · 파일 80개 유지.
+- **배포**: KOEYHNI/mapleguide `main` → https://c5s.pages.dev/?v=245 (https://mapleguide.pages.dev/?v=245 동일) · 미니앱 `8b74d7c7-4bd3-4383-a0eb-ce5e006b07c7` `mini-app update`(제목 «메이플 가이드» · 저장값 11키 유지). 캡처 첨부 없음.
+
 ## v244 (2026-12-31 06:50 KST · ⭐ 캐릭터 즐겨찾기 별표(★) · 즐겨찾기한 캐릭만 메뉴 탭 바로 밑 빠른 전환 알약(닉네임 ×) · × 확인 팝업 · 모든 탭 공통)
 
 - **사용자 지시(2026-12-31 06:16~06:36 KST)**: IMG_5067(다크 둥근 알약 `다꺼` · `뢰잔`) · IMG_5068(빨간 동그라미 = 메뉴 탭 바 바로 밑) · 「캐릭옆에X표시도넣어」·「삭제가능하게」·「누르면팝업나와서삭제할거냐물어보고」·「정렬잘맞추고」·「모든메뉴탭 바로밑에나오개하면될듯」·「다른캐릭터누르면 상단이름이랑」·「상단캐릭터이름도」·「오류사항없게해」 → 06:35 「그거말고 캐릭터이미지우측상단모서리에 별표를 넣자」· IMG_5071 · 「별처럼입체적으로표현해줘」 → 「빨간색으로하자」·「즐겨찾기되있능건 저렇게 상시떠야하고」
