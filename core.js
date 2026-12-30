@@ -2187,6 +2187,16 @@ const CLASS_COEF_RECON = {
         else if (stn === '보스 몬스터 공격 시 데미지 증가') R.boss += val;
         else if (stn === '공격력/마력') { R.atkFlatEx += val; R.magFlatEx += val; }
         else if (stn === '일반 몬스터 공격 시 데미지 증가') R.normal += val;
+        /* v239 — 하이퍼스탯 누락 보완: 아케인포스(보스컷 포스 배율) · 어센틱포스 · 크리티컬 확률
+         *  · 아케인포스: `아케인포스 5 증가` → R.arcForce → out.arcForce = 심볼 합 + 추가 포스.
+         *    (뢰잔 보스 P2 아케인포스 Lv.1 +5 누락 → 1450, 검은 마법사 100%·F 반감 → 1455, 110%·반감 해제)
+         *  · 어센틱포스: 하이퍼스탯 API(17종)에는 없지만 들어오면 같은 규칙으로 반영.
+         *  · 크리티컬 확률: `크리티컬 확률 3% 증가` → R.crit (환산·CP·보스컷 식에는 없는 표시·최적화 축).
+         *  · HP(%) 는 `최대 HP N% 증가` 이고 데몬어벤져 HP 주스탯 앵커(calibrated)와 충돌해 제외(별도 재적합 필요).
+         *    MP · DF/TF · 상태 이상 내성 · 획득 경험치는 환산·CP·보스컷 식에 쓰이지 않아 그대로 무시해요. */
+        else if (stn === '아케인포스') R.arcForce += val;
+        else if (stn === '어센틱포스') R.autForce += val;
+        else if (stn === '크리티컬 확률') R.crit += val;
       }
       /* 심볼 — v200: k(arc/aut) 가 있으면 아케인·어센틱 포스를 따로 합산해요 */
       var syms = rec.symbols || [];
