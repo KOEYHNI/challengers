@@ -16,10 +16,10 @@
 <meta name="color-scheme" content="dark">
 <title>챌린저스 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=239" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=239">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=239">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=239">
+<link rel="icon" href="favicon.ico?v=240" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=240">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=240">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=240">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -595,6 +595,12 @@ section[id],.sec,details{scroll-margin-top:64px}
   padding-bottom:2px;z-index:2;box-shadow:0 -8px 12px -6px rgba(10,10,14,.85)}
 .c5m-cancel{flex:1;padding:10px;border-radius:10px;background:#1c1c1c;border:1px solid #313131;color:#aeb6c8;font-size:12.5px;font-weight:600;cursor:pointer}
 .c5m-ok{flex:2;padding:10px;border-radius:10px;background:#ef4444;border:0;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer}
+/* v240 — 캐릭터 등록 취소 확인 팝업 (다크 차콜 · 은은한 테두리 · 둥근 모서리) */
+.c5unreg-box{max-width:340px;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#19191c 0%,#101013 100%)}
+.c5unreg-body{margin-top:12px;font-size:12.5px;line-height:1.6;color:#d5dbe8;word-break:keep-all}
+.c5unreg-body b{color:#f3f5fa}
+.c5unreg-sub{display:block;margin-top:6px;font-size:11px;color:#8e96a8;line-height:1.5}
+.c5unreg-ft .c5m-cancel,.c5unreg-ft .c5m-ok{flex:1}
 /* 온보딩 · API 점검 안내 (35차) — c5m-* 팝업 위에 내용만 갈아 끼운다 */
 .c5m-sub{font-size:10.5px;color:#8e96a8;margin-top:3px;line-height:1.5}
 .c5m-pts{display:flex;flex-direction:column;gap:6px;margin-top:10px}
@@ -918,10 +924,8 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .c5cal-empty{font-size:11.5px;color:#9aa4b8}
 .c5m-t{font-size:14px}
 .mnote.warn{color:#ffc2c2}
-.c5d-prefbtn{font-size:11.5px !important;padding:5px 10px !important;color:#e4e9f4 !important}
 /* 터치 타깃 44px — 남은 버튼·칩·링크 (모바일 실폭 포함) */
 @media (max-width:640px),(pointer:coarse){
-  .c5d-prefbtn{min-height:44px;padding:8px 12px !important}
   .c5d-manbtn,.c5d-foldbtn,.c5hx-b,.c5d-tb,.c5d-manchip,.c5r-rty,.c5r-link,.c5i-wkb,.c5p-btn,.c5d .crow,.c5d-det>summary,.c5d-step>summary,.offlinks a,.c5m-x,.c5m-ok,.c5m-cancel,.c5m-mini,.c5m-link{min-height:44px}
   /* 62차 (v145) — 체크박스가 min-height:44px 에 끌려 세로로 길쭉해지던 문제(사용자 캡처) — 정사각형으로 고정 */
   html body .c5r-chk{width:22px;height:22px;min-width:0;min-height:0;align-self:center;justify-self:center;flex:none}
@@ -1095,7 +1099,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" src="assets/challengers-logo.png?v=239" alt="챌린저스 월드">챌린저스 가이드</h1>
+        <h1><img class="hlogo" src="assets/challengers-logo.png?v=240" alt="챌린저스 월드">챌린저스 가이드</h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1162,6 +1166,18 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     </div>
   </div>
 
+  <!-- v240 — 캐릭터 등록 취소 확인 팝업 (현황판 캐릭터 카드 우측 상단 ✕ → 이 팝업의 빨간 [등록 취소]) -->
+  <div class="c5m-bd" id="c5unregm" hidden role="dialog" aria-modal="true" aria-labelledby="c5unregt">
+    <div class="c5m-box c5unreg-box">
+      <div class="c5m-hd"><span class="c5m-t" id="c5unregt">캐릭터 등록 취소</span><button type="button" class="c5m-x" id="c5unregx" aria-label="닫기">✕</button></div>
+      <div class="c5unreg-body" id="c5unregbody"></div>
+      <div class="c5m-ft c5unreg-ft">
+        <button type="button" class="c5m-cancel" id="c5unregno">유지</button>
+        <button type="button" class="c5m-ok" id="c5unregyes">등록 취소</button>
+      </div>
+    </div>
+  </div>
+
   <main id="app"></main>
 
   <div class="hmeta footmeta mono" id="hmeta" title="시즌 5 · 매일 10:00 업데이트 · 마지막 API 갱신 시각">
@@ -1191,30 +1207,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=239" defer></script>
-<script src="c5_item_icons.js?v=239" defer></script>
-<script src="c5_skill_icons.js?v=239" defer></script>
-<script src="c5_calc.js?v=239" defer></script>
-<script src="c5_hero.js?v=239" defer></script>
+<script src="c5_icons.js?v=240" defer></script>
+<script src="c5_item_icons.js?v=240" defer></script>
+<script src="c5_skill_icons.js?v=240" defer></script>
+<script src="c5_calc.js?v=240" defer></script>
+<script src="c5_hero.js?v=240" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=239" defer></script>
-<script src="c5_jobs_p2.js?v=239" defer></script>
-<script src="c5_jobs_p3.js?v=239" defer></script>
-<script src="c5_jobs_hexa.js?v=239" defer></script>
+<script src="c5_jobs_data.js?v=240" defer></script>
+<script src="c5_jobs_p2.js?v=240" defer></script>
+<script src="c5_jobs_p3.js?v=240" defer></script>
+<script src="c5_jobs_hexa.js?v=240" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=239" defer></script>
-<script src="class_coef_extra.js?v=239" defer></script>
-<script src="core.js?v=239" defer></script>
-<script src="c5_spec.js?v=239" defer></script>
+<script src="job_cuts_extra.js?v=240" defer></script>
+<script src="class_coef_extra.js?v=240" defer></script>
+<script src="core.js?v=240" defer></script>
+<script src="c5_spec.js?v=240" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=239" defer></script>
-<script src="c5_tab_dash.js?v=239" defer></script>
-<script src="c5_gh_nexon.js?v=239" defer></script>
-<script src="c5_tab_road.js?v=239" defer></script>
-<script src="c5_janus_imgs.js?v=239" defer></script>
-<script src="c5_janus_imgs2.js?v=239" defer></script>
-<script src="c5_janus_imgs3.js?v=239" defer></script>
-<script src="c5_tab_rest.js?v=239" defer></script>
+<script src="c5_goal.js?v=240" defer></script>
+<script src="c5_tab_dash.js?v=240" defer></script>
+<script src="c5_gh_nexon.js?v=240" defer></script>
+<script src="c5_tab_road.js?v=240" defer></script>
+<script src="c5_janus_imgs.js?v=240" defer></script>
+<script src="c5_janus_imgs2.js?v=240" defer></script>
+<script src="c5_janus_imgs3.js?v=240" defer></script>
+<script src="c5_tab_rest.js?v=240" defer></script>
 <script>
 (function(){
 "use strict";
@@ -4021,32 +4037,14 @@ function onInput(e){
 }
 function onAppClick(e){
   var t = e.target;
-  /* 52차 (v131 P1) — 등록 취소 버튼(현황판 캐릭터 카드)
-     54차 (v134) — 2단 확인의 «4초 유효시간»이 끝나면 버튼 글자·data-arm 뿐 아니라
-     «한 번 더 눌러 주세요» 안내까지 같이 지운다(버튼은 돌아왔는데 안내만 남아
-     누르면 취소되는 줄 알게 되던 자리). */
+  /* v240 — 캐릭터 카드 우측 상단 ✕(data-unreg) → «캐릭터 등록 취소» 확인 팝업을 띄운다.
+     · 예전 2단 확인(버튼 글자가 «한 번 더 누르면 취소»로 바뀌던 4초 타이머)은 없앴어요.
+     · 실제 취소는 팝업의 빨간 [등록 취소] 버튼 → confirmUnregModal() → unregisterChar() */
   var ur = t && t.closest ? t.closest('[data-unreg]') : null;
   if (ur){
     var urN = String(state.name || savedCharName() || "");
     if (!urN){ setHint('등록된 캐릭터가 없어요 — 닉네임을 넣고 <b>등록</b>하면 지울 수 있어요'); return; }
-    if (ur.dataset.arm !== "1"){
-      ur.dataset.arm = "1";
-      ur.textContent = "한 번 더 누르면 취소";
-      setHint("'" + esc(urN) + "' 등록을 취소하려면 버튼을 <b>한 번 더</b> 눌러 주세요(4초 안) · "
-        + "<b>체크·수동 레벨·패스·목표·직업 설정은 이 기기에 남아</b> 있고, 다시 등록하면 그대로예요", "unreg");
-      try { clearTimeout(_unregT); } catch (eC1) {}
-      _unregT = setTimeout(function(){
-        try { if (ur.dataset.arm === "1") { ur.dataset.arm = ""; ur.textContent = "등록 취소"; } } catch (eT) {}
-        if (_HINT_KIND === "unreg"){ try { setHint(""); } catch (eH) {} }
-      }, 4000);
-      return;
-    }
-    try { clearTimeout(_unregT); } catch (eC2) {}
-    if (_HINT_KIND === "unreg") setHint("");
-    ur.dataset.arm = "";
-    ur.textContent = "등록 취소";
-    try { unregisterChar({ name: urN }); }
-    catch (eUr) { setHint('등록 취소에 실패했어요 — 잠시 뒤 다시 시도해 주세요'); }
+    openUnregModal(urN);
     return;
   }
   /* 직접 고른 직업 지우기 — API 직업으로 돌아간다 */
@@ -4100,7 +4098,6 @@ function onTabClick(e){
    · 'preset' 힌트는 환산 장비 프리셋 라벨을 담고 있어서, c5_spec 이 계산을 마친 뒤
      (프리셋 장비 동일 여부까지 알 수 있는 시점) 같은 자리에서 문구를 다시 맞춰요. */
 var _HINT_KIND = "";
-var _unregT = 0;            /* 등록 취소 2단 확인 타이머 (v134) */
 /* 47차 (v127 P1) — «수동 Lv.X 적용 중» 배너를 닫을 수 있게 해요.
    · 닫은 레벨 값을 기억해 두고, 같은 레벨인 동안은 다시 띄우지 않는다(육성·아이템 탭 포함)
    · 레벨을 바꿔 다시 적용하면 새 안내이므로 다시 보인다 */
@@ -4153,7 +4150,7 @@ function setHint(msg, kind){
   var box = document.getElementById('shint');
   /* v160 — 기본 안내(프리셋·등록 완료 등)는 숨기고, 수동 레벨 배지·에러·중요 알림만 한 줄을 차지하게 */
   var HINT_ALERT_RE = /(실패|못 했|못했|못합|없어요|없어\b|필요|점검|오류|잠시 뒤|다시 시도|다시 불러오|조회 중|불러오는 중|입력해|입력한|넣을 수|적용 —|적용 중|확인해|지원되지|불가|막혀|잠겨|초과|한도)/;
-  var hintShow = !!msg && (manual || kind === "unreg" || HINT_ALERT_RE.test(String(msg)));
+  var hintShow = !!msg && (manual || HINT_ALERT_RE.test(String(msg)));
   if (box) box.className = 'shint' + (manual ? ' on' : '') + (hintShow ? '' : ' hide');
   _HINT_KIND = kind;
 }
@@ -5341,6 +5338,42 @@ function unregisterChar(opts){
     + ' · 체크·수동 레벨과 그 캐릭터의 <b>패스·목표·직업 설정</b>은 이 기기에 남아 있고, 다시 등록하면 그대로 돌아와요');
   return true;
 }
+/* v240 — 캐릭터 등록 취소 확인 팝업 (#c5unregm)
+   · 현황판 캐릭터 카드 우측 상단 ✕(data-unreg="1") → 이 팝업 → 빨간 [등록 취소] 가 unregisterChar() 를 불러요.
+   · [유지] · ✕ · 바깥 탭 · Esc 는 그냥 닫아요(등록 유지). */
+var _unregPending = "";
+var UNREG_MODAL_ID = "c5unregm";
+function openUnregModal(name){
+  var el = document.getElementById(UNREG_MODAL_ID);
+  if (!el) return false;
+  var nm = String(name || state.name || savedCharName() || "").trim();
+  if (!nm) return false;
+  _unregPending = nm;
+  var bd = document.getElementById("c5unregbody");
+  if (bd) bd.innerHTML = "<b>'" + esc(nm) + "'</b> 등록을 지우고 <b>기본(수동 입력) 화면</b>으로 돌아가요"
+    + "<span class=\"c5unreg-sub\">체크·수동 레벨·패스·목표·직업 설정은 이 기기에 남아요</span>";
+  el.hidden = false;
+  try { syncModalScrollLock(); } catch (eSL) {}
+  return true;
+}
+function closeUnregModal(){
+  var el = document.getElementById(UNREG_MODAL_ID);
+  if (el) el.hidden = true;
+  _unregPending = "";
+  try { syncModalScrollLock(); } catch (eSL) {}
+  return true;
+}
+function confirmUnregModal(){
+  var nm = _unregPending || String(state.name || savedCharName() || "");
+  var el = document.getElementById(UNREG_MODAL_ID);
+  if (el) el.hidden = true;
+  _unregPending = "";
+  try { syncModalScrollLock(); } catch (eSL) {}
+  if (!nm) return false;
+  try { unregisterChar({ name: nm }); }
+  catch (eUr) { setHint('등록 취소에 실패했어요 — 잠시 뒤 다시 시도해 주세요'); }
+  return true;
+}
 function snapshotCharState(){
   var ni = document.getElementById('nick');
   return {
@@ -5935,6 +5968,17 @@ function bind(){
   if (bmBox && bmBox.addEventListener) bmBox.addEventListener('click', function(ev){
     if (ev.target === bmBox) { closeBossModal(); return; }
     onBossModalClick(ev);
+  });
+  /* v240 — 캐릭터 등록 취소 확인 팝업 (#c5unregm) 리스너 */
+  var urBox = document.getElementById('c5unregm');
+  var urX = document.getElementById('c5unregx');
+  var urNo = document.getElementById('c5unregno');
+  var urYes = document.getElementById('c5unregyes');
+  if (urX && urX.addEventListener) urX.addEventListener('click', function(){ closeUnregModal(); });
+  if (urNo && urNo.addEventListener) urNo.addEventListener('click', function(){ closeUnregModal(); });
+  if (urYes && urYes.addEventListener) urYes.addEventListener('click', function(){ confirmUnregModal(); });
+  if (urBox && urBox.addEventListener) urBox.addEventListener('click', function(ev){
+    if (ev && ev.target === urBox) closeUnregModal();
   });
   syncKeyBtn();
 
@@ -7207,6 +7251,10 @@ if (window.CH5) {
   window.CH5.calendarIcs = buildCalendarIcs;
   window.CH5.registerNick = registerNick;
   window.CH5.unregisterChar = unregisterChar;   /* 52차 (v131 P1) — 등록 취소(쿠키·백업·포인터·메모리까지) */
+  /* v240 — 캐릭터 등록 취소 확인 팝업 (현황판 카드 ✕ → 팝업 → [등록 취소]) */
+  window.CH5.openUnregModal = openUnregModal;
+  window.CH5.closeUnregModal = closeUnregModal;
+  window.CH5.confirmUnregModal = confirmUnregModal;
   window.CH5.applyManualAll = applyManualAll;   /* 52차 (v131 P1) — [적용]·[완료] 저장 요약을 테스트가 직접 확인 */
   window.CH5.syncMaccPrefs = syncMaccPrefs;
   window.CH5.maccPrefClick = onMaccPrefClick;
@@ -7321,6 +7369,8 @@ document.addEventListener("keydown", function (ev) {
       if (el.id === "macc") { try { if (window.CH5 && window.CH5.closeManualModal) window.CH5.closeManualModal(); } catch (e1) {} }
       /* v148 — 클리어 보스 입력 팝업은 닫기만(이미 찍는 순간 자동 저장돼 있어요) */
       if (el.id === "c5bossm") { try { closeBossModal(); } catch (eB) { el.hidden = true; } }
+      /* v240 — 캐릭터 등록 취소 확인 팝업 */
+      if (el.id === "c5unregm") { try { closeUnregModal(); } catch (eU) { el.hidden = true; } }
       break;
     }
   }

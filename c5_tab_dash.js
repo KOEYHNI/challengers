@@ -1996,7 +1996,8 @@
       hexa: (sp0 && !manualOnly) ? comma(sp0.hexa) : "",
       cores: hexa.cores ? (num(hexa.cores) + "개") : "",
       crystal: (d0.scheduler && c.sc.limit) ? (c.sc.clears + "/" + c.sc.limit) : "",
-      boss: bossTxt, bossOk: bossOk, bossSub: bossSub, bossTip: bossTip
+      boss: bossTxt, bossOk: bossOk, bossSub: bossSub, bossTip: bossTip,
+      unreg: !manualOnly   /* v240 — 프로필 1줄 오른쪽 끝 «등록 취소» ✕ (등록된 캐릭터에만 · 수동 입력 카드에는 없음) */
     };
     var whoHtml = '<div class="c5d-who">'
       + '<div class="c5d-avaCol">'
@@ -2023,12 +2024,8 @@
             + '<br>· <b>기준</b>: 실제 장비 + 어빌·유니온·링크·심볼·6차 (미리보기와 달라요)'
             + '</div>')
       + prefsBarHtml(B, c)
-      /* 52차 (v131 P1) — 등록 취소 버튼 (등록된 캐릭터에만 · 수동 전용 카드에는 없음).
-         처리: index.html onAppClick → unregisterChar() */
-      + (manualOnly ? '' : ('<div class="c5d-unregrow">'
-        + '<button type="button" class="c5d-unreg" data-unreg="1" title="등록을 지우고 수동 입력으로 돌아가요 — 체크·수동 레벨과 그 캐릭터의 패스·목표·직업 설정은 이 기기에 남아요">등록 취소</button>'
-        + '<span class="c5d-unregnote">등록을 지우고 <b>수동 입력</b>으로 돌아가요<br>체크·레벨·패스·목표는 기기에 남아요</span>'
-        + '</div>'))
+      /* v240 — 캐릭터 카드 맨 아래 빨간 «등록 취소» 줄(.c5d-unregrow) 제거 → 우측 상단 ✕(.c5d-unregx · eqProfileHtml)
+         · ✕ 를 누르면 index.html onAppClick → 확인 팝업 → [등록 취소] unregisterChar() */
       + '</div></section>';
   }
   function prefsBarHtml(B, c) {
@@ -2048,11 +2045,13 @@
       if (pr.premPass) tags.push("프리미엄 패스");
       if (pr.genPass) tags.push("제네시스 패스");
     }
-    return '<div class="c5d-prefbar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font-size:10.5px">'
+    /* v240 — 한 줄 정렬: 왼쪽 글(목표·패스 · 좁으면 이 칸 안에서 줄바꿈) / 오른쪽 끝 «목표·패스 변경» 버튼 */
+    return '<div class="c5d-prefbar">'
+      + '<div class="c5d-pref-txt">'
       + '<span style="color:#fca5a5;font-weight:700">🎯 목표 Lv.' + (g.lv || 285) + ' · ' + esc(g.name || "그랜드마스터") + '</span>'
-      + '<span style="color:#8f96a6">· ' + (tags.length ? esc(tags.join(" · ")) : "패스 없음") + '</span>'
-      + '<button type="button" class="c5d-prefbtn" onclick="window.CH5&&window.CH5.openSetup&&window.CH5.openSetup()" '
-      + 'style="margin-left:auto;background:#1d1d1d;border:1px solid #353535;color:#dce2ef;border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer">목표·패스 변경</button>'
+      + '<span class="c5d-pref-pass"> · ' + (tags.length ? esc(tags.join(" · ")) : "패스 없음") + '</span>'
+      + '</div>'
+      + '<button type="button" class="c5d-prefbtn" onclick="window.CH5&&window.CH5.openSetup&&window.CH5.openSetup()">목표·패스 변경</button>'
       + '</div>';
   }
 
@@ -5878,6 +5877,7 @@
     ".c5d-eqp-chip{display:inline-flex;align-items:center;justify-content:center;gap:3px;width:100%;padding:2px 5px;font-size:9.5px;font-weight:600;line-height:1.25;letter-spacing:-.025em;color:#ffc2c2;background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.32);border-radius:99px;white-space:nowrap;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}",
     ".c5d-eqp-chip b{font-weight:800;color:#ffe1e1;font-variant-numeric:tabular-nums}",
     ".c5d-eqp-est{flex:none;font-style:normal;font-weight:600;font-size:8.5px;line-height:1;letter-spacing:-.02em;color:#ffb4b4}",
+    ".c5d-eqp-toprow{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}",   /* v240 — 1줄 전체 폭: 왼쪽 [서버@길드] 배지 · 오른쪽 끝 ✕ */
     /* v158 — 인게임 7×6 EQUIPMENT INVENTORY (남색 없이 블랙/다크 차콜 그라데이션) */
     ".c5d-eqbox{border-radius:12px;border:1px solid #27272a;background:linear-gradient(180deg,#161618 0%,#101012 58%,#0b0b0c 100%);padding:7px 6px 8px;min-width:0}",
     ".c5d-eqbox-h{display:flex;align-items:center;gap:5px;margin:0 2px 5px;font-size:8.5px;font-weight:900;letter-spacing:.06em;color:#f87171;line-height:1}",   /* v164 — EQUIPMENT INVENTORY 라벨 초록(#a3c76d) → 검버 레드(#f87171) */
@@ -6027,14 +6027,10 @@
     /* 52차 (v131 P1) — 일반 월드 «미참여 — 티어/점수 해당 없음» 배지 */
     ".c5d-tiers-st{display:inline-block;margin:0 4px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.05);",
     "border:1px solid #343434;color:#c3cad8;font-size:9px;font-weight:800;white-space:nowrap}",
-    /* 52차 (v131 P1) — 캐릭터 카드 «등록 취소» */
-    ".c5d-unregrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;padding-top:8px;",
-    "border-top:1px solid rgba(255,255,255,.06);min-width:0}",
-    ".c5d-unreg{font:inherit;font-size:10.5px;font-weight:800;color:#ffc9c9;background:#1a1114;",
-    "border:1px solid rgba(239,68,68,.45);border-radius:8px;padding:6px 10px;min-height:32px;cursor:pointer;white-space:nowrap}",
-    ".c5d-unreg:active{background:#2a1418}",
-    ".c5d-unregnote{flex:1 1 140px;min-width:0;font-size:9.5px;color:var(--dim2);line-height:1.45}",
-    ".c5d-unregnote b{color:#cfd4e0}",
+    /* v240 — 캐릭터 카드 우측 상단 «등록 취소» ✕ (예전 카드 아래 .c5d-unregrow 줄은 제거) */
+    "#app .c5d-unregx{flex:none;width:24px;height:24px;min-width:0;min-height:0;padding:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;",
+    "font:inherit;font-size:13px;line-height:1;color:#7e8698;background:transparent;border:0;border-radius:6px;cursor:pointer;-webkit-tap-highlight-color:transparent}",
+    "#app .c5d-unregx:active{background:rgba(255,255,255,.08);color:#c3cad8}",
     ".c5d-tiers-off{opacity:.85}",
     /* 56차 (v137 P1) — 카드 단위 출처 배지(수동·API·혼합) */
     ".c5d-src{font-size:8.5px;font-weight:800;letter-spacing:-.01em;border-radius:99px;padding:2px 6px;",
@@ -7070,10 +7066,9 @@
     ".c5d-cp i,.c5d-snote,.c5d-tiers-h,.c5d-syeta,.c5d-syetad,.c5d-sydays{color:#b0b8c8}",
     ".c5d-sypct,.c5d-sylv{color:#c3cad8}",
     ".c5d-pbg{font-style:normal;font-size:11px;color:#c3cad8;white-space:nowrap}",
-    /* 목표·패스 변경 버튼 — 3px 패딩·10px 글자로 22px 높이던 것 */
-    ".c5d-prefbtn{min-height:36px;padding:7px 11px !important;font-size:12px !important;border-radius:9px !important}",
-    "@media (pointer:coarse){.c5d-prefbtn{min-height:44px}}",
-    "@media (max-width:640px){.c5d-prefbtn{min-height:44px}}",
+    /* v240 — 목표·패스 변경 버튼: 오른쪽 끝 정렬 · 컴팩트 높이 34px (예전 44px 강제·!important 덮어쓰기 제거) */
+    "#app .c5d-prefbtn{flex:0 0 auto;white-space:nowrap;margin-left:auto;min-height:34px;padding:6px 11px;font-size:11px;font-weight:700;line-height:1.2;letter-spacing:-.01em;color:#dce2ef;background:#1d1d1d;border:1px solid #353535;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}",
+    "#app .c5d-prefbtn:active{background:#262626}",
     /* 플로팅 버튼과 겹치지 않게 — 맨 아래 여백(모바일) */
     "@media (max-width:460px),(pointer:coarse){.c5d{padding-bottom:8px}}",
     /* 46차 (v126) — 남은 7~9.5px 보조 글자의 모바일 하한(시인성) · 터치 타깃 */
@@ -7127,10 +7122,10 @@
     "}",
     ".c5d-charcard .c5d-mantop + .c5d-mannt{font-size:11px !important;line-height:1.5;color:#aab2c5;margin-top:6px}",
     ".c5d-mansum{font-size:11px !important;line-height:1.5}",
-    /* 5) 플로팅 버튼(← · ↑)과 «목표·패스 변경» 이 겹치지 않게 모바일에서는 그 줄 오른쪽을 비워 둔다 */
-    "@media(max-width:460px),(pointer:coarse){",
-    ".c5d-prefbar{padding-right:60px}",
-    "}",
+    /* 5) v240 — 목표·패스 줄: 왼쪽 글(목표·패스) / 오른쪽 끝 «목표·패스 변경» 한 줄 (예전 padding-right:60px 여백 제거) */
+    ".c5d-prefbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;margin-top:10px;padding:10px 0 2px;border-top:1px solid rgba(255,255,255,.06);min-width:0;font-size:10.5px}",
+    ".c5d-pref-txt{flex:1 1 auto;min-width:0;line-height:1.45}",
+    ".c5d-pref-pass{color:#8f96a6}",
     ".c5d-tbsel{color:#ffd0d0}"
   ].join("");
 
@@ -9491,15 +9486,22 @@
   function eqProfileHtml(prof) {
     if (!prof) return "";
     var h = '<div class="c5d-eqprof">';
-    h += '<div class="c5d-eqp-l">';
-    /* v164 — 1줄: [서버@길드] 배지만 (직업은 뢰잔 옆으로) */
-    if (prof.badge) {
-      var wName = prof.world || String(prof.badge).split("@")[0] || "챌린저스";
-      var wSrc = worldIconSrc(wName);
-      h += '<span class="c5d-eqp-top">';
-      h += '<span class="c5d-eqp-badge">' + (wSrc ? '<img class="c5d-eqp-ico" src="' + esc(wSrc) + '" alt="' + esc(wName) + '">' : '') + esc(prof.badge) + '</span>';
-      h += '</span>';
+    /* v240 — 1줄(전체 폭): 왼쪽 [서버@길드] 배지 · 오른쪽 끝 «등록 취소» ✕ (등록된 캐릭터에만 prof.unreg)
+       예전 카드 맨 아래 빨간 «등록 취소» 줄을 없애고 여기 작은 ✕로 옮겼어요 → index.html 확인 팝업 → unregisterChar() */
+    if (prof.badge || prof.unreg) {
+      h += '<div class="c5d-eqp-toprow">';
+      /* v164 — 1줄: [서버@길드] 배지만 (직업은 뢰잔 옆으로) */
+      if (prof.badge) {
+        var wName = prof.world || String(prof.badge).split("@")[0] || "챌린저스";
+        var wSrc = worldIconSrc(wName);
+        h += '<span class="c5d-eqp-top">';
+        h += '<span class="c5d-eqp-badge">' + (wSrc ? '<img class="c5d-eqp-ico" src="' + esc(wSrc) + '" alt="' + esc(wName) + '">' : '') + esc(prof.badge) + '</span>';
+        h += '</span>';
+      }
+      if (prof.unreg) h += '<button type="button" class="c5d-unregx" data-unreg="1" title="캐릭터 등록 취소" aria-label="캐릭터 등록 취소">✕</button>';
+      h += '</div>';
     }
+    h += '<div class="c5d-eqp-l">';
     /* v164 — 2줄: 왼쪽 뢰잔(20px) · 오른쪽 2줄 스택(윗줄 히어로 / 아랫줄 Lv.276 (47.79%)) */
     if (prof.name || prof.job || prof.lv || prof.exp) {
       h += '<div class="c5d-eqp-main">';
