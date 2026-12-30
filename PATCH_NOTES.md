@@ -2,7 +2,7 @@
 
 - **사용자 지시(2026-12-31 06:00~06:15 KST)**: 「오른쪽으로전체교체」(`downloads/maple-ruby-clean-full.png` 2008×2008 RGBA 승인) · 「사이트이름도 메이플가이드로바꿔」 → 옵션 1 **«메이플 가이드»** · 「챌린저스 모드일때는 기존 챌린저스로고나오게할수있음?」
 - **루비 단풍잎 아이콘 생성**: 알파 bbox(1581×1826 · 중심 1003.5,1004) 기준 정사각 크롭(1900²) → premultiplied-alpha `LANCZOS`(투명 픽셀 검정 섞임 → 어두운 테두리 방지) 로 리샘플.
-  - 투명 PNG 12종: `assets/favicon-16.png`·`favicon-32.png` · `assets/icon-{48,72,96,128,144,152,180,192,256,384,512}.png` (헤더 기본 로고는 `icon-192.png` 192×192 RGBA 20px @2x/@3x).
+  - 투명 PNG 13종: `assets/favicon-16.png`·`favicon-32.png` · `assets/icon-{48,72,96,128,144,152,180,192,256,384,512}.png` (헤더 기본 로고는 `icon-192.png` 192×192 RGBA 20px @2x/@3x).
   - `favicon.ico` 멀티 프레임 **16/32/48 RGBA**(이전 RGB → 알파 유지).
   - 불투명 `#0d0d0d` 배경: `assets/apple-touch-icon.png` **180×180 RGB**(잎 여백 12% · 137px) · `assets/maskable-192.png`·`maskable-512.png`(안전 여백 16% · 131px/348px). 꼭짓점 `(13,13,13)` 불투명 → 흰/검 사각 모서리 없음.
   - **`assets/challengers-logo.png`(96×96 RGBA · 기존 챌린저스 크리스털 로고)는 그대로 보존** — `worldIconSrc`·계산기 그룹 헤더·챌린저스 모드 헤더 로고.
