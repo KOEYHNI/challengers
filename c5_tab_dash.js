@@ -1845,7 +1845,7 @@
   function minimalCard(){
     var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
       + '<div class="c5d-mincard">'
-      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=252" alt="메이플 가이드" aria-hidden="true">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=253" alt="메이플 가이드" aria-hidden="true">'
       + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
       + '<div class="c5d-minform">'
       + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'
@@ -4874,6 +4874,10 @@
     /* v185 — 시작 레벨: 현재 강화·강코 30렙은 X.cur(캐릭터 현재 코어 레벨)에서, 초기화 후는 0에서 시작해요 */
     var prev = {}, out = [], i, kk;
     var bd = B || hxCurData();
+    /* v253 — 현재 강화(cur)는 X.cur(캡처 당시 레벨)보다 실제 내 코어 레벨(myCoreLv)이 높을 수 있어요.
+       (표시는 «내 15 → 18»인데 비용은 14→18 기준으로 과대 계산되던 문제)
+       from < my < s.lv 인 구간은 실제 my → s.lv 비용으로 계산해요 — 헥사스탯 미개방/0Lv 예외 · 전직업 공통 */
+    var bdw = bd ? ((bd.data && typeof bd.data === "object") ? bd : { data: bd }) : null;
     if (start !== "reset" && X && X.cur && typeof X.cur === "object") {
       for (kk in X.cur) if (Object.prototype.hasOwnProperty.call(X.cur, kk)) prev[kk] = hxInt(X.cur[kk]);
     }
@@ -4881,11 +4885,21 @@
       var s = steps[i], core = (X.cores || [])[s.c - 1] || {};
       var tb = hxCostTable(bd, X, core);
       var from = prev[s.c] == null ? 0 : prev[s.c];
+      var my = null;
+      if (start !== "reset" && bdw && tb) {
+        try { my = myCoreLv(bdw, core.n); } catch (eMy) { my = null; }
+      }
+      var useFrom = from;
+      if (my != null && my > 0 && from < my && my < s.lv) {
+        /* 헥사스탯은 아직 안 연 코어면 개방 여부와 무관하게 X.cur 기준(개방비 포함)을 그대로 써요 */
+        var isOpened = !hxIsHexaStat(core) || hxHexaStatOpened(bdw && bdw.data, hxHexaStatNo(core.n)) === true;
+        if (isOpened) useFrom = my;
+      }
       var done = (start === "c30" && i === 0);      /* 강코 30렙 — 이미 30인 상태 표시 */
-      var row = { from: done ? s.lv : from, piece: 0, sole: 0, has: !!tb, done: done };
-      if (tb && !done && s.lv > from) {
-        row.piece = tb.p[s.lv] - tb.p[from];
-        row.sole = tb.s[s.lv] - tb.s[from];
+      var row = { from: done ? s.lv : useFrom, piece: 0, sole: 0, has: !!tb, done: done };
+      if (tb && !done && s.lv > useFrom) {
+        row.piece = tb.p[s.lv] - tb.p[useFrom];
+        row.sole = tb.s[s.lv] - tb.s[useFrom];
       }
       out.push(row);
       prev[s.c] = s.lv;
