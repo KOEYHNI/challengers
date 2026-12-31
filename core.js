@@ -91,15 +91,15 @@
     { name: '익스트림 칼로스', req: 162325, preq: 376657, lv: 285, force: 440, guard: 380, party: 6, kind: 'aut' },
     { name: '하드 발드릭스', req: 150414, preq: 318382, lv: 290, force: 700, guard: 380, party: 3, kind: 'aut' },
     { name: '하드 벨로나', req: 140749, preq: 266114, lv: 280, force: 550, guard: 380, party: 3, kind: 'aut' },
-    { name: '하드 림보', req: 129040, preq: 216133, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
+    { name: '하드 림보', req: 123573, preq: 216133, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
     { name: '하드 흉성', req: 126448, preq: 205762, lv: 280, force: 550, guard: 380, party: 3, kind: 'aut' },
     { name: '노말 유피테르', req: 117694, preq: 327146, lv: 295, force: 810, guard: 380, party: 3, kind: 'aut' },
     { name: '하드 대적자', req: 110762, preq: 148875, lv: 285, force: 340, guard: 380, party: 3, kind: 'aut' },
     { name: '노말 발드릭스', req: 107767, preq: 141841, lv: 290, force: 700, guard: 380, party: 3, kind: 'aut' },
     { name: '하드 카링', req: 107692, preq: 138899, lv: 285, force: 350, guard: 380, party: 6, kind: 'aut', cutM: 0.97757 },
-    { name: '익스트림 세렌', req: 106653, preq: 135762, lv: 280, force: 200, guard: 380, party: 6, kind: 'aut' },
+    { name: '익스트림 세렌', req: 105900, preq: 135762, lv: 280, force: 200, guard: 380, party: 6, kind: 'aut' },
     { name: '익스트림 검은 마법사', req: 94380, preq: 107500, lv: 280, force: 1320, guard: 300, party: 6, kind: 'arc', fcap: 1.1 },
-    { name: '노말 림보', req: 97186, preq: 108694, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
+    { name: '노말 림보', req: 93053, preq: 108694, lv: 285, force: 500, guard: 380, party: 3, kind: 'aut' },
     { name: '카오스 칼로스', req: 90600, preq: 91603, lv: 285, force: 330, guard: 380, party: 6, kind: 'aut' },
     { name: '노말 벨로나', req: 85108, preq: 78554, lv: 280, force: 450, guard: 380, party: 3, kind: 'aut' },
     { name: '노말 카링', req: 68930, preq: 47334, lv: 285, force: 330, guard: 380, party: 6, kind: 'aut', cutM: 0.97757 },
@@ -1851,6 +1851,8 @@ const CLASS_COEF_RECON = {
         var preF = seg.slice(Math.max(0, m.index - 14), m.index);
         if (/(?:의|공격|스킬)\s*$/.test(preF)) continue;
         R.fdList.push(nv(m[1]));
+        /* v250 — 해방 무기 영구 최종뎀(CP_SKILL_KEEP 스킬)은 환산 축에도 별도로 기록 */
+        if (src && CP_SKILL_KEEP[String(src).trim()]) R.fdKeepList.push(nv(m[1]));
       }
       /* HP — 「최대 HP/MP 1000 증가」「최대 HP 및 최대 MP 30% 증가」 포함 */
       re = /최대 HP(?:\s*(?:\/|및)\s*(?:최대\s*)?MP)?\s*(\d+)\s*증가/g; while ((m = re.exec(seg))) { R.hpFlat += nv(m[1]); }
@@ -1902,7 +1904,7 @@ const CLASS_COEF_RECON = {
         flatS: 0, flatD: 0, flatI: 0, flatL: 0, flatAll: 0, pctS: 0, pctD: 0, pctI: 0, pctL: 0, allPct: 0,
         exS: 0, exD: 0, exI: 0, exL: 0, exStat: 0, exUC_S: 0, exUC_D: 0, exUC_I: 0, exUC_L: 0, exUC_All: 0, exUC_Atk: 0,
         atkFlat: 0, atkPct: 0, atkFlatEx: 0, magFlat: 0, magPct: 0, magFlatEx: 0,
-        dmg: 0, boss: 0, cd: 0, crit: 0, ignoreAdd: 0, compIgnore: 0, ignList: [], critRate: 0, fdList: [], normal: 0,
+        dmg: 0, boss: 0, cd: 0, crit: 0, ignoreAdd: 0, compIgnore: 0, ignList: [], critRate: 0, fdList: [], fdKeepList: [], normal: 0,
         hpFlat: 0, hpPct: 0, buffDur: 0, apPct: 0, ap: [0, 0, 0, 0], arcForce: 0, autForce: 0, _src: {} };
     }
 
@@ -2478,7 +2480,9 @@ const CLASS_COEF_RECON = {
 
       out.atk = { basic: atkBasic, pct: R.atkPct, exempt: R.atkFlatEx, total: atkTotal };
       out.mag = { basic: magBasic, pct: R.atkPct, exempt: R.magFlatEx, total: magTotal };
-      out.dmg = R.dmg; out.boss = R.boss; out.cd = R.cd; out.crit = crit; out.fd = fd;
+      var keepProd = 1;
+      for (i = 0; i < R.fdKeepList.length; i++) keepProd *= (1 + R.fdKeepList[i] / 100);
+      out.dmg = R.dmg; out.boss = R.boss; out.cd = R.cd; out.crit = crit; out.fd = fd; out.fdKeep = (keepProd - 1) * 100;
       out.ignoreEff = ignoreEff; out.ignoreAdd = R.ignoreAdd; out.compIgnore = R.compIgnore;
       /* v200 — 아케인포스·어센틱포스 재구성: 심볼 포스 합 + 스킬·길드 패시브 포스(k 정보가 없으면 null → 종전 경로) */
       out.arcForce = symKind ? (symArc + R.arcForce) : null;
@@ -3048,6 +3052,12 @@ const CLASS_COEF_RECON = {
           + (-0.118941) * Math.log(_d380) + 0.055627 * Math.log(1 + U.num(fd) / 100) + 0.180344 * _cy;
         estConvert = Math.round(estConvert * Math.exp(_dConv));
       } catch (eConv233) {}
+    }
+    /* v250 — 히어로 RECON: 해방 무기 영구 최종뎀(파괴의 얄다바오트 등 CP_SKILL_KEEP 최종뎀)은
+     * 종전 fdRef 정규화로 환산에서 사라졌어요. ms 환산 실측(1.1^0.5 = +4.88%, 뢰잔 58,185 vs 58,202)에 맞춰
+     * 같은 지수 0.5 로 환산·헥사에 반영해요. 해방 스킬이 없으면 fdKeep=0 → 변화 없음(전캐릭 공통). */
+    if (reconOn && clsKey === '히어로' && state._clean && U.num(state._clean.fdKeep) > 0) {
+      estConvert = Math.round(estConvert * Math.pow(1 + U.num(state._clean.fdKeep) / 100, 0.5));
     }
     /* 37차: 헥사 배율은 hexaMultOf() — 타입별 거듭제곱 손실 + 직업 배율(솔 야누스 포함).
      *  헥사 코어 데이터가 아예 없을 때만 옛 진행률 곡선으로 폴백해요. */
