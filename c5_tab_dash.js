@@ -6106,6 +6106,8 @@
     ".c5d-eqt-line{display:flex;align-items:baseline;gap:5px;font-size:12px;color:#f1f5f9;padding:1px 0;line-height:1.45;word-break:keep-all}",
     ".c5d-eqt-bul{display:inline-block;width:5px;height:5px;min-width:5px;border-radius:1px;background:#94a3b8;flex:none;transform:translateY(-1px)}",
     ".c5d-eqt-pot.g-leg .c5d-eqt-bul{background:#4ade80}.c5d-eqt-pot.g-uniq .c5d-eqt-bul{background:#facc15}.c5d-eqt-pot.g-epic .c5d-eqt-bul{background:#c084fc}.c5d-eqt-pot.g-rare .c5d-eqt-bul{background:#60a5fa}",
+    /* v249 — 줄별 등급 점 색 (유니크 옵션 줄은 노랑 · 에픽 줄은 보라 등 — 기존 등급 색 토큰 재사용) */
+    ".c5d-eqt-line.g-leg .c5d-eqt-bul{background:#4ade80}.c5d-eqt-line.g-uniq .c5d-eqt-bul{background:#facc15}.c5d-eqt-line.g-epic .c5d-eqt-bul{background:#c084fc}.c5d-eqt-line.g-rare .c5d-eqt-bul{background:#60a5fa}.c5d-eqt-line.g-normal .c5d-eqt-bul{background:#94a3b8}",
     ".c5d-eqt-soulline{font-size:11.5px;color:#ccff00;font-weight:700}",
     ".c5d-eqt-foot{display:flex;justify-content:center;margin-top:10px}",
     ".c5d-eqt-closebtn{font:inherit;font-size:11.5px;font-weight:700;color:#d4d4d8;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:6px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}",
@@ -9334,17 +9336,236 @@
     if (part && part !== cat && out.indexOf(part) < 0) out.push(part);
     return out;
   }
+  /* v249 — 장비 툴팁 잠재능력·에디셔널 잠재능력 «줄별 등급» 판별
+     (사용자 2027-01-01: 「이거장비툴팁도 옵션 유니크옵션이면 맨왼쪽점유니크색으로」 · 「보공30이랑 공9는 유니크자나」)
+     · 넥슨 API 는 아이템 대표 등급(it.pot / it.addpot)만 주고 줄별 등급은 안 준다 → 줄 문장·수치 + 장비 레벨(it.lv) + 부위로 공식 큐브 확률표 수치에 맞춰 판별한다.
+     · 첫 줄(idx 0)은 대표 등급 그대로. 둘째·셋째 줄은 수치로 판별하되 대표 등급을 넘지 않게(상한) 하고,
+       판별이 안 되는 옵션은 대표 등급보다 한 단계 아래(잠재 레어는 레어 · 에디 레어는 노멀)로 안전 fallback.
+     · 반환 등급 키: 'leg' | 'uniq' | 'epic' | 'rare' | 'normal' | '' — 기존 등급 색(g-leg #4ade80 · g-uniq #facc15 · g-epic #c084fc · g-rare #60a5fa · 기본 #94a3b8) 재사용 */
+  var EQ_PG_RANK = { normal: 0, rare: 1, epic: 2, uniq: 3, leg: 4 };
+  function eqPgNum(s) { var m = String(s == null ? '' : s).match(/[+-]?\d+(?:\.\d+)?/); return m ? Number(m[0]) : null; }
+  function eqPgPick(tab, v) {
+    var best = '', br = -1, i, rk;
+    for (i = 0; i < tab.length; i++) {
+      if (Number(tab[i][0]) !== Number(v)) continue;
+      rk = EQ_PG_RANK[tab[i][1]];
+      if (rk > br) { br = rk; best = tab[i][1]; }
+    }
+    return best;
+  }
+  /* 잠재 공/마%·데미지%·단일 스탯%(무기류 에디 포함) — 0~30: 1/2/3/6 · 31~70: 2/4/6/9 · 71~249: 3/6/9/12 · 250~: 4/7/10/13 */
+  function eqPgPctTab(lv) {
+    if (lv <= 30) return [[1, 'rare'], [2, 'epic'], [3, 'uniq'], [6, 'leg']];
+    if (lv <= 70) return [[2, 'rare'], [4, 'epic'], [6, 'uniq'], [9, 'leg']];
+    if (lv <= 249) return [[3, 'rare'], [6, 'epic'], [9, 'uniq'], [12, 'leg']];
+    return [[4, 'rare'], [7, 'epic'], [10, 'uniq'], [13, 'leg']];
+  }
+  function eqPotLineRawGrade(s0, it, isAdd) {
+    var s = String(s0 == null ? '' : s0).trim();
+    var lv = eqNum(it && it.lv), slot = String((it && it.slot) || '');
+    var isW = /^(무기|보조무기|엠블렘|방패)$/.test(slot);
+    var v = eqPgNum(s), m, wr, wn, sr, sn;
+    if (!s || v === null) return '';
+    /* 공통 — 부위·등급이 공식표에서 한 등급으로만 나오는 옵션 */
+    if (/크리티컬 데미지/.test(s)) return 'leg';                  /* 장갑 잠재/에디 레전드리 전용 */
+    if (/쓸만한\s*(헤이스트|미스틱 도어|샤프 아이즈|하이퍼 바디)/.test(s)) return 'uniq';
+    if (/쓸만한\s*(컴뱃 오더스|어드밴스드 블레스|윈드 부스터)/.test(s)) return 'leg';
+    if (/재사용 대기시간|쿨타임/.test(s)) return 'leg';            /* 모자 잠재(-1/-2초)·에디(-1초) 레전드리 전용 */
+    if (/드롭률|아이템 획득|메소 획득량/.test(s)) return 'leg';       /* 장신구 레전드리 전용 (잠재 10/15/20% · 에디 2~5%) */
+    if (/MP 소모/.test(s)) return 'leg';
+    if (/회복 아이템.*효율/.test(s)) {                          /* 유니크 10/20/30 · 레전드리 20/30/40 */
+      if (lv <= 0) return '';
+      if (lv <= 30) return eqPgPick([[10, 'uniq'], [20, 'leg']], v);
+      if (lv <= 70) return eqPgPick([[20, 'uniq'], [30, 'leg']], v);
+      return eqPgPick([[30, 'uniq'], [40, 'leg']], v);
+    }
+    if (!isAdd) {
+      /* ── 잠재능력(윗잠) ── */
+      if (/보스 몬스터.*데미지/.test(s)) {                     /* 유니크 30(100~249)·35(250~) · 레전드리 35/40·40/45 (옛 20 포함) */
+        if (lv <= 0) return '';
+        if (lv >= 250) return v >= 40 ? 'leg' : (v >= 20 ? 'uniq' : '');
+        return v >= 35 ? 'leg' : (v >= 20 ? 'uniq' : '');
+      }
+      if (/방어율 무시/.test(s)) {                              /* 레어·에픽 15(20) · 유니크 30(35) · 레전드리 35/40(40/45) */
+        if (lv <= 0) return '';
+        if (lv >= 250) return v >= 40 ? 'leg' : (v >= 35 ? 'uniq' : (v >= 20 ? 'epic' : ''));
+        return v >= 35 ? 'leg' : (v >= 30 ? 'uniq' : (v >= 15 ? 'epic' : ''));
+      }
+      if (/크리티컬 확률/.test(s)) {                            /* 0~249: 4/8/9/12 · 250~: 5/9/10/13 */
+        if (lv <= 0) return '';
+        return eqPgPick(lv >= 250 ? [[5, 'rare'], [9, 'epic'], [10, 'uniq'], [13, 'leg']] : [[4, 'rare'], [8, 'epic'], [9, 'uniq'], [12, 'leg']], v);
+      }
+      if (/^올스탯\s*\+/.test(s) && /%/.test(s)) {               /* 에픽~: 0~30 1/2/3 · 31~70 2/4/6 · 71~249 3/6/9 · 250~ 4/7/10 */
+        if (lv <= 0) return '';
+        if (lv <= 30) return eqPgPick([[1, 'epic'], [2, 'uniq'], [3, 'leg']], v);
+        if (lv <= 70) return eqPgPick([[2, 'epic'], [4, 'uniq'], [6, 'leg']], v);
+        if (lv <= 249) return eqPgPick([[3, 'epic'], [6, 'uniq'], [9, 'leg']], v);
+        return eqPgPick([[4, 'epic'], [7, 'uniq'], [10, 'leg']], v);
+      }
+      if (/^(STR|DEX|INT|LUK)\s*\+/.test(s) && /%/.test(s)) { if (lv <= 0) return ''; return eqPgPick(eqPgPctTab(lv), v); }
+      if (/^(공격력|마력)\s*\+/.test(s) && /%/.test(s)) { if (lv <= 0) return ''; return eqPgPick(eqPgPctTab(lv), v); }
+      if (/^데미지\s*\+/.test(s) && /%/.test(s)) { if (lv <= 0) return ''; return eqPgPick(eqPgPctTab(lv), v); }
+      if (/^(최대 HP|최대 MP)\s*\+/.test(s) && /%/.test(s)) { if (lv <= 0) return ''; return eqPgPick(eqPgPctTab(lv), v); }
+      if (/^(최대 HP|최대 MP)\s*\+/.test(s)) return 'rare';      /* 잠재 고정 HP/MP — 레어 전용 */
+      if (/^(공격력|마력)\s*\+/.test(s)) return v >= 16 ? 'leg' : 'rare';  /* 레전드리 «공/마 +32» · 레어 고정치 */
+      if (/^방어력\s*\+/.test(s) && /%/.test(s)) {             /* 잠재 방어력%: 레어 1/2/3/4 · 에픽 2/4/6/7 (레벨 구간) */
+        if (lv <= 0) return '';
+        if (lv <= 30) return eqPgPick([[1, 'rare'], [2, 'epic']], v);
+        if (lv <= 70) return eqPgPick([[2, 'rare'], [4, 'epic']], v);
+        if (lv <= 249) return eqPgPick([[3, 'rare'], [6, 'epic']], v);
+        return eqPgPick([[4, 'rare'], [7, 'epic']], v);
+      }
+      if (/^방어력\s*\+/.test(s)) return 'rare';
+      if (/^(이동속도|점프력)\s*\+/.test(s)) return 'rare';
+      if (/피격 시.*데미지의.*무시/.test(s)) { m = s.match(/피격 시\s*(\d+(?:\.\d+)?)%/); return (m && Number(m[1]) >= 10) ? 'leg' : 'uniq'; }
+      if (/피격 시.*확률로.*무적/.test(s)) { m = s.match(/피격 시\s*(\d+(?:\.\d+)?)%/); return (m && Number(m[1]) >= 4) ? 'leg' : 'uniq'; }
+      if (/오토스틸/.test(s)) return v >= 3 ? 'leg' : 'uniq';
+      if (/반사/.test(s)) return 'uniq';
+      if (/확률로.*(중독|기절|빙결|봉인|암흑|슬로우)/.test(s)) return 'rare';
+      return '';
+    }
+    /* ── 에디셔널 잠재능력 ── */
+    if (/보스 몬스터.*데미지/.test(s)) {                        /* 유니크 12(50~249)·14(250~) · 레전드리 18·20 */
+      if (lv <= 0) return '';
+      return eqPgPick(lv >= 250 ? [[14, 'uniq'], [20, 'leg']] : [[12, 'uniq'], [18, 'leg']], v);
+    }
+    if (/방어율 무시/.test(s)) {                               /* 레어·에픽 3(5) · 유니크 4(6) · 레전드리 5(7) */
+      if (lv <= 0) return '';
+      return eqPgPick(lv >= 250 ? [[5, 'epic'], [6, 'uniq'], [7, 'leg']] : [[3, 'epic'], [4, 'uniq'], [5, 'leg']], v);
+    }
+    if (/크리티컬 확률/.test(s)) {                             /* ≤30 1/2/3/6 · ≤70 2/4/6/9 · ≤249 3/6/9/12 · 250~ 5/7/10/13 */
+      if (lv <= 0) return '';
+      if (lv <= 30) return eqPgPick([[1, 'rare'], [2, 'epic'], [3, 'uniq'], [6, 'leg']], v);
+      if (lv <= 70) return eqPgPick([[2, 'rare'], [4, 'epic'], [6, 'uniq'], [9, 'leg']], v);
+      /* 71~249 — 레어는 실제 인게임 툴팁 수치 «+4%» (2027-01-01 IMG_5082 Lv.200 단검 에디 에픽 3줄, 옛 +3% 도 함께 인정) */
+      if (lv <= 249) return eqPgPick([[3, 'rare'], [4, 'rare'], [6, 'epic'], [9, 'uniq'], [12, 'leg']], v);
+      return eqPgPick([[5, 'rare'], [7, 'epic'], [10, 'uniq'], [13, 'leg']], v);
+    }
+    if (/9\s*레벨\s*당|레벨\s*당\s*(STR|DEX|INT|LUK)/.test(s)) { /* 유니크 +1 · 레전드리 +2 (캐릭터 레벨 기준) */
+      m = s.match(/(?:STR|DEX|INT|LUK|최대\s*HP|최대\s*MP)\s*\+?\s*(\d+)/);
+      if (!m) return '';
+      return Number(m[1]) >= 2 ? 'leg' : 'uniq';
+    }
+    if (/^올스탯\s*\+/.test(s) && /%/.test(s)) {
+      if (lv <= 0) return '';
+      if (isW) {
+        if (lv <= 30) return eqPgPick([[1, 'epic'], [2, 'uniq'], [3, 'leg']], v);
+        if (lv <= 70) return eqPgPick([[2, 'epic'], [4, 'uniq'], [6, 'leg']], v);
+        if (lv <= 249) return eqPgPick([[3, 'epic'], [6, 'uniq'], [9, 'leg']], v);
+        return eqPgPick([[4, 'epic'], [7, 'uniq'], [10, 'leg']], v);
+      }
+      if (lv <= 20) return eqPgPick([[1, 'uniq'], [2, 'leg']], v);
+      if (lv <= 50) return eqPgPick([[2, 'uniq'], [3, 'leg']], v);
+      if (lv <= 90) return eqPgPick([[3, 'uniq'], [4, 'leg']], v);
+      if (lv <= 249) return eqPgPick([[2, 'epic'], [5, 'uniq'], [6, 'leg']], v);
+      return eqPgPick([[3, 'epic'], [6, 'uniq'], [7, 'leg']], v);
+    }
+    if (/^(STR|DEX|INT|LUK)\s*\+/.test(s) && /%/.test(s)) {
+      if (lv <= 0) return '';
+      if (isW) return eqPgPick(eqPgPctTab(lv), v);
+      if (lv <= 20) return eqPgPick([[1, 'epic'], [2, 'uniq'], [3, 'leg']], v);
+      if (lv <= 50) return eqPgPick([[2, 'epic'], [3, 'uniq'], [4, 'leg']], v);
+      if (lv <= 90) return eqPgPick([[3, 'epic'], [4, 'uniq'], [5, 'leg']], v);
+      if (lv <= 249) return eqPgPick([[2, 'rare'], [4, 'epic'], [6, 'uniq'], [8, 'leg']], v);
+      return eqPgPick([[3, 'rare'], [5, 'epic'], [7, 'uniq'], [9, 'leg']], v);
+    }
+    if (/^(공격력|마력)\s*\+/.test(s) && /%/.test(s)) { if (lv <= 0) return ''; return eqPgPick(eqPgPctTab(lv), v); }
+    if (/^데미지\s*\+/.test(s) && /%/.test(s)) { if (lv <= 0) return ''; return eqPgPick(eqPgPctTab(lv), v); }
+    if (/^(최대 HP|최대 MP)\s*\+/.test(s) && /%/.test(s)) {
+      if (lv <= 0) return '';
+      if (lv <= 20) return eqPgPick([[1, 'epic'], [2, 'uniq'], [3, 'leg']], v);
+      if (lv <= 50) return eqPgPick([[2, 'epic'], [3, 'uniq'], [5, 'leg']], v);
+      if (lv <= 90) return eqPgPick([[3, 'epic'], [5, 'uniq'], [7, 'leg']], v);
+      if (lv <= 249) return eqPgPick([[2, 'rare'], [5, 'epic'], [8, 'uniq'], [11, 'leg']], v);
+      return eqPgPick([[3, 'rare'], [6, 'epic'], [9, 'uniq'], [12, 'leg']], v);
+    }
+    if (/^(공격력|마력)\s*\+/.test(s)) {
+      if (lv <= 0) return '';
+      if (v === 32) return 'leg';                                 /* 레전드리 «공/마 +32» */
+      if (isW) {                                                 /* 무기류 에디 고정치 — 노멀·레어 */
+        wr = lv >= 91 ? 12 : (lv >= 81 ? 10 : (lv >= 61 ? 8 : (lv >= 41 ? 6 : (lv >= 21 ? 4 : 2))));
+        wn = lv >= 91 ? 6 : (lv >= 81 ? 5 : (lv >= 61 ? 4 : (lv >= 41 ? 3 : (lv >= 21 ? 2 : 1))));
+        return v === wr ? 'rare' : (v === wn ? 'normal' : '');
+      }
+      if (lv <= 20) return eqPgPick([[1, 'rare'], [4, 'epic'], [6, 'uniq'], [8, 'leg']], v);
+      if (lv <= 40) return eqPgPick([[2, 'rare'], [6, 'epic'], [8, 'uniq'], [10, 'leg']], v);
+      if (lv <= 50) return eqPgPick([[4, 'rare']], v);
+      if (lv <= 60) return eqPgPick([[2, 'normal'], [8, 'epic'], [10, 'uniq'], [12, 'leg']], v);
+      if (lv <= 80) return eqPgPick([[6, 'rare']], v);
+      if (lv <= 90) return eqPgPick([[8, 'rare']], v);
+      if (lv <= 100) return eqPgPick([[10, 'rare'], [11, 'epic'], [14, 'uniq'], [16, 'leg']], v);
+      if (lv <= 249) return eqPgPick([[3, 'normal'], [10, 'rare'], [11, 'epic'], [14, 'uniq'], [16, 'leg']], v);
+      return eqPgPick([[4, 'normal'], [11, 'rare'], [12, 'epic'], [15, 'uniq'], [17, 'leg']], v);
+    }
+    if (/^(STR|DEX|INT|LUK)\s*\+/.test(s)) {
+      if (lv <= 0) return '';
+      if (isW) {
+        sr = lv >= 91 ? 12 : (lv >= 71 ? 10 : (lv >= 51 ? 8 : (lv >= 41 ? 6 : (lv >= 21 ? 4 : 2))));
+        sn = lv >= 91 ? 6 : (lv >= 71 ? 5 : (lv >= 51 ? 4 : (lv >= 41 ? 3 : (lv >= 21 ? 2 : 1))));
+        return v === sr ? 'rare' : (v === sn ? 'normal' : '');
+      }
+      if (lv <= 20) return eqPgPick([[1, 'normal'], [2, 'rare'], [4, 'epic'], [6, 'uniq'], [8, 'leg']], v);
+      if (lv <= 40) return eqPgPick([[2, 'normal'], [4, 'rare'], [6, 'epic'], [8, 'uniq'], [10, 'leg']], v);
+      if (lv <= 50) return eqPgPick([[3, 'normal'], [8, 'epic'], [10, 'uniq'], [12, 'leg']], v);
+      if (lv <= 70) return eqPgPick([[4, 'normal'], [6, 'rare'], [10, 'epic'], [12, 'uniq'], [14, 'leg']], v);
+      if (lv <= 90) return eqPgPick([[5, 'normal'], [8, 'rare'], [12, 'epic'], [14, 'uniq'], [16, 'leg']], v);
+      if (lv <= 249) return eqPgPick([[6, 'normal'], [10, 'rare'], [14, 'epic'], [18, 'uniq'], [20, 'leg']], v);
+      return eqPgPick([[11, 'rare'], [15, 'epic'], [19, 'uniq'], [21, 'leg']], v);
+    }
+    if (/^올스탯\s*\+/.test(s)) return 'rare';                    /* 에디 올스탯 고정치 — 레어 전용 */
+    if (/^(최대 HP|최대 MP)\s*\+/.test(s)) {                    /* 에디 고정 HP/MP — 레벨 구간별 */
+      if (lv <= 90) return '';
+      if (lv >= 250) return eqPgPick([[60, 'normal'], [125, 'rare'], [195, 'epic'], [315, 'uniq'], [375, 'leg']], v);
+      if (lv >= 111) return eqPgPick([[60, 'normal'], [100, 'rare'], [150, 'epic'], [180, 'epic'], [300, 'uniq'], [360, 'leg']], v);
+      return eqPgPick([[50, 'normal'], [100, 'rare'], [150, 'epic'], [300, 'uniq'], [360, 'leg']], v);
+    }
+    if (/^방어력\s*\+/.test(s) && /%/.test(s)) {               /* 에디 방어력% — 아는 구간만 판별, 나머지는 fallback */
+      if (lv <= 0) return '';
+      if (lv <= 20) return eqPgPick([[1, 'epic']], v);
+      if (lv <= 50) return eqPgPick([[2, 'epic']], v);
+      if (lv <= 90) return eqPgPick([[4, 'epic']], v);
+      if (lv >= 250) return eqPgPick([[3, 'rare'], [5, 'epic']], v);
+      return '';
+    }
+    if (/^방어력\s*\+/.test(s)) return v >= 120 ? 'epic' : (v >= 100 ? 'rare' : 'normal');
+    if (/^(이동속도|점프력)\s*\+/.test(s)) {
+      if (lv <= 0) return '';
+      if (lv <= 20) return eqPgPick([[1, 'rare'], [2, 'epic'], [4, 'uniq'], [6, 'leg']], v);
+      if (lv <= 50) return eqPgPick([[2, 'rare'], [3, 'epic'], [6, 'uniq'], [8, 'leg']], v);
+      if (lv <= 80) return eqPgPick([[3, 'rare'], [4, 'epic'], [10, 'leg']], v);
+      if (lv <= 110) return eqPgPick([[5, 'epic']], v);
+      return eqPgPick([[4, 'rare'], [6, 'epic'], [8, 'uniq']], v);
+    }
+    return '';
+  }
+  function eqPotLineGrade(line, it, isAdd, idx, repKey) {
+    if (!repKey || repKey === 'normal') return '';
+    if (idx <= 0) return repKey;                                  /* 첫 줄은 대표 등급 그대로 */
+    var raw = eqPotLineRawGrade(line, it, isAdd);
+    if (!raw) {                                                  /* 판별 불가 → 대표 등급보다 한 단계 아래 (안전) */
+      var chain = isAdd ? ['normal', 'rare', 'epic', 'uniq', 'leg'] : ['rare', 'epic', 'uniq', 'leg'];
+      var at = chain.indexOf(repKey);
+      return at > 0 ? chain[at - 1] : chain[0];
+    }
+    if (EQ_PG_RANK[raw] > EQ_PG_RANK[repKey]) return repKey;     /* 둘째·셋째 줄이 대표 등급보다 높게 칠해지지 않게 */
+    return raw;
+  }
   function eqPotBlockHtml(it, title, lines) {
     if (eqNoPotItem(it)) return '';
     if (!lines || !lines.length) return '';
-    var grade = (title === '잠재능력') ? it.pot : it.addpot;
+    var isAdd = (title === '에디셔널 잠재능력');
+    var grade = isAdd ? it.addpot : it.pot;
     var gk = eqGradeKey(grade), gc = eqGradeChar(grade), h = '', i;
     var gt = String(grade || '');
     var head = title + ((gk && gk !== 'normal') ? ' : ' + gt : '');
     h += '<div class="c5d-eqt-dash"></div><div class="c5d-eqt-pot' + (gk ? ' g-' + gk : '') + '">'
       + '<div class="c5d-eqt-hd' + (gk ? ' g-' + gk : '') + '">'
       + (gc ? '<i class="c5d-eqt-sqd ' + gc + '">' + gc + '</i>' : '') + '<span>' + esc(head) + '</span></div>';
-    for (i = 0; i < lines.length; i++) h += '<div class="c5d-eqt-line"><i class="c5d-eqt-bul"></i><span>' + esc(String(lines[i])) + '</span></div>';
+    for (i = 0; i < lines.length; i++) {
+      /* v249 — 줄마다 실제 옵션 등급의 점 색 (예: 레전드리 아이템의 «보스 몬스터 데미지 +30%»·«공격력 +9%» 는 유니크 노랑) */
+      var lg = eqPotLineGrade(String(lines[i]), it, isAdd, i, gk);
+      h += '<div class="c5d-eqt-line' + (lg ? ' g-' + lg : '') + '"><i class="c5d-eqt-bul"></i><span>' + esc(String(lines[i])) + '</span></div>';
+    }
     h += '</div>';
     return h;
   }
@@ -9886,6 +10107,7 @@
     eqStarsHtml: eqStarsHtml,
     eqStatBreakHtml: eqStatBreakHtml,
     eqGradeKey: eqGradeKey,
+    eqPotLineGrade: eqPotLineGrade,   /* v249 — 테스트·검증용(줄별 잠재 등급 판별) */
     refreshStepCounts: refreshStepCounts,
     /* 48차 (v128 P1) — 직업 검색(줄임말·하위 전직명 별칭 포함) 결과를 테스트가 직접 확인할 수 있게 노출.
        화면은 jobPickerHtml→jobHitsHtml 경로로 같은 함수를 쓴다(런타임 영향 없음) */
