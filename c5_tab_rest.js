@@ -1565,7 +1565,7 @@
 
     if (!s) {
       h += emptyBox("닉네임을 등록하면 채워져요",
-        "12/17 챌섭 캐릭을 만든 뒤 위 입력창에 닉네임을 넣으면 <b>이번 주 잡은 보스 · 남은 결정석 칸</b>이 인게임 스케줄러 기준으로 자동 표시돼요.");
+        "챌린저스 캐릭터를 만든 뒤 위 입력창에 닉네임을 넣으면 <b>이번 주 잡은 보스 · 남은 결정석 칸</b>이 인게임 스케줄러 기준으로 자동 표시돼요.");
       h += '<div class="c5r-tile3">'
         + '<div class="t"><b>12</b><span>캐릭터당 주 결정석</span></div>'
         + '<div class="t"><b>90</b><span>메이플ID당 주</span></div>'
@@ -2451,7 +2451,7 @@
     h += '<div class="c5r-tags"><span class="lb">대적자 코인샵 한도</span>'
       + chip("심연의 환생의 불꽃 <b>25</b>") + chip("블랙 큐브 <b>25</b>") + chip("화이트 에디셔널 큐브 <b>50</b>") + "</div>";
     h += warn("⚠️ <b>아스트라 보조무기</b>에는 대적자 코인샵 <b>사용 불가</b> — "
-      + '<a href="' + LINKS.notice + '" target="_blank" rel="noopener">12/17 아스트라 보조무기 사양 변경·복구 사전 안내 ↗</a>');
+      + '<a href="' + LINKS.notice + '" target="_blank" rel="noopener">아스트라 보조무기 사양 변경·복구 안내 ↗</a>');
     h += note("위 <b>TOP 6</b>은 1인 · 최고 난이도 판매가 기준이에요. 결정석은 <b>캐릭터당 주 12개</b>, 메이플ID당 주 90개까지 팔 수 있고, "
       + "파티로 잡으면 <b>판매가 ÷ 인원(내림)</b>이 내 몫이에요.");
     return h;
@@ -2461,12 +2461,12 @@
     if (kind === "boss") {
       /* v174 — 일반 월드에는 메이린·힐데 같은 챌린저스 전용 보스 링크를 숨겨요 */
       return '<div class="c5r-links">'
-        + extLink(LINKS.notice, "12/17 아스트라 보조무기 사양 변경 및 복구 사전 안내", "공지 직링크")
+        + extLink(LINKS.notice, "아스트라 보조무기 사양 변경 및 복구 안내", "공지 직링크")
         + extLink(LINKS.updContent, "1.2.422 컨텐츠·개선 — 해방 미션 장비 제한 삭제 · 일퀘 심볼 30개", "업데이트")
         + (gw ? "" : extLink(LINKS.updEvent, "1.2.422 이벤트 — 메이린 재오픈 · 제네시스 패스 · VIP 사우나", "업데이트"))
         + (gw ? "" : extLink(LINKS.hilde, "시즌 보스 힐데 격파 이벤트", "이벤트"))
-        + (gw ? "" : extLink(LINKS.hildeNotice, "12/26 시즌 보스 힐데 프리아 오류 수정 · 사과 보상 안내", "공지 직링크"))
-        + (gw ? "" : extLink(LINKS.ch1Notice, "12/31 챌린저스 월드 접속 장애·서버 점검 보상 안내 (챌린저스 1월드 · 1/6 23:59)", "공지 직링크"))
+        + (gw ? "" : extLink(LINKS.hildeNotice, "시즌 보스 힐데 프리아 오류 수정 · 사과 보상 안내", "공지 직링크"))
+        + (gw ? "" : extLink(LINKS.ch1Notice, "챌린저스 월드 접속 장애·서버 점검 보상 안내 (챌린저스 1월드 · 1/6 23:59)", "공지 직링크"))
         + extLink(LINKS.sauna, "VIP 사우나", "이벤트")
         + "</div>";
     }
@@ -2476,19 +2476,18 @@
       + extLink(LINKS.whiteArks, "화이트 아르크스 출석 · 스페셜 드링크", "이벤트")
       + extLink(LINKS.snowRush, "아르크스 스노우 러시", "이벤트")
       + extLink(LINKS.tradeShop, "교역 주화 상점 & 아르크스의 보안관", "이벤트")
-      + extLink(LINKS.christmas, "크리스마스를 기다리며 (12/17~12/30 · 보상 사용 12/31 02:00)", "이벤트")
       + extLink(LINKS.arena, "챌린저스 길드 아레나 (주간 12/24~2/3 · 토너먼트 2/4~2/14 · 집결의 종 3/17)", "이벤트")
       + extLink(LINKS.updEvent, "1.2.422 업데이트 안내 (이벤트)", "업데이트")
       + extLink(LINKS.updContent, "1.2.422 업데이트 안내 (컨텐츠·개선)", "업데이트")
       + extLink(LINKS.noticeSelection, "SELECTION 쇼케이스 선물지급 안내", "공지 직링크")
-      + extLink(LINKS.hildeNotice, "12/26 힐데 오류 사과 보상 안내 (솔 에르다 5 · 조각 교환권 150 · 상급 EXP 2,000)", "공지 직링크")
-      + extLink(LINKS.ch1Notice, "12/31 챌린저스 월드 접속 장애·서버 점검 보상 안내 (경험치 4배 쿠폰 4 · VIP 부스터 10 · 상급 EXP 2,000)", "공지 직링크")
+      + extLink(LINKS.hildeNotice, "힐데 오류 사과 보상 안내 (솔 에르다 5 · 조각 교환권 150 · 상급 EXP 2,000)", "공지 직링크")
+      + extLink(LINKS.ch1Notice, "챌린저스 월드 접속 장애·서버 점검 보상 안내 (경험치 4배 쿠폰 4 · VIP 부스터 10 · 상급 EXP 2,000)", "공지 직링크")
       + "</div>"
       + '<div class="c5r-note" style="margin-top:6px;line-height:1.7">'
       + (gw ? "" : '· 1.2.422 — <b>메이린(노멀)</b> 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 <b>챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가) · 주간 보스 제한 밖·1인 전용<br>')
-      + (gw ? "" : '· <b>12/26 힐데 프리아 오류 수정</b>(ver1.2.422(5) · 채널 점검 20:40~21:40) — 프리아 최종 데미지를 직업별로 보정했어요: <b>히어로 +35% · 렌 +20%</b> (47직업 전체는 <a href="' + LINKS.hildeNotice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150712 ↗</a>) · 사과 보상은 「메이플 운영자」 NPC에서 1/8 23:59까지<br>')
+      + (gw ? "" : '· <b>힐데 프리아 오류 수정</b>(ver1.2.422(5) · 채널 점검 20:40~21:40) — 프리아 최종 데미지를 직업별로 보정했어요: <b>히어로 +35% · 렌 +20%</b> (47직업 전체는 <a href="' + LINKS.hildeNotice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150712 ↗</a>) · 사과 보상은 「메이플 운영자」 NPC에서 1/8 23:59까지<br>')
       + '· <b>메카닉 리마스터</b>(1.2.422) 반영 — 신규 스킬 7종·삭제 7종·코강 재편을 <b>48직업 극딜 시퀀스·헥사 순서</b>에 반영했어요. 메카닉은 <a href="' + LINKS.updMechanic + '" target="_blank" rel="noopener" style="color:#ffc2c2">1.2.422 메카닉 리마스터 ↗</a>와 함께 확인하세요.</div>'
-      + (gw ? '' : '<div class="c5r-note" style="margin-top:4px;line-height:1.7">· <b>12/31 챌린저스 월드 접속 장애·점검 보상</b> — 12/31(목) 00:30~04:00 서버 불안정·점검 보상 · 「메이플 운영자」 NPC에서 <b>1/6 23:59</b>까지 수령 · 경험치 4배 쿠폰(30분) 4(유효 7일) · VIP 부스터 10 · 상급 EXP 교환권 2,000(260+) · 메이플ID당 1회 · <b>챌린저스 1월드 전용</b>(챌린저스 2·3·4 월드 제외) <a href="' + LINKS.ch1Notice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150734 ↗</a></div>');
+      + (gw ? '' : '<div class="c5r-note" style="margin-top:4px;line-height:1.7">· <b>챌린저스 월드 접속 장애·점검 보상</b> — 서버 불안정·점검 보상 · 「메이플 운영자」 NPC에서 <b>1/6 23:59</b>까지 수령 · 경험치 4배 쿠폰(30분) 4(유효 7일) · VIP 부스터 10 · 상급 EXP 교환권 2,000(260+) · 메이플ID당 1회 · <b>챌린저스 1월드 전용</b>(챌린저스 2·3·4 월드 제외) <a href="' + LINKS.ch1Notice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150734 ↗</a></div>');
   }
 
   function renderBoss(ctx) {
@@ -3608,6 +3607,7 @@
   /* ── 12/16(수) 23:59 마감 — 시즌 전 마지막 한 줄 ────────────────── */
   function d0Block(st) {
     var id = "a_g6_1", past = todayStr() > "2026-12-16", on = isCk(id);
+    if (past) return "";   /* v252 — 지난 날짜(12/16) 시즌 전 안내 카드는 지나면 화면에서 지워요 */
     var d0phase = past ? "past" : (todayStr() === "2026-12-16" ? "now" : "soon");
     var title = past ? "시즌 전 · 12/16(수) 23:59 마감" : "시즌 전 · 오늘 23:59 마감";
     /* 지난 일정은 「오늘 23:59 / 오늘 마감」을 쓰지 않는다 — 12/17 이후에도 "오늘 마감"으로 보이던 버그 */

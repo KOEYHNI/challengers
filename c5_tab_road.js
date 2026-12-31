@@ -1332,12 +1332,7 @@ function winterNote() {
   var eEnd = new Date(2026, 11, 17, 2, 0, 0);
   var head = '<div style="font-weight:800;color:#ffd7d7;margin-bottom:3px">🎁 윈터 카운트다운 — 본섭 전용</div>';
   var box = '<div style="padding:7px 9px;border-radius:8px;background:#101010;border:1px solid rgba(255,255,255,.05);line-height:1.7">';
-  if (now > eEnd) {
-    return box + head
-      + '· 사우나 6장 · 상급 EXP 4,000 — <b>이미 기한 지남</b><br>'
-      + (now <= new Date(2026, 11, 30, 23, 59, 0) ? '· <b>윈터 선물</b>(윈터 카운트다운 12/17~12/30) — 이벤트 리스트에서 <b>12/30 23:59</b>까지 [받기] · <b>12/31 02:00</b>까지 사용<br>' : '')
-      + '· 챌섭 이전 불가 → <b>계산에서 제외</b></div>';
-  }
+  if (now > eEnd) return "";   /* v252 — 지난 날짜(12/16·12/17) 윈터 카운트다운 안내는 기한이 지나면 화면에서 지워요 */
   if (now > sEnd) {
     return box + head
       + '· 사우나 6장 — <b>12/16 23:59 종료</b><br>'

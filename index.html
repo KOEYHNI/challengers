@@ -16,12 +16,12 @@
 <meta name="color-scheme" content="dark">
 <title>메이플 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=251" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=251">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=251">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=251">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=251">
-<link rel="manifest" href="manifest.json?v=251">
+<link rel="icon" href="favicon.ico?v=252" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=252">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=252">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=252">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=252">
+<link rel="manifest" href="manifest.json?v=252">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="메이플 가이드">
@@ -631,10 +631,56 @@ section[id],.sec,details{scroll-margin-top:64px}
 /* ── 트랙3 UI 보정: 16px 입력 · 터치 타깃 · 극소 글씨/저대비 · 오류 배너 ── */
 .errb{margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(239,68,68,.5);
   background:rgba(239,68,68,.12);color:#ffd7d7;font-size:12.5px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
-/* 조회 중 배너 — 본문이 «이전 캐릭터» 기준임을 알린다 (트랙1 P0) */
-.loadb{margin:0 0 10px;padding:9px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.42);
-  background:rgba(148,163,184,.12);color:#dbe3f0;font-size:12.5px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
-.loadb b{color:#fff}
+/* v252 — 조회 중 중앙 원형 게이지 로딩창 (반투명 다크 블러 백드롭 + 다크 카드 + 루비 포인트) */
+.c5lo-bd{position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;
+  padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));
+  background:rgba(4,5,8,.72);-webkit-backdrop-filter:blur(8px) saturate(.9);backdrop-filter:blur(8px) saturate(.9);
+  opacity:0;transition:opacity .22s ease}
+.c5lo-bd[hidden]{display:none!important}
+.c5lo-bd.c5lo-in{opacity:1}
+.c5lo-bd.c5lo-out{opacity:0;pointer-events:none}
+.c5lo-card{position:relative;width:min(100%,310px);margin:auto;padding:24px 22px 20px;border-radius:20px;text-align:center;
+  color:#eef1f7;background:linear-gradient(180deg,#1b1719 0%,#111013 58%,#0c0b0e 100%);
+  border:1px solid rgba(239,68,68,.26);
+  box-shadow:0 24px 60px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.03) inset,0 0 42px -18px rgba(239,68,68,.55);
+  transform:scale(.94);opacity:0;transition:transform .26s cubic-bezier(.2,.9,.25,1.15),opacity .22s ease;will-change:transform,opacity}
+.c5lo-bd.c5lo-in .c5lo-card{transform:scale(1);opacity:1}
+.c5lo-bd.c5lo-out .c5lo-card{transform:scale(.97);opacity:0;transition:transform .2s ease,opacity .2s ease}
+.c5lo-leaf{display:block;width:34px;height:34px;margin:0 auto 6px;object-fit:contain;border-radius:8px;
+  animation:c5loBreathe 2.2s ease-in-out infinite}
+@keyframes c5loBreathe{0%,100%{transform:scale(.94);opacity:.6;filter:drop-shadow(0 0 2px rgba(239,68,68,.35))}
+  50%{transform:scale(1.07);opacity:1;filter:drop-shadow(0 0 9px rgba(239,68,68,.8))}}
+.c5lo-ring{position:relative;width:132px;height:132px;margin:0 auto 12px}
+.c5lo-ring svg{display:block;width:132px;height:132px;overflow:visible}
+.c5lo-trk{stroke:rgba(255,255,255,.09)}
+.c5lo-bar{stroke:url(#c5loGrad);stroke-dasharray:326.73;stroke-dashoffset:326.73;
+  transition:stroke-dashoffset .2s cubic-bezier(.25,.7,.2,1);filter:drop-shadow(0 0 4px rgba(239,68,68,.45))}
+.c5lo-orbit{transform-origin:60px 60px;transform-box:view-box;animation:c5loSpin 2.4s linear infinite}
+@keyframes c5loSpin{to{transform:rotate(360deg)}}
+.c5lo-pct{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font-size:30px;font-weight:800;letter-spacing:-.02em;
+  line-height:1;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 2px 12px rgba(239,68,68,.35)}
+.c5lo-pct span{font-size:13px;font-weight:700;color:#fca5a5;margin-left:2px}
+.c5lo-ttl{font-size:14.5px;font-weight:800;letter-spacing:-.01em;color:#f6f7fb;line-height:1.4;word-break:keep-all;
+  transition:opacity .18s ease}
+.c5lo-stg{margin-top:5px;font-size:12px;font-weight:600;line-height:1.5;color:#c9cfdd;word-break:keep-all}
+.c5lo-sub{margin-top:4px;font-size:10.5px;line-height:1.5;color:#8d94a6;word-break:keep-all}
+.c5lo-steps{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px}
+.c5lo-step{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#6f7688;
+  padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);transition:all .2s ease}
+.c5lo-step i{width:5px;height:5px;border-radius:50%;background:#4a4f5e;transition:all .2s ease}
+.c5lo-step.on{color:#ffd7d7;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.12)}
+.c5lo-step.on i{background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,.9)}
+.c5lo-step.done{color:#aeb6c8}
+.c5lo-step.done i{background:#f87171}
+.c5lo-close{margin-top:12px;min-height:36px;padding:7px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+  background:#191a1e;color:#cbd2e0;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer}
+.c5lo-close[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){
+  .c5lo-bd,.c5lo-card,.c5lo-bar{transition:none!important}
+  .c5lo-orbit{animation:none!important;opacity:.35}
+  .c5lo-leaf{animation:none!important;opacity:.8;filter:none}
+  .c5lo-card{transform:none}
+}
 .go:disabled,.go.busy{opacity:.62;cursor:wait;filter:saturate(.6)}
 .keyrow input,.c5m-inp input{font-size:16px}
 .memo,.c5d-manin{font-size:16px}
@@ -1134,7 +1180,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=251" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
+        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=252" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1230,6 +1276,32 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     </div>
   </div>
 
+  <!-- v252 — 조회 중 중앙 원형 게이지 로딩창 (단계: 캐릭터 → 환산 → 기록 → 화면) -->
+  <div class="c5lo-bd" id="c5loadov" hidden aria-hidden="true">
+    <div class="c5lo-card" role="status" aria-live="polite" aria-atomic="true" aria-label="불러오는 중">
+      <img class="c5lo-leaf" src="assets/icon-192.png?v=252" alt="" aria-hidden="true">
+      <div class="c5lo-ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+          <defs><linearGradient id="c5loGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fca5a5"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient></defs>
+          <circle class="c5lo-trk" cx="60" cy="60" r="52" fill="none" stroke-width="8"/>
+          <circle class="c5lo-bar" id="c5loBar" cx="60" cy="60" r="52" fill="none" stroke-width="8" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+          <circle class="c5lo-orbit" cx="60" cy="60" r="58" fill="none" stroke="#f87171" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" stroke-dasharray="40 325"/>
+        </svg>
+        <div class="c5lo-pct" id="c5loPct"><b id="c5loNum">0</b><span>%</span></div>
+      </div>
+      <div class="c5lo-ttl" id="c5loTtl">불러오는 중…</div>
+      <div class="c5lo-stg" id="c5loStg">캐릭터 정보를 확인하고 있어요</div>
+      <div class="c5lo-sub" id="c5loSub">잠시만 기다려 주세요</div>
+      <div class="c5lo-steps" aria-hidden="true">
+        <span class="c5lo-step" id="c5loSt1"><i></i>캐릭터</span>
+        <span class="c5lo-step" id="c5loSt2"><i></i>환산</span>
+        <span class="c5lo-step" id="c5loSt3"><i></i>기록</span>
+        <span class="c5lo-step" id="c5loSt4"><i></i>화면</span>
+      </div>
+      <button type="button" class="c5lo-close" id="c5loClose" hidden onclick="if(window.C5_LOAD)window.C5_LOAD.close()">닫기</button>
+    </div>
+  </div>
+
   <main id="app"></main>
 
   <div class="hmeta footmeta mono" id="hmeta" title="시즌 5 · 매일 10:00 업데이트 · 마지막 API 갱신 시각">
@@ -1237,7 +1309,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     <span class="hsync" id="last-sync"></span>
   </div>
   <footer class="foot">
-    2026-12-18 기준 · 최종 수치는 게임 공지·이벤트에서 확인<br>
+    최신 업데이트 기준 · 최종 수치는 게임 공지·이벤트에서 확인<br>
     체크는 자동 저장돼요 · 탭 위치도 기억해요
   </footer>
   <div class="offlinks" aria-label="메이플스토리 공식 링크">
@@ -1259,30 +1331,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=251" defer></script>
-<script src="c5_item_icons.js?v=251" defer></script>
-<script src="c5_skill_icons.js?v=251" defer></script>
-<script src="c5_calc.js?v=251" defer></script>
-<script src="c5_hero.js?v=251" defer></script>
+<script src="c5_icons.js?v=252" defer></script>
+<script src="c5_item_icons.js?v=252" defer></script>
+<script src="c5_skill_icons.js?v=252" defer></script>
+<script src="c5_calc.js?v=252" defer></script>
+<script src="c5_hero.js?v=252" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=251" defer></script>
-<script src="c5_jobs_p2.js?v=251" defer></script>
-<script src="c5_jobs_p3.js?v=251" defer></script>
-<script src="c5_jobs_hexa.js?v=251" defer></script>
+<script src="c5_jobs_data.js?v=252" defer></script>
+<script src="c5_jobs_p2.js?v=252" defer></script>
+<script src="c5_jobs_p3.js?v=252" defer></script>
+<script src="c5_jobs_hexa.js?v=252" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=251" defer></script>
-<script src="class_coef_extra.js?v=251" defer></script>
-<script src="core.js?v=251" defer></script>
-<script src="c5_spec.js?v=251" defer></script>
+<script src="job_cuts_extra.js?v=252" defer></script>
+<script src="class_coef_extra.js?v=252" defer></script>
+<script src="core.js?v=252" defer></script>
+<script src="c5_spec.js?v=252" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=251" defer></script>
-<script src="c5_tab_dash.js?v=251" defer></script>
-<script src="c5_gh_nexon.js?v=251" defer></script>
-<script src="c5_tab_road.js?v=251" defer></script>
-<script src="c5_janus_imgs.js?v=251" defer></script>
-<script src="c5_janus_imgs2.js?v=251" defer></script>
-<script src="c5_janus_imgs3.js?v=251" defer></script>
-<script src="c5_tab_rest.js?v=251" defer></script>
+<script src="c5_goal.js?v=252" defer></script>
+<script src="c5_tab_dash.js?v=252" defer></script>
+<script src="c5_gh_nexon.js?v=252" defer></script>
+<script src="c5_tab_road.js?v=252" defer></script>
+<script src="c5_janus_imgs.js?v=252" defer></script>
+<script src="c5_janus_imgs2.js?v=252" defer></script>
+<script src="c5_janus_imgs3.js?v=252" defer></script>
+<script src="c5_tab_rest.js?v=252" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3636,7 +3708,7 @@ function paintDday(){
     if (htEl) htEl.textContent = isChW ? "챌린저스 가이드" : "메이플 가이드";
     var hlgEl = document.getElementById('hlogo');
     if (hlgEl) {
-      hlgEl.src = isChW ? "assets/challengers-logo.png?v=251" : "assets/icon-192.png?v=251";
+      hlgEl.src = isChW ? "assets/challengers-logo.png?v=252" : "assets/icon-192.png?v=252";
       hlgEl.alt = isChW ? "챌린저스 월드" : "메이플 가이드";
     }
     try { document.title = isChW ? "챌린저스 가이드" : "메이플 가이드"; } catch (eDT) {}
@@ -3707,15 +3779,8 @@ function paint(){
 }
 function paintBody(app){
   var html = renderAll();
-  /* 조회 중 — 본문은 아직 «이전 캐릭터» 기준이어요. 새 닉네임을 넣고 조회하는 동안
-     본문·메모가 새 캐릭터로 바뀐 것처럼 보이던 혼동을 막는 안내 배너 (트랙1 P0) */
-  if (state.loading){
-    var pend = String(state.pending || "").trim();
-    var prevN = String(state.name || "").trim();
-    html = '<div class="loadb" role="status">⏳ ' + (pend ? '<b>' + esc(pend) + '</b> 조회 중…' : '조회 중…')
-      + (prevN && prevN !== pend ? ' 아래 내용은 이전 캐릭터 <b>' + esc(prevN) + '</b> 기준이에요 — 조회가 끝나면 새 캐릭터로 바뀌어요' : '')
-      + '</div>' + html;
-  }
+  /* v252 — 조회 중 안내는 본문 위 배너(.loadb) 대신 중앙 원형 게이지 로딩창(C5_LOAD) 하나로 통합했어요.
+     본문은 조회가 끝날 때까지 이전 캐릭터 그대로 유지돼요. */
   /* 46차 (v126) — 실패 배너는 «발생한 탭»에서만. 성공·탭 이동·캐릭터 전환 때는 clearErr()가 지운다 */
   if (state.err && (!state.errTab || String(state.errTab) === String(state.tab)))
     html = '<div class="errb" id="errb" role="alert">⚠️ ' + esc(state.err) + '</div>' + html;
@@ -4674,6 +4739,229 @@ function queryFailText(kind, st, code, msg){
   };
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+   v252 — 중앙 원형 게이지 로딩창
+   · query() 조회 시작 → state.loading 동안 중앙 오버레이 (120ms 디바운스로 깜빡임 방지)
+   · 실제 단계: /api/char → /api/spec(+RECON 계산) → /api/state → 화면 반영 → 100% → 페이드아웃
+   · 단일 응답 대기 구간은 단계 상한(char 48 · spec 86 · state 95%)까지 감속 접근
+   · 12초 워치독 · 6초 뒤 «닫기» 버튼 · 실패 시 즉시 닫힘 · 닫아도 조회는 백그라운드로 계속
+   ══════════════════════════════════════════════════════════════════════ */
+var C5_LOAD = (function(){
+  var SHOW_MS = 120, FADE_MS = 220, HOLD100_MS = 110, WATCH_MS = 12000, CLOSE_SHOW_MS = 6000;
+  var RING_C = 326.73;
+  var S = {
+    token: 0, active: false, shown: false, finishing: false, done100: false,
+    name: "", prev: "", pct: 0, cap: 48, stage: "char",
+    charDone: false, specDone: false, stateDone: false
+  };
+  var tShow = null, tPump = null, tWatch = null, tClose = null, tHold = null, tFade = null, tPop = null;
+  function el(id){ try { return document.getElementById(id); } catch(e){ return null; } }
+  function clearT(id){ try { if (id !== null && id !== undefined) clearTimeout(id); } catch(e){} }
+  function clearAll(){ clearT(tShow); clearT(tPump); clearT(tWatch); clearT(tClose); clearT(tHold); clearT(tFade); clearT(tPop);
+    tShow = tPump = tWatch = tClose = tHold = tFade = tPop = null; }
+  function escH(s){ return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function isThenable(p){ return !!(p && typeof p.then === "function"); }
+  function setBar(p){
+    var d0 = Math.max(0, Math.min(100, p));
+    var num = el("c5loNum"); if (num) num.textContent = String(Math.round(d0));
+    var bar = el("c5loBar");
+    if (bar && bar.style){
+      var off = (RING_C * (1 - d0 / 100)).toFixed(2);
+      if (typeof bar.style.setProperty === "function") bar.style.setProperty("stroke-dashoffset", off);
+      else { try { bar.style.strokeDashoffset = off; } catch(e){} }
+    }
+    var pct = el("c5loPct"); if (pct) { try { pct.setAttribute("aria-label", Math.round(d0) + "%"); } catch(e){} }
+  }
+  function stageInfo(){
+    if (S.done100 || S.finishing) return { title:"화면에 반영하고 있어요", detail:"거의 다 됐어요", sub: (S.name ? escH(S.name) + " 불러오기 완료!" : "불러오기 완료!"), step:4 };
+    if (!S.charDone) return { title:(S.name ? escH(S.name) + " 불러오는 중…" : "불러오는 중…"), detail:"캐릭터 정보를 확인하고 있어요", sub:"넥슨 Open API에서 레벨·장비·심볼을 가져와요", step:1 };
+    if (!S.specDone) return { title:"환산·보스컷을 계산하는 중", detail:(S.name ? escH(S.name) + " 스펙을 정리하고 환산을 계산하고 있어요" : "스펙을 정리하고 환산을 계산하고 있어요"), sub:"장비·어빌·유니온·심볼·6차를 반영해요", step:2 };
+    if (!S.stateDone) return { title:"저장된 기록을 불러오는 중", detail:"보스 클리어·목표·해방 흔적을 맞추고 있어요", sub:"내 기록을 화면과 동기화해요", step:3 };
+    return { title:"화면에 반영하는 중", detail:"거의 다 됐어요", sub:"잠시면 끝나요", step:4 };
+  }
+  function paintText(){
+    if (!S.shown) return;
+    var st = stageInfo();
+    var t = el("c5loTtl"), g = el("c5loStg"), u = el("c5loSub");
+    if (t) t.innerHTML = st.title;
+    if (g) g.textContent = st.detail;
+    if (u) u.textContent = st.sub;
+    for (var i = 1; i <= 4; i++){
+      var sp = el("c5loSt" + i);
+      if (!sp) continue;
+      var cls = "c5lo-step";
+      if (i < st.step) cls += " done"; else if (i === st.step) cls += " on";
+      sp.className = cls;
+    }
+    var cl = el("c5loClose");
+    if (cl && st.step === 1 && !S.finishing) { /* 닫기 버튼은 워치독 타이머가 보여 줄 때까지 숨김 유지 */ }
+  }
+  function renderPct(){ if (S.shown) setBar(S.pct); }
+  function hideVisual(){
+    var ov = el("c5loadov");
+    if (ov){
+      try {
+        ov.hidden = true;
+        ov.setAttribute("aria-hidden", "true");
+        if (ov.classList) { ov.classList.remove("c5lo-in"); ov.classList.remove("c5lo-out"); }
+      } catch(e){}
+    }
+    var c = el("c5loClose"); if (c) c.hidden = true;
+  }
+  function armTimers(){
+    var tk = S.token;
+    clearT(tWatch); clearT(tClose);
+    tWatch = setTimeout(function(){ if (tk === S.token && S.active && !S.finishing) close(); }, WATCH_MS);
+    tClose = setTimeout(function(){
+      if (tk === S.token && S.shown && S.active && !S.finishing){ var c = el("c5loClose"); if (c) c.hidden = false; }
+    }, CLOSE_SHOW_MS);
+  }
+  function showNow(){
+    if (S.shown) return;
+    var ov = el("c5loadov"); if (!ov) return;
+    S.shown = true;
+    try { ov.hidden = false; ov.setAttribute("aria-hidden", "false"); if (ov.classList) ov.classList.remove("c5lo-out", "c5lo-in"); } catch(e){}
+    var cl = el("c5loClose"); if (cl) cl.hidden = true;
+    paintText(); renderPct();
+    var tk = S.token;
+    /* 다음 틱에 c5lo-in — opacity 0→1 · 카드 scale(.94→1) 팝인 */
+    tPop = setTimeout(function(){ tPop = null; if (tk !== S.token || !S.shown || !S.active) return;
+      var o2 = el("c5loadov"); if (o2 && o2.classList) o2.classList.add("c5lo-in"); }, 20);
+    armTimers();
+  }
+  function pump(){
+    tPump = null;
+    if (!S.active || !S.shown || S.finishing) return;
+    var cap = 48;
+    if (S.charDone && !S.specDone) cap = 86;
+    else if (S.specDone && !S.stateDone) cap = 95;
+    S.cap = cap;
+    if (S.pct < cap){
+      var diff = cap - S.pct;
+      var inc = Math.max(0.25, diff * (S.charDone ? 0.06 : 0.085));
+      if (inc > diff) inc = diff;
+      S.pct = Math.min(cap, S.pct + inc);
+      if (S.pct > cap - 0.12) S.pct = cap;
+      renderPct();
+    }
+    if (S.pct < cap) tPump = setTimeout(pump, 70);
+  }
+  function kick(){ if (S.shown && S.active && !S.finishing && !tPump) tPump = setTimeout(pump, 40); }
+  function bumpFloor(v){ if (S.pct < v){ S.pct = v; renderPct(); } }
+  function start(name, prev){
+    var keep = !!(S.shown && S.active && !S.finishing && !S.done100);
+    clearAll();
+    S.token++;
+    if (S.shown && !keep) hideVisual();
+    S.active = true; S.finishing = false; S.done100 = false;
+    S.name = String(name === null || name === undefined ? "" : name).trim();
+    S.prev = String(prev === null || prev === undefined ? "" : prev).trim();
+    S.charDone = false; S.specDone = false; S.stateDone = false;
+    S.stage = "char"; S.cap = 48;
+    if (keep){
+      /* 이미 떠 있는 로딩창 — 빠른 전환에서도 깜빡임 없이 이어 가요 */
+      S.pct = 6; paintText(); renderPct(); armTimers(); kick();
+      return S.token;
+    }
+    S.shown = false; S.pct = 4;
+    var tk = S.token;
+    tShow = setTimeout(function(){
+      tShow = null;
+      if (tk !== S.token || !S.active || S.finishing) return;
+      S.pct = 4;
+      showNow();
+      kick();
+    }, SHOW_MS);
+    return S.token;
+  }
+  function charDone(tk){
+    if (tk !== undefined && tk !== S.token) return;
+    if (!S.active || S.finishing) return;
+    S.charDone = true; S.stage = "spec";
+    bumpFloor(52); paintText(); kick();
+  }
+  function maybeFinish(){
+    if (!S.active || S.finishing) return;
+    if (S.charDone && S.specDone && S.stateDone) finalize();
+  }
+  function markSpec(tk){
+    if (tk !== S.token || !S.active || S.finishing) return;
+    S.specDone = true; S.stage = S.stateDone ? "render" : "state";
+    if (S.charDone) bumpFloor(88);
+    paintText(); maybeFinish(); kick();
+  }
+  function markState(tk){
+    if (tk !== S.token || !S.active || S.finishing) return;
+    S.stateDone = true;
+    paintText(); maybeFinish(); kick();
+  }
+  function waitSpecLoading(tk){
+    if (tk !== S.token || !S.active || S.finishing) return;
+    var still = false;
+    try {
+      var ss = (window.C5_SPEC && typeof window.C5_SPEC.state === "function") ? window.C5_SPEC.state() : null;
+      still = !!(ss && ss.loading && String(ss.name || "") === S.name);
+    } catch(e){ still = false; }
+    if (!still){ markSpec(tk); return; }
+    setTimeout(function(){ waitSpecLoading(tk); }, 80);
+  }
+  function track(tk, pSpec, pState){
+    if (tk !== undefined && tk !== S.token) return;
+    if (tk === undefined) tk = S.token;
+    if (!S.active || S.finishing) return;
+    if (isThenable(pSpec)) pSpec.then(function(){ markSpec(tk); }, function(){ markSpec(tk); });
+    else waitSpecLoading(tk);
+    if (isThenable(pState)) pState.then(function(){ markState(tk); }, function(){ markState(tk); });
+    else markState(tk);
+  }
+  function finalize(){
+    if (!S.active || S.finishing) return;
+    S.finishing = true; S.stage = "done";
+    clearT(tWatch); clearT(tClose); clearT(tPop);
+    var c = el("c5loClose"); if (c) c.hidden = true;
+    paintText();
+    if (!S.shown){ S.active = false; S.finishing = false; return; }   /* 디바운스 안에 끝나면 깜빡임 없이 종료 */
+    clearT(tPump);
+    var tk = S.token;
+    var stepTo100 = function(){
+      if (tk !== S.token || !S.active || !S.shown) return;
+      var d = 100 - S.pct;
+      if (d <= 0.5){
+        S.pct = 100; renderPct(); S.done100 = true; paintText();
+        tHold = setTimeout(function(){
+          if (tk !== S.token || !S.active || !S.shown) return;
+          var ov = el("c5loadov");
+          if (ov && ov.classList){ ov.classList.remove("c5lo-in"); ov.classList.add("c5lo-out"); }
+          tFade = setTimeout(function(){ if (tk !== S.token) return; hideNow(); }, FADE_MS);
+        }, HOLD100_MS);
+        return;
+      }
+      S.pct = Math.min(100, S.pct + Math.max(1.5, d * 0.42));
+      renderPct();
+      tPump = setTimeout(stepTo100, 28);
+    };
+    stepTo100();
+  }
+  function hideNow(){
+    clearAll();
+    S.token++;
+    S.active = false; S.finishing = false; S.shown = false; S.done100 = false;
+    S.charDone = false; S.specDone = false; S.stateDone = false;
+    hideVisual();
+  }
+  /* 실패·타임아웃·닫기 — 오버레이만 즉시 닫고 조회 자체는 그대로 둬요 */
+  function fail(tk){ if (tk !== undefined && tk !== S.token) return; hideNow(); }
+  function close(){ hideNow(); }
+  function snapshot(){ return { active:S.active, shown:S.shown, finishing:S.finishing, done100:S.done100,
+    pct:Math.round(S.pct * 10) / 10, cap:S.cap, stage:S.stage, name:S.name, prev:S.prev,
+    charDone:S.charDone, specDone:S.specDone, stateDone:S.stateDone, token:S.token,
+    SHOW_MS:SHOW_MS, WATCH_MS:WATCH_MS, CLOSE_SHOW_MS:CLOSE_SHOW_MS, FADE_MS:FADE_MS }; }
+  return { start:start, charDone:charDone, track:track, fail:fail, close:close, state:snapshot,
+    SHOW_MS:SHOW_MS, WATCH_MS:WATCH_MS };
+})();
+window.C5_LOAD = C5_LOAD;
+
 function query(name, silent, opts){
   name = (name || "").trim();
   opts = opts || {};
@@ -4697,12 +4985,14 @@ function query(name, silent, opts){
   clearErr();
   setLoadingUI(true);
   paint();
+  var _ldTok = 0; try { _ldTok = C5_LOAD.start(name, prevNick) || 0; } catch (eLD0) {}
   setHint("'" + esc(name) + "' 조회 중…");
   var url = "api/char?name=" + encodeURIComponent(name) + (silent ? "" : "&force=1");
   if (typeof fetch !== "function"){
     state.loading = false;
     state.pending = "";
     setLoadingUI(false);
+    try { C5_LOAD.fail(_ldTok); } catch (eLD1) {}
     setErr("미리보기 화면이라 조회할 수 없어요. 앱에서 열면 자동으로 불러와요.");
     paint(); setHint("앱에서 열면 캐릭터 정보가 자동으로 붙어요");
     return null;
@@ -4712,6 +5002,7 @@ function query(name, silent, opts){
     state.loading = false;
     state.pending = "";
     setLoadingUI(false);
+    try { C5_LOAD.fail(_ldTok); } catch (eLD2) {}
     setErr(nf.err);
     setHint(nf.hint);
     restoreNickInput(prevNick);
@@ -4767,6 +5058,7 @@ function query(name, silent, opts){
     state.loading = false;
     state.pending = "";
     setLoadingUI(false);
+    if (!(d && d.ok)) { try { C5_LOAD.fail(_ldTok); } catch (eLD3) {} }
     if (d && d.ok){
       state.data = normJobData(d);
       state.name = name;
@@ -4859,9 +5151,11 @@ function query(name, silent, opts){
     if (d && d.ok && _MANUAL_RESET_NOTE) { _MANUAL_RESET_NOTE = false; try { setManualNote('새로고침으로 입력칸을 <b>저장값</b>으로 되돌렸어요 — 잘못된 입력은 적용되지 않아요', false); } catch (eRN) {} }
     paint();
     if (d && d.ok) {
-      loadSpec(name, !silent);   /* 환산·보스컷도 같이 받아 온다 */
+      try { C5_LOAD.charDone(_ldTok); } catch (eLD4) {}
+      var _pSpec = null; try { _pSpec = loadSpec(name, !silent); } catch (eLS) { _pSpec = null; }   /* 환산·보스컷도 같이 받아 온다 */
       /* v204 — 서버 DB 상태(보스 누적·목표/패스·해방 흔적) 불러와 병합 */
-      try { if (window.CH5_STATE_SYNC) window.CH5_STATE_SYNC.load(name, state.data); } catch (eSyncQ) {}
+      var _pState = null; try { if (window.CH5_STATE_SYNC) _pState = window.CH5_STATE_SYNC.load(name, state.data); } catch (eSyncQ) {}
+      try { C5_LOAD.track(_ldTok, _pSpec, _pState); } catch (eLD5) {}
     }
     /* 38차 — 등록 흐름 개선: 조회 성공 여부를 호출자가 알 수 있게 결과를 돌려준다 */
     return (d && d.ok) ? d : null;
@@ -4869,6 +5163,7 @@ function query(name, silent, opts){
     state.loading = false;
     state.pending = "";
     setLoadingUI(false);
+    try { C5_LOAD.fail(_ldTok); } catch (eLD6) {}
     if (err && err.notFound) { nfFail(err.errCode, err.message); return null; }
     var st = Number((err && err.httpStatus) || 0);
     if (err && err.staticNoKey) {
@@ -5787,23 +6082,71 @@ function cancelSetupRestore(){
   try { paintProgress(); } catch (e10) {}
   return true;
 }
+/* v252 — 미니멀 카드 인라인 닉네임 검색 (상단 검색창과 같은 registerNick 경로) */
+function miniQuery(){
+  var inp = document.getElementById('mnick');
+  var v = inp ? String(inp.value || "").trim() : "";
+  if (!v){
+    setHint('닉네임을 입력한 뒤 <b>조회</b>를 눌러 주세요');
+    if (inp && inp.focus) inp.focus();
+    return "";
+  }
+  registerNick(v);
+  return v;
+}
+var C5_MINQ = {
+  go: function(){ return miniQuery(); },
+  enter: function(ev){
+    if (ev && ev.key === "Enter"){
+      try { if (ev.preventDefault) ev.preventDefault(); } catch (e) {}
+      return miniQuery();
+    }
+    return null;
+  }
+};
+window.C5_MINQ = C5_MINQ;
 function registerNick(name){
   name = (name || "").trim();
   if (!name) return;
   setupRestore = null;
   var prev = snapshotCharState();
+  /* v252 — 자동 «등록 설정» 팝업 규칙 (사용자 지시: 「진짜 처음 등록하는 캐릭만 1회」 · 「일반월드캐릭은 팝업이 안 떠도 될 거 같아」)
+     · 챌린저스: 이 기기에 그 캐릭터 설정(prefs_map_v2)이 없는 «진짜 처음» 등록일 때만 1회 자동 노출
+     · 일반 월드: 설정할 패스·챌섭 티어가 없으니 자동 팝업 없이 바로 캐릭터 화면
+     · 재검색 · 빠른 전환 · 새로고침 · 등록 취소 후 재검색: 남아 있는 설정 기록(hadPrefs)으로 판정해 미노출
+     · 대시보드 «목표·패스 변경» 버튼 등 직접 openSetupModal 을 부를 때는 언제든 열려요 */
+  var hadPrefs = false;
+  try { var pm0 = prefsMap(); hadPrefs = !!pm0[encName(name)]; } catch (eP0) {}
   /* 취소되면 이번 조회가 남긴 것을 되돌리기 위해 «시도한 닉네임»을 적어 둬요.
      (설정·체크 집계·체크·포인터는 snapshotCharState 가 통째로 담아 두고, 취소 때 통째로 되돌린다 — v133) */
   try { setupPurge = { name: name }; } catch (e0) { setupPurge = null; }
   var pr = query(name, false, { seed: true });     /* 새 캐릭터 등록 — 처음 한 번만 설정 시드 */
   var done = function(d){
-    if (d && d.ok) { setupRestore = prev; openSetupModal(name, { registered: true }); }
+    if (!(d && d.ok)) return;
+    var gw = false;
+    try {
+      var w0 = String(d.world || "");
+      gw = !!w0 && w0.indexOf("챌린저스") < 0 && d.manualOnly !== true;
+    } catch (eW) { gw = false; }
+    if (gw){
+      /* 일반 월드 — 자동 등록 설정 팝업 없이 바로 캐릭터 화면 (등록 확정) */
+      setupRestore = null; setupPurge = null;
+      try { setHint(esc(d.name || name) + " 등록 완료 — <b>일반 월드</b> 캐릭터 화면을 바로 보여 드려요"); } catch (eH) {}
+      return;
+    }
+    if (hadPrefs){
+      /* 이미 설정이 저장된 캐릭터 — 팝업 없이 저장된 패스·목표를 그대로 적용 (등록 확정) */
+      setupRestore = null; setupPurge = null;
+      try { setHint(esc(d.name || name) + " 불러왔어요 — 저장해 둔 <b>패스·목표 설정</b>을 그대로 적용했어요"); } catch (eH2) {}
+      return;
+    }
+    setupRestore = prev;
+    openSetupModal(name, { registered: true });
   };
   if (pr && typeof pr.then === "function") {
     pr.then(done, function(){});
   } else if (state.data && state.name === name) {
-    setupRestore = prev;
-    openSetupModal(name, { registered: true });
+    done(state.data);
   }
 }
 /* 수동입력 아코디언 — 패스 4종 · 목표 티어 · 직업을 고르고 [완료]로 저장
@@ -7505,7 +7848,7 @@ if (window.CH5) {
   window.CH5.calendarEvents = calEvents;
   window.CH5.calendarIcs = buildCalendarIcs;
   window.CH5.registerNick = registerNick;
-  window.CH5.unregisterChar = unregisterChar;   /* 52차 (v131 P1) — 등록 취소(쿠키·백업·포인터·메모리까지) */
+  window.CH5.miniQuery = miniQuery;              /* v252 — 미니멀 카드 인라인 검색 */  window.CH5.unregisterChar = unregisterChar;   /* 52차 (v131 P1) — 등록 취소(쿠키·백업·포인터·메모리까지) */
   /* v240 — 캐릭터 등록 취소 확인 팝업 (현황판 카드 ✕ → 팝업 → [등록 취소]) */
   window.CH5.openUnregModal = openUnregModal;
   window.CH5.closeUnregModal = closeUnregModal;

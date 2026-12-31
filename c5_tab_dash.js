@@ -1838,35 +1838,35 @@
           : '· 체크한 보스 없음 — 클리어한 보스를 찍으면 점수가 정확해져요') + '</div>'
       + '<div class="c5d-bossin-note">· 클리어한 보스를 찍으면 레벨·보스 점수까지 자동 계산돼요</div>';
   }
+  /* v252 — 미니멀 카드 (미등록·빈 기본 화면 전용)
+     사용자 지시: 「미니멀카드만뜨개하면될거같은데」 · 「챌섭앱 로딩중일 가운데에 원형 게이지로딩창」 통합 개편
+     · 루비 단풍잎 아이콘 + 제목 + 인라인 닉네임 입력/빨간 조회 버튼 + 한 줄 안내만
+     · 12/17 생성 배지 · 오픈 전 문구 · 점선 빈 4칸 · 티어 뱃지 줄/랭킹 · 하단 줄글 3문단 제거 */
+  function minimalCard(){
+    var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
+      + '<div class="c5d-mincard">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=252" alt="메이플 가이드" aria-hidden="true">'
+      + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
+      + '<div class="c5d-minform">'
+      + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'
+      + ' onkeydown="if(window.C5_MINQ&&window.C5_MINQ.enter)window.C5_MINQ.enter(event)">'
+      + '<button type="button" class="c5d-minbtn" id="mnickbtn" data-mnq="1" onclick="if(window.C5_MINQ&&window.C5_MINQ.go)window.C5_MINQ.go()">조회</button>'
+      + '</div>'
+      + '<div class="c5d-minhelp">일반 월드·챌린저스 모두 레벨·전투력·보스·환산을 한 번에 보여 드려요 · 수동 입력은 우측 연필 아이콘</div>'
+      + '</div></section>';
+    return h;
+  }
+  /* v252 — 미니멀 카드 단독 모드: 등록된 캐릭터도, 수동 레벨도 없을 때 (!D() && !manualLv()) */
+  function bareMode(B){
+    if (B && B.data) return false;
+    try {
+      if (root.CH5 && typeof root.CH5.manualLevel === "function" && Number(root.CH5.manualLevel()) > 0) return false;
+    } catch (eMv) {}
+    return true;
+  }
   function charCard(B, c) {
     var d = B.data;
-    if (!d) {
-      var st = B.state || {};
-      var msg = st.loading ? "캐릭터 정보를 불러오는 중…"
-        : (st.err ? esc(st.err)
-          : "12/17(목)에 챌린저스 캐릭터를 만들고 <b>닉네임을 입력</b>하면 레벨·전투력·심볼·이번 주 보스까지 자동으로 채워져요.");
-      return '<section class="c5d-sec c5d-sec-first"><div class="c5d-card c5d-charcard">'
-        + '<div class="c5d-who">'
-        + '<div class="c5d-ava c5d-empty-ava">' + silhouette() + '<span class="c5d-ava-tag">12/17 생성</span></div>'
-        + '<div class="c5d-whoB">'
-        + '<div class="c5d-wname">내 챌린저스 캐릭터<span class="c5d-pill">불러오기 전</span></div>'
-        + '<div class="c5d-slots">'
-        + '<span class="c5d-slot"><i>레벨</i><b>Lv.—</b></span>'
-        + '<span class="c5d-slot"><i>전투력</i><b>—</b></span>'
-        + '<span class="c5d-slot"><i>보스 세팅</i><b>P—</b></span>'
-        + '<span class="c5d-slot"><i>환산</i><b>등록 후 · 실제 장비</b></span>'
-        + '</div>'
-        + '<div class="c5d-de-b">' + msg + '</div>'
-        + '</div></div>'
-        + tierStrip(B, 0)
-        + '<div class="c5d-hint">' + (hasSavedChar()
-            ? (NO_AUTOLOAD_NOTE + ' · 위 입력창에 닉네임 → <b>등록</b>')
-            : '아직 등록한 캐릭터가 없어요 — 위 입력창에 닉네임을 넣고 <b>등록</b>하거나, 위 <b>수동</b>으로 레벨만 넣어도 돼요') + '</div>'
-        + '<div class="c5d-hint">아래 예상 달성일·해방 날짜는 <b>시즌 로드맵·주간 보스 최고 난이도</b> 기준 <b>미리보기</b>예요 — 등록하면 내 장비·격파 기록으로 다시 계산해요</div>'
-        + '<div class="c5d-hint">여기 숫자는 <b>목표·대표 장비 추정</b>이고, 등록 후 <b>환산·헥사·보스컷</b>은 <b>실제 장착 장비 + 어빌·유니온·링크·심볼·6차</b>를 넣은 엔진 값이에요 — 기준이 달라 값이 다를 수 있어요</div>'
-        + '</div></section>';
-    }
-
+    if (!d) return minimalCard();
     var d0 = d;
     var img = d0.image ? "api/img?url=" + encodeURIComponent(d0.image) : "";
     var preset = d0.preset || {};
@@ -4607,8 +4607,7 @@
         (job.title ? esc(job.title) + " · " : "") + "6차 코어 추천 · 5차 코어 강화 · 강화 순서 · 링크 · 극딜",
         '<span class="c5d-tag">최신 패치 반영</span>')
       + '<div class="c5d-hero-basis">' + esc(meta.basis || "") + "</div>"
-      + (B.data ? "" : '<div class="c5d-note">닉네임을 등록하지 않아 <b>히어로</b> 기준으로 보여줘요. 다른 직업을 등록하면 그 직업에 맞게 바뀌어요.</div>')
-      + '<div class="c5d-note">※ <b>메카닉</b>은 12/17(목) 본섭 <b>1.2.422 리마스터</b> 반영 — 메카닉을 고르면 새 스킬·코강·극딜이 나와요.</div>';
+      + (B.data ? "" : '<div class="c5d-note">닉네임을 등록하지 않아 <b>히어로</b> 기준으로 보여줘요. 다른 직업을 등록하면 그 직업에 맞게 바뀌어요.</div>');
     /* 36차 — 위에서부터: 6차 코어 → 6차 강화 순서 → 어빌리티 → 링크 → 극딜 → 5차 코강(접힘, 맨 아래)
        사용자 지시: "6차 코어/6차 강화 순서/다음에 올릴 6차 코어를 맨 위로", "5차 코강은 접어서 아래로" */
     h += heroSixthCard(B, H);        /* 다음에 올릴 6차 코어(내 코어 레벨 기준) — 맨 위 */
@@ -4823,7 +4822,8 @@
     /* v190 — «내 스펙 구간만 보기»·«여기까지 강화 상태 보기»·«초기화하고 처음부터 모은 재화로 닿는 범위» 는 기본 OFF */
     var hxStart0 = (o.start === "reset" || o.start === "c30") ? o.start : "cur";
     HX_OBJ[sk] = {
-      eff: effSet ? (o.eff === "M" ? "M" : "P") : "M",
+      /* v252 — 기본 6차 강화 기준을 «기운순("M")» → «조각순("P")» (사용자 지시 「기본은 조각순으로바꿔」) */
+      eff: effSet ? (o.eff === "M" ? "M" : "P") : "P",
       effSet: effSet,
       spec: o.spec === true,
       stack: (o.stack === true) || (o.mode === "stack"),
@@ -5612,7 +5612,7 @@
         st.types[ty] = st.types[ty] ? 0 : 1;
       }
       else if (k === "clear") { st.types = { M: 0, S: 0, R: 0, G: 0 }; }
-      else if (k === "reset") { st.eff = "M"; st.effSet = false; st.start = "cur"; st.opp = "N"; st.price = 700; st.spec = false; st.stack = false; st.reach = false; st.types = { M: 1, S: 1, R: 1, G: 1 }; st.sel = -1; }
+      else if (k === "reset") { st.eff = "P"; st.effSet = false; st.start = "cur"; st.opp = "N"; st.price = 700; st.spec = false; st.stack = false; st.reach = false; st.types = { M: 1, S: 1, R: 1, G: 1 }; st.sel = -1; }
       else if (k === "apply") {
         var inp = doc.getElementById("c5hx-price");
         var val = inp ? hxInt(String(inp.value).replace(/[^0-9]/g, "")) : 0;
@@ -5725,9 +5725,10 @@
   /* v184 — 6차 강화 기준 알약 세그먼트 토글(기운순/조각순). 스펙 효율 .c5e-segwrap/.c5e-sg 와 같은 검빨 알약 디자인 · data-hx="eff" 로 아코디언과 양방향 동기화 */
   function sixEffSeg(st) {
     var isP = st && st.eff === "P";
+    /* v252 — 새 기본 «조각순»이 왼쪽 · «기운순»이 오른쪽 (사용자 지시 「조각순기운순위치도바꿔서로」) */
     return '<div class="c5d-sixseg c5e-segwrap" role="tablist" aria-label="6차 강화 기준">'
-      + '<button type="button" class="c5e-sg' + (isP ? "" : " on") + '" data-hx="eff" data-v="M" role="tab" aria-selected="' + (isP ? "false" : "true") + '">기운순</button>'
       + '<button type="button" class="c5e-sg' + (isP ? " on" : "") + '" data-hx="eff" data-v="P" role="tab" aria-selected="' + (isP ? "true" : "false") + '">조각순</button>'
+      + '<button type="button" class="c5e-sg' + (isP ? "" : " on") + '" data-hx="eff" data-v="M" role="tab" aria-selected="' + (isP ? "false" : "true") + '">기운순</button>'
       + '</div>';
   }
   var SIX_TC = { M: "마스터리", S: "스킬", R: "강화", G: "공용", X: "헥사스탯" };
@@ -5783,6 +5784,35 @@
       + '· <b>6차 강화 순서</b>를 펼치면 전체 순서·기준을 바꿔요<br>'
       + '<span style="color:#8b93a6">· 환산주스탯 기반 추천 — 실제 세팅·직업에 따라 오차가 있을 수 있어요</span></div>';
     return h;
+  }
+  /* v252 — 현황판 코멘트 «6차 코어 1순위»용: 직업 탭 sixthInner 와 완전히 같은 엔진(hxSteps/hxCosts/
+     myCoreLv)으로 «조각순(eff P) 고정» 1순위를 고른다. 직업 탭에서 기운순으로 바꿔도 이 값은 그대로예요. */
+  function sixTopPick(B, X, sc) {
+    if (!X || !X.orders) return null;
+    var st0 = hxState(sc === "hero" ? "hero" : "job");
+    var st = {}, k;
+    for (k in st0) if (Object.prototype.hasOwnProperty.call(st0, k)) st[k] = st0[k];
+    st.eff = "P"; st.effSet = true; st.sel = -1;
+    var steps = hxSteps(X, st), costs = hxCosts(X, steps, st.start, B);
+    var prevOk = MY_JOB_OK; MY_JOB_OK = true;
+    try {
+      var seen = {}, i;
+      for (i = 0; i < steps.length; i++) {
+        var s = steps[i], core = hxCore(X, s.c), c = costs[i];
+        if (!c || c.done || c.from === s.lv) continue;
+        var my = myCoreLv(B, core.n);
+        if (my != null && my >= s.lv) continue;
+        var ck = normSkill(core.n) || String(s.c);
+        if (seen[ck]) continue;
+        seen[ck] = 1;
+        var isHexa = (core.t === "X" || /헥사스탯/.test(String(core.n || "")));
+        var lvTxt = isHexa ? (hxInt(c.from) + " → " + s.lv)
+          : ((my != null) ? ("내 " + my + " → " + s.lv) : (c.from ? "Lv." + c.from + " → " + s.lv : "→ Lv." + s.lv));
+        return { name: coreLabel(String(core.n || "")), lvTxt: lvTxt, from: hxInt(c.from), to: hxInt(s.lv),
+          my: my, piece: hxInt(c.piece), sole: hxInt(c.sole), has: !!c.has, type: core.t, isHexa: isHexa, idx: i, eff: "P" };
+      }
+    } finally { MY_JOB_OK = prevOk; }
+    return null;
   }
   function heroSixthInner(B, H) { return sixthInner(B, (H && H.hexaScouter) || {}, "hero"); }
   function jobSixthInner(B, jobName) {
@@ -6023,7 +6053,8 @@
     /* v158 — 가운데 3×4 캐릭터 박스(인게임 비율 확대 scale(2) · 몸통(밀도) 중심 정렬 · 블랙/다크 차콜 그라데이션) */
     ".c5d-eqava{position:relative;min-width:0;min-height:0;border-radius:9px;overflow:hidden;border:1px solid #2b2b2e;",
     "background:linear-gradient(180deg,#27272b 0%,#1c1c20 38%,#2e2e2e 68%,#1e1e21 100%)}",
-    ".c5d-eqavain{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}",
+    /* v252 — 하단 「보스(P2) ⌄」 배지 높이(24px)를 비워 상단 테두리~배지 상단 사이 정중앙에 캐릭터가 오게 (top 4 · bottom 28 → 중심 −12px = 24÷2) */
+    ".c5d-eqavain{position:absolute;left:0;right:0;top:4px;bottom:28px;display:flex;align-items:center;justify-content:center;overflow:hidden}",
     ".c5d-eqavain img{position:absolute;left:50%;top:50%;width:100%;height:100%;object-fit:contain;object-position:center center;display:block;image-rendering:pixelated;transform:translate(-50%,-50%) scale(2);transform-origin:center center}",
     ".c5d-eqavabadge{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);max-width:calc(100% - 8px);display:inline-flex;align-items:center;gap:3px;font:inherit;font-size:11px;font-weight:700;line-height:1;letter-spacing:-.01em;color:#e6e8ee;background:rgba(16,17,20,.82);border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:3px 7px 3px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box}",
     ".c5d-eqavabadge:active{background:rgba(34,36,42,.92);border-color:rgba(255,255,255,.28)}",
@@ -7301,6 +7332,21 @@
     "#app .c5d-libin-save,#app .c5d-libin-auto,#app .c5d-libin-cancel{font-size:11.5px !important;min-height:0;height:32px;padding:0 12px;line-height:30px}",
     "html body .c5d-libin-h span,html body .c5d-libin-of,html body .c5d-libin-err{font-size:10.5px !important}",
     "}"
+    ,
+    /* v252 — 미등록 미니멀 카드 (현황판 단독 · 루비 아이콘 · 인라인 닉네임 입력 + 빨간 조회 버튼) */
+    ".c5d-min{display:flex;justify-content:center;padding-top:6px}",
+    ".c5d-min .c5d-minsec{width:100%;max-width:520px;margin:0 auto}",
+    ".c5d-mincard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 18px 22px;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.02)}",
+    ".c5d-minlogo{display:block;width:46px;height:46px;margin:0 auto 12px;border-radius:11px;object-fit:contain}",
+    ".c5d-minttl{margin:0 0 16px;font-size:17px;font-weight:800;letter-spacing:-.02em;color:#f8fafc;line-height:1.35}",
+    ".c5d-minform{display:flex;gap:8px;align-items:stretch;max-width:400px;margin:0 auto;min-width:0}",
+    ".c5d-mininp{flex:1 1 auto;min-width:0;height:44px;padding:0 12px;border-radius:10px;border:1px solid #313131;background:#101012;color:#eef1f7;font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none}",
+    ".c5d-mininp::placeholder{color:#5f6779}",
+    ".c5d-mininp:focus{outline:none;border-color:rgba(239,68,68,.65);box-shadow:0 0 0 2px rgba(239,68,68,.16)}",
+    ".c5d-minbtn{flex:0 0 auto;min-width:64px;height:44px;padding:0 16px;border-radius:10px;border:1px solid #ef4444;background:linear-gradient(180deg,#dc2626,#991b1b);color:#fff;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}",
+    ".c5d-minbtn:active{background:#7f1d1d}",
+    ".c5d-minhelp{margin:12px auto 0;max-width:400px;font-size:11px;line-height:1.55;color:#98a0b3;word-break:keep-all}",
+    "@media (min-width:900px){.c5d-min .c5d-minsec{max-width:560px}.c5d-mincard{padding:34px 26px 28px}.c5d-minttl{font-size:19px}}"
   ].join("");
   /* v227 — 커스텀 보스 드롭다운 + 2칸 폼(c5lq) 스타일은 c5_calc.js 와 공유해요 (현황판·계산기 같은 모양) */
   try { if (root.C5_CALC && root.C5_CALC.libDdCss) CSS += root.C5_CALC.libDdCss; } catch (eLq) {}
@@ -8615,34 +8661,51 @@
       }
     } catch (e3) {}
 
-    /* 5) 6차 HEXA 코어 — 다음 1레벨 효율 1순위 */
+    /* 5) 6차 HEXA 코어 — 직업 탭 «지금 강화해야 할 6차 코어»와 같은 엔진(hxSteps/hxCosts)의
+          «조각순» 1순위 고정 (v252 — 사용자 지시: 「통일시켜두개를」 · 「바뀌면안되지」 · 「기본은 조각순으로바꿔」)
+          · 직업 탭에서 기운순으로 바꿔도 현황판 코멘트는 항상 조각순 1순위 그대로
+          · 순서표 데이터가 없는 직업만 기존 C5_SPEC.hexaPlan() 폴백 */
     try {
-      var hp = null;
-      try { if (root.C5_SPEC && typeof root.C5_SPEC.hexaPlan === "function") hp = root.C5_SPEC.hexaPlan(); } catch (eHP) { hp = null; }
       var hl = (d.hexa && d.hexa.list) || [];
-      var zeroC = [];
-      var hsOpenFb = hxHexaStatOpen(d);
-      if (hp && hp.length && hsOpenFb) hp = hp.filter(function (x) { var n0 = hxHexaStatNo(x && x.name); return !(n0 && hsOpenFb[n0]); });
-      for (i = 0; i < hl.length; i++) {
-        if (num(hl[i].level) <= 0) {
-          var n1 = hxHexaStatNo(hl[i].name);
-          if (!(n1 && hsOpenFb && hsOpenFb[n1])) zeroC.push(String(hl[i].name || ""));
+      var finJ = "";
+      try { finJ = finalJobOf(d.job || "").name || String(d.job || ""); } catch (eFin) { finJ = String(d.job || ""); }
+      var jHx = finJ ? jobHexaX(finJ) : null;
+      var scHx = (finJ === "히어로") ? "hero" : "job";
+      var pick = null;
+      try { pick = (jHx && jHx.orders) ? sixTopPick(B, jHx, scHx) : null; } catch (ePick) { pick = null; }
+      if (pick) {
+        var mHx = "(조각순 1순위) · 조각 <b>" + comma(num(pick.piece)) + "개</b>"
+          + (num(pick.sole) > 0 ? " · 기운 <b>" + comma(num(pick.sole)) + "개</b>" : "")
+          + "로 올리는 다음 단계예요"
+          + "<br>직업 탭 <b>지금 강화해야 할 6차 코어</b>와 같은 기준이에요 — 기운순으로 바꿔도 이 1순위는 그대로예요";
+        out.push({ k: "i", t: "6차 코어 1순위 — <b>" + esc(pick.name) + "</b> " + esc(pick.lvTxt), m: mHx });
+      } else {
+        var hp = null;
+        try { if (root.C5_SPEC && typeof root.C5_SPEC.hexaPlan === "function") hp = root.C5_SPEC.hexaPlan(); } catch (eHP) { hp = null; }
+        var zeroC = [];
+        var hsOpenFb = hxHexaStatOpen(d);
+        if (hp && hp.length && hsOpenFb) hp = hp.filter(function (x) { var n0 = hxHexaStatNo(x && x.name); return !(n0 && hsOpenFb[n0]); });
+        for (i = 0; i < hl.length; i++) {
+          if (num(hl[i].level) <= 0) {
+            var n1 = hxHexaStatNo(hl[i].name);
+            if (!(n1 && hsOpenFb && hsOpenFb[n1])) zeroC.push(String(hl[i].name || ""));
+          }
         }
-      }
-      if (hp && hp.length) {
-        var h0 = hp[0];
-        var mHx = "조각 " + comma(num(h0.piece)) + "개" + (num(h0.sole) > 0 ? "·기운 " + comma(num(h0.sole)) + "개" : "")
-          + "로 헥사환산 <b>+" + comma(Math.round(num(h0.gain))) + "</b>"
-          + (num(h0.perPiece) > 0 ? "(조각당 " + (Math.round(num(h0.perPiece) * 10) / 10) + ")" : "")
-          + "<br>다음 1레벨 중 효율 1순위예요";
-        if (zeroC.length) mHx += "<br>아직 0Lv인 코어: " + zeroC.map(function (x) { return esc(x); }).join("·");
-        out.push({ k: "i", t: "6차 코어 1순위 — <b>" + esc(h0.name) + "</b> " + h0.lv + "→" + h0.to + "Lv", m: mHx });
-      } else if (hl.length) {
-        var lowC = [];
-        for (i = 0; i < hl.length; i++) if (num(hl[i].level) <= 1 && !/야누스/.test(String(hl[i].name || ""))) lowC.push(String(hl[i].name || ""));
-        if (lowC.length) {
-          out.push({ k: "i", t: "6차 코어 — 1Lv 이하인 코어 " + lowC.length + "개",
-            m: lowC.slice(0, 4).map(function (x) { return esc(x); }).join(" · ") + "<br>조각이 모이는 대로 스킬·마스터리 코어부터 올려요" });
+        if (hp && hp.length) {
+          var h0 = hp[0];
+          var mHx2 = "조각 " + comma(num(h0.piece)) + "개" + (num(h0.sole) > 0 ? " · 기운 " + comma(num(h0.sole)) + "개" : "")
+            + "로 헥사환산 <b>+" + comma(Math.round(num(h0.gain))) + "</b>"
+            + (num(h0.perPiece) > 0 ? "(조각당 " + (Math.round(num(h0.perPiece) * 10) / 10) + ")" : "")
+            + "<br>다음 1레벨 중 효율 1순위예요(순서표가 없는 직업 폴백)";
+          if (zeroC.length) mHx2 += "<br>아직 0Lv인 코어: " + zeroC.map(function (x) { return esc(x); }).join("·");
+          out.push({ k: "i", t: "6차 코어 1순위 — <b>" + esc(h0.name) + "</b> " + h0.lv + "→" + h0.to + "Lv", m: mHx2 });
+        } else if (hl.length) {
+          var lowC = [];
+          for (i = 0; i < hl.length; i++) if (num(hl[i].level) <= 1 && !/야누스/.test(String(hl[i].name || ""))) lowC.push(String(hl[i].name || ""));
+          if (lowC.length) {
+            out.push({ k: "i", t: "6차 코어 — 1Lv 이하인 코어 " + lowC.length + "개",
+              m: lowC.slice(0, 4).map(function (x) { return esc(x); }).join(" · ") + "<br>조각이 모이는 대로 스킬·마스터리 코어부터 올려요" });
+          }
         }
       }
     } catch (e4) {}
@@ -9028,6 +9091,11 @@
     var B = bridge(ctx);
     ensureStyle(B.doc);
     var c = safe(function () { return compute(B); }, emptyCompute());
+    /* v252 — 미등록(빈) 기본 화면은 미니멀 카드 하나만 (오늘의 코멘트·예상 달성일·썬데이·기타 카드 전부 숨김)
+       · 등록 캐릭터가 로드되거나 수동 레벨(manualLv)로 들어오면 기존 현황판 전체를 그대로 보여 줘요 */
+    if (bareMode(B)) {
+      return '<div class="c5d c5d-min">' + safe(function () { return charCard(B, c); }) + '</div>';
+    }
     var h = '<div class="c5d">';
     /* 데스크톱에서는 캐릭터 카드 + 오늘의 코멘트를 2컬럼으로 (40차 P0 #7) */
     h += '<div class="c5d-top2">'
