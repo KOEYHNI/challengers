@@ -1542,6 +1542,7 @@
     notice: "https://maplestory.nexon.com/News/Notice/All/150611",
     noticeSelection: "https://maplestory.nexon.com/News/Notice/All/150613",
     hildeNotice: "https://maplestory.nexon.com/News/Notice/All/150712",
+    ch1Notice: "https://maplestory.nexon.com/News/Notice/All/150734",
     event: evUrl(1449),
     arena: evUrl(1448),
     hilde: evUrl(1447),
@@ -2465,6 +2466,7 @@
         + (gw ? "" : extLink(LINKS.updEvent, "1.2.422 이벤트 — 메이린 재오픈 · 제네시스 패스 · VIP 사우나", "업데이트"))
         + (gw ? "" : extLink(LINKS.hilde, "시즌 보스 힐데 격파 이벤트", "이벤트"))
         + (gw ? "" : extLink(LINKS.hildeNotice, "12/26 시즌 보스 힐데 프리아 오류 수정 · 사과 보상 안내", "공지 직링크"))
+        + (gw ? "" : extLink(LINKS.ch1Notice, "12/31 챌린저스 월드 접속 장애·서버 점검 보상 안내 (챌린저스 1월드 · 1/6 23:59)", "공지 직링크"))
         + extLink(LINKS.sauna, "VIP 사우나", "이벤트")
         + "</div>";
     }
@@ -2480,11 +2482,13 @@
       + extLink(LINKS.updContent, "1.2.422 업데이트 안내 (컨텐츠·개선)", "업데이트")
       + extLink(LINKS.noticeSelection, "SELECTION 쇼케이스 선물지급 안내", "공지 직링크")
       + extLink(LINKS.hildeNotice, "12/26 힐데 오류 사과 보상 안내 (솔 에르다 5 · 조각 교환권 150 · 상급 EXP 2,000)", "공지 직링크")
+      + extLink(LINKS.ch1Notice, "12/31 챌린저스 월드 접속 장애·서버 점검 보상 안내 (경험치 4배 쿠폰 4 · VIP 부스터 10 · 상급 EXP 2,000)", "공지 직링크")
       + "</div>"
       + '<div class="c5r-note" style="margin-top:6px;line-height:1.7">'
       + (gw ? "" : '· 1.2.422 — <b>메이린(노멀)</b> 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 <b>챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가) · 주간 보스 제한 밖·1인 전용<br>')
       + (gw ? "" : '· <b>12/26 힐데 프리아 오류 수정</b>(ver1.2.422(5) · 채널 점검 20:40~21:40) — 프리아 최종 데미지를 직업별로 보정했어요: <b>히어로 +35% · 렌 +20%</b> (47직업 전체는 <a href="' + LINKS.hildeNotice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150712 ↗</a>) · 사과 보상은 「메이플 운영자」 NPC에서 1/8 23:59까지<br>')
-      + '· <b>메카닉 리마스터</b>(1.2.422) 반영 — 신규 스킬 7종·삭제 7종·코강 재편을 <b>48직업 극딜 시퀀스·헥사 순서</b>에 반영했어요. 메카닉은 <a href="' + LINKS.updMechanic + '" target="_blank" rel="noopener" style="color:#ffc2c2">1.2.422 메카닉 리마스터 ↗</a>와 함께 확인하세요.</div>';
+      + '· <b>메카닉 리마스터</b>(1.2.422) 반영 — 신규 스킬 7종·삭제 7종·코강 재편을 <b>48직업 극딜 시퀀스·헥사 순서</b>에 반영했어요. 메카닉은 <a href="' + LINKS.updMechanic + '" target="_blank" rel="noopener" style="color:#ffc2c2">1.2.422 메카닉 리마스터 ↗</a>와 함께 확인하세요.</div>'
+      + (gw ? '' : '<div class="c5r-note" style="margin-top:4px;line-height:1.7">· <b>12/31 챌린저스 월드 접속 장애·점검 보상</b> — 12/31(목) 00:30~04:00 서버 불안정·점검 보상 · 「메이플 운영자」 NPC에서 <b>1/6 23:59</b>까지 수령 · 경험치 4배 쿠폰(30분) 4(유효 7일) · VIP 부스터 10 · 상급 EXP 교환권 2,000(260+) · 메이플ID당 1회 · <b>챌린저스 1월드 전용</b>(챌린저스 2·3·4 월드 제외) <a href="' + LINKS.ch1Notice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150734 ↗</a></div>');
   }
 
   function renderBoss(ctx) {
