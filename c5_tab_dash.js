@@ -1845,7 +1845,7 @@
   function minimalCard(){
     var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
       + '<div class="c5d-mincard">'
-      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=267" alt="메이플 가이드" aria-hidden="true">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=268" alt="메이플 가이드" aria-hidden="true">'
       + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
       + '<div class="c5d-minform">'
       + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'
@@ -3632,11 +3632,8 @@
         + '<div class="c5d-note">이 직업의 극딜·평딜 사이클 데이터를 불러오지 못했어요. 직업 데이터가 갱신되면 여기에 표시돼요.</div></div>';
     }
     var H = head;
-    H += '<div class="c5d-note c5d-seqnote"><div class="c5d-nl">· 인벤 「전 직업 극딜, 준극딜, 평딜 방법 모음」(2026-12-19) 기준</div>'
-      + '<details class="c5more"><summary><span>극딜 순서 기준 자세히 보기</span></summary><div class="c5more-b">'
-      + '<div class="c5d-nl">· 연무장 패턴에서 뽑고<br>많이 쓰는 스킬=<b>평딜 주력기</b>, 60초 미만=<b>짧쿨기</b>(평타 제외)</div>'
-      + '<div class="c5d-nl">· 챌섭은 <b>소울 컨트랙트 제외</b>(보유는 유지)<br><b>리스트레인트 링</b>은 <b>실버 티어 보상 후</b> 적용해요</div>'
-      + '</div></details></div>';
+    H += '<div class="c5d-note c5d-seqnote"><div class="c5-note-sm"><div class="c5d-nl">· 연무장 패턴에서 뽑고<br>많이 쓰는 스킬=<b>평딜 주력기</b>, 60초 미만=<b>짧쿨기</b>(평타 제외)</div>'
+      + '<div class="c5d-nl">· 챌섭은 <b>소울 컨트랙트 제외</b>(보유는 유지)<br><b>리스트레인트 링</b>은 <b>실버 티어 보상 후</b> 적용해요</div></div></div>';
 
     /* ① 극딜 시퀀스 (버프) */
     var seqLists = [];
@@ -3706,7 +3703,6 @@
         + (s6Cores[1] ? " · 어센트 <b>" + esc(s6Cores[1].name) + " Lv." + hxInt(s6Cores[1].level) + "</b>" : "")
         + "</div>";
     }
-    H += '<div class="c5d-srcs">출처 <a href="https://m.inven.co.kr/board/maple/5974/7574251?iskin=maple" target="_blank" rel="noopener noreferrer">인벤 · 전 직업 극딜, 준극딜, 평딜 방법 모음</a> · <a href="https://maplejs.kr/class-guide/" target="_blank" rel="noopener noreferrer">메이플의 정석 직업 공략(챌린저스 월드)</a></div>';
     return '<div class="c5d-card c5d-hcard">' + H + "</div>";
   }
 
@@ -3886,8 +3882,6 @@
     var sp = null;
     if (isOwn) { try { if (S && (!S.ready || S.ready())) sp = S.spec(); } catch (e) { sp = null; } }
     var pair = classStatOf(fin) || classStatOf(job);
-    var coef = null;
-    try { coef = (DK.CLASS_COEF && DK.CLASS_COEF[fin] != null) ? DK.CLASS_COEF[fin] : null; } catch (e) { coef = null; }
     var cores = isOwn ? ((d.hexa && d.hexa.list) || []) : [];
     MY_JOB_OK = isOwn;              /* 다른 직업 탭이면 내 코어 레벨·내 코어 진행 상태를 빼둔다 */
     var i, j;
@@ -3910,7 +3904,6 @@
     basis.push("주스탯 " + esc(stLbl.main) + (stLbl.sub && !stLbl.multi ? " (부 " + esc(stLbl.sub) + ")" : "")
       + (stLbl.multi ? " (3스탯)" : ""));
     if (jd && jd.attackSpeed) basis.push("공속 " + esc(jd.attackSpeed));
-    if (coef) basis.push("환산계수 " + String(Math.round(coef * 1000) / 1000));
     h += '<div class="c5d-hero-basis">' + basis.join(" · ") + "</div>";
 
     var chips = "";
@@ -3941,10 +3934,6 @@
     if (!jd) {
       h += '<div class="c5d-note">이 직업의 최신 육성 데이터를 아직 불러오지 못했어요 — '
         + "게임 기록과 환산 계산으로 정리했어요.</div>";
-    }
-    if (jd && jd.remasterNote) {
-      h += '<div class="c5d-note" style="border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.08);color:#fca5a5">'
-        + "🔧 " + esc(jd.remasterNote) + "</div>";
     }
 
     /* ① 다음에 올릴 6차 코어 & 추천 강화 순서 — 직업탭 맨 위
@@ -6551,7 +6540,7 @@
     "background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.32);border-radius:99px;padding:2px 7px;",
     "white-space:nowrap;margin-left:auto}",
     ".c5d-hero-basis{font-size:11px;color:#9aa2b4;line-height:1.5;margin:0 2px 8px}",
-    ".c5d-jpick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#141414;border:1px solid #272727;border-radius:10px;padding:10px;margin:2px 0 12px}",
+    ".c5d-jpick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#141414;border:1px solid #272727;border-radius:10px;padding:6px;margin:2px 0 6px}",
     ".c5d-jsel{flex:1 1 0;min-width:92px;background:#1b1b1b;border:1px solid #343434;border-radius:7px;color:#eef1f7;font-family:inherit;font-size:13px;font-weight:700;padding:7px 10px;min-height:44px;cursor:pointer}",
     ".c5d-jsel-job{flex:1.6 1 0;min-width:130px}",
     ".c5d-jsel:focus{outline:none;border-color:#da2727}",
@@ -7012,8 +7001,9 @@
     /* 42차 — 직업군/직업 라벨 + 직업 검색 */
     ".c5d-jrow{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 100%}",
     ".c5d-jlab{flex:none;font-size:10px;font-weight:800;color:#98a0b3;letter-spacing:-.02em;white-space:nowrap;min-width:34px}",
-    ".c5d-jfrow{margin-top:2px}",
-    ".c5d-jfind{flex:1 1 auto;min-width:0;min-height:44px;padding:7px 10px;border-radius:8px;border:1px solid #343434;background:#1b1b1b;color:#eef1f7;font-family:inherit;font-size:16px;line-height:1.2}",
+    ".c5d-jfrow{margin-top:0}",
+    /* v268 — 직업 검색 입력칸: 위 직업군/직업 드롭다운과 같은 32px 높이·라운드로 슬림화 */
+    ".c5d-jfind{flex:1 1 auto;min-width:0;height:32px;min-height:32px;padding:0 10px;box-sizing:border-box;border-radius:7px;border:1px solid #343434;background:#1b1b1b;color:#eef1f7;font-family:inherit;font-size:12.5px;line-height:1.2;-webkit-appearance:none;appearance:none}",
     ".c5d-jfind::placeholder{color:#6f778a;font-size:12.5px}",
     ".c5d-jfind:focus{outline:none;border-color:#da2727}",
     ".c5d-jhits{display:flex;flex-wrap:wrap;gap:5px;flex:1 1 100%;min-width:0}",
@@ -7184,7 +7174,6 @@
     ".c5d-tiers-rank{font-size:11px;line-height:1.55;color:#a7aebd;word-break:keep-all;overflow-wrap:anywhere}",
     /* 플로팅 뒤로가기·TOP 버튼이 마지막 줄을 가리지 않게 모바일에서만 바닥 여백 */
     "@media (max-width:460px),(pointer:coarse){",
-    "#p1,#p4,#p5{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}",
     "}",
     /* 작은 회색 글자 — 대비·크기 보정(10px 미만 메타는 11px, 회색은 한 단계 밝게) */
     ".c5d-lkslot,.c5d-ksub,.c5d-potcum,.c5d-potwc em,.c5d-potwl span,.c5d-potrnm em,.c5d-potrv em,.c5d-mannt,.c5hx-fx,.c5d-sixc{font-size:11px;color:#a7aebd}",
@@ -7236,7 +7225,7 @@
     "#app .c5d-prefbtn{flex:0 0 auto;white-space:nowrap;margin-left:auto;min-height:34px;padding:6px 11px;font-size:11px;font-weight:700;line-height:1.2;letter-spacing:-.01em;color:#dce2ef;background:#1d1d1d;border:1px solid #353535;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     "#app .c5d-prefbtn:active{background:#262626}",
     /* 플로팅 버튼과 겹치지 않게 — 맨 아래 여백(모바일) */
-    "@media (max-width:460px),(pointer:coarse){.c5d{padding-bottom:8px}}",
+    "@media (max-width:460px),(pointer:coarse){.c5d{padding-bottom:0}}",
     /* 46차 (v126) — 남은 7~9.5px 보조 글자의 모바일 하한(시인성) · 터치 타깃 */
     "@media (max-width:460px),(pointer:coarse){",
     "html body .c5d-ava-tag,html body .c5d-pill,html body .c5d-cp i,html body .c5d-slot i,",
@@ -8009,21 +7998,7 @@
     if (CR) det += potRecHtml(CR);
     body += '<details class="c5more"><summary><span>보약 상세 · 기준 스탯 자세히 보기</span></summary><div class="c5more-b">' + det + '</div></details>';
 
-    /* ③ 8주 배분 표 */
-    body += '<details class="c5d-det"><summary><span>주차별 계획 (8주)</span><b class="mono">' + SP_WEEKS + '주</b><i>펼치기</i></summary>'
-      + '<div class="c5d-detbody">';
-    for (var w = 1; w <= SP_WEEKS; w++) {
-      var curW = (!open && !over && w === wk);
-      body += '<div class="c5d-potwrow' + (curW ? " cur" : "") + '">'
-        + '<div class="c5d-potwc"><span class="mono">' + w + '주차</span><em>' + weekRange(w) + ' · 누적 ' + (w * SP_PER_WEEK) + '개 <span style="color:#6f7789">(이 드링크 · 두 드링크 합 ' + (w * SP_PER_WEEK * 2) + ')</span></em></div>'
-        + '<div class="c5d-potwb">';
-      for (i = 0; i < plans.length; i++) {
-        body += '<div class="c5d-potwl">' + plans[i].d.emo + ' <b>' + esc(potWeekText(plans[i], w)) + '</b>'
-          + '<span class="mono"> (' + plans[i].weeks[w - 1].spent + '개)</span></div>';
-      }
-      body += '</div></div>';
-    }
-    body += '</div></details>';
+    /* v268 — 사용자 지시: «주차별 계획 (8주)» 아코디언 블록 삭제 (6·6·5·3·2 배분표는 유지) */
 
     /* ④ 6·6·5·3·2 상세 */
     body += '<details class="c5d-det"><summary><span>6·6·5·3·2 배분표 (드링크별 재료 200)</span><b class="mono">200개</b><i>펼치기</i></summary>'
@@ -8053,9 +8028,7 @@
       + (CR ? '<div class="c5d-nl">· 이번 주 선인장 추천은 등록 캐릭터의 <b>보스 세팅 재구성 스탯</b>(노블레스 패시브 포함)으로 계산한 최적 조합이에요</div>' : '')
       + '</div></details></div>'
       + '<div class="c5d-note">· 260 전엔 선인장(보스뎀·방무)부터 · 대추야자는 <b>몬스터 파크 6Lv</b>에 주간 미션 6회와 함께'
-      + '<details class="c5more"><summary><span>재료 얻는 방법 자세히 보기</span></summary><div class="c5more-b">'
-      + '· 재료: <b>레벨 범위 몹 2,000마리</b>마다 [완료하기] 1회 → <b>선인장 5 + 대추야자 5</b><br>· 주 5회(1만 마리) · 최대 40회 = 드링크마다 200개'
-      + '</div></details></div>';
+      + '<div class="c5-note-sm"><div class="c5d-nl">· 재료: <b>레벨 범위 몹 2,000마리</b>마다 [완료하기] 1회 → <b>선인장 5 + 대추야자 5</b><br>· 주 5회(1만 마리) · 최대 40회 = 드링크마다 200개</div></div></div>';
 
     var remTop = (CR && CR.rem != null) ? CR.rem : null;
     var subRight = (hit && remTop != null) ? ("남은 " + comma(remTop) + "pt") : "주 50개 · 8주";
@@ -9232,7 +9205,7 @@
     h += safe(function () { return progressSection(B, c); });
     /* 일반 월드 — 챌린저스 시즌 전용 보약 SP 계획 카드는 일반 월드에 그리지 않는다 (트랙1 P0) */
     if (!(c && c.generalWorld === true)) h += safe(function () { return potionSection(B); });
-    h += safe(function () { return '<div class="c5d-card c5d-hcard" style="margin-top:8px">' + glossaryCard() + '</div>'; });
+    /* v268 — 사용자 지시: 캐릭터 정보 탭 하단 «📖 용어 풀이» 카드 전체 삭제 */
     h += '<div class="c5d-foot">직업 세팅·6차 강화는 <b>⚔️ 직업정보</b> 탭에 모아 뒀어요.<br>'
       + '체크는 항목마다 저장돼 탭을 옮겨도 남아요.</div>';
     return h + '</div>';

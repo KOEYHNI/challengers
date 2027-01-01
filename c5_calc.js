@@ -2592,10 +2592,13 @@
     ".c5p-list.scroll::-webkit-scrollbar-thumb:active{background:#94a3b8}",
     ".c5p-scroll-fade{position:sticky;bottom:0;left:0;right:0;height:28px;margin-top:-28px;background:linear-gradient(180deg,rgba(17,17,17,0),rgba(17,17,17,.92) 75%);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;font-size:10.5px;font-weight:700;color:#94a3b8;transition:opacity .15s ease}",
     ".c5p-scroll-fade.at-end{opacity:0}",
-    ".c5p-evbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:4px 0 6px}",
-    ".c5p-evlbl{font-size:10px;color:#8b93a6;font-weight:700;margin-right:2px}",
-    ".c5p-evb{padding:3px 8px;border-radius:99px;border:1px solid #2f2f2f;background:#171717;color:#98a0b3;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer}",
-    ".c5p-evb.on{background:#3a1418;border-color:#ef4444;color:#ffe1e1}",
+    ".c5p-evbar{display:flex;align-items:center;gap:6px;margin:4px 0 6px;min-width:0}",
+    ".c5p-evlbl{flex:none;font-size:10px;color:#8b93a6;font-weight:700;margin-right:0}",
+    /* v268 — 기준 선택: 보스 장비 프리셋·계산기 MVP 와 같은 슬림 캡슐 알약 세그먼트 바 */
+    ".c5p-evseg{flex:1 1 auto;display:flex;align-items:center;gap:2px;height:32px;padding:2px;box-sizing:border-box;border-radius:999px;background:#121318;border:1px solid #2a2f3a;min-width:0}",
+    ".c5p .c5p-evseg .c5p-evb{flex:1 1 0;min-width:0;height:26px;min-height:26px;padding:0 6px;border-radius:999px;border:1px solid transparent;background:transparent;color:#98a0b3;font-family:inherit;font-size:11px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none}",
+    ".c5p .c5p-evseg .c5p-evb.on{background:rgba(220,38,38,.18);border-color:#dc2626;color:#fecaca}",
+    "#app .c5p .c5p-evseg .c5p-evb{min-height:26px!important;height:26px!important;padding:0 6px!important}",
     ".c5p-tag.ev{background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.42);color:#fde68a}",
     ".c5p-more{display:block;width:100%;margin-top:6px;padding:7px 8px;border-radius:9px;border:1px dashed #3f3f3f;background:#161616;color:#cfd6e0;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5p-more:active{background:#1e1e1e}",
@@ -5876,24 +5879,9 @@
     return list;
   }
   function activePriceEventMode() {
+    /* v268 — 사용자 지시: 썬데이 메플 자동 선택 제거 · 기본은 항상 평시(normal).
+       단, 썬데이 카드 «바로가기» 나 토글 클릭으로 PRICE.eventMode 를 지정한 경우만 그 기준 유지 */
     if (PRICE.eventMode) return PRICE.eventMode;
-    try {
-      var sm = root.C5_SUNDAY_MAPLE;
-      if (sm && sm.sundayDate) {
-        var now = new Date(Date.now() + 9 * 3600000);
-        var dow = now.getUTCDay();
-        if (dow === 4 || dow === 5 || dow === 6 || dow === 0) {
-          var add = (dow === 4) ? 3 : (dow === 5) ? 2 : (dow === 6 ? 1 : 0);
-          var sun = new Date(now.getTime() + add * 86400000);
-          var sunYmd = sun.toISOString().slice(0, 10);
-          if (sm.sundayDate === sunYmd) {
-            var txt = [sm.title || ""].concat(sm.perks || [], sm.tips || []).join(" ");
-            if (/미라클/.test(txt)) return "miracle";
-            if (/샤타|샤이닝|스타포스/.test(txt)) return "shata";
-          }
-        }
-      }
-    } catch (e) {}
     return "normal";
   }
   function potRankOf(p) {
@@ -6979,10 +6967,11 @@
        챌린저스 전용인 구매 순서·코인 계획만 빼고, 내 착용 장비 직작(⭐ 샤타 18→21/22성 · 21→22성, 🎲 미라클)은
        두 월드 같은 로직(sfGoalCap 전체 아이템 · 전직업 공통)이에요. */
     h.push('<div class="c5p-evbar"><span class="c5p-evlbl">기준</span>'
-      + '<button type="button" class="c5p-evb' + (curEv === "normal" ? " on" : "") + '" data-pk-ev="normal">평시</button>'
-      + '<button type="button" class="c5p-evb' + (curEv === "shata" ? " on" : "") + '" data-pk-ev="shata">⭐ 샤타포스</button>'
-      + '<button type="button" class="c5p-evb' + (curEv === "miracle" ? " on" : "") + '" data-pk-ev="miracle">🎲 미라클</button>'
-      + "</div>");
+      + '<span class="c5p-evseg" role="tablist" aria-label="기준">'
+      + '<button type="button" role="tab" class="c5p-evb' + (curEv === "normal" ? " on" : "") + '" data-pk-ev="normal" aria-selected="' + (curEv === "normal" ? "true" : "false") + '">평시</button>'
+      + '<button type="button" role="tab" class="c5p-evb' + (curEv === "shata" ? " on" : "") + '" data-pk-ev="shata" aria-selected="' + (curEv === "shata" ? "true" : "false") + '">⭐ 샤타포스</button>'
+      + '<button type="button" role="tab" class="c5p-evb' + (curEv === "miracle" ? " on" : "") + '" data-pk-ev="miracle" aria-selected="' + (curEv === "miracle" ? "true" : "false") + '">🎲 미라클</button>'
+      + "</span></div>");
     /* 이벤트 기준 설명 — '어느 방향으로 계산했는지'를 먼저 밝힌다 (P1 · 2026-12-17 v123)
        전에는 토글만 있고 방향이 없어, 샤타를 고르면 완작 구매 줄과 섭여 왜 숫자가 다른지,
        미라클을 고르면 이미 레전드리인 부위가 왜 빠졌는지 알 수 없었어요. */

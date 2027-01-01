@@ -1233,21 +1233,17 @@ var ROAD_CSS = [
 ].join("");
 
 var HO_CSS = [
-/* v260 — 헤더는 섹션 제목 줄(테두리 없음) · 바로 아래 다크 라운드 카드에 중앙 버튼 (IMG_5120 ✨ 추천받기 카드와 동일 레이아웃) */
+/* v268 — 사냥 세팅 최적화는 일반 <section> 정적 제목 줄(쉐브론·아코디언·클릭 접기 없음) · 바로 아래 다크 라운드 카드에 중앙 버튼 */
 ".c5ho-acc{border:0;border-radius:0;background:transparent;margin:8px 0 0;overflow:visible}",
-".c5ho-acc>summary{list-style:none;cursor:pointer;padding:0 2px;display:flex;align-items:center;gap:8px;min-width:0}",
-".c5ho-acc>summary::-webkit-details-marker{display:none}",
-".c5ho-acc[open]>summary{border-bottom:0;background:transparent}",
-/* v259 — 중복 쉐브론 방지: 이 아코디언은 .c5chev 하나만 (summary::after 가 있으면 숨김) */
-".c5ho-acc>summary::after{content:none!important}",
+".c5ho-hd{display:flex;align-items:center;gap:8px;min-width:0;padding:0 2px}",
 ".c5ho-ah{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;flex:1 1 auto}",
 ".c5ho-ah b{font-size:12px;font-weight:800;color:#eef1f7;letter-spacing:-.02em}",
 ".c5ho-as{font-size:10px;color:#8b93a6}",
 ".c5ho-bd{padding:8px 0 0;min-width:0}",
 ".c5ho{display:flex;flex-direction:column;gap:0;min-width:0}",
 /* v260 — 다크 라운드 카드(#161616·#292929·14px·padding 10px 12px) 안 가운데에 [✨ 사냥 최적화 하기] · .c5p-btn-reco 와 동일 규격(padding 10px 22px · 13px · 800 · radius 7px · #ef4444) */
-".c5ho-card{background:#161616;border:1px solid #292929;border-radius:14px;padding:10px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.02);min-width:0}",
-".c5ho-top{display:flex;align-items:center;justify-content:center;padding:8px 0;margin:2px 0 4px}",
+".c5ho-card{background:#161616;border:1px solid #292929;border-radius:14px;padding:10px 12px 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.02);min-width:0}",
+".c5ho-top{display:flex;align-items:center;justify-content:center;padding:8px 0 0;margin:2px 0 4px}",
 ".c5ho-go{background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font-family:inherit;font-weight:800;border-radius:7px;font-size:13px;line-height:1.45;padding:10px 22px;height:auto;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}",
 ".c5ho-go:active{transform:translateY(1px)}",
 /* v261 — 펼치면 상단 큰 버튼(.c5ho-top) hidden · 아코디언 하단 가운데에 검빨 다크 [최적화 하기] 33px 슬림 버튼 1개 */
@@ -1256,12 +1252,14 @@ var HO_CSS = [
 ".c5ho-run{background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font-family:inherit;font-weight:800;border-radius:8px;font-size:12.5px;line-height:1;padding:0 22px;height:33px;min-height:0;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}",
 "#app .c5ho-run{height:33px!important;min-height:0!important}",
 ".c5ho-run:active{transform:translateY(1px)}",
-".c5ho-morebar{display:flex;justify-content:center;margin:10px 0 2px}",
+/* v268 — 닫힘 상태에서는 morebar 자체 hidden · 펼친 상태에서만 우측 작은 [접기] */
+".c5ho-morebar{display:flex;justify-content:flex-end;margin:0 0 2px}",
+".c5ho-morebar[hidden]{display:none}",
 ".c5ho-more{background:transparent;border:1px solid #2e2e34;border-radius:999px;color:#9aa3b8;font-family:inherit;font-size:11px;font-weight:700;line-height:1;padding:0 11px;height:28px;min-height:0;cursor:pointer;white-space:nowrap}",
 "#app .c5ho-more{height:28px!important;min-height:0!important}",
 ".c5ho-more:active{background:#1b1b1f}",
 ".c5ho-more[aria-expanded=\"true\"]{border-color:rgba(239,68,68,.5);color:#fecaca;background:rgba(239,68,68,.08)}",
-".c5ho-detail{display:flex;flex-direction:column;gap:6px;min-width:0;margin-top:8px;padding-top:8px;border-top:1px solid #242428}",
+".c5ho-detail{display:flex;flex-direction:column;gap:6px;min-width:0;margin-top:8px;padding:8px 0 8px;border-top:1px solid #242428}",
 ".c5ho-detail[hidden]{display:none}",
 /* v259 인라인 체크박스 1줄 (테두리 박스 없음) */
 ".c5ho-cks{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:22px}",
@@ -1305,7 +1303,7 @@ var HO_CSS = [
 ".c5ho-hb{padding:0 10px 8px;font-size:10.5px;line-height:1.5;color:#8b93a6}",
 ".c5ho-na{font-size:11px;color:#fda4af;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:8px 10px;line-height:1.45}",
     ".c5ho-na+ .c5ho-morebar{margin-top:12px}",
-".c5ho-acc>summary .c5ho-as{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
+".c5ho-as{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
 /* v261 — 프리셋 캡션 · 링크 최적화 5열 아이콘 그리드(maplescouter 링크 최적화 스타일 · 사냥·보스 공용 c5lk-*) */
 ".c5ho-pre{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;color:#8b93a6;line-height:1.2}",
 ".c5ho-pre b{color:#fecaca;font-weight:800}",
@@ -3498,7 +3496,6 @@ function roadmapBlock(ctx) {
     + linkTag(UPD_CONTENT, "1.2.422 컨텐츠·개선", " 공식")
     + linkTag(UPD_MECHANIC, "메카닉 리마스터", " 공식")
     + "</div>"
-    + '<div class="snote" style="margin-top:6px">🔧 <b>1.2.422 반영</b> — 48직업 사이클·헥사 순서는 본섭 1.2.422 기준<br><b>메카닉 리마스터</b>(신규 7·삭제 7·코강 재편)도 반영했어요 · ' + linkTag(UPD_MECHANIC, "메카닉 리마스터 ↗", "") + "</div>"
     + '<div class="snote">' + (gw
       ? '🌐 일반 월드 캐릭터 — 챌린저스 전용 패스·티어·서플라이는 적용되지 않아요.'
       : esc(G.pass || "패스 없음(무과금)") + (G.lib ? " · " + G.lib : "")) + "</div>";
@@ -4180,7 +4177,18 @@ function worldGuard(ctx) {
      · 하이퍼·유니온을 사냥(일반 몬스터) 피해가 최대가 되게 재분배
      · 엔진: DK.HUNT_OPT (core.js 뒤에 붙는 v258 블록) · 스타일: #c5road-style 의 .c5ho-*
    ══════════════════════════════════════════════════════════════════ */
-var HO_ED = { name: null, e: null }, HO_RES = { name: null, r: null };
+var HO_ED = { name: null, sig: null, e: null }, HO_RES = { name: null, sig: null, r: null };
+/* v268 — 요약 스냅샷(부분 데이터)과 API 전체 데이터의 캐시 혼선 방지 */
+function hoStrHash(s) { s = String(s == null ? "" : s); var h = 5381, i; for (i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+function hoDataFp(d) {
+  try {
+    var o = [String((d && d.job) || ""), JSON.stringify((d && d.stats) || null), JSON.stringify((d && d.hyper_stat) || null), JSON.stringify((d && d.union_raider) || null),
+      JSON.stringify((d && d.links) || null), JSON.stringify((d && d.link_presets) || null), String((d && d.link_preset_no) || 0),
+      JSON.stringify((d && d.union_presets) || null), String((d && d.union_preset_no) || 0), JSON.stringify((d && d.ability_presets) || null),
+      JSON.stringify((d && d.item_presets) || null), JSON.stringify((d && d.hexa_stat) || null), JSON.stringify((d && d.drink) || null)];
+    return hoStrHash(o.join("~"));
+  } catch (e) { return "e"; }
+}
 /* v267 — 섹션 중앙 화살표: 가로선 없는 무테 둥근 우향 쉐브론(아코디언/셀렉트 쉐브론을 오른쪽으로 90° 돌린 형태) */
 var C5HO_ARW_R = "<svg viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3.5l4.5 4.5L6 12.5'/></svg>";
 function hoNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
@@ -4269,7 +4277,7 @@ function hoCtxNow(ctx) {
   var P = null;
   if (H && d && d.level) { try { P = H.prep(d, od || {}); } catch (e2) { P = null; } }
   var sig = "";
-  try { sig = String(d.name || "") + "|" + (Number(d.level) || 0) + "|" + (od ? String(od.hexa || "") + "|" + JSON.stringify(od.pick || null) + "|" + JSON.stringify(od.statFinal || null) + "|" + (P && P.model ? [P.model.main0, P.model.atk0, P.model.normal0].join(",") : "x") : "nood"); } catch (e3) { sig = String(d.name || ""); }
+  try { sig = String(d.name || "") + "|" + (Number(d.level) || 0) + "|" + (od ? String(od.hexa || "") + "|" + JSON.stringify(od.pick || null) + "|" + JSON.stringify(od.statFinal || null) + "|" + (P && P.model ? [P.model.main0, P.model.atk0, P.model.normal0].join(",") : "x") : "nood") + "|dfp=" + hoDataFp(d); } catch (e3) { sig = String(d.name || ""); }
   return { d: d, H: H, od: od, P: P, ci: H ? H.classInfo(d.job || "") : null, name: String(d.name || ""), lv: Number(d.level) || 0, sig: sig };
 }
 function hoEnsureEdit(C) {
@@ -4293,7 +4301,8 @@ function hoShowDetail(acc, on, C) {
   /* v261 — 펼치면 상단 큰 중앙 버튼(.c5ho-top) hidden · 다시 접으면 복원 */
   var tp = acc.querySelector(".c5ho-top"); if (tp) tp.hidden = !!on;
   var b = acc.querySelector("[data-ho-more]");
-  if (b) { b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = on ? "세부 조정 접기" : "세부 조정 · 입력값 펼치기"; }
+  var mb = b ? b.closest(".c5ho-morebar") : null; if (mb) mb.hidden = !on;
+  if (b) { b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = "세부 조정 접기"; }
   hoSetOpen(C, on);
 }
 /* 현재 입력(편집본)으로 모델 동기화 */
@@ -4321,7 +4330,7 @@ function huntOptBody(ctx) {
   var ci = C.ci, inp = hoEnsureEdit(C);
   var rowsH = H.hyperRows(ci), rowsU = H.unionRows(ci);
   var hSrc = inp ? inp.hyper : null, uSrc = inp ? inp.union : null;
-  var res = (HO_RES.name === C.name) ? HO_RES.r : null;
+  var res = (HO_RES.name === C.name && HO_RES.sig === C.sig) ? HO_RES.r : null;   /* v268 — name + sig 일치 시만 캐시 사용 */
   var open = hoIsOpen(C);   /* v260 — 세부 조정(입력·결과) 펼침 상태 */
   function inpCell(k, v, lo, hi) {
     return '<input class="c5ho-in" type="text" inputmode="numeric" autocomplete="off" data-ho-in="' + k + '" value="' + hoEsc(v) + '" aria-label="' + hoEsc(k) + '">';
@@ -4334,7 +4343,8 @@ function huntOptBody(ctx) {
   if (!C.P) {
     h += '<div class="c5ho-na">캐릭터를 등록하면 현재 하이퍼·유니온이 자동으로 채워지고, 그 값으로 사냥 세팅 최적화를 계산할 수 있어요.</div>';
   }
-  h += '<div class="c5ho-morebar"><button type="button" class="c5ho-more" data-ho-more="1" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="c5ho-detail">' + (open ? '세부 조정 접기' : '세부 조정 · 입력값 펼치기') + '</button></div>';
+  /* v268 — 닫힘 상태에서는 [세부 조정 · 입력값 펼치기] 버튼 제거(큰 버튼 하나만) · 펼친 상태에서만 우측 작은 [접기] */
+  h += '<div class="c5ho-morebar"' + (open ? '' : ' hidden') + '><button type="button" class="c5ho-more" data-ho-more="1" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="c5ho-detail">세부 조정 접기</button></div>';
   h += '<div class="c5ho-detail" id="c5ho-detail" data-ho-detail="1"' + (open ? '' : ' hidden') + '>';
   /* v259 — 인라인 체크박스 1줄 (☑ 하이퍼 ☑ 유니온) */
   h += '<div class="c5ho-cks">'
@@ -4489,13 +4499,13 @@ function hoRunBtn(acc, ctx) {
   for (var i = 0; i < ks.length; i++) curCost += H.HYPER_PQ[Math.max(0, Math.min(15, inp.hyper[ks[i]] || 0))];
   if (curCost > totalP) {
     if (msg) msg.textContent = "그렇게 찍을 수 없습니다. 수치를 다시 확인하세요";
-    setHoOut(acc, "eff", "= 0"); HO_RES = { name: C.name, r: null };
+    setHoOut(acc, "eff", "= 0"); HO_RES = { name: C.name, sig: C.sig, r: null };
     return;
   }
   if (msg) msg.textContent = "";
   var r = hoSolveFromState(C, inp);
   if (!r) return;
-  HO_RES = { name: C.name, r: r };
+  HO_RES = { name: C.name, sig: C.sig, r: r };
   var rowsH = H.hyperRows(C.ci), rowsU = H.unionRows(C.ci);
   for (var a = 0; a < rowsH.length; a++) setHoOut(acc, "oh", r.hyper[rowsH[a][0]], rowsH[a][0], acc.querySelector('[data-ho-h="' + rowsH[a][0] + '"]'));
   for (var b = 0; b < rowsU.length; b++) setHoOut(acc, "ou", r.union[rowsU[b][0]], rowsU[b][0], acc.querySelector('[data-ho-u="' + rowsU[b][0] + '"]'));
@@ -4557,18 +4567,16 @@ function hoOnInput(t) {
       var rb = t.closest("[data-ho-run]");
       if (rb) {
         /* v261 — 펼친 아코디언 하단 [최적화 하기]: 펼침 유지한 채 다시 계산 */
-        var detR = rb.closest("details.c5ho-acc"), accR = rb.closest(".c5ho") || (detR ? detR.querySelector(".c5ho") : null);
+        var accR = rb.closest(".c5ho");
         var cxR = root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null;
-        if (detR && !detR.open) detR.open = true;
         if (accR) { hoShowDetail(accR, true, hoCtxNow(cxR)); hoRunBtn(accR, cxR); }
         ev.preventDefault(); return;
       }
       var g = t.closest("[data-ho-go]");
       if (g) {
         /* v260 — 카드 가운데 [✨ 사냥 최적화 하기]: 누르면 세부 조정을 펼치고 바로 실행 */
-        var det = g.closest("details.c5ho-acc"), acc = g.closest(".c5ho") || (det ? det.querySelector(".c5ho") : null);
+        var acc = g.closest(".c5ho");
         var cx = root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null;
-        if (det && !det.open) det.open = true;
         if (acc) { hoShowDetail(acc, true, hoCtxNow(cx)); hoRunBtn(acc, cx); }
         ev.preventDefault(); return;
       }
@@ -4599,12 +4607,11 @@ function hoAccordionHtml(ctx) {
   var body = huntOptBody(ctx);
   if (!body) return "";
   var C = hoCtxNow(ctx);
-  /* v260 — 헤더 줄은 제목 + 부제 + 쉐브론 1개만 · 버튼은 바로 아래 카드 가운데로 이동 · 기본 펼침 */
-  return '<details class="c5ho-acc" id="c5ho-acc" data-hoacc="1" open><summary>'
-    + '<span class="c5ho-ah"><span class="c5ho-ai" aria-hidden="true">🧮</span><b>사냥 세팅 최적화</b>'
-    + '<span class="c5ho-as">하이퍼 · 유니온 재분배' + (C.name ? ' · ' + hoEsc(C.name) : '') + '</span></span>'
-    + '<span class="c5chev" aria-hidden="true"></span></summary>'
-    + '<div class="c5ho-bd">' + body + '</div></details>';
+  /* v268 — 아코디언(details/summary·쉐브론) 제거 → 일반 <section> + 정적 제목 줄(클릭 접기 없음) */
+  return '<section class="c5ho-acc" id="c5ho-acc" data-hoacc="1">'
+    + '<div class="c5ho-hd"><span class="c5ho-ah"><span class="c5ho-ai" aria-hidden="true">🧮</span><b>사냥 세팅 최적화</b>'
+    + '<span class="c5ho-as">하이퍼 · 유니온 재분배' + (C.name ? ' · ' + hoEsc(C.name) : '') + '</span></span></div>'
+    + '<div class="c5ho-bd">' + body + '</div></section>';
 }
 
 function render(ctx) {

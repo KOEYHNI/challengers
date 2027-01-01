@@ -6046,7 +6046,8 @@ const CLASS_COEF_RECON = {
     function lvOf(key, v) { var arr = POT.val[key], b = 0; for (var i2 = 0; i2 < arr.length; i2++) if (arr[i2] <= v + 1e-9) b = i2; return b; }
     if ((m = /보스 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(e))) out.boss = lvOf('boss', Number(m[1]));
     if ((m = /방어율 무시\s*([\d.]+)%/.exec(e))) out.ignore = lvOf('ignore', Number(m[1]));
-    if ((m = /공격력[^·,]*?([\d.]+)%/.exec(e)) || (m = /공격력과 마력\s*([\d.]+)/.exec(e))) out.atk = lvOf('atk', Number(m[1]));
+    /* v268 — 실제 인게임 표기 «공격력/마력 5 증가» · «공격력/마력 +5» · «공격력 5» · «공격력과 마력 5» 전부 인식 (예전 /공격력...%/ 는 «공격력/마력 5» 를 못 잰음) */
+    if ((m = /(?:공격력\s*[/·,]\s*마력|마력\s*[/·,]\s*공격력|공격력과\s*마력|공격력)\s*\+?\s*([\d.]+)/.exec(e))) out.atk = lvOf('atk', Number(m[1]));
     if ((m = /올스탯\s*([\d.]+)/.exec(e))) out.all = lvOf('all', Number(m[1]));
     if ((m = /크리티컬 확률\s*([\d.]+)%/.exec(e))) out.criRate = lvOf('criRate', Number(m[1]));
     if ((m = /버프\s*지속\s*시간\s*([\d.]+)%|버프 지속시간\s*([\d.]+)%/.exec(e))) out.buff = lvOf('buff', Number(m[1] || m[2]));

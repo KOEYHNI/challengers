@@ -348,6 +348,8 @@
     ".c5r-acc-h .tot.c5r-tgl::before{content:\"펼치기\"}",
     ".c5r-acc[open]>summary .c5r-acc-h .tot.c5r-tgl::before{content:\"닫기\"}",
     ".c5r-acc-h .hs{font-size:10px;font-weight:500;color:#6b7385}",
+    /* v268 — 보스 스케줄러 부제 «자동 판정 · 클리어 입력»: 제목과 위계 분리(작은 회색 부제) */
+    ".c5r-hs,.c5r-acc-h .c5r-hs,.c5r-sched-acc .c5r-hs{font-size:11px;font-weight:500;color:#8b93a6;line-height:1.35}",
     ".c5r-acc-h .c5r-acc-t{font-size:12px;font-weight:800;color:#eef1f7;letter-spacing:-.02em}",
     ".c5r-acc.c5r-sched-acc{border:1px solid #292929;background:#141414;border-radius:10px;margin:8px 0 0}",
     ".c5r-acc.c5r-sched-acc>summary{padding:7px 10px}",
@@ -356,7 +358,7 @@
        타일 45px(5열 × 45 + 간격 4 = 241px 가운데 정렬) · 이미지 38px · 이름 8.5px · 뱃지 8px */
     /* v156 — 보스 타일 15% 축소 + 한 줄 6열로 카드 가로폭을 꽉 채워요(좌우 빈 여백 없음) */
     ".c5r-scgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 4px;margin:0 auto 10px}",
-    "@media(max-width:520px){.c5r-scgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 4px}.c5r-sccard{padding:3px 2px 5px;gap:2px}.c5r-scnm{font-size:9px;height:20px}.c5r-scpill{font-size:7.5px}.c5r-screq{font-size:9px}.c5r-scpct{font-size:8.5px}}",
+    "@media(max-width:520px){.c5r-scgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 4px}.c5r-sccard{padding:3px 2px 5px;gap:2px}.c5r-scnm{font-size:9px;height:20px}.c5r-scpill{font-size:7.5px}.c5r-scdiff{font-size:7px}.c5r-screq{font-size:9px}.c5r-scpct{font-size:8.5px}}",
     ".c5r-sccard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 2px 5px;border-radius:8px;background:#141414;border:1.5px solid #2b2b2b;min-width:0;width:100%;box-sizing:border-box;text-align:center}",
     ".c5r-sccard.off{opacity:.36}",
     ".c5r-sccard.is-clr .c5r-scimg img,.c5r-sccard.is-clr .c5r-scimg .c5r-i{filter:brightness(.42)}",
@@ -367,14 +369,17 @@
     ".c5r-sccard.s-min{border-color:rgba(202,138,4,.6);background:linear-gradient(180deg,rgba(113,63,18,.22),#141414 58%)}",
     ".c5r-sccard.s-ok{border-color:rgba(34,197,94,.48);background:linear-gradient(180deg,rgba(67,67,67,.2),#141414 58%)}",
     ".c5r-sccard.s-over{border-color:rgba(239,68,68,.42)}",
-    ".c5r-scimg{position:relative;width:100%;max-width:44px;aspect-ratio:1/1;flex:none;border-radius:6px;overflow:hidden;background:#0e0e0e;border:1px solid #282828}",
+    /* v268 — IMG_5169 픽셀 실측: 초상화 하단 가로 100% 리본 · 왼쪽 투명 페이드 → 오른쪽 진하게 · 텍스트 우측 정렬(padding-right 3px) */
+    ".c5r-sccard.s-destiny{border-color:#991b1b;box-shadow:0 0 0 1px rgba(153,27,27,.35)}",
+    ".c5r-sccard.s-champion{border-color:#e4a53c;box-shadow:0 0 0 1px rgba(228,165,60,.35)}",
+    ".c5r-scimg{position:relative;width:100%;max-width:48px;aspect-ratio:1/1;flex:none;border-radius:6px;overflow:hidden;background:#0e0e0e;border:1px solid #282828}",
     ".c5r-scimg img,.c5r-scimg .c5r-i{width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center;display:block;border-radius:0}",
     ".c5r-sclv{position:absolute;left:2px;top:2px;width:14px;height:12px;border-radius:99px;background:#dc2626;color:#fff;font-size:6.5px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35);z-index:2}",
-    ".c5r-scdiff{position:absolute;right:1px;bottom:1px;padding:0 1px;border-radius:3px;font-size:6px;font-weight:900;line-height:1.5;letter-spacing:0;text-transform:uppercase;color:#fff;background:rgba(16,16,16,.9);border:1px solid rgba(255,255,255,.22);max-width:calc(100% - 2px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-    ".c5r-scdiff.d-easy{background:rgba(83,83,83,.92)}",
-    ".c5r-scdiff.d-normal{background:rgba(8,145,178,.92)}",
-    ".c5r-scdiff.d-hard{background:rgba(190,18,60,.92)}",
-    ".c5r-scdiff.d-chaos{background:rgba(63,63,63,.94);border-color:rgba(248,113,113,.55)}",
+    ".c5r-scdiff{position:absolute;left:0;right:0;bottom:0;width:100%;padding:1.5px 3px 1.5px 0;box-sizing:border-box;border:0;border-radius:0;font-size:7px;font-weight:900;line-height:1.25;letter-spacing:0;text-align:right;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#fff;background:rgba(16,16,20,.92);z-index:1;pointer-events:none}",
+    ".c5r-scdiff.d-easy{background:linear-gradient(90deg,rgba(23,23,23,0) 0%,rgba(79,79,79,.85) 35%,rgba(102,102,102,.96) 100%);color:#f4f4f5}",
+    ".c5r-scdiff.d-normal{background:linear-gradient(90deg,rgba(23,23,23,0) 0%,rgba(4,113,134,.85) 35%,rgba(4,124,151,.96) 100%);color:#ecfeff}",
+    ".c5r-scdiff.d-hard{background:linear-gradient(90deg,rgba(23,23,23,0) 0%,rgba(161,42,74,.88) 35%,rgba(185,69,108,.96) 100%);color:#fff1f2}",
+    ".c5r-scdiff.d-chaos{background:linear-gradient(90deg,rgba(23,23,23,0) 0%,rgba(20,19,15,.88) 35%,rgba(9,9,9,.96) 100%);color:#ffe9d1}",
     /* v154 — LV/F 반감 뱃지 · 보스 상세 팝업 */
     ".c5r-tap{cursor:pointer}",
     ".c5r-scflags{position:absolute;left:2px;top:2px;display:flex;flex-direction:column;gap:1px;align-items:flex-start;pointer-events:none;z-index:2}",
@@ -414,7 +419,9 @@
     ".c5bi-cut b.ok{color:#86efac}.c5bi-cut b.no{color:#f87171}",
     ".c5bi-ft{font-size:9.5px;color:#6f7789;line-height:1.5}",
     ".c5bi-none{font-size:11px;color:#9aa2b6;padding:8px 2px}",
-    ".c5r-scdiff.d-extreme{background:rgba(153,27,27,.95);border-color:rgba(252,165,165,.6)}",
+    ".c5r-scdiff.d-extreme{background:linear-gradient(90deg,rgba(23,23,23,0) 0%,rgba(47,0,0,.90) 35%,rgba(67,6,13,.96) 70%,rgba(18,0,0,.98) 100%);color:#fca5a5;text-shadow:0 0 3px rgba(0,0,0,.9)}",
+    ".c5r-scdiff.d-destiny{background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(253,252,250,.92) 32%,#fffcfb 100%);color:#1a1a1a}",
+    ".c5r-scdiff.d-champion{background:linear-gradient(90deg,rgba(200,124,72,0) 0%,rgba(200,124,72,.90) 35%,#ce7a3a 100%);color:#faefeb;font-size:6px}",
     ".c5r-scpill{width:100%;height:13px;padding:0 1px;box-sizing:border-box;border-radius:3px;font-size:7.5px;letter-spacing:-.05em;font-weight:800;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5r-scpill.s-no{background:#404040;color:#e5e7eb}",
     ".c5r-scpill.s-pmin{background:#4f46e5;color:#eef2ff}",
@@ -552,7 +559,7 @@
     ".c5sf-acc>summary{padding:10px 12px!important}",
     ".c5sf-ico{font-size:12px;line-height:1;flex:none}",
     ".c5sf-sub{font-size:10px;font-weight:700;color:#9aa2b4;margin-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}",
-    ".c5sf-b{padding:2px 10px 10px!important;display:flex;flex-direction:column;gap:7px;min-width:0}",
+    ".c5sf-b{padding:2px 10px 3px!important;display:flex;flex-direction:column;gap:7px;min-width:0}",
     ".c5sf-card{background:#161616;border:1px solid #292929;border-radius:10px;padding:8px 9px;min-width:0}",
     ".c5sf-sh{display:flex;align-items:center;gap:6px;margin-bottom:6px;min-width:0}",
     ".c5sf-sh>b{font-size:11px;font-weight:800;color:#f3f5fa;letter-spacing:-.01em;white-space:nowrap}",
@@ -941,16 +948,12 @@
     ".c5lk-chip.off{border-color:rgba(239,68,68,.4);color:#fecaca;background:rgba(239,68,68,.06)}",
     ".c5lk-chip.none{color:#8b93a6;border-style:dashed}",
     ".c5lk-note{font-size:9.5px;color:#8b93a6;line-height:1.4}",
-    ".c5bo-sec>.c5r-acc>.c5r-acc-b{padding:8px 10px 9px}",
-    /* v259 — 중복 쉐브론 방지: 이 아코디언은 summary::after 하나만 (c5chev span 있으면 숨김) */
-    ".c5bo-acc>summary .c5chev{display:none}",
+    /* v268 — 정적 제목 줄(쉐브론·아코디언·클릭 접기 없음) */
+    ".c5bo-sec>.c5bo-hd{padding:0 2px;display:flex;align-items:center;gap:7px;margin:8px 0 0}",
+    ".c5bo-sec>.c5bo-bd{padding:8px 0 0}",
     /* 넓은 화면 — 같은 높이 유지, 글자만 키워 가독성 확보 */
     "@media(min-width:720px){.c5bo-f>.c5bo-fl{font-size:12px}.c5bo-in,.c5bo-cell,.c5bo-out{font-size:12.5px}.c5bo-th{font-size:12px}.c5bo-f .c5dd-btn{font-size:12px!important}.c5bo-ck{font-size:12.5px}.c5bo-tab{font-size:12px}}",
-    /* v260 — 헤더는 섹션 제목 줄(테두리 없음) · 바로 아래 다크 라운드 카드에 중앙 버튼 (IMG_5120 ✨ 추천받기 카드와 동일 레이아웃) */
-    ".c5r-sec.c5bo-sec>.c5r-acc.c5bo-acc{border:0;border-radius:0;background:transparent;overflow:visible;margin:8px 0 0}",
-    ".c5r-sec.c5bo-sec>.c5r-acc.c5bo-acc>summary{padding:0 2px;display:flex;align-items:center;gap:7px}",
-    ".c5r-sec.c5bo-sec>.c5r-acc.c5bo-acc[open]>summary{border-bottom:0;background:transparent}",
-    ".c5r-sec.c5bo-sec>.c5r-acc.c5bo-acc>.c5r-acc-b{padding:8px 0 0}",
+    /* v268 — 헤더는 일반 <section> 정적 제목 줄 · 다크 라운드 카드에 중앙 버튼 (IMG_5120 ✨ 추천받기 카드와 동일 레이아웃) */
     /* v260 — 다크 라운드 카드(#161616·#292929·14px·padding 10px 12px) 안 가운데에 [✨ 보스 최적화 하기] · .c5p-btn-reco 와 동일 규격(padding 10px 22px · 13px · 800 · radius 7px · #ef4444) */
     ".c5bo-card{background:#161616;border:1px solid #292929;border-radius:14px;padding:10px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.02);min-width:0}",
     ".c5bo-top{display:flex;align-items:center;justify-content:center;padding:8px 0;margin:2px 0 4px}",
@@ -962,7 +965,9 @@
     ".c5bo-run{background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font-family:inherit;font-weight:800;border-radius:8px;font-size:12.5px;line-height:1;padding:0 22px;height:33px;min-height:0;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}",
     "#app .c5bo-run{height:33px!important;min-height:0!important}",
     ".c5bo-run:active{transform:translateY(1px)}",
-    ".c5bo-morebar{display:flex;justify-content:center;margin:10px 0 2px}",
+    /* v268 — 닫힘 상태에서는 morebar 자체 hidden · 펼친 상태에서만 우측 작은 [접기] */
+    ".c5bo-morebar{display:flex;justify-content:flex-end;margin:0 0 2px}",
+    ".c5bo-morebar[hidden]{display:none}",
     ".c5bo-more{background:transparent;border:1px solid #2e2e34;border-radius:999px;color:#9aa3b8;font-family:inherit;font-size:11px;font-weight:700;line-height:1;padding:0 11px;height:28px;min-height:0;cursor:pointer;white-space:nowrap}",
     "#app .c5bo-more{height:28px!important;min-height:0!important}",
     ".c5bo-more:active{background:#1b1b1f}",
@@ -2092,9 +2097,15 @@
     return h;
   }
   function DIFF_KR(d) {
-    return { easy: "이지", normal: "노멀", hard: "하드", chaos: "카오스", extreme: "익스트림",
+    return { easy: "이지", normal: "노멀", hard: "하드", chaos: "카오스", extreme: "익스트림", destiny: "데스티니", champion: "챔피언",
       "노말": "노멀", "하드": "하드", "카오스": "카오스", "이지": "이지", "익스트림": "익스트림" }[d] || d;
   }
+  /* v268 — 보스컷 타일 난이도 리본: 실제 인게임 영문 표기(EASY·NORMAL·HARD·CHAOS·EXTREME·DESTINY·CHAMPION) */
+  var DIFF_EN_KEY = { "이지": "easy", "노말": "normal", "노멀": "normal", "하드": "hard", "카오스": "chaos", "익스트림": "extreme", "익스": "extreme",
+    "데스티니": "destiny", "챔피언": "champion", easy: "easy", normal: "normal", hard: "hard", chaos: "chaos", extreme: "extreme", destiny: "destiny", champion: "champion" };
+  var DIFF_EN_LABEL = { easy: "EASY", normal: "NORMAL", hard: "HARD", chaos: "CHAOS", extreme: "EXTREME", destiny: "DESTINY", champion: "CHAMPION" };
+  function diffKeyOf(d) { var s = String(d == null ? "" : d).trim(); return DIFF_EN_KEY[s] || s.toLowerCase(); }
+  function diffEnOf(d) { var k = diffKeyOf(d); return DIFF_EN_LABEL[k] || String(d == null ? "" : d).toUpperCase(); }
 
   /* 목표 티어별 루트 — 목표보다 낮은 루트는 「이미 달성」으로 접고, 바로 다음 목표만 펼침 후보로 둔다 */
   var ROUTE_ORDER = [
@@ -2303,7 +2314,8 @@
         } else if (has) {
           cardCls = "s-over"; pillCls = "s-over"; pctCls = "s-over";
         }
-        var dEn = has ? String(b.diff || "").toUpperCase() : "";
+        var dk = has ? diffKeyOf(b.diff) : "", dEn = has ? diffEnOf(b.diff) : "";
+        var tintCls = (has && dk === "destiny") ? " s-destiny" : ((has && dk === "champion") ? " s-champion" : "");
         /* v154 — 레벨 반감(LV)·포스 반감(F) 빨간 뱃지 + v172 — S(심볼)·N(배율 변경) 뱃지 + 누르면 보스 상세 정보 팝업 */
         var lvB = !!(c && c.lvBadge), fB = !!(c && c.fBadge), sB = !!(c && c.sBadge), nB = !!(c && c.nBadge);
         var flagH = '';
@@ -2312,14 +2324,14 @@
           if (sB) flagH += '<span class="c5r-scflag s" title="해당 지역 심볼이 최고 레벨이 아니에요 · 일반적으로 불가능한 포스 뽕을 받고 있어요">S</span>';
           if (fB) flagH += '<span class="c5r-scflag f" title="포스로 인한 데미지 손실이 있어요 — 요구 ' + esc(String(c.force || 0)) + ' · 포스 배율 ' + esc(String(Math.round(num(c.forceMult, 1) * 100))) + '%">F</span>';
         }
-        body += '<div class="c5r-sccard ' + cardCls + (has ? "" : " off") + (clr ? " is-clr" : "") + (has ? " c5r-tap" : "") + '"'
+        body += '<div class="c5r-sccard ' + cardCls + tintCls + (has ? "" : " off") + (clr ? " is-clr" : "") + (has ? " c5r-tap" : "") + '"'
           + (has ? ' role="button" tabindex="0" data-c5bi="' + esc(b.name) + '|' + esc(String(b.diff || "")) + '"' : '')
           + ' title="' + esc(b.name + (has ? " " + DIFF_KR(b.diff) : "")) + '">'
           + '<div class="c5r-scimg">' + ic("b:" + b.name, has ? DIFF_KR(b.diff) : "")
           + (clr ? '<span class="c5r-scdone">✓ ' + esc(clr) + '</span>' : '')
           + (flagH ? '<span class="c5r-scflags">' + flagH + '</span>' : '')
           + (has && nB ? '<span class="c5r-scflag n" title="보스 배율 변경">N</span>' : '')
-          + (has ? '<span class="c5r-scdiff d-' + esc(String(b.diff || "").toLowerCase()) + '">' + esc(dEn) + '</span>' : '')
+          + (has ? '<span class="c5r-scdiff d-' + esc(dk) + '">' + esc(dEn) + '</span>' : '')
           + '</div>'
           + (pillTxt ? '<div class="c5r-scpill ' + pillCls + '">' + esc(eqPillShort(pillTxt, c)) + '</div>' : "")
           + '<div class="c5r-scnm">' + esc(b.name) + '</div>'
@@ -2494,21 +2506,11 @@
     }
     h += '<button type="button" class="c5r-ps' + (selV === "0" ? " on" : "") + '" data-c5spec-ps="0">장착</button>';
     h += "</span></div>";
-    h += '<div class="fn">프리셋은 <b>인게임 장비 프리셋(P1~P3)</b>이에요<br>기본은 내용으로 자동 판정한 <b>보스 세팅</b> · '
-      + "직접 고른 값은 이 기기에만 저장돼요."
+    /* v268 — 상단 한 줄 안내는 아코디언 없이 작은 회색 한 줄만 · 하단 «배율 = …» 및 «자세히 보기» 아코디언 통째 삭제 */
+    h += '<div class="fn c5r-spec-note">기본은 내용으로 자동 판정한 <b>보스 세팅</b> · 직접 고른 값은 이 기기에만 저장돼요.'
       + (stale ? " <b>저장된 프리셋 번호가 이 캐릭터에 없어 자동으로 되돌렸어요.</b>" : "")
       + (avail.list && avail.list.length ? "" : " <b>이 캐릭터는 등록된 장비 프리셋이 없어</b> 장착 세팅으로 계산해요.")
       + "</div>";
-
-    var gw = !!(d && d.world && String(d.world).indexOf("챌린저스") < 0 && d.manualOnly !== true);
-    h += '<div class="fn" style="line-height:1.7">'
-      + '· 배율 = <b>(내 헥사환산 ÷ 보스 요구 헥사환산)<sup>2.42</sup></b> — 환산주스탯 「보스컷 배율」 기준<br>'
-      + '&nbsp;&nbsp;250%↑ 솔플 여유컷(빨강) · 200~250% 여유컷(초록) · 150~200% 솔플 가능(초록) · 110~150% 솔플 가능(주황) · 90~110% 솔플 최소컷(주황)<br>'
-      + '&nbsp;&nbsp;6인 25~90% 파티격 가능(파랑) · 15~25% 파티 최소컷(보라) · 그 아래 불가능(회색) · 입장 레벨 미만은 입장 불가능 · <b>적용중인 보스 시간 : 20분</b><br>'
-      + '· ' + (gw ? '<b>일반 월드</b>: 유니온·링크·아티팩트 반영'
-        : '<b>챌섭 가정</b>: 본섭 유니온·링크 <b>미연동</b> · 티어 버프 미반영<br>'
-          + '&nbsp;&nbsp;→ 챌린저스 아티팩트는 <b>별도</b> · 유니온 아티팩트는 <b>없어요</b>')
-      + '<br>· 자체 추정치 — 최종 컷은 게임에서 확인</div>';
     h += "</div>";
     return h;
   }
@@ -2612,18 +2614,19 @@
       var tone = c.tone || (c.cls === "no" ? "gray" : (c.cls === "party" ? "blue" : (r2 < 1 ? "orange" : (r2 < 2 ? "green" : "red"))));
       var tm = TONE_MAP[tone] || TONE_MAP.gray;
       var cardCls = tm[0], pillCls = tm[1], pctCls = tm[2];
-      var dEn = String(it.diff || "").toUpperCase();
+      var dk = diffKeyOf(it.diff), dEn = diffEnOf(it.diff);
       var fl = "";
       if (c.lvBadge) fl += '<span class="c5r-scflag lv" title="레벨로 인한 데미지 손실이 있어요 — 보스 Lv.' + esc(String(c.bossLv || c.lv || 0)) + ' vs 내 Lv.' + esc(String(S.level ? S.level() : 0)) + ' · 레벨 배율 ' + esc(String(Math.round(num(c.lvMult, 1.2) * 100))) + '%">LV</span>';
       if (c.sBadge) fl += '<span class="c5r-scflag s" title="해당 지역 심볼이 최고 레벨이 아니에요 · 일반적으로 불가능한 포스 뽕을 받고 있어요">S</span>';
       if (c.fBadge) fl += '<span class="c5r-scflag f" title="포스로 인한 데미지 손실이 있어요 — 요구 ' + esc(String(c.force || 0)) + ' · 포스 배율 ' + esc(String(Math.round(num(c.forceMult, 1) * 100))) + '%">F</span>';
-      var dfEn = ({ "익스트림": "extreme", "하드": "hard", "노멀": "normal", "카오스": "chaos", "이지": "easy", "데스티니": "destiny", "챔피언": "champion" })[String(it.diff || "")] || String(it.diff || "");
-      h += '<div class="c5r-sccard ' + cardCls + ' c5r-tap" role="button" tabindex="0" data-c5bi="' + esc(it.name) + '|' + esc(dfEn) + '"'
+      var dfEn = dk;
+      var tintCls = (dk === "destiny") ? " s-destiny" : ((dk === "champion") ? " s-champion" : "");
+      h += '<div class="c5r-sccard ' + cardCls + tintCls + ' c5r-tap" role="button" tabindex="0" data-c5bi="' + esc(it.name) + '|' + esc(dfEn) + '"'
         + ' title="' + esc(it.label + " · " + c.label + " · 적용 헥사환산 " + comma(c.dispHexa) + " · 요구 헥사환산 " + comma(c.req)) + '">'
         + '<div class="c5r-scimg">' + ic("b:" + it.name, DIFF_KR(it.diff))
         + (fl ? '<span class="c5r-scflags">' + fl + '</span>' : '')
         + (c.nBadge ? '<span class="c5r-scflag n" title="보스 배율 변경">N</span>' : '')
-        + '<span class="c5r-scdiff d-' + esc(String(it.diff || "").toLowerCase()) + '">' + esc(dEn) + '</span>'
+        + '<span class="c5r-scdiff d-' + esc(dk) + '">' + esc(dEn) + '</span>'
         + '</div>'
         + '<div class="c5r-scpill ' + pillCls + '">' + esc(c.label || "불가능") + '</div>'
         + '<div class="c5r-screq">' + comma(c.dispHexa) + '</div>'
@@ -2957,9 +2960,9 @@
       + '<div class="c5r-note" style="margin-top:6px;line-height:1.7">'
       + (gw ? "" : '· 1.2.422 — <b>메이린(노멀)</b> 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 <b>챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가) · 주간 보스 제한 밖·1인 전용<br>')
       + (gw ? "" : '· <b>힐데 프리아 오류 수정</b>(ver1.2.422(5) · 채널 점검 20:40~21:40) — 프리아 최종 데미지를 직업별로 보정했어요: <b>히어로 +35% · 렌 +20%</b> (47직업 전체는 <a href="' + LINKS.hildeNotice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150712 ↗</a>) · 사과 보상은 「메이플 운영자」 NPC에서 1/8 23:59까지<br>')
-      + '· <b>메카닉 리마스터</b>(1.2.422) 반영 — 신규 스킬 7종·삭제 7종·코강 재편을 <b>48직업 극딜 시퀀스·헥사 순서</b>에 반영했어요. 메카닉은 <a href="' + LINKS.updMechanic + '" target="_blank" rel="noopener" style="color:#ffc2c2">1.2.422 메카닉 리마스터 ↗</a>와 함께 확인하세요.</div>'
+      + '</div>'
       + (gw ? '' : '<div class="c5r-note" style="margin-top:4px;line-height:1.7">· <b>챌린저스 월드 점검 보상</b> — 「메이플 운영자」 NPC 수령 · 1/6 23:59까지 · 챌린저스 1월드 전용'
-        + '<details class="c5more"><summary><span>보상 내용 자세히 보기</span></summary><div class="c5more-b">· 경험치 4배 쿠폰(30분) 4(유효 7일) · VIP 부스터 10 · 상급 EXP 교환권 2,000(260+) · 메이플ID당 1회 · 챌린저스 2·3·4 월드 제외 <a href="' + LINKS.ch1Notice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150734 ↗</a></div></details></div>');
+        + '<div class="c5-note-sm">· 경험치 4배 쿠폰(30분) 4(유효 7일) · VIP 부스터 10 · 상급 EXP 교환권 2,000(260+) · 메이플ID당 1회 · 챌린저스 2·3·4 월드 제외 <a href="' + LINKS.ch1Notice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150734 ↗</a></div></div>');
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -2967,21 +2970,95 @@
        서브탭 4종: ① 하이퍼/유니온/보약 ② 헥사스탯 ③ 챔피언의 가호 ④ 무기/보조무기
        엔진: DK.BOSS_OPT (core.js 끝 v258 블록) · 스타일: .c5bo-*
      ══════════════════════════════════════════════════════════════════ */
-  var BO_ED = { name: null, e: null }, BO_RES = { name: null, r: null };
+  var BO_ED = { name: null, sig: null, e: null }, BO_RES = { name: null, sig: null, r: null };
   function boNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function boInt(v, lo, hi) { var n = Math.round(boNum(v)); if (lo != null) n = Math.max(lo, n); if (hi != null) n = Math.min(hi, n); return n; }
   function boEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function boPctTxt(v) { var n = boNum(v); if (Math.abs(n) < 0.0005) return "0%"; return (n > 0 ? "+" : "") + n.toFixed(3) + "%"; }
+  /* v268 — 요약 스냅샷(부분 데이터)과 API 전체 데이터의 캐시 혼선 방지: 데이터 지문과 안전 폴백 */
+  function boStrHash(s) { s = String(s == null ? "" : s); var h = 5381, i; for (i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+  function boHexaFp(hs) {
+    try {
+      if (!hs || !hs.cores) return "0";
+      var cs = hs.cores, o = [], i, c;
+      for (i = 0; i < cs.length; i++) { c = cs[i] || {}; o.push(((c.open === false) ? "x" : "o") + [((c.main || {}).name || ""), ((c.main || {}).lv || 0), ((c.sub1 || {}).name || ""), ((c.sub1 || {}).lv || 0), ((c.sub2 || {}).name || ""), ((c.sub2 || {}).lv || 0)].join(",")); }
+      return "n" + cs.length + "|l" + (hs.level_sum != null ? hs.level_sum : "") + "|" + boStrHash(o.join(";"));
+    } catch (e) { return "e"; }
+  }
+  function boDrinkFp(dr) {
+    try {
+      if (!dr) return "0";
+      var e = dr.effect || ((dr.lines || [])[0] || {}).effect || "";
+      return (dr.found === false ? "0" : "1") + "|" + boStrHash(String(dr.name || "") + "|" + String(e));
+    } catch (e) { return "e"; }
+  }
+  function boPickHexa(d, od) {
+    try { if (d && d.hexa_stat && (d.hexa_stat.cores || []).length) return d.hexa_stat; } catch (e1) {}
+    try { var sd = root.CH5 && root.CH5.state && root.CH5.state.data; if (sd && sd.hexa_stat && (sd.hexa_stat.cores || []).length) return sd.hexa_stat; } catch (e2) {}
+    try { var p = od && od.payload; if (p && p.hexa_stat && (p.hexa_stat.cores || []).length) return p.hexa_stat; } catch (e3) {}
+    try {
+      var hs = od && od.payload && od.payload.recon && od.payload.recon.hexastat;
+      if (hs && hs.length) {
+        var cores = [], i, lsum = 0;
+        for (i = 0; i < hs.length; i++) { var c = hs[i] || {}; var lv1 = Number(c.ml) || 0, lv2 = Number(c.l1) || 0, lv3 = Number(c.l2) || 0; lsum += lv1 + lv2 + lv3;
+          cores.push({ no: i + 1, open: true, main: { name: c.m || "", lv: lv1 }, sub1: { name: c.s1 || "", lv: lv2 }, sub2: { name: c.s2 || "", lv: lv3 } }); }
+        return { cores: cores, open_count: cores.length, level_sum: lsum };
+      }
+    } catch (e4) {}
+    try { if (d && d.hexa_stat) return d.hexa_stat; } catch (e5) {}
+    return null;
+  }
+  function boPickDrink(d, od) {
+    var dr = (d && d.drink) || null;
+    if (dr && dr.found !== false && (dr.effect || (dr.lines || []).length)) return dr;
+    try { var sd = root.CH5 && root.CH5.state && root.CH5.state.data; if (sd && sd.drink && sd.drink.found !== false && (sd.drink.effect || (sd.drink.lines || []).length)) return sd.drink; } catch (e1) {}
+    try { var p = od && od.payload; if (p && p.drink && p.drink.found !== false && (p.drink.effect || (p.drink.lines || []).length)) return p.drink; } catch (e2) {}
+    try {
+      var sk = od && od.payload && od.payload.recon && od.payload.recon.skills;
+      if (sk && sk.length) {
+        for (var i = 0; i < sk.length; i++) {
+          var s = sk[i] || {}, nm = String(s.n || "");
+          if (/드링크|선인장/.test(nm)) return { found: true, name: nm, level: Number(s.l) || 0, effect: String(s.e || "") };
+        }
+      }
+    } catch (e3) {}
+    return dr;
+  }
+  function boDataFp(d, od) {
+    try {
+      var o = [String((d && d.job) || ""), JSON.stringify((d && d.stats) || null), JSON.stringify((d && d.hyper_stat) || null),
+        JSON.stringify((d && d.union_raider) || null), JSON.stringify((d && d.links) || null), JSON.stringify((d && d.link_presets) || null),
+        String((d && d.link_preset_no) || 0), JSON.stringify((d && d.union_presets) || null), String((d && d.union_preset_no) || 0),
+        JSON.stringify((d && d.ability_presets) || null), JSON.stringify((d && d.item_presets) || null)];
+      return "d=" + boStrHash(o.join("~")) + "|hx=" + boHexaFp(boPickHexa(d, od)) + "|dr=" + boDrinkFp(boPickDrink(d, od));
+    } catch (e) { return "d=e"; }
+  }
+  function boResGet(C) { return (C && BO_RES.name === C.name && BO_RES.sig === C.sig) ? BO_RES.r : null; }
+  function boResPut(C, key, r) {
+    var cur = (C && BO_RES.name === C.name && BO_RES.sig === C.sig && BO_RES.r) ? BO_RES.r : {};
+    var nr = {}, k; for (k in cur) if (Object.prototype.hasOwnProperty.call(cur, k)) nr[k] = cur[k];
+    nr[key] = r; BO_RES = { name: C.name, sig: C.sig, r: nr };
+  }
   function boCtxNow(ctx) {
     var d = null; try { d = charData(ctx) || {}; } catch (e0) { d = {}; }
     var B = root.DK && root.DK.BOSS_OPT ? root.DK.BOSS_OPT : null;
     var od = null; try { od = root.C5_SPEC && root.C5_SPEC.optData ? root.C5_SPEC.optData() : null; } catch (e1) { od = null; }
+    var dEff = d || {};
+    try {
+      var hsP = boPickHexa(d, od), drP = boPickDrink(d, od);
+      var needHx = (hsP && hsP !== dEff.hexa_stat), needDr = (drP && drP !== dEff.drink);
+      if (needHx || needDr) {
+        var d2 = {}, k0; for (k0 in dEff) if (Object.prototype.hasOwnProperty.call(dEff, k0)) d2[k0] = dEff[k0];
+        if (needHx) d2.hexa_stat = hsP; if (needDr) d2.drink = drP;
+        dEff = d2;
+      }
+    } catch (eP) {}
     var model = null, inp = null;
-    if (B && d && d.level) {
+    if (B && dEff && dEff.level) {
       try {
-        model = B.buildModel({ card: od ? od.reconCard : null, payload: od ? od.payload : null, pick: od ? od.pick : null, d: d });
-        inp = B.defaults(d, od || {});
-        var wl = B.readWeaponLines(d, od || {});
+        model = B.buildModel({ card: od ? od.reconCard : null, payload: od ? od.payload : null, pick: od ? od.pick : null, d: dEff });
+        inp = B.defaults(dEff, od || {});
+        var wl = B.readWeaponLines(dEff, od || {});
         inp.wLines = wl.wLines; inp.sLines = wl.sLines;
         var ws = inp.wLines, ss = inp.sLines, wb = 0, wa = 0, sb = 0, sa = 0, i;
         for (i = 0; i < ws.length; i++) { if (ws[i].k === "boss") wb += ws[i].v; else if (ws[i].k === "atkPct") wa += ws[i].v; }
@@ -2990,10 +3067,10 @@
         inp.wCur = { atkPct: wa + sa, boss: wb + sb };
       } catch (e2) { model = null; inp = null; }
     }
-    var ci = B && root.DK.HUNT_OPT ? root.DK.HUNT_OPT.classInfo(d ? d.job : "") : null;
+    var ci = B && root.DK.HUNT_OPT ? root.DK.HUNT_OPT.classInfo(dEff ? dEff.job : "") : null;
     var sig = "";
-    try { sig = String(d && d.name || "") + "|" + (Number(d && d.level) || 0) + "|" + (od ? String(od.hexa || "") + "|" + JSON.stringify(od.pick || null) + "|" + (od.reconCard ? [od.reconCard.atk, od.reconCard.boss, od.reconCard.cd, od.reconCard.ignore].join(",") : "x") : "nood"); } catch (e3) { sig = String(d && d.name || ""); }
-    return { d: d, B: B, od: od, model: model, inp: inp, ci: ci, name: String(d && d.name || ""), has: !!(model && inp), sig: sig };
+    try { sig = String(dEff && dEff.name || "") + "|" + (Number(dEff && dEff.level) || 0) + "|" + (od ? String(od.hexa || "") + "|" + JSON.stringify(od.pick || null) + "|" + (od.reconCard ? [od.reconCard.atk, od.reconCard.boss, od.reconCard.cd, od.reconCard.ignore].join(",") : "x") : "nood") + "|" + boDataFp(dEff, od); } catch (e3) { sig = String(dEff && dEff.name || ""); }
+    return { d: dEff, B: B, od: od, model: model, inp: inp, ci: ci, name: String(dEff && dEff.name || ""), has: !!(model && inp), sig: sig };
   }
   function boEnsureEdit(C) {
     if (BO_ED.name !== C.name || BO_ED.sig !== C.sig || !BO_ED.e) BO_ED = { name: C.name, sig: C.sig, e: { inp: JSON.parse(JSON.stringify(C.inp)) } };
@@ -3013,7 +3090,8 @@
     /* v261 — 펼치면 상단 큰 중앙 버튼(.c5bo-top) hidden · 다시 접으면 복원 */
     var tp = acc.querySelector(".c5bo-top"); if (tp) tp.hidden = !!on;
     var b = acc.querySelector("[data-c5bo-more]");
-    if (b) { b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = on ? "세부 조정 접기" : "세부 조정 · 입력값 펼치기"; }
+    var mb = b ? b.closest(".c5bo-morebar") : null; if (mb) mb.hidden = !on;
+    if (b) { b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = "세부 조정 접기"; }
     boSetOpen(C, on);
   }
   /* v267 — 섹션 중앙 화살표: 가로선 없는 무테 둥근 우향 쉐브론(아코디언/셀렉트 쉐브론을 오른쪽으로 90° 돌린 형태) */
@@ -3084,7 +3162,7 @@
     if (!B) return "";
     var ci = C.ci || root.DK.HUNT_OPT.classInfo("");
     var inp = C.has ? boEnsureEdit(C) : null;
-    var res = (BO_RES.name === C.name) ? BO_RES.r : null;
+    var res = boResGet(C);   /* v268 — name + sig(hexa_stat·drink 포함) 일치 시만 캐시 사용 */
     var open = boIsOpen(C);   /* v260 — 세부 조정(서브탭·입력·결과) 펼침 상태 */
     var h = '<div class="c5bo" data-c5bo-root="1">';
     h += '<div class="c5bo-card" data-c5bo-card="1">';
@@ -3094,7 +3172,8 @@
     if (!C.has) {
       h += '<div class="c5bo-na">환산 데이터가 준비되면 보스 세팅 최적화를 열 수 있어요 — 캐릭터를 등록한 뒤 다시 확인해 주세요.</div>';
     }
-    h += '<div class="c5bo-morebar"><button type="button" class="c5bo-more" data-c5bo-more="1" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="c5bo-detail">' + (open ? '세부 조정 접기' : '세부 조정 · 입력값 펼치기') + '</button></div>';
+    /* v268 — 닫힘 상태에서는 [세부 조정 · 입력값 펼치기] 버튼 제거(큰 버튼 하나만) · 펼친 상태에서만 우측 작은 [접기] */
+    h += '<div class="c5bo-morebar"' + (open ? '' : ' hidden') + '><button type="button" class="c5bo-more" data-c5bo-more="1" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="c5bo-detail">세부 조정 접기</button></div>';
     h += '<div class="c5bo-detail" id="c5bo-detail" data-c5bo-detail="1"' + (open ? '' : ' hidden') + '>';
     /* 서브탭 */
     /* v259 — 1줄 다크 세그먼트 바(30px): 내실 | 헥사스탯 | 가호 | 무보 */
@@ -3338,7 +3417,7 @@
     var r = null;
     if (which === "main") {
       r = B.solveAll(m, inp);
-      BO_RES = { name: C.name, r: Object.assign({}, (BO_RES.name === C.name && BO_RES.r) ? BO_RES.r : {}, { all: r }) };
+      boResPut(C, "all", r);
       var rowsH = B.hyperRows(C.ci), rowsU = B.unionRows(C.ci), i;
       for (i = 0; i < rowsH.length; i++) boCmp(acc, '[data-c5bo-oh="' + rowsH[i][0] + '"]', r.hyper[rowsH[i][0]], acc.querySelector('[data-c5bo-h="' + rowsH[i][0] + '"]'));
       for (i = 0; i < rowsU.length; i++) boCmp(acc, '[data-c5bo-ou="' + rowsU[i][0] + '"]', r.union[rowsU[i][0]], acc.querySelector('[data-c5bo-u="' + rowsU[i][0] + '"]'));
@@ -3347,7 +3426,7 @@
       boSet(acc, '[data-c5bo-res="mainEff"]', boPctTxt(r.effPct));
     } else if (which === "hexa") {
       r = B.hexaSolve(m, inp.hexa, inp.defense, inp.hexaCoreCount);
-      BO_RES = { name: C.name, r: Object.assign({}, (BO_RES.name === C.name && BO_RES.r) ? BO_RES.r : {}, { hexa: r }) };
+      boResPut(C, "hexa", r);
       if (r) {
         var box = acc.querySelector('[data-c5bo-hexaout]');
         if (box) box.innerHTML = boHexaHtml(inp, r);
@@ -3357,13 +3436,13 @@
       }
     } else if (which === "champ") {
       r = B.champSolve(m, inp.champCoins || 0, inp.defense);
-      BO_RES = { name: C.name, r: Object.assign({}, (BO_RES.name === C.name && BO_RES.r) ? BO_RES.r : {}, { champ: r }) };
+      boResPut(C, "champ", r);
       for (var c3 = 0; c3 < B.CHAMP.length; c3++) boSet(acc, '[data-c5bo-co="' + B.CHAMP[c3][0] + '"]', boChampTxt(B.CHAMP[c3][0], r.alloc[B.CHAMP[c3][0]]));
       boSet(acc, '[data-c5bo-res="champEff"]', boPctTxt(r.gainPct));
       boSet(acc, '[data-c5bo-used]', '사용 코인 ' + r.usedCoins + ' / ' + r.budget);
     } else if (which === "weapon") {
       r = B.weaponSolve(m, inp);
-      BO_RES = { name: C.name, r: Object.assign({}, (BO_RES.name === C.name && BO_RES.r) ? BO_RES.r : {}, { weapon: r }) };
+      boResPut(C, "weapon", r);
       if (r) {
         boSet(acc, '[data-c5bo-wo="w"]', r.weapon.map(function (l) { return l.label; }).join(" · "));
         boSet(acc, '[data-c5bo-wo="s"]', r.sub.map(function (l) { return l.label; }).join(" · "));
@@ -3432,18 +3511,16 @@
         var rb = t.closest("[data-c5bo-run]");
         if (rb) {
           /* v261 — 펼친 아코디언 하단 [최적화 하기]: 펼침 유지한 채 현재 서브탭을 다시 계산 */
-          var detR = rb.closest("details.c5bo-acc"), accR = rb.closest(".c5bo") || (detR ? detR.querySelector(".c5bo") : null);
+          var accR = rb.closest(".c5bo");
           var cxR = root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null;
-          if (detR && !detR.open) detR.open = true;
           if (accR) { boShowDetail(accR, true, boCtxNow(cxR)); boRun(accR, "cur", cxR); }
           ev.preventDefault(); return;
         }
         var g = t.closest("[data-c5bo-go]");
         if (g) {
           /* v260 — 카드 가운데 [✨ 보스 최적화 하기]: 누르면 세부 조정을 펼치고 현재 서브탭을 실행 */
-          var det2 = g.closest("details.c5bo-acc"), acc2 = g.closest(".c5bo") || (det2 ? det2.querySelector(".c5bo") : null);
+          var acc2 = g.closest(".c5bo");
           var cx = root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null;
-          if (det2 && !det2.open) det2.open = true;
           if (acc2) { boShowDetail(acc2, true, boCtxNow(cx)); boRun(acc2, g.getAttribute("data-c5bo-go"), cx); }
           ev.preventDefault(); return;
         }
@@ -3475,7 +3552,8 @@
     h += sec("📅", "이번 주 스케줄러", "인게임 스케줄러 자동", schedBody(ctx));
     /* v258 — 🧮 보스 세팅 최적화 아코디언 (스케줄러 아래 · 보스컷 위 · 기본 닫힘) */
     /* v260 — v259의 헤더 [보스 최적화 하기] 버튼 제거: 헤더는 제목 + 부제 + 쉐브론 1개만 · 버튼은 바로 아래 카드 가운데로 이동 · 기본 펼침 */
-    h += '<section class="c5r-sec c5bo-sec"><details class="c5r-acc c5bo-acc" id="c5bo-acc" open><summary><span class="c5r-acc-h"><span class="c5bo-ic" aria-hidden="true">🧮</span><b>보스 세팅 최적화</b><span class="c5sf-sub">하이퍼·유니온·보약 · 헥사스탯</span></span></summary><div class="c5r-acc-b">' + bossOptBodySafe(ctx) + '</div></details></section>';
+    /* v268 — 아코디언(details/summary·쉐브론) 제거 → 일반 <section> + 정적 제목 줄(클릭 접기 없음) */
+    h += '<section class="c5r-sec c5bo-sec c5bo-acc" id="c5bo-acc"><div class="c5bo-hd"><span class="c5r-acc-h"><span class="c5bo-ic" aria-hidden="true">🧮</span><b>보스 세팅 최적화</b><span class="c5sf-sub">하이퍼·유니온·보약 · 헥사스탯</span></span></div><div class="c5bo-bd">' + bossOptBodySafe(ctx) + '</div></section>';
     var GB = goalCtx();
     /* 일반 월드 — 챌린저스 티어 목표(그랜드마스터·힐데 하드 1인 등)를 «지금 목표»로 내걸지 않는다 (v129) */
     var gwBoss = !!gwNameOf(ctx);
@@ -4968,9 +5046,9 @@
     /* v174 — 스펙 효율(주요 8 · 세부 13) — 추천받기(시세 스냅샷) 바로 아래 · 일반·챌섭 공통 */
     /* v176 — 사용자 지시(IMG_4845 «블럭들 높이좀줄여» «주요스펙효율저부분도» «너무커다»):
        카드·토글·주요 스펙 효율 8개 타일을 슬림하게 압축 */
-    h += '<section class="c5r-sec" data-c5r-speceff="1" style="margin-bottom:8px">'
+    h += '<section class="c5r-sec" data-c5r-speceff="1">'
       + secHead("📐", "스펙 효율", "주요 8 · 세부 13 · 내 환산 기준")
-      + '<div class="c5r-card pad" style="padding:7px 7px 8px">'
+      + '<div class="c5r-card pad" style="padding:7px 7px 0">'
       + '<div id="calc-speceff" data-calc="speceff" data-speceff-mount="1">'
       + '<b>📐 스펙 효율</b><span class="hint">환산 엔진을 불러오면 여기에 붙어요 — 새로고침하면 이어서 떠요.</span>'
       + '</div></div></section>';

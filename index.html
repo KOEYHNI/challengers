@@ -16,12 +16,12 @@
 <meta name="color-scheme" content="dark">
 <title>메이플 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=267" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=267">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=267">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=267">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=267">
-<link rel="manifest" href="manifest.json?v=267">
+<link rel="icon" href="favicon.ico?v=268" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=268">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=268">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=268">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=268">
+<link rel="manifest" href="manifest.json?v=268">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="메이플 가이드">
@@ -131,6 +131,9 @@ details.c5more[open]>summary{color:#dfe4ee}
 details.c5more .c5more-b{padding:0 8px 8px;font-size:11px;line-height:1.55;color:#9aa2b4;overflow-wrap:anywhere}
 details.c5more .c5more-b b{color:#cfd4e0}
 .c5more-sum{display:block}
+/* v268 — 한 줄·짧은 안내문은 아코디언 없이 작은 회색 안내문으로 바로 노출 */
+.c5-note-sm{display:block;margin-top:4px;font-size:10px;line-height:1.55;color:#8b93a6;overflow-wrap:anywhere}
+.c5-note-sm b{color:#c7cede;font-weight:700}
 @media(min-width:640px){
   .tabs{padding:0 12px}
   .tab{font-size:13.5px;padding:10px 8px;letter-spacing:-.03em}
@@ -1025,7 +1028,6 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   html body .c5d-etam, html body .c5d-etal{font-size:10px !important;line-height:1.4}
   html body .c5d-lchip, html body .c5d-jobre, html body .c5d-calgo, html body .c5d-manchip{min-height:40px}
   /* 본문 마지막 카드가 플로팅(뒤로·TOP) 아래로 숨지 않게 */
-  html body #app{padding-bottom:74px}
   html body .credit{margin-bottom:calc(74px + env(safe-area-inset-bottom))}
 }
 /* 가로 스크롤 힌트 (넓은 표·가로 칩줄) */
@@ -1059,7 +1061,6 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
 /* 플로팅(뒤로·TOP) 버튼과 본문 마지막 줄이 겹치지 않게 — 모바일 세로 화면 */
 @media (max-width:460px),(pointer:coarse){
   html body .ux-fab{bottom:calc(12px + env(safe-area-inset-bottom))}
-  html body #app{padding-bottom:84px}
 }
 /* ════════════════════════════════════════════════════════════════
    47차 (v127) — «수동 Lv.X 적용 중» 헤더 배너를 닫을 수 있게 + 남은 터치 타깃
@@ -1180,6 +1181,18 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
 .qsw-pill.on .qsw-x{color:#b4bbc9}
 .qsw-nm:active,.qsw-x:active{background:rgba(255,255,255,.07)}
 .qsw-nm:focus-visible,.qsw-x:focus-visible{outline:2px solid rgba(239,68,68,.6);outline-offset:-2px}
+
+/* v268 — 6개 탭 하단 빈 공간 통일: 마지막 콘텐츠 ↔ MAPLE GUIDE 푸터 간격 20~28px (보스·아이템 탭 꼬리 여백 정리) */
+html body #p3 .c5r-sec:last-child > .c5r-card{padding-bottom:0}
+html body #p3 .c5r-sec:last-child .c5r-acc{margin-bottom:0}
+html body #p3 .c5r-sec:last-child .c5r-acc-b{padding-bottom:0}
+html body #p3 .c5r-acc-b > .c5r-note:last-child{margin-bottom:0}
+html body #p3 .c5r-note > details.c5more:last-child{margin-top:0}
+html body #p3 .c5r-note > details.c5more:last-child > summary{align-items:flex-end;padding-bottom:2px}
+html body #p5 .c5r > .c5r-sec:last-child{margin-bottom:0}
+html body #p5 .c5r-sec:last-child .c5r-card.pad{padding-bottom:0}
+html body #p5 .c5e{padding-bottom:0}
+html body #p5 .c5e-tile{padding-bottom:0}
 </style>
 </head>
 <body>
@@ -1196,7 +1209,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=267" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
+        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=268" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1295,7 +1308,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <!-- v252 — 조회 중 중앙 원형 게이지 로딩창 (단계: 캐릭터 → 환산 → 기록 → 화면) -->
   <div class="c5lo-bd" id="c5loadov" hidden aria-hidden="true">
     <div class="c5lo-card" role="status" aria-live="polite" aria-atomic="true" aria-label="불러오는 중">
-      <img class="c5lo-leaf" src="assets/icon-192.png?v=267" alt="" aria-hidden="true">
+      <img class="c5lo-leaf" src="assets/icon-192.png?v=268" alt="" aria-hidden="true">
       <div class="c5lo-ring">
         <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
           <defs><linearGradient id="c5loGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fca5a5"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient></defs>
@@ -1340,30 +1353,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=267" defer></script>
-<script src="c5_item_icons.js?v=267" defer></script>
-<script src="c5_skill_icons.js?v=267" defer></script>
-<script src="c5_calc.js?v=267" defer></script>
-<script src="c5_hero.js?v=267" defer></script>
+<script src="c5_icons.js?v=268" defer></script>
+<script src="c5_item_icons.js?v=268" defer></script>
+<script src="c5_skill_icons.js?v=268" defer></script>
+<script src="c5_calc.js?v=268" defer></script>
+<script src="c5_hero.js?v=268" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=267" defer></script>
-<script src="c5_jobs_p2.js?v=267" defer></script>
-<script src="c5_jobs_p3.js?v=267" defer></script>
-<script src="c5_jobs_hexa.js?v=267" defer></script>
+<script src="c5_jobs_data.js?v=268" defer></script>
+<script src="c5_jobs_p2.js?v=268" defer></script>
+<script src="c5_jobs_p3.js?v=268" defer></script>
+<script src="c5_jobs_hexa.js?v=268" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=267" defer></script>
-<script src="class_coef_extra.js?v=267" defer></script>
-<script src="core.js?v=267" defer></script>
-<script src="c5_spec.js?v=267" defer></script>
+<script src="job_cuts_extra.js?v=268" defer></script>
+<script src="class_coef_extra.js?v=268" defer></script>
+<script src="core.js?v=268" defer></script>
+<script src="c5_spec.js?v=268" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=267" defer></script>
-<script src="c5_tab_dash.js?v=267" defer></script>
-<script src="c5_gh_nexon.js?v=267" defer></script>
-<script src="c5_tab_road.js?v=267" defer></script>
-<script src="c5_janus_imgs.js?v=267" defer></script>
-<script src="c5_janus_imgs2.js?v=267" defer></script>
-<script src="c5_janus_imgs3.js?v=267" defer></script>
-<script src="c5_tab_rest.js?v=267" defer></script>
+<script src="c5_goal.js?v=268" defer></script>
+<script src="c5_tab_dash.js?v=268" defer></script>
+<script src="c5_gh_nexon.js?v=268" defer></script>
+<script src="c5_tab_road.js?v=268" defer></script>
+<script src="c5_janus_imgs.js?v=268" defer></script>
+<script src="c5_janus_imgs2.js?v=268" defer></script>
+<script src="c5_janus_imgs3.js?v=268" defer></script>
+<script src="c5_tab_rest.js?v=268" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3714,7 +3727,7 @@ function paintDday(){
     if (htEl) htEl.textContent = "메이플 가이드";
     var hlgEl = document.getElementById('hlogo');
     if (hlgEl) {
-      hlgEl.src = "assets/icon-192.png?v=267";
+      hlgEl.src = "assets/icon-192.png?v=268";
       hlgEl.alt = "메이플 가이드";
     }
     try { document.title = "메이플 가이드"; } catch (eDT) {}
@@ -5026,7 +5039,7 @@ function c5FoldLongNotes(root){
         if (!m) continue;
         var head = html.slice(0, m.index), rest = html.slice(m.index + m[0].length);
         var ht = c5StripTags(head), rt = c5StripTags(rest);
-        if (ht.length < 6 || ht.length > 130 || rt.length < 24) continue;
+        if (ht.length < 6 || ht.length > 130 || rt.length < 24 || rt.length <= 100) continue;
         el.innerHTML = '<div class="c5more-sum">' + head + '</div>'
           + '<details class="c5more"><summary><span>자세히 보기</span></summary><div class="c5more-b">' + rest + '</div></details>';
         el.setAttribute("data-c5fold", "1");
