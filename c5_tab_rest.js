@@ -803,10 +803,6 @@
     ".c5bo-in,.c5bo-cell{width:100%;min-width:0;box-sizing:border-box;background:#141416;border:1px solid #2e2e34;color:#f3f5fa;border-radius:7px;padding:0 7px;height:27px;font-family:inherit;font-size:11.5px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}",
     ".c5bo-in:focus,.c5bo-cell:focus{outline:none;border-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.2)}",
     "#app .c5bo-f .c5dd-btn{height:27px!important;min-height:27px!important;font-size:11px;border-radius:7px;padding:0 7px!important}",
-    ".c5bo-btns{display:flex}",
-    ".c5bo-go{flex:1 1 auto;height:34px;min-height:0;border-radius:8px;border:1px solid #ef4444;background:rgba(239,68,68,.14);color:#fecaca;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}",
-    "#app .c5bo-go{height:34px;min-height:0}",
-    ".c5bo-go:active{background:rgba(239,68,68,.22)}",
     ".c5bo-tblwrap{display:flex;flex-direction:column;gap:3px;min-width:0}",
     ".c5bo-cap{display:flex;gap:6px;align-items:center}",
     ".c5bo-bdg{flex:none;min-width:0;font-size:10px;font-weight:800;border-radius:5px;padding:2px 6px;white-space:nowrap}",
@@ -854,11 +850,23 @@
     ".c5bo-acc>summary .c5chev{display:none}",
     /* 넓은 화면 — 같은 높이 유지, 글자만 키워 가독성 확보 */
     "@media(min-width:720px){.c5bo-f>span{font-size:12px}.c5bo-in,.c5bo-cell,.c5bo-out{font-size:12.5px}.c5bo-th{font-size:12px}.c5bo-f .c5dd-btn{font-size:12px!important}.c5bo-ck{font-size:12.5px}.c5bo-tab{font-size:12px}}",
-    /* v259 — 헤더 [보스 최적화 하기] 슬림 버튼 (아이템 탭 ✨ 추천받기 검버 그라디언트) */
-    ".c5opt-go{background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font-family:inherit;font-weight:800;border-radius:7px;font-size:11px;line-height:1;padding:0 10px;height:28px;min-height:0;cursor:pointer;white-space:nowrap;flex:none;display:inline-flex;align-items:center;justify-content:center}",
-    "#app .c5opt-go{height:28px!important;min-height:0!important}",
-    ".c5opt-go:active{filter:brightness(1.18)}",
-    "@media(max-width:460px){.c5bo-acc>summary .c5sf-sub{display:none}}"
+    /* v260 — 헤더는 섹션 제목 줄(테두리 없음) · 바로 아래 다크 라운드 카드에 중앙 버튼 (IMG_5120 ✨ 추천받기 카드와 동일 레이아웃) */
+    ".c5r-sec.c5bo-sec>.c5r-acc.c5bo-acc{border:0;border-radius:0;background:transparent;overflow:visible;margin:8px 0 0}",
+    ".c5r-sec.c5bo-sec>.c5r-acc.c5bo-acc>summary{padding:0 2px;display:flex;align-items:center;gap:7px}",
+    ".c5r-sec.c5bo-sec>.c5r-acc.c5bo-acc[open]>summary{border-bottom:0;background:transparent}",
+    ".c5r-sec.c5bo-sec>.c5r-acc.c5bo-acc>.c5r-acc-b{padding:8px 0 0}",
+    /* v260 — 다크 라운드 카드(#161616·#292929·14px·padding 10px 12px) 안 가운데에 [✨ 보스 최적화 하기] · .c5p-btn-reco 와 동일 규격(padding 10px 22px · 13px · 800 · radius 7px · #ef4444) */
+    ".c5bo-card{background:#161616;border:1px solid #292929;border-radius:14px;padding:10px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.02);min-width:0}",
+    ".c5bo-top{display:flex;align-items:center;justify-content:center;padding:8px 0;margin:2px 0 4px}",
+    ".c5bo-go{background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font-family:inherit;font-weight:800;border-radius:7px;font-size:13px;line-height:1.45;padding:10px 22px;height:auto;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}",
+    ".c5bo-go:active{transform:translateY(1px)}",
+    ".c5bo-morebar{display:flex;justify-content:center;margin:0 0 2px}",
+    ".c5bo-more{background:transparent;border:1px solid #2e2e34;border-radius:999px;color:#9aa3b8;font-family:inherit;font-size:11px;font-weight:700;line-height:1;padding:0 11px;height:28px;min-height:0;cursor:pointer;white-space:nowrap}",
+    "#app .c5bo-more{height:28px!important;min-height:0!important}",
+    ".c5bo-more:active{background:#1b1b1f}",
+    ".c5bo-more[aria-expanded=\"true\"]{border-color:rgba(239,68,68,.5);color:#fecaca;background:rgba(239,68,68,.08)}",
+    ".c5bo-detail{display:flex;flex-direction:column;gap:6px;min-width:0;margin-top:8px;padding-top:8px;border-top:1px solid #242428}",
+    ".c5bo-detail[hidden]{display:none}"
   ].join("");
 
   var _cssOnce = false;
@@ -2833,6 +2841,21 @@
     if (BO_ED.name !== C.name || BO_ED.sig !== C.sig || !BO_ED.e) BO_ED = { name: C.name, sig: C.sig, e: { inp: JSON.parse(JSON.stringify(C.inp)) } };
     return BO_ED.e.inp;
   }
+  /* v260 — 세부 조정(서브탭·입력·결과) 펼침 상태 — 캐릭터(name·sig)가 바뀌면 다시 접힘 */
+  var BO_OP = { name: null, sig: null, open: false };
+  function boIsOpen(C) {
+    if (!C) return false;
+    if (BO_OP.name !== C.name || BO_OP.sig !== C.sig) { BO_OP = { name: C.name, sig: C.sig, open: false }; return false; }
+    return !!BO_OP.open;
+  }
+  function boSetOpen(C, on) { if (!C) return; BO_OP = { name: C.name, sig: C.sig, open: !!on }; }
+  function boShowDetail(acc, on, C) {
+    if (!acc) return;
+    var d = acc.querySelector("[data-c5bo-detail]"); if (d) d.hidden = !on;
+    var b = acc.querySelector("[data-c5bo-more]");
+    if (b) { b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = on ? "세부 조정 접기" : "세부 조정 · 입력값 펼치기"; }
+    boSetOpen(C, on);
+  }
   function boCD(id, val, opts, aria) {
     var DD = root.C5DD;
     if (!DD) return "";
@@ -2881,10 +2904,16 @@
     var ci = C.ci || root.DK.HUNT_OPT.classInfo("");
     var inp = C.has ? boEnsureEdit(C) : null;
     var res = (BO_RES.name === C.name) ? BO_RES.r : null;
+    var open = boIsOpen(C);   /* v260 — 세부 조정(서브탭·입력·결과) 펼침 상태 */
     var h = '<div class="c5bo" data-c5bo-root="1">';
+    h += '<div class="c5bo-card" data-c5bo-card="1">';
+    /* v260 — IMG_5120 ✨ 추천받기 카드와 같은 중앙 버튼 카드 (클릭 전엔 카드 안에 이 버튼 하나만) */
+    h += '<div class="c5bo-top"><button type="button" class="c5bo-go" data-c5bo-go="top">✨ 보스 최적화 하기</button></div>';
     if (!C.has) {
       h += '<div class="c5bo-na">환산 데이터가 준비되면 보스 세팅 최적화를 열 수 있어요 — 캐릭터를 등록한 뒤 다시 확인해 주세요.</div>';
     }
+    h += '<div class="c5bo-morebar"><button type="button" class="c5bo-more" data-c5bo-more="1" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="c5bo-detail">' + (open ? '세부 조정 접기' : '세부 조정 · 입력값 펼치기') + '</button></div>';
+    h += '<div class="c5bo-detail" id="c5bo-detail" data-c5bo-detail="1"' + (open ? '' : ' hidden') + '>';
     /* 서브탭 */
     /* v259 — 1줄 다크 세그먼트 바(30px): 내실 | 헥사스탯 | 가호 | 무보 */
     h += '<div class="c5bo-tabs" role="tablist">'
@@ -3029,7 +3058,9 @@
       h += '<div class="c5bo-note">무보엠 최적화는 방무를 고려하지 않아요 · 윗잠은 레전드리 3줄(공12/보공40 · 공9/보공35 · 공9/보공30) 안에서 골라요</div>';
     }
     h += '</div>';
-    h += '</div>';
+    h += '</div>';   /* c5bo-detail */
+    h += '</div>';   /* c5bo-card */
+    h += '</div>';   /* c5bo */
     return h;
   }
 
@@ -3158,10 +3189,18 @@
         }
         var g = t.closest("[data-c5bo-go]");
         if (g) {
-          /* v259 — [보스 최적화 하기]는 헤더 안: 누르면 접힌 아코디언을 펼치고 현재 서브탭을 실행 */
+          /* v260 — 카드 가운데 [✨ 보스 최적화 하기]: 누르면 세부 조정을 펼치고 현재 서브탭을 실행 */
           var det2 = g.closest("details.c5bo-acc"), acc2 = g.closest(".c5bo") || (det2 ? det2.querySelector(".c5bo") : null);
+          var cx = root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null;
           if (det2 && !det2.open) det2.open = true;
-          if (acc2) boRun(acc2, g.getAttribute("data-c5bo-go"), root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null);
+          if (acc2) { boShowDetail(acc2, true, boCtxNow(cx)); boRun(acc2, g.getAttribute("data-c5bo-go"), cx); }
+          ev.preventDefault(); return;
+        }
+        var mb = t.closest("[data-c5bo-more]");
+        if (mb) {
+          /* v260 — 작은 [세부 조정 · 입력값 펼치기 / 접기] 토글: 계산 없이 서브탭·입력·결과 영역만 여닫음 */
+          var accM = mb.closest(".c5bo"); var dM = accM ? accM.querySelector("[data-c5bo-detail]") : null;
+          boShowDetail(accM, !(dM && !dM.hidden), boCtxNow(root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null));
           ev.preventDefault(); return;
         }
         var tg = t.closest("[data-c5bo-tgl]");
@@ -3184,7 +3223,8 @@
     h += specBar(ctx);
     h += sec("📅", "이번 주 스케줄러", "인게임 스케줄러 자동", schedBody(ctx));
     /* v258 — 🧮 보스 세팅 최적화 아코디언 (스케줄러 아래 · 보스컷 위 · 기본 닫힘) */
-    h += '<section class="c5r-sec c5bo-sec"><details class="c5r-acc c5bo-acc" id="c5bo-acc"><summary><span class="c5r-acc-h"><span class="c5bo-ic" aria-hidden="true">🧮</span><b>보스 세팅 최적화</b><span class="c5sf-sub">하이퍼·유니온·보약 · 헥사스탯</span></span><button type="button" class="c5opt-go" data-c5bo-go="top">보스 최적화 하기</button></summary><div class="c5r-acc-b">' + bossOptBodySafe(ctx) + '</div></details></section>';
+    /* v260 — v259의 헤더 [보스 최적화 하기] 버튼 제거: 헤더는 제목 + 부제 + 쉐브론 1개만 · 버튼은 바로 아래 카드 가운데로 이동 · 기본 펼침 */
+    h += '<section class="c5r-sec c5bo-sec"><details class="c5r-acc c5bo-acc" id="c5bo-acc" open><summary><span class="c5r-acc-h"><span class="c5bo-ic" aria-hidden="true">🧮</span><b>보스 세팅 최적화</b><span class="c5sf-sub">하이퍼·유니온·보약 · 헥사스탯</span></span></summary><div class="c5r-acc-b">' + bossOptBodySafe(ctx) + '</div></details></section>';
     var GB = goalCtx();
     /* 일반 월드 — 챌린저스 티어 목표(그랜드마스터·힐데 하드 1인 등)를 «지금 목표»로 내걸지 않는다 (v129) */
     var gwBoss = !!gwNameOf(ctx);

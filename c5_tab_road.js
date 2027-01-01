@@ -1233,16 +1233,30 @@ var ROAD_CSS = [
 ].join("");
 
 var HO_CSS = [
-".c5ho-acc{border:1px solid #292929;border-radius:12px;background:#121212;margin:8px 0;overflow:hidden}",
-".c5ho-acc>summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;align-items:center;gap:8px}",
+/* v260 — 헤더는 섹션 제목 줄(테두리 없음) · 바로 아래 다크 라운드 카드에 중앙 버튼 (IMG_5120 ✨ 추천받기 카드와 동일 레이아웃) */
+".c5ho-acc{border:0;border-radius:0;background:transparent;margin:8px 0 0;overflow:visible}",
+".c5ho-acc>summary{list-style:none;cursor:pointer;padding:0 2px;display:flex;align-items:center;gap:8px;min-width:0}",
 ".c5ho-acc>summary::-webkit-details-marker{display:none}",
-".c5ho-acc[open]>summary{border-bottom:1px solid #292929;background:#141414}",
+".c5ho-acc[open]>summary{border-bottom:0;background:transparent}",
 /* v259 — 중복 쉐브론 방지: 이 아코디언은 .c5chev 하나만 (summary::after 가 있으면 숨김) */
 ".c5ho-acc>summary::after{content:none!important}",
 ".c5ho-ah{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;flex:1 1 auto}",
 ".c5ho-ah b{font-size:12px;font-weight:800;color:#eef1f7;letter-spacing:-.02em}",
 ".c5ho-as{font-size:10px;color:#8b93a6}",
-".c5ho-bd{padding:8px 10px 9px;display:flex;flex-direction:column;gap:6px;min-width:0}",
+".c5ho-bd{padding:8px 0 0;min-width:0}",
+".c5ho{display:flex;flex-direction:column;gap:0;min-width:0}",
+/* v260 — 다크 라운드 카드(#161616·#292929·14px·padding 10px 12px) 안 가운데에 [✨ 사냥 최적화 하기] · .c5p-btn-reco 와 동일 규격(padding 10px 22px · 13px · 800 · radius 7px · #ef4444) */
+".c5ho-card{background:#161616;border:1px solid #292929;border-radius:14px;padding:10px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.02);min-width:0}",
+".c5ho-top{display:flex;align-items:center;justify-content:center;padding:8px 0;margin:2px 0 4px}",
+".c5ho-go{background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font-family:inherit;font-weight:800;border-radius:7px;font-size:13px;line-height:1.45;padding:10px 22px;height:auto;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}",
+".c5ho-go:active{transform:translateY(1px)}",
+".c5ho-morebar{display:flex;justify-content:center;margin:0 0 2px}",
+".c5ho-more{background:transparent;border:1px solid #2e2e34;border-radius:999px;color:#9aa3b8;font-family:inherit;font-size:11px;font-weight:700;line-height:1;padding:0 11px;height:28px;min-height:0;cursor:pointer;white-space:nowrap}",
+"#app .c5ho-more{height:28px!important;min-height:0!important}",
+".c5ho-more:active{background:#1b1b1f}",
+".c5ho-more[aria-expanded=\"true\"]{border-color:rgba(239,68,68,.5);color:#fecaca;background:rgba(239,68,68,.08)}",
+".c5ho-detail{display:flex;flex-direction:column;gap:6px;min-width:0;margin-top:8px;padding-top:8px;border-top:1px solid #242428}",
+".c5ho-detail[hidden]{display:none}",
 /* v259 인라인 체크박스 1줄 (테두리 박스 없음) */
 ".c5ho-cks{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:22px}",
 ".c5ho-ck{display:inline-flex;align-items:center;gap:5px;height:22px;min-height:22px;font-size:11.5px;font-weight:700;color:#c7cede;line-height:1;white-space:nowrap;cursor:pointer;margin:0}",
@@ -1274,10 +1288,6 @@ var HO_CSS = [
 ".c5ho-out{height:23px;display:flex;align-items:center;justify-content:center;padding:0 5px;border-radius:6px;background:#101012;border:1px solid #232327;font-size:11px;font-weight:800;color:#eef1f7;font-variant-numeric:tabular-nums;overflow:hidden}",
 ".c5ho-out.dim{color:#8b93a6}",
 ".c5ho-out.chg{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);color:#fecaca}",
-".c5ho-act{display:flex}",
-".c5ho-go{flex:1 1 auto;height:34px;min-height:0;border-radius:8px;border:1px solid #ef4444;background:rgba(239,68,68,.14);color:#fecaca;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}",
-"#app .c5ho-go{height:34px;min-height:0}",
-".c5ho-go:active{background:rgba(239,68,68,.22)}",
 ".c5ho-msg{font-size:11px;color:#fda4af;font-weight:700}",
 ".c5ho-msg:empty{display:none}",
 ".c5ho-res{display:flex;flex-direction:column;gap:4px;border:1px solid #4a2428;border-radius:8px;padding:6px 9px;background:#151518}",
@@ -1289,12 +1299,7 @@ var HO_CSS = [
 ".c5ho-help>summary::-webkit-details-marker{display:none}",
 ".c5ho-hb{padding:0 10px 8px;font-size:10.5px;line-height:1.5;color:#8b93a6}",
 ".c5ho-na{font-size:11px;color:#fda4af;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:8px 10px;line-height:1.45}",
-/* v259 — 헤더 [사냥 최적화 하기] 슬림 버튼 (아이템 탭 ✨ 추천받기 검버 그라디언트) */
-".c5opt-go{background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font-family:inherit;font-weight:800;border-radius:7px;font-size:11px;line-height:1;padding:0 10px;height:28px;min-height:0;cursor:pointer;white-space:nowrap;flex:none;display:inline-flex;align-items:center;justify-content:center}",
-"#app .c5opt-go{height:28px!important;min-height:0!important}",
-".c5opt-go:active{filter:brightness(1.18)}",
 ".c5ho-acc>summary .c5ho-as{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
-"@media(max-width:460px){.c5ho-acc>summary .c5ho-as{display:none}}",
 "@media(min-width:720px){.c5ho-f span{font-size:12px}.c5ho-in,.c5ho-cell,.c5ho-out{font-size:12.5px}.c5ho-th{font-size:12px}.c5ho-ck{font-size:12.5px}}"
 ].join("");
 
@@ -4128,6 +4133,21 @@ function hoEnsureEdit(C) {
   }
   return HO_ED.e.inp;
 }
+/* v260 — 세부 조정(입력·결과) 펼침 상태 — 캐릭터(name·sig)가 바뀌면 다시 접힘 */
+var HO_OP = { name: null, sig: null, open: false };
+function hoIsOpen(C) {
+  if (!C) return false;
+  if (HO_OP.name !== C.name || HO_OP.sig !== C.sig) { HO_OP = { name: C.name, sig: C.sig, open: false }; return false; }
+  return !!HO_OP.open;
+}
+function hoSetOpen(C, on) { if (!C) return; HO_OP = { name: C.name, sig: C.sig, open: !!on }; }
+function hoShowDetail(acc, on, C) {
+  if (!acc) return;
+  var d = acc.querySelector("[data-ho-detail]"); if (d) d.hidden = !on;
+  var b = acc.querySelector("[data-ho-more]");
+  if (b) { b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = on ? "세부 조정 접기" : "세부 조정 · 입력값 펼치기"; }
+  hoSetOpen(C, on);
+}
 /* 현재 입력(편집본)으로 모델 동기화 */
 function hoModelOf(C, inp) {
   if (!C.P || !C.P.model) return null;
@@ -4144,13 +4164,19 @@ function huntOptBody(ctx) {
   var rowsH = H.hyperRows(ci), rowsU = H.unionRows(ci);
   var hSrc = inp ? inp.hyper : null, uSrc = inp ? inp.union : null;
   var res = (HO_RES.name === C.name) ? HO_RES.r : null;
+  var open = hoIsOpen(C);   /* v260 — 세부 조정(입력·결과) 펼침 상태 */
   function inpCell(k, v, lo, hi) {
     return '<input class="c5ho-in" type="text" inputmode="numeric" autocomplete="off" data-ho-in="' + k + '" value="' + hoEsc(v) + '" aria-label="' + hoEsc(k) + '">';
   }
   var h = '<div class="c5ho" data-ho-root="1">';
+  h += '<div class="c5ho-card" data-ho-card="1">';
+  /* v260 — IMG_5120 ✨ 추천받기 카드와 같은 중앙 버튼 카드 (클릭 전엔 카드 안에 이 버튼 하나만) */
+  h += '<div class="c5ho-top"><button type="button" class="c5ho-go" data-ho-go="1">✨ 사냥 최적화 하기</button></div>';
   if (!C.P) {
     h += '<div class="c5ho-na">캐릭터를 등록하면 현재 하이퍼·유니온이 자동으로 채워지고, 그 값으로 사냥 세팅 최적화를 계산할 수 있어요.</div>';
   }
+  h += '<div class="c5ho-morebar"><button type="button" class="c5ho-more" data-ho-more="1" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="c5ho-detail">' + (open ? '세부 조정 접기' : '세부 조정 · 입력값 펼치기') + '</button></div>';
+  h += '<div class="c5ho-detail" id="c5ho-detail" data-ho-detail="1"' + (open ? '' : ' hidden') + '>';
   /* v259 — 인라인 체크박스 1줄 (☑ 하이퍼 ☑ 유니온) */
   h += '<div class="c5ho-cks">'
     + '<label class="c5ho-ck"><input type="checkbox" data-ho-tgl="hyper"' + (!inp || inp.includeHyper !== false ? ' checked' : '') + '><span>하이퍼</span></label>'
@@ -4217,7 +4243,9 @@ function huntOptBody(ctx) {
     + '<div class="c5ho-hb">현재 길드노블·쓸샾·쓸컴뱃·착용 링크와 직업별 상시 스킬은 그대로 두고, 하이퍼스탯과 유니온 점령 칸만 다시 나눠요. '
     + '목표 경험치 레벨·칸은 그만큼 고정으로 떼어 두고 나머지로 사냥 피해가 가장 커지는 배분을 찾아요. '
     + '사이트 서버 공식은 비공개라 피해량은 우리 환산 엔진(RECON) 기준 근사 값이에요.</div></details>';
-  h += '</div>';
+  h += '</div>';   /* c5ho-detail */
+  h += '</div>';   /* c5ho-card */
+  h += '</div>';   /* c5ho */
   return h;
 }
 
@@ -4307,10 +4335,18 @@ function hoOnInput(t) {
       var t = ev && ev.target; if (!t || !t.closest) return;
       var g = t.closest("[data-ho-go]");
       if (g) {
-        /* v259 — 실행 버튼은 헤더 안: 누르면 접힌 아코디언을 펼치고 바로 실행 */
+        /* v260 — 카드 가운데 [✨ 사냥 최적화 하기]: 누르면 세부 조정을 펼치고 바로 실행 */
         var det = g.closest("details.c5ho-acc"), acc = g.closest(".c5ho") || (det ? det.querySelector(".c5ho") : null);
+        var cx = root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null;
         if (det && !det.open) det.open = true;
-        if (acc) hoRunBtn(acc, root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null);
+        if (acc) { hoShowDetail(acc, true, hoCtxNow(cx)); hoRunBtn(acc, cx); }
+        ev.preventDefault(); return;
+      }
+      var mb = t.closest("[data-ho-more]");
+      if (mb) {
+        /* v260 — 작은 [세부 조정 · 입력값 펼치기 / 접기] 토글: 계산 없이 입력·결과 영역만 여닫음 */
+        var accM = mb.closest(".c5ho"); var dM = accM ? accM.querySelector("[data-ho-detail]") : null;
+        hoShowDetail(accM, !(dM && !dM.hidden), hoCtxNow(root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null));
         ev.preventDefault(); return;
       }
       var tg = t.closest("[data-ho-tgl]");
@@ -4333,10 +4369,10 @@ function hoAccordionHtml(ctx) {
   var body = huntOptBody(ctx);
   if (!body) return "";
   var C = hoCtxNow(ctx);
-  return '<details class="c5ho-acc" id="c5ho-acc" data-hoacc="1"><summary>'
+  /* v260 — 헤더 줄은 제목 + 부제 + 쉐브론 1개만 · 버튼은 바로 아래 카드 가운데로 이동 · 기본 펼침 */
+  return '<details class="c5ho-acc" id="c5ho-acc" data-hoacc="1" open><summary>'
     + '<span class="c5ho-ah"><span class="c5ho-ai" aria-hidden="true">🧮</span><b>사냥 세팅 최적화</b>'
     + '<span class="c5ho-as">하이퍼 · 유니온 재분배' + (C.name ? ' · ' + hoEsc(C.name) : '') + '</span></span>'
-    + '<button type="button" class="c5opt-go" data-ho-go="1">사냥 최적화 하기</button>'
     + '<span class="c5chev" aria-hidden="true"></span></summary>'
     + '<div class="c5ho-bd">' + body + '</div></details>';
 }
