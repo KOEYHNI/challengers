@@ -1289,18 +1289,10 @@ var HO_CSS = [
 ".c5ho-chint{margin-left:auto;font-size:9.5px;font-weight:700;color:#8b93a6;white-space:nowrap}",
 ".c5ho-unit{flex:none;font-size:9.5px;color:#8b93a6;font-weight:700}",
 ".c5ho-tbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;min-width:0}",
-".c5ho-tr{display:flex;align-items:center;gap:4px;min-width:0;height:24px}",
-".c5ho-arw{flex:none;font-size:10px;font-weight:800;color:#6b7385;text-align:center;line-height:1}",
+/* v267 — 옛 v263 flex 행 규칙 삭제(.c5ho-tr.same .c5ho-arw{display:none} 이 화살표를 지워 최적 pill 이 20px 칸에 들어가던 버그) */
 ".c5ho-th{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-".c5ho-cell{flex:0 0 30px;width:30px;height:23px;border-radius:6px;padding:0 3px;box-sizing:border-box}",
 ".c5ho-out{flex:0 0 28px;width:28px;height:22px;display:flex;align-items:center;justify-content:center;padding:0 2px;border-radius:6px;background:transparent;border:1px solid transparent;font-size:11px;font-weight:800;color:#eef1f7;font-variant-numeric:tabular-nums;overflow:hidden}",
-".c5ho-out.dim{color:#8b93a6}",
-".c5ho-out.chg{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);color:#fecaca}",
 ".c5ho-dlt{display:none;flex:none;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;line-height:1;border-radius:999px;padding:2px 4px;background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.4);color:#fecaca;font-variant-numeric:tabular-nums;white-space:nowrap}",
-".c5ho-tr.same .c5ho-arw,.c5ho-tr.same .c5ho-out,.c5ho-tr.same .c5ho-dlt{display:none}",
-".c5ho-tr.same .c5ho-cell{flex-basis:26px;width:26px;border-color:transparent;background:transparent;color:#8b93a6;font-weight:700;padding:0 1px}",
-".c5ho-tr.chg-row .c5ho-dlt{display:inline-flex}",
-".c5ho-tr.chg-row .c5ho-cell{flex-basis:24px;width:24px;color:#8b93a6;border-color:#242428;background:#101012;padding:0 2px}",
 ".c5ho-msg{font-size:11px;color:#fda4af;font-weight:700}",
 ".c5ho-msg:empty{display:none}",
 ".c5ho-res{display:flex;flex-direction:column;gap:4px;border:1px solid #4a2428;border-radius:8px;padding:6px 64px 6px 9px;background:#151518}",
@@ -1348,17 +1340,22 @@ var HO_CSS = [
 /* v266 — IMG_5146·5147: [기존 | → | 최적] 3열 pill 비포·애프터 (보스 탭과 같은 규격)
    · 34px 균일 pill · 왼쪽 기존 기본 다크 · 오른쪽 최적은 바뀐 행만 검빨 글씨(#fca5a5) + 테두리 rgba(239,68,68,.55) + 증감 배지
    · 가운데 → 는 바뀐 행만 빨간 화살표 · 안 바뀐 행은 기본 다크/무채색 */
-".c5ho-tbl{display:flex;flex-direction:column;gap:6px;min-width:0}",
+/* v267 — [기존 pill] [20px 여백] [최적 pill] 3열 · 섹션(테이블) 세로 정중앙에 화살표 1개만(무테 둥근 우향 쉐브론 · 바뀐 행 있으면 연빨강) */
+".c5ho-tbl{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0}",
+".c5ho-tbl-ar{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;display:block;color:#8b93a6;pointer-events:none}",
+".c5ho-tbl-ar svg{display:block;width:16px;height:16px}",
+".c5ho-tbl-ar.chg{color:#fca5a5}",
 ".c5ho-bahd{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:6px;align-items:center;margin:0 0 1px;font-size:9.5px;font-weight:800;color:#8b93a6;line-height:1.2}",
 ".c5ho-bahd .old{justify-self:start;padding-left:3px}",
 ".c5ho-bahd .new{justify-self:start;padding-left:3px;color:#fca5a5}",
 ".c5ho-tr{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);grid-template-areas:none;align-items:center;gap:6px;min-width:0;height:34px;box-sizing:border-box;padding:0;border:0;background:transparent;border-radius:0}",
+/* v267 — 기존 pill 은 1열 · 최적 pill 은 3열 고정(어떤 경우에도 20px 가운데 칸에 들어가지 않는다) */
+".c5ho-tr>.c5ho-pill.old{grid-column:1;grid-row:1}",
+".c5ho-tr>.c5ho-pill.new{grid-column:3;grid-row:1}",
 ".c5ho-pill{display:flex;align-items:center;gap:6px;min-width:0;height:34px;box-sizing:border-box;padding:0 11px;border-radius:8px;background:#161618;border:1px solid rgba(255,255,255,.075)}",
 ".c5ho-pill .c5ho-th{grid-area:auto;flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}",
 ".c5ho-pill.old .c5ho-cell{grid-area:auto;flex:0 0 40px;width:40px;height:26px;box-sizing:border-box;padding:0 1px;border:1px solid transparent;border-radius:5px;background:transparent;color:#e2e8f0;font-weight:700;font-size:12.5px;text-align:right}",
 ".c5ho-pill.old .c5ho-cell:focus{outline:none;border-color:#ef4444;background:#101012;box-shadow:none}",
-".c5ho-arw{display:inline-flex;align-items:center;justify-content:center;width:20px;height:16px;color:#ef4444;opacity:0}",
-".c5ho-arw svg{display:block;width:16px;height:16px}",
 ".c5ho-pill.new .c5ho-out{grid-area:auto;flex:0 0 auto;width:auto;min-width:16px;height:auto;padding:0;border:0;border-radius:0;background:transparent;display:inline-block;text-align:right;font-size:12.5px;font-weight:600;color:#e2e8f0;font-variant-numeric:tabular-nums;overflow:visible}",
 ".c5ho-pill.new .c5ho-out.chg{background:transparent;border:0;color:#fca5a5;font-weight:800}",
 ".c5ho-pill.new .c5ho-out.dim{color:#e2e8f0;font-weight:600}",
@@ -1367,7 +1364,6 @@ var HO_CSS = [
 ".c5ho-tr.chg-row .c5ho-pill.new{background:rgba(239,68,68,.10);border-color:rgba(239,68,68,.55)}",
 ".c5ho-tr.chg-row .c5ho-pill.new .c5ho-th{color:#fca5a5}",
 ".c5ho-tr.chg-row .c5ho-dlt{display:inline-flex}",
-".c5ho-tr.chg-row .c5ho-arw{grid-area:auto;opacity:1}",
 ".c5ho-tr.same .c5ho-cell{flex-basis:40px;width:40px;border-color:transparent;background:transparent;color:#e2e8f0;font-weight:700;padding:0 1px}",
 ".c5ho-uem{font-size:10px;font-weight:700;color:#8b93a6;line-height:1.35;padding:5px 9px;border-radius:7px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)}",
 /* v265 — IMG_5141: 기존 링크 ↔ 최적 링크 사이 구분선·여백 */
@@ -4185,6 +4181,8 @@ function worldGuard(ctx) {
      · 엔진: DK.HUNT_OPT (core.js 뒤에 붙는 v258 블록) · 스타일: #c5road-style 의 .c5ho-*
    ══════════════════════════════════════════════════════════════════ */
 var HO_ED = { name: null, e: null }, HO_RES = { name: null, r: null };
+/* v267 — 섹션 중앙 화살표: 가로선 없는 무테 둥근 우향 쉐브론(아코디언/셀렉트 쉐브론을 오른쪽으로 90° 돌린 형태) */
+var C5HO_ARW_R = "<svg viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3.5l4.5 4.5L6 12.5'/></svg>";
 function hoNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
 function hoInt(v, lo, hi) { var n = Math.round(hoNum(v)); if (lo != null) n = Math.max(lo, n); if (hi != null) n = Math.min(hi, n); return n; }
 /* v261 — 링크 최적화 아이콘 그리드(공용 · 사냥·보스) — maplescouter '링크 최적화' 스타일
@@ -4383,27 +4381,33 @@ function huntOptBody(ctx) {
       var cls = same ? ' same' : (chg ? ' chg-row' : '');
       var dv = chg ? (Number(optV) - Number(curV)) : 0;
       var lab = hoEsc(label);
+      /* v267 — 행마다 → 반복 없음: 기존 pill(1열) + 최적 pill(3열, 옵션명+숫자 대칭) 두 자식만 */
       return '<div class="c5ho-tr' + cls + '" role="row" data-ho-row="' + kind + ':' + key + '">'
         + '<div class="c5ho-pill old"><span class="c5ho-th">' + lab + '</span>'
         + '<input class="c5ho-cell" type="text" inputmode="numeric" autocomplete="off" data-ho-' + kind + '="' + key + '" value="' + hoEsc(curV) + '" aria-label="기존 ' + (kind === 'h' ? '하이퍼 ' : '유니온 ') + lab + '"></div>'
-        + '<span class="c5ho-arw" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>'
         + '<div class="c5ho-pill new"><span class="c5ho-th">' + lab + '</span>'
         + '<span class="c5ho-out' + (has ? (chg ? ' chg' : ' dim') : ' dim') + '" data-ho-o' + kind + '="' + key + '">' + (has ? hoEsc(optV) : '—') + '</span>'
         + '<span class="c5ho-dlt" data-ho-d' + kind + '="' + key + '">' + (chg ? ((dv > 0 ? '+' : '') + dv) : '') + '</span></div></div>';
     };
     var hoBaHd = '<div class="c5ho-bahd" data-ho-bahd="1"><span class="old">기존</span><span></span><span class="new">최적</span></div>';
+    /* v267 — 섹션(테이블)마다 화살표 딱 1개: 기존·최적 컬럼 사이 세로 정중앙 · 바뀐 행이 있으면 연빨강 틴트 */
+    var hoTbl = function (rowsHtml, anyChg) {
+      return '<div class="c5ho-tbl" role="table">' + rowsHtml
+        + '<span class="c5ho-tbl-ar' + (anyChg ? ' chg' : '') + '" aria-hidden="true">' + C5HO_ARW_R + '</span></div>';
+    };
     h += '<div class="c5ho-secs">';
     h += '<div class="c5ho-legend" data-ho-legend="1">빨강 = 추천이 달라진 항목 · 그대로면 기본 색</div>';
     h += '<div class="c5ho-tblwrap" data-ho-wrap="hyper"' + (inp.includeHyper === false ? ' hidden' : '') + '>'
       + '<div class="c5ho-cap"><span class="c5ho-bdg old">하이퍼</span><span class="c5ho-pno" data-ho-pno="hyperTbl">P' + (Number(inp.hyperPresetNo) || 1) + ' 자동</span></div>'
-      + hoBaHd + '<div class="c5ho-tbl" role="table">';
+      + hoBaHd;
+    var rh = '', hAny = false, rwH = '';
     for (var i = 0; i < rowsH.length; i++) {
       var rk = rowsH[i][0], rl = rowsH[i][1];
       var hv = hSrc && hSrc[rk] != null ? hSrc[rk] : 0;
       var ov = res && res.hyper && res.hyper[rk] != null ? res.hyper[rk] : "";
-      h += hoRow('h', rk, rl, hv, ov);
+      rwH = hoRow('h', rk, rl, hv, ov); rh += rwH; if (rwH.indexOf('chg-row') >= 0) hAny = true;
     }
-    h += '</div></div>';
+    h += hoTbl(rh, hAny) + '</div>';
     var uNone = hoUnionNone(inp, uSrc, rowsU, res);
     if (uNone) {
       /* v266 — 유니온 없는 챌린저스: 큰 카드 대신 얇은 한 줄 안내 바(패딩 최소) */
@@ -4411,14 +4415,15 @@ function huntOptBody(ctx) {
     } else {
       h += '<div class="c5ho-tblwrap" data-ho-wrap="union"' + (inp.includeUnion === false ? ' hidden' : '') + '>'
         + '<div class="c5ho-cap"><span class="c5ho-bdg old">유니온</span><span class="c5ho-pno" data-ho-pno="unionTbl">' + (Number(inp.unionPresetNo) ? 'P' + Number(inp.unionPresetNo) + ' 자동' : '없음') + '</span><span class="c5ho-unit">단위: 칸</span></div>'
-        + hoBaHd + '<div class="c5ho-tbl" role="table">';
+        + hoBaHd;
+      var ru = '', uAny = false, rwU = '';
       for (var j = 0; j < rowsU.length; j++) {
         var uk = rowsU[j][0], ul = rowsU[j][1];
         var uv = uSrc && uSrc[uk] != null ? uSrc[uk] : 0;
         var uo = res && res.union && res.union[uk] != null ? res.union[uk] : "";
-        h += hoRow('u', uk, ul, uv, uo);
+        rwU = hoRow('u', uk, ul, uv, uo); ru += rwU; if (rwU.indexOf('chg-row') >= 0) uAny = true;
       }
-      h += '</div></div>';
+      h += hoTbl(ru, uAny) + '</div>';
     }
     /* v261 — 링크 최적화: 기존 링크(자동으로 불러온 사냥 링크 프리셋) / 최적 링크(보유 링크 중 사냥 점수 상위) 5열 아이콘 그리드 + 추천 칩 */
     h += C5LK.block({ key: 'hunt', mode: 'hunt', d: C.d, od: C.od, cur: (inp.links || []), lkNo: (Number(inp.linkPresetNo) || 0),
@@ -4494,6 +4499,7 @@ function hoRunBtn(acc, ctx) {
   var rowsH = H.hyperRows(C.ci), rowsU = H.unionRows(C.ci);
   for (var a = 0; a < rowsH.length; a++) setHoOut(acc, "oh", r.hyper[rowsH[a][0]], rowsH[a][0], acc.querySelector('[data-ho-h="' + rowsH[a][0] + '"]'));
   for (var b = 0; b < rowsU.length; b++) setHoOut(acc, "ou", r.union[rowsU[b][0]], rowsU[b][0], acc.querySelector('[data-ho-u="' + rowsU[b][0] + '"]'));
+  hoSyncArw(acc);
   setHoOut(acc, "eff", hoF3(r.effPct));
 }
 function setHoOut(acc, kind, val, key, curEl) {
@@ -4517,6 +4523,15 @@ function setHoOut(acc, kind, val, key, curEl) {
         badge.textContent = ch ? ((dv > 0 ? "+" : "") + dv) : "";
       }
     }
+  }
+}
+/* v267 — 섹션 화살표 1개의 틴트: 그 섹션에 바뀐 행(.chg-row)이 하나라도 있으면 연빨강 */
+function hoSyncArw(acc) {
+  if (!acc || !acc.querySelectorAll) return;
+  var tbls = acc.querySelectorAll(".c5ho-tbl"), i;
+  for (i = 0; i < tbls.length; i++) {
+    var ar = tbls[i].querySelector(".c5ho-tbl-ar");
+    if (ar && ar.classList) ar.classList.toggle("chg", !!tbls[i].querySelector(".c5ho-tr.chg-row"));
   }
 }
 function hoOnInput(t) {

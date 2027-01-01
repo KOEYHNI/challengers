@@ -5947,16 +5947,20 @@ const CLASS_COEF_RECON = {
     },
     sp: [0, 1, 4, 11, 25, 45, 70]
   };
-  /* 챔피언의 가호 — 5종 보약, 레벨 n 소모 코인 50*n (누적 25·n(n+1)) — 100코인 → 1+1 실측과 부합 */
+  /* v267 — 챔피언의 가호: 넥슨 공식 가이드(Articles/409) 코인 비용표·수치표 그대로.
+     · 5종(전투) 레벨 0~5 · 레벨별 누적 코인 비용: Lv.0 0 / Lv.1 50 / Lv.2 125 / Lv.3 200 / Lv.4 300 / Lv.5 500 (5종 풀강 = 2,500)
+     · 레벨당 수치: 올스탯 +10·최대 HP +500 / 공마 +5 / 보공 +2% / 방무 +2% / 크뎀 +0.50%
+       → Lv.5: 올스탯 +50·HP +2,500 / 공마 +25 / 보공 +10% / 방무 +10% / 크뎀 +2.50% */
   var CHAMP = [
-    ['all', '올스탯/HP', 20],
-    ['atk', '공마', 2],
-    ['boss', '보공', 1],
+    ['all', '올스탯/HP', 10],
+    ['atk', '공마', 5],
+    ['boss', '보공', 2],
     ['cd', '크뎀', 0.5],
-    ['ignore', '방무', 1]
+    ['ignore', '방무', 2]
   ];
-  var CHAMP_CAP = 10;
-  function champCost(lv) { return 25 * lv * (lv + 1); } /* lv1 50 · lv2 150 · lv3 300 … */
+  var CHAMP_CAP = 5;
+  var CHAMP_COST = [0, 50, 125, 200, 300, 500];
+  function champCost(lv) { lv = Math.max(0, Math.min(CHAMP_CAP, Math.round(Number(lv) || 0))); return CHAMP_COST[lv]; }
 
   var DEF_OPTS = [50, 100, 150, 200, 250, 300, 380];
   var HEXA_KINDS = ['boss', 'atk', 'stat', 'cd', 'ignore', 'dmg'];
@@ -6501,34 +6505,41 @@ const CLASS_COEF_RECON = {
 
   /* ── ③ 챔피언의 가호 ─────────────────────────────────────── */
   function champSolve(m, coins, def) {
-    var budget = Math.max(0, Math.min(300, Math.floor(Number(coins) || 0)));
+    /* v267 — 공식 비용표(누적 0·50·125·200·300·500 · 5종 풀강 2,500) · 5종×Lv.0~5 전수 탐색으로 예산 이하 최적 배분 */
+    var budget = Math.max(0, Math.min(2500, Math.floor(Number(coins) || 0)));
     var keys = CHAMP.map(function (x) { return x[0]; });
     var base = { hyper: {}, union: {}, potion: {}, links: [] };
     function F(a) {
       var parts = { hyper: {}, union: {}, potion: {}, links: [], champ: {} };
-      var per = { all: 20, atk: 2, boss: 1, cd: 0.5, ignore: 1 };
-      parts.champ = { all: (a.all || 0) * 20, atk: (a.atk || 0) * 2, boss: (a.boss || 0) * 1, cd: (a.cd || 0) * 0.5, ignore: (a.ignore || 0) * 1 };
+      parts.champ = {};
+      for (var ci2 = 0; ci2 < CHAMP.length; ci2++) {
+        var ck2 = CHAMP[ci2][0];
+        parts.champ[ck2] = (Number(a[ck2]) || 0) * CHAMP[ci2][2];
+      }
       /* 가호 델타: 카드에 이미 반영된 가호(m.champ)를 빼고 새 배분을 더한다 */
       parts.champ.all -= m.champ.all; parts.champ.atk -= m.champ.atk; parts.champ.boss -= m.champ.boss; parts.champ.cd -= m.champ.cd; parts.champ.ignore -= m.champ.ignore;
       return dealDelta(m, parts, base, def);
     }
-    var cur = {}; keys.forEach(function (k) { cur[k] = 0; });
-    var before = F(cur) || 1e-30;
-    var used = 0, guard = 0;
-    while (guard++ < 200) {
-      var best = null;
-      keys.forEach(function (k) {
-        if (cur[k] >= CHAMP_CAP) return;
-        var extra = champCost(cur[k] + 1) - champCost(cur[k]);
-        if (used + extra > budget) return;
-        var t = Object.assign({}, cur); t[k] = cur[k] + 1;
-        var v = F(t) / F(cur);
-        if (!best || v > best.v + 1e-12) best = { k: k, v: v, extra: extra };
-      });
-      if (!best || best.v <= 1.000000001) break;
-      cur[best.k] += 1; used += best.extra;
-    }
-    return { alloc: cur, usedCoins: used, gainPct: (F(cur) / before - 1) * 100, budget: budget };
+    var zero = {}; keys.forEach(function (k) { zero[k] = 0; });
+    var before = F(zero) || 1e-30;
+    var bestA = null, bestIdx = -1;
+    var a = [];
+    (function rec(i, used) {
+      if (i === keys.length) {
+        var o = {}; for (var q = 0; q < keys.length; q++) o[keys[q]] = a[q] || 0;
+        var v = F(o);
+        if (bestA === null || v > bestIdx + 1e-12) { bestIdx = v; bestA = a.slice(); }
+        return;
+      }
+      for (var lv = 0; lv <= CHAMP_CAP; lv++) {
+        var c = champCost(lv); if (used + c > budget) break;
+        a[i] = lv; rec(i + 1, used + c);
+      }
+      a[i] = 0;
+    })(0, 0);
+    var cur = {}, used = 0;
+    keys.forEach(function (k, i2) { cur[k] = (bestA && bestA[i2]) || 0; used += champCost(cur[k]); });
+    return { alloc: cur, usedCoins: used, gainPct: (bestIdx / before - 1) * 100, budget: budget };
   }
 
   /* ── ④ 무기/보조무기 ─────────────────────────────────────── */

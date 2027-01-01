@@ -511,16 +511,20 @@
 
     /* 환산 · 보스컷 (c5_spec.js) */
     ".c5r-spec{margin:8px 0 2px;padding:10px 11px;border-radius:12px;background:linear-gradient(180deg,rgba(239,68,68,.09),rgba(19,19,19,.94) 68%);border:1px solid rgba(239,68,68,.26)}",
-    ".c5r-spec .sh{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}",
+    /* v267 — 환산 수치 줄: 내부 박스 배경·테두리 없이 바깥 카드와 동일하게(전역 .sh 배경 #141414·padding 10px 12px 덮어씀) */
+    ".c5r-spec .sh{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;background:transparent;border:0;padding:0;border-radius:0;cursor:default}",
     ".c5r-spec .sn{display:block;width:auto;height:auto;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;text-align:left;color:inherit;line-height:1;font-variant-numeric:tabular-nums;font-family:inherit;font-variant-numeric:tabular-nums}",
     ".c5r-spec .sn b{font-size:22px;color:#ffd0d0;letter-spacing:-.02em}",
     ".c5r-spec .sn span{display:block;font-size:9.5px;color:#a5adbf;margin-top:4px;letter-spacing:.04em;font-family:Pretendard,system-ui,sans-serif}",
     ".c5r-spec .sn.dim b{font-size:16px;color:#e2e8f0}",
     ".c5r-spec .tag{margin-left:auto;font-size:9.5px;color:#fda4af;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);white-space:nowrap}",
-    ".c5r-spec .psw{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:9px}",
-    ".c5r-spec .psw .lb{font-size:9.5px;color:#6b7385;margin-right:1px}",
-    ".c5r-ps{appearance:none;-webkit-appearance:none;font:inherit;font-size:10.5px;font-weight:700;line-height:1;padding:6px 9px;border-radius:8px;color:#c8cfdd;background:#141414;border:1px solid #2f2f2f;cursor:pointer;white-space:nowrap}",
-    ".c5r-ps.on{color:#fff;background:#ef4444;border-color:#ef4444}",
+    ".c5r-spec .psw{display:flex;gap:6px;flex-wrap:nowrap;align-items:center;margin-top:9px;min-width:0}",
+    ".c5r-spec .psw .lb{flex:none;font-size:9.5px;color:#6b7385;margin-right:1px}",
+    ".c5r-ps.on{color:#fecaca;background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.55)}",
+    /* v267 — 장비 프리셋: [내실|헥사스탯|가호|무보] 탭과 같은 알약식 캡슐 세그먼트 바(30px · 390px 한 줄) · 활성은 다크 검빨 틴트 */
+    ".c5r-psseg{flex:1 1 auto;display:flex;align-items:center;gap:2px;height:30px;padding:2px;box-sizing:border-box;border-radius:999px;background:#171719;border:1px solid #2b2b30;min-width:0}",
+    ".c5r-ps{flex:1 1 0;min-width:0;appearance:none;-webkit-appearance:none;font:inherit;font-size:10.5px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;height:24px;min-height:0;padding:0 4px;border-radius:999px;color:#9ea6b8;background:transparent;border:1px solid transparent;cursor:pointer;white-space:nowrap}",
+    "#app .c5r-ps{height:24px!important;min-height:0!important;padding:0 4px!important}",
     ".c5r-ps.off{opacity:.42}",
     ".c5r-ps:active{transform:scale(.97)}",
     ".c5r-spec .fn{font-size:9.5px;color:#6b7385;line-height:1.5;margin-top:8px}",
@@ -748,13 +752,15 @@
     ".c5i-skip>summary::after{content:\"\";margin-left:auto;width:16px;height:16px;flex:none;background:center/16px 16px no-repeat url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\");transition:transform .18s ease}",
     ".c5i-skip[open]>summary::after{transform:rotate(180deg)}",
     /* v257 — 공용 다크 검빨 커스텀 셀렉트(C5DD) + 잠재능력 계산기 */
-    ".c5dd{position:relative;display:block;min-width:0;flex:1 1 auto;background:transparent;border:0;padding:0;box-sizing:border-box}",
+    ".c5dd{position:relative;display:block;min-width:0;flex:1 1 auto;background:transparent;border:0;padding:0;box-sizing:border-box;overflow:visible}",
     ".c5dd.c5e-unit,.c5dd.c5sf-sel2{background:transparent!important;border:0!important;padding:0!important;height:auto!important;min-height:0!important}",
     "#app .c5dd-btn.c5sf-sel2{height:30px!important;min-height:30px!important}",
     ".c5dd-btn{width:100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#141416;border:1px solid #2e2e34;color:#f3f5fa;border-radius:8px;padding:0 8px;height:32px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;text-align:left}",
     ".c5dd-btn:focus-visible{outline:2px solid rgba(239,68,68,.55);outline-offset:1px}",
     ".c5dd-lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-    ".c5dd-ar{flex:none;font-size:9px;color:#fda4af}",
+    /* v267 — 셀렉트 화살표: 무테 둥근 코랄 쉐브론 SVG · 열림(.c5dd.open) 시 180° 회전 */
+    ".c5dd-ar{flex:none;width:14px;height:14px;font-size:0;line-height:0;color:transparent;background:center/14px 14px no-repeat url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fca5a5' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\");transition:transform .18s ease}",
+    ".c5dd.open .c5dd-ar{transform:rotate(180deg)}",
     ".c5dd.open .c5dd-btn{border-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.18)}",
     ".c5dd-pop{position:absolute;z-index:80;top:calc(100% + 4px);left:0;min-width:100%;max-width:min(92vw,340px);max-height:236px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#151518;border:1px solid #4a2428;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.72);padding:5px;display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:4px}",
     ".c5dd-pop[hidden]{display:none}",
@@ -778,7 +784,8 @@
     ".c5pot-in{width:100%;box-sizing:border-box;height:32px;background:#141416;border:1px solid #2e2e34;border-radius:8px;color:#f3f5fa;font-family:inherit;font-size:11px;font-weight:800;padding:0 8px;text-align:left}",
     ".c5pot-lab{font-size:10px;font-weight:800;color:#dfe4ee;margin-top:1px}",
     ".c5pot-lab i{font-style:normal;font-size:8.5px;font-weight:600;color:#7b8496;margin-left:3px}",
-    ".c5pot-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}",
+    /* v267 — 재설정 수단 8종: 1열(한 줄에 하나) · 컴팩트 32px · 390px에서 이름 말줄임 없이 전부 표시 */
+    ".c5pot-rows{display:grid;grid-template-columns:1fr;gap:4px}",
     ".c5pot-opt{background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:6px 4px;font-family:inherit;font-size:10px;font-weight:800;cursor:pointer;text-align:center;min-height:30px;white-space:nowrap}",
     ".c5pot-opt.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.18),0 0 10px -4px rgba(239,68,68,.45)}",
 
@@ -787,10 +794,11 @@
     ".c5pot-capseg>button{flex:1 1 0;min-width:0;appearance:none;background:transparent;border:0;color:#b6bdcc;font-family:inherit;font-size:11.5px;font-weight:800;line-height:1;height:28px;min-height:0;border-radius:999px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer}",
     ".c5pot-capseg>button.on{background:linear-gradient(180deg,#ef4444,#c81e1e);color:#fff}",
     "#app .c5pot-capseg>button{min-height:0!important;height:28px!important;padding:0 10px!important}",
-    ".c5pot-chk{display:flex;align-items:center;gap:5px;background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:5px 6px;font-size:10px;font-weight:700;cursor:pointer;min-height:30px;min-width:0}",
+    ".c5pot-chk{display:flex;align-items:center;gap:6px;background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:5px 9px;font-size:10.5px;font-weight:700;cursor:pointer;min-height:32px;min-width:0}",
+    "#app .c5pot-chk{min-height:32px!important}",
     ".c5pot-chk input{width:14px;height:14px;accent-color:#ef4444;margin:0;flex:none}",
     ".c5pot-chk.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca}",
-    ".c5pot-chk span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".c5pot-chk span{min-width:0;overflow:visible;text-overflow:clip;white-space:nowrap}",
     ".c5pot-sw{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;color:#9ea6b8;cursor:pointer}",
     ".c5pot-sw input{width:15px;height:15px;accent-color:#ef4444;margin:0}",
     ".c5pot-hd{display:flex;align-items:center;gap:6px;min-width:0}",
@@ -853,7 +861,8 @@
     /* v259 입력 — 390px 3열 초컴팩트 (390px = 3열 × 4행) */
     ".c5bo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}",
     ".c5bo-f{display:flex;flex-direction:column;gap:2px;min-width:0}",
-    ".c5bo-f>span{font-size:10px;color:#9aa3b8;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}",
+    /* v267 — 라벨 전용 클래스(.c5bo-fl): 예전 `.c5bo-f>span` 이 셀렉트 래퍼(.c5dd span)에도 걸려 overflow:hidden 으로 팝오버를 잘라먹던 버그 */
+    ".c5bo-f>.c5bo-fl{font-size:10px;color:#9aa3b8;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}",
     ".c5bo-in,.c5bo-cell{width:100%;min-width:0;box-sizing:border-box;background:#141416;border:1px solid #2e2e34;color:#f3f5fa;border-radius:7px;padding:0 7px;height:27px;font-family:inherit;font-size:11.5px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}",
     ".c5bo-in:focus,.c5bo-cell:focus{outline:none;border-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.2)}",
     "#app .c5bo-f .c5dd-btn{height:27px!important;min-height:27px!important;font-size:11px;border-radius:7px;padding:0 7px!important}",
@@ -868,20 +877,10 @@
     ".c5bo-chint{margin-left:auto;font-size:9.5px;font-weight:700;color:#8b93a6;white-space:nowrap}",
     ".c5bo-tbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;min-width:0}",
     /* v263 유지 행 = 무거운 박스 없이 라벨 + 옅은 회색 숫자만 · 변경 행 = 기존 → 최적 + 증감 배지 */
-    ".c5bo-tr{display:flex;align-items:center;gap:4px;min-width:0;height:24px}",
-    ".c5bo-tr2{display:flex;gap:4px}",
-    ".c5bo-arw{flex:none;font-size:10px;font-weight:800;color:#6b7385;text-align:center;line-height:1}",
+    /* v267 — 옛 v263 flex 행 규칙 삭제(.c5bo-tr.same .c5bo-arw{display:none} 이 화살표를 지워 최적 pill 이 20px 칸에 들어가던 버그) */
     ".c5bo-th{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".c5bo-cell{flex:0 0 30px;width:30px;height:23px;border-radius:6px;padding:0 3px;box-sizing:border-box}",
     ".c5bo-out{flex:0 0 28px;width:28px;height:22px;display:flex;align-items:center;justify-content:center;padding:0 2px;border-radius:6px;background:transparent;border:1px solid transparent;font-size:11px;font-weight:800;color:#eef1f7;font-variant-numeric:tabular-nums;overflow:hidden}",
-    ".c5bo-out.dim{color:#8b93a6}",
-    ".c5bo-out.chg{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);color:#fecaca}",
     ".c5bo-dlt{display:none;flex:none;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;line-height:1;border-radius:999px;padding:2px 4px;background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.4);color:#fecaca;font-variant-numeric:tabular-nums;white-space:nowrap}",
-    ".c5bo-tr.same .c5bo-arw,.c5bo-tr.same .c5bo-out,.c5bo-tr.same .c5bo-dlt{display:none}",
-    ".c5bo-tr.same .c5bo-cell{flex-basis:26px;width:26px;border-color:transparent;background:transparent;color:#8b93a6;font-weight:700;padding:0 1px}",
-    ".c5bo-tr.chg-row .c5bo-dlt{display:inline-flex}",
-    ".c5bo-tr.chg-row .c5bo-cell{flex-basis:24px;width:24px;color:#8b93a6;border-color:#242428;background:#101012;padding:0 2px}",
-    ".c5bo-tr.chg-row .c5bo-arw{display:inline}",
     ".c5bo-links{font-size:10.5px;color:#9aa3b8;line-height:1.45}",
     ".c5bo-links b{color:#fecaca}",
     ".c5bo-lnote{font-size:10px;color:#8b93a6;margin-top:2px}",
@@ -892,15 +891,21 @@
     ".c5bo-note{font-size:10px;color:#8b93a6;line-height:1.45}",
     ".c5bo-legend{font-size:10px;color:#8b93a6}",
     ".c5bo-legend .g{color:#86efac;font-weight:800}",
-    ".c5bo-hexa{display:flex;flex-direction:column;gap:4px}",
-    ".c5bo-hcore{display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:center;border:1px solid #26262b;border-radius:7px;padding:4px 6px;background:#111113}",
-    ".c5bo-hcore>b{font-size:10px;color:#fda4af;font-weight:800}",
-    ".c5bo-hrow{display:flex;flex-direction:column;gap:1px;min-width:0}",
-    ".c5bo-hrow span{font-size:8.5px;color:#8b93a6;white-space:nowrap}",
-    ".c5bo-hrow b{font-size:10.5px;color:#eef1f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".c5bo-hrow b .was{color:#8b93a6;font-weight:700}",
-    ".c5bo-hrow b.chg{color:#fecaca}",
-    ".c5bo-hrow i{font-style:normal;font-size:9px;color:#8b93a6;font-variant-numeric:tabular-nums}",
+    /* v267 — 헥사스탯: 코어마다 [기존 코어 | 최적 코어] 나란히(레벨 유지 · 옵션 종류만 변경) */
+    ".c5bo-hexa{display:flex;flex-direction:column;gap:6px}",
+    ".c5bo-hhd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:0 2px;font-size:9.5px;font-weight:800;color:#8b93a6;line-height:1.2}",
+    ".c5bo-hhd .new{color:#fca5a5}",
+    ".c5bo-hcore{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch;border:1px solid #26262b;border-radius:8px;padding:5px 6px 6px;background:#111113}",
+    ".c5bo-hcn{grid-column:1 / -1;font-size:10px;color:#fda4af;font-weight:800;line-height:1.2}",
+    ".c5bo-hside{display:flex;flex-direction:column;gap:3px;min-width:0;padding:5px 6px;border-radius:6px;background:#161618;border:1px solid rgba(255,255,255,.075)}",
+    ".c5bo-hside.new.chg{background:rgba(239,68,68,.10);border-color:rgba(239,68,68,.55)}",
+    ".c5bo-hside>em{font-style:normal;font-size:8.5px;font-weight:800;color:#8b93a6;line-height:1.1}",
+    ".c5bo-hside.new.chg>em{color:#fca5a5}",
+    ".c5bo-hrow{display:flex;align-items:baseline;gap:4px;min-width:0}",
+    ".c5bo-hrow span{flex:none;font-size:8.5px;color:#8b93a6;white-space:nowrap}",
+    ".c5bo-hrow b{flex:1 1 auto;min-width:0;font-size:10.5px;color:#eef1f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5bo-hrow b.chg{color:#fca5a5}",
+    ".c5bo-hrow i{flex:none;font-style:normal;font-size:9px;color:#8b93a6;font-variant-numeric:tabular-nums}",
     ".c5bo-plan{border:1px solid #26262b;border-radius:7px;background:#111113}",
     ".c5bo-plan>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:10.5px;font-weight:700;color:#9aa3b8}",
     ".c5bo-plan>summary::-webkit-details-marker{display:none}",
@@ -940,7 +945,7 @@
     /* v259 — 중복 쉐브론 방지: 이 아코디언은 summary::after 하나만 (c5chev span 있으면 숨김) */
     ".c5bo-acc>summary .c5chev{display:none}",
     /* 넓은 화면 — 같은 높이 유지, 글자만 키워 가독성 확보 */
-    "@media(min-width:720px){.c5bo-f>span{font-size:12px}.c5bo-in,.c5bo-cell,.c5bo-out{font-size:12.5px}.c5bo-th{font-size:12px}.c5bo-f .c5dd-btn{font-size:12px!important}.c5bo-ck{font-size:12.5px}.c5bo-tab{font-size:12px}}",
+    "@media(min-width:720px){.c5bo-f>.c5bo-fl{font-size:12px}.c5bo-in,.c5bo-cell,.c5bo-out{font-size:12.5px}.c5bo-th{font-size:12px}.c5bo-f .c5dd-btn{font-size:12px!important}.c5bo-ck{font-size:12.5px}.c5bo-tab{font-size:12px}}",
     /* v260 — 헤더는 섹션 제목 줄(테두리 없음) · 바로 아래 다크 라운드 카드에 중앙 버튼 (IMG_5120 ✨ 추천받기 카드와 동일 레이아웃) */
     ".c5r-sec.c5bo-sec>.c5r-acc.c5bo-acc{border:0;border-radius:0;background:transparent;overflow:visible;margin:8px 0 0}",
     ".c5r-sec.c5bo-sec>.c5r-acc.c5bo-acc>summary{padding:0 2px;display:flex;align-items:center;gap:7px}",
@@ -967,17 +972,22 @@
     /* v266 — IMG_5146·5147: [기존 | → | 최적] 3열 pill 비포·애프터 (사냥 탭과 같은 규격)
        · 34px 균일 pill · 왼쪽 기존 = 기본 다크 · 오른쪽 최적 = 바뀐 행만 검빨 글씨(#fca5a5) + 테두리 rgba(239,68,68,.55) + 증감 배지
        · 가운데 → 는 바뀐 행만 빨간 화살표 표시 · 안 바뀐 행은 기본 다크/무채색 */
-    ".c5bo-tbl{display:flex;flex-direction:column;gap:6px;min-width:0}",
+    /* v267 — [기존 pill] [20px 여백] [최적 pill] 3열 · 섹션(테이블) 세로 정중앙에 화살표 1개만(무테 둥근 우향 쉐브론 · 바뀐 행 있으면 연빨강) */
+    ".c5bo-tbl{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0}",
+    ".c5bo-tbl-ar{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;display:block;color:#8b93a6;pointer-events:none}",
+    ".c5bo-tbl-ar svg{display:block;width:16px;height:16px}",
+    ".c5bo-tbl-ar.chg{color:#fca5a5}",
     ".c5bo-bahd{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:6px;align-items:center;margin:0 0 1px;font-size:9.5px;font-weight:800;color:#8b93a6;line-height:1.2}",
     ".c5bo-bahd .old{justify-self:start;padding-left:3px}",
     ".c5bo-bahd .new{justify-self:start;padding-left:3px;color:#fca5a5}",
     ".c5bo-tr{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);grid-template-areas:none;align-items:center;gap:6px;min-width:0;height:34px;box-sizing:border-box;padding:0;border:0;background:transparent;border-radius:0}",
+    /* v267 — 기존 pill 은 1열 · 최적 pill 은 3열 고정(어떤 경우에도 20px 가운데 칸에 들어가지 않는다) */
+    ".c5bo-tr>.c5bo-pill.old{grid-column:1;grid-row:1}",
+    ".c5bo-tr>.c5bo-pill.new{grid-column:3;grid-row:1}",
     ".c5bo-pill{display:flex;align-items:center;gap:6px;min-width:0;height:34px;box-sizing:border-box;padding:0 11px;border-radius:8px;background:#161618;border:1px solid rgba(255,255,255,.075)}",
     ".c5bo-pill .c5bo-th{grid-area:auto;flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}",
     ".c5bo-pill.old .c5bo-cell{grid-area:auto;flex:0 0 40px;width:40px;height:26px;box-sizing:border-box;padding:0 1px;border:1px solid transparent;border-radius:5px;background:transparent;color:#e2e8f0;font-weight:700;font-size:12.5px;text-align:right}",
     ".c5bo-pill.old .c5bo-cell:focus{outline:none;border-color:#ef4444;background:#101012;box-shadow:none}",
-    ".c5bo-arw{display:inline-flex;align-items:center;justify-content:center;width:20px;height:16px;color:#ef4444;opacity:0}",
-    ".c5bo-arw svg{display:block;width:16px;height:16px}",
     ".c5bo-pill.new .c5bo-out{grid-area:auto;flex:0 0 auto;width:auto;min-width:16px;height:auto;padding:0;border:0;border-radius:0;background:transparent;display:inline-block;text-align:right;font-size:12.5px;font-weight:600;color:#e2e8f0;font-variant-numeric:tabular-nums;overflow:visible}",
     ".c5bo-pill.new .c5bo-out.chg{background:transparent;border:0;color:#fca5a5;font-weight:800}",
     ".c5bo-pill.new .c5bo-out.dim{color:#e2e8f0;font-weight:600}",
@@ -986,7 +996,6 @@
 ".c5bo-tr.chg-row .c5bo-pill.new{background:rgba(239,68,68,.10);border-color:rgba(239,68,68,.55)}",
     ".c5bo-tr.chg-row .c5bo-pill.new .c5bo-th{color:#fca5a5}",
     ".c5bo-tr.chg-row .c5bo-dlt{display:inline-flex}",
-    ".c5bo-tr.chg-row .c5bo-arw{grid-area:auto;opacity:1}",
     ".c5bo-tr.same .c5bo-cell{flex-basis:40px;width:40px;border-color:transparent;background:transparent;color:#e2e8f0;font-weight:700;padding:0 1px}",
     ".c5bo-tr2{display:flex;align-items:center;gap:6px;height:34px;box-sizing:border-box;padding:0 11px;border-radius:8px;background:#161618;border:1px solid rgba(255,255,255,.075)}",
     ".c5bo-tr2 .c5bo-out{grid-area:auto;flex:none;margin-left:auto;width:auto;height:auto;padding:0;border:0;background:transparent;display:inline-block;font-size:12.5px;font-weight:800;color:#e2e8f0;text-align:right}",
@@ -1000,6 +1009,8 @@
     ".c5calc-tab{flex:1 1 0;min-width:0;height:30px;min-height:0;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 2px;border-radius:999px;border:1px solid transparent;background:transparent;color:#9aa3b8;font-family:inherit;font-size:11px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer}",
     "#app .c5calc-tab{height:30px!important;min-height:0!important}",
     ".c5calc-tab .c5calc-ico{width:14px;height:14px;object-fit:contain;display:block;flex:none;border-radius:3px}",
+    ".c5calc-tab .c5calc-sfsvg{width:14px;height:14px;display:flex;align-items:center;justify-content:center;flex:none}",
+    ".c5calc-sfsvg svg{display:block;width:100%;height:100%}",
     ".c5calc-tab span{min-width:0;overflow:hidden;text-overflow:ellipsis}",
     ".c5calc-tab.on{background:linear-gradient(180deg,#ef4444,#c81e1e);border-color:#ef4444;color:#fff}",
     ".c5calc-pane{display:block;min-width:0}",
@@ -1013,7 +1024,7 @@
     ".c5calc-hd .c5sf-sub{flex:1 1 auto;min-width:0}",
     ".c5pot-chk>span{display:flex;align-items:center;gap:4px;min-width:0}",
     ".c5pot-cico{width:15px;height:15px;object-fit:contain;display:block;flex:none}",
-    ".c5pot-mn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    ".c5pot-mn{min-width:0;overflow:visible;text-overflow:clip;white-space:nowrap}"
   ].join("");
 
   var _cssOnce = false;
@@ -2473,7 +2484,7 @@
       + "</div>";
 
     /* 장비 프리셋 선택 — 기본은 내용으로 자동 판정한 보스 세팅 */
-    h += '<div class="psw"><span class="lb">장비 프리셋</span>';
+    h += '<div class="psw"><span class="lb">장비 프리셋</span><span class="c5r-psseg" role="tablist" aria-label="장비 프리셋">';
     h += '<button type="button" class="c5r-ps' + (selV === "auto" ? " on" : "") + '" data-c5spec-ps="auto">'
       + (autoEq && hasPreset(autoEq) ? "자동 · P" + autoEq : "자동") + "</button>";
     for (var i = 0; i < avail.list.length; i++) {
@@ -2482,7 +2493,7 @@
       h += '<button type="button" class="c5r-ps' + (String(n) === selV ? " on" : "") + '" data-c5spec-ps="' + n + '">P' + n + "</button>";
     }
     h += '<button type="button" class="c5r-ps' + (selV === "0" ? " on" : "") + '" data-c5spec-ps="0">장착</button>';
-    h += "</div>";
+    h += "</span></div>";
     h += '<div class="fn">프리셋은 <b>인게임 장비 프리셋(P1~P3)</b>이에요<br>기본은 내용으로 자동 판정한 <b>보스 세팅</b> · '
       + "직접 고른 값은 이 기기에만 저장돼요."
       + (stale ? " <b>저장된 프리셋 번호가 이 캐릭터에 없어 자동으로 되돌렸어요.</b>" : "")
@@ -3005,12 +3016,15 @@
     if (b) { b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = on ? "세부 조정 접기" : "세부 조정 · 입력값 펼치기"; }
     boSetOpen(C, on);
   }
+  /* v267 — 섹션 중앙 화살표: 가로선 없는 무테 둥근 우향 쉐브론(아코디언/셀렉트 쉐브론을 오른쪽으로 90° 돌린 형태) */
+  var C5BO_ARW_R = "<svg viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3.5l4.5 4.5L6 12.5'/></svg>";
   function boCD(id, val, opts, aria) {
     var DD = root.C5DD;
     if (!DD) return "";
     return DD.html({ id: id, value: String(val), options: opts, aria: aria || id, list: true, attrs: 'data-c5bo-dd="' + id + '"' });
   }
-  function boField(label, inner) { return '<label class="c5bo-f"><span>' + label + '</span>' + inner + '</label>'; }
+  /* v267 — <label> 대신 <div>: iOS Safari 에서 label 안 버튼(C5DD)을 누르면 click 이 두 번 와 팝오버가 바로 닫히던 버그 */
+  function boField(label, inner) { return '<div class="c5bo-f"><span class="c5bo-fl">' + label + '</span>' + inner + '</div>'; }
   function boInput(k, v, aria) {
     return '<input class="c5bo-in" type="text" inputmode="numeric" autocomplete="off" data-c5bo-in="' + k + '" value="' + boEsc(v) + '" aria-label="' + boEsc(aria || k) + '">';
   }
@@ -3028,24 +3042,42 @@
     return hh + '</ol></details>';
   }
   /* v259 — 헥사스탯 비교 행: 슬롯별 기존 → 최적 (바뀐 슬롯만 검빨 강조) */
+  /* v267 — 헥사스탯 [기존 코어 | 최적 코어] 나란히 출력: API 실제 보유 코어(1~N번 · 레벨·옵션)를 기존으로, 레벨은 그대로 두고 옵션 종류만 최적화한 최적 코어를 오른쪽에 */
   function boHexaHtml(inp, r2) {
-    var cur = (inp && inp.hexa) || [], best = (r2 && r2.best) ? r2.best : cur, hh = "";
-    for (var cc = 0; cc < best.length; cc++) {
-      hh += '<div class="c5bo-hcore"><b>' + (cc + 1) + '코어</b>';
+    var cur = (inp && inp.hexa) || [], before = (r2 && r2.best && r2.before) ? r2.before : cur, best = (r2 && r2.best) ? r2.best : null;
+    var TN = (root.DK && root.DK.HEXA_TYPE_NAME) || {};
+    if (!before.length) return '<div class="c5bo-note">보유한 헥사스탯 코어 정보가 없어요 — 6차 전직 후 헥사스탯 코어를 개방하면 여기에 표시돼요.</div>';
+    var hh = '<div class="c5bo-hhd" data-c5bo-hhd="1"><span class="old">기존 코어</span><span class="new">최적 코어</span></div>';
+    for (var cc = 0; cc < before.length; cc++) {
+      var oc = before[cc] || [], bc = (best && best[cc]) ? best[cc] : oc;
+      var anyChg = !!(best && oc.some(function (x, j) { return String(x.k) !== String((bc[j] || {}).k); }));
+      hh += '<div class="c5bo-hcore" data-c5bo-hcore="' + (cc + 1) + '"><b class="c5bo-hcn">' + (cc + 1) + '코어</b>';
+      hh += '<div class="c5bo-hside old" data-c5bo-hb="old"><em>기존</em>';
       for (var sj = 0; sj < 3; sj++) {
-        var slotName = sj === 0 ? "메인" : ("에디셔널" + sj);
-        var b = (best[cc] && best[cc][sj]) ? best[cc][sj] : { k: "", lv: 0 }, c = (cur[cc] && cur[cc][sj]) ? cur[cc][sj] : null, lv = b.lv;
-        var bn = b.k ? (root.DK.HEXA_TYPE_NAME[b.k] || b.k) : "—";
-        if (r2 && c && String(c.k) !== String(b.k)) {
-          var cn = c.k ? (root.DK.HEXA_TYPE_NAME[c.k] || c.k) : "—";
-          hh += '<div class="c5bo-hrow"><span>' + slotName + '</span><b class="chg"><span class="was">' + boEsc(cn) + '</span> → ' + boEsc(bn) + '</b><i>Lv.' + boEsc(lv) + '</i></div>';
-        } else {
-          hh += '<div class="c5bo-hrow"><span>' + slotName + '</span><b>' + boEsc(bn) + '</b><i>Lv.' + boEsc(lv) + '</i></div>';
-        }
+        var c0 = oc[sj] || { k: "", lv: 0 };
+        hh += '<div class="c5bo-hrow"><span>' + (sj === 0 ? "메인" : ("에디셔널" + sj)) + '</span><b>' + boEsc(c0.k ? (TN[c0.k] || c0.k) : "—") + '</b><i>Lv.' + boEsc(c0.lv) + '</i></div>';
       }
-      hh += '</div>';
+      hh += '</div><div class="c5bo-hside new' + (anyChg ? ' chg' : '') + '" data-c5bo-hb="new"><em>최적</em>';
+      for (var sk = 0; sk < 3; sk++) {
+        var b0 = bc[sk] || { k: "", lv: 0 }, o0 = oc[sk] || { k: "" };
+        var chg0 = !!(best && String(o0.k) !== String(b0.k));
+        hh += '<div class="c5bo-hrow"><span>' + (sk === 0 ? "메인" : ("에디셔널" + sk)) + '</span><b' + (chg0 ? ' class="chg"' : '') + '>' + boEsc(b0.k ? (TN[b0.k] || b0.k) : "—") + '</b><i>Lv.' + boEsc(b0.lv) + '</i></div>';
+      }
+      hh += '</div></div>';
     }
     return hh;
+  }
+  /* v267 — 챔피언의 가호 레벨 → 실제 증가 옵션 수치 문자열 (공식: 올스탯 +10·HP +500 / 공마 +5 / 보공 +2% / 방무 +2% / 크뎀 +0.50% per Lv) */
+  function boChampTxt(key, lv) {
+    lv = Math.max(0, Math.min(5, Math.round(Number(lv) || 0)));
+    if (!lv) return "0";
+    var s = "Lv." + lv + "  ";
+    if (key === "all") return s + "+" + (10 * lv) + " / +" + comma(500 * lv);
+    if (key === "atk") return s + "+" + (5 * lv);
+    if (key === "boss") return s + "+" + (2 * lv) + "%";
+    if (key === "ignore") return s + "+" + (2 * lv) + "%";
+    if (key === "cd") return s + "+" + (0.5 * lv).toFixed(2) + "%";
+    return s;
   }
   function bossOptBody(ctx) {
     var C = boCtxNow(ctx), B = C.B;
@@ -3130,40 +3162,48 @@
         var dv = chg ? (Number(optV) - Number(curV)) : 0;
         var pre = kind === 'h' ? '하이퍼 ' : (kind === 'u' ? '유니온 ' : '보약 ');
         var lab = boEsc(label);
+        /* v267 — 행마다 → 반복 없음: 기존 pill(1열) + 최적 pill(3열, 옵션명+숫자 대칭) 두 자식만 */
         return '<div class="c5bo-tr' + cls + '" role="row" data-c5bo-row="' + kind + ':' + key + '">'
           + '<div class="c5bo-pill old"><span class="c5bo-th">' + lab + '</span>'
           + '<input class="c5bo-cell" type="text" inputmode="numeric" autocomplete="off" data-c5bo-' + kind + '="' + key + '" value="' + boEsc(curV) + '" aria-label="기존 ' + pre + lab + '"></div>'
-          + '<span class="c5bo-arw" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>'
           + '<div class="c5bo-pill new"><span class="c5bo-th">' + lab + '</span>'
           + '<span class="c5bo-out' + (has ? (chg ? ' chg' : ' dim') : ' dim') + '" data-c5bo-o' + kind + '="' + key + '">' + (has ? boEsc(optV) : '—') + '</span>'
           + '<span class="c5bo-dlt" data-c5bo-d' + kind + '="' + key + '">' + (chg ? ((dv > 0 ? '+' : '') + dv) : '') + '</span></div></div>';
       };
       var boBaHd = '<div class="c5bo-bahd" data-c5bo-bahd="1"><span class="old">기존</span><span></span><span class="new">최적</span></div>';
+      /* v267 — 섹션(테이블)마다 화살표 딱 1개: 기존·최적 컬럼 사이 세로 정중앙 · 바뀐 행이 있으면 연빨강 틴트 */
+      var boTbl = function (rowsHtml, anyChg) {
+        return '<div class="c5bo-tbl" role="table">' + rowsHtml
+          + '<span class="c5bo-tbl-ar' + (anyChg ? ' chg' : '') + '" aria-hidden="true">' + C5BO_ARW_R + '</span></div>';
+      };
       h += '<div class="c5bo-secs">';
       h += '<div class="c5bo-legend" data-c5bo-legend="1">빨강 = 추천이 달라진 항목 · 그대로면 기본 색</div>';
-      h += '<div class="c5bo-tblwrap" data-c5bo-wrap="hyper"><div class="c5bo-cap"><span class="c5bo-bdg old">하이퍼</span><span class="c5bo-pno" data-c5bo-pno="hyperTbl">P' + bhpNo + ' 자동</span></div>' + boBaHd + '<div class="c5bo-tbl" role="table">';
+      h += '<div class="c5bo-tblwrap" data-c5bo-wrap="hyper"><div class="c5bo-cap"><span class="c5bo-bdg old">하이퍼</span><span class="c5bo-pno" data-c5bo-pno="hyperTbl">P' + bhpNo + ' 자동</span></div>' + boBaHd;
+      var bh = '', bAny = false, rwH = '';
       for (var a = 0; a < rowsH.length; a++) {
         var hk = rowsH[a][0], hv0 = inp.hyper[hk] == null ? 0 : inp.hyper[hk], ho0 = (r1 && r1.hyper && r1.hyper[hk] != null) ? r1.hyper[hk] : null;
-        h += boRow('h', hk, rowsH[a][1], hv0, ho0);
+        rwH = boRow('h', hk, rowsH[a][1], hv0, ho0); bh += rwH; if (rwH.indexOf('chg-row') >= 0) bAny = true;
       }
-      h += '</div></div>';
+      h += boTbl(bh, bAny) + '</div>';
       if (boUnionNone(inp, rowsU, r1)) {
         /* v266 — 유니온 없는 챌린저스: 큰 카드 대신 얇은 한 줄 안내 바(패딩 최소) */
         h += '<div class="c5bo-uem" data-c5bo-wrap="union" data-c5bo-uem="1">챌린저스 월드에서는 유니온을 사용하지 않아요.</div>';
       } else {
-        h += '<div class="c5bo-tblwrap" data-c5bo-wrap="union"><div class="c5bo-cap"><span class="c5bo-bdg old">유니온</span><span class="c5bo-pno" data-c5bo-pno="unionTbl">P' + (Number(inp.unionPresetNo) || 1) + ' 자동</span></div>' + boBaHd + '<div class="c5bo-tbl" role="table">';
+        h += '<div class="c5bo-tblwrap" data-c5bo-wrap="union"><div class="c5bo-cap"><span class="c5bo-bdg old">유니온</span><span class="c5bo-pno" data-c5bo-pno="unionTbl">P' + (Number(inp.unionPresetNo) || 1) + ' 자동</span></div>' + boBaHd;
+        var bu = '', uAny = false, rwU = '';
         for (var b2 = 0; b2 < rowsU.length; b2++) {
           var uk = rowsU[b2][0], uv0 = inp.union[uk] == null ? 0 : inp.union[uk], uo0 = (r1 && r1.union && r1.union[uk] != null) ? r1.union[uk] : null;
-          h += boRow('u', uk, rowsU[b2][1], uv0, uo0);
+          rwU = boRow('u', uk, rowsU[b2][1], uv0, uo0); bu += rwU; if (rwU.indexOf('chg-row') >= 0) uAny = true;
         }
-        h += '</div></div>';
+        h += boTbl(bu, uAny) + '</div>';
       }
-      h += '<div class="c5bo-tblwrap" data-c5bo-wrap="potion"><div class="c5bo-cap"><span class="c5bo-bdg old">보약</span></div>' + boBaHd + '<div class="c5bo-tbl" role="table">';
+      h += '<div class="c5bo-tblwrap" data-c5bo-wrap="potion"><div class="c5bo-cap"><span class="c5bo-bdg old">보약</span></div>' + boBaHd;
+      var bp = '', pAny = false, rwP = '';
       for (var pk = 0; pk < B.POT.order.length; pk++) {
         var pkey = B.POT.order[pk], pv0 = inp.potion[pkey] == null ? 0 : inp.potion[pkey], po0 = (r1 && r1.potion && r1.potion[pkey] != null) ? r1.potion[pkey] : null;
-        h += boRow('p', pkey, B.POT.label[pkey], pv0, po0);
+        rwP = boRow('p', pkey, B.POT.label[pkey], pv0, po0); bp += rwP; if (rwP.indexOf('chg-row') >= 0) pAny = true;
       }
-      h += '</div></div>';
+      h += boTbl(bp, pAny) + '</div>';
       /* v261 — 링크 최적화: 기존 링크(불러온 보스 링크 프리셋) / 최적 링크 5열 아이콘 그리드 + 추천 칩 (v263 섹션 카드) */
       h += (root.C5LK ? root.C5LK.block({ key: 'boss', mode: 'boss', d: C.d, od: C.od, cur: (inp.links || []), lkNo: blkNo,
         note: '보스 추천은 보공·데미지·크뎀·방무 링크를 먼저 봐요(우리 기준 점수).' }) : '');
@@ -3192,15 +3232,15 @@
     if (inp) {
       var r3 = res && res.champ ? res.champ : null;
       h += '<div class="c5bo-grid">' + boField("투자 챔피언 코인", boInput("champCoins", inp.champCoins || 0)) + '</div>';
-      h += '<div class="c5bo-tblwrap"><div class="c5bo-cap"><span class="c5bo-bdg new">최적 최종 보약</span></div><div class="c5bo-tbl">';
+      h += '<div class="c5bo-tblwrap"><div class="c5bo-cap"><span class="c5bo-bdg new">최적 챔피언의 가호</span></div><div class="c5bo-tbl">';
       for (var c3 = 0; c3 < B.CHAMP.length; c3++) {
         var ck = B.CHAMP[c3][0], cl = B.CHAMP[c3][1];
         h += '<div class="c5bo-tr c5bo-tr2"><span class="c5bo-th">' + boEsc(cl === "올스탯/HP" ? "올스탯/HP" : cl) + '</span>'
-          + '<span class="c5bo-out" data-c5bo-co="' + ck + '">' + (r3 && r3.alloc ? boEsc(r3.alloc[ck]) : "—") + '</span></div>';
+          + '<span class="c5bo-out" data-c5bo-co="' + ck + '">' + (r3 && r3.alloc ? boEsc(boChampTxt(ck, r3.alloc[ck])) : "—") + '</span></div>';
       }
       h += '</div></div>';
       h += '<div class="c5bo-effc"><span>최종뎀 상승량</span><b data-c5bo-res="champEff">' + (r3 ? boPctTxt(r3.gainPct) : "= 0%") + '</b>'
-        + (r3 ? '<i class="c5bo-used">사용 코인 ' + boEsc(r3.usedCoins) + ' / ' + boEsc(r3.budget) + '</i>' : '') + '</div>';
+        + '<i class="c5bo-used" data-c5bo-used="1">' + (r3 ? '사용 코인 ' + boEsc(r3.usedCoins) + ' / ' + boEsc(r3.budget) : '') + '</i></div>';
     }
     h += '</div>';
 
@@ -3256,7 +3296,7 @@
     inp.unionCells = boInt(qv('[data-c5bo-in="unionCells"]', inp.unionCells), 0, 9999);
     inp.extraPotion = boInt(qv('[data-c5bo-in="extraPotion"]', inp.extraPotion), 0, 999);
     inp.extraLink3 = boInt(qv('[data-c5bo-in="extraLink3"]', inp.extraLink3), 0, 99);
-    inp.champCoins = boInt(qv('[data-c5bo-in="champCoins"]', inp.champCoins || 0), 0, 300);
+    inp.champCoins = boInt(qv('[data-c5bo-in="champCoins"]', inp.champCoins || 0), 0, 2500);
     var dv = qdd("c5bo-def", "auto");
     if (dv === "auto" || dv === "") { inp.defenseAuto = true; inp.defense = (C.od && Number(C.od.hexa) >= 50000) ? 380 : 300; }
     else { inp.defenseAuto = false; inp.defense = boInt(dv, 0, 380); }
@@ -3303,6 +3343,7 @@
       for (i = 0; i < rowsH.length; i++) boCmp(acc, '[data-c5bo-oh="' + rowsH[i][0] + '"]', r.hyper[rowsH[i][0]], acc.querySelector('[data-c5bo-h="' + rowsH[i][0] + '"]'));
       for (i = 0; i < rowsU.length; i++) boCmp(acc, '[data-c5bo-ou="' + rowsU[i][0] + '"]', r.union[rowsU[i][0]], acc.querySelector('[data-c5bo-u="' + rowsU[i][0] + '"]'));
       for (i = 0; i < B.POT.order.length; i++) boCmp(acc, '[data-c5bo-op="' + B.POT.order[i] + '"]', r.potion[B.POT.order[i]], acc.querySelector('[data-c5bo-p="' + B.POT.order[i] + '"]'));
+      boSyncArw(acc);
       boSet(acc, '[data-c5bo-res="mainEff"]', boPctTxt(r.effPct));
     } else if (which === "hexa") {
       r = B.hexaSolve(m, inp.hexa, inp.defense, inp.hexaCoreCount);
@@ -3317,8 +3358,9 @@
     } else if (which === "champ") {
       r = B.champSolve(m, inp.champCoins || 0, inp.defense);
       BO_RES = { name: C.name, r: Object.assign({}, (BO_RES.name === C.name && BO_RES.r) ? BO_RES.r : {}, { champ: r }) };
-      for (var c3 = 0; c3 < B.CHAMP.length; c3++) boSet(acc, '[data-c5bo-co="' + B.CHAMP[c3][0] + '"]', r.alloc[B.CHAMP[c3][0]]);
+      for (var c3 = 0; c3 < B.CHAMP.length; c3++) boSet(acc, '[data-c5bo-co="' + B.CHAMP[c3][0] + '"]', boChampTxt(B.CHAMP[c3][0], r.alloc[B.CHAMP[c3][0]]));
       boSet(acc, '[data-c5bo-res="champEff"]', boPctTxt(r.gainPct));
+      boSet(acc, '[data-c5bo-used]', '사용 코인 ' + r.usedCoins + ' / ' + r.budget);
     } else if (which === "weapon") {
       r = B.weaponSolve(m, inp);
       BO_RES = { name: C.name, r: Object.assign({}, (BO_RES.name === C.name && BO_RES.r) ? BO_RES.r : {}, { weapon: r }) };
@@ -3350,6 +3392,15 @@
         var dv = (has && cur !== "" && isFinite(Number(s)) && isFinite(Number(cur))) ? (Number(s) - Number(cur)) : 0;
         badge.textContent = ch ? ((dv > 0 ? "+" : "") + dv) : "";
       }
+    }
+  }
+  /* v267 — 섹션 화살표 1개의 틴트: 그 섹션에 바뀐 행(.chg-row)이 하나라도 있으면 연빨강 */
+  function boSyncArw(acc) {
+    if (!acc || !acc.querySelectorAll) return;
+    var tbls = acc.querySelectorAll(".c5bo-tbl"), i;
+    for (i = 0; i < tbls.length; i++) {
+      var ar = tbls[i].querySelector(".c5bo-tbl-ar");
+      if (ar && ar.classList) ar.classList.toggle("chg", !!tbls[i].querySelector(".c5bo-tr.chg-row"));
     }
   }
   function boOnInput(t) {
@@ -3671,10 +3722,26 @@
     return '<section class="c5r-sec c5sf-sec">' + inner + '</section>';
   }
   /* v265 — 계산기 탭 상단 서브탭 아이콘(이모지 대신 실제 이미지): 스타포스 강화 UI 별 · 큐브(c5_icons) · 챌린저스 엠블럼 · 어둠의 흔적 */
-  var CALC_SF_ICO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAACkklEQVR4nO3YT28TRxjH8Y83u7WdpuFfRVElqNpCEBEgox4QN659Ae2xl76x8hKqXjn10EulKlIrcwAOCIRy4L+iJJYdm8M8o5320BBA3kt+0mjWs2vPd37zjPU821NoMR5V6GMFdfQN9rGHClfwI37G5/5f/+AX/IrHMbYe/RzTaHNMe5tb87qAqWPyJiZuCrABZgF7BhffAQau4qv4zrMYawqgKtoM1WI8mtQFzKAAaYqHBzgIsDWcx+V3gMm6iHN4LjmdgabRr8T1BP06tql0pdFuVxXXw/h8Dt9g4whAG/gar/EqFjeRHMowTYyrtTFTwpQurUrOnJLsv4ZPjgD0rbR1O3iKNwGXVQXgAPt1MVgqu9MEzNlY5XV8dwSYrFuSEwMpuHMgHxRzzaHubW7tLcajqdalftwsnfsyQG7ji/cA2tQ6vivFU966PSm2JmhPmX+7lMHWtKfq1nvCZF2Stm07gHalhU+kha9gXi/Go42YvCn6dSl2zkhxcxMXPgAm60YAzeO33wTkjjhpNX4KgAyxFm0VJ6WT9elHgMn6XlrgdgGzI23dTm8xHi0+4mQfrP+ers51DHSYjoEO0zHQYToGOkwV7nYNUarCb7ijzXm71LjGlpQKrOKHDmEW+L3CSzzBPdzvEOgPPMipY853/8SLDmAe4m9sV1JilNPKB/hLsm9ZeiaFzSO8zhn/VFud7kqOLUu7xbx7+X8o10h9bda4LK1JdV+DqpKy/1ylDqX6q7dEoNMx5xArua7OZe1A+zJgmVoV1WsO6pm2FusCaF2UQRloP24McaIDoBOSGQf5lM3ixiDasrUeQLPs0FQK7mEHMPCZeE1T9Ta3cjlLCq6uNKTNh/Ip63fDguTQ9C32B6GdghEVbgAAAABJRU5ErkJggg==";
-  var CALC_TRACE_ICO = "data:image/png;base64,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";
+  /* v267 — 캘린더/계산기 스타포스 3D 패싯 별(favStarSvg 와 같은 10면 별)을 노란 골드 그라데이션으로.
+     · gradient id 는 c5sfLit / c5sfDim (고유 id) · 빛 받는 5면 [1, 3, 5, 8, 9] */
+  var C5SF_D = "M12 3.1 L14.44 9.04 L20.84 9.53 L15.95 13.68 L17.47 19.92 L12 16.55 L6.53 19.92 L8.05 13.68 L3.16 9.53 L9.56 9.04 Z";
+  var C5SF_TRI = ["M12 12.4 L12 3.1 L14.44 9.04 Z", "M12 12.4 L14.44 9.04 L20.84 9.53 Z", "M12 12.4 L20.84 9.53 L15.95 13.68 Z", "M12 12.4 L15.95 13.68 L17.47 19.92 Z", "M12 12.4 L17.47 19.92 L12 16.55 Z", "M12 12.4 L12 16.55 L6.53 19.92 Z", "M12 12.4 L6.53 19.92 L8.05 13.68 Z", "M12 12.4 L8.05 13.68 L3.16 9.53 Z", "M12 12.4 L3.16 9.53 L9.56 9.04 Z", "M12 12.4 L9.56 9.04 L12 3.1 Z"];
+  var C5SF_LIT = [1, 3, 5, 8, 9];
+  function c5sfStarSvg(sz) {
+    sz = sz || 14;
+    var s = '<svg class="c5calc-sfsvg" viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" aria-hidden="true" focusable="false"><defs>'
+      + '<linearGradient id="c5sfLit" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="17" y2="20"><stop offset="0" stop-color="#fef9c3"/><stop offset=".34" stop-color="#fde047"/><stop offset=".72" stop-color="#facc15"/><stop offset="1" stop-color="#eab308"/></linearGradient>'
+      + '<linearGradient id="c5sfDim" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="18" y2="21"><stop offset="0" stop-color="#f59e0b"/><stop offset=".5" stop-color="#d97706"/><stop offset="1" stop-color="#92400e"/></linearGradient></defs>';
+    for (var i = 0; i < 10; i++) s += '<path d="' + C5SF_TRI[i] + '" fill="url(#' + (C5SF_LIT.indexOf(i) >= 0 ? 'c5sfLit' : 'c5sfDim') + ')"/>';
+    s += '<path d="' + C5SF_D + '" fill="none" stroke="rgba(146,64,14,.85)" stroke-width=".45" stroke-linejoin="round"/>'
+      + '<path d="M12 3.1 L9.56 9.04 L3.16 9.53" fill="none" stroke="#ffffff" stroke-opacity=".6" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<ellipse cx="11" cy="8.6" rx="1.35" ry="1.9" fill="#ffffff" opacity=".42" transform="rotate(-24 11 8.6)"/></svg>';
+    return s;
+  }
+  /* v267 — 해방 일정 아이콘: 대적자의 힘(80003909) 투명 누끼 PNG(60×60 · downloads/adversary_icon_cutout.png) */
+  var CALC_TRACE_ICO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAYAAAA6/NlyAAADR0lEQVR4nO2b3ZHjIBCE0dUl4BScglNwCpuCnIJDUApSCk5BKWwKTkEhcA9isGimNVjrrboq6JctLAQUH/MDYp1ralLl3cV7d/H0+TB6P4zxue/P3vdnXob6v6U/v93B/6a/R1/s3Hfn3Ep6W1aE1KwyPNTbL+hXVXWEs9kRO+rut0Mzunl/LffntMPpuf/7MDqt/9JxsPGLqiNMbRhn6ihZRlSEz+P7hJRF1lIjLLJmGmeUkS2VRXrTjzqOTf3dfhph1M5My+9pfSHlLmvZfRcNJNaf9PrWOErVCDNRovD7uzPOZLVX2g/G7UbYkjXjMd5OUGE67ZeD0EuX9p+1QzKyeglbmYrldY/GX1Fsd/pMe27o17+wIqojTHdLsYJhMzRnDjYq5HCFsLLrF7U9i3RB9Ghe2jlXnpOiMtJC7E1ZuyvzfWNFNsLKbiUpMx32pkZ7Fmkcn2Xz1RHOvbQLZ8UhjB0lx+K2d4GAexbVL+4PMjxpv3lp9sA6XWSyyGJZSLD4TPthp55u3+YbYZH/Sk8gTG8JcfdVDpmT01fGi8gJfi8jHcmG8brHslu/XsLZ6d/DIJrZ0L43Hk76/rdbnmp93g/xIY90JbFMsV7Cm/PeZLfUGw3ku6TwO5C9L0toXCePpDEPYD6EjQ8yw5hv1Es4fo2Hs6jxK/W2TJ/KpaMN45kY0Qjema0QUb2Eu+m5ftEPpKPtPFKbY7aEGQ6Lu5asdvJ9tz4++N7sq82lo/eyvu+KNxTTymbWKLM4zLy3Vc7Go5PNvjbWS1hE72iEqbyFGUbSecP7GVTsj5Bk7QnZkcVrPAGpfT/MbZicZSEBIT4W2mA+gP362D6+txl/Mt5mw0G2DZMT/VifkCj1tqVkGVEcl3XPqzrCr1ya3Ixl59Fok9HGrhJXwy5o1m04I3uVOL2+P87GGdjBmwb1En7djk33w8xb01x5TotCDkkj2W7G3dj+7swaX7sBEFR8x8P6xhRtcE5z5kg2PL/NOtksTgdfkJNPx5PpvuaA7E5mI8wkcQ3jdHwupK5QFptFG37bpldhnM3uppC7HaLqCGvrXI3HbGYtm6Y2GgfwM7K0f5JxaUu69J81Suurx7/K+1j/U/03VaV/z5FP+EyFy4UAAAAASUVORK5CYII=";
   var CALC_TABS = [
-    ["sf", "스타포스", CALC_SF_ICO],
+    ["sf", "스타포스", "sf3d"],
     ["pot", "잠재능력", "cube"],
     ["tier", "챌섭 티어", "assets/challengers-logo.png"],
     ["lib", "해방 일정", CALC_TRACE_ICO]
@@ -3693,7 +3760,7 @@
       var tk = CALC_TABS[ti][0], tl = CALC_TABS[ti][1], src = calcTabSrc(CALC_TABS[ti][2]);
       var on = ti === 0;
       h += '<button type="button" class="c5calc-tab' + (on ? ' on' : '') + '" role="tab" id="c5calc-tab-' + tk + '" aria-selected="' + (on ? 'true' : 'false') + '" aria-controls="c5calc-pane-' + tk + '" data-calc-tab="' + tk + '"' + (on ? '' : ' tabindex="-1"') + '>'
-        + (src ? '<img class="c5calc-ico" src="' + src + '" alt="" width="14" height="14">' : '') + '<span>' + tl + '</span></button>';
+        + (tk === "sf" ? '<span class="c5calc-ico c5calc-sfsvg" aria-hidden="true">' + c5sfStarSvg(14) + '</span>' : (src ? '<img class="c5calc-ico" src="' + src + '" alt="" width="14" height="14"' + (tk === "lib" ? ' style="image-rendering:pixelated"' : '') + '>' : '')) + '<span>' + tl + '</span></button>';
     }
     h += '</div>';
     h += '<div class="c5calc-panes">';
@@ -3715,7 +3782,7 @@
       + '<section class="c5r-sec c5r-sec-calc">'
       + '<div class="c5r-calcgrp" data-c5r-calc="lib">'
       + '<div class="c5r-acc c5calc-card" id="c5lib-acc">'
-      + '<div class="c5r-acc-h c5calc-hd"><img class="c5calc-ico" src="' + CALC_TRACE_ICO + '" alt="" width="15" height="15"><b>해방 일정 계산기</b>'
+      + '<div class="c5r-acc-h c5calc-hd"><img class="c5calc-ico" src="' + CALC_TRACE_ICO + '" alt="" width="15" height="15" style="image-rendering:pixelated"><b>해방 일정 계산기</b>'
       + '<span class="c5sf-sub">흔적 · 패스 · 파티 인원</span></div>'
       + '<div class="c5r-acc-b">' + libBody(ctx) + '</div>'
       + '</div></div></section></div>';

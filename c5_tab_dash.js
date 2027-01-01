@@ -1845,7 +1845,7 @@
   function minimalCard(){
     var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
       + '<div class="c5d-mincard">'
-      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=266" alt="메이플 가이드" aria-hidden="true">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=267" alt="메이플 가이드" aria-hidden="true">'
       + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
       + '<div class="c5d-minform">'
       + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'
@@ -6359,7 +6359,7 @@
     ".c5hx-sum1 b{font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:#dfe4ee;white-space:normal;line-height:1.3}",
     ".c5hx-sum1 .c5d-cnt{margin-left:auto;flex:none}",
     ".c5hx-sum2{grid-column:1/3;font-size:9.5px;color:#7c8398;line-height:1.45}",
-    ".c5hx-fold>summary::after{grid-column:2;grid-row:1;width:20px;height:20px;background-size:16px 16px;opacity:.95;margin-left:0}",
+    ".c5hx-fold>summary::after{grid-column:2;grid-row:1 / span 2;align-self:center;width:16px;height:16px;background-size:16px 16px;opacity:1;margin-left:0}",
     ".c5hx-fold>.c5d-detbody{width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:10px 12px 12px;overflow:hidden}",
     ".c5hx{margin-top:2px;display:flex;flex-direction:column;gap:8px;min-width:0;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden}",
     ".c5hx-card{background:transparent;border:0;border-radius:0;padding:2px 0 0;",
@@ -6670,7 +6670,8 @@
     ".c5d-det[open]>summary{border-bottom:1px solid #262626}",
     /* 카드 전체를 접는 제목줄 (5차 코강 — 기본 접힘) */
     ".c5d-fold{margin-top:0;border:0;background:transparent;overflow:visible;border-radius:0}",
-    ".c5d-fold>summary{padding:0 2px 2px;align-items:baseline}",
+    /* v267 — c5hx-fold 카드(쉐브론 우측 여백 12px)와 X좌표 정렬: c5d-card 안쪽이 12px 좁으므로 오른쪽 패딩 0 · 세로 중심(align-items:center) */
+".c5d-fold>summary{padding:0 0 2px 2px;align-items:center}",
     ".c5d-fold>summary span{font-size:12px;font-weight:800;letter-spacing:-.01em}",
     ".c5d-fold[open]>summary{border-bottom:1px solid #262626;padding-bottom:6px}",
     ".c5d-fold .c5d-detbody{padding:10px 0 0}",
@@ -7122,7 +7123,7 @@
     ".c5d-sun-prob{margin-top:6px;border-radius:8px;background:rgba(17,17,17,.72);border:1px solid rgba(251,191,36,.25)}",
     ".c5d-sun-prob>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;padding:6px 9px;cursor:pointer;font-size:11px;font-weight:800;color:#fde68a;-webkit-tap-highlight-color:transparent}",
     ".c5d-sun-prob>summary::-webkit-details-marker{display:none}",
-    ".c5d-sun-prob>summary .ar{width:16px;height:16px;font-size:0;line-height:0;color:transparent;flex:none;transition:transform .18s ease;background:center/16px 16px no-repeat url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fbbf24' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\")}",
+    ".c5d-sun-prob>summary .ar{width:16px;height:16px;font-size:0;line-height:0;color:transparent;flex:none;transition:transform .18s ease;background:center/16px 16px no-repeat url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\")}",
     ".c5d-sun-prob[open]>summary .ar{transform:rotate(180deg)}",
     ".c5d-sun-ptw{margin:0 8px;overflow-x:auto;-webkit-overflow-scrolling:touch}",
     ".c5d-sun-pt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;line-height:1.3}",
