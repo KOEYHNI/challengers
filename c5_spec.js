@@ -1083,6 +1083,21 @@
     periodic: periodic,
     /* v241 — 지금 페이로드의 세트 옵션표(recon.sets) — 가격 추천의 세트 효과 변동 계산이 API 최신 표를 먼저 쓰게 */
     reconSets: function () { var p = ST.payload; return (p && p.recon && p.recon.sets && p.recon.sets.length) ? p.recon.sets : null; },
+    /* v258 — 사냥·보스 세팅 최적화 입력 묶음(스펙 페이로드·자동 보스 조합·RECON 깡스탯 카드·스탯창 값) */
+    optData: function () {
+      var p = ST.payload; if (!p) return null;
+      var E = DK(); var pick = {};
+      try { pick = E.pickPresets(p) || {}; } catch (e) { pick = {}; }
+      var sp = ST.spec || {};
+      var statFinal = {};
+      try {
+        var fs = ((p.stat || {}).final_stat) || [];
+        for (var i = 0; i < fs.length; i++) statFinal[String(fs[i].stat_name)] = num(fs[i].stat_value);
+      } catch (e2) {}
+      return { payload: p, pick: pick, reconCard: sp.reconCard || null, cls: sp.cls || '',
+        hexa: num(sp.hexa), hexaCut: num(sp.hexaCut), conv: num(sp.conv), level: charLv(), world: worldName(),
+        statFinal: statFinal };
+    },
     ready: function () { return !!(ST.spec && ST.payload); }
   };
 })(typeof window !== "undefined" ? window : globalThis);

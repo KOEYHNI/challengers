@@ -1231,6 +1231,54 @@ var ROAD_CSS = [
   ".c5r-recnone{font-size:9px;font-weight:700;padding:1px 5px;border-radius:6px;background:#171717;border:1px dashed #3a3a3a;color:#8b93a5;white-space:nowrap}",
   ".c5r-rec-none{font-size:11px;color:#98a0b3;line-height:1.5}"
 ].join("");
+
+var HO_CSS = [
+".c5ho-acc{border:1px solid #292929;border-radius:12px;background:#121212;margin:8px 0;overflow:hidden}",
+".c5ho-acc>summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;align-items:center;gap:8px}",
+".c5ho-acc>summary::-webkit-details-marker{display:none}",
+".c5ho-acc[open]>summary{border-bottom:1px solid #292929;background:#141414}",
+".c5ho-ah{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;flex:1 1 auto}",
+".c5ho-ah b{font-size:12px;font-weight:800;color:#eef1f7;letter-spacing:-.02em}",
+".c5ho-as{font-size:10px;color:#8b93a6}",
+".c5ho-bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}",
+".c5ho-tgls{display:flex;gap:6px;flex-wrap:wrap}",
+".c5ho-tgl{background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:6px 12px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;min-height:30px}",
+".c5ho-tgl.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca}",
+".c5ho-cond{font-size:10.5px;color:#9aa3b8;line-height:1.45;word-break:keep-all}",
+".c5ho-cond b{color:#fecaca;font-weight:700}",
+".c5ho-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}",
+".c5ho-f{display:flex;flex-direction:column;gap:3px;min-width:0}",
+".c5ho-f span{font-size:9.5px;color:#8b93a6;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+".c5ho-in,.c5ho-cell{width:100%;min-width:0;box-sizing:border-box;background:#141416;border:1px solid #2e2e34;color:#f3f5fa;border-radius:8px;padding:0 7px;height:30px;font-family:inherit;font-size:11px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}",
+".c5ho-in:focus,.c5ho-cell:focus{outline:none;border-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.2)}",
+".c5ho-tblwrap{display:flex;flex-direction:column;gap:4px;min-width:0}",
+".c5ho-tblwrap[hidden]{display:none}",
+".c5ho-cap{display:flex;gap:6px;align-items:center}",
+".c5ho-bdg{flex:1 1 0;min-width:0;font-size:9.5px;font-weight:800;border-radius:6px;padding:3px 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+".c5ho-bdg.old{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#fda4af}",
+".c5ho-bdg.new{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);color:#86efac}",
+".c5ho-unit{flex:none;font-size:9.5px;color:#8b93a6;font-weight:700}",
+".c5ho-tbl{display:flex;flex-direction:column;gap:4px}",
+".c5ho-tr{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}",
+".c5ho-th{font-size:10.5px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+".c5ho-out{height:30px;display:flex;align-items:center;justify-content:flex-end;padding:0 7px;border-radius:8px;background:#101012;border:1px solid #232327;font-size:11px;font-weight:800;color:#86efac;font-variant-numeric:tabular-nums;overflow:hidden}",
+".c5ho-act{display:flex}",
+".c5ho-go{flex:1 1 auto;min-height:38px;border-radius:10px;border:1px solid #ef4444;background:rgba(239,68,68,.14);color:#fecaca;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}",
+".c5ho-go:active{background:rgba(239,68,68,.22)}",
+".c5ho-msg{font-size:11px;color:#fda4af;font-weight:700}",
+".c5ho-msg:empty{display:none}",
+".c5ho-res{display:flex;flex-direction:column;gap:5px;border:1px solid #4a2428;border-radius:10px;padding:9px 10px;background:#151518}",
+".c5ho-rc{display:flex;align-items:baseline;justify-content:space-between;gap:8px}",
+".c5ho-rc span{font-size:10.5px;color:#9aa3b8;font-weight:700}",
+".c5ho-rc b{font-size:17px;font-weight:800;color:#fecaca;font-variant-numeric:tabular-nums}",
+".c5ho-help{border:1px solid #26262b;border-radius:10px;background:#111113}",
+".c5ho-help>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 10px;font-size:10.5px;font-weight:700;color:#9aa3b8}",
+".c5ho-help>summary::-webkit-details-marker{display:none}",
+".c5ho-hb{padding:0 10px 9px;font-size:10.5px;line-height:1.5;color:#8b93a6}",
+".c5ho-na{font-size:11px;color:#fda4af;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:8px 10px;line-height:1.45}",
+"@media(max-width:520px){.c5ho-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}"
+].join("");
+
 function ensureRoadStyle() {
   try {
     var doc = root.document;
@@ -1238,7 +1286,7 @@ function ensureRoadStyle() {
     if (doc.getElementById && doc.getElementById(ROAD_STYLE_ID)) return;
     var st = doc.createElement("style");
     st.id = ROAD_STYLE_ID;
-    st.textContent = ROAD_CSS;
+    st.textContent = ROAD_CSS + HO_CSS;
     (doc.head || doc.documentElement).appendChild(st);
   } catch (e) {}
 }
@@ -4036,6 +4084,230 @@ function worldGuard(ctx) {
   return "";
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   v258 — 🧮 사냥 세팅 최적화 (maplescouter /ko/hunt/optimizer 규칙)
+     · 하이퍼·유니온을 사냥(일반 몬스터) 피해가 최대가 되게 재분배
+     · 엔진: DK.HUNT_OPT (core.js 뒤에 붙는 v258 블록) · 스타일: #c5road-style 의 .c5ho-*
+   ══════════════════════════════════════════════════════════════════ */
+var HO_ED = { name: null, e: null }, HO_RES = { name: null, r: null };
+function hoNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+function hoInt(v, lo, hi) { var n = Math.round(hoNum(v)); if (lo != null) n = Math.max(lo, n); if (hi != null) n = Math.min(hi, n); return n; }
+function hoCtxNow(ctx) {
+  var d = null; try { d = dataOf(ctx) || {}; } catch (e0) { d = {}; }
+  var H = root.DK && root.DK.HUNT_OPT ? root.DK.HUNT_OPT : null;
+  var od = null; try { od = root.C5_SPEC && root.C5_SPEC.optData ? root.C5_SPEC.optData() : null; } catch (e1) { od = null; }
+  var P = null;
+  if (H && d && d.level) { try { P = H.prep(d, od || {}); } catch (e2) { P = null; } }
+  var sig = "";
+  try { sig = String(d.name || "") + "|" + (Number(d.level) || 0) + "|" + (od ? String(od.hexa || "") + "|" + JSON.stringify(od.pick || null) + "|" + JSON.stringify(od.statFinal || null) + "|" + (P && P.model ? [P.model.main0, P.model.atk0, P.model.normal0].join(",") : "x") : "nood"); } catch (e3) { sig = String(d.name || ""); }
+  return { d: d, H: H, od: od, P: P, ci: H ? H.classInfo(d.job || "") : null, name: String(d.name || ""), lv: Number(d.level) || 0, sig: sig };
+}
+function hoEnsureEdit(C) {
+  if (!C.P) return null;
+  if (HO_ED.name !== C.name || HO_ED.sig !== C.sig || !HO_ED.e) {
+    HO_ED = { name: C.name, sig: C.sig, e: { inp: JSON.parse(JSON.stringify(C.P.inp)) } };
+  }
+  return HO_ED.e.inp;
+}
+/* 현재 입력(편집본)으로 모델 동기화 */
+function hoModelOf(C, inp) {
+  if (!C.P || !C.P.model) return null;
+  var m = C.P.model; C.H.syncModel(m, inp); return m;
+}
+function hoEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function hoF3(v) { var n = hoNum(v); if (Math.abs(n) < 0.0005) return "0%"; return (n > 0 ? "+" : "") + n.toFixed(3) + "%"; }
+function hoF2(v) { var n = hoNum(v); if (Math.abs(n) < 0.0005) return "0.00%"; return (n > 0 ? "+" : "") + n.toFixed(2) + "%"; }
+
+function huntOptBody(ctx) {
+  var C = hoCtxNow(ctx), H = C.H;
+  if (!H) return "";
+  var ci = C.ci, inp = hoEnsureEdit(C);
+  var rowsH = H.hyperRows(ci), rowsU = H.unionRows(ci);
+  var hSrc = inp ? inp.hyper : null, uSrc = inp ? inp.union : null;
+  var res = (HO_RES.name === C.name) ? HO_RES.r : null;
+  function inpCell(k, v, lo, hi) {
+    return '<input class="c5ho-in" type="text" inputmode="numeric" autocomplete="off" data-ho-in="' + k + '" value="' + hoEsc(v) + '" aria-label="' + hoEsc(k) + '">';
+  }
+  var h = '<div class="c5ho" data-ho-root="1">';
+  if (!C.P) {
+    h += '<div class="c5ho-na">캐릭터를 등록하면 현재 하이퍼·유니온이 자동으로 채워지고, 그 값으로 사냥 세팅 최적화를 계산할 수 있어요.</div>';
+  }
+  /* 토글 2개 */
+  h += '<div class="c5ho-tgls">'
+    + '<button type="button" class="c5ho-tgl' + (!inp || inp.includeHyper !== false ? ' on' : '') + '" data-ho-tgl="hyper" aria-pressed="' + (!inp || inp.includeHyper !== false ? 'true' : 'false') + '">하이퍼</button>'
+    + '<button type="button" class="c5ho-tgl' + (!inp || inp.includeUnion !== false ? ' on' : '') + '" data-ho-tgl="union" aria-pressed="' + (!inp || inp.includeUnion !== false ? 'true' : 'false') + '">유니온</button>'
+    + '</div>';
+  /* 안내 1줄 */
+  var cond = (ci && ci.c && ci.c.condition) ? ci.c.condition : "추가 보정 없음";
+  h += '<div class="c5ho-cond">길드노블 2종&amp;영메·쓸샾·쓸컴뱃·착용 링크 유지 + <b>' + hoEsc(cond) + '</b> 외 스킬 수치·도핑은 아래에 추가로 넣어 주세요.</div>';
+  /* 입력 12칸 */
+  h += '<div class="c5ho-grid">';
+  if (inp) {
+    h += '<label class="c5ho-f"><span>캐릭터 레벨</span>' + inpCell('level', inp.level) + '</label>';
+    h += '<label class="c5ho-f"><span>전투시 크확</span>' + inpCell('crit', inp.crit) + '</label>';
+    h += '<label class="c5ho-f"><span>유니온 칸수</span>' + inpCell('unionCells', inp.unionCells) + '</label>';
+    h += '<label class="c5ho-f"><span>제외 하이퍼포인트</span>' + inpCell('exclude', inp.exclude) + '</label>';
+    h += '<label class="c5ho-f"><span>목표 경험치 레벨</span>' + inpCell('expLv', inp.expLv) + '</label>';
+    h += '<label class="c5ho-f"><span>목표 경험치 칸</span>' + inpCell('expCell', inp.expCell) + '</label>';
+    h += '<label class="c5ho-f"><span>스탯창 일몹 데미지</span>' + inpCell('normalDmg', inp.normalDmg) + '</label>';
+    h += '<label class="c5ho-f"><span>추가 데미지</span>' + inpCell('addDmg', inp.addDmg) + '</label>';
+    h += '<label class="c5ho-f"><span>추가 주스탯</span>' + inpCell('addStat', inp.addStat) + '</label>';
+    h += '<label class="c5ho-f"><span>추가 공마</span>' + inpCell('addAtk', inp.addAtk) + '</label>';
+    h += '<label class="c5ho-f"><span>추가 크뎀</span>' + inpCell('addCriDmg', inp.addCriDmg) + '</label>';
+    h += '<label class="c5ho-f"><span>추가 방무</span>' + inpCell('addIgnore', inp.addIgnore) + '</label>';
+  }
+  h += '</div>';
+  /* 2열 표 — 하이퍼 */
+  if (inp) {
+    h += '<div class="c5ho-tblwrap" data-ho-wrap="hyper"' + (inp.includeHyper === false ? ' hidden' : '') + '>'
+      + '<div class="c5ho-cap"><span class="c5ho-bdg old">기존 하이퍼</span><span class="c5ho-bdg new">최적 하이퍼</span></div>'
+      + '<div class="c5ho-tbl" role="table">';
+    for (var i = 0; i < rowsH.length; i++) {
+      var rk = rowsH[i][0], rl = rowsH[i][1];
+      var ov = res && res.hyper ? res.hyper[rk] : "";
+      h += '<div class="c5ho-tr" role="row"><span class="c5ho-th">' + hoEsc(rl) + '</span>'
+        + '<input class="c5ho-cell" type="text" inputmode="numeric" autocomplete="off" data-ho-h="' + rk + '" value="' + hoEsc(hSrc ? (hSrc[rk] == null ? 0 : hSrc[rk]) : 0) + '" aria-label="기존 하이퍼 ' + hoEsc(rl) + '">'
+        + '<span class="c5ho-out" data-ho-oh="' + rk + '">' + (ov === "" || ov == null ? "—" : hoEsc(ov)) + '</span></div>';
+    }
+    h += '</div></div>';
+    /* 2열 표 — 유니온 (칸수) */
+    h += '<div class="c5ho-tblwrap" data-ho-wrap="union"' + (inp.includeUnion === false ? ' hidden' : '') + '>'
+      + '<div class="c5ho-cap"><span class="c5ho-bdg old">기존 유니온</span><span class="c5ho-bdg new">최적 유니온</span><span class="c5ho-unit">단위: 칸</span></div>'
+      + '<div class="c5ho-tbl" role="table">';
+    for (var j = 0; j < rowsU.length; j++) {
+      var uk = rowsU[j][0], ul = rowsU[j][1];
+      var uo = res && res.union ? res.union[uk] : "";
+      h += '<div class="c5ho-tr" role="row"><span class="c5ho-th">' + hoEsc(ul) + '</span>'
+        + '<input class="c5ho-cell" type="text" inputmode="numeric" autocomplete="off" data-ho-u="' + uk + '" value="' + hoEsc(uSrc ? (uSrc[uk] == null ? 0 : uSrc[uk]) : 0) + '" aria-label="기존 유니온 ' + hoEsc(ul) + '">'
+        + '<span class="c5ho-out" data-ho-ou="' + uk + '">' + (uo === "" || uo == null ? "—" : hoEsc(uo)) + '</span></div>';
+    }
+    h += '</div></div>';
+  }
+  /* 버튼 + 결과 */
+  var expNow = inp ? H.expGainPct(inp) : 0;
+  h += '<div class="c5ho-act"><button type="button" class="c5ho-go" data-ho-go="1">최적화 하기</button></div>';
+  h += '<div class="c5ho-msg" data-ho-msg="1" role="alert"></div>';
+  h += '<div class="c5ho-res">'
+    + '<div class="c5ho-rc"><span>최적화 효율</span><b data-ho-res="eff">' + (res ? hoF3(res.effPct) : "= 0") + '</b></div>'
+    + '<div class="c5ho-rc"><span>경험치% 증가량</span><b data-ho-res="exp">' + (inp ? "= " + hoF2(expNow) : "= 0.00%") + '</b></div>'
+    + '</div>';
+  h += '<details class="c5ho-help"><summary>계산 기준이 궁금하면 눌러 보세요<span class="c5chev" aria-hidden="true"></span></summary>'
+    + '<div class="c5ho-hb">현재 길드노블·쓸샾·쓸컴뱃·착용 링크와 직업별 상시 스킬은 그대로 두고, 하이퍼스탯과 유니온 점령 칸만 다시 나눠요. '
+    + '목표 경험치 레벨·칸은 그만큼 고정으로 떼어 두고 나머지로 사냥 피해가 가장 커지는 배분을 찾아요. '
+    + '사이트 서버 공식은 비공개라 피해량은 우리 환산 엔진(RECON) 기준 근사 값이에요.</div></details>';
+  h += '</div>';
+  return h;
+}
+
+/* DOM 없이도 계산 흐름을 검증할 수 있게 순수 함수로 분리 */
+function hoSolveFromState(C, inp) {
+  if (!C || !C.P || !C.P.model) return null;
+  var H = C.H, m = hoModelOf(C, inp);
+  var r = H.optimize(inp, m);
+  return r;
+}
+function hoReadDom(acc, baseInp, C) {
+  function qv(sel, d) { var el = acc.querySelector(sel); if (!el) return d; return el.value; }
+  var inp = JSON.parse(JSON.stringify(baseInp));
+  inp.level = hoInt(qv('[data-ho-in="level"]', inp.level), 0, 400);
+  inp.crit = hoInt(qv('[data-ho-in="crit"]', inp.crit), 0, 200);
+  inp.unionCells = hoInt(qv('[data-ho-in="unionCells"]', inp.unionCells), 0, 9999);
+  inp.exclude = hoInt(qv('[data-ho-in="exclude"]', inp.exclude), 0, 99999);
+  inp.expLv = hoInt(qv('[data-ho-in="expLv"]', inp.expLv), 0, 15);
+  inp.expCell = hoInt(qv('[data-ho-in="expCell"]', inp.expCell), 0, 40);
+  inp.normalDmg = hoInt(qv('[data-ho-in="normalDmg"]', inp.normalDmg), 0, 600);
+  inp.addDmg = hoInt(qv('[data-ho-in="addDmg"]', inp.addDmg), -100, 600);
+  inp.addStat = hoInt(qv('[data-ho-in="addStat"]', inp.addStat), -100, 1000);
+  inp.addAtk = hoInt(qv('[data-ho-in="addAtk"]', inp.addAtk), -100, 1000);
+  inp.addCriDmg = hoInt(qv('[data-ho-in="addCriDmg"]', inp.addCriDmg), -100, 1000);
+  inp.addIgnore = hoInt(qv('[data-ho-in="addIgnore"]', inp.addIgnore), -100, 1000);
+  var rowsH = C.H.hyperRows(C.ci), rowsU = C.H.unionRows(C.ci), i;
+  for (i = 0; i < rowsH.length; i++) { var k = rowsH[i][0]; inp.hyper[k] = hoInt(qv('[data-ho-h="' + k + '"]', inp.hyper[k]), 0, 15); }
+  for (i = 0; i < rowsU.length; i++) { var k2 = rowsU[i][0]; inp.union[k2] = hoInt(qv('[data-ho-u="' + k2 + '"]', inp.union[k2]), 0, 40); }
+  var sumU = 0; for (i = 0; i < rowsU.length; i++) sumU += inp.union[rowsU[i][0]];
+  inp.union.total = sumU;
+  return inp;
+}
+function hoRunBtn(acc, ctx) {
+  var C = hoCtxNow(ctx); var H = C.H; if (!H) return;
+  var baseInp = hoEnsureEdit(C); if (!baseInp) return;
+  var inp = hoReadDom(acc, baseInp, C);
+  HO_ED.e.inp = inp;
+  var msg = acc.querySelector('[data-ho-msg]');
+  var totalP = H.hyperPointsAt(inp.level);
+  var curCost = 0; var ks = ["main", "sub", "sub2", "force", "criRate", "criDmg", "ignore", "dmg", "normal", "atk", "exp"];
+  for (var i = 0; i < ks.length; i++) curCost += H.HYPER_PQ[Math.max(0, Math.min(15, inp.hyper[ks[i]] || 0))];
+  if (curCost > totalP) {
+    if (msg) msg.textContent = "그렇게 찍을 수 없습니다. 수치를 다시 확인하세요";
+    setHoOut(acc, "eff", "= 0"); HO_RES = { name: C.name, r: null };
+    return;
+  }
+  if (msg) msg.textContent = "";
+  var r = hoSolveFromState(C, inp);
+  if (!r) return;
+  HO_RES = { name: C.name, r: r };
+  var rowsH = H.hyperRows(C.ci), rowsU = H.unionRows(C.ci);
+  for (var a = 0; a < rowsH.length; a++) setHoOut(acc, "oh", r.hyper[rowsH[a][0]], rowsH[a][0]);
+  for (var b = 0; b < rowsU.length; b++) setHoOut(acc, "ou", r.union[rowsU[b][0]], rowsU[b][0]);
+  setHoOut(acc, "eff", hoF3(r.effPct));
+}
+function setHoOut(acc, kind, val, key) {
+  var sel = kind === "eff" ? '[data-ho-res="eff"]' : (kind === "exp" ? '[data-ho-res="exp"]' : ('[data-ho-' + kind + '="' + key + '"]'));
+  var el = acc.querySelector(sel);
+  if (el) el.textContent = (val === "" || val == null) ? "—" : String(val);
+}
+function hoOnInput(t) {
+  var acc = t.closest ? t.closest(".c5ho") : null; if (!acc) return;
+  var C = hoCtxNow(root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null);
+  var H = C.H; if (!H) return;
+  var baseInp = hoEnsureEdit(C); if (!baseInp) return;
+  var inp = hoReadDom(acc, baseInp, C);
+  HO_ED.e.inp = inp;
+  setHoOut(acc, "exp", "= " + hoF2(H.expGainPct(inp)));
+}
+(function hoBindOnce() {
+  try {
+    if (!root.document || !root.document.addEventListener) return;
+    if (root.__c5hoBound) return; root.__c5hoBound = true;
+    root.document.addEventListener("input", function (ev) {
+      var t = ev && ev.target; if (!t || !t.getAttribute) return;
+      var a = t.getAttribute("data-ho-in") || t.getAttribute("data-ho-h") || t.getAttribute("data-ho-u");
+      if (a) hoOnInput(t);
+    });
+    root.document.addEventListener("click", function (ev) {
+      var t = ev && ev.target; if (!t || !t.closest) return;
+      var g = t.closest("[data-ho-go]");
+      if (g) { var acc = g.closest(".c5ho"); if (acc) hoRunBtn(acc, root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null); ev.preventDefault(); return; }
+      var tg = t.closest("[data-ho-tgl]");
+      if (tg) {
+        var acc2 = tg.closest(".c5ho"); var k = tg.getAttribute("data-ho-tgl");
+        var C = hoCtxNow(root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null);
+        var inp = hoEnsureEdit(C); if (!inp) return;
+        var on = !(k === "hyper" ? inp.includeHyper !== false : inp.includeUnion !== false);
+        if (k === "hyper") inp.includeHyper = on; else inp.includeUnion = on;
+        if (tg.classList) tg.classList.toggle("on", on);
+        tg.setAttribute("aria-pressed", on ? "true" : "false");
+        var wrap = acc2 ? acc2.querySelector('[data-ho-wrap="' + k + '"]') : null;
+        if (wrap) wrap.hidden = !on;
+        ev.preventDefault();
+      }
+    });
+  } catch (eH) {}
+})();
+function huntOptBlock(ctx) {
+  try { ensureRoadStyle(); return hoAccordionHtml(ctx); } catch (e) { return ""; }
+}
+function hoAccordionHtml(ctx) {
+  var body = huntOptBody(ctx);
+  if (!body) return "";
+  var C = hoCtxNow(ctx);
+  return '<details class="c5ho-acc" id="c5ho-acc" data-hoacc="1"><summary>'
+    + '<span class="c5ho-ah"><span class="c5ho-ai" aria-hidden="true">🧮</span><b>사냥 세팅 최적화</b>'
+    + '<span class="c5ho-as">하이퍼 · 유니온 재분배' + (C.name ? ' · ' + hoEsc(C.name) : '') + '</span></span>'
+    + '<span class="c5chev" aria-hidden="true"></span></summary>'
+    + '<div class="c5ho-bd">' + body + '</div></details>';
+}
+
 function render(ctx) {
   ctx = ctx || {};
   ensureRoadStyle();   /* v245 — 사냥 탭을 그리면 항상 #c5road-style 주입 (Lv.285+ roadmapBlock 숨김과 무관) */
@@ -4047,6 +4319,7 @@ function render(ctx) {
   h += worldGuard(ctx);      /* 일반 월드 캐릭터 — 챌린저스 전용 루트를 그대로 쓰지 않게 */
   h += toolsBlock(ctx);      /* 1. 사냥 도구 & 도핑 체크 */
   h += expEffBlock(ctx);     /* v188 — 🧮 경험치 효율 아코디언을 사냥 도구 & 도핑 체크 아래 · 육성 로드맵 바로 위로 이동 */
+  h += huntOptBlock(ctx);    /* v258 — 🧮 사냥 세팅 최적화(하이퍼·유니온) 아코디언 */
   /* v242 — Lv.285 이상이면 «육성 루트»(레벨 로드맵)를 숨겨요 (사용자: 「육성루트로 285찍으면 안뜨개하셈」).
      · NOW(현재 사냥터) · 야누스 배치도 · 경험치 효율 · 도핑/농장(toolsBlock · expEffBlock)은 그대로 보여요
      · Lv.285 미만 · 레벨 모름 → 종전 그대로 표시 */
@@ -4068,7 +4341,9 @@ root.C5_TAB_ROAD = {
   regionOpenAt: regionOpenAt,
   granRecListHtml: granRecListHtml,
   janusTag: janusTag,
-  expEff: expEffBlock
+  expEff: expEffBlock,
+  huntOpt: huntOptBlock,
+  __ho: { solve: hoSolveFromState, readDom: hoReadDom, run: hoRunBtn, expGain: function (inp) { return root.DK && root.DK.HUNT_OPT ? root.DK.HUNT_OPT.expGainPct(inp) : 0; } }
 };
 
 })(typeof window !== "undefined" ? window : this);

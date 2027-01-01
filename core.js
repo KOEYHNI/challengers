@@ -3278,7 +3278,9 @@ const CLASS_COEF_RECON = {
       hexaCut: hexaCut, reconOn: reconOn, xenLow: (xenLow || xenLowR), xenLowR: xenLowR,
       forceArc: (reconOn && state._clean && state._clean.arcForce != null) ? state._clean.arcForce : null,
       forceAut: (reconOn && state._clean && state._clean.autForce != null) ? state._clean.autForce : null,
-      reconCard: (reconOn && state._clean) ? { totals: state._clean.totals, atk: state._clean.atk.total, dmg: state._clean.dmg, boss: state._clean.boss, cd: state._clean.cd, crit: state._clean.crit, fd: state._clean.fd, ignore: state._clean.ignoreEff, arcForce: state._clean.arcForce, autForce: state._clean.autForce, symArc: state._clean.symArc, symAut: state._clean.symAut } : null,
+      reconCard: (reconOn && state._clean) ? { totals: state._clean.totals, atk: state._clean.atk.total, dmg: state._clean.dmg, boss: state._clean.boss, cd: state._clean.cd, crit: state._clean.crit, fd: state._clean.fd, ignore: state._clean.ignoreEff, arcForce: state._clean.arcForce, autForce: state._clean.autForce, symArc: state._clean.symArc, symAut: state._clean.symAut,
+        /* v258 — 사냥·보스 세팅 최적화용 보강 필드(기존 필드 그대로, 읽기 전용 추가) */
+        pct: state._clean.pct, atkPct: state._clean.atk.pct, mag: state._clean.mag.total, normal: state._clean.normal, ignoreAdd: state._clean.ignoreAdd, compIgnore: state._clean.compIgnore, buffDur: state._clean.buffDur, hpPct: state._clean.hpPct } : null,
       cpCard: (reconOn && state._cpCleanBase) ? { totals: state._cpCleanBase.totals, atk: state._cpCleanBase.atk.total, mag: state._cpCleanBase.mag.total, dmg: state._cpCleanBase.dmg, boss: state._cpCleanBase.boss, cd: state._cpCleanBase.cd, fd: state._cpCleanBase.fd } : null,
       cpCardLive: (reconOn && state._cpClean) ? { totals: state._cpClean.totals, atk: state._cpClean.atk.total, mag: state._cpClean.mag.total, dmg: state._cpClean.dmg, boss: state._cpClean.boss, cd: state._cpClean.cd, fd: state._cpClean.fd } : null,
       boss380: estConvert, hexa380: estHexa, conv: estConvert, hexa: estHexa,
@@ -5206,3 +5208,1423 @@ const CLASS_COEF_RECON = {
     applyDelta, scoreBase, hexaOptimal, champOptimal, weaponOptimal, wbLineOf, WB_POOL, CHAMP_BOOK, wbSum
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+
+/* ══ v258 — 사냥·보스 세팅 최적화 엔진 (DK.HUNT_OPT · DK.BOSS_OPT) ══ */
+/*! v258 — DK.HUNT_OPT: 사냥 세팅 최적화(하이퍼·유니온) 엔진
+ *  maplescouter /ko/hunt/optimizer 규칙(하이퍼 누적비용 HYPER_PQ · 레벨당 효과표 · 유니온 칸 변환 ·
+ *  경험치% 증가량 즉시식)을 그대로 옮기고, 피해량은 RECON 깡스탯 카드 기반 자체 사냥 피해 모델로 계산해요.
+ *  (사이트의 서버 목적함수는 비공개 — 배치·효율은 근사예요.)
+ */
+(function (global) {
+  'use strict';
+  var DK = global.DK;
+  if (!DK || DK.HUNT_OPT) return;
+
+  /* 하이퍼스탯 레벨 누적 포인트 (0~15) — Nexon API stat_point 전 레벨 일치 */
+  var HYPER_PQ = [0, 1, 3, 7, 15, 25, 40, 60, 85, 115, 150, 200, 265, 345, 440, 550];
+  /* 레벨별 누적 효과 (0~15) */
+  var T_STAT = [], T_ATK = [], T_CD = [], T_DMG = [], T_IGN = [];
+  for (var i = 0; i <= 15; i++) { T_STAT[i] = 30 * i; T_ATK[i] = 3 * i; T_CD[i] = i; T_DMG[i] = 3 * i; T_IGN[i] = 3 * i; }
+  var T_CRI = [0, 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25];
+  var T_NORM = [0, 3, 6, 9, 12, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55];
+  var T_EXP = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10];
+
+  /* 유니온 칸당 효과 */
+  var U_MAIN = 5, U_ATK = 1, U_CRI = 1, U_CD = 0.5, U_IGN = 1, U_NORM = 1, U_EXP = 0.25, U_BUFF = 1;
+
+  /* 직업별 사냥 상수 (maplescouter 번들 모듈 69118 그대로) */
+  var CLASS = {
+    "나이트로드": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 70, condition: "블리딩 톡신, 쉐도우 파트너" },
+    "나이트워커": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 70, condition: "쉐도우 서번트(표창)" },
+    "다크나이트": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "비홀더, 크오체, 다크레조넌스, 오라 웨폰" },
+    "데몬슬레이어": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "메타모포시스, 오라 웨폰" },
+    "데몬어벤져": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 17.66, condition: "디아볼릭 리커버리, 쓸뻥, 오라 웨폰 + 프렌지 최대" },
+    "듀얼블레이드": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 138, condition: "히든 블레이드, 미러 이미징, 파이널 컷" },
+    "라라": { stat: 0, atk: 0, dmg: 25, criDmg: 0, igr: 0, criRate: 0, finalDmg: 13.4, condition: "오버로드 마나, 햇살 가득 안은 터, 용맥의 메아리" },
+    "레테": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "오버로드 마나" },
+    "렌": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "오라 웨폰" },
+    "루미너스": { stat: 0, atk: 0, dmg: 40, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "포틱 메디테이션, 오버로드 마나, 다크 크레센도 5중첩" },
+    "메르세데스": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "앤시언트 스피릿, 엘비쉬 블레싱, 스택 없음" },
+    "메카닉": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "메탈아머 상태, 로디드 경험치" },
+    "미하일": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "인커러지, 소울 레이지, 오라 웨폰" },
+    "바이퍼": { stat: 0, atk: 0, dmg: 25, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "바이퍼지션, 미완충 상태, 로디드 경험치, 오펜스 폼, 파이렛 플래그" },
+    "배틀메이지": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "다크 오라, 오버로드 마나" },
+    "보우마스터": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "샤프 아이즈" },
+    "블래스터": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "스택 없음, 오라 웨폰" },
+    "비숍": { stat: 0, atk: 0, dmg: 40, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "어블, 벤전스 ON, 오버로드 마나, 아케인 에임 5중첩" },
+    "섀도어": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 70, condition: "플립 더 코인 0스택, 쉐도우 파트너" },
+    "소울마스터": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 32.8, criRate: 0, finalDmg: 119.42, condition: "솔루나 타임, 코스믹 미사용, 오라 웨폰, 트루 사이트" },
+    "스트라이커": { stat: 0, atk: 0, dmg: 35, criDmg: 0, igr: 45, criRate: 0, finalDmg: 70, condition: "로디드 경험치, 축뢰, 뇌전 5중첩" },
+    "신궁": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 13, criRate: 0, finalDmg: 4, condition: "샤프 아이즈, 포커스 온" },
+    "아델": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "오라 웨폰" },
+    "아란": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "500콤보, 블레싱 마하, 오라 웨폰" },
+    "아크": { stat: 0, atk: 30, dmg: 20, criDmg: 0, igr: 20, criRate: 20, finalDmg: 0, condition: "로디드 경험치, 레프폼 스칼렛·어비스 버프" },
+    "아크메이지(불,독)": { stat: 0, atk: 0, dmg: 40, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "메디테이션, 오버로드 마나, 아케인 에임 5중첩" },
+    "아크메이지(썬,콜)": { stat: 0, atk: 0, dmg: 40, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "메디테이션, 오버로드 마나, 아케인 에임 5중첩" },
+    "에반": { stat: 0, atk: 0, dmg: 20, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "오닉스의 축복, 오버로드 마나, 교감" },
+    "엔젤릭버스터": { stat: 0, atk: 0, dmg: 25, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "소울 게이즈, 로디드 경험치, 어피니티 IV" },
+    "와일드헌터": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "샤프 아이즈, 하울링, 서먼 재규어" },
+    "윈드브레이커": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "샤프 아이즈" },
+    "은월": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "로디드 경험치" },
+    "일리움": { stat: 0, atk: 46, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "오버로드 마나, 블레스 마크 완성" },
+    "제논": { stat: 0, atk: 30, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 78.5, condition: "서플라이 20/20, 로디드 경험치, 인클라인 파워, 오파츠 코드, 버추얼 프로젝션, 아마란스 사용" },
+    "제로": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "제로-베타, 디바인 포스, 오라 웨폰" },
+    "카데나": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "스택 없음" },
+    "카이저": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "인간폼, 공격모드, 모프 3단계, 블레이즈 업, 오라 웨폰" },
+    "카인": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "추가 보정 없음" },
+    "칼리": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "추가 보정 없음" },
+    "캐논슈터": { stat: 0, atk: 0, dmg: 30, criDmg: 0, igr: 0, criRate: 0, finalDmg: 35, condition: "몽키 매직, 로디드 경험치, 풀 메이커, 벅 샷, 파이렛 플래그" },
+    "캡틴": { stat: 0, atk: 45, dmg: 0, criDmg: 5, igr: 0, criRate: 10, finalDmg: 0, condition: "파이렛 스타일, 로디드 경험치, 크루 커맨더십(선원 유지), 파이렛 플래그" },
+    "키네시스": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "오버로드 마나" },
+    "팔라딘": { stat: 0, atk: 60, dmg: 10, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "컴뱃, 디바인 블레싱, 오라 웨폰, 홀리 차지" },
+    "패스파인더": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "샤프 아이즈" },
+    "팬텀": { stat: 0, atk: 30, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 68, condition: "스피릿 블레이드, 크로스 오버 체인, 파이널 컷" },
+    "플레임위자드": { stat: 0, atk: 40, dmg: 60, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "스피릿 오브 플레임, 오버로드 마나, 엘리멘트 플레임 IV, 버닝 리젼" },
+    "호영": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 10, condition: "권술 호접지몽" },
+    "히어로": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "10콤보, 분노, 스피릿 블레이드, 스카링 소드, 오라 웨폰" },
+    "하야토": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "오라 웨폰" },
+    "린": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "자연의 섭리, 오버로드 마나" },
+    "묵현": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: "내공수련 5스택, 로디드 경험치" },
+    "칸나": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "오버로드 마나" },
+    "시아": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 8, condition: "셀레스티얼 얼라인, 오버로드 마나" },
+    "에렐": { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 16, criRate: 0, finalDmg: 6, condition: "Use Light Enchant & Helian Blessing, 오라 웨폰" }
+  };
+
+  /* 보조스탯(sub2) 행이 있는 직업 — 세 번째 스탯 */
+  var SUB2 = { '제논': 'LUK', '듀얼블레이드': 'STR', '섀도어': 'STR', '카데나': 'STR' };
+  /* 포스류(DF/TF) 행이 있는 직업 */
+  var FORCE = { '데몬어벤져': 'DF', '데몬슬레이어': 'DF', '제로': 'TF' };
+
+  function normJob(job) {
+    var j = String(job || '').trim();
+    if (CLASS[j]) return j;
+    var k = j.replace(/\s+/g, '');
+    for (var key in CLASS) if (key.replace(/\s+/g, '') === k) return key;
+    var k2 = k.replace(/[,·]/g, ',');
+    for (var key2 in CLASS) if (key2.replace(/\s+/g, '').replace(/[,·]/g, ',') === k2) return key2;
+    return j;
+  }
+  function classInfo(job) {
+    var key = normJob(job);
+    var c = CLASS[key] || { stat: 0, atk: 0, dmg: 0, criDmg: 0, igr: 0, criRate: 0, finalDmg: 0, condition: '추가 보정 없음' };
+    var pair = (DK.CLASS_STAT && DK.CLASS_STAT[key]) || ['STR', 'DEX'];
+    var main = pair[0], sub = pair[1], sub2 = SUB2[key] || '', force = FORCE[key] || '';
+    if (key === '제논') { main = 'STR'; sub = 'DEX'; sub2 = 'LUK'; }
+    if (key === '데몬어벤져') { main = 'HP'; sub = 'STR'; }
+    return { key: key, c: c, main: main, sub: sub, sub2: sub2, force: force };
+  }
+
+  var KR = { STR: 'STR', DEX: 'DEX', INT: 'INT', LUK: 'LUK', HP: 'HP' };
+  var MAIN_LBL = { STR: 'STR', DEX: 'DEX', INT: 'INT', LUK: 'LUK', HP: 'HP' };
+
+  /* 사냥 하이퍼 행 목록 — [key, label] */
+  function hyperRows(ci) {
+    var rows = [];
+    rows.push(['main', ci.main]);
+    rows.push(['sub', ci.sub]);
+    if (ci.sub2) rows.push(['sub2', ci.sub2]);
+    if (ci.force) rows.push(['force', '포스']);
+    rows.push(['criRate', '크확']);
+    rows.push(['criDmg', '크뎀']);
+    rows.push(['ignore', '방무']);
+    rows.push(['dmg', '데미지']);
+    rows.push(['normal', '일몹 데미지']);
+    rows.push(['atk', '공마']);
+    rows.push(['exp', '획득 경험치']);
+    return rows;
+  }
+  function unionRows(ci) {
+    var rows = [];
+    rows.push(['main', ci.main]);
+    rows.push(['sub', ci.sub]);
+    if (ci.sub2) rows.push(['sub2', ci.sub2]);
+    rows.push(['criRate', '크확']);
+    rows.push(['criDmg', '크뎀']);
+    rows.push(['ignore', '방무']);
+    rows.push(['normal', '일몹 데미지']);
+    rows.push(['atk', '공마']);
+    rows.push(['exp', '획득 경험치']);
+    rows.push(['buff', '벞지']);
+    return rows;
+  }
+
+  /* 하이퍼 포인트 총량 */
+  function hyperPointsAt(level) {
+    var L = Math.floor(Number(level) || 0);
+    if (L < 140) return 0;
+    var e = Math.min(L, 300), rem = e % 10;
+    var n = (e - rem) / 10 - 14;
+    return n * (n + 5) * 5 + (n + 3) + rem * (n + 3);
+  }
+  function hyperCost(lv) { return HYPER_PQ[Math.max(0, Math.min(15, Math.floor(Number(lv) || 0)))]; }
+  function hyperEff(key, lv) {
+    var l = Math.max(0, Math.min(15, Math.floor(Number(lv) || 0)));
+    if (key === 'main' || key === 'sub' || key === 'sub2') return T_STAT[l];
+    if (key === 'force') return 10 * l;
+    if (key === 'atk') return T_ATK[l];
+    if (key === 'criRate') return T_CRI[l];
+    if (key === 'criDmg') return T_CD[l];
+    if (key === 'ignore') return T_IGN[l];
+    if (key === 'dmg') return T_DMG[l];
+    if (key === 'normal') return T_NORM[l];
+    if (key === 'exp') return T_EXP[l];
+    return 0;
+  }
+
+  /* 유니온 점령 문자열 → 칸수 (사이트 A() 그대로) */
+  function parseUnionState(list) {
+    var out = { main: 0, sub: 0, sub2: 0, criRate: 0, criDmg: 0, ignore: 0, normal: 0, atk: 0, exp: 0, buff: 0, force: 0, raw: {} };
+    var arr = Array.isArray(list) ? list : [];
+    for (var i = 0; i < arr.length; i++) {
+      var s = String(arr[i] || ''); var m;
+      if ((m = /^(STR|DEX|INT|LUK)\s*([\d.]+)\s*증가/.exec(s)) && !/크리|보스|방어|일반/.test(s)) {
+        var k = m[1], v = Number(m[2]) || 0, cells = Math.round(v / U_MAIN);
+        if (k === 'STR') out.raw.STR = (out.raw.STR || 0) + cells;
+        else if (k === 'DEX') out.raw.DEX = (out.raw.DEX || 0) + cells;
+        else if (k === 'INT') out.raw.INT = (out.raw.INT || 0) + cells;
+        else if (k === 'LUK') out.raw.LUK = (out.raw.LUK || 0) + cells;
+        out._stat = out._stat || {}; out._stat[k] = (out._stat[k] || 0) + cells;
+      } else if ((m = /HP\s*([\d.]+)\s*증가/.exec(s)) && !/최대|회복/.test(s)) {
+        out.raw.HP = (out.raw.HP || 0) + Math.round((Number(m[1]) || 0) / 250);
+      } else if (/공격력\s*[\d.]+\s*증가/.test(s) && !/%/.test(s)) {
+        m = /공격력\s*([\d.]+)\s*증가/.exec(s); out.atk += Math.round(Number(m[1]) || 0);
+      } else if (/마력\s*[\d.]+\s*증가/.test(s) && !/%/.test(s)) {
+        m = /마력\s*([\d.]+)\s*증가/.exec(s); out.atk += Math.round(Number(m[1]) || 0);
+      } else if (/크리티컬 데미지\s*([\d.]+)%\s*증가/.test(s)) {
+        m = /크리티컬 데미지\s*([\d.]+)%\s*증가/.exec(s); out.criDmg += Math.round((Number(m[1]) || 0) * 2);
+      } else if (/크리티컬 확률\s*([\d.]+)%\s*증가/.test(s)) {
+        m = /크리티컬 확률\s*([\d.]+)%\s*증가/.exec(s); out.criRate += Math.round(Number(m[1]) || 0);
+      } else if (/방어율 무시\s*([\d.]+)%\s*증가/.test(s)) {
+        m = /방어율 무시\s*([\d.]+)%\s*증가/.exec(s); out.ignore += Math.round(Number(m[1]) || 0);
+      } else if (/일반 몬스터.*?([\d.]+)%\s*증가/.test(s)) {
+        m = /일반 몬스터.*?([\d.]+)%\s*증가/.exec(s); out.normal += Math.round(Number(m[1]) || 0);
+      } else if (/버프 지속시간\s*([\d.]+)%\s*증가/.test(s)) {
+        m = /버프 지속시간\s*([\d.]+)%\s*증가/.exec(s); out.buff += Math.round(Number(m[1]) || 0);
+      } else if (/경험치\s*([\d.]+)%\s*(?:증가|획득)/.test(s) && !/몬스터파크|퀘스트/.test(s)) {
+        m = /경험치\s*([\d.]+)%/.exec(s); out.exp += Math.round((Number(m[1]) || 0) * 4);
+      } else if (/보스 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/.test(s)) {
+        /* 사냥 최적화에서는 쓰지 않음 */
+      } else if (/상태 이상 내성/.test(s)) {
+        out.raw.res = 1;
+      }
+    }
+    var st = out._stat || {};
+    out.main = st[out._mainKey || 'STR'] || 0; /* 호출부에서 mainKey 로 다시 매핑 */
+    out.total = 0;
+    return out;
+  }
+  /* 직업 기준으로 칸 매핑: main/sub/sub2 스탯 이름에 맞춰 재배치 */
+  function unionCellsFromState(list, ci) {
+    var p = parseUnionState(list);
+    var st = p._stat || {};
+    p.main = st[ci.main] || 0;
+    p.sub = st[ci.sub] || 0;
+    p.sub2 = ci.sub2 ? (st[ci.sub2] || 0) : 0;
+    p.total = p.main + p.sub + p.sub2 + p.criRate + p.criDmg + p.ignore + p.normal + p.atk + p.exp + p.buff;
+    return p;
+  }
+
+  /* ── 기본값 ───────────────────────────────────────────────── */
+  function isGeneral(world) { return !!world && String(world).indexOf('챌린저스') < 0; }
+
+  /* 하이퍼 행(API) → 행 key 별 레벨 */
+  function hyperMap(rows, ci) {
+    var o = { main: 0, sub: 0, sub2: 0, force: 0, criRate: 0, criDmg: 0, ignore: 0, dmg: 0, normal: 0, atk: 0, exp: 0, arc: 0 };
+    (rows || []).forEach(function (r) {
+      var t = String(r.stat_type || ''), lv = Number(r.stat_level) || 0;
+      if (t === 'STR' || t === 'DEX' || t === 'INT' || t === 'LUK') {
+        if (t === ci.main) o.main = lv; else if (t === ci.sub) o.sub = lv; else if (ci.sub2 && t === ci.sub2) o.sub2 = lv;
+      } else if (t === 'HP') { if (ci.main === 'HP') o.main = lv; }
+      else if (t === 'DF/TF') o.force = lv;
+      else if (t === '크리티컬 확률') o.criRate = lv;
+      else if (t === '크리티컬 데미지') o.criDmg = lv;
+      else if (t === '방어율 무시') o.ignore = lv;
+      else if (t === '데미지') o.dmg = lv;
+      else if (t === '일반 몬스터 공격 시 데미지 증가') o.normal = lv;
+      else if (t === '공격력/마력') o.atk = lv;
+      else if (t === '획득 경험치') o.exp = lv;
+      else if (t === '아케인포스') o.arc = lv;
+    });
+    return o;
+  }
+
+  /* 입력 기본값 — d(캐릭터 데이터) + spec(스펙 페이로드) */
+  function defaults(d, od, card) {
+    d = d || {};
+    od = od || {};
+    var ci = classInfo(d.job);
+    var st = d.stats || {};
+    var hs = d.hyper_stat || {};
+    var ur = d.union_raider || {};
+    var useNo = String(hs.use_preset_no || '1');
+    var hrows = hs['hyper_stat_preset_' + useNo] || [];
+    var hyper = hyperMap(hrows, ci);
+    var unionList = (ur.union_state_stat && ur.union_state_stat.length) ? ur.union_state_stat : [];
+    var union = unionCellsFromState(unionList, ci);
+    var unionCells = Number(ur.union_max_point) || union.total || 0;
+    var hasUnion = union.total > 0 || unionCells > 0;
+    var critWin = Number(st['크리티컬 확률']);
+    if (!isFinite(critWin)) critWin = 50;
+    var crit = Math.round(critWin + (Number(ci.c.criRate) || 0));
+    var normal = 0, found = false;
+    try {
+      var sf = od.statFinal || {};
+      if (sf['일반 몬스터 데미지'] != null) { normal = Number(sf['일반 몬스터 데미지']) || 0; found = true; }
+      else {
+        var fs = (((od.payload || od) || {}).stat || {}).final_stat || [];
+        for (var i = 0; i < fs.length; i++) if (String(fs[i].stat_name) === '일반 몬스터 데미지') { normal = Number(fs[i].stat_value) || 0; found = true; break; }
+      }
+    } catch (e) {}
+    var lv = Number(d.level) || 0;
+    return {
+      level: lv, crit: crit, unionCells: unionCells, exclude: 0,
+      expLv: 15, expCell: hasUnion ? 40 : 0, normalDmg: normal, normalFound: found,
+      addDmg: Number(ci.c.dmg) || 0, addStat: Number(ci.c.stat) || 0, addAtk: Number(ci.c.atk) || 0,
+      addCriDmg: Number(ci.c.criDmg) || 0, addIgnore: Number(ci.c.igr) || 0,
+      includeHyper: true, includeUnion: true,
+      hyper: hyper, union: union, hasUnion: hasUnion
+    };
+  }
+
+  /* ── 스코어(사냥 피해 지수) ─────────────────────────────────
+   *   base = { main0, sub0, sub20, atk0, dmg0, cd0, pctM, pctS, atkPct, critInput, normalInput, def0 }
+   *   h = 하이퍼 레벨(효과 단위 아님: 레벨), u = 유니온 칸수
+   *   기준(현재) 하이퍼·유니온 h0, u0 대비 델타로 계산 */
+  function score(model, h, u, h0, u0) {
+    var m = model;
+    var dMain = hyperEff('main', h.main) - hyperEff('main', h0.main);
+    var dSub = hyperEff('sub', h.sub) - hyperEff('sub', h0.sub);
+    var dSub2 = hyperEff('sub2', h.sub2) - hyperEff('sub2', h0.sub2);
+    var dUMain = (u.main - u0.main) * U_MAIN, dUSub = (u.sub - u0.sub) * U_MAIN, dUSub2 = (u.sub2 - u0.sub2) * U_MAIN;
+    var main, sub, statT;
+    if (m.cls === '제논') {
+      var s1 = m.main0 + dMain + dUMain * (1 + m.pctM / 100) + m.addStat;
+      var s2 = m.sub0 + dSub + dUSub * (1 + m.pctS / 100);
+      var s3 = m.sub20 + dSub2 + dUSub2 * (1 + m.pctM / 100);
+      statT = 4 * (s1 + s2 + s3);
+    } else if (m.mainName === 'HP') {
+      /* 데몬어벤져: 하이퍼 HP 는 +2%/Lv(%) — HP 환산 주스탯에 같은 비율로 반영(근사) */
+      main = (m.main0 + dUMain * (1 + m.pctM / 100)) * (1 + (hyperEff('main', h.main) - hyperEff('main', h0.main)) / 100);
+      sub = m.sub0 + dSub + dUSub * (1 + m.pctS / 100);
+      statT = main + sub;
+    } else {
+      main = m.main0 + dMain + dUMain * (1 + m.pctM / 100) + m.addStat;
+      sub = m.sub0 + dSub + dUSub * (1 + m.pctS / 100);
+      if (m.cls === '듀얼블레이드' || m.cls === '섀도어' || m.cls === '카데나') sub = sub + (m.sub20 + dSub2 + dUSub2 * (1 + m.pctM / 100));
+      statT = 4 * main + sub;
+    }
+    var atk = m.atk0 + (hyperEff('atk', h.atk) - hyperEff('atk', h0.atk)) + (u.atk - u0.atk) * U_ATK * (1 + m.atkPct / 100) + m.addAtk;
+    var dmgT = m.dmg0 + (hyperEff('dmg', h.dmg) - hyperEff('dmg', h0.dmg)) + m.addDmg;
+    var normT = m.normal0 + (hyperEff('normal', h.normal) - hyperEff('normal', h0.normal)) + (u.normal - u0.normal) * U_NORM;
+    var cdT = m.cd0 + (hyperEff('criDmg', h.criDmg) - hyperEff('criDmg', h0.criDmg)) + (u.criDmg - u0.criDmg) * U_CD + m.addCriDmg;
+    var critT = m.critInput + (hyperEff('criRate', h.criRate) - hyperEff('criRate', h0.criRate)) + (u.criRate - u0.criRate) * U_CRI;
+    var critC = Math.max(0, Math.min(100, critT));
+    var critF = 1 + (critC / 100) * (0.35 + cdT / 100);
+    if (!(statT > 0) || !(atk > 0)) return 0;
+    return statT * atk * (100 + dmgT + normT) * critF;
+  }
+
+  /* ── 최적화(교대 DP) ─────────────────────────────────────────
+   *  opts: { model, level, budget..., expTarget... } — 전체 입력은 defaults() 형태
+   */
+  function optimize(inp, model) {
+    var ci = model.ci;
+    var lv = Math.max(0, Math.floor(Number(inp.level) || 0));
+    var totalP = hyperPointsAt(lv);
+    var expLv = Math.max(0, Math.min(15, Math.floor(Number(inp.expLv) || 0)));
+    var expCost = HYPER_PQ[expLv];
+    var exclude = Math.max(0, Number(inp.exclude) || 0);
+    var hyperBudget = totalP - exclude - expCost;
+    var curHyper = inp.hyper || {};
+    var curUnion = inp.union || {};
+    var curHyperCost = 0;
+    Object.keys(curHyper).forEach(function (k) { if (k !== 'arc' && k !== 'exp') curHyperCost += HYPER_PQ[clampInt(curHyper[k], 0, 15)]; });
+    curHyperCost += HYPER_PQ[clampInt(curHyper.exp, 0, 15)];
+    var over = curHyperCost > totalP;
+    if (hyperBudget < 0) hyperBudget = 0;
+    var unionCells = Math.max(0, Math.floor(Number(inp.unionCells) || 0));
+    var expCell = Math.max(0, Math.min(40, Math.floor(Number(inp.expCell) || 0)));
+    var unionBudget = Math.max(0, unionCells - expCell);
+    /* v258 — 챌섭처럼 유니온 데이터가 없는 캐릭터는 퍼센트형 칸(크확·크뎀·방무·일몹·보공·벞지) 0 (사이트 규칙) */
+    var hasUnion = (inp.hasUnion !== undefined) ? !!inp.hasUnion : (unionCells > 0 || (curUnion.total > 0));
+
+    var incH = inp.includeHyper !== false, incU = inp.includeUnion !== false;
+    var zeroH = { main: 0, sub: 0, sub2: 0, force: 0, criRate: 0, criDmg: 0, ignore: 0, dmg: 0, normal: 0, atk: 0, exp: 0 };
+    var zeroU = { main: 0, sub: 0, sub2: 0, criRate: 0, criDmg: 0, ignore: 0, normal: 0, atk: 0, exp: 0, buff: 0 };
+    var h0 = incH ? curHyper : zeroH, u0 = incU ? curUnion : zeroU;
+
+    var hOpt = { main: 0, sub: 0, sub2: 0, force: 0, criRate: 0, criDmg: 0, ignore: 0, dmg: 0, normal: 0, atk: 0, exp: 0 };
+    var uOpt = { main: 0, sub: 0, sub2: 0, criRate: 0, criDmg: 0, ignore: 0, normal: 0, atk: 0, exp: 0, buff: 0 };
+    if (!incH) hOpt = cloneZero(zeroH);
+    if (!incU) uOpt = cloneZero(zeroU);
+    if (incU) uOpt = cloneZero(curUnion);
+
+    var hOn = incH; var uOn = incU;
+    for (var it = 0; it < 3; it++) {
+      if (hOn) hOpt = solveHyper(model, h0, hOpt, uOn ? uOpt : zeroU, u0, hyperBudget, expLv, incU ? u0 : zeroU);
+      if (uOn) uOpt = solveUnion(model, h0, hOn ? hOpt : zeroH, u0, uOpt, unionBudget, expCell, hasUnion);
+    }
+    if (incH) hOpt.exp = expLv; else hOpt = cloneZero(zeroH);
+    if (incU) uOpt.exp = expCell; else uOpt = cloneZero(zeroU);
+
+    var dCur = incH || incU ? score(model, h0, u0, h0, u0) : score(model, zeroH, zeroU, zeroH, zeroU);
+    var dOpt = score(model, hOn ? hOpt : zeroH, uOn ? uOpt : zeroU, h0, u0);
+    var eff = dCur > 0 ? (dOpt / dCur - 1) * 100 : 0;
+    var expGain = expGainPct(inp);
+    return {
+      hyper: hOpt, union: uOpt, effPct: eff, expGainPct: expGain,
+      hyperBudget: hyperBudget, hyperUsed: sumHyperCost(hOpt), unionBudget: unionBudget, unionUsed: sumUnionCells(uOpt),
+      overBudget: over, totalP: totalP, curHyperCost: curHyperCost
+    };
+  }
+  function clampInt(v, lo, hi) { v = Math.floor(Number(v) || 0); return Math.max(lo, Math.min(hi, v)); }
+  function cloneZero(o) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = 0; }); return r; }
+  function sumHyperCost(h) { var s = 0; Object.keys(h).forEach(function (k) { if (k === 'arc' || k === 'exp') return; s += HYPER_PQ[clampInt(h[k], 0, 15)]; }); return s; }
+  function sumUnionCells(u) { return (u.main || 0) + (u.sub || 0) + (u.sub2 || 0) + (u.criRate || 0) + (u.criDmg || 0) + (u.ignore || 0) + (u.normal || 0) + (u.atk || 0) + (u.buff || 0); }
+
+  /* 경험치% 증가량 (입력 즉시) */
+  function expGainPct(inp) {
+    var ef = T_EXP;
+    var ex = clampInt((inp.hyper || {}).exp, 0, 15);
+    var yexp = Math.max(0, Math.floor(Number((inp.union || {}).exp) || 0));
+    var tl = clampInt(inp.expLv, 0, 15), tc = clampInt(inp.expCell, 0, 40);
+    var gain = ef[tl] + 0.25 * tc - (0.25 * yexp + ef[ex]);
+    return Math.round(gain * 100) / 100;
+  }
+
+  /* 유니온 스탯별 상한(칸) */
+  function unionCaps(hasUnion) {
+    return hasUnion
+      ? { main: 15, sub: 15, sub2: 15, atk: 15, criRate: 40, criDmg: 40, ignore: 40, normal: 40, buff: 40 }
+      : { main: 15, sub: 15, sub2: 15, atk: 15, criRate: 0, criDmg: 0, ignore: 0, normal: 0, buff: 0 };
+  }
+
+  /* 하이퍼 DP: 그룹 (main,sub[,sub2]), (criRate,criDmg), (dmg,normal), atk → 비용별 최적 로그점수 */
+  function solveHyper(model, h0, hStart, u, u0, budget, expLv, uForScore) {
+    var ci = model.ci;
+    var base = { main: 0, sub: 0, sub2: 0, force: 0, criRate: 0, criDmg: 0, ignore: 0, dmg: 0, normal: 0, atk: 0, exp: 0 };
+    function val(lv) { return score(model, lv, u, h0, u0); }
+    var s0 = val(base) || 1e-30;
+    /* 각 그룹의 (비용 → [로그이득, ...]) */
+    var levels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+    var groups = [];
+    /* 그룹1: 주·부(+보조) 스탯 */
+    var g1 = {};
+    (function () {
+      if (ci.sub2) {
+        for (var a = 0; a < 16; a++) for (var b = 0; b < 16; b++) for (var c = 0; c < 16; c++) {
+          var cost = HYPER_PQ[a] + HYPER_PQ[b] + HYPER_PQ[c]; if (cost > budget) continue;
+          var lv = Object.assign({}, base, { main: a, sub: b, sub2: c });
+          var v = Math.log(val(lv) / s0);
+          if (!g1[cost] || v > g1[cost][0] + 1e-12) g1[cost] = [v, a, b, c];
+        }
+      } else if (model.mainName === 'HP') {
+        for (var a2 = 0; a2 < 16; a2++) {
+          var lv2 = Object.assign({}, base, { main: a2 });
+          g1[HYPER_PQ[a2]] = [Math.log(val(lv2) / s0), a2, 0, 0];
+        }
+      } else {
+        for (var a3 = 0; a3 < 16; a3++) for (var b3 = 0; b3 < 16; b3++) {
+          var cost3 = HYPER_PQ[a3] + HYPER_PQ[b3]; if (cost3 > budget) continue;
+          var lv3 = Object.assign({}, base, { main: a3, sub: b3 });
+          var v3 = Math.log(val(lv3) / s0);
+          if (!g1[cost3] || v3 > g1[cost3][0] + 1e-12) g1[cost3] = [v3, a3, b3, 0];
+        }
+      }
+      /* force(포스류) */
+    })();
+    groups.push({ kind: 'stat', tab: g1 });
+    /* 그룹2: 크확·크뎀 */
+    var g2 = {};
+    for (var a4 = 0; a4 < 16; a4++) for (var b4 = 0; b4 < 16; b4++) {
+      var cost4 = HYPER_PQ[a4] + HYPER_PQ[b4]; if (cost4 > budget) continue;
+      var lv4 = Object.assign({}, base, { criRate: a4, criDmg: b4 });
+      var v4 = Math.log(val(lv4) / s0);
+      if (!g2[cost4] || v4 > g2[cost4][0] + 1e-12) g2[cost4] = [v4, a4, b4];
+    }
+    groups.push({ kind: 'crit', tab: g2 });
+    /* 그룹3: 데미지·일몹 */
+    var g3 = {};
+    for (var a5 = 0; a5 < 16; a5++) for (var b5 = 0; b5 < 16; b5++) {
+      var cost5 = HYPER_PQ[a5] + HYPER_PQ[b5]; if (cost5 > budget) continue;
+      var lv5 = Object.assign({}, base, { dmg: a5, normal: b5 });
+      var v5 = Math.log(val(lv5) / s0);
+      if (!g3[cost5] || v5 > g3[cost5][0] + 1e-12) g3[cost5] = [v5, a5, b5];
+    }
+    groups.push({ kind: 'dmg', tab: g3 });
+    /* 그룹4: 공마 */
+    var g4 = {};
+    for (var a6 = 0; a6 < 16; a6++) {
+      var lv6 = Object.assign({}, base, { atk: a6 });
+      g4[HYPER_PQ[a6]] = [Math.log(val(lv6) / s0), a6];
+    }
+    groups.push({ kind: 'atk', tab: g4 });
+    var res = combine(groups, budget);
+    var out = Object.assign({}, base, { exp: expLv });
+    out.main = res.stat[1]; out.sub = res.stat[2]; out.sub2 = res.stat[3] || 0;
+    out.criRate = res.crit[1]; out.criDmg = res.crit[2];
+    out.dmg = res.dmg[1]; out.normal = res.dmg[2];
+    out.atk = res.atk[1];
+    /* 남는 포인트 → 방무 더미 */
+    var used = HYPER_PQ[out.main] + HYPER_PQ[out.sub] + HYPER_PQ[out.sub2] + HYPER_PQ[out.criRate] + HYPER_PQ[out.criDmg] + HYPER_PQ[out.dmg] + HYPER_PQ[out.normal] + HYPER_PQ[out.atk];
+    var leftPt = budget - used;
+    var ign = 0;
+    while (ign < 15 && HYPER_PQ[ign + 1] <= leftPt) ign++;
+    out.ignore = ign;
+    if (ci.force) out.force = 0;
+    return out;
+  }
+
+  /* 조합: 그룹별 비용표 → 총비용별 최적 (동률이면 더 많이 쓴 쪽) */
+  function combine(groups, budget) {
+    var n = groups.length;
+    var dp = []; var par = [];
+    dp[0] = new Float64Array(budget + 1).fill(-1e30); dp[0][0] = 0;
+    par[0] = new Int32Array(budget + 1).fill(-1);
+    for (var gi = 1; gi <= n; gi++) {
+      dp[gi] = new Float64Array(budget + 1).fill(-1e30);
+      par[gi] = new Int32Array(budget + 1).fill(-1);
+      var tab = groups[gi - 1].tab;
+      var costs = Object.keys(tab).map(Number).sort(function (x, y) { return x - y; });
+      for (var c0 = 0; c0 <= budget; c0++) {
+        var v0 = dp[gi - 1][c0]; if (v0 <= -1e29) continue;
+        for (var ci2 = 0; ci2 < costs.length; ci2++) {
+          var c1 = costs[ci2]; var c = c0 + c1; if (c > budget) break;
+          var v = v0 + tab[c1][0];
+          if (v > dp[gi][c] + 1e-12) { dp[gi][c] = v; par[gi][c] = c1; }
+        }
+      }
+    }
+    var bestC = -1, bestV = -1e30;
+    for (var cc = 0; cc <= budget; cc++) {
+      var vv = dp[n][cc];
+      if (vv > bestV + 1e-12 || (Math.abs(vv - bestV) <= 1e-12 && cc > bestC)) { bestV = vv; bestC = cc; }
+    }
+    var out = {};
+    var c = bestC;
+    for (var g = n; g >= 1; g--) {
+      var c1b = par[g][c]; var gname = groups[g - 1].kind;
+      out[gname] = groups[g - 1].tab[c1b];
+      c -= c1b;
+    }
+    return out;
+  }
+
+  /* 유니온 DP */
+  function solveUnion(model, h, hOpt, u0, uStart, budget, expCell, hasUnion) {
+    var ci = model.ci;
+    var caps = unionCaps(hasUnion);
+    var base = { main: 0, sub: 0, sub2: 0, criRate: 0, criDmg: 0, ignore: 0, normal: 0, atk: 0, exp: 0, buff: 0 };
+    function val(u) { return score(model, hOpt, u, h, u0); }
+    var uBase = Object.assign({}, base, { exp: expCell });
+    var s0 = val(uBase) || 1e-30;
+    var groups = [];
+    /* 그룹1: 스탯 */
+    var g1 = {};
+    var cM = caps.main, cS = caps.sub, c2 = caps.sub2;
+    if (ci.sub2) {
+      for (var a = 0; a <= cM; a++) for (var b = 0; b <= cS; b++) for (var d = 0; d <= c2; d++) {
+        var cost = a + b + d; if (cost > budget) continue;
+        var v = Math.log(val(Object.assign({}, uBase, { main: a, sub: b, sub2: d })) / s0);
+        if (!g1[cost] || v > g1[cost][0] + 1e-12) g1[cost] = [v, a, b, d];
+      }
+    } else {
+      for (var a2 = 0; a2 <= cM; a2++) for (var b2 = 0; b2 <= cS; b2++) {
+        var cost2 = a2 + b2; if (cost2 > budget) continue;
+        var v2 = Math.log(val(Object.assign({}, uBase, { main: a2, sub: b2 })) / s0);
+        if (!g1[cost2] || v2 > g1[cost2][0] + 1e-12) g1[cost2] = [v2, a2, b2, 0];
+      }
+    }
+    groups.push({ kind: 'stat', tab: g1 });
+    /* 그룹2: 크확·크뎀 */
+    var g2 = {};
+    for (var a3 = 0; a3 <= caps.criRate; a3++) for (var b3 = 0; b3 <= caps.criDmg; b3++) {
+      var cost3 = a3 + b3; if (cost3 > budget) continue;
+      var v3 = Math.log(val(Object.assign({}, uBase, { criRate: a3, criDmg: b3 })) / s0);
+      if (!g2[cost3] || v3 > g2[cost3][0] + 1e-12) g2[cost3] = [v3, a3, b3];
+    }
+    groups.push({ kind: 'crit', tab: g2 });
+    /* 그룹3: 일몹 */
+    var g3 = {};
+    for (var n3 = 0; n3 <= caps.normal; n3++) {
+      if (n3 > budget) break;
+      g3[n3] = [Math.log(val(Object.assign({}, uBase, { normal: n3 })) / s0), n3];
+    }
+    groups.push({ kind: 'norm', tab: g3 });
+    /* 그룹4: 공마 */
+    var g4 = {};
+    for (var k4 = 0; k4 <= caps.atk; k4++) {
+      if (k4 > budget) break;
+      g4[k4] = [Math.log(val(Object.assign({}, uBase, { atk: k4 })) / s0), k4];
+    }
+    groups.push({ kind: 'atk', tab: g4 });
+    var res = combine2(groups, budget);
+    var out = Object.assign({}, base, { exp: expCell });
+    out.main = res.stat[1]; out.sub = res.stat[2]; out.sub2 = res.stat[3] || 0;
+    out.criRate = res.crit[1]; out.criDmg = res.crit[2];
+    out.normal = res.norm[1]; out.atk = res.atk[1];
+    var used = out.main + out.sub + out.sub2 + out.criRate + out.criDmg + out.normal + out.atk;
+    var left = budget - used;
+    var ign = Math.min(caps.ignore, Math.max(0, left));
+    out.ignore = ign;
+    out.buff = 0;
+    out.total = sumUnionCells(out) + out.exp;
+    return out;
+  }
+  function combine2(groups, budget) {
+    var n = groups.length;
+    var dp = []; var par = [];
+    dp[0] = new Float64Array(budget + 1).fill(-1e30); dp[0][0] = 0;
+    par[0] = new Int32Array(budget + 1).fill(-1);
+    for (var gi = 1; gi <= n; gi++) {
+      dp[gi] = new Float64Array(budget + 1).fill(-1e30);
+      par[gi] = new Int32Array(budget + 1).fill(-1);
+      var tab = groups[gi - 1].tab;
+      var costs = Object.keys(tab).map(Number).sort(function (x, y) { return x - y; });
+      for (var c0 = 0; c0 <= budget; c0++) {
+        var v0 = dp[gi - 1][c0]; if (v0 <= -1e29) continue;
+        for (var ci2 = 0; ci2 < costs.length; ci2++) {
+          var c1 = costs[ci2]; var c = c0 + c1; if (c > budget) break;
+          var v = v0 + tab[c1][0];
+          if (v > dp[gi][c] + 1e-12) { dp[gi][c] = v; par[gi][c] = c1; }
+        }
+      }
+    }
+    var bestC = -1, bestV = -1e30;
+    for (var cc = 0; cc <= budget; cc++) {
+      var vv = dp[n][cc];
+      if (vv > bestV + 1e-12 || (Math.abs(vv - bestV) <= 1e-12 && cc > bestC)) { bestV = vv; bestC = cc; }
+    }
+    var out = {}; var c = bestC;
+    for (var g = n; g >= 1; g--) {
+      var c1b = par[g][c]; var gname = groups[g - 1].kind;
+      out[gname] = groups[g - 1].tab[c1b];
+      c -= c1b;
+    }
+    return out;
+  }
+
+  /* RECON 깡스탯 카드 + 스펙 페이로드 → 모델(기준값) 만들기 */
+  function buildModel(o) {
+    /* o: { card, payload, pick, d, spec, inp } */
+    var d = o.d || {}, payload = o.payload || {}, pick = o.pick || {};
+    var card = o.card; if (!card) return null;
+    var ci = classInfo(d.job || o.job || '');
+    var pct = card.pct || {};
+    var recon = payload.recon || {};
+    var main = ci.main, sub = ci.sub;
+    var pctM = pct[main] != null ? pct[main] : (pct.STR || 0);
+    var pctS = pct[sub] != null ? pct[sub] : 0;
+    var pct2 = ci.sub2 ? (pct[ci.sub2] || 0) : 0;
+    var atkPct = card.atkPct != null ? card.atkPct : 0;
+    var totals = card.totals || {};
+    /* 카드의 하이퍼·유니온 기여분을 빼서 기준을 만든다 */
+    var hp = Number(pick.hp) || 1;
+    var hrows = ((recon.hyper || {}).p || {})[String(hp)] || [];
+    var hCard = hyperMap(hrows.map(function (r) { return { stat_type: r.t, stat_level: r.l }; }), ci);
+    /* 유니온 카드 점령 */
+    var ur = pick.ur || 1;
+    var upres = ((recon.union || {}).state_presets || []);
+    var ulist = upres[ur - 1] || upres[upres.length - 1] || [];
+    var uCard = unionCellsFromState(ulist, ci);
+    var isGen = isGeneral(d.world);
+    /* 카드 하이퍼 기여: 주·부 스탯은 exempt(합산 후 가산), 공마 예외 가산, 뎀·크뎀·방무·일몹·보공은 합산 */
+    var main0 = (totals[main] || 0);
+    if (main !== 'HP') main0 -= hyperEff('main', hCard.main);
+    main0 -= uCard.main * U_MAIN * (1 + pctM / 100);
+    var sub0 = (totals[sub] || 0);
+    if (sub !== 'HP') sub0 -= hyperEff('sub', hCard.sub);
+    sub0 -= uCard.sub * U_MAIN * (1 + pctS / 100);
+    var sub20 = ci.sub2 ? (totals[ci.sub2] || 0) - hyperEff('sub2', hCard.sub2) - uCard.sub2 * U_MAIN * (1 + pct2 / 100) : 0;
+    var atk0 = (card.atk || 0) - hyperEff('atk', hCard.atk) - uCard.atk * U_ATK * (1 + atkPct / 100);
+    var dmg0 = (card.dmg || 0) - hyperEff('dmg', hCard.dmg);
+    var cd0 = (card.cd || 0) - hyperEff('criDmg', hCard.criDmg) - uCard.criDmg * U_CD;
+    return {
+      ci: ci, cls: ci.key, mainName: main, subName: sub,
+      main0: main0, sub0: sub0, sub20: sub20, atk0: atk0, dmg0: dmg0, cd0: cd0,
+      pctM: pctM, pctS: pctS, atkPct: atkPct,
+      critInput: 100, normal0: 0, addDmg: 0, addStat: 0, addAtk: 0, addCriDmg: 0,
+      card: card
+    };
+  }
+
+  function syncModel(model, inp) {
+    model.critInput = Number(inp.crit) || 0;
+    model.normal0 = Number(inp.normalDmg) || 0;
+    model.addDmg = Number(inp.addDmg) || 0;
+    model.addStat = Number(inp.addStat) || 0;
+    model.addAtk = Number(inp.addAtk) || 0;
+    model.addCriDmg = Number(inp.addCriDmg) || 0;
+    return model;
+  }
+  /* 캐릭터 데이터 + optData(C5_SPEC.optData()) → { inp, model } */
+  function prep(d, od) {
+    od = od || {};
+    var card = od.reconCard ? Object.assign({}, od.reconCard) : null;
+    var inp = defaults(d, od, card);
+    var model = null;
+    if (card) {
+      model = buildModel({ card: card, payload: od.payload, pick: od.pick, d: d });
+      if (model) syncModel(model, inp);
+    }
+    return { inp: inp, model: model };
+  }
+
+  DK.HUNT_OPT = {
+    CLASS: CLASS, HYPER_PQ: HYPER_PQ, T_CRI: T_CRI, T_NORM: T_NORM, T_EXP: T_EXP,
+    hyperPointsAt: hyperPointsAt, hyperCost: hyperCost, hyperEff: hyperEff,
+    classInfo: classInfo, hyperRows: hyperRows, unionRows: unionRows,
+    parseUnionState: parseUnionState, unionCellsFromState: unionCellsFromState,
+    hyperMap: hyperMap, defaults: defaults, score: score, optimize: optimize,
+    expGainPct: expGainPct, unionCaps: unionCaps, buildModel: buildModel, syncModel: syncModel, prep: prep
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/*! v258 — DK.BOSS_OPT: 보스 세팅 최적화 엔진 (하이퍼·유니온·보약·링크 / 헥사스탯 / 챔피언의 가호 / 무기·보조무기)
+ *  maplescouter /ko/optimizer 규칙(하이퍼 누적비용·효과표, 유니온 칸, 보약 SP, 헥사스탯 제약, 방어율 자동)을 옮기고
+ *  피해 지수는 RECON 깡스탯 카드 기반 자체 모델(dealIndex)로 계산해요 — 사이트 서버식은 비공개라 근사예요. */
+(function (global) {
+  'use strict';
+  var DK = global.DK;
+  if (!DK || DK.BOSS_OPT) return;
+
+  var PQ = [0, 1, 3, 7, 15, 25, 40, 60, 85, 115, 150, 200, 265, 345, 440, 550];
+  var T_CRI = [0, 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25];
+  var T_BOSS = [0, 3, 6, 9, 12, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55];
+  var T_ARC = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100];
+  var T_STAT = [], T_ATK = [];
+  for (var i = 0; i <= 15; i++) { T_STAT[i] = 30 * i; T_ATK[i] = 3 * i; }
+
+  /* 겨울 보약(아르크스 특제 드링크) 옵션 */
+  var POT = {
+    order: ['all', 'criRate', 'ignore', 'boss', 'atk', 'buff'],
+    label: { all: '올스탯', criRate: '크확', ignore: '방무', boss: '보공', atk: '공마', buff: '벞지' },
+    val: {
+      all: [0, 10, 20, 30, 40, 60, 80],
+      criRate: [0, 5, 10, 15, 20, 25, 30],
+      ignore: [0, 5, 10, 15, 20, 30, 40],
+      boss: [0, 5, 10, 15, 20, 30, 40],
+      atk: [0, 5, 10, 15, 20, 30, 40],
+      buff: [0, 5, 10, 15, 20, 25, 30]
+    },
+    sp: [0, 1, 4, 11, 25, 45, 70]
+  };
+  /* 챔피언의 가호 — 5종 보약, 레벨 n 소모 코인 50*n (누적 25·n(n+1)) — 100코인 → 1+1 실측과 부합 */
+  var CHAMP = [
+    ['all', '올스탯/HP', 20],
+    ['atk', '공마', 2],
+    ['boss', '보공', 1],
+    ['cd', '크뎀', 0.5],
+    ['ignore', '방무', 1]
+  ];
+  var CHAMP_CAP = 10;
+  function champCost(lv) { return 25 * lv * (lv + 1); } /* lv1 50 · lv2 150 · lv3 300 … */
+
+  var DEF_OPTS = [50, 100, 150, 200, 250, 300, 380];
+  var HEXA_KINDS = ['boss', 'atk', 'stat', 'cd', 'ignore', 'dmg'];
+
+  function clamp(v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); }
+  function fint(v, a, b) { return Math.round(clamp(v, a, b)); }
+
+  function hyperPointsAt(level) {
+    var L = Math.floor(Number(level) || 0);
+    if (L < 140) return 0;
+    var e = Math.min(L, 300), rem = e % 10;
+    var n = (e - rem) / 10 - 14;
+    return n * (n + 5) * 5 + (n + 3) + rem * (n + 3);
+  }
+
+  function hyperRows(ci) {
+    var rows = [['main', ci.main], ['sub', ci.sub]];
+    if (ci.sub2) rows.push(['sub2', ci.sub2]);
+    if (ci.force) rows.push(['force', '포스']);
+    rows.push(['criRate', '크확'], ['criDmg', '크뎀'], ['ignore', '방무'], ['dmg', '데미지'], ['boss', '보공'], ['atk', '공마']);
+    return rows;
+  }
+  function unionRows(ci) {
+    var rows = [['main', ci.main], ['sub', ci.sub]];
+    if (ci.sub2) rows.push(['sub2', ci.sub2]);
+    rows.push(['criRate', '크확'], ['criDmg', '크뎀'], ['ignore', '방무'], ['boss', '보공'], ['atk', '공마'], ['buff', '벞지']);
+    return rows;
+  }
+  function hEff(key, lv) {
+    lv = fint(lv, 0, 15);
+    switch (key) {
+      case 'main': case 'sub': case 'sub2': return T_STAT[lv];
+      case 'force': return 10 * lv;
+      case 'atk': return T_ATK[lv];
+      case 'criRate': return T_CRI[lv];
+      case 'criDmg': return lv;
+      case 'ignore': return 3 * lv;
+      case 'dmg': return 3 * lv;
+      case 'boss': return T_BOSS[lv];
+      case 'arc': return T_ARC[lv];
+    }
+    return 0;
+  }
+  var U_MAIN = 5, U_ATK = 1, U_CRI = 1, U_CD = 0.5, U_IGN = 1, U_BOSS = 1, U_BUFF = 1;
+
+  function hyperMap(rows, ci) {
+    var o = { main: 0, sub: 0, sub2: 0, force: 0, criRate: 0, criDmg: 0, ignore: 0, dmg: 0, boss: 0, atk: 0, arc: 0 };
+    (rows || []).forEach(function (r) {
+      var t = String(r.stat_type || r.t || ''), lv = Number(r.stat_level != null ? r.stat_level : r.l) || 0;
+      if (t === 'STR' || t === 'DEX' || t === 'INT' || t === 'LUK') {
+        if (t === ci.main) o.main = lv; else if (t === ci.sub) o.sub = lv; else if (ci.sub2 && t === ci.sub2) o.sub2 = lv;
+      } else if (t === 'HP') { if (ci.main === 'HP') o.main = lv; }
+      else if (t === 'DF/TF') o.force = lv;
+      else if (t === '크리티컬 확률') o.criRate = lv;
+      else if (t === '크리티컬 데미지') o.criDmg = lv;
+      else if (t === '방어율 무시') o.ignore = lv;
+      else if (t === '데미지') o.dmg = lv;
+      else if (t === '보스 몬스터 공격 시 데미지 증가') o.boss = lv;
+      else if (t === '공격력/마력') o.atk = lv;
+      else if (t === '아케인포스') o.arc = lv;
+    });
+    return o;
+  }
+  function unionCells(list, ci) {
+    var st = {};
+    var o = { main: 0, sub: 0, sub2: 0, criRate: 0, criDmg: 0, ignore: 0, boss: 0, atk: 0, buff: 0, total: 0 };
+    (list || []).forEach(function (line) {
+      var s = String(line || ''), m;
+      if ((m = /^(STR|DEX|INT|LUK)\s*([\d.]+)\s*증가/.exec(s)) && !/크리|보스|방어|일반/.test(s)) st[m[1]] = (st[m[1]] || 0) + Math.round((Number(m[2]) || 0) / U_MAIN);
+      else if (/공격력\s*[\d.]+\s*증가/.test(s) && !/%/.test(s)) o.atk += Math.round(Number(/공격력\s*([\d.]+)/.exec(s)[1]) || 0);
+      else if (/크리티컬 데미지\s*([\d.]+)%\s*증가/.test(s)) o.criDmg += Math.round(Number(/크리티컬 데미지\s*([\d.]+)%/.exec(s)[1]) * 2);
+      else if (/크리티컬 확률\s*([\d.]+)%\s*증가/.test(s)) o.criRate += Math.round(Number(/크리티컬 확률\s*([\d.]+)%/.exec(s)[1]));
+      else if (/방어율 무시\s*([\d.]+)%\s*증가/.test(s)) o.ignore += Math.round(Number(/방어율 무시\s*([\d.]+)%/.exec(s)[1]));
+      else if (/보스 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/.test(s)) o.boss += Math.round(Number(/보스 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(s)[1]));
+      else if (/버프 지속시간\s*([\d.]+)%\s*증가/.test(s)) o.buff += Math.round(Number(/버프 지속시간\s*([\d.]+)%/.exec(s)[1]));
+    });
+    o.main = st[ci.main] || 0; o.sub = st[ci.sub] || 0; o.sub2 = ci.sub2 ? (st[ci.sub2] || 0) : 0;
+    o.total = o.main + o.sub + o.sub2 + o.criRate + o.criDmg + o.ignore + o.boss + o.atk + o.buff;
+    return o;
+  }
+  function potionLevels(effect) {
+    var e = String(effect || ''), out = { all: 0, criRate: 0, ignore: 0, boss: 0, atk: 0, buff: 0 }, m;
+    function lvOf(key, v) { var arr = POT.val[key], b = 0; for (var i2 = 0; i2 < arr.length; i2++) if (arr[i2] <= v + 1e-9) b = i2; return b; }
+    if ((m = /보스 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(e))) out.boss = lvOf('boss', Number(m[1]));
+    if ((m = /방어율 무시\s*([\d.]+)%/.exec(e))) out.ignore = lvOf('ignore', Number(m[1]));
+    if ((m = /공격력[^·,]*?([\d.]+)%/.exec(e)) || (m = /공격력과 마력\s*([\d.]+)/.exec(e))) out.atk = lvOf('atk', Number(m[1]));
+    if ((m = /올스탯\s*([\d.]+)/.exec(e))) out.all = lvOf('all', Number(m[1]));
+    if ((m = /크리티컬 확률\s*([\d.]+)%/.exec(e))) out.criRate = lvOf('criRate', Number(m[1]));
+    if ((m = /버프\s*지속\s*시간\s*([\d.]+)%|버프 지속시간\s*([\d.]+)%/.exec(e))) out.buff = lvOf('buff', Number(m[1] || m[2]));
+    return out;
+  }
+
+  /* ── 모델(기준 카드) ─────────────────────────────────────── */
+  /* card = RECON 깡스탯 카드 — 현재 하이퍼·유니온·링크·가호·장비가 모두 반영돼 있다.
+   * 기준 하이퍼·유니온 = 카드가 쓴 프리셋(pick.hp / pick.ur) → 카드와 정확히 상쇄된다.
+   * 다른 배분 X 의 피해는 「X − 기준」 델타로 계산해요. (보약은 카드에 없으므로 통째로 더함) */
+  function buildModel(o) {
+    var card = o.card; if (!card) return null;
+    var d = o.d || {}, payload = o.payload || {}, pick = o.pick || {};
+    var ci = DK.HUNT_OPT.classInfo(d.job || '');
+    var pct = card.pct || {};
+    var totals = card.totals || {};
+    var recon = payload.recon || {};
+    var hp = Number(pick.hp) || 1, ur = Number(pick.ur) || 1;
+    var hpres = ((recon.hyper || {}).p || {})[String(hp)] || [];
+    var hBase = hyperMap(hpres, ci);
+    var upres = ((recon.union || {}).state_presets || []);
+    var uBase = unionCells(upres[ur - 1] || upres[upres.length - 1] || [], ci);
+    var champ = { on: !!(recon.champion && recon.champion.on), all: 0, atk: 0, boss: 0, cd: 0, ignore: 0 };
+    if (champ.on) {
+      ((recon.champion || {}).stats || []).forEach(function (s) {
+        var t = String(s || ''), mm;
+        if ((mm = /올스탯\s*(\d+)/.exec(t))) champ.all += Number(mm[1]);
+        if ((mm = /공격력\/마력\s*(\d+)/.exec(t))) champ.atk += Number(mm[1]);
+        if ((mm = /보스 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(t))) champ.boss += Number(mm[1]);
+        if ((mm = /크리티컬 데미지\s*([\d.]+)%/.exec(t))) champ.cd += Number(mm[1]);
+        if ((mm = /방어율 무시\s*([\d.]+)%/.exec(t))) champ.ignore += Number(mm[1]);
+      });
+    }
+    return { ci: ci, cls: ci.key, card: card, pctM: (pct[ci.main] != null ? pct[ci.main] : (pct.STR || 0)), pctS: pct[ci.sub] != null ? pct[ci.sub] : 0,
+      pct2: ci.sub2 ? (pct[ci.sub2] || 0) : 0, atkPct: card.atkPct != null ? card.atkPct : 0,
+      hBase: hBase, uBase: uBase, champ: champ, totals: totals };
+  }
+
+  /* 부품(하이퍼·유니온·보약·링크·가호·헥사) → mods(원시 기여) */
+  function modsOf(parts) {
+    var m = { mainEx: 0, subEx: 0, sub2Ex: 0, atkEx: 0, mainRaw: 0, subRaw: 0, sub2Raw: 0, atkRaw: 0, dmg: 0, boss: 0, cd: 0, critRate: 0, ignore: 0, ignoreList: [], ignorePot: 0, fd: 0, buff: 0 };
+    var h = parts.hyper || {};
+    /* 하이퍼 주·부스탯·공마는 RECON exempt(스탯% 미적용) */
+    m.mainEx += hEff('main', h.main); m.subEx += hEff('sub', h.sub); m.sub2Ex += hEff('sub2', h.sub2);
+    m.atkEx += hEff('atk', h.atk); m.dmg += hEff('dmg', h.dmg); m.boss += hEff('boss', h.boss);
+    m.cd += hEff('criDmg', h.criDmg); m.critRate += hEff('criRate', h.criRate);
+    if (hEff('ignore', h.ignore)) { m.ignore += hEff('ignore', h.ignore); m.ignoreList.push(hEff('ignore', h.ignore)); }
+    var u = parts.union || {};
+    m.mainRaw += (u.main || 0) * U_MAIN; m.subRaw += (u.sub || 0) * U_MAIN; m.sub2Raw += (u.sub2 || 0) * U_MAIN;
+    m.atkRaw += (u.atk || 0) * U_ATK; m.critRate += (u.criRate || 0) * U_CRI; m.cd += (u.criDmg || 0) * U_CD;
+    if ((u.ignore || 0)) { m.ignore += u.ignore * U_IGN; m.ignoreList.push(u.ignore * U_IGN); }
+    m.boss += (u.boss || 0) * U_BOSS; m.buff += (u.buff || 0) * U_BUFF;
+    var p = parts.potion || {};
+    if (p.all) m.mainRaw += POT.val.all[p.all];
+    if (p.criRate) m.critRate += POT.val.criRate[p.criRate];
+    if (p.ignore) { m.ignore += POT.val.ignore[p.ignore]; m.ignorePot += POT.val.ignore[p.ignore]; }
+    if (p.boss) m.boss += POT.val.boss[p.boss];
+    if (p.atk) m.atkRaw += POT.val.atk[p.atk];
+    if (p.buff) m.buff += POT.val.buff[p.buff];
+    (parts.links || []).forEach(function (L) {
+      if (/^(하이브리드 로직|데몬스 퓨리|판단|와일드 레이지)$/.test(String(L.name || ''))) return;
+      var e = String(L.effect || ''), mm;
+      if ((mm = /보스 몬스터[^.\n]*?([\d.]+)%\s*증가/.exec(e))) m.boss += Number(mm[1]);
+      if ((mm = /크리티컬 데미지\s*([\d.]+)%/.exec(e))) m.cd += Number(mm[1]);
+      if ((mm = /방어율 무시\s*([\d.]+)%/.exec(e))) { m.ignore += Number(mm[1]); m.ignoreList.push(Number(mm[1])); }
+      if ((mm = /크리티컬 확률\s*([\d.]+)%/.exec(e))) m.critRate += Number(mm[1]);
+      if ((mm = /공격력\s*([\d.]+)\s*증가/.exec(e)) && !/%/.test(mm[0])) m.atkRaw += Number(mm[1]);
+      if ((mm = /최종 데미지\s*([\d.]+)%/.exec(e))) m.fd += Number(mm[1]);
+      var dmgM = /(?:^|[^보스 ])데미지\s*([\d.]+)%\s*증가/.exec(e.replace(/보스 몬스터[^.]*?데미지\s*[\d.]+%\s*증가/, '').replace(/크리티컬 데미지\s*[\d.]+%/, '').replace(/최종 데미지\s*[\d.]+%/, ''));
+      if (dmgM && !/몬스터|레벨/.test(e.slice(Math.max(0, dmgM.index - 12), dmgM.index + 4))) m.dmg += Number(dmgM[1]);
+    });
+    var ch = parts.champ || {};
+    m.mainRaw += (ch.all || 0) + (parts.champAll || 0); m.atkRaw += ch.atk || 0; m.boss += ch.boss || 0; m.cd += ch.cd || 0;
+    if (ch.ignore) { m.ignore += ch.ignore; m.ignoreList.push(ch.ignore); }
+    return m;
+  }
+  function ignOf(pct) { return 1 - Math.max(0, 1 - Math.min(99.9, pct) / 100); } /* 합성 방무(= pct) */
+  function prodRemain(pct) { return Math.max(0.0001, 1 - Math.min(99.9, Math.max(0, pct)) / 100); }
+
+  /* 델타 피해 지수: card + (X − base) */
+  function dealDelta(m, X, base, defPct) {
+    var a = modsOf(X), b = modsOf(base);
+    var d = {};
+    ['mainEx', 'subEx', 'sub2Ex', 'atkEx', 'mainRaw', 'subRaw', 'sub2Raw', 'atkRaw', 'dmg', 'boss', 'cd', 'critRate', 'fd'].forEach(function (k) { d[k] = a[k] - b[k]; });
+    var card = m.card, totals = card.totals || {};
+    var D = (Number(defPct) || 300) / 100;
+    var main = (totals[m.ci.main] || 0) + d.mainEx + d.mainRaw * (1 + m.pctM / 100);
+    var sub = (totals[m.ci.sub] || 0) + d.subEx + d.subRaw * (1 + m.pctS / 100);
+    var sub2 = m.ci.sub2 ? (totals[m.ci.sub2] || 0) + d.sub2Ex + d.sub2Raw * (1 + m.pct2 / 100) : 0;
+    var statT;
+    if (m.cls === '제논') statT = 4 * (main + sub + sub2);
+    else if (m.ci.main === 'HP') statT = main + sub;
+    else if (m.cls === '듀얼블레이드' || m.cls === '섀도어' || m.cls === '카데나') statT = 4 * main + sub + sub2;
+    else statT = 4 * main + sub + sub2;
+    var atk = (card.atk || 0) + d.atkEx + d.atkRaw * (1 + m.atkPct / 100);
+    var bossT = 100 + (card.dmg || 0) + (card.boss || 0) + d.dmg + d.boss;
+    var critRate = Math.max(0, Math.min(100, (m.critBase != null ? m.critBase : (card.crit || 0)) + d.critRate));
+    var critT = 1 + (critRate / 100) * (0.35 + ((card.cd || 0) + d.cd) / 100);
+    /* 방무: 카드 유효 방무 × (X 방무팩터) ÷ (기준 비-보약 방무팩터) × (X 보약 방무팩터) */
+    var rem = prodRemain(card.ignore || 0);
+    (b.ignoreList || []).forEach(function (x) { rem /= Math.max(0.0001, 1 - Math.min(99.9, x) / 100); });
+    (a.ignoreList || []).forEach(function (x) { rem *= Math.max(0.0001, 1 - Math.min(99.9, x) / 100); });
+    rem *= Math.max(0.0001, 1 - Math.min(99.9, a.ignorePot || 0) / 100);
+    rem = Math.max(0, Math.min(1, rem));
+    var ignEff = 1 - rem;
+    var defT = Math.max(0.02, 1 - D * (1 - ignEff));
+    var fdT = 1 + ((card.fd || 0) + d.fd) / 100;
+    if (!(statT > 0) || !(atk > 0) || !(bossT > 0)) return 0;
+    return statT * atk * bossT * critT * defT * fdT;
+  }
+
+  /* ── DP ─────────────────────────────────────────────────── */
+  function combine(groups, budget) {
+    var n = groups.length;
+    var dp = [], par = [];
+    dp[0] = new Float64Array(budget + 1).fill(-1e30); dp[0][0] = 0;
+    par[0] = new Int32Array(budget + 1).fill(-1);
+    for (var gi = 1; gi <= n; gi++) {
+      dp[gi] = new Float64Array(budget + 1).fill(-1e30);
+      par[gi] = new Int32Array(budget + 1).fill(-1);
+      var tab = groups[gi - 1].tab;
+      var costs = Object.keys(tab).map(Number).sort(function (x, y) { return x - y; });
+      for (var c0 = 0; c0 <= budget; c0++) {
+        var v0 = dp[gi - 1][c0]; if (v0 <= -1e29) continue;
+        for (var k = 0; k < costs.length; k++) {
+          var c1 = costs[k]; var c = c0 + c1; if (c > budget) break;
+          var v = v0 + tab[c1][0];
+          if (v > dp[gi][c] + 1e-12) { dp[gi][c] = v; par[gi][c] = c1; }
+        }
+      }
+    }
+    var bestC = 0, bestV = -1e30;
+    for (var cc = 0; cc <= budget; cc++) {
+      var vv = dp[n][cc];
+      if (vv > bestV + 1e-12 || (Math.abs(vv - bestV) <= 1e-12 && cc > bestC)) { bestV = vv; bestC = cc; }
+    }
+    var out = {}, c = bestC;
+    for (var g = n; g >= 1; g--) {
+      var c1b = par[g][c]; var gname = groups[g - 1].kind;
+      out[gname] = groups[g - 1].tab[c1b];
+      c -= c1b;
+    }
+    return out;
+  }
+
+  /* ── ① 하이퍼/유니온/보약 ───────────────────────────────── */
+  function solveAll(m, inp) {
+    var base = { hyper: m.hBase, union: m.uBase, potion: inp.basePotion || {}, links: inp.links || [], champ: inp.champOn === '미적용' ? {} : m.champ };
+    var def = inp.defense;
+    var incH = inp.includeHyper !== false, incU = inp.includeUnion !== false, incP = inp.includePotion !== false, incL = inp.includeLink !== false;
+    function X(h, u, p, links) { return { hyper: h, union: u, potion: p, links: links, champ: base.champ }; }
+    function F(h, u, p, links) { return dealDelta(m, X(h, u, p, links), base, def); }
+    var h0 = incH ? inp.hyper : {}, u0 = incU ? inp.union : {}, p0 = incP ? inp.potion : {}, l0 = incL ? (inp.links || []) : [];
+    var hOpt = h0, uOpt = u0, pOpt = p0;
+    var budgetH = Math.max(0, hyperPointsAt(inp.level) - (PQ[fint(inp.arcTarget, 0, 15)] || 0) - Math.max(0, Number(inp.exclude) || 0));
+    var budgetU = Math.max(0, Math.floor(Number(inp.unionCells) || 0));
+    var hasU = budgetU > 0 || (m.uBase.total || 0) > 0;
+    var capsU = hasU ? { main: 15, sub: 15, sub2: 15, atk: 15, criRate: 40, criDmg: 40, ignore: 40, boss: 40, buff: 40 }
+                     : { main: 15, sub: 15, sub2: 15, atk: 15, criRate: 0, criDmg: 0, ignore: 0, boss: 0, buff: 0 };
+    var lbP = {}; POT.order.forEach(function (k) { lbP[k] = fint(p0[k], 0, 6); });
+    var existingSP = 0; POT.order.forEach(function (k) { existingSP += POT.sp[lbP[k]]; });
+    var resetP = inp.potionReset === '초기화O';
+    var pBudget = existingSP + Math.max(0, Number(inp.extraPotion) || 0);
+
+    var zeroH = {}, zeroU = {};
+    Object.keys(inp.hyper).forEach(function (k) { zeroH[k] = 0; });
+    Object.keys(inp.union).forEach(function (k) { zeroU[k] = 0; });
+
+    for (var it = 0; it < 3; it++) {
+      if (incH) hOpt = optHyper(m, base, uOpt, pOpt, l0, budgetH, def, inp, inp.hyper);
+      if (incU) uOpt = optUnion(m, base, hOpt, pOpt, l0, budgetU, def, inp, capsU);
+      if (incP) pOpt = optPotion(m, base, hOpt, uOpt, l0, pBudget, def, inp, lbP, resetP);
+    }
+    if (!incH) hOpt = zeroH;
+    if (!incU) uOpt = zeroU;
+    var dCur = F(h0, u0, p0, l0), dOpt = F(hOpt, uOpt, pOpt, l0);
+    var eff = dCur > 0 ? (dOpt / dCur - 1) * 100 : 0;
+    return { hyper: hOpt, union: uOpt, potion: pOpt, effPct: eff, atkBudgetH: budgetH };
+  }
+
+  function optHyper(m, base, u, p, links, budget, def, inp, tpl) {
+    var zero = {}; Object.keys(tpl).forEach(function (k) { zero[k] = 0; });
+    function F(h) { return dealDelta(m, { hyper: h, union: u, potion: p, links: links, champ: base.champ }, base, def); }
+    var s0 = F(zero) || 1e-30;
+    function lg(h) { return Math.log(F(h) / s0); }
+    var groups = [];
+    var g1 = {};
+    if (m.ci.sub2) {
+      for (var a = 0; a < 16; a++) for (var b = 0; b < 16; b++) for (var c = 0; c < 16; c++) {
+        var cost = PQ[a] + PQ[b] + PQ[c]; if (cost > budget) continue;
+        var v = lg(Object.assign({}, zero, { main: a, sub: b, sub2: c }));
+        if (!g1[cost] || v > g1[cost][0] + 1e-12) g1[cost] = [v, a, b, c];
+      }
+    } else {
+      for (var a2 = 0; a2 < 16; a2++) for (var b2 = 0; b2 < 16; b2++) {
+        var cost2 = PQ[a2] + PQ[b2]; if (cost2 > budget) continue;
+        var v2 = lg(Object.assign({}, zero, { main: a2, sub: b2 }));
+        if (!g1[cost2] || v2 > g1[cost2][0] + 1e-12) g1[cost2] = [v2, a2, b2, 0];
+      }
+    }
+    groups.push({ kind: 'stat', tab: g1 });
+    var g2 = {};
+    for (var a3 = 0; a3 < 16; a3++) for (var b3 = 0; b3 < 16; b3++) {
+      var cost3 = PQ[a3] + PQ[b3]; if (cost3 > budget) continue;
+      var v3 = lg(Object.assign({}, zero, { criRate: a3, criDmg: b3 }));
+      if (!g2[cost3] || v3 > g2[cost3][0] + 1e-12) g2[cost3] = [v3, a3, b3];
+    }
+    groups.push({ kind: 'crit', tab: g2 });
+    var g3 = {};
+    for (var a4 = 0; a4 < 16; a4++) for (var b4 = 0; b4 < 16; b4++) {
+      var cost4 = PQ[a4] + PQ[b4]; if (cost4 > budget) continue;
+      var v4 = lg(Object.assign({}, zero, { dmg: a4, boss: b4 }));
+      if (!g3[cost4] || v4 > g3[cost4][0] + 1e-12) g3[cost4] = [v4, a4, b4];
+    }
+    groups.push({ kind: 'bossdmg', tab: g3 });
+    var g4 = {};
+    for (var a5 = 0; a5 < 16; a5++) g4[PQ[a5]] = [lg(Object.assign({}, zero, { atk: a5 })), a5];
+    groups.push({ kind: 'atk', tab: g4 });
+    var g5 = {};
+    for (var a6 = 0; a6 < 16; a6++) g5[PQ[a6]] = [lg(Object.assign({}, zero, { ignore: a6 })), a6];
+    groups.push({ kind: 'ign', tab: g5 });
+    var res = combine(groups, budget);
+    var out = Object.assign({}, zero);
+    out.main = res.stat[1]; out.sub = res.stat[2]; out.sub2 = res.stat[3] || 0;
+    out.criRate = res.crit[1]; out.criDmg = res.crit[2];
+    out.dmg = res.bossdmg[1]; out.boss = res.bossdmg[2];
+    out.atk = res.atk[1]; out.ignore = res.ign[1];
+    return out;
+  }
+
+  function optUnion(m, base, h, p, links, budget, def, inp, caps) {
+    var zero = {}; Object.keys(inp.union).forEach(function (k) { zero[k] = 0; });
+    function F(u) { return dealDelta(m, { hyper: h, union: u, potion: p, links: links, champ: base.champ }, base, def); }
+    var s0 = F(zero) || 1e-30;
+    function lg(u) { return Math.log(F(u) / s0); }
+    var groups = [];
+    var g1 = {};
+    if (m.ci.sub2) {
+      for (var a = 0; a <= caps.main; a++) for (var b = 0; b <= caps.sub; b++) for (var c = 0; c <= caps.sub2; c++) {
+        var cost = a + b + c; if (cost > budget) continue;
+        var v = lg(Object.assign({}, zero, { main: a, sub: b, sub2: c }));
+        if (!g1[cost] || v > g1[cost][0] + 1e-12) g1[cost] = [v, a, b, c];
+      }
+    } else {
+      for (var a2 = 0; a2 <= caps.main; a2++) for (var b2 = 0; b2 <= caps.sub; b2++) {
+        var cost2 = a2 + b2; if (cost2 > budget) continue;
+        var v2 = lg(Object.assign({}, zero, { main: a2, sub: b2 }));
+        if (!g1[cost2] || v2 > g1[cost2][0] + 1e-12) g1[cost2] = [v2, a2, b2, 0];
+      }
+    }
+    groups.push({ kind: 'stat', tab: g1 });
+    var g2 = {};
+    for (var a3 = 0; a3 <= caps.criRate; a3++) for (var b3 = 0; b3 <= caps.criDmg; b3++) {
+      var cost3 = a3 + b3; if (cost3 > budget) continue;
+      var v3 = lg(Object.assign({}, zero, { criRate: a3, criDmg: b3 }));
+      if (!g2[cost3] || v3 > g2[cost3][0] + 1e-12) g2[cost3] = [v3, a3, b3];
+    }
+    groups.push({ kind: 'crit', tab: g2 });
+    var g3 = {};
+    for (var a4 = 0; a4 <= caps.ignore; a4++) { if (a4 > budget) break; g3[a4] = [lg(Object.assign({}, zero, { ignore: a4 })), a4]; }
+    groups.push({ kind: 'ign', tab: g3 });
+    var g4 = {};
+    for (var a5 = 0; a5 <= caps.boss; a5++) { if (a5 > budget) break; g4[a5] = [lg(Object.assign({}, zero, { boss: a5 })), a5]; }
+    groups.push({ kind: 'boss', tab: g4 });
+    var g5 = {};
+    for (var a6 = 0; a6 <= caps.atk; a6++) { if (a6 > budget) break; g5[a6] = [lg(Object.assign({}, zero, { atk: a6 })), a6]; }
+    groups.push({ kind: 'atk', tab: g5 });
+    var res = combine(groups, budget);
+    var out = Object.assign({}, zero);
+    out.main = res.stat[1]; out.sub = res.stat[2]; out.sub2 = res.stat[3] || 0;
+    out.criRate = res.crit[1]; out.criDmg = res.crit[2];
+    out.ignore = res.ign[1]; out.boss = res.boss[1]; out.atk = res.atk[1];
+    var used = out.main + out.sub + out.sub2 + out.criRate + out.criDmg + out.ignore + out.boss + out.atk;
+    out.buff = Math.min(caps.buff || 0, Math.max(0, budget - used));
+    out.total = used + out.buff;
+    return out;
+  }
+
+  function optPotion(m, base, h, u, links, budgetSP, def, inp, lb, resetP) {
+    var keys = POT.order;
+    var low = {}; keys.forEach(function (k) { low[k] = resetP ? 0 : lb[k]; });
+    var baseP = {}; keys.forEach(function (k) { baseP[k] = low[k]; });
+    function F(p) { return dealDelta(m, { hyper: h, union: u, potion: p, links: links, champ: base.champ }, base, def); }
+    var s0 = F(baseP) || 1e-30;
+    var groups = [];
+    keys.forEach(function (k) {
+      var tab = {};
+      for (var lv = low[k]; lv <= 6; lv++) {
+        var cost = POT.sp[lv];
+        if (cost > budgetSP) break;
+        var pp = Object.assign({}, baseP); pp[k] = lv;
+        var v = Math.log(F(pp) / s0);
+        if (!tab[cost] || v > tab[cost][0] + 1e-12) tab[cost] = [v, lv];
+      }
+      groups.push({ kind: k, tab: tab });
+    });
+    var res = combine(groups, budgetSP);
+    var out = {};
+    keys.forEach(function (k) { out[k] = res[k][1]; });
+    out.total = keys.reduce(function (a, k) { return a + POT.sp[out[k]]; }, 0);
+    return out;
+  }
+
+  /* ── ② 헥사스탯 ─────────────────────────────────────────── */
+  function hexaTables() { return { main: DK.HEXA_MAIN, add: DK.HEXA_ADD, name: DK.HEXA_TYPE_NAME, types: DK.HEXA_TYPES }; }
+  function hexaOfCores(cores) {
+    var out = [];
+    (cores || []).forEach(function (c) {
+      if (!c || c.open === false) return;
+      out.push([{ k: DK.hexaKeyOf((c.main || {}).name), lv: clamp((c.main || {}).lv, 0, 10) },
+                { k: DK.hexaKeyOf((c.sub1 || {}).name), lv: clamp((c.sub1 || {}).lv, 0, 10) },
+                { k: DK.hexaKeyOf((c.sub2 || {}).name), lv: clamp((c.sub2 || {}).lv, 0, 10) }]);
+    });
+    return out;
+  }
+  function hexaDelta(cores) {
+    var T = hexaTables();
+    var d = { stat: 0, atk: 0, cd: 0, boss: 0, ignore: 0, dmg: 0 };
+    (cores || []).forEach(function (c) {
+      c.forEach(function (row, ix) {
+        if (!row || !row.k) return;
+        var tbl = (ix === 0) ? T.main[row.k] : T.add[row.k];
+        if (tbl) d[row.k] += tbl[clamp(row.lv, 0, 10)] || 0;
+      });
+    });
+    return d;
+  }
+  /* 헥사 델타 → mods (카드에 현재 헥사가 포함돼 있으므로 「새 델타 − 현재 델타」만 적용) */
+  function hexaModsDiff(newD, curD) {
+    return { mainRaw: (newD.stat || 0) - (curD.stat || 0), subRaw: 0, sub2Raw: 0, atkRaw: (newD.atk || 0) - (curD.atk || 0),
+      dmg: (newD.dmg || 0) - (curD.dmg || 0), boss: (newD.boss || 0) - (curD.boss || 0), cd: (newD.cd || 0) - (curD.cd || 0),
+      critRate: 0, ignore: 0, ignoreRem: [(newD.ignore || 0), (curD.ignore || 0)], fd: 0 };
+  }
+  function dealHexa(m, newD, curD, defPct) {
+    var card = m.card, totals = card.totals || {};
+    var dStat = (newD.stat || 0) - (curD.stat || 0), dAtk = (newD.atk || 0) - (curD.atk || 0), dCd = (newD.cd || 0) - (curD.cd || 0), dBoss = (newD.boss || 0) - (curD.boss || 0), dDmg = (newD.dmg || 0) - (curD.dmg || 0);
+    var main = (totals[m.ci.main] || 0) + dStat * (1 + m.pctM / 100);
+    var sub = totals[m.ci.sub] || 0;
+    var sub2 = m.ci.sub2 ? (totals[m.ci.sub2] || 0) : 0;
+    var statT;
+    if (m.cls === '제논') statT = 4 * (main + sub + sub2);
+    else if (m.ci.main === 'HP') statT = main + sub;
+    else if (m.cls === '듀얼블레이드' || m.cls === '섀도어' || m.cls === '카데나') statT = 4 * main + sub + sub2;
+    else statT = 4 * main + sub + sub2;
+    var atk = (card.atk || 0) + dAtk * (1 + m.atkPct / 100);
+    var bossT = 100 + (card.dmg || 0) + (card.boss || 0) + dBoss + dDmg;
+    var critRate = Math.min(100, m.critBase != null ? m.critBase : (card.crit || 0));
+    var critT = 1 + (critRate / 100) * (0.35 + ((card.cd || 0) + dCd) / 100);
+    var remCard = prodRemain(card.ignore || 0);
+    var rem = remCard / prodRemain(curD.ignore || 0) * prodRemain(newD.ignore || 0);
+    var defT = Math.max(0.02, 1 - (Number(defPct) || 300) / 100 * rem);
+    var fdT = 1 + (card.fd || 0) / 100;
+    if (!(statT > 0) || !(atk > 0) || !(bossT > 0)) return 0;
+    return statT * atk * bossT * critT * defT * fdT;
+  }
+  function hexaSolve(m, cores, def, coreCount) {
+    var n = Math.min(cores.length, Math.max(1, coreCount || cores.length));
+    cores = cores.slice(0, n);
+    if (!n) return null;
+    var KINDS = HEXA_KINDS;
+    var curD = hexaDelta(cores);
+    var aIdx = dealHexa(m, curD, curD, def);
+    function addKey(cnt) { var k = 0, p = 1; for (var i2 = 0; i2 < 6; i2++) { k += (cnt[i2] || 0) * p; p *= 3; } return k; }
+    var states = {};
+    states['0|0'] = { idx: aIdx, delta: { stat: 0, atk: 0, cd: 0, boss: 0, ignore: 0, dmg: 0 }, cores: [] };
+    for (var ci2 = 0; ci2 < n; ci2++) {
+      var c = cores[ci2];
+      var nxt = {};
+      var combos = [];
+      for (var a = 0; a < 6; a++) for (var b = 0; b < 6; b++) for (var cc = 0; cc < 6; cc++) {
+        if (a === b || b === cc || a === cc) continue;
+        var cand = [{ k: KINDS[a], lv: c[0].lv }, { k: KINDS[b], lv: c[1].lv }, { k: KINDS[cc], lv: c[2].lv }];
+        combos.push({ a: a, b: b, cc: cc, cand: cand, delta: hexaDelta([cand]) });
+      }
+      Object.keys(states).forEach(function (sk) {
+        var st = states[sk];
+        var mm = Number(sk.split('|')[0]), ak = Number(sk.split('|')[1]);
+        var cnt = []; var tmp = ak; for (var t = 0; t < 6; t++) { cnt[t] = tmp % 3; tmp = Math.floor(tmp / 3); }
+        for (var q = 0; q < combos.length; q++) {
+          var cb = combos[q];
+          if (mm & (1 << cb.a)) continue;
+          if (cnt[cb.b] >= 2 || cnt[cb.cc] >= 2) continue;
+          var nd = { stat: st.delta.stat + cb.delta.stat, atk: st.delta.atk + cb.delta.atk, cd: st.delta.cd + cb.delta.cd, boss: st.delta.boss + cb.delta.boss, ignore: st.delta.ignore + cb.delta.ignore, dmg: st.delta.dmg + cb.delta.dmg };
+          var idx = dealHexa(m, nd, curD, def);
+          var nmm = mm | (1 << cb.a);
+          var ncnt = cnt.slice(0); ncnt[cb.b]++; ncnt[cb.cc]++;
+          var key = nmm + '|' + addKey(ncnt);
+          if (!nxt[key] || idx > nxt[key].idx + 1e-9) nxt[key] = { idx: idx, delta: nd, cores: st.cores.concat([cb.cand]) };
+        }
+      });
+      states = nxt;
+    }
+    var best = null;
+    Object.keys(states).forEach(function (k) { if (!best || states[k].idx > best.idx + 1e-12) best = states[k]; });
+    if (!best) return null;
+    var changed = [];
+    for (var i3 = 0; i3 < n; i3++) for (var sj = 0; sj < 3; sj++) {
+      if (cores[i3][sj].k !== best.cores[i3][sj].k) changed.push({ core: i3, slot: sj, from: cores[i3][sj].k, to: best.cores[i3][sj].k });
+    }
+    var plan = hexaPlan(cores, best.cores);
+    return { before: cores, best: best.cores, gainPct: aIdx > 0 ? (best.idx / aIdx - 1) * 100 : 0, changed: changed, plan: plan, delta: best.delta };
+  }
+  function hexaPlan(before, after) {
+    var cur = before.map(function (c) { return c.map(function (x) { return { k: x.k, lv: x.lv }; }); });
+    var n = cur.length;
+    var todo = [];
+    for (var i = 0; i < n; i++) for (var j = 0; j < 3; j++) if (cur[i][j].k !== after[i][j].k) todo.push([i, j]);
+    function valid(st) {
+      var mains = {}, adds = {};
+      for (var a = 0; a < n; a++) {
+        var seen = {};
+        for (var b = 0; b < 3; b++) {
+          var k = st[a][b].k; if (!k) continue;
+          if (seen[k]) return false; seen[k] = 1;
+          if (b === 0) { if (mains[k]) return false; mains[k] = 1; }
+          else { adds[k] = (adds[k] || 0) + 1; if (adds[k] > 2) return false; }
+        }
+      }
+      return true;
+    }
+    var steps = [];
+    var guard = 0;
+    while (todo.length && guard++ < 40) {
+      var progressed = false;
+      for (var t = 0; t < todo.length; t++) {
+        var idx = todo[t]; var i2 = idx[0], j2 = idx[1];
+        var old = cur[i2][j2].k;
+        cur[i2][j2].k = after[i2][j2].k;
+        if (valid(cur)) {
+          steps.push({ core: i2, slot: j2, from: old, to: after[i2][j2].k, wait: null });
+          todo.splice(t, 1); progressed = true; break;
+        }
+        cur[i2][j2].k = old;
+      }
+      if (!progressed) {
+        var idx2 = todo[0]; var i3 = idx2[0], j3 = idx2[1];
+        var old2 = cur[i3][j3].k;
+        steps.push({ core: i3, slot: j3, from: old2, to: '', wait: 'clear' });
+        cur[i3][j3].k = '';
+        steps.push({ core: i3, slot: j3, from: '', to: after[i3][j3].k, wait: 'set' });
+        cur[i3][j3].k = after[i3][j3].k;
+        todo.shift();
+      }
+    }
+    return steps;
+  }
+
+  /* ── ③ 챔피언의 가호 ─────────────────────────────────────── */
+  function champSolve(m, coins, def) {
+    var budget = Math.max(0, Math.min(300, Math.floor(Number(coins) || 0)));
+    var keys = CHAMP.map(function (x) { return x[0]; });
+    var base = { hyper: {}, union: {}, potion: {}, links: [] };
+    function F(a) {
+      var parts = { hyper: {}, union: {}, potion: {}, links: [], champ: {} };
+      var per = { all: 20, atk: 2, boss: 1, cd: 0.5, ignore: 1 };
+      parts.champ = { all: (a.all || 0) * 20, atk: (a.atk || 0) * 2, boss: (a.boss || 0) * 1, cd: (a.cd || 0) * 0.5, ignore: (a.ignore || 0) * 1 };
+      /* 가호 델타: 카드에 이미 반영된 가호(m.champ)를 빼고 새 배분을 더한다 */
+      parts.champ.all -= m.champ.all; parts.champ.atk -= m.champ.atk; parts.champ.boss -= m.champ.boss; parts.champ.cd -= m.champ.cd; parts.champ.ignore -= m.champ.ignore;
+      return dealDelta(m, parts, base, def);
+    }
+    var cur = {}; keys.forEach(function (k) { cur[k] = 0; });
+    var before = F(cur) || 1e-30;
+    var used = 0, guard = 0;
+    while (guard++ < 200) {
+      var best = null;
+      keys.forEach(function (k) {
+        if (cur[k] >= CHAMP_CAP) return;
+        var extra = champCost(cur[k] + 1) - champCost(cur[k]);
+        if (used + extra > budget) return;
+        var t = Object.assign({}, cur); t[k] = cur[k] + 1;
+        var v = F(t) / F(cur);
+        if (!best || v > best.v + 1e-12) best = { k: k, v: v, extra: extra };
+      });
+      if (!best || best.v <= 1.000000001) break;
+      cur[best.k] += 1; used += best.extra;
+    }
+    return { alloc: cur, usedCoins: used, gainPct: (F(cur) / before - 1) * 100, budget: budget };
+  }
+
+  /* ── ④ 무기/보조무기 ─────────────────────────────────────── */
+  var WB_POS = [
+    [{ k: 'atkPct', v: 12, label: '공격력 12%' }, { k: 'boss', v: 40, label: '보공 40%' }],
+    [{ k: 'atkPct', v: 9, label: '공격력 9%' }, { k: 'boss', v: 35, label: '보공 35%' }],
+    [{ k: 'atkPct', v: 9, label: '공격력 9%' }, { k: 'boss', v: 30, label: '보공 30%' }]
+  ];
+  function wbCombos() {
+    var out = [];
+    WB_POS[0].forEach(function (a) { WB_POS[1].forEach(function (b) { WB_POS[2].forEach(function (c) { out.push([a, b, c]); }); }); });
+    return out;
+  }
+  function wbSum(lines) { var d = { atkPct: 0, boss: 0 }; (lines || []).forEach(function (l) { if (l.k === 'atkPct') d.atkPct += l.v; else if (l.k === 'boss') d.boss += l.v; }); return d; }
+  /* 무보 잠재 조합을 카드 대비 변화분으로 평가: 카드에 현재 잠재(보공 65·공마 33 등)가 이미 들었다 */
+  function wbIndexDelta(m, curSum, newSum) {
+    var card = m.card;
+    var dAtkPct = newSum.atkPct - curSum.atkPct, dBoss = newSum.boss - curSum.boss;
+    /* 공격력% Δ: 기본공격력 ≈ atk / (1 + atkPct/100) */
+    var basic = (card.atk || 0) / (1 + (m.atkPct || 0) / 100);
+    var atk = (card.atk || 0) + basic * dAtkPct / 100;
+    var bossT = 100 + (card.dmg || 0) + (card.boss || 0) + dBoss;
+    var critRate = Math.min(100, card.crit || 0);
+    var critT = 1 + (critRate / 100) * (0.35 + (card.cd || 0) / 100);
+    var rem = prodRemain(card.ignore || 0);
+    var defT = Math.max(0.02, 1 - 3.8 * rem);
+    var fdT = 1 + (card.fd || 0) / 100;
+    return atk * bossT * critT * defT * fdT;
+  }
+  function weaponSolve(m, inp) {
+    var combos = wbCombos();
+    var curW = inp.wLines || [], curS = inp.sLines || [];
+    var curD = inp.wCur || wbSum(curW.concat(curS));
+    var baseIdx = wbIndexDelta(m, curD, curD);
+    var ch = inp.chef || {};
+    var exW = fint(ch.exitW, 0, 3), exS = fint(ch.exitS, 0, 3);
+    var fix = String(ch.fix || '고정X');
+    function allowed(combo, i) {
+      if (fix !== '고정X') { var need = fix.indexOf('공') === 0 ? 'atkPct' : 'boss'; if (!combo.some(function (l) { return l.k === need; })) return false; }
+      var n = i === 0 ? exW : exS; if (!n) return true;
+      var c = i === 0 ? curW : curS; var diff = 0;
+      for (var j = 0; j < 3; j++) { var a = combo[j] || {}, b = c[j] || {}; if (a.k !== b.k || a.v !== b.v) diff++; }
+      return diff <= n;
+    }
+    var okW = combos.filter(function (c) { return allowed(c, 0); });
+    var okS = combos.filter(function (c) { return allowed(c, 1); });
+    var best = null;
+    okW.forEach(function (w) { okS.forEach(function (s) {
+      var d = wbSum(w.concat(s));
+      var idx = wbIndexDelta(m, curD, d);
+      var wAtk = wbSum(w).atkPct;
+      if (!best || idx > best.idx + 1e-12 || (Math.abs(idx - best.idx) <= Math.abs(best.idx) * 1e-12 && wAtk > best.wAtk)) best = { idx: idx, w: w, s: s, wAtk: wAtk };
+    }); });
+    if (!best) return null;
+    return { weapon: best.w, sub: best.s, gainPct: baseIdx > 0 ? (best.idx / baseIdx - 1) * 100 : 0, curSum: curD,
+      wSum: wbSum(best.w), sSum: wbSum(best.sub) };
+  }
+
+  /* ── 기본값 ─────────────────────────────────────────────── */
+  function defaults(d, od) {
+    d = d || {}; od = od || {};
+    var ci = DK.HUNT_OPT.classInfo(d.job || '');
+    var st = d.stats || {};
+    var recon = (od.payload || {}).recon || {};
+    var pick = od.pick || {};
+    var hIdx = (pick.hp != null ? Number(pick.hp) : Number((d.hyper_stat || {}).use_preset_no)) || 1;
+    var hpres = ((recon.hyper || {}).p || {})[String(hIdx)] || [];
+    var hyper = hyperMap(hpres.length ? hpres : ((d.hyper_stat || {})['hyper_stat_preset_' + hIdx] || []), ci);
+    var urIdx = (pick.ur != null ? Number(pick.ur) : (Number((d.union_raider || {}).use_preset_no) || 1)) || 1;
+    var upres = ((recon.union || {}).state_presets || []);
+    var ulist = upres[urIdx - 1] || upres[upres.length - 1] || ((d.union_raider || {}).union_state_stat || []);
+    var union = unionCells(ulist, ci);
+    var unionCellsN = Number((d.union_raider || {}).union_max_point) || union.total || 0;
+    var critW = Number(st['크리티컬 확률']); if (!isFinite(critW)) critW = 100;
+    var statCrit = Math.round(critW + (Number(ci.c.criRate) || 0));
+    var drink = (d.drink && (d.drink.effect || ((d.drink.lines || [])[0] || {}).effect)) || '';
+    var potion = potionLevels(drink);
+    var hexa380 = od.hexa != null ? Number(od.hexa) : 0;
+    var def = hexa380 >= 50000 ? 380 : 300;
+    var links = [];
+    try {
+      var lk = (od.payload || {}).links || {};
+      var lno = pick.lk || 1;
+      var arr = lk['preset_' + lno] || lk.active || [];
+      links = (arr || []).map(function (r) {
+        if (Array.isArray(r)) return { name: r[0], level: r[1], effect: r[2] };
+        return { name: r.skill_name || r[0], level: r.skill_level || r[1], effect: r.skill_effect || r[2] };
+      }).filter(function (x) { return x && x.name; });
+    } catch (eL) {}
+    var hexa = hexaOfCores((d.hexa_stat || {}).cores || []);
+    return {
+      defense: def, defenseAuto: true, level: Number(d.level) || 0, statCrit: statCrit, crit: statCrit,
+      arcTarget: 0, exclude: 0, unionCells: unionCellsN,
+      includeHyper: true, includeUnion: true, includeLink: true, includePotion: true,
+      champOn: '적용', extraPotion: 0, potionReset: '초기화X', extraLink3: 0, linkMode: '최고효율',
+      hyper: hyper, union: union, basePotion: potion, potion: potion, links: links,
+      hexa: hexa, hexaCoreCount: hexa.length || 3, champCoins: 0,
+      wLines: [], sLines: [],
+      chef: { exitW: 0, exitS: 0, fix: '고정X', weaponKind: '제네시스', reLe: 4, conLe: 4, addBoss: 0, addAtk: 0, addIgnore: 0 }
+    };
+  }
+  function readWeaponLines(d, od) {
+    var out = { wLines: [], sLines: [] };
+    function lineOf(txt) {
+      txt = String(txt || ''); var mm;
+      if ((mm = /공격력\s*\+?\s*([\d.]+)%/.exec(txt))) return { k: 'atkPct', v: Number(mm[1]), label: '공격력 ' + Number(mm[1]) + '%' };
+      if ((mm = /보스 몬스터[^+]*?\+\s*([\d.]+)%/.exec(txt))) return { k: 'boss', v: Number(mm[1]), label: '보공 ' + Number(mm[1]) + '%' };
+      if (/방어율 무시/.test(txt)) return { k: 'ignore', v: 0, label: txt };
+      return null;
+    }
+    try {
+      var eqp = (od.payload || {}).equip || {};
+      var pno = (od.pick || {}).eq || 1;
+      var items = (eqp.presets && (eqp.presets[String(pno)] || eqp.presets[pno])) || eqp.item_equipment || [];
+      items.forEach(function (it) {
+        var slot = String(it.slot || '');
+        var lines = [it.p1, it.p2, it.p3].map(lineOf).filter(Boolean);
+        if (slot === '무기') out.wLines = lines;
+        if (slot === '보조무기') out.sLines = lines;
+      });
+    } catch (eW) {}
+    return out;
+  }
+
+  function optimize(m, inp) {
+    m.critBase = (inp.crit != null && inp.crit !== '') ? Number(inp.crit) : m.statCrit;
+    var out = {};
+    out.all = solveAll(m, inp);
+    out.hexa = hexaSolve(m, inp.hexa, inp.defense, inp.hexaCoreCount);
+    out.champ = champSolve(m, inp.champCoins || 0, inp.defense);
+    out.weapon = weaponSolve(m, inp);
+    return out;
+  }
+
+  DK.BOSS_OPT = {
+    PQ: PQ, T_BOSS: T_BOSS, T_CRI: T_CRI, T_ARC: T_ARC, POT: POT, CHAMP: CHAMP, DEF_OPTS: DEF_OPTS, HEXA_KINDS: HEXA_KINDS,
+    hyperPointsAt: hyperPointsAt, hEff: hEff, hyperRows: hyperRows, unionRows: unionRows,
+    hyperMap: hyperMap, unionCells: unionCells, potionLevels: potionLevels, buildModel: buildModel,
+    modsOf: modsOf, dealDelta: dealDelta, defaults: defaults, readWeaponLines: readWeaponLines, optimize: optimize,
+    solveAll: solveAll, hexaOfCores: hexaOfCores, hexaDelta: hexaDelta, hexaSolve: hexaSolve, dealHexa: dealHexa,
+    champSolve: champSolve, champCost: champCost, weaponSolve: weaponSolve, wbCombos: wbCombos, wbSum: wbSum,
+    hexaPlan: hexaPlan
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+

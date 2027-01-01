@@ -778,13 +778,71 @@
     ".c5r-reserved{display:none}",
     "}"
   ].join("");
+
+  var CSS_BO = [
+    ".c5bo{display:flex;flex-direction:column;gap:8px;min-width:0}",
+    ".c5bo-na{font-size:11px;color:#fda4af;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:8px 10px;line-height:1.45}",
+    ".c5bo-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}",
+    ".c5bo-tab{background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:6px 3px;font-family:inherit;font-size:10px;font-weight:800;cursor:pointer;min-height:36px;line-height:1.2;word-break:keep-all}",
+    ".c5bo-tab.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca}",
+    ".c5bo-pane{display:none;flex-direction:column;gap:8px;min-width:0}",
+    ".c5bo-pane.on{display:flex}",
+    ".c5bo-tgls{display:flex;gap:6px;flex-wrap:wrap}",
+    ".c5bo-tgl{background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:6px 12px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;min-height:30px}",
+    ".c5bo-tgl.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca}",
+    ".c5bo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}",
+    ".c5bo-f{display:flex;flex-direction:column;gap:3px;min-width:0}",
+    ".c5bo-f>span{font-size:9.5px;color:#8b93a6;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5bo-in,.c5bo-cell{width:100%;min-width:0;box-sizing:border-box;background:#141416;border:1px solid #2e2e34;color:#f3f5fa;border-radius:8px;padding:0 7px;height:30px;font-family:inherit;font-size:11px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}",
+    ".c5bo-in:focus,.c5bo-cell:focus{outline:none;border-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.2)}",
+    ".c5bo-f .c5dd-btn{height:30px;font-size:10.5px}",
+    ".c5bo-btns{display:flex}",
+    ".c5bo-go{flex:1 1 auto;min-height:36px;border-radius:10px;border:1px solid #ef4444;background:rgba(239,68,68,.14);color:#fecaca;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}",
+    ".c5bo-go:active{background:rgba(239,68,68,.22)}",
+    ".c5bo-tblwrap{display:flex;flex-direction:column;gap:4px;min-width:0}",
+    ".c5bo-cap{display:flex;gap:6px;align-items:center}",
+    ".c5bo-bdg{flex:1 1 0;min-width:0;font-size:9.5px;font-weight:800;border-radius:6px;padding:3px 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5bo-bdg.old{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#fda4af}",
+    ".c5bo-bdg.new{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);color:#86efac}",
+    ".c5bo-tbl{display:flex;flex-direction:column;gap:4px}",
+    ".c5bo-tr{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}",
+    ".c5bo-tr2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}",
+    ".c5bo-th{font-size:10.5px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5bo-out{height:30px;display:flex;align-items:center;justify-content:center;padding:0 7px;border-radius:8px;background:#101012;border:1px solid #232327;font-size:11px;font-weight:800;color:#86efac;font-variant-numeric:tabular-nums;overflow:hidden}",
+    ".c5bo-links{font-size:10.5px;color:#9aa3b8;line-height:1.45}",
+    ".c5bo-links b{color:#fecaca}",
+    ".c5bo-lnote{font-size:10px;color:#8b93a6;margin-top:2px}",
+    ".c5bo-effc{display:flex;align-items:baseline;gap:8px;border:1px solid #4a2428;border-radius:10px;padding:8px 10px;background:#151518;flex-wrap:wrap}",
+    ".c5bo-effc span{font-size:10.5px;color:#9aa3b8;font-weight:700}",
+    ".c5bo-effc b{font-size:17px;font-weight:800;color:#fecaca;font-variant-numeric:tabular-nums;margin-left:auto}",
+    ".c5bo-used{font-style:normal;font-size:9.5px;color:#8b93a6;flex:none}",
+    ".c5bo-note{font-size:10px;color:#8b93a6;line-height:1.45}",
+    ".c5bo-legend{font-size:10px;color:#8b93a6}",
+    ".c5bo-legend .g{color:#86efac;font-weight:800}",
+    ".c5bo-hexa{display:flex;flex-direction:column;gap:6px}",
+    ".c5bo-hcore{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:center;border:1px solid #26262b;border-radius:8px;padding:5px 6px;background:#111113}",
+    ".c5bo-hcore>b{font-size:10px;color:#fda4af;font-weight:800}",
+    ".c5bo-hrow{display:flex;flex-direction:column;gap:1px;min-width:0}",
+    ".c5bo-hrow span{font-size:8.5px;color:#8b93a6;white-space:nowrap}",
+    ".c5bo-hrow b{font-size:10.5px;color:#eef1f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5bo-hrow i{font-style:normal;font-size:9px;color:#86efac;font-variant-numeric:tabular-nums}",
+    ".c5bo-plan{border:1px solid #26262b;border-radius:8px;background:#111113}",
+    ".c5bo-plan>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:7px 9px;font-size:10.5px;font-weight:700;color:#9aa3b8}",
+    ".c5bo-plan>summary::-webkit-details-marker{display:none}",
+    ".c5bo-steps{margin:0;padding:0 10px 8px 26px;font-size:10.5px;color:#c7cede;line-height:1.6}",
+    ".c5bo-wopt{display:flex;align-items:center;gap:8px;border:1px solid #232327;border-radius:8px;padding:6px 8px;background:#101012}",
+    ".c5bo-wopt span{font-size:10px;color:#9aa3b8;font-weight:700;flex:none}",
+    ".c5bo-wopt b{font-size:11px;color:#86efac;font-weight:800;margin-left:auto;text-align:right}",
+    "@media(max-width:520px){.c5bo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.c5bo-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}"
+  ].join("");
+
   var _cssOnce = false;
   function ensureCss() {
     if (_cssOnce || !DOC) return;
     if (DOC.getElementById(CSS_BASE_ID)) { _cssOnce = true; return; }
     var st = DOC.createElement("style");
     st.id = CSS_BASE_ID;
-    st.appendChild(DOC.createTextNode(CSS_BASE));
+    st.appendChild(DOC.createTextNode(CSS_BASE + CSS_BO));
     (DOC.head || DOC.documentElement).appendChild(st);
     _cssOnce = true;
   }
@@ -2713,6 +2771,374 @@
         + '<details class="c5more"><summary><span>보상 내용 자세히 보기</span></summary><div class="c5more-b">· 경험치 4배 쿠폰(30분) 4(유효 7일) · VIP 부스터 10 · 상급 EXP 교환권 2,000(260+) · 메이플ID당 1회 · 챌린저스 2·3·4 월드 제외 <a href="' + LINKS.ch1Notice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150734 ↗</a></div></details></div>');
   }
 
+  /* ══════════════════════════════════════════════════════════════════
+     v258 — 🧮 보스 세팅 최적화 (maplescouter /ko/optimizer 규칙)
+       서브탭 4종: ① 하이퍼/유니온/보약 ② 헥사스탯 ③ 챔피언의 가호 ④ 무기/보조무기
+       엔진: DK.BOSS_OPT (core.js 끝 v258 블록) · 스타일: .c5bo-*
+     ══════════════════════════════════════════════════════════════════ */
+  var BO_ED = { name: null, e: null }, BO_RES = { name: null, r: null };
+  function boNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function boInt(v, lo, hi) { var n = Math.round(boNum(v)); if (lo != null) n = Math.max(lo, n); if (hi != null) n = Math.min(hi, n); return n; }
+  function boEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function boPctTxt(v) { var n = boNum(v); if (Math.abs(n) < 0.0005) return "0%"; return (n > 0 ? "+" : "") + n.toFixed(3) + "%"; }
+  function boCtxNow(ctx) {
+    var d = null; try { d = charData(ctx) || {}; } catch (e0) { d = {}; }
+    var B = root.DK && root.DK.BOSS_OPT ? root.DK.BOSS_OPT : null;
+    var od = null; try { od = root.C5_SPEC && root.C5_SPEC.optData ? root.C5_SPEC.optData() : null; } catch (e1) { od = null; }
+    var model = null, inp = null;
+    if (B && d && d.level) {
+      try {
+        model = B.buildModel({ card: od ? od.reconCard : null, payload: od ? od.payload : null, pick: od ? od.pick : null, d: d });
+        inp = B.defaults(d, od || {});
+        var wl = B.readWeaponLines(d, od || {});
+        inp.wLines = wl.wLines; inp.sLines = wl.sLines;
+        var ws = inp.wLines, ss = inp.sLines, wb = 0, wa = 0, sb = 0, sa = 0, i;
+        for (i = 0; i < ws.length; i++) { if (ws[i].k === "boss") wb += ws[i].v; else if (ws[i].k === "atkPct") wa += ws[i].v; }
+        for (i = 0; i < ss.length; i++) { if (ss[i].k === "boss") sb += ss[i].v; else if (ss[i].k === "atkPct") sa += ss[i].v; }
+        inp.wEdit = { wBoss: wb, wAtk: wa, wIgnore: 0, sBoss: sb, sAtk: sa, sIgnore: 0 };
+        inp.wCur = { atkPct: wa + sa, boss: wb + sb };
+      } catch (e2) { model = null; inp = null; }
+    }
+    var ci = B && root.DK.HUNT_OPT ? root.DK.HUNT_OPT.classInfo(d ? d.job : "") : null;
+    var sig = "";
+    try { sig = String(d && d.name || "") + "|" + (Number(d && d.level) || 0) + "|" + (od ? String(od.hexa || "") + "|" + JSON.stringify(od.pick || null) + "|" + (od.reconCard ? [od.reconCard.atk, od.reconCard.boss, od.reconCard.cd, od.reconCard.ignore].join(",") : "x") : "nood"); } catch (e3) { sig = String(d && d.name || ""); }
+    return { d: d, B: B, od: od, model: model, inp: inp, ci: ci, name: String(d && d.name || ""), has: !!(model && inp), sig: sig };
+  }
+  function boEnsureEdit(C) {
+    if (BO_ED.name !== C.name || BO_ED.sig !== C.sig || !BO_ED.e) BO_ED = { name: C.name, sig: C.sig, e: { inp: JSON.parse(JSON.stringify(C.inp)) } };
+    return BO_ED.e.inp;
+  }
+  function boCD(id, val, opts, aria) {
+    var DD = root.C5DD;
+    if (!DD) return "";
+    return DD.html({ id: id, value: String(val), options: opts, aria: aria || id, list: true, attrs: 'data-c5bo-dd="' + id + '"' });
+  }
+  function boField(label, inner) { return '<label class="c5bo-f"><span>' + label + '</span>' + inner + '</label>'; }
+  function boInput(k, v, aria) {
+    return '<input class="c5bo-in" type="text" inputmode="numeric" autocomplete="off" data-c5bo-in="' + k + '" value="' + boEsc(v) + '" aria-label="' + boEsc(aria || k) + '">';
+  }
+
+  function boPlanHtml(r2) {
+    var plan = (r2 && r2.plan) || [];
+    if (!plan.length) return '<div class="c5bo-note">이미 최적 배치예요.</div>';
+    var hh = '<details class="c5bo-plan" open><summary>변경 순서 안내 · ' + plan.length + '단계<span class="c5chev" aria-hidden="true"></span></summary><ol class="c5bo-steps">';
+    for (var p2 = 0; p2 < plan.length; p2++) {
+      var st2 = plan[p2];
+      var fn2 = st2.from ? (root.DK.HEXA_TYPE_NAME[st2.from] || st2.from) : "선택 안 함";
+      var tn2 = st2.to ? (root.DK.HEXA_TYPE_NAME[st2.to] || st2.to) : "선택 안 함";
+      hh += '<li>' + (st2.core + 1) + '코어 · ' + (st2.slot === 0 ? "메인" : ("에디셔널" + st2.slot)) + ': ' + boEsc(fn2) + ' → ' + boEsc(tn2) + (st2.wait === "clear" ? " (비우기)" : (st2.wait === "set" ? " (지정)" : "")) + '</li>';
+    }
+    return hh + '</ol></details>';
+  }
+  function bossOptBody(ctx) {
+    var C = boCtxNow(ctx), B = C.B;
+    if (!B) return "";
+    var ci = C.ci || root.DK.HUNT_OPT.classInfo("");
+    var inp = C.has ? boEnsureEdit(C) : null;
+    var res = (BO_RES.name === C.name) ? BO_RES.r : null;
+    var h = '<div class="c5bo" data-c5bo-root="1">';
+    if (!C.has) {
+      h += '<div class="c5bo-na">환산 데이터가 준비되면 보스 세팅 최적화를 열 수 있어요 — 캐릭터를 등록한 뒤 다시 확인해 주세요.</div>';
+    }
+    /* 서브탭 */
+    h += '<div class="c5bo-tabs" role="tablist">'
+      + '<button type="button" class="c5bo-tab on" data-c5bo-tab="main" role="tab" aria-selected="true">하이퍼/유니온/보약</button>'
+      + '<button type="button" class="c5bo-tab" data-c5bo-tab="hexa" role="tab" aria-selected="false">헥사스탯</button>'
+      + '<button type="button" class="c5bo-tab" data-c5bo-tab="champ" role="tab" aria-selected="false">챔피언의 가호</button>'
+      + '<button type="button" class="c5bo-tab" data-c5bo-tab="weapon" role="tab" aria-selected="false">무기/보조무기</button>'
+      + '</div>';
+
+    /* ── ① 하이퍼/링크/유니온/보약 ── */
+    h += '<div class="c5bo-pane on" data-c5bo-pane="main">';
+    if (inp) {
+      var tgl = [["includeHyper", "하이퍼"], ["includeUnion", "유니온"], ["includeLink", "링크"], ["includePotion", "보약"]];
+      h += '<div class="c5bo-tgls">';
+      for (var t = 0; t < tgl.length; t++) {
+        var on = inp[tgl[t][0]] !== false;
+        h += '<button type="button" class="c5bo-tgl' + (on ? " on" : "") + '" data-c5bo-tgl="' + tgl[t][0] + '" aria-pressed="' + (on ? "true" : "false") + '">' + tgl[t][1] + '</button>';
+      }
+      h += '</div>';
+      var defOpts = [["auto", "자동"], ["50", "50%"], ["100", "100%"], ["150", "150%"], ["200", "200%"], ["250", "250%"], ["300", "300%"], ["380", "380%"]];
+      var defVal = inp.defenseAuto !== false ? "auto" : String(inp.defense);
+      var coreOpts = []; for (var cn = 1; cn <= 6; cn++) coreOpts.push([String(cn), cn + "개"]);
+      h += '<div class="c5bo-grid">'
+        + boField("보스 방어율", boCD("c5bo-def", defVal, defOpts, "보스 방어율"))
+        + boField("캐릭터 레벨", boInput("level", inp.level))
+        + boField("전투시 크확", boInput("crit", inp.crit))
+        + boField("목표 아케인포스 레벨", boInput("arcTarget", inp.arcTarget))
+        + boField("제외 하이퍼포인트", boInput("exclude", inp.exclude))
+        + boField("유니온 칸수", boInput("unionCells", inp.unionCells))
+        + boField("가호 적용여부", boCD("c5bo-champ", inp.champOn, [["적용", "적용"], ["미적용", "미적용"]], "가호 적용여부"))
+        + boField("추가 보약 포인트", boInput("extraPotion", inp.extraPotion))
+        + boField("보약 초기화", boCD("c5bo-potreset", inp.potionReset, [["초기화X", "초기화X"], ["초기화O", "초기화O"]], "보약 초기화"))
+        + boField("추가 링크 3레벨", boInput("extraLink3", inp.extraLink3))
+        + boField("링크 3레벨 최적화", boCD("c5bo-linkmode", inp.linkMode, [["최고효율", "최고효율"], ["현재우선", "현재우선"]], "링크 3레벨 최적화"))
+        + '</div>';
+      h += '<div class="c5bo-btns"><button type="button" class="c5bo-go" data-c5bo-go="main">최적화 하기</button></div>';
+      var r1 = res && res.all ? res.all : null;
+      /* 하이퍼 표 */
+      var rowsH = B.hyperRows(ci), rowsU = B.unionRows(ci);
+      h += '<div class="c5bo-tblwrap"><div class="c5bo-cap"><span class="c5bo-bdg old">기존 하이퍼</span><span class="c5bo-bdg new">최적 하이퍼</span></div><div class="c5bo-tbl">';
+      for (var a = 0; a < rowsH.length; a++) {
+        var hk = rowsH[a][0];
+        h += '<div class="c5bo-tr"><span class="c5bo-th">' + boEsc(rowsH[a][1]) + '</span>'
+          + '<input class="c5bo-cell" type="text" inputmode="numeric" autocomplete="off" data-c5bo-h="' + hk + '" value="' + boEsc(inp.hyper[hk] || 0) + '" aria-label="기존 하이퍼 ' + boEsc(rowsH[a][1]) + '">'
+          + '<span class="c5bo-out" data-c5bo-oh="' + hk + '">' + (r1 && r1.hyper ? boEsc(r1.hyper[hk]) : "—") + '</span></div>';
+      }
+      h += '</div></div>';
+      /* 유니온 표 */
+      h += '<div class="c5bo-tblwrap"><div class="c5bo-cap"><span class="c5bo-bdg old">기존 유니온</span><span class="c5bo-bdg new">최적 유니온</span></div><div class="c5bo-tbl">';
+      for (var b2 = 0; b2 < rowsU.length; b2++) {
+        var uk = rowsU[b2][0];
+        h += '<div class="c5bo-tr"><span class="c5bo-th">' + boEsc(rowsU[b2][1]) + '</span>'
+          + '<input class="c5bo-cell" type="text" inputmode="numeric" autocomplete="off" data-c5bo-u="' + uk + '" value="' + boEsc(inp.union[uk] || 0) + '" aria-label="기존 유니온 ' + boEsc(rowsU[b2][1]) + '">'
+          + '<span class="c5bo-out" data-c5bo-ou="' + uk + '">' + (r1 && r1.union ? boEsc(r1.union[uk]) : "—") + '</span></div>';
+      }
+      h += '</div></div>';
+      /* 보약 표 */
+      h += '<div class="c5bo-tblwrap"><div class="c5bo-cap"><span class="c5bo-bdg old">기존 보약</span><span class="c5bo-bdg new">최적 보약</span></div><div class="c5bo-tbl">';
+      for (var pk = 0; pk < B.POT.order.length; pk++) {
+        var pkey = B.POT.order[pk];
+        h += '<div class="c5bo-tr"><span class="c5bo-th">' + boEsc(B.POT.label[pkey]) + '</span>'
+          + '<input class="c5bo-cell" type="text" inputmode="numeric" autocomplete="off" data-c5bo-p="' + pkey + '" value="' + boEsc(inp.potion[pkey] || 0) + '" aria-label="기존 보약 ' + boEsc(B.POT.label[pkey]) + '">'
+          + '<span class="c5bo-out" data-c5bo-op="' + pkey + '">' + (r1 && r1.potion ? boEsc(r1.potion[pkey]) : "—") + '</span></div>';
+      }
+      h += '</div></div>';
+      /* 링크 */
+      var linksHtml;
+      if (inp.links && inp.links.length) {
+        var names = inp.links.map(function (L) { return boEsc(L.name) + " Lv." + boEsc(L.level); }).join(" · ");
+        linksHtml = '<div class="c5bo-links"><b>착용 링크 ' + inp.links.length + '개</b> <span>' + names + '</span><div class="c5bo-lnote">바꿔 끼울 링크 후보 목록이 없어서 지금 착용한 링크를 그대로 유지한 상태로 계산해요.</div></div>';
+      } else {
+        linksHtml = '<div class="c5bo-links"><b>착용 링크</b> <span>링크 스킬 정보가 없어요</span></div>';
+      }
+      h += linksHtml;
+      h += '<div class="c5bo-effc"><span>최종뎀 상승량</span><b data-c5bo-res="mainEff">' + (r1 ? boPctTxt(r1.effPct) : "= 0%") + '</b></div>';
+      h += '<div class="c5bo-note">무보엠 최적화는 방무를 고려하지 않아요 · 우리 환산 엔진(RECON) 기준 추정이에요</div>';
+    }
+    h += '</div>';
+
+    /* ── ② 헥사스탯 ── */
+    h += '<div class="c5bo-pane" data-c5bo-pane="hexa">';
+    if (inp) {
+      var r2 = res && res.hexa ? res.hexa : null;
+      h += '<div class="c5bo-grid">'
+        + boField("코어 개수", boCD("c5bo-hexacore", String(inp.hexaCoreCount || (inp.hexa ? inp.hexa.length : 3)), coreOpts, "코어 개수"))
+        + '</div>';
+      h += '<div class="c5bo-legend"><span class="g">바로 변경</span> · 레벨은 그대로 두고 능력치 종류만 다시 배치해요</div>';
+      h += '<div class="c5bo-btns"><button type="button" class="c5bo-go" data-c5bo-go="hexa">최적화 하기</button></div>';
+      h += '<div class="c5bo-hexa" data-c5bo-hexaout="1">';
+      var coresSrc = (r2 && r2.best) ? r2.best : inp.hexa;
+      for (var cc2 = 0; cc2 < coresSrc.length; cc2++) {
+        h += '<div class="c5bo-hcore"><b>' + (cc2 + 1) + '코어</b>';
+        for (var sj = 0; sj < 3; sj++) {
+          var slotName = sj === 0 ? "메인" : ("에디셔널" + sj);
+          var kk = coresSrc[cc2][sj].k, lv = coresSrc[cc2][sj].lv;
+          var nm = kk ? (root.DK.HEXA_TYPE_NAME[kk] || kk) : "—";
+          h += '<div class="c5bo-hrow"><span>' + slotName + '</span><b>' + boEsc(nm) + '</b><i>Lv.' + boEsc(lv) + '</i></div>';
+        }
+        h += '</div>';
+      }
+      h += '</div>';
+      h += '<div class="c5bo-planout" data-c5bo-planout="1">' + (r2 ? boPlanHtml(r2) : '') + '</div>';
+      h += '<div class="c5bo-effc"><span>최종뎀 상승량</span><b data-c5bo-res="hexaEff">' + (r2 ? boPctTxt(r2.gainPct) : "= 0%") + '</b></div>';
+    }
+    h += '</div>';
+
+    /* ── ③ 챔피언의 가호 ── */
+    h += '<div class="c5bo-pane" data-c5bo-pane="champ">';
+    if (inp) {
+      var r3 = res && res.champ ? res.champ : null;
+      h += '<div class="c5bo-grid">' + boField("투자 챔피언 코인", boInput("champCoins", inp.champCoins || 0)) + '</div>';
+      h += '<div class="c5bo-btns"><button type="button" class="c5bo-go" data-c5bo-go="champ">최적화 하기</button></div>';
+      h += '<div class="c5bo-tblwrap"><div class="c5bo-cap"><span class="c5bo-bdg new">최적 최종 보약</span></div><div class="c5bo-tbl">';
+      for (var c3 = 0; c3 < B.CHAMP.length; c3++) {
+        var ck = B.CHAMP[c3][0], cl = B.CHAMP[c3][1];
+        h += '<div class="c5bo-tr c5bo-tr2"><span class="c5bo-th">' + boEsc(cl === "올스탯/HP" ? "올스탯/HP" : cl) + '</span>'
+          + '<span class="c5bo-out" data-c5bo-co="' + ck + '">' + (r3 && r3.alloc ? boEsc(r3.alloc[ck]) : "—") + '</span></div>';
+      }
+      h += '</div></div>';
+      h += '<div class="c5bo-effc"><span>최종뎀 상승량</span><b data-c5bo-res="champEff">' + (r3 ? boPctTxt(r3.gainPct) : "= 0%") + '</b>'
+        + (r3 ? '<i class="c5bo-used">사용 코인 ' + boEsc(r3.usedCoins) + ' / ' + boEsc(r3.budget) + '</i>' : '') + '</div>';
+    }
+    h += '</div>';
+
+    /* ── ④ 무기/보조무기 ── */
+    h += '<div class="c5bo-pane" data-c5bo-pane="weapon">';
+    if (inp) {
+      var r4 = res && res.weapon ? res.weapon : null;
+      var we = inp.wEdit || { wBoss: 0, wAtk: 0, wIgnore: 0, sBoss: 0, sAtk: 0, sIgnore: 0 };
+      var chf = inp.chef || {};
+      h += '<div class="c5bo-grid">'
+        + boField("무기 윗잠 보공합", boInput("wBoss", we.wBoss))
+        + boField("무기 윗잠 공마%합", boInput("wAtk", we.wAtk))
+        + boField("무기 윗잠 방무합", boInput("wIgnore", we.wIgnore))
+        + boField("보조 윗잠 보공합", boInput("sBoss", we.sBoss))
+        + boField("보조 윗잠 공마%합", boInput("sAtk", we.sAtk))
+        + boField("보조 윗잠 방무합", boInput("sIgnore", we.sIgnore))
+        + boField("무기 종류", boCD("c5bo-wkind", chf.weaponKind || "제네시스", [["제네시스", "제네시스"], ["앱솔", "앱솔"], ["기타", "기타"]], "무기 종류"))
+        + boField("리레 레벨", boInput("reLe", chf.reLe == null ? 4 : chf.reLe))
+        + boField("컨티 레벨", boInput("conLe", chf.conLe == null ? 4 : chf.conLe))
+        + boField("고정 옵션", boCD("c5bo-fix", chf.fix || "고정X", [["고정X", "고정X"], ["공마 고정", "공마 고정"], ["보공 고정", "보공 고정"]], "고정 옵션"))
+        + boField("이탈 줄수 (무기)", boInput("exitW", chf.exitW == null ? 0 : chf.exitW))
+        + boField("이탈 줄수 (보조)", boInput("exitS", chf.exitS == null ? 0 : chf.exitS))
+        + '</div>';
+      h += '<div class="c5bo-btns"><button type="button" class="c5bo-go" data-c5bo-go="weapon">최적화 하기</button></div>';
+      h += '<div class="c5bo-tblwrap"><div class="c5bo-cap"><span class="c5bo-bdg new">최적 무보 옵션</span></div>';
+      h += '<div class="c5bo-tbl">';
+      var wl = r4 ? r4.weapon.map(function (l) { return l.label; }).join(" · ") : "—";
+      var sl = r4 ? r4.sub.map(function (l) { return l.label; }).join(" · ") : "—";
+      h += '<div class="c5bo-wopt"><span>무기</span><b data-c5bo-wo="w">' + boEsc(wl) + '</b></div>';
+      h += '<div class="c5bo-wopt"><span>보조</span><b data-c5bo-wo="s">' + boEsc(sl) + '</b></div>';
+      h += '</div></div>';
+      h += '<div class="c5bo-effc"><span>최종뎀 상승량</span><b data-c5bo-res="weaponEff">' + (r4 ? boPctTxt(r4.gainPct) : "= 0%") + '</b></div>';
+      h += '<div class="c5bo-note">무보엠 최적화는 방무를 고려하지 않아요 · 윗잠은 레전드리 3줄(공12/보공40 · 공9/보공35 · 공9/보공30) 안에서 골라요</div>';
+    }
+    h += '</div>';
+    h += '</div>';
+    return h;
+  }
+
+  /* DOM 입력 읽기 */
+  function boReadDom(acc, baseInp, C) {
+    var B = C.B;
+    function qv(sel, d) { var el = acc.querySelector(sel); if (!el) return d; return el.value; }
+    function qdd(id, d) { var el = acc.querySelector("#" + id) || acc.querySelector('[data-c5bo-dd="' + id + '"]'); if (!el) return d; var v = el.getAttribute("data-value"); return v == null ? el.value : v; }
+    var inp = JSON.parse(JSON.stringify(baseInp));
+    inp.level = boInt(qv('[data-c5bo-in="level"]', inp.level), 0, 400);
+    inp.crit = boInt(qv('[data-c5bo-in="crit"]', inp.crit), 0, 200);
+    inp.arcTarget = boInt(qv('[data-c5bo-in="arcTarget"]', inp.arcTarget), 0, 15);
+    inp.exclude = boInt(qv('[data-c5bo-in="exclude"]', inp.exclude), 0, 99999);
+    inp.unionCells = boInt(qv('[data-c5bo-in="unionCells"]', inp.unionCells), 0, 9999);
+    inp.extraPotion = boInt(qv('[data-c5bo-in="extraPotion"]', inp.extraPotion), 0, 999);
+    inp.extraLink3 = boInt(qv('[data-c5bo-in="extraLink3"]', inp.extraLink3), 0, 99);
+    inp.champCoins = boInt(qv('[data-c5bo-in="champCoins"]', inp.champCoins || 0), 0, 300);
+    var dv = qdd("c5bo-def", "auto");
+    if (dv === "auto" || dv === "") { inp.defenseAuto = true; inp.defense = (C.od && Number(C.od.hexa) >= 50000) ? 380 : 300; }
+    else { inp.defenseAuto = false; inp.defense = boInt(dv, 0, 380); }
+    inp.champOn = qdd("c5bo-champ", inp.champOn || "적용");
+    inp.potionReset = qdd("c5bo-potreset", inp.potionReset || "초기화X");
+    inp.linkMode = qdd("c5bo-linkmode", inp.linkMode || "최고효율");
+    var hc = boInt(qdd("c5bo-hexacore", inp.hexaCoreCount || 3), 1, 6);
+    inp.hexaCoreCount = hc;
+    var rowsH = B.hyperRows(C.ci), rowsU = B.unionRows(C.ci), i;
+    for (i = 0; i < rowsH.length; i++) { var k = rowsH[i][0]; inp.hyper[k] = boInt(qv('[data-c5bo-h="' + k + '"]', inp.hyper[k]), 0, 15); }
+    for (i = 0; i < rowsU.length; i++) { var k2 = rowsU[i][0]; inp.union[k2] = boInt(qv('[data-c5bo-u="' + k2 + '"]', inp.union[k2]), 0, 40); }
+    for (i = 0; i < B.POT.order.length; i++) { var pkey = B.POT.order[i]; inp.potion[pkey] = boInt(qv('[data-c5bo-p="' + pkey + '"]', inp.potion[pkey]), 0, 6); }
+    if (!inp.wEdit) inp.wEdit = { wBoss: 0, wAtk: 0, wIgnore: 0, sBoss: 0, sAtk: 0, sIgnore: 0 };
+    inp.wEdit.wBoss = boInt(qv('[data-c5bo-in="wBoss"]', inp.wEdit.wBoss), 0, 200);
+    inp.wEdit.wAtk = boInt(qv('[data-c5bo-in="wAtk"]', inp.wEdit.wAtk), 0, 100);
+    inp.wEdit.wIgnore = boInt(qv('[data-c5bo-in="wIgnore"]', inp.wEdit.wIgnore), 0, 100);
+    inp.wEdit.sBoss = boInt(qv('[data-c5bo-in="sBoss"]', inp.wEdit.sBoss), 0, 200);
+    inp.wEdit.sAtk = boInt(qv('[data-c5bo-in="sAtk"]', inp.wEdit.sAtk), 0, 100);
+    inp.wEdit.sIgnore = boInt(qv('[data-c5bo-in="sIgnore"]', inp.wEdit.sIgnore), 0, 100);
+    var we = inp.wEdit;
+    inp.wCur = { atkPct: we.wAtk + we.sAtk, boss: we.wBoss + we.sBoss };
+    if (!inp.chef) inp.chef = {};
+    inp.chef.weaponKind = qdd("c5bo-wkind", inp.chef.weaponKind || "제네시스");
+    inp.chef.fix = qdd("c5bo-fix", inp.chef.fix || "고정X");
+    inp.chef.reLe = boInt(qv('[data-c5bo-in="reLe"]', inp.chef.reLe == null ? 4 : inp.chef.reLe), 0, 5);
+    inp.chef.conLe = boInt(qv('[data-c5bo-in="conLe"]', inp.chef.conLe == null ? 4 : inp.chef.conLe), 0, 5);
+    inp.chef.exitW = boInt(qv('[data-c5bo-in="exitW"]', inp.chef.exitW || 0), 0, 3);
+    inp.chef.exitS = boInt(qv('[data-c5bo-in="exitS"]', inp.chef.exitS || 0), 0, 3);
+    return inp;
+  }
+  function boRun(acc, which, ctx) {
+    var C = boCtxNow(ctx), B = C.B; if (!B || !C.has) return;
+    var baseInp = boEnsureEdit(C);
+    var inp = boReadDom(acc, baseInp, C);
+    BO_ED.e.inp = inp;
+    var m = C.model;
+    m.critBase = inp.crit;   /* v258 — 전투시 크확 입력을 모든 서브탭 계산의 기준으로 */
+    var r = null;
+    if (which === "main") {
+      r = B.solveAll(m, inp);
+      BO_RES = { name: C.name, r: Object.assign({}, (BO_RES.name === C.name && BO_RES.r) ? BO_RES.r : {}, { all: r }) };
+      var rowsH = B.hyperRows(C.ci), rowsU = B.unionRows(C.ci), i;
+      for (i = 0; i < rowsH.length; i++) boSet(acc, '[data-c5bo-oh="' + rowsH[i][0] + '"]', r.hyper[rowsH[i][0]]);
+      for (i = 0; i < rowsU.length; i++) boSet(acc, '[data-c5bo-ou="' + rowsU[i][0] + '"]', r.union[rowsU[i][0]]);
+      for (i = 0; i < B.POT.order.length; i++) boSet(acc, '[data-c5bo-op="' + B.POT.order[i] + '"]', r.potion[B.POT.order[i]]);
+      boSet(acc, '[data-c5bo-res="mainEff"]', boPctTxt(r.effPct));
+    } else if (which === "hexa") {
+      r = B.hexaSolve(m, inp.hexa, inp.defense, inp.hexaCoreCount);
+      BO_RES = { name: C.name, r: Object.assign({}, (BO_RES.name === C.name && BO_RES.r) ? BO_RES.r : {}, { hexa: r }) };
+      if (r) {
+        var box = acc.querySelector('[data-c5bo-hexaout]');
+        if (box) {
+          var hh = "";
+          for (var cc2 = 0; cc2 < r.best.length; cc2++) {
+            hh += '<div class="c5bo-hcore"><b>' + (cc2 + 1) + '코어</b>';
+            for (var sj = 0; sj < 3; sj++) {
+              var kk = r.best[cc2][sj].k, lv = r.best[cc2][sj].lv;
+              hh += '<div class="c5bo-hrow"><span>' + (sj === 0 ? "메인" : ("에디셔널" + sj)) + '</span><b>' + boEsc(root.DK.HEXA_TYPE_NAME[kk] || kk) + '</b><i>Lv.' + boEsc(lv) + '</i></div>';
+            }
+            hh += '</div>';
+          }
+          box.innerHTML = hh;
+        }
+        var po = acc.querySelector('[data-c5bo-planout]');
+        if (po) po.innerHTML = boPlanHtml(r);
+        boSet(acc, '[data-c5bo-res="hexaEff"]', boPctTxt(r.gainPct));
+      }
+    } else if (which === "champ") {
+      r = B.champSolve(m, inp.champCoins || 0, inp.defense);
+      BO_RES = { name: C.name, r: Object.assign({}, (BO_RES.name === C.name && BO_RES.r) ? BO_RES.r : {}, { champ: r }) };
+      for (var c3 = 0; c3 < B.CHAMP.length; c3++) boSet(acc, '[data-c5bo-co="' + B.CHAMP[c3][0] + '"]', r.alloc[B.CHAMP[c3][0]]);
+      boSet(acc, '[data-c5bo-res="champEff"]', boPctTxt(r.gainPct));
+    } else if (which === "weapon") {
+      r = B.weaponSolve(m, inp);
+      BO_RES = { name: C.name, r: Object.assign({}, (BO_RES.name === C.name && BO_RES.r) ? BO_RES.r : {}, { weapon: r }) };
+      if (r) {
+        boSet(acc, '[data-c5bo-wo="w"]', r.weapon.map(function (l) { return l.label; }).join(" · "));
+        boSet(acc, '[data-c5bo-wo="s"]', r.sub.map(function (l) { return l.label; }).join(" · "));
+        boSet(acc, '[data-c5bo-res="weaponEff"]', boPctTxt(r.gainPct));
+      }
+    }
+  }
+  function boSet(acc, sel, val) { var el = acc.querySelector(sel); if (el) el.textContent = (val == null || val === "") ? "—" : String(val); }
+  function boOnInput(t) {
+    var acc = t.closest ? t.closest(".c5bo") : null; if (!acc) return;
+    var C = boCtxNow(root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null);
+    if (!C.has) return;
+    var baseInp = boEnsureEdit(C);
+    try { BO_ED.e.inp = boReadDom(acc, baseInp, C); } catch (e) {}
+  }
+  (function boBindOnce() {
+    try {
+      if (!root.document || !root.document.addEventListener) return;
+      if (root.__c5boBound) return; root.__c5boBound = true;
+      root.document.addEventListener("input", function (ev) {
+        var t = ev && ev.target; if (!t || !t.getAttribute) return;
+        if (t.getAttribute("data-c5bo-in") || t.getAttribute("data-c5bo-h") || t.getAttribute("data-c5bo-u") || t.getAttribute("data-c5bo-p")) boOnInput(t);
+      });
+      root.document.addEventListener("click", function (ev) {
+        var t = ev && ev.target; if (!t || !t.closest) return;
+        var tab = t.closest("[data-c5bo-tab]");
+        if (tab) {
+          var acc = tab.closest(".c5bo"); var id = tab.getAttribute("data-c5bo-tab");
+          var tabs = acc.querySelectorAll("[data-c5bo-tab]"), i;
+          for (i = 0; i < tabs.length; i++) { var on = tabs[i] === tab; tabs[i].classList.toggle("on", on); tabs[i].setAttribute("aria-selected", on ? "true" : "false"); }
+          var panes = acc.querySelectorAll("[data-c5bo-pane]");
+          for (i = 0; i < panes.length; i++) panes[i].classList.toggle("on", panes[i].getAttribute("data-c5bo-pane") === id);
+          ev.preventDefault(); return;
+        }
+        var g = t.closest("[data-c5bo-go]");
+        if (g) { var acc2 = g.closest(".c5bo"); if (acc2) boRun(acc2, g.getAttribute("data-c5bo-go"), root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null); ev.preventDefault(); return; }
+        var tg = t.closest("[data-c5bo-tgl]");
+        if (tg) {
+          var acc3 = tg.closest(".c5bo"); var C = boCtxNow(root.CH5 && root.CH5.ctx ? root.CH5.ctx() : null);
+          if (!C.has) return;
+          var binp = boEnsureEdit(C); var key = tg.getAttribute("data-c5bo-tgl");
+          var on2 = !(binp[key] !== false);
+          binp[key] = on2;
+          tg.classList.toggle("on", on2); tg.setAttribute("aria-pressed", on2 ? "true" : "false");
+          ev.preventDefault();
+        }
+      });
+    } catch (eB) {}
+  })();
+  function bossOptBodySafe(ctx) { try { return bossOptBody(ctx); } catch (e) { return ""; } }
+
   function renderBoss(ctx) {
     ensureCss();
     var d = charData(ctx), lv = d ? int(d.level, 0) : 0;
@@ -2720,6 +3146,8 @@
     /* v254 — 사용자 지시: 보스 탭 상단 인트로 블록 삭제 */
     h += specBar(ctx);
     h += sec("📅", "이번 주 스케줄러", "인게임 스케줄러 자동", schedBody(ctx));
+    /* v258 — 🧮 보스 세팅 최적화 아코디언 (스케줄러 아래 · 보스컷 위 · 기본 닫힘) */
+    h += '<section class="c5r-sec c5bo-sec"><details class="c5r-acc c5bo-acc" id="c5bo-acc"><summary><span class="c5r-acc-h"><span class="c5bo-ic" aria-hidden="true">🧮</span><b>보스 세팅 최적화</b><span class="c5sf-sub">하이퍼·유니온·보약 · 헥사스탯</span></span></summary><div class="c5r-acc-b">' + bossOptBodySafe(ctx) + '</div></details></section>';
     var GB = goalCtx();
     /* 일반 월드 — 챌린저스 티어 목표(그랜드마스터·힐데 하드 1인 등)를 «지금 목표»로 내걸지 않는다 (v129) */
     var gwBoss = !!gwNameOf(ctx);
@@ -4602,6 +5030,8 @@
     __paintTopProgress: paintTopProgress,
     refresh: repaintOwn,
     repaint: repaintOwn,
+    bossOpt: bossOptBodySafe,
+    __bo: { run: boRun, readDom: boReadDom },
     init: init,
     tiers: TIERS,
     steps: STEPS,
