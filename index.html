@@ -16,12 +16,12 @@
 <meta name="color-scheme" content="dark">
 <title>메이플 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=256" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=256">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=256">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=256">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=256">
-<link rel="manifest" href="manifest.json?v=256">
+<link rel="icon" href="favicon.ico?v=257" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=257">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=257">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=257">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=257">
+<link rel="manifest" href="manifest.json?v=257">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="메이플 가이드">
@@ -1081,7 +1081,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
 /* 삭제한 구분선 클래스(c5d-lkslot)는 다른 모듈이 재사용할 수 있으므로 모양만 유지 */
 .c5d-lkslot{font-size:11.5px;line-height:1.5;color:#c3cad8}
 
-/* ══ v187 — 경험치 효율 아코디언 (육성 탭 맨 위 · 기존 사냥터/로드맵과 분리) ══ */
+/* ══ v187 — 경험치 효율 아코디언 (사냥 탭 맨 위 · 기존 사냥터/로드맵과 분리) ══ */
 .eeacc{border:1px solid #2a2a2a;border-radius:14px;background:#111111;margin:0 0 10px;overflow:hidden;box-shadow:0 12px 26px rgba(0,0,0,.38)}
 .eeacc[open]{border-color:rgba(239,68,68,.36)}
 .eeacc>summary{list-style:none;display:flex;align-items:center;gap:9px;padding:11px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -1193,7 +1193,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=256" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
+        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=257" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1211,11 +1211,11 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </header>
   <nav class="tabs" id="tabs" role="tablist" aria-label="메이플 가이드 탭">
     <button class="tab on" id="tb1" data-tab="1" type="button" role="tab" aria-selected="true" aria-controls="p1" title="캐릭터 정보">캐릭터 정보</button>
-    <button class="tab" id="tb2" data-tab="2" type="button" role="tab" aria-selected="false" aria-controls="p2" title="육성 루트">육성</button>
-    <button class="tab" id="tb5" data-tab="5" type="button" role="tab" aria-selected="false" aria-controls="p5" title="아이템 루트">아이템</button>
-    <button class="tab" id="tb3" data-tab="3" type="button" role="tab" aria-selected="false" aria-controls="p3" title="보스 · 해방">보스·해방</button>
+    <button class="tab" id="tb3" data-tab="3" type="button" role="tab" aria-selected="false" aria-controls="p3" title="보스">보스</button>
+    <button class="tab" id="tb2" data-tab="2" type="button" role="tab" aria-selected="false" aria-controls="p2" title="사냥">사냥</button>
+    <button class="tab" id="tb5" data-tab="5" type="button" role="tab" aria-selected="false" aria-controls="p5" title="아이템">아이템</button>
+    <button class="tab" id="tb6" data-tab="6" type="button" role="tab" aria-selected="false" aria-controls="p6" title="직업">직업</button>
     <button class="tab" id="tb4" data-tab="4" type="button" role="tab" aria-selected="false" aria-controls="p4" title="계산기">계산기</button>
-    <button class="tab" id="tb6" data-tab="6" type="button" role="tab" aria-selected="false" aria-controls="p6" title="직업 정보">직업</button>
   </nav>
 </div>
 
@@ -1247,7 +1247,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
       <div class="macc-prefs" id="mprefs" aria-label="패스 · 목표 설정" style="margin-top:4px">
         <div class="macc-prow"><span class="macc-pl">패스 선택</span><div class="macc-pchips" id="mprefs-pass"></div></div>
         <div class="macc-prow"><span class="macc-pl">목표 티어</span><div class="macc-pchips" id="mprefs-goal"></div></div>
-        <div class="macc-prow"><span class="macc-pl">직업</span><div class="macc-pchips" style="flex:1 1 auto"><select id="mjob" aria-label="직업 직접 선택"></select></div></div>
+        <div class="macc-prow"><span class="macc-pl">직업</span><div class="macc-pchips" style="flex:1 1 auto"><span class="c5dd" data-c5dd="1"><button type="button" class="c5dd-btn" id="mjob" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="직업 직접 선택" value="" data-value=""><span class="c5dd-lbl">자동 — API 직업</span><span class="c5dd-ar" aria-hidden="true">▾</span></button><span class="c5dd-pop list" role="listbox" hidden></span></span></div></div>
         <div class="macc-phint" id="mprefs-hint">💡 구매(예정) 패스를 고르세요 · <b>적용</b>=저장 후 창 유지 · <b>완료</b>=저장 후 닫기</div>
       </div>
       <!-- 46차 (v126) — 환산 숫자의 기준을 모달에서 먼저 밝힌다(미리보기 ≠ 등록 후) -->
@@ -1292,7 +1292,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <!-- v252 — 조회 중 중앙 원형 게이지 로딩창 (단계: 캐릭터 → 환산 → 기록 → 화면) -->
   <div class="c5lo-bd" id="c5loadov" hidden aria-hidden="true">
     <div class="c5lo-card" role="status" aria-live="polite" aria-atomic="true" aria-label="불러오는 중">
-      <img class="c5lo-leaf" src="assets/icon-192.png?v=256" alt="" aria-hidden="true">
+      <img class="c5lo-leaf" src="assets/icon-192.png?v=257" alt="" aria-hidden="true">
       <div class="c5lo-ring">
         <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
           <defs><linearGradient id="c5loGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fca5a5"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient></defs>
@@ -1337,30 +1337,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=256" defer></script>
-<script src="c5_item_icons.js?v=256" defer></script>
-<script src="c5_skill_icons.js?v=256" defer></script>
-<script src="c5_calc.js?v=256" defer></script>
-<script src="c5_hero.js?v=256" defer></script>
+<script src="c5_icons.js?v=257" defer></script>
+<script src="c5_item_icons.js?v=257" defer></script>
+<script src="c5_skill_icons.js?v=257" defer></script>
+<script src="c5_calc.js?v=257" defer></script>
+<script src="c5_hero.js?v=257" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=256" defer></script>
-<script src="c5_jobs_p2.js?v=256" defer></script>
-<script src="c5_jobs_p3.js?v=256" defer></script>
-<script src="c5_jobs_hexa.js?v=256" defer></script>
+<script src="c5_jobs_data.js?v=257" defer></script>
+<script src="c5_jobs_p2.js?v=257" defer></script>
+<script src="c5_jobs_p3.js?v=257" defer></script>
+<script src="c5_jobs_hexa.js?v=257" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=256" defer></script>
-<script src="class_coef_extra.js?v=256" defer></script>
-<script src="core.js?v=256" defer></script>
-<script src="c5_spec.js?v=256" defer></script>
+<script src="job_cuts_extra.js?v=257" defer></script>
+<script src="class_coef_extra.js?v=257" defer></script>
+<script src="core.js?v=257" defer></script>
+<script src="c5_spec.js?v=257" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=256" defer></script>
-<script src="c5_tab_dash.js?v=256" defer></script>
-<script src="c5_gh_nexon.js?v=256" defer></script>
-<script src="c5_tab_road.js?v=256" defer></script>
-<script src="c5_janus_imgs.js?v=256" defer></script>
-<script src="c5_janus_imgs2.js?v=256" defer></script>
-<script src="c5_janus_imgs3.js?v=256" defer></script>
-<script src="c5_tab_rest.js?v=256" defer></script>
+<script src="c5_goal.js?v=257" defer></script>
+<script src="c5_tab_dash.js?v=257" defer></script>
+<script src="c5_gh_nexon.js?v=257" defer></script>
+<script src="c5_tab_road.js?v=257" defer></script>
+<script src="c5_janus_imgs.js?v=257" defer></script>
+<script src="c5_janus_imgs2.js?v=257" defer></script>
+<script src="c5_janus_imgs3.js?v=257" defer></script>
+<script src="c5_tab_rest.js?v=257" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3714,7 +3714,7 @@ function paintDday(){
     if (htEl) htEl.textContent = isChW ? "챌린저스 가이드" : "메이플 가이드";
     var hlgEl = document.getElementById('hlogo');
     if (hlgEl) {
-      hlgEl.src = isChW ? "assets/challengers-logo.png?v=256" : "assets/icon-192.png?v=256";
+      hlgEl.src = isChW ? "assets/challengers-logo.png?v=257" : "assets/icon-192.png?v=257";
       hlgEl.alt = isChW ? "챌린저스 월드" : "메이플 가이드";
     }
     try { document.title = isChW ? "챌린저스 가이드" : "메이플 가이드"; } catch (eDT) {}
@@ -6395,10 +6395,11 @@ function syncMaccJob(){
   var cur = (maccDraft && maccDraft.job !== undefined) ? String(maccDraft.job || "") : manualJob();
   var apiJob = String((state.data && state.data.ok && state.data.job) || "");
   var list = jobListAll(), i;
-  var h = '<option value="">자동 — API 직업' + (apiJob ? ' (' + esc(apiJob) + ')' : ' (없음)') + '</option>';
-  for (i = 0; i < list.length; i++) h += '<option value="' + esc(list[i]) + '">' + esc(list[i]) + '</option>';
-  sel.innerHTML = h;
-  try { sel.value = list.indexOf(cur) >= 0 ? cur : ""; } catch (e) {}
+  var autoLbl = '자동 — API 직업' + (apiJob ? ' (' + apiJob + ')' : ' (없음)');
+  var opts = [["", autoLbl]];
+  for (i = 0; i < list.length; i++) opts.push([list[i], list[i]]);
+  var val = list.indexOf(cur) >= 0 ? cur : "";
+  if (window.C5DD && window.C5DD.setOptions) window.C5DD.setOptions(sel, opts, val, autoLbl);
 }
 /* 아코디언 안 패스·목표 칩 — 누르면 «초안»만 바꾸고, [완료]에서 저장 (41차 P1) */
 function onMaccPrefClick(e){
@@ -7567,7 +7568,7 @@ function calTodayStr(){ var d = new Date(); return calYmd(d.getFullYear(), d.get
 function calMonthIndex(y, m){ for (var i = 0; i < CAL_RANGE.length; i++) if (CAL_RANGE[i].y === y && CAL_RANGE[i].m === m) return i; return -1; }
 function calEvents(){
   /* v225 — 단일 소스(SSOT): c5_tab_road.js 의 window.CH5.CAL 하나만 읽는다.
-     · 육성 탭 「📌 마감 캘린더」·이 모달(월간 점·날짜 상세)·다가오는 일정·.ics 가 모두 같은 목록을 쓴다.
+     · 사냥 탭 「📌 마감 캘린더」·이 모달(월간 점·날짜 상세)·다가오는 일정·.ics 가 모두 같은 목록을 쓴다.
      · c5_tab_road.js(defer) 로드 전에 호출돼도 에러 없이 빈 배열을 돌려주고, 그 결과를 캐시하지 않는다
        (로드 뒤 다시 부르면 그때 CAL 로 채워진다 — 빈 목록이 굳지 않게). */
   if (CAL_EVENTS_CACHE) return CAL_EVENTS_CACHE;

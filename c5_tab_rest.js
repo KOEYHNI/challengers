@@ -574,7 +574,8 @@
     ".c5sf .btn-group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}",
     ".c5sf .btn-group.two{grid-template-columns:repeat(2,minmax(0,1fr))}",
     ".c5sf .opt-btn{background:#1a1a1a;border:1px solid #2e2e2e;color:#98a0b3;border-radius:8px;padding:5px 2px;font-size:10px;font-weight:700;cursor:pointer;text-align:center;font-family:inherit;min-height:30px;white-space:nowrap;min-width:0}",
-    ".c5sf .opt-btn.on{background:linear-gradient(180deg,#ef4444,#b91c1c);border-color:#ef4444;color:#fff}",
+    ".c5sf .opt-btn.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.18),0 0 10px -4px rgba(239,68,68,.45)}",
+    ".c5sf .opt-btn:not(.on){background:#171719;border:1px solid #2b2b30;color:#9ea6b8}",
     ".c5sf .sf-row{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);min-width:0}",
     ".c5sf .sf-row:last-child{border-bottom:0;padding-bottom:0}",
     ".c5sf .sf-row:first-child{padding-top:0}",
@@ -582,8 +583,9 @@
     ".c5sf .sf-box{display:inline-flex;gap:3px;border:1px solid #2e2e2e;border-radius:8px;padding:2px;background:#111}",
     ".c5sf .sf-grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;border:1px solid #2e2e2e;border-radius:8px;padding:2px;background:#111;flex:1;min-width:0}",
     ".c5sf .sf-chip{background:transparent;border:1px solid transparent;color:#7e8799;border-radius:6px;padding:4px 7px;font-size:9.5px;font-weight:800;cursor:pointer;text-align:center;font-family:inherit;white-space:nowrap;min-height:26px;min-width:0}",
-    ".c5sf .sf-chip.on{background:linear-gradient(180deg,#ef4444,#b91c1c);color:#fff}",
-    ".c5sf .sf-chip.restore.on{background:linear-gradient(180deg,#f87171,#dc2626);color:#fff}",
+    ".c5sf .sf-chip.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.18),0 0 10px -4px rgba(239,68,68,.45)}",
+    ".c5sf .sf-chip.restore.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.18),0 0 10px -4px rgba(239,68,68,.45)}",
+    ".c5sf .sf-chip:not(.on){background:#171719;border:1px solid #2b2b30;color:#9ea6b8}",
     ".c5sf .sf-chip:disabled{opacity:.85;cursor:default}",
     ".c5sf .sf-switch{position:relative;display:inline-block;width:38px;height:22px;flex:none}",
     ".c5sf .sf-switch input{opacity:0;width:0;height:0;position:absolute}",
@@ -700,6 +702,73 @@
     "#c5lib-acc .c5c-out{padding:7px 8px!important;margin:5px 0 2px!important}",
     ".c5i-skip>summary::after{content:\"\";margin-left:auto;width:16px;height:16px;flex:none;background:center/16px 16px no-repeat url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\");transition:transform .18s ease}",
     ".c5i-skip[open]>summary::after{transform:rotate(180deg)}",
+    /* v257 — 공용 다크 검빨 커스텀 셀렉트(C5DD) + 잠재능력 계산기 */
+    ".c5dd{position:relative;display:block;min-width:0;flex:1 1 auto}",
+    ".c5dd-btn{width:100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#141416;border:1px solid #2e2e34;color:#f3f5fa;border-radius:8px;padding:0 8px;height:32px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;text-align:left}",
+    ".c5dd-btn:focus-visible{outline:2px solid rgba(239,68,68,.55);outline-offset:1px}",
+    ".c5dd-lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".c5dd-ar{flex:none;font-size:9px;color:#fda4af}",
+    ".c5dd.open .c5dd-btn{border-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.18)}",
+    ".c5dd-pop{position:absolute;z-index:80;top:calc(100% + 4px);left:0;min-width:100%;max-width:min(92vw,340px);max-height:236px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#151518;border:1px solid #4a2428;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.72);padding:5px;display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:4px}",
+    ".c5dd-pop[hidden]{display:none}",
+    ".c5dd-pop.grid{grid-template-columns:repeat(6,minmax(0,1fr));left:0;right:auto;min-width:172px}",
+    ".c5dd-pop.list{grid-template-columns:1fr;min-width:150px}",
+    ".c5dd-opt{background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:7px;padding:5px 6px;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;text-align:center;white-space:nowrap;min-height:28px;line-height:1.15}",
+    ".c5dd-pop.list .c5dd-opt{text-align:left;white-space:normal;min-height:30px;padding:6px 8px}",
+    ".c5dd-opt.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.18),0 0 10px -4px rgba(239,68,68,.45)}",
+    ".c5sf-rrow .c5dd{flex:1 1 0;min-width:0}",
+    ".c5sf-rrow .c5dd-btn{height:30px;border-radius:7px;font-size:11px;padding:0 6px}",
+    ".c5sf-rrow .c5dd-pop.grid{grid-template-columns:repeat(5,minmax(0,1fr));min-width:168px;max-width:230px}",
+    "#app .c5dd-btn{min-height:32px!important;height:32px!important;padding:0 8px!important}",
+    "#app .c5sf-rrow .c5dd-btn{min-height:30px!important;height:30px!important}",
+    "#app .c5dd-opt{min-height:28px!important;height:auto!important;padding:5px 6px!important}",
+    "/* 🎲 잠재능력 계산기 */",
+    ".c5pot-b{padding:2px 10px 10px!important;display:flex;flex-direction:column;gap:7px;min-width:0}",
+    ".c5pot-card{background:#161616;border:1px solid #292929;border-radius:10px;padding:8px 9px;min-width:0;display:flex;flex-direction:column;gap:6px}",
+    ".c5pot-grid2{display:grid;grid-template-columns:1.2fr .8fr;gap:6px;min-width:0}",
+    ".c5pot-f{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:9px;font-weight:700;color:#8b93a6}",
+    ".c5pot-f>span{white-space:nowrap}",
+    ".c5pot-in{width:100%;box-sizing:border-box;height:32px;background:#141416;border:1px solid #2e2e34;border-radius:8px;color:#f3f5fa;font-family:inherit;font-size:11px;font-weight:800;padding:0 8px;text-align:left}",
+    ".c5pot-lab{font-size:10px;font-weight:800;color:#dfe4ee;margin-top:1px}",
+    ".c5pot-lab i{font-style:normal;font-size:8.5px;font-weight:600;color:#7b8496;margin-left:3px}",
+    ".c5pot-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}",
+    ".c5pot-opt{background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:6px 4px;font-family:inherit;font-size:10px;font-weight:800;cursor:pointer;text-align:center;min-height:30px;white-space:nowrap}",
+    ".c5pot-opt.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.18),0 0 10px -4px rgba(239,68,68,.45)}",
+    ".c5pot-chk{display:flex;align-items:center;gap:5px;background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:5px 6px;font-size:10px;font-weight:700;cursor:pointer;min-height:30px;min-width:0}",
+    ".c5pot-chk input{width:14px;height:14px;accent-color:#ef4444;margin:0;flex:none}",
+    ".c5pot-chk.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca}",
+    ".c5pot-chk span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".c5pot-sw{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;color:#9ea6b8;cursor:pointer}",
+    ".c5pot-sw input{width:15px;height:15px;accent-color:#ef4444;margin:0}",
+    ".c5pot-hd{display:flex;align-items:center;gap:6px;min-width:0}",
+    ".c5pot-hd>b{font-size:11px;font-weight:800;color:#f3f5fa;white-space:nowrap}",
+    ".c5pot-mini{flex:none;background:#1b1216;border:1px solid rgba(239,68,68,.42);color:#ffd0d0;border-radius:8px;padding:0 8px;height:28px;font-size:9.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap}",
+    ".c5pot-optrow{display:grid;grid-template-columns:minmax(0,1fr) 66px 26px;gap:4px;align-items:center;min-width:0}",
+    ".c5pot-optrow .c5pot-del{background:#1a1a1a;border:1px solid #3a3a40;color:#fca5a5;border-radius:7px;height:30px;font-weight:800;cursor:pointer;font-family:inherit}",
+    ".c5pot-opt3{display:flex;flex-direction:column;gap:4px;min-width:0}",
+    ".c5pot-setbox{border:1px solid #2c2c32;border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:0;position:relative}",
+    ".c5pot-x{position:absolute;right:-4px;top:-7px;width:20px;height:20px;border-radius:50%;background:#7f1d1d;border:1px solid #ef4444;color:#fff;font-size:10px;font-weight:800;cursor:pointer;line-height:1}",
+    ".c5pot-add{width:100%;background:#171719;border:1px solid #3a2a2d;color:#fecaca;border-radius:9px;min-height:32px;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer}",
+    ".c5pot-add.save{background:rgba(239,68,68,.14);border-color:#ef4444;color:#fecaca}",
+    ".c5pot-add.over{background:#171719;border-color:#2b2b30;color:#9ea6b8}",
+    ".c5pot-res{display:flex;flex-direction:column;gap:6px;min-width:0}",
+    ".c5pot-rc{background:#161616;border:1px solid rgba(239,68,68,.24);border-radius:10px;padding:8px 9px;min-width:0}",
+    ".c5pot-rc-h{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:#fecaca}",
+    ".c5pot-rc-note{font-size:9px;font-style:italic;color:#86efac;margin:2px 0 4px}",
+    ".c5pot-rc-l{font-size:9px;font-weight:700;color:#8b93a6;margin-top:4px}",
+    ".c5pot-rc-v{font-size:13px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}",
+    ".c5pot-rc-v.sm{font-size:11px;color:#fecaca}",
+    ".c5pot-bi{display:flex;align-items:center;gap:5px;margin-top:5px;min-width:0}",
+    ".c5pot-bi .c5dd{flex:1 1 0}",
+    ".c5pot-bi .c5dd-btn{height:30px;font-size:11px}",
+    ".c5pot-bi .c5pot-in{flex:1 1 0;text-align:right}",
+    ".c5pot-bi .lb{font-size:9px;font-weight:800;color:#8b93a6;flex:none}",
+    ".c5pot-bi .sw{flex:none;color:#fda4af;font-size:12px}",
+    ".c5pot-mesg{font-size:9px;color:#fda4af;margin-top:2px}",
+    ".c5pot-presets{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}",
+    ".c5pot-pchip{background:#171719;border:1px solid #2b2b30;color:#dbe0ea;border-radius:999px;padding:4px 8px;font-family:inherit;font-size:9.5px;font-weight:800;cursor:pointer}",
+    ".c5pot-pchip.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca}",
+    ".c5pot-note{font-size:8.5px;color:#7b8496;line-height:1.5}",
     "@media (min-width:720px){",
     ".c5r-board{grid-template-columns:96px minmax(0,1fr)}",
     ".c5r-board .bl{width:96px;height:96px}",
@@ -1108,7 +1177,7 @@
     return "";
   }
 
-  /* ── v152 — 현황판 «⚔️ 클리어 보스 입력»(bossSelEffective)을 보스·해방 탭에 연결 ──
+  /* ── v152 — 현황판 «⚔️ 클리어 보스 입력»(bossSelEffective)을 보스 탭에 연결 ──
      사용자 지시: «잡은보스 수동입력하면 보스탭에서는 왜이부분 클리어했다 했는데도 클리어처리안되어있냐»
      · 보스 미션 21종 id 기준 최종 선택(API 격파 ∪ 수동 입력, 미격파 덮어쓰기 포함)을 만든다
      · routeBody 카드(✓ 완료)와 «잡은 보스» 목록이 모두 이 목록 하나를 봐요 */
@@ -2648,7 +2717,7 @@
     ensureCss();
     var d = charData(ctx), lv = d ? int(d.level, 0) : 0;
     var h = "";
-    /* v254 — 사용자 지시: 보스·해방 탭 상단 인트로 블록 삭제 */
+    /* v254 — 사용자 지시: 보스 탭 상단 인트로 블록 삭제 */
     h += specBar(ctx);
     h += sec("📅", "이번 주 스케줄러", "인게임 스케줄러 자동", schedBody(ctx));
     var GB = goalCtx();
@@ -2659,7 +2728,7 @@
       toggleDetails('<span class="c5r-acc-h"><b>보스컷 기준표</b>'
         + '<span class="tot c5r-tgl"></span></span>', specTableBody(ctx), true));
     /* v254 — 사용자 지시 «지워»: 「목표 보스 루트」·「🗓️ 주차별 보스 일정」 블록 화면 출력 제거
-       · «해방 일정 계산기» 는 계산기 탭(renderTier)으로 이동 (보스·해방 탭에서 중복 노출 없음)
+       · «해방 일정 계산기» 는 계산기 탭(renderTier)으로 이동 (보스 탭에서 중복 노출 없음)
        · 보스컷 배율·이번 주 스케줄러·보스·해방 공지는 그대로 유지 (routeBody·weeksBody 함수는 데이터로 남겨 둠) */
     /* v256 — 사용자 지시: 보스 · 해방 공지 / 모바일 바로가기 섹션 제거 */
     scheduleMount(ctx);
@@ -2889,6 +2958,13 @@
       : '<div class="c5c c5sf"><div class="c5r-note" style="margin:0;line-height:1.7">스타포스 계산기 모듈(c5_calc.js)을 아직 불러오지 못했어요. 잠시 뒤 화면을 다시 열면 붙어요.</div></div>';
     return '<section class="c5r-sec c5sf-sec">' + inner + '</section>';
   }
+  /* v257 — 🎲 잠재능력 계산기 섹션 (계산기 탭 2번째 · 스타포스 아래) */
+  function potSection(ctx) {
+    var C = CALC();
+    var inner = (C && C.potential && typeof C.potential.html === "function") ? C.potential.html(ctx)
+      : '<div class="c5c c5pot"><div class="c5r-note" style="margin:0;line-height:1.7">잠재능력 계산기 모듈(c5_calc.js)을 아직 불러오지 못했어요. 잠시 뒤 화면을 다시 열면 붙어요.</div></div>';
+    return '<section class="c5r-sec c5sf-sec">' + inner + '</section>';
+  }
   function renderTier(ctx) {
     ensureCss();
     var h = "";
@@ -2897,6 +2973,8 @@
        사용자 지시 «아니다 다접어놔라» — 일반 월드·챌린저스 구분 없이 3개 모두 기본 닫힘 (위/아래 쉐브론 ⌄↔⌃)
        v256 — 사용자 지시 «일반월드캐릭도 계산기는 다쓸수있게해»: 일반 월드도 티어 계산기(시뮬레이터)를 그대로 그린다 */
     h += sfSection(ctx);
+    /* v257 — 🎲 잠재능력 계산기 (계산기 탭 2번째 · 기본 닫힘 아코디언) */
+    h += potSection(ctx);
     /* 2) 티어 계산기 — 챌섭 포인트 시뮬레이터 (기본 닫힘 · 월드 구분 없이 동일) */
     h += '<section class="c5r-sec c5r-sec-calc">'
       + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
@@ -2906,7 +2984,7 @@
       + '<div class="c5r-acc-b">' + simBody(ctx) + '</div>'
       + '</details></div></section>';
     /* v254 — 「티어 기준표」 블록 제거 (ladderBody 함수는 데이터로 남겨 둠) */
-    /* v254 — 해방 일정 계산기: 보스·해방 탭에서 계산기 탭으로 이동 (입력·버튼·계산 로직·저장값 동일)
+    /* v254 — 해방 일정 계산기: 보스 탭에서 계산기 탭으로 이동 (입력·버튼·계산 로직·저장값 동일)
        v255 — 한 줄 아코디언 · 기본 닫힘 (일반 월드 포함) */
     h += '<section class="c5r-sec c5r-sec-calc">'
       + '<div class="c5r-calcgrp" data-c5r-calc="lib">'

@@ -49,6 +49,143 @@
   /* 1.1.1 (2026-12-17) — 시드링 한 줄·한 값 · 결정석 안내 위치 · 결정석 칸/보스 완료 분리 (v130) */
   var VERSION = "1.1.2";
 
+  /* ══ v257 — 공용 다크 검빨 커스텀 셀렉트(C5DD): iOS 네이티브 select 피커 제거 ══
+   *   · html({id,value,options:[[v,l]],cls,aria,list,grid,attrs}) → 버튼 + 숨은 팝오버
+   *   · 선택 시 버튼.value 갱신 + change 이벤트(버블) 발행 → 기존 change 핸들러 그대로 호환
+   *   · 바깥 클릭·Esc 닫기 · 한 번에 하나만 열림 · 선택 칩은 마깃안 활성 스타일 */
+  var C5DD = (function () {
+    var DOC = root.document || null;
+    function escS(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function optHtml(o) {
+      return '<button type="button" class="c5dd-opt" role="option" data-v="' + escS(o[0]) + '">' + escS(o[1]) + '</button>';
+    }
+    function html(cfg) {
+      cfg = cfg || {};
+      var opts = cfg.options || [], i, cur = null, curL = "";
+      for (i = 0; i < opts.length; i++) if (String(opts[i][0]) === String(cfg.value == null ? "" : cfg.value)) { cur = opts[i]; break; }
+      if (cur) curL = cur[1]; else if (cfg.placeholder) curL = cfg.placeholder; else if (opts.length) { cur = opts[0]; curL = cur[1]; }
+      var val = cur ? String(cur[0]) : String(cfg.value == null ? "" : cfg.value);
+      var popCls = "c5dd-pop" + (cfg.list ? " list" : (cfg.grid ? " grid" : ""));
+      var attrs = cfg.attrs || "";
+      var h = '<span class="c5dd' + (cfg.cls ? " " + cfg.cls : "") + '" data-c5dd="1">'
+        + '<button type="button" class="c5dd-btn" ' + (cfg.id ? 'id="' + escS(cfg.id) + '" ' : '')
+        + (cfg.aria ? 'aria-label="' + escS(cfg.aria) + '" ' : '') + 'role="combobox" aria-haspopup="listbox" aria-expanded="false" '
+        + 'value="' + escS(val) + '" data-value="' + escS(val) + '" ' + attrs + '>'
+        + '<span class="c5dd-lbl">' + escS(curL) + '</span><span class="c5dd-ar" aria-hidden="true">▾</span></button>'
+        + '<span class="' + popCls + '" role="listbox" hidden>';
+      for (i = 0; i < opts.length; i++) {
+        h += '<button type="button" class="c5dd-opt' + (cur && String(opts[i][0]) === String(cur[0]) ? " on" : "") + '" role="option" aria-selected="' + (cur && String(opts[i][0]) === String(cur[0]) ? "true" : "false") + '" data-v="' + escS(opts[i][0]) + '">' + escS(opts[i][1]) + '</button>';
+      }
+      h += '</span></span>';
+      return h;
+    }
+    function labelOf(btn, v) {
+      var pop = btn && btn.parentNode ? btn.parentNode.querySelector(".c5dd-pop") : null;
+      if (!pop) return null;
+      var os = pop.querySelectorAll(".c5dd-opt"), i, el;
+      for (i = 0; i < os.length; i++) {
+        el = os[i];
+        if (String(el.getAttribute("data-v")) === String(v)) {
+          var t = el.textContent || "";
+          return { el: el, label: t };
+        }
+      }
+      return null;
+    }
+    function setValue(btn, v, silent) {
+      if (!btn) return;
+      v = String(v == null ? "" : v);
+      var f = labelOf(btn, v);
+      try { btn.value = v; } catch (e) {}
+      btn.setAttribute("data-value", v);
+      var lbl = btn.querySelector ? btn.querySelector(".c5dd-lbl") : null;
+      if (f) {
+        if (lbl) lbl.textContent = f.label;
+        var os = btn.parentNode.querySelectorAll(".c5dd-opt"), i;
+        for (i = 0; i < os.length; i++) {
+          var on = os[i] === f.el;
+          os[i].className = "c5dd-opt" + (on ? " on" : "");
+          os[i].setAttribute("aria-selected", on ? "true" : "false");
+        }
+      } else if (lbl && v === "") { lbl.textContent = ""; }
+      if (!silent) fireChange(btn);
+    }
+    function fireChange(btn) {
+      try {
+        var ev;
+        if (typeof root.Event === "function") ev = new root.Event("change", { bubbles: true });
+        else { ev = DOC.createEvent("HTMLEvents"); ev.initEvent("change", true, false); }
+        btn.dispatchEvent(ev);
+      } catch (e) {}
+    }
+    function setOptions(el, options, value, placeholder) {
+      if (!el) return null;
+      var btn = (el.tagName && el.tagName.toLowerCase() === "button") ? el : (el.querySelector ? el.querySelector(".c5dd-btn") : null);
+      if (!btn) return null;
+      var pop = btn.parentNode ? btn.parentNode.querySelector(".c5dd-pop") : null;
+      if (!pop) return null;
+      var h = "", i;
+      for (i = 0; i < options.length; i++) h += '<button type="button" class="c5dd-opt" role="option" data-v="' + escS(options[i][0]) + '">' + escS(options[i][1]) + '</button>';
+      pop.innerHTML = h;
+      var v = value == null ? "" : value;
+      if (v === "" && placeholder && btn.querySelector) { var lbl0 = btn.querySelector(".c5dd-lbl"); if (lbl0) lbl0.textContent = placeholder; btn.value = ""; btn.setAttribute("data-value", ""); return btn; }
+      setValue(btn, v, true);
+      return btn;
+    }
+    function closeAll(except) {
+      if (!DOC) return;
+      var op = DOC.querySelectorAll ? DOC.querySelectorAll(".c5dd.open") : [], i;
+      for (i = 0; i < op.length; i++) {
+        if (op[i] === except) continue;
+        op[i].className = op[i].className.replace(/\s*\bopen\b/g, "");
+        var p = op[i].querySelector(".c5dd-pop"); if (p) p.hidden = true;
+        var b = op[i].querySelector(".c5dd-btn"); if (b) b.setAttribute("aria-expanded", "false");
+      }
+    }
+    function toggle(btn) {
+      var wrap = btn.parentNode, pop = wrap ? wrap.querySelector(".c5dd-pop") : null;
+      if (!pop) return;
+      var willOpen = pop.hidden;
+      closeAll(wrap);
+      if (willOpen) {
+        wrap.className = wrap.className.replace(/\s*\bopen\b/g, "") + " open";
+        pop.hidden = false;
+        btn.setAttribute("aria-expanded", "true");
+        try { pop.scrollTop = 0; } catch (e) {}
+        if (btn.scrollIntoView && !btn.__c5ddSeen) { btn.__c5ddSeen = 1; }
+      } else {
+        wrap.className = wrap.className.replace(/\s*\bopen\b/g, "");
+        pop.hidden = true;
+        btn.setAttribute("aria-expanded", "false");
+      }
+    }
+    function install() {
+      if (!DOC || root.__c5ddInstalled) return;
+      root.__c5ddInstalled = true;
+      try {
+        DOC.addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (!t || !t.closest) return;
+          var o = t.closest(".c5dd-opt");
+          if (o) {
+            var wrap = o.closest(".c5dd"), btn = wrap ? wrap.querySelector(".c5dd-btn") : null;
+            if (btn) { setValue(btn, o.getAttribute("data-v")); closeAll(null); }
+            ev.preventDefault(); return;
+          }
+          var b = t.closest(".c5dd-btn");
+          if (b) { toggle(b); ev.preventDefault(); return; }
+          if (!t.closest(".c5dd")) closeAll(null);
+        }, true);
+        DOC.addEventListener("keydown", function (ev) {
+          if (ev && (ev.key === "Escape" || ev.key === "Esc")) closeAll(null);
+        });
+      } catch (e) {}
+    }
+    install();
+    return { html: html, setValue: setValue, setOptions: setOptions, closeAll: closeAll, toggle: toggle };
+  })();
+  root.C5DD = C5DD;
+
   /* ── 공통 유틸 ────────────────────────────────────────────────────────── */
   function num(v, d) { var n = Number(v); return isFinite(n) ? n : (d == null ? 0 : d); }
   function int(v, d) { return Math.trunc(num(v, d)); }
@@ -1259,7 +1396,7 @@
     if (!isFinite(Number(s.weekly_clears))) { try { s.weekly_clears = 0; } catch (e3) {} }
     return s;
   }
-  /* 이미 그려진 글자 맞추기 — 캐릭터 카드 칩 · 육성 탭 스케줄러 카드 · index 스케줄러 안내 */
+  /* 이미 그려진 글자 맞추기 — 캐릭터 카드 칩 · 사냥 탭 스케줄러 카드 · index 스케줄러 안내 */
   function syncCrystalDenoms(api) {
     var doc = root.document;
     if (!doc || typeof doc.querySelectorAll !== "function") return 0;
@@ -3609,7 +3746,7 @@
               (주차 번호는 C5.liberation.weekOf 한 곳에서만 만들어요). */
     if (res.weeks && res.weeks.length) {
       h.push('<div class="c5c-note" data-c5lib-assume="1">· 주차 표는 <b>' + esc(ASSUME) + '</b> 값이에요 — 매주 주간 격파 보스를 <b>전부</b> 잡고, 검은 마법사는 <b>매월 1회</b> 격파하는 것으로 봐요.<br>' +
-        '· <b>Lv.260 도달 전</b>이면 그 전 주는 흔적이 0으로 바뀌어요(입장 레벨 미달 — ③ 보스·해방 탭의 「입장 가능 기준」).</div>');
+        '· <b>Lv.260 도달 전</b>이면 그 전 주는 흔적이 0으로 바뀌어요(입장 레벨 미달 — ③ 보스 탭의 「입장 가능 기준」).</div>');
       h.push('<div class="c5c-scroll"><table class="c5c-tbl"><thead><tr><th>주차</th><th>획득</th><th>누적 획득</th><th>남은 흔적</th></tr></thead><tbody>');
       for (var w = 0; w < res.weeks.length && w < 60; w++) {
         var r = res.weeks[w];
@@ -3628,7 +3765,7 @@
     box.innerHTML = h.join("");
     /* 위쪽 합계 칸(주간 7종 · 검은 마법사 · 합계)도 지금 계산값으로 — 첫 페인트부터 (v125) */
     try { syncLibTopTexts(res); } catch (eTop) {}
-    /* 보스·해방 탭 문구 정리 — 계산기를 다시 그릴 때도 같이 (v133) */
+    /* 보스 탭 문구 정리 — 계산기를 다시 그릴 때도 같이 (v133) */
     try { syncBossTabTexts(); } catch (eBT) {}
     try { syncLibDateLabels(); } catch (eLD) {}
 
@@ -4555,9 +4692,7 @@
     function render(r) {
       var res = symbolsCalc({ region: r.region, from: r.from, to: r.to });
       var h = ['<div class="c5c">'];
-      h.push('<div class="c5c-row"><label class="c5c-f">지역 <select data-k="sregion">' +
-        regions.map(function (g) { return '<option value="' + g.key + '"' + (g.key === r.region ? ' selected' : '') + '>' + g.key + '</option>'; }).join('') +
-        '</select></label>');
+      h.push('<div class="c5c-row"><label class="c5c-f">지역 ' + (root.C5DD ? root.C5DD.html({ attrs: 'data-k="sregion"', value: r.region, options: regions.map(function (g) { return [g.key, g.key]; }), aria: "지역" }) : '') + '</label>');
       h.push('<label class="c5c-f">현재 <input type="number" data-k="sfrom" min="1" max="20" value="' + r.from + '"></label>');
       h.push('<label class="c5c-f">목표 <input type="number" data-k="sto" min="1" max="20" value="' + r.to + '"></label></div>');
       h.push('<div class="c5c-out"><div class="big">' + comma(res.growth) + '개 필요</div>');
@@ -4594,9 +4729,7 @@
       h.push('<label class="c5c-f">최종뎀% <input type="number" data-k="cfd" value="' + (st.finalDamage || '') + '"></label>');
       h.push('<label class="c5c-f">스탯공격력 <input type="number" data-k="csa" value="' + (st.statAtk || '') + '" placeholder="스탯창 값"></label>');
       h.push('</div>');
-      h.push('<div class="c5c-row"><label class="c5c-f">직업 <select data-k="ccls"><option value="">선택</option>' +
-        Object.keys(CLASS_COEF).map(function (k) { return '<option value="' + k + '"' + (k === st.cls ? ' selected' : '') + '>' + k + '</option>'; }).join('') +
-        '</select></label></div>');
+      h.push('<div class="c5c-row"><label class="c5c-f">직업 ' + (root.C5DD ? root.C5DD.html({ attrs: 'data-k="ccls"', value: st.cls, options: [["", "선택"]].concat(Object.keys(CLASS_COEF).map(function (k) { return [k, k]; })), aria: "직업", list: true }) : '') + '</label></div>');
       h.push('<div class="c5c-out"><div class="big">환산 ' + comma(r.conv) + '</div>');
       h.push('<div class="sub">' + esc(r.note) + '</div>');
       h.push('<div class="c5c-grid">');
@@ -5105,12 +5238,12 @@
          그 계산기는 v98(사용자 지시)에서 이미 빠졌다 → 안내를 따라가도 계산기가 없었어요.
          지금 결정석 숫자가 실제로 있는 자리로 바꿔 적는다:
          ① 현황판 캐릭터 카드 칩 「결정석 N/12」
-         ② ③ 보스·해방 탭 「이번 주 스케줄러」 — 결정석 판매 칸 N/12 · 잡은 보스 · 등록 보스
-         ③ ③ 보스·해방 탭 「고가 결정석 TOP 6」 — 보스별 1인·최고 난이도 판매가
+         ② ③ 보스 탭 「이번 주 스케줄러」 — 결정석 판매 칸 N/12 · 잡은 보스 · 등록 보스
+         ③ ③ 보스 탭 「고가 결정석 TOP 6」 — 보스별 1인·최고 난이도 판매가
          「결정석 계산기」 같은 검색어도 이 줄로 오게 별칭을 넣었어요. */
     { name: "보스 결정석 (주간 결정석 판매)", alias: "결정석 보스결정석 주간결정석 주간보스결정석 결정 결정석가격 보스결정 결정석계산기 결정석수익계산기 결정석수익 주간보스결정석수익",
       detail: "아이템 시세 아님 · 보스별 판매가",
-      note: "결정석은 아이템 시세표가 아니라 보스별 판매가예요 — <b>③ 보스·해방 탭</b>의 「이번 주 스케줄러」(결정석 판매 칸 N/12 · 잡은 보스 · 등록 보스)와 「<b>고가 결정석 TOP 6</b>」(보스별 1인·최고 난이도 판매가)에서 보세요. 캐릭터 정보 카드의 「결정석 N/12」 칩도 같은 값이에요. <b>결정석 수익 계산기는 앱에서 빠졌어요</b>(2026-12-17 지시) — 계산 대신 위 표에서 보스별 판매가를 보십시오" },
+      note: "결정석은 아이템 시세표가 아니라 보스별 판매가예요 — <b>③ 보스 탭</b>의 「이번 주 스케줄러」(결정석 판매 칸 N/12 · 잡은 보스 · 등록 보스)와 「<b>고가 결정석 TOP 6</b>」(보스별 1인·최고 난이도 판매가)에서 보세요. 캐릭터 정보 카드의 「결정석 N/12」 칩도 같은 값이에요. <b>결정석 수익 계산기는 앱에서 빠졌어요</b>(2026-12-17 지시) — 계산 대신 위 표에서 보스별 판매가를 보십시오" },
     { name: "테라 블링크 · 하이퍼 버닝 · 스타포스", alias: "테라 테라블링크 테라버닝 하이퍼버닝 하버 버닝 스타포스 강화 육성",
       detail: "이벤트·강화 — 아이템 시세 아님",
       note: "테라·하이퍼 버닝은 육성 이벤트, 스타포스는 강화 기댓값이에요<br>강화 비용은 위 ✨ 추천받기의 샤타포스 후보에서 계산해요" },
@@ -7256,11 +7389,7 @@
       + '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
       + '<path d="M5 4h10l4 4v12H5V4z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg>'
       + '</button></th>'
-      + '<th>수치</th><th><select class="c5e-unit" data-c5e="unit" aria-label="출력 단위">';
-    for (i = 0; i < SPEFF_UNITS.length; i++) {
-      h += '<option value="' + SPEFF_UNITS[i][0] + '"' + (unit === SPEFF_UNITS[i][0] ? " selected" : "") + '>' + SPEFF_UNITS[i][1] + '</option>';
-    }
-    h += '</select></th></tr></thead><tbody>';
+      + '<th>수치</th><th>' + (root.C5DD ? root.C5DD.html({ attrs: 'data-c5e="unit"', cls: "c5e-unit", value: unit, options: SPEFF_UNITS.map(function (x) { return [x[0], x[1]]; }), aria: "출력 단위", list: true }) : '') + '</th></tr></thead><tbody>';
     var rows = d.detail || [];
     for (i = 0; i < rows.length; i++) {
       var q = rows[i];
@@ -7610,7 +7739,7 @@
   }
   C5.gwGuardView = gwGuardView;
 
-  /* ── 보스·해방 탭 문구 정리 (v133 · 2026-12-17 트랙2 항목 1·2) ──────────────────
+  /* ── 보스 탭 문구 정리 (v133 · 2026-12-17 트랙2 항목 1·2) ──────────────────
      그리는 곳은 c5_tab_rest.js(이 트랙 수정 금지)라서 syncScoreTexts · syncLibTopTexts 와
      같은 «글자만 맞추는» 방식으로 고쳐요.
      ① 일반 월드 모순 안내 — «챌린저스 점수·코인·힐데 게이트 조건은 이 캐릭터에 해당하지 않아
@@ -7685,7 +7814,7 @@
   C5.syncBossTabTexts = syncBossTabTexts;
 
   /* ── 상단·요약 «해방 예상» 줄에 같은 가정을 적는다 (v134 · 2026-12-17 트랙2) ──────────
-     증상: 보스·해방 탭 상단 ② «현재 캐릭터 기준 — 해방 예상 2027년 …» 줄에는 날짜만 있고
+     증상: 보스 탭 상단 ② «현재 캐릭터 기준 — 해방 예상 2027년 …» 줄에는 날짜만 있고
            «무엇을 가정한 값»인지 없어, 계산기(«12/17 이미 Lv.260 도달 및 전원 격파 가정 시»)와
            주차 카드의 다른 날짜(«2/18»)를 같은 일정처럼 읽었어요.
      처치: 날짜를 그리고 있는 그 note 를 찾아 «가정» 한 줄만 덧붙인다(이미 있으면 건드리지 않아요).
@@ -7933,7 +8062,7 @@
    *     - 기대값 카드(평균 비용 · 중앙값 · 평균 파괴 · 대장장이 · 추천 · 다꺼 환산/10억당)
    *     - 시작→목표 1줄 드롭다운 · 누적/단계별 토글 · 메소/원/환율/노작값/레벨/엑셀 복사
    *     - 세부 구간표: 전체 30구간 렌더 · 헤더 sticky + 정확히 10행 높이 스크롤 · 현재 성 자동 이동
-   *     - 🏆 추천 장비 순위 · 실시간 시세(api.itemprice.kr = /api/price 공유) · 다꺼 착용 장비
+   *     - 🏆 추천 장비 순위 · 실시간 시세(api.itemprice.kr = /api/price 공유) · 등록 캐릭터 착용 장비 동적 표시
    *   · 색: 메이플 가이드 검빨 다크(#111111 / #181818 / #ef4444 / #fda4af) · 바깥/안쪽 아코디언 기본 닫힘
    * ═════════════════════════════════════════════════════════════════ */
   var SF_KEY = "c5_sf_v1";
@@ -8028,7 +8157,7 @@
     meister: 1, dev: 1, gol: 0.1, twi: 3, domi: 10,
     gaen: 2, estella: 3, rucon: 14, magit: 32, gogeun: 52,
     arcane: 1, astra: 10, mongbel: 38, cupo: 12, geogong: 41, uncon: 3,
-    et_armor: 10, et_acc: 15, geunsok: 500, jukmaeng: 640, hwanghol: 570, wonhon: 475, destiny: 0
+    et_armor: 10, et_acc: 15, geunsok: 500, jukmaeng: 640, hwanghol: 570, wonhon: 475, destiny: 100
   };
   var SF_FALLBACK_DAKKO_STARS = { et_armor: 18, et_acc: 18, rucon: 21, magit: 21, cupo: 21, gogeun: 18, geogong: 18, astra: 21, gaen: 22, meister: 22, mongbel: 18, uncon: 18, dev: 22 };
   var SF_HIGH_TIER_IDS = { uncon: 1, geunsok: 1, jukmaeng: 1, hwanghol: 1, destiny: 1, wonhon: 1 };
@@ -8082,7 +8211,7 @@
   }
   function sfDefaults() {
     return {
-      presetId: "magit", lv: 160, spare: SF_MARKET.prices.magit || 32,
+      presetId: "", lv: 160, spare: 0,
       s0: 12, s1: 22, mvp: 0, pc: false, shata: false, dc30: false, nodest30: false,
       opt: true,
       manualSG: { 15: true, 16: true, 17: true },
@@ -8112,7 +8241,7 @@
     else { var defRs = (st && st.rs !== undefined) ? !!st.rs : true; for (s = 15; s <= 22; s++) rs[s] = defRs; }
     o.manualSG = sg; o.manualRS = rs;
     o.rate = Math.max(100, Math.min(1000000, sfNumF(o.rate, 1700)));
-    o.unit = (o.unit === "won") ? "won" : "meso";
+    o.unit = "meso";
     o.tab = (o.tab === "step") ? "step" : "cum";
     o.dakko = !!o.dakko;
     o.presetId = String(o.presetId || "");
@@ -8151,13 +8280,7 @@
     if (eok >= 1) return (Math.round(eok * 10) / 10) + "억";
     return comma(Math.round(v / 1e4)) + "만";
   }
-  function sfFmtEV(v, st) {
-    if (st && st.unit === "won") {
-      if (!isFinite(v) || v <= 0) return "0원";
-      return comma(Math.round((v / 1e8) * (sfNumF(st.rate, 1700) || 1700))) + "원";
-    }
-    return sfFmt(v);
-  }
+  function sfFmtEV(v, st) { return sfFmt(v); }
   function sfPriceTag(v) {
     if (!(v > 0)) return "";
     if (v >= 1) return String(Math.round(v * 100) / 100) + "억";
@@ -8177,11 +8300,12 @@
       var tryCost = baseC * costMult * mvpPc + (pbOn ? baseC * 2.0 : 0);
       var d = pbOn ? 0 : (s <= 21 ? baseD * destMult : baseD);
       var penC = 0, penB = 0, penT = 0;
+      var destBase = (st.presetId === "destiny" && s >= 15) ? 100e8 : 0;
       if (d > 0) {
         if (s >= 15 && s <= 22 && useRS) {
-          penC = sfRestoreMesoBase(L, s) * restoreMult + (SF_RESTORE_SPARES[s] || 1) * spareMeso;
+          penC = sfRestoreMesoBase(L, s) * restoreMult + (SF_RESTORE_SPARES[s] || 1) * spareMeso + destBase;
         } else {
-          penC = spareMeso + c12; penB = b12; penT = t12;
+          penC = spareMeso + c12 + destBase; penB = b12; penT = t12;
         }
       }
       return {
@@ -8390,11 +8514,14 @@
     SF_MARKET.updatedAt = String(d.date || d.fetchedAt || "").slice(0, 10);
     return true;
   }
-  /* 다꺼가 등록 캐릭터면 착용 장비 별을 그대로 읽는다(없으면 원본 폴백 별) */
+  /* v257 — 현재 등록 캐릭터의 착용 장비 별을 그대로 읽는다(없으면 폴백 별) */
+  function sfCharName() {
+    try { var d = root.CH5 && root.CH5.state && root.CH5.state.data; return String((d && d.name) || "캐릭터"); } catch (e) { return "캐릭터"; }
+  }
   function sfDeriveDakkoStars() {
     try {
       var d = root.CH5 && root.CH5.state && root.CH5.state.data;
-      if (!d || String(d.name || "") !== "다꺼") return;
+      if (!d) return;
       var list = d.equipped_items || (d.preset && d.preset.items) || [];
       var out = {}, i, it, pid, sf;
       for (i = 0; i < list.length; i++) {
@@ -8423,6 +8550,7 @@
   function sfSelItemText(st) {
     var f = sfFinder(st);
     if (f) return f.item.name + " (Lv." + f.grp.lv + ")";
+    if (!st.presetId) return "장비 미선택";
     return "직접 설정 (Lv." + st.lv + ")";
   }
   function sfApplyPreset(st, id) {
@@ -8492,13 +8620,11 @@
     }
     return h;
   }
-  function sfStarOpts(kind, st) {
-    var h = "", s, lo = 0, hi = 28;
+  function sfStarOptsList(kind) {
+    var out = [], s, lo = 0, hi = 28;
     if (kind === "s1") { lo = 1; hi = 30; }
-    for (s = lo; s <= hi; s++) {
-      h += '<option value="' + s + '"' + (Number(kind === "s0" ? st.s0 : st.s1) === s ? " selected" : "") + '>' + s + '성</option>';
-    }
-    return h;
+    for (s = lo; s <= hi; s++) out.push([String(s), s + "성"]);
+    return out;
   }
   /* 표 셀용 짧은 숫자 — 390px 에서 잘리지 않게 큰 수는 조·억 단위로 줄여요 */
   function sfTblFmt(v) {
@@ -8507,16 +8633,7 @@
     if (v >= 1e8) { var eok = v / 1e8; return (eok >= 100 ? comma(Math.round(eok)) : String(Math.round(eok * 10) / 10)) + "억"; }
     return comma(Math.round(v / 1e4)) + "만";
   }
-  function sfCellFmt(v, st) {
-    if (st && st.unit === "won") {
-      var won = (v / 1e8) * (sfNumF(st.rate, 1700) || 1700);
-      if (!isFinite(won) || won <= 0) return "0원";
-      if (won >= 1e8) return comma(Math.round(won / 1e8)) + "억원";
-      if (won >= 1e4) return comma(Math.round(won / 1e4)) + "만원";
-      return comma(Math.round(won)) + "원";
-    }
-    return sfTblFmt(v);
-  }
+  function sfCellFmt(v, st) { return sfTblFmt(v); }
   function sfBoomFmt(b) {
     if (!(b > 0)) return "0";
     if (b >= 100) return comma(Math.round(b));
@@ -8578,7 +8695,7 @@
   }
   function sfRecListHtml(st) {
     var list = sfRecRank(st), h = "", i, r;
-    if (!list.length) return '<div class="c5sf-tnote">추천할 장비가 없어요 — 다꺼 착용 별을 확인해 주세요.</div>';
+    if (!list.length) return '<div class="c5sf-tnote">추천할 장비가 없어요 — ' + esc(sfCharName()) + ' 착용 별을 확인해 주세요.</div>';
     for (i = 0; i < list.length; i++) {
       r = list[i];
       h += '<button type="button" class="rec-item" data-rec-id="' + r.id + '" data-rec-lv="' + r.lv + '" data-rec-spare="' + r.spare + '" data-rec-s0="' + r.s0 + '" data-rec-s1="' + r.s1 + '">'
@@ -8608,7 +8725,7 @@
       + '<div class="c5sf-card">'
       + '<div class="c5sf-sh"><b>장비 프리셋 선택</b><span class="c5sf-pill' + (SF_MARKET.live ? " on" : "") + '" id="c5sf-live">' + esc(sfLiveText()) + '</span></div>'
       + '<div class="c5sf-prow2">'
-      + '<label class="c5sf-dk"><input type="checkbox" id="c5sf-dakko"' + (st.dakko ? " checked" : "") + '><span>다꺼 착용 장비</span></label>'
+      + '<label class="c5sf-dk"><input type="checkbox" id="c5sf-dakko"' + (st.dakko ? " checked" : "") + '><span>' + esc(sfCharName()) + ' 착용 장비</span></label>'
       + '<span class="c5sf-selitem" id="c5sf-selitem">' + esc(sfSelItemText(st)) + '</span>'
       + '<button type="button" class="c5sf-mini" id="c5sf-refresh">새로고침</button>'
       + '</div>'
@@ -8643,17 +8760,16 @@
       + '<div class="c5sf-cell"><em id="c5sf-bslab">대장장이 (' + bsRatio.toFixed(2) + '배)</em><b id="c5sf-bs">' + esc(sfFmtEV(bsCost, st)) + '</b></div>'
       + '<div class="c5sf-cell sm span2"><em>추천</em><b id="c5sf-rec">' + esc(rec.pb) + '<br>' + esc(rec.rs) + '</b></div>'
       + '<div class="c5sf-dkrow" id="c5sf-dkrow"' + (st.dakko ? "" : " hidden") + '>'
-      + '<div class="c5sf-cell dk" id="c5sf-dkc1"><em id="c5sf-dklab">다꺼 예상 환산</em><b id="c5sf-dkup">' + (st.dakko ? "+" + comma(Math.round(conv)) : "-") + '</b></div>'
+      + '<div class="c5sf-cell dk" id="c5sf-dkc1"><em id="c5sf-dklab">' + esc(sfCharName()) + ' 예상 환산</em><b id="c5sf-dkup">' + (st.dakko ? "+" + comma(Math.round(conv)) : "-") + '</b></div>'
       + '<div class="c5sf-cell dk" id="c5sf-dkc2"><em>10억당 환산 상승</em><b id="c5sf-dkef">' + (st.dakko ? "+" + per10.toFixed(1) : "-") + '</b></div>'
       + '</div>'
       + '</div>'
       /* 5. 시작 → 목표 1줄 드롭다운 + 누적/단계별 토글 */
       + '<div class="c5sf-card c5sf-ran">'
       + '<div class="c5sf-rrow">'
-      + '<span class="c5sf-rl">시작</span><select class="c5sf-sel2" id="c5sf-s0" aria-label="시작 단계">' + sfStarOpts("s0", st) + '</select>'
+      + '<span class="c5sf-rl">시작</span>' + (root.C5DD ? root.C5DD.html({ id: "c5sf-s0", value: String(st.s0), options: sfStarOptsList("s0"), aria: "시작 단계", cls: "c5sf-sel2", grid: true }) : '')
       + '<span class="c5sf-arw">→</span>'
-      + '<span class="c5sf-rl">목표</span><select class="c5sf-sel2" id="c5sf-s1" aria-label="목표 단계">' + sfStarOpts("s1", st) + '</select>'
-      + '<span class="c5sf-rl">성</span>'
+      + '<span class="c5sf-rl">목표</span>' + (root.C5DD ? root.C5DD.html({ id: "c5sf-s1", value: String(st.s1), options: sfStarOptsList("s1"), aria: "목표 단계", cls: "c5sf-sel2", grid: true }) : '')
       + '</div>'
       + '<div class="c5sf-segwrap"><div class="c5sf-seg">'
       + '<button type="button" class="c5sf-tb' + (st.tab === "cum" ? " on" : "") + '" id="c5sf-tab-cum" data-sf-tab="cum">누적 기대값</button>'
@@ -8663,13 +8779,9 @@
       /* 6. 단위·환율·노작값·레벨·복사 (2줄) */
       + '<div class="c5sf-ctrl">'
       + '<div class="c5sf-cl">'
-      + '<div class="c5sf-miniseg"><button type="button" class="' + (st.unit === "meso" ? "on" : "") + '" data-sf-unit="meso">메소</button><button type="button" class="' + (st.unit === "won" ? "on" : "") + '" data-sf-unit="won">원</button></div>'
-      + '<span class="c5sf-lb">1억=</span><input type="number" class="c5sf-num" id="c5sf-rate" min="100" step="10" inputmode="numeric" value="' + st.rate + '"><span class="c5sf-lb">원</span>'
-      + '<button type="button" class="c5sf-mini" id="c5sf-copy">엑셀 복사</button>'
-      + '</div>'
-      + '<div class="c5sf-cl">'
       + '<span class="c5sf-lb">노작값</span><input type="number" class="c5sf-num" id="c5sf-spare" min="0" step="0.1" inputmode="decimal" value="' + st.spare + '"><span class="c5sf-lb">억</span>'
-      + '<span class="c5sf-lb">레벨</span><input type="number" class="c5sf-num" id="c5sf-lv" min="100" max="300" step="5" inputmode="numeric" value="' + st.lv + '"><span class="c5sf-lb">성</span>'
+      + '<span class="c5sf-lb">레벨</span><input type="number" class="c5sf-num" id="c5sf-lv" min="100" max="300" step="5" inputmode="numeric" value="' + st.lv + '">'
+      + '<button type="button" class="c5sf-mini" id="c5sf-copy">엑셀 복사</button>'
       + '</div>'
       + '</div>'
       /* 7. 안쪽 아코디언 — 세부 구간표(기본 닫힘 · 10행 높이 스크롤 · sticky 헤더) */
@@ -8720,24 +8832,20 @@
     var dkr = q("c5sf-dkrow");
     if (dkr) dkr.hidden = !st.dakko;
     if (st.dakko) {
-      setT("c5sf-dklab", "다꺼 예상 환산 (" + st.s0 + "→" + st.s1 + "성)");
+      setT("c5sf-dklab", sfCharName() + " 예상 환산 (" + st.s0 + "→" + st.s1 + "성)");
       setT("c5sf-dkup", "+" + comma(Math.round(conv)));
       setT("c5sf-dkef", "+" + per10.toFixed(1));
     }
     var s0e = q("c5sf-s0"), s1e = q("c5sf-s1");
-    if (s0e) s0e.value = String(st.s0);
-    if (s1e) s1e.value = String(st.s1);
+    if (root.C5DD) { root.C5DD.setValue(s0e, String(st.s0), true); root.C5DD.setValue(s1e, String(st.s1), true); }
     var tabs = box.querySelectorAll ? box.querySelectorAll("[data-sf-tab]") : [];
     for (i = 0; i < tabs.length; i++) tabs[i].className = "c5sf-tb" + ((tabs[i].getAttribute("data-sf-tab") === st.tab) ? " on" : "");
     setT("c5sf-th5", st.tab === "step" ? "시도" : "누적");
     var tb = q("c5sf-rows"); if (tb) tb.innerHTML = sfRowsHtml(c);
     var rl = q("c5sf-reclist"); if (rl) rl.innerHTML = sfRecListHtml(st);
-    var ubs = box.querySelectorAll ? box.querySelectorAll("[data-sf-unit]") : [];
-    for (i = 0; i < ubs.length; i++) ubs[i].className = (ubs[i].getAttribute("data-sf-unit") === st.unit) ? "on" : "";
     var active = null; try { active = root.document && root.document.activeElement; } catch (eA) {}
     var lvE = q("c5sf-lv"); if (lvE && lvE !== active) lvE.value = String(st.lv);
     var spE = q("c5sf-spare"); if (spE && spE !== active) spE.value = String(st.spare);
-    var rtE = q("c5sf-rate"); if (rtE && rtE !== active) rtE.value = String(st.rate);
   }
   function sfScrollToCurrent(box) {
     try {
@@ -8830,8 +8938,6 @@
         if (rs) { if (st.opt) return; var kr = rs.getAttribute("data-rs"); st.manualRS[kr] = !st.manualRS[kr]; commit(st); return; }
         var tb = t.closest("[data-sf-tab]");
         if (tb) { st.tab = tb.getAttribute("data-sf-tab") === "step" ? "step" : "cum"; commit(st); return; }
-        var ub = t.closest("[data-sf-unit]");
-        if (ub) { st.unit = ub.getAttribute("data-sf-unit") === "won" ? "won" : "meso"; commit(st); return; }
         if (t.closest("#c5sf-copy")) { sfCopyTsv(box); return; }
         if (t.closest("#c5sf-refresh")) { sfRefreshPrices(box, api); return; }
         var rci = t.closest("#c5sf-reclist [data-rec-id]");
@@ -8868,7 +8974,6 @@
           return;
         }
         if (t.id === "c5sf-spare") { st.spare = Math.max(0, sfNumF(t.value, 0)); commit(st); return; }
-        if (t.id === "c5sf-rate") { st.rate = Math.max(100, Math.min(1000000, sfNumF(t.value, 1700))); commit(st); return; }
       });
       box.addEventListener("toggle", function (ev) {
         var t = ev.target; if (!t || !t.id) return;
@@ -8891,6 +8996,788 @@
     blacksmithRatio: sfBlacksmithRatio, dakkoGain: sfDakkoGain, recRank: sfRecRank, scrollToCurrent: sfScrollToCurrent,
     priceTag: sfPriceTag, dsubText: sfDsubText
   };
+  /* ═══════════════════════════════════════════════════════════════════
+   * 6-8. v257 — 🎲 잠재능력 계산기 (mesu.live 동일 모델 · 넥슨 공식 확률표 2026.06.30)
+   *   · 데이터: /tmp 수집 없이 아래 POT_PACK 에 압축 내장(542개 고유 확률표 · 9,282 조합)
+   *   · 등급 업: Bernoulli + 천장(보장) · 미라클 타임 ×2 · 상위% ⇄ 회 양방향
+   *   · 옵션 띄우기: 3줄 조합 전수 열거(약 1만 조합) · 합산(AND 최대 3조건) / 개별 3줄(OR 세트)
+   *   · 감정비용: 잠재능력 재설정·에디셔널 잠재능력 재설정만 메소 표시
+   * ═══════════════════════════════════════════════════════════════════ */
+  var POT_PACK = {"codes":["DEX","DEX%","DEX9","HP","HP%","INT","INT%","INT9","LUK","LUK%","LUK9","STR","STR%","STR9","공","공%","뎀%","드롭","마","마%","메획","방무","보공","올%","올F","쿨감","크뎀","크확"],"U":"22|11.1.3,18.1.2,14.1.2,3.5.3,8.1.3,5.1.3,0.1.3|3|0;22|11.1.3,18.1.2,14.1.2,3.10.3,8.1.3,5.1.3,0.1.3|3|0;22|11.2.3,18.2.2,14.2.2,3.15.3,8.2.3,5.2.3,0.2.3|3|0;22|11.2.3,18.2.2,14.2.2,3.20.3,8.2.3,5.2.3,0.2.3|3|0;22|11.3.3,18.3.2,14.3.2,3.25.3,8.3.3,5.3.3,0.3.3|3|0;22|11.4.3,18.3.2,14.3.2,3.30.3,8.4.3,5.4.3,0.4.3|3|0;22|11.4.3,18.4.2,14.4.2,3.35.3,8.4.3,5.4.3,0.4.3|3|0;22|11.5.3,18.4.2,14.4.2,3.40.3,8.5.3,5.5.3,0.5.3|3|0;22|11.5.3,18.5.2,14.5.2,3.45.3,8.5.3,5.5.3,0.5.3|3|0;22|11.6.3,18.6.2,14.6.2,3.50.3,8.6.3,5.6.3,0.6.3|3|0;22|11.6.3,18.6.2,14.6.2,3.55.3,8.6.3,5.6.3,0.6.3|3|0;22|11.6.3,18.6.2,14.6.2,3.60.3,8.6.3,5.6.3,0.6.3|3|0;22|11.6.3,0.6.3,5.6.3,8.6.3,3.60.3,14.6.2,18.6.2|3|0;1||1|0;7|11.1.1,3.5.1,8.1.1,5.1.1,0.1.1|2|0;7|11.1.1,3.10.1,8.1.1,5.1.1,0.1.1|2|0;7|11.2.1,3.15.1,8.2.1,5.2.1,0.2.1|2|0;7|11.2.1,3.20.1,8.2.1,5.2.1,0.2.1|2|0;7|11.3.1,3.25.1,8.3.1,5.3.1,0.3.1|2|0;7|11.4.1,3.30.1,8.4.1,5.4.1,0.4.1|2|0;7|11.4.1,3.35.1,8.4.1,5.4.1,0.4.1|2|0;7|11.5.1,3.40.1,8.5.1,5.5.1,0.5.1|2|0;7|11.5.1,3.45.1,8.5.1,5.5.1,0.5.1|2|0;7|11.6.1,3.50.1,8.6.1,5.6.1,0.6.1|2|0;7|11.6.1,3.55.1,8.6.1,5.6.1,0.6.1|2|0;7|11.6.1,3.60.1,8.6.1,5.6.1,0.6.1|2|0;25|11.1.3,3.5.3,8.1.3,5.1.3,0.1.3|10|0;25|11.1.3,3.10.3,8.1.3,5.1.3,0.1.3|10|0;25|11.2.3,3.15.3,8.2.3,5.2.3,0.2.3|10|0;25|11.2.3,3.20.3,8.2.3,5.2.3,0.2.3|10|0;25|11.3.3,3.25.3,8.3.3,5.3.3,0.3.3|10|0;25|11.4.3,3.30.3,8.4.3,5.4.3,0.4.3|10|0;25|11.4.3,3.35.3,8.4.3,5.4.3,0.4.3|10|0;25|11.5.3,3.40.3,8.5.3,5.5.3,0.5.3|10|0;25|11.5.3,3.45.3,8.5.3,5.5.3,0.5.3|10|0;25|11.6.3,3.50.3,8.6.3,5.6.3,0.6.3|10|0;25|11.6.3,3.55.3,8.6.3,5.6.3,0.6.3|10|0;25|11.6.3,3.60.3,8.6.3,5.6.3,0.6.3|10|0;7|11.6.1,0.6.1,5.6.1,8.6.1,3.60.1|2|0;42|11.2.3,24.1.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.3,6.1.3,1.1.3,12.1.3,18.2.2,14.2.2,3.10.3,8.2.3,5.2.3,0.2.3|5|0;48|11.2.3,24.1.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.3,6.1.3,1.1.3,12.1.3,18.2.2,14.2.2,3.10.3,8.2.3,5.2.3,0.2.3|11|0;48|11.2.3,24.1.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.3,6.1.3,1.1.3,12.1.3,18.2.2,14.2.2,3.20.3,8.2.3,5.2.3,0.2.3|11|0;48|11.4.3,24.2.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.3,6.1.3,1.1.3,12.1.3,18.4.2,14.4.2,3.30.3,8.4.3,5.4.3,0.4.3|11|0;49|11.4.3,21.15.1,24.2.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.3,6.1.3,1.1.3,12.1.3,18.4.2,14.4.2,3.30.3,8.4.3,5.4.3,0.4.3|11|0;49|11.4.3,21.15.1,24.2.2,16.2.1,27.4.1,19.2.1,15.2.1,9.2.3,6.2.3,1.2.3,12.2.3,18.4.2,14.4.2,3.40.3,8.4.3,5.4.3,0.4.3|11|0;49|11.6.3,21.15.1,24.3.2,16.2.1,27.4.1,19.2.1,15.2.1,9.2.3,6.2.3,1.2.3,12.2.3,18.6.2,14.6.2,3.50.3,8.6.3,5.6.3,0.6.3|11|0;49|11.8.3,21.15.1,24.3.2,16.2.1,27.4.1,19.2.1,15.2.1,9.2.3,6.2.3,1.2.3,12.2.3,18.6.2,14.6.2,3.60.3,8.8.3,5.8.3,0.8.3|11|0;49|11.8.3,21.15.1,24.4.2,16.2.1,27.4.1,19.2.1,15.2.1,9.2.3,6.2.3,1.2.3,12.2.3,18.8.2,14.8.2,3.70.3,8.8.3,5.8.3,0.8.3|11|0;49|11.10.3,21.15.1,24.4.2,16.3.1,27.4.1,19.3.1,15.3.1,9.3.3,6.3.3,1.3.3,12.3.3,18.8.2,14.8.2,3.80.3,8.10.3,5.10.3,0.10.3|11|0;49|11.10.3,21.15.1,24.5.2,16.3.1,27.4.1,19.3.1,15.3.1,9.3.3,6.3.3,1.3.3,12.3.3,18.10.2,14.10.2,3.90.3,8.10.3,5.10.3,0.10.3|11|0;49|11.12.3,21.15.1,24.5.2,16.3.1,27.4.1,19.3.1,15.3.1,9.3.3,6.3.3,1.3.3,12.3.3,18.12.2,14.12.2,3.100.3,8.12.3,5.12.3,0.12.3|11|0;49|11.12.3,21.15.1,24.5.2,16.3.1,27.4.1,19.3.1,15.3.1,9.3.3,6.3.3,1.3.3,12.3.3,18.12.2,14.12.2,3.110.3,8.12.3,5.12.3,0.12.3|11|0;49|11.12.3,21.15.1,24.5.2,16.3.1,27.4.1,19.3.1,15.3.1,9.3.3,6.3.3,1.3.3,12.3.3,18.12.2,14.12.2,3.120.3,8.12.3,5.12.3,0.12.3|11|0;49|11.13.3,0.13.3,5.13.3,8.13.3,3.125.3,14.13.2,18.13.2,12.4.3,1.4.3,6.4.3,9.4.3,15.4.1,19.4.1,27.5.1,16.4.1,24.6.2,21.20.1|11|0;40|11.2.3,24.1.2,4.1.2,9.1.3,6.1.3,1.1.3,12.1.3,3.10.3,8.2.3,5.2.3,0.2.3|9|0;40|11.2.3,24.1.2,4.1.2,9.1.3,6.1.3,1.1.3,12.1.3,3.20.3,8.2.3,5.2.3,0.2.3|9|0;40|11.4.3,24.2.2,4.1.2,9.1.3,6.1.3,1.1.3,12.1.3,3.30.3,8.4.3,5.4.3,0.4.3|9|0;40|11.4.3,24.2.2,4.2.2,9.2.3,6.2.3,1.2.3,12.2.3,3.40.3,8.4.3,5.4.3,0.4.3|9|0;40|11.6.3,24.3.2,4.2.2,9.2.3,6.2.3,1.2.3,12.2.3,3.50.3,8.6.3,5.6.3,0.6.3|9|0;40|11.8.3,24.3.2,4.2.2,9.2.3,6.2.3,1.2.3,12.2.3,3.60.3,8.8.3,5.8.3,0.8.3|9|0;40|11.8.3,24.4.2,4.2.2,9.2.3,6.2.3,1.2.3,12.2.3,3.70.3,8.8.3,5.8.3,0.8.3|9|0;40|11.10.3,24.4.2,4.3.2,9.3.3,6.3.3,1.3.3,12.3.3,3.80.3,8.10.3,5.10.3,0.10.3|9|0;40|11.10.3,24.5.2,4.3.2,9.3.3,6.3.3,1.3.3,12.3.3,3.90.3,8.10.3,5.10.3,0.10.3|9|0;40|11.12.3,24.5.2,4.3.2,9.3.3,6.3.3,1.3.3,12.3.3,3.100.3,8.12.3,5.12.3,0.12.3|9|0;40|11.12.3,24.5.2,4.3.2,9.3.3,6.3.3,1.3.3,12.3.3,3.110.3,8.12.3,5.12.3,0.12.3|9|0;40|11.12.3,24.5.2,4.3.2,9.3.3,6.3.3,1.3.3,12.3.3,3.120.3,8.12.3,5.12.3,0.12.3|9|0;40|11.13.3,24.6.2,4.4.2,9.4.3,6.4.3,1.4.3,12.4.3,3.125.3,8.13.3,5.13.3,0.13.3|9|0;44|11.2.3,24.1.2,4.1.2,9.1.3,6.1.3,1.1.3,12.1.3,3.10.3,8.2.3,5.2.3,0.2.3|13|0;44|11.2.3,24.1.2,4.1.2,9.1.3,6.1.3,1.1.3,12.1.3,3.20.3,8.2.3,5.2.3,0.2.3|13|0;44|11.4.3,24.2.2,4.1.2,9.1.3,6.1.3,1.1.3,12.1.3,3.30.3,8.4.3,5.4.3,0.4.3|13|0;44|11.4.3,24.2.2,4.2.2,9.2.3,6.2.3,1.2.3,12.2.3,3.40.3,8.4.3,5.4.3,0.4.3|13|0;44|11.6.3,24.3.2,4.2.2,9.2.3,6.2.3,1.2.3,12.2.3,3.50.3,8.6.3,5.6.3,0.6.3|13|0;44|11.8.3,24.3.2,4.2.2,9.2.3,6.2.3,1.2.3,12.2.3,3.60.3,8.8.3,5.8.3,0.8.3|13|0;44|11.8.3,24.4.2,4.2.2,9.2.3,6.2.3,1.2.3,12.2.3,3.70.3,8.8.3,5.8.3,0.8.3|13|0;44|11.10.3,24.4.2,4.3.2,9.3.3,6.3.3,1.3.3,12.3.3,3.80.3,8.10.3,5.10.3,0.10.3|13|0;44|11.10.3,24.5.2,4.3.2,9.3.3,6.3.3,1.3.3,12.3.3,3.90.3,8.10.3,5.10.3,0.10.3|13|0;44|11.12.3,24.5.2,4.3.2,9.3.3,6.3.3,1.3.3,12.3.3,3.100.3,8.12.3,5.12.3,0.12.3|13|0;44|11.12.3,24.5.2,4.3.2,9.3.3,6.3.3,1.3.3,12.3.3,3.110.3,8.12.3,5.12.3,0.12.3|13|0;44|11.12.3,24.5.2,4.3.2,9.3.3,6.3.3,1.3.3,12.3.3,3.120.3,8.12.3,5.12.3,0.12.3|13|0;44|11.13.3,24.6.2,4.4.2,9.4.3,6.4.3,1.4.3,12.4.3,3.125.3,8.13.3,5.13.3,0.13.3|13|0;40|11.13.3,0.13.3,5.13.3,8.13.3,3.125.3,12.4.3,1.4.3,6.4.3,9.4.3,4.4.2,24.6.2|9|0;44|12.2.5,23.1.2,16.2.2,27.8.2,19.2.2,15.2.2,4.2.5,9.2.5,6.2.5,1.2.5|9|0;44|12.4.5,23.2.2,16.4.2,27.8.2,19.4.2,15.4.2,4.4.5,9.4.5,6.4.5,1.4.5|9|0;46|12.4.5,21.15.2,23.2.2,16.4.2,27.8.2,19.4.2,15.4.2,4.4.5,9.4.5,6.4.5,1.4.5|9|0;46|12.6.5,21.15.2,23.3.2,16.6.2,27.8.2,19.6.2,15.6.2,4.6.5,9.6.5,6.6.5,1.6.5|9|0;46|12.7.5,1.7.5,6.7.5,9.7.5,4.7.5,15.7.2,19.7.2,27.9.2,16.7.2,23.4.2,21.20.2|9|0;35|12.2.5,23.1.2,4.2.5,9.2.5,6.2.5,1.2.5|8|0;35|12.4.5,23.2.2,4.4.5,9.4.5,6.4.5,1.4.5|8|0;35|12.6.5,23.3.2,4.6.5,9.6.5,6.6.5,1.6.5|8|0;35|12.7.5,23.4.2,4.7.5,9.7.5,6.7.5,1.7.5|8|0;38|12.2.5,23.1.2,4.2.5,9.2.5,6.2.5,1.2.5|11|3;38|12.4.5,23.2.2,4.4.5,9.4.5,6.4.5,1.4.5|11|3;38|12.6.5,23.3.2,4.6.5,9.6.5,6.6.5,1.6.5|11|3;38|12.7.5,23.4.2,4.7.5,9.7.5,6.7.5,1.7.5|11|3;41|12.2.5,23.1.2,4.2.5,9.2.5,6.2.5,1.2.5|14|0;41|12.4.5,23.2.2,4.4.5,9.4.5,6.4.5,1.4.5|14|0;41|12.6.5,23.3.2,4.6.5,9.6.5,6.6.5,1.6.5|14|0;41|12.7.5,23.4.2,4.7.5,9.7.5,6.7.5,1.7.5|14|0;35|12.7.5,1.7.5,6.7.5,9.7.5,4.7.5,23.4.2|8|0;37|12.3.5,23.2.4,16.3.3,27.3.4,19.3.3,15.3.3,9.3.5,6.3.5,1.3.5|0|0;37|12.6.5,23.4.4,16.6.3,27.6.4,19.6.3,15.6.3,9.6.5,6.6.5,1.6.5|0|0;40|12.6.5,21.30.3,23.4.4,16.6.3,27.6.4,19.6.3,15.6.3,9.6.5,6.6.5,1.6.5|0|0;40|12.9.5,21.30.3,23.6.4,16.9.3,27.9.4,19.9.3,15.9.3,9.9.5,6.9.5,1.9.5|0|0;43|12.9.5,22.30.3,21.30.3,23.6.4,16.9.3,27.9.4,19.9.3,15.9.3,9.9.5,6.9.5,1.9.5|0|0;43|12.10.5,1.10.5,6.10.5,9.10.5,15.10.3,19.10.3,27.10.4,16.10.3,23.7.4,21.35.3,22.35.3|0|0;41|12.3.5,23.2.4,16.3.3,27.3.4,19.3.3,15.3.3,9.3.5,6.3.5,1.3.5|4|0;41|12.6.5,23.4.4,16.6.3,27.6.4,19.6.3,15.6.3,9.6.5,6.6.5,1.6.5|4|0;45|12.6.5,23.4.4,16.6.3,27.6.4,19.6.3,15.6.3,9.6.5,6.6.5,1.6.5|8|0;48|12.6.5,21.30.3,23.4.4,16.6.3,27.6.4,19.6.3,15.6.3,9.6.5,6.6.5,1.6.5|8|0;48|12.9.5,21.30.3,23.6.4,16.9.3,27.9.4,19.9.3,15.9.3,9.9.5,6.9.5,1.9.5|8|0;51|12.9.5,22.30.3,21.30.3,23.6.4,16.9.3,27.9.4,19.9.3,15.9.3,9.9.5,6.9.5,1.9.5|8|0;40|12.3.5,23.2.4,4.3.6,9.3.5,6.3.5,1.3.5|10|0;44|12.3.5,23.2.4,4.3.6,9.3.5,6.3.5,1.3.5|14|0;44|12.6.5,23.4.4,4.6.6,9.6.5,6.6.5,1.6.5|14|0;48|12.6.5,23.4.4,4.6.6,9.6.5,6.6.5,1.6.5|18|0;52|12.6.5,23.4.4,4.6.6,9.6.5,6.6.5,1.6.5|22|4;52|12.9.5,23.6.4,4.9.6,9.9.5,6.9.5,1.9.5|22|4;52|12.10.5,23.7.4,4.10.6,9.10.5,6.10.5,1.10.5|22|4;54|12.3.5,23.2.4,4.3.6,9.3.5,6.3.5,1.3.5|24|4;58|12.3.5,23.2.4,4.3.6,9.3.5,6.3.5,1.3.5|28|4;58|12.6.5,23.4.4,4.6.6,9.6.5,6.6.5,1.6.5|28|4;62|12.6.5,23.4.4,4.6.6,9.6.5,6.6.5,1.6.5|32|4;62|12.9.5,23.6.4,4.9.6,9.9.5,6.9.5,1.9.5|32|4;62|12.10.5,23.7.4,4.10.6,9.10.5,6.10.5,1.10.5|32|4;48|12.3.5,8.32.1,5.32.1,0.32.1,11.32.1,23.2.4,4.3.6,9.3.5,6.3.5,1.3.5|14|0;48|12.6.5,8.32.1,5.32.1,0.32.1,11.32.1,23.4.4,4.6.6,9.6.5,6.6.5,1.6.5|14|0;52|12.6.5,8.32.1,5.32.1,0.32.1,11.32.1,23.4.4,4.6.6,9.6.5,6.6.5,1.6.5|18|0;52|12.9.5,8.32.1,5.32.1,0.32.1,11.32.1,23.6.4,4.9.6,9.9.5,6.9.5,1.9.5|18|0;56|12.9.5,8.32.1,5.32.1,0.32.1,11.32.1,23.6.4,4.9.6,9.9.5,6.9.5,1.9.5|22|4;56|12.10.5,8.32.1,5.32.1,0.32.1,11.32.1,23.7.4,4.10.6,9.10.5,6.10.5,1.10.5|22|4;48|12.9.5,23.6.4,4.9.6,9.9.5,6.9.5,1.9.5|18|0;48|12.10.5,23.7.4,4.10.6,9.10.5,6.10.5,1.10.5|18|0;40|12.6.5,23.4.4,4.6.6,9.6.5,6.6.5,1.6.5|10|0;40|12.9.5,23.6.4,4.9.6,9.9.5,6.9.5,1.9.5|10|0;40|12.10.5,23.7.4,4.10.6,9.10.5,6.10.5,1.10.5|10|0;40|12.10.5,1.10.5,6.10.5,9.10.5,4.10.6,23.7.4|10|0;31|12.6.4,18.32.2,14.32.2,23.3.3,16.6.2,27.6.2,19.6.2,15.6.2,9.6.4,6.6.4,1.6.4|0|0;31|12.9.4,18.32.2,14.32.2,23.6.3,16.9.2,27.9.2,19.9.2,15.9.2,9.9.4,6.9.4,1.9.4|0|0;33|12.9.4,21.35.2,18.32.2,14.32.2,23.6.3,16.9.2,27.9.2,19.9.2,15.9.2,9.9.4,6.9.4,1.9.4|0|0;33|12.12.4,21.35.2,18.32.2,14.32.2,23.9.3,16.12.2,27.12.2,19.12.2,15.12.2,9.12.4,6.12.4,1.12.4|0|0;41|12.12.4,22.40.2,22.35.4,21.40.2,21.35.2,18.32.2,14.32.2,23.9.3,16.12.2,27.12.2,19.12.2,15.12.2,9.12.4,6.12.4,1.12.4|0|0;41|12.13.4,1.13.4,6.13.4,9.13.4,15.13.2,19.13.2,27.13.2,16.13.2,23.10.3,14.32.2,18.32.2,21.40.2,21.45.2,22.40.4,22.45.2|0|0;34|12.6.4,18.32.2,14.32.2,23.3.3,16.6.2,27.6.2,19.6.2,15.6.2,9.6.4,6.6.4,1.6.4|3|0;34|12.9.4,18.32.2,14.32.2,23.6.3,16.9.2,27.9.2,19.9.2,15.9.2,9.9.4,6.9.4,1.9.4|3|0;37|12.9.4,18.32.2,14.32.2,23.6.3,16.9.2,27.9.2,19.9.2,15.9.2,9.9.4,6.9.4,1.9.4|6|0;39|12.9.4,21.35.2,18.32.2,14.32.2,23.6.3,16.9.2,27.9.2,19.9.2,15.9.2,9.9.4,6.9.4,1.9.4|6|0;39|12.12.4,21.35.2,18.32.2,14.32.2,23.9.3,16.12.2,27.12.2,19.12.2,15.12.2,9.12.4,6.12.4,1.12.4|6|0;47|12.12.4,22.40.2,22.35.4,21.40.2,21.35.2,18.32.2,14.32.2,23.9.3,16.12.2,27.12.2,19.12.2,15.12.2,9.12.4,6.12.4,1.12.4|6|0;35|12.12.4,21.40.2,21.35.2,18.32.2,14.32.2,23.9.3,16.12.2,27.12.2,19.12.2,15.12.2,9.12.4,6.12.4,1.12.4|0|0;27|12.6.4,23.3.3,4.6.4,9.6.4,6.6.4,1.6.4|4|0;30|12.6.4,23.3.3,4.6.4,9.6.4,6.6.4,1.6.4|7|0;30|12.9.4,23.6.3,4.9.4,9.9.4,6.9.4,1.9.4|7|0;33|12.9.4,23.6.3,4.9.4,9.9.4,6.9.4,1.9.4|10|0;36|12.9.4,25.1.3,23.6.3,4.9.4,9.9.4,6.9.4,1.9.4|10|0;36|12.12.4,25.1.3,23.9.3,4.12.4,9.12.4,6.12.4,1.12.4|10|0;41|12.12.4,25.2.2,25.1.3,23.9.3,4.12.4,9.12.4,6.12.4,1.12.4|13|3;41|12.13.4,25.2.2,25.1.3,23.10.3,4.13.4,9.13.4,6.13.4,1.13.4|13|3;33|12.6.4,23.3.3,4.6.4,9.6.4,6.6.4,1.6.4|10|3;36|12.6.4,23.3.3,4.6.4,9.6.4,6.6.4,1.6.4|13|3;36|12.9.4,23.6.3,4.9.4,9.9.4,6.9.4,1.9.4|13|3;39|12.9.4,23.6.3,4.9.4,9.9.4,6.9.4,1.9.4|16|3;39|12.12.4,23.9.3,4.12.4,9.12.4,6.12.4,1.12.4|16|3;39|12.13.4,23.10.3,4.13.4,9.13.4,6.13.4,1.13.4|16|3;33|12.12.4,23.9.3,4.12.4,9.12.4,6.12.4,1.12.4|10|0;33|12.13.4,23.10.3,4.13.4,9.13.4,6.13.4,1.13.4|10|0;37|12.9.4,23.6.3,26.5.4,4.9.4,9.9.4,6.9.4,1.9.4|10|0;37|12.9.4,23.6.3,26.6.4,4.9.4,9.9.4,6.9.4,1.9.4|10|0;37|12.12.4,23.9.3,26.6.4,4.12.4,9.12.4,6.12.4,1.12.4|10|0;37|12.12.4,23.9.3,26.8.4,4.12.4,9.12.4,6.12.4,1.12.4|10|0;40|12.12.4,23.9.3,26.8.4,4.12.4,9.12.4,6.12.4,1.12.4|13|3;40|12.13.4,23.10.3,26.8.4,4.13.4,9.13.4,6.13.4,1.13.4|13|3;36|12.12.4,23.9.3,4.12.4,9.12.4,6.12.4,1.12.4|13|3;36|12.13.4,23.10.3,4.13.4,9.13.4,6.13.4,1.13.4|13|3;39|12.6.4,17.10.3,20.10.3,23.3.3,4.6.4,9.6.4,6.6.4,1.6.4|10|0;39|12.9.4,17.15.3,20.15.3,23.6.3,4.9.4,9.9.4,6.9.4,1.9.4|10|0;39|12.12.4,17.20.3,20.20.3,23.9.3,4.12.4,9.12.4,6.12.4,1.12.4|10|0;39|12.13.4,17.20.3,20.20.3,23.10.3,4.13.4,9.13.4,6.13.4,1.13.4|10|0;39|12.13.4,1.13.4,6.13.4,9.13.4,4.13.4,23.10.3,20.20.3,17.20.3|10|0;27|12.12.4,23.9.3,4.12.4,9.12.4,6.12.4,1.12.4|4|0;27|11.1.2,18.1.2,14.1.2,3.5.3,8.1.2,5.1.2,0.1.2|12|0;27|11.1.2,18.1.2,14.1.2,3.10.3,8.1.2,5.1.2,0.1.2|12|0;27|11.2.2,18.2.2,14.2.2,3.15.3,8.2.2,5.2.2,0.2.2|12|0;27|11.2.2,18.2.2,14.2.2,3.20.3,8.2.2,5.2.2,0.2.2|12|0;27|11.3.2,18.3.2,14.3.2,3.25.3,8.3.2,5.3.2,0.3.2|12|0;27|11.4.2,18.3.2,14.3.2,3.30.3,8.4.2,5.4.2,0.4.2|12|0;27|11.4.2,18.4.2,14.4.2,3.35.3,8.4.2,5.4.2,0.4.2|12|0;27|11.5.2,18.4.2,14.4.2,3.40.3,8.5.2,5.5.2,0.5.2|12|0;27|11.5.2,18.5.2,14.5.2,3.45.3,8.5.2,5.5.2,0.5.2|12|0;27|11.6.2,18.6.2,14.6.2,3.50.3,8.6.2,5.6.2,0.6.2|12|0;27|11.6.2,18.6.2,14.6.2,3.55.3,8.6.2,5.6.2,0.6.2|12|0;27|11.6.2,18.6.2,14.6.2,3.60.3,8.6.2,5.6.2,0.6.2|12|0;27|11.6.2,0.6.2,5.6.2,8.6.2,3.60.3,14.6.2,18.6.2|12|0;27|11.2.2,18.1.2,14.1.2,3.15.3,8.2.2,5.2.2,0.2.2|12|0;27|11.2.2,18.1.2,14.1.2,3.20.3,8.2.2,5.2.2,0.2.2|12|0;27|11.3.2,18.1.2,14.1.2,3.25.3,8.3.2,5.3.2,0.3.2|12|0;27|11.4.2,18.2.2,14.2.2,3.30.3,8.4.2,5.4.2,0.4.2|12|0;27|11.4.2,18.2.2,14.2.2,3.35.3,8.4.2,5.4.2,0.4.2|12|0;27|11.5.2,18.2.2,14.2.2,3.40.3,8.5.2,5.5.2,0.5.2|12|0;27|11.5.2,18.2.2,14.2.2,3.45.3,8.5.2,5.5.2,0.5.2|12|0;27|11.6.2,18.2.2,14.2.2,3.50.3,8.6.2,5.6.2,0.6.2|12|0;27|11.6.2,18.3.2,14.3.2,3.55.3,8.6.2,5.6.2,0.6.2|12|0;27|11.6.2,18.3.2,14.3.2,3.60.3,8.6.2,5.6.2,0.6.2|12|0;27|11.6.2,0.6.2,5.6.2,8.6.2,3.60.3,14.3.2,18.3.2|12|0;51|3.10.3,24.1.3,16.1.1,27.1.2,19.1.1,15.1.1,9.1.2,6.1.2,1.1.2,12.1.2,4.1.2,18.2.2,14.2.2,8.2.3,5.2.3,0.2.3,11.2.3|14|0;51|3.15.3,24.2.3,16.1.1,27.1.2,19.1.1,15.1.1,9.1.2,6.1.2,1.1.2,12.1.2,4.1.2,18.4.2,14.4.2,8.4.3,5.4.3,0.4.3,11.4.3|14|0;51|3.15.3,24.2.3,16.2.1,27.2.2,19.2.1,15.2.1,9.2.2,6.2.2,1.2.2,12.2.2,4.1.2,18.4.2,14.4.2,8.4.3,5.4.3,0.4.3,11.4.3|14|0;51|3.15.3,24.3.3,16.2.1,27.2.2,19.2.1,15.2.1,9.2.2,6.2.2,1.2.2,12.2.2,4.1.2,18.6.2,14.6.2,8.6.3,5.6.3,0.6.3,11.6.3|14|0;51|3.50.3,24.3.3,16.2.1,27.2.2,19.2.1,15.2.1,9.2.2,6.2.2,1.2.2,12.2.2,4.1.2,18.6.2,14.6.2,8.8.3,5.8.3,0.8.3,11.8.3|14|0;51|3.50.3,24.4.3,16.2.1,27.2.2,19.2.1,15.2.1,9.2.2,6.2.2,1.2.2,12.2.2,4.1.2,18.8.2,14.8.2,8.8.3,5.8.3,0.8.3,11.8.3|14|0;51|3.50.3,24.4.3,16.3.1,27.3.2,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2,12.3.2,4.1.2,18.8.2,14.8.2,8.10.3,5.10.3,0.10.3,11.10.3|14|0;51|3.50.3,24.5.3,16.3.1,27.3.2,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2,12.3.2,4.1.2,18.10.2,14.10.2,8.10.3,5.10.3,0.10.3,11.10.3|14|0;51|3.100.3,24.5.3,16.3.1,27.3.2,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2,12.3.2,4.2.2,18.12.2,14.12.2,8.12.3,5.12.3,0.12.3,11.12.3|14|0;51|3.100.3,24.5.3,16.3.1,27.4.2,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2,12.3.2,4.2.2,18.12.2,14.12.2,8.12.3,5.12.3,0.12.3,11.12.3|14|0;51|3.125.3,11.13.3,0.13.3,5.13.3,8.13.3,14.13.2,18.13.2,4.3.2,12.4.2,1.4.2,6.4.2,9.4.2,15.4.1,19.4.1,27.5.2,16.4.1,24.6.3|14|0;47|11.2.3,24.1.2,4.1.2,9.1.2,6.1.2,1.1.2,12.1.2,18.1.2,14.1.2,3.10.3,8.2.3,5.2.3,0.2.3|16|0;47|11.4.3,24.1.2,4.1.2,9.1.2,6.1.2,1.1.2,12.1.2,18.2.2,14.2.2,3.15.3,8.4.3,5.4.3,0.4.3|16|0;47|11.4.3,24.1.2,4.1.2,9.1.2,6.1.2,1.1.2,12.1.2,18.4.2,14.4.2,3.15.3,8.4.3,5.4.3,0.4.3|16|0;47|11.6.3,24.2.2,4.1.2,9.1.2,6.1.2,1.1.2,12.1.2,18.4.2,14.4.2,3.50.3,8.6.3,5.6.3,0.6.3|16|0;47|11.6.3,24.2.2,4.1.2,9.1.2,6.1.2,1.1.2,12.1.2,18.6.2,14.6.2,3.50.3,8.6.3,5.6.3,0.6.3|16|0;47|11.8.3,24.2.2,4.1.2,9.1.2,6.1.2,1.1.2,12.1.2,18.6.2,14.6.2,3.50.3,8.8.3,5.8.3,0.8.3|16|0;47|11.8.3,24.2.2,4.1.2,9.1.2,6.1.2,1.1.2,12.1.2,18.8.2,14.8.2,3.50.3,8.8.3,5.8.3,0.8.3|16|0;47|11.10.3,24.3.2,4.2.2,9.2.2,6.2.2,1.2.2,12.2.2,18.10.2,14.10.2,3.100.3,8.10.3,5.10.3,0.10.3|16|0;47|11.11.3,24.4.2,4.3.2,9.3.2,6.3.2,1.3.2,12.3.2,18.11.2,14.11.2,3.125.3,8.11.3,5.11.3,0.11.3|16|0;47|11.11.3,0.11.3,5.11.3,8.11.3,3.125.3,14.11.2,18.11.2,12.3.2,1.3.2,6.3.2,9.3.2,4.3.2,24.4.2|16|0;32|4.1.3,23.1.2,16.2.1,9.2.3,6.2.3,1.2.3,12.2.3,27.2.1,19.2.2,15.2.2|9|0;32|4.2.3,23.1.2,16.2.1,9.2.3,6.2.3,1.2.3,12.2.3,27.2.1,19.2.2,15.2.2|9|0;32|4.2.3,23.2.2,16.4.1,9.4.3,6.4.3,1.4.3,12.4.3,27.4.1,19.4.2,15.4.2|9|0;34|4.2.3,21.3.2,23.2.2,16.4.1,9.4.3,6.4.3,1.4.3,12.4.3,27.4.1,19.4.2,15.4.2|9|0;34|4.3.3,21.3.2,23.2.2,16.4.1,9.4.3,6.4.3,1.4.3,12.4.3,27.4.1,19.4.2,15.4.2|9|0;34|4.3.3,21.3.2,23.3.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,27.6.1,19.6.2,15.6.2|9|0;34|4.5.3,21.3.2,23.3.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,27.6.1,19.6.2,15.6.2|9|0;34|4.6.3,15.7.2,19.7.2,27.7.1,12.7.3,1.7.3,6.7.3,9.7.3,16.7.1,23.4.2,21.5.2|9|0;32|16.2.1,4.1.3,23.1.2,9.2.3,6.2.3,1.2.3,12.2.3,27.2.1,19.2.2,15.2.2|9|0;50|11.4.3,23.1.2,4.1.3,9.1.2,6.1.2,1.1.2,12.1.2,18.4.2,14.4.2,3.15.3,8.4.3,5.4.3,0.4.3|18|0;50|11.4.3,23.1.2,4.1.3,9.1.2,6.1.2,1.1.2,12.1.2,18.4.2,14.4.2,3.30.3,8.4.3,5.4.3,0.4.3|18|0;50|11.6.3,23.1.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,18.6.2,14.6.2,3.45.3,8.6.3,5.6.3,0.6.3|18|0;50|11.6.3,23.1.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,18.6.2,14.6.2,3.60.3,8.6.3,5.6.3,0.6.3|18|0;50|11.8.3,23.1.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,18.6.2,14.6.2,3.75.3,8.8.3,5.8.3,0.8.3|18|0;50|11.10.3,23.1.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.90.3,8.10.3,5.10.3,0.10.3|18|0;50|11.10.3,23.1.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.105.3,8.10.3,5.10.3,0.10.3|18|0;50|14.8.2,11.10.3,23.1.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,3.105.3,8.10.3,5.10.3,0.10.3|18|0;50|11.12.3,23.1.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.120.3,8.12.3,5.12.3,0.12.3|18|0;50|11.12.3,23.1.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.135.3,8.12.3,5.12.3,0.12.3|18|0;50|11.14.3,23.2.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.11.2,14.11.2,3.150.3,8.14.3,5.14.3,0.14.3|18|0;50|11.14.3,23.2.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.11.2,14.11.2,3.165.3,8.14.3,5.14.3,0.14.3|18|0;50|11.14.3,23.2.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.11.2,14.11.2,3.180.3,8.14.3,5.14.3,0.14.3|18|0;50|11.15.3,23.3.2,4.6.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.195.3,8.15.3,5.15.3,0.15.3|18|0;50|11.15.3,0.15.3,5.15.3,8.15.3,3.195.3,14.12.2,18.12.2,12.5.2,1.5.2,6.5.2,9.5.2,4.6.3,23.3.2|18|0;33|4.2.3,23.2.2,16.3.1,9.3.3,6.3.3,1.3.3,12.3.3,27.3.2,19.3.2,15.3.2|9|0;33|4.3.3,23.2.2,16.3.1,9.3.3,6.3.3,1.3.3,12.3.3,27.3.2,19.3.2,15.3.2|9|0;41|4.3.3,10.1.2,7.1.2,2.1.2,13.1.2,23.2.2,16.3.1,9.3.3,6.3.3,1.3.3,12.3.3,27.3.2,19.3.2,15.3.2|9|0;41|4.3.3,10.1.2,7.1.2,2.1.2,13.1.2,23.4.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,27.6.2,19.6.2,15.6.2|9|0;43|4.3.3,22.12.1,21.4.1,10.1.2,7.1.2,2.1.2,13.1.2,23.4.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,27.6.2,19.6.2,15.6.2|9|0;43|4.5.3,22.12.1,21.4.1,10.1.2,7.1.2,2.1.2,13.1.2,23.4.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,27.6.2,19.6.2,15.6.2|9|0;43|4.5.3,22.12.1,21.4.1,10.1.2,7.1.2,2.1.2,13.1.2,23.6.2,16.9.1,9.9.3,6.9.3,1.9.3,12.9.3,27.9.2,19.9.2,15.9.2|9|0;43|4.8.3,22.12.1,21.4.1,10.1.2,7.1.2,2.1.2,13.1.2,23.6.2,16.9.1,9.9.3,6.9.3,1.9.3,12.9.3,27.9.2,19.9.2,15.9.2|9|0;43|4.9.3,15.10.2,19.10.2,27.10.2,12.10.3,1.10.3,6.10.3,9.10.3,16.10.1,23.7.2,13.1.2,2.1.2,7.1.2,10.1.2,21.6.1,22.14.1|9|0;42|4.5.3,21.4.1,10.1.2,7.1.2,2.1.2,13.1.2,23.4.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,27.6.2,19.6.2,15.6.2|9|0;42|4.8.3,21.4.1,10.1.2,7.1.2,2.1.2,13.1.2,23.6.2,16.9.1,9.9.3,6.9.3,1.9.3,12.9.3,27.9.2,19.9.2,15.9.2|9|0;41|11.6.3,23.1.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,18.6.2,14.6.2,3.20.3,8.6.3,5.6.3,0.6.3|9|0;41|11.6.3,23.1.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,18.6.2,14.6.2,3.40.3,8.6.3,5.6.3,0.6.3|9|0;41|11.8.3,23.2.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.60.3,8.8.3,5.8.3,0.8.3|9|0;49|11.8.3,10.1.2,7.1.2,2.1.2,13.1.2,23.2.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.60.3,8.8.3,5.8.3,0.8.3|9|0;49|11.8.3,10.1.2,7.1.2,2.1.2,13.1.2,23.2.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.80.3,8.8.3,5.8.3,0.8.3|9|0;49|11.10.3,10.1.2,7.1.2,2.1.2,13.1.2,23.2.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.100.3,8.10.3,5.10.3,0.10.3|9|0;49|11.12.3,10.1.2,7.1.2,2.1.2,13.1.2,23.3.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.120.3,8.12.3,5.12.3,0.12.3|9|0;49|11.12.3,10.1.2,7.1.2,2.1.2,13.1.2,23.3.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.140.3,8.12.3,5.12.3,0.12.3|9|0;49|11.14.3,10.1.2,7.1.2,2.1.2,13.1.2,23.3.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.160.3,8.14.3,5.14.3,0.14.3|9|0;49|11.14.3,10.1.2,7.1.2,2.1.2,13.1.2,23.3.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.180.3,8.14.3,5.14.3,0.14.3|9|0;49|11.18.3,10.1.2,7.1.2,2.1.2,13.1.2,23.5.2,4.8.3,9.6.2,6.6.2,1.6.2,12.6.2,18.14.2,14.14.2,3.300.3,8.18.3,5.18.3,0.18.3|9|0;49|11.19.3,10.1.2,7.1.2,2.1.2,13.1.2,23.6.2,4.9.3,9.7.2,6.7.2,1.7.2,12.7.2,18.15.2,14.15.2,3.315.3,8.19.3,5.19.3,0.19.3|9|0;49|11.19.3,0.19.3,5.19.3,8.19.3,3.315.3,14.15.2,18.15.2,12.7.2,1.7.2,6.7.2,9.7.2,4.9.3,23.6.2,13.1.2,2.1.2,7.1.2,10.1.2|9|0;27|4.3.3,23.3.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,27.6.2,19.6.2,15.6.2|3|0;27|4.5.3,23.3.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,27.6.2,19.6.2,15.6.2|3|0;37|4.5.3,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,27.6.2,19.6.2,15.6.2|3|0;37|4.5.3,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,16.9.1,9.9.3,6.9.3,1.9.3,12.9.3,27.9.2,19.9.2,15.9.2|3|0;39|4.5.3,22.18.1,21.5.1,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,16.9.1,9.9.3,6.9.3,1.9.3,12.9.3,27.9.2,19.9.2,15.9.2|3|0;39|4.7.3,22.18.1,21.5.1,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,16.9.1,9.9.3,6.9.3,1.9.3,12.9.3,27.9.2,19.9.2,15.9.2|3|0;39|4.7.3,22.18.1,21.5.1,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.9.2,16.12.1,9.12.3,6.12.3,1.12.3,12.12.3,27.12.2,19.12.2,15.12.2|3|0;39|4.11.3,22.18.1,21.5.1,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.9.2,16.12.1,9.12.3,6.12.3,1.12.3,12.12.3,27.12.2,19.12.2,15.12.2|3|0;39|4.12.3,15.13.2,19.13.2,27.13.2,12.13.3,1.13.3,6.13.3,9.13.3,16.13.1,23.10.2,13.2.2,2.2.2,7.2.2,10.2.2,14.32.1,18.32.1,21.7.1,22.20.1|3|0;29|4.3.3,23.3.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,26.1.2,27.6.2,19.6.2,15.6.2|3|0;39|4.5.3,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,16.6.1,9.6.3,6.6.3,1.6.3,12.6.3,26.1.2,27.6.2,19.6.2,15.6.2|3|0;39|4.5.3,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,16.9.1,9.9.3,6.9.3,1.9.3,12.9.3,26.1.2,27.9.2,19.9.2,15.9.2|3|0;41|4.5.3,22.18.1,21.5.1,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,16.9.1,9.9.3,6.9.3,1.9.3,12.9.3,26.1.2,27.9.2,19.9.2,15.9.2|3|0;41|4.7.3,22.18.1,21.5.1,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,16.9.1,9.9.3,6.9.3,1.9.3,12.9.3,26.1.2,27.9.2,19.9.2,15.9.2|3|0;41|4.7.3,22.18.1,21.5.1,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.9.2,16.12.1,9.12.3,6.12.3,1.12.3,12.12.3,26.1.2,27.12.2,19.12.2,15.12.2|3|0;41|4.11.3,22.18.1,21.5.1,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.9.2,16.12.1,9.12.3,6.12.3,1.12.3,12.12.3,26.1.2,27.12.2,19.12.2,15.12.2|3|0;38|4.7.3,21.5.1,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,16.9.1,9.9.3,6.9.3,1.9.3,12.9.3,27.9.2,19.9.2,15.9.2|3|0;38|4.11.3,21.5.1,18.32.1,14.32.1,10.2.2,7.2.2,2.2.2,13.2.2,23.9.2,16.12.1,9.12.3,6.12.3,1.12.3,12.12.3,27.12.2,19.12.2,15.12.2|3|0;49|11.8.3,17.2.3,20.2.3,23.2.2,26.1.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.25.3,8.8.3,5.8.3,0.8.3|9|0;49|11.8.3,17.2.3,20.2.3,23.2.2,26.1.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.50.3,8.8.3,5.8.3,0.8.3|9|0;49|11.10.3,17.3.3,20.3.3,23.3.2,26.1.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.75.3,8.10.3,5.10.3,0.10.3|9|0;57|11.10.3,17.3.3,20.3.3,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,26.1.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.75.3,8.10.3,5.10.3,0.10.3|9|0;57|11.10.3,17.3.3,20.3.3,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,26.1.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.100.3,8.10.3,5.10.3,0.10.3|9|0;57|11.12.3,17.3.3,20.3.3,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,26.1.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.125.3,8.12.3,5.12.3,0.12.3|9|0;57|11.14.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,26.1.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.150.3,8.14.3,5.14.3,0.14.3|9|0;57|11.14.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,26.1.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.175.3,8.14.3,5.14.3,0.14.3|9|0;57|11.16.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,26.1.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.200.3,8.16.3,5.16.3,0.16.3|9|0;57|11.16.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,26.1.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.225.3,8.16.3,5.16.3,0.16.3|9|0;57|11.20.3,17.5.3,20.5.3,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,26.1.2,4.11.3,9.8.2,6.8.2,1.8.2,12.8.2,18.16.2,14.16.2,3.360.3,8.20.3,5.20.3,0.20.3|9|0;60|11.20.3,17.5.3,20.5.3,25.1.3,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,26.1.2,4.11.3,9.8.2,6.8.2,1.8.2,12.8.2,18.16.2,14.16.2,3.360.3,8.20.3,5.20.3,0.20.3|9|0;60|11.21.3,17.5.3,20.5.3,25.1.3,10.2.2,7.2.2,2.2.2,13.2.2,23.7.2,26.1.2,4.12.3,9.9.2,6.9.2,1.9.2,12.9.2,18.17.2,14.17.2,3.375.3,8.21.3,5.21.3,0.21.3|9|0;57|11.21.3,17.5.3,20.5.3,10.2.2,7.2.2,2.2.2,13.2.2,23.7.2,26.1.2,4.12.3,9.9.2,6.9.2,1.9.2,12.9.2,18.17.2,14.17.2,3.375.3,8.21.3,5.21.3,0.21.3|9|0;51|11.8.3,17.2.3,20.2.3,23.2.2,26.1.2,26.1.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.25.3,8.8.3,5.8.3,0.8.3|9|0;51|11.8.3,17.2.3,20.2.3,23.2.2,26.1.2,26.1.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.50.3,8.8.3,5.8.3,0.8.3|9|0;51|11.10.3,17.3.3,20.3.3,23.3.2,26.1.2,26.2.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.75.3,8.10.3,5.10.3,0.10.3|9|0;59|11.10.3,17.3.3,20.3.3,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,26.1.2,26.2.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.75.3,8.10.3,5.10.3,0.10.3|9|0;59|11.10.3,17.3.3,20.3.3,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,26.1.2,26.2.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.100.3,8.10.3,5.10.3,0.10.3|9|0;59|11.12.3,17.3.3,20.3.3,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,26.1.2,26.2.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.125.3,8.12.3,5.12.3,0.12.3|9|0;59|11.14.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,26.1.2,26.2.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.150.3,8.14.3,5.14.3,0.14.3|9|0;59|11.14.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,26.1.2,26.2.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.175.3,8.14.3,5.14.3,0.14.3|9|0;59|11.16.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,26.1.2,26.2.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.200.3,8.16.3,5.16.3,0.16.3|9|0;59|11.16.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,26.1.2,26.2.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.225.3,8.16.3,5.16.3,0.16.3|9|0;59|11.20.3,17.5.3,20.5.3,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,26.1.2,26.3.2,4.11.3,9.8.2,6.8.2,1.8.2,12.8.2,18.16.2,14.16.2,3.360.3,8.20.3,5.20.3,0.20.3|9|0;59|11.21.3,17.5.3,20.5.3,10.2.2,7.2.2,2.2.2,13.2.2,23.7.2,26.1.2,26.3.2,4.12.3,9.9.2,6.9.2,1.9.2,12.9.2,18.17.2,14.17.2,3.375.3,8.21.3,5.21.3,0.21.3|9|0;50|11.8.3,17.2.3,20.2.3,23.2.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.25.3,8.8.3,5.8.3,0.8.3|12|0;50|11.8.3,17.2.3,20.2.3,23.2.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.50.3,8.8.3,5.8.3,0.8.3|12|0;50|11.10.3,17.3.3,20.3.3,23.3.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.75.3,8.10.3,5.10.3,0.10.3|12|0;58|11.10.3,17.3.3,20.3.3,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.75.3,8.10.3,5.10.3,0.10.3|12|0;58|11.10.3,17.3.3,20.3.3,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.100.3,8.10.3,5.10.3,0.10.3|12|0;58|11.12.3,17.3.3,20.3.3,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.125.3,8.12.3,5.12.3,0.12.3|12|0;58|11.14.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.150.3,8.14.3,5.14.3,0.14.3|12|0;58|11.14.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.175.3,8.14.3,5.14.3,0.14.3|12|0;58|11.16.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.200.3,8.16.3,5.16.3,0.16.3|12|0;58|11.16.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.225.3,8.16.3,5.16.3,0.16.3|12|0;58|11.20.3,17.5.3,20.5.3,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,4.11.3,9.8.2,6.8.2,1.8.2,12.8.2,18.16.2,14.16.2,3.360.3,8.20.3,5.20.3,0.20.3|12|0;58|11.21.3,17.5.3,20.5.3,10.2.2,7.2.2,2.2.2,13.2.2,23.7.2,4.12.3,9.9.2,6.9.2,1.9.2,12.9.2,18.17.2,14.17.2,3.375.3,8.21.3,5.21.3,0.21.3|12|0;58|11.21.3,0.21.3,5.21.3,8.21.3,3.375.3,14.17.2,18.17.2,12.9.2,1.9.2,6.9.2,9.9.2,4.12.3,23.7.2,13.2.2,2.2.2,7.2.2,10.2.2,20.5.3,17.5.3|12|0;47|11.8.3,17.2.3,20.2.3,23.2.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.25.3,8.8.3,5.8.3,0.8.3|9|0;47|11.8.3,17.2.3,20.2.3,23.2.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.50.3,8.8.3,5.8.3,0.8.3|9|0;55|11.10.3,17.3.3,20.3.3,10.2.2,7.2.2,2.2.2,13.2.2,23.3.2,4.5.3,9.4.2,6.4.2,1.4.2,12.4.2,18.10.2,14.10.2,3.75.3,8.10.3,5.10.3,0.10.3|9|0;55|11.16.3,17.4.3,20.4.3,10.2.2,7.2.2,2.2.2,13.2.2,23.4.2,4.7.3,9.5.2,6.5.2,1.5.2,12.5.2,18.12.2,14.12.2,3.200.3,8.16.3,5.16.3,0.16.3|9|0;55|11.20.3,17.5.3,20.5.3,10.2.2,7.2.2,2.2.2,13.2.2,23.6.2,4.11.3,9.8.2,6.8.2,1.8.2,12.8.2,18.16.2,14.16.2,3.360.3,8.20.3,5.20.3,0.20.3|9|0;16|11.1.2,18.1.1,14.1.1,3.5.3,8.1.2,5.1.2,0.1.2|3|0;16|11.1.2,18.1.1,14.1.1,3.10.3,8.1.2,5.1.2,0.1.2|3|0;16|11.2.2,18.2.1,14.2.1,3.15.3,8.2.2,5.2.2,0.2.2|3|0;16|11.2.2,18.2.1,14.2.1,3.20.3,8.2.2,5.2.2,0.2.2|3|0;16|11.3.2,18.3.1,14.3.1,3.25.3,8.3.2,5.3.2,0.3.2|3|0;16|11.4.2,18.3.1,14.3.1,3.30.3,8.4.2,5.4.2,0.4.2|3|0;16|11.4.2,18.4.1,14.4.1,3.35.3,8.4.2,5.4.2,0.4.2|3|0;16|11.5.2,18.4.1,14.4.1,3.40.3,8.5.2,5.5.2,0.5.2|3|0;16|11.5.2,18.5.1,14.5.1,3.45.3,8.5.2,5.5.2,0.5.2|3|0;16|11.6.2,18.6.1,14.6.1,3.50.3,8.6.2,5.6.2,0.6.2|3|0;16|11.6.2,18.6.1,14.6.1,3.55.3,8.6.2,5.6.2,0.6.2|3|0;16|11.6.2,18.6.1,14.6.1,3.60.3,8.6.2,5.6.2,0.6.2|3|0;16|11.6.2,0.6.2,5.6.2,8.6.2,3.60.3,14.6.1,18.6.1|3|0;32|11.1.2,3.5.3,8.1.2,5.1.2,0.1.2|21|0;32|11.1.2,3.10.3,8.1.2,5.1.2,0.1.2|21|0;32|11.2.2,3.15.3,8.2.2,5.2.2,0.2.2|21|0;32|11.2.2,3.20.3,8.2.2,5.2.2,0.2.2|21|0;32|11.3.2,3.25.3,8.3.2,5.3.2,0.3.2|21|0;32|11.4.2,3.30.3,8.4.2,5.4.2,0.4.2|21|0;32|11.4.2,3.35.3,8.4.2,5.4.2,0.4.2|21|0;32|11.5.2,3.40.3,8.5.2,5.5.2,0.5.2|21|0;32|11.5.2,3.45.3,8.5.2,5.5.2,0.5.2|21|0;32|11.6.2,3.50.3,8.6.2,5.6.2,0.6.2|21|0;32|11.6.2,3.55.3,8.6.2,5.6.2,0.6.2|21|0;32|11.6.2,3.60.3,8.6.2,5.6.2,0.6.2|21|0;17|11.1.2,3.5.3,8.1.2,5.1.2,0.1.2|6|0;17|11.1.2,3.10.3,8.1.2,5.1.2,0.1.2|6|0;17|11.2.2,3.15.3,8.2.2,5.2.2,0.2.2|6|0;17|11.2.2,3.20.3,8.2.2,5.2.2,0.2.2|6|0;17|11.3.2,3.25.3,8.3.2,5.3.2,0.3.2|6|0;17|11.4.2,3.30.3,8.4.2,5.4.2,0.4.2|6|0;17|11.4.2,3.35.3,8.4.2,5.4.2,0.4.2|6|0;17|11.5.2,3.40.3,8.5.2,5.5.2,0.5.2|6|0;17|11.5.2,3.45.3,8.5.2,5.5.2,0.5.2|6|0;17|11.6.2,3.50.3,8.6.2,5.6.2,0.6.2|6|0;17|11.6.2,3.60.3,8.6.2,5.6.2,0.6.2|6|0;17|11.6.2,3.55.3,8.6.2,5.6.2,0.6.2|6|0;23|11.1.2,3.5.3,8.1.2,5.1.2,0.1.2|12|0;23|11.1.2,3.10.3,8.1.2,5.1.2,0.1.2|12|0;23|11.2.2,3.15.3,8.2.2,5.2.2,0.2.2|12|0;23|11.2.2,3.20.3,8.2.2,5.2.2,0.2.2|12|0;23|11.3.2,3.25.3,8.3.2,5.3.2,0.3.2|12|0;23|11.4.2,3.30.3,8.4.2,5.4.2,0.4.2|12|0;23|11.4.2,3.35.3,8.4.2,5.4.2,0.4.2|12|0;23|11.5.2,3.40.3,8.5.2,5.5.2,0.5.2|12|0;23|11.5.2,3.45.3,8.5.2,5.5.2,0.5.2|12|0;23|11.6.2,3.50.3,8.6.2,5.6.2,0.6.2|12|0;23|11.6.2,3.55.3,8.6.2,5.6.2,0.6.2|12|0;23|11.6.2,3.60.3,8.6.2,5.6.2,0.6.2|12|0;17|11.6.2,0.6.2,5.6.2,8.6.2,3.60.3|6|0;38|11.2.2,24.1.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.2,6.1.2,1.1.2,12.1.2,18.2.2,14.2.2,3.10.3,8.2.2,5.2.2,0.2.2|9|0;56|11.2.2,24.1.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.2,6.1.2,1.1.2,12.1.2,18.2.2,14.2.2,3.10.3,8.2.2,5.2.2,0.2.2|27|0;56|11.2.2,24.1.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.2,6.1.2,1.1.2,12.1.2,18.2.2,14.2.2,3.20.3,8.2.2,5.2.2,0.2.2|27|0;56|11.4.2,24.2.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.2,6.1.2,1.1.2,12.1.2,18.4.2,14.4.2,3.30.3,8.4.2,5.4.2,0.4.2|27|0;57|11.4.2,21.15.1,24.2.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.2,6.1.2,1.1.2,12.1.2,18.4.2,14.4.2,3.30.3,8.4.2,5.4.2,0.4.2|27|0;57|11.4.2,21.15.1,24.2.2,16.2.1,27.4.1,19.2.1,15.2.1,9.2.2,6.2.2,1.2.2,12.2.2,18.4.2,14.4.2,3.40.3,8.4.2,5.4.2,0.4.2|27|0;57|11.6.2,21.15.1,24.3.2,16.2.1,27.4.1,19.2.1,15.2.1,9.2.2,6.2.2,1.2.2,12.2.2,18.6.2,14.6.2,3.50.3,8.6.2,5.6.2,0.6.2|27|0;57|11.8.2,21.15.1,24.3.2,16.2.1,27.4.1,19.2.1,15.2.1,9.2.2,6.2.2,1.2.2,12.2.2,18.6.2,14.6.2,3.60.3,8.8.2,5.8.2,0.8.2|27|0;57|11.8.2,21.15.1,24.4.2,16.2.1,27.4.1,19.2.1,15.2.1,9.2.2,6.2.2,1.2.2,12.2.2,18.8.2,14.8.2,3.70.3,8.8.2,5.8.2,0.8.2|27|0;57|11.10.2,21.15.1,24.4.2,16.3.1,27.4.1,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,3.80.3,8.10.2,5.10.2,0.10.2|27|0;57|11.10.2,21.15.1,24.5.2,16.3.1,27.4.1,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2,12.3.2,18.10.2,14.10.2,3.90.3,8.10.2,5.10.2,0.10.2|27|0;57|11.12.2,21.15.1,24.5.2,16.3.1,27.4.1,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2,12.3.2,18.12.2,14.12.2,3.100.3,8.12.2,5.12.2,0.12.2|27|0;57|11.12.2,21.15.1,24.5.2,16.3.1,27.4.1,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2,12.3.2,18.12.2,14.12.2,3.110.3,8.12.2,5.12.2,0.12.2|27|0;57|11.12.2,21.15.1,24.5.2,16.3.1,27.4.1,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2,12.3.2,18.12.2,14.12.2,3.120.3,8.12.2,5.12.2,0.12.2|27|0;57|11.13.2,0.13.2,5.13.2,8.13.2,3.125.3,14.13.2,18.13.2,12.4.2,1.4.2,6.4.2,9.4.2,15.4.1,19.4.1,27.5.1,16.4.1,24.6.2,21.20.1|27|0;56|3.10.3,8.2.2,5.2.2,0.2.2,11.2.2,24.1.2,16.1.1,27.4.1,19.1.1,15.1.1,9.1.2,6.1.2,1.1.2,12.1.2,18.2.2,14.2.2|27|0;36|11.2.2,24.1.2,4.1.3,9.1.2,6.1.2,1.1.2,12.1.2,3.10.3,8.2.2,5.2.2,0.2.2|12|0;36|11.2.2,24.1.2,4.1.3,9.1.2,6.1.2,1.1.2,12.1.2,3.20.3,8.2.2,5.2.2,0.2.2|12|0;36|11.4.2,24.2.2,4.1.3,9.1.2,6.1.2,1.1.2,12.1.2,3.30.3,8.4.2,5.4.2,0.4.2|12|0;36|11.4.2,24.2.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,3.40.3,8.4.2,5.4.2,0.4.2|12|0;36|11.6.2,24.3.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,3.50.3,8.6.2,5.6.2,0.6.2|12|0;36|11.8.2,24.3.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,3.60.3,8.8.2,5.8.2,0.8.2|12|0;36|11.8.2,24.4.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,3.70.3,8.8.2,5.8.2,0.8.2|12|0;36|11.10.2,24.4.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,3.80.3,8.10.2,5.10.2,0.10.2|12|0;36|11.10.2,24.5.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,3.90.3,8.10.2,5.10.2,0.10.2|12|0;36|11.12.2,24.5.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,3.100.3,8.12.2,5.12.2,0.12.2|12|0;36|11.12.2,24.5.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,3.110.3,8.12.2,5.12.2,0.12.2|12|0;36|11.12.2,24.5.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,3.120.3,8.12.2,5.12.2,0.12.2|12|0;36|11.13.2,24.6.2,4.4.3,9.4.2,6.4.2,1.4.2,12.4.2,3.125.3,8.13.2,5.13.2,0.13.2|12|0;36|24.2.2,11.4.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,3.40.3,8.4.2,5.4.2,0.4.2|12|0;42|11.2.2,24.1.2,4.1.3,9.1.2,6.1.2,1.1.2,12.1.2,3.10.3,8.2.2,5.2.2,0.2.2|18|0;42|11.2.2,24.1.2,4.1.3,9.1.2,6.1.2,1.1.2,12.1.2,3.20.3,8.2.2,5.2.2,0.2.2|18|0;42|11.4.2,24.2.2,4.1.3,9.1.2,6.1.2,1.1.2,12.1.2,3.30.3,8.4.2,5.4.2,0.4.2|18|0;42|11.4.2,24.2.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,3.40.3,8.4.2,5.4.2,0.4.2|18|0;42|11.6.2,24.3.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,3.50.3,8.6.2,5.6.2,0.6.2|18|0;42|11.8.2,24.3.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,3.60.3,8.8.2,5.8.2,0.8.2|18|0;42|11.8.2,24.4.2,4.2.3,9.2.2,6.2.2,1.2.2,12.2.2,3.70.3,8.8.2,5.8.2,0.8.2|18|0;42|11.10.2,24.4.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,3.80.3,8.10.2,5.10.2,0.10.2|18|0;42|11.10.2,24.5.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,3.90.3,8.10.2,5.10.2,0.10.2|18|0;42|11.12.2,24.5.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,3.100.3,8.12.2,5.12.2,0.12.2|18|0;42|11.12.2,24.5.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,3.110.3,8.12.2,5.12.2,0.12.2|18|0;42|11.12.2,24.5.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,3.120.3,8.12.2,5.12.2,0.12.2|18|0;42|11.13.2,24.6.2,4.4.3,9.4.2,6.4.2,1.4.2,12.4.2,3.125.3,8.13.2,5.13.2,0.13.2|18|0;42|1.3.2,11.10.2,24.4.2,4.3.3,9.3.2,6.3.2,12.3.2,3.80.3,8.10.2,5.10.2,0.10.2|18|0;42|11.13.2,0.13.2,5.13.2,8.13.2,3.125.3,12.4.2,1.4.2,6.4.2,9.4.2,4.4.3,24.6.2|18|0;25|12.2.2,23.1.1,16.2.1,27.8.1,19.2.1,15.2.1,4.2.3,9.2.2,6.2.2,1.2.2|9|0;25|12.4.2,23.2.1,16.4.1,27.8.1,19.4.1,15.4.1,4.4.3,9.4.2,6.4.2,1.4.2|9|0;26|12.4.2,21.15.1,23.2.1,16.4.1,27.8.1,19.4.1,15.4.1,4.4.3,9.4.2,6.4.2,1.4.2|9|0;26|12.6.2,21.15.1,23.3.1,16.6.1,27.8.1,19.6.1,15.6.1,4.6.3,9.6.2,6.6.2,1.6.2|9|0;26|12.7.2,1.7.2,6.7.2,9.7.2,4.7.3,15.7.1,19.7.1,27.9.1,16.7.1,23.4.1,21.20.1|9|0;34|12.2.2,23.1.1,16.2.1,27.8.1,19.2.1,15.2.1,4.2.3,9.2.2,6.2.2,1.2.2|18|0;34|12.4.2,23.2.1,16.4.1,27.8.1,19.4.1,15.4.1,4.4.3,9.4.2,6.4.2,1.4.2|18|0;35|12.4.2,21.15.1,23.2.1,16.4.1,27.8.1,19.4.1,15.4.1,4.4.3,9.4.2,6.4.2,1.4.2|18|0;35|12.6.2,21.15.1,23.3.1,16.6.1,27.8.1,19.6.1,15.6.1,4.6.3,9.6.2,6.6.2,1.6.2|18|0;27|12.2.2,23.1.1,4.2.3,9.2.2,6.2.2,1.2.2|15|0;27|12.4.2,23.2.1,4.4.3,9.4.2,6.4.2,1.4.2|15|0;27|12.6.2,23.3.1,4.6.3,9.6.2,6.6.2,1.6.2|15|0;27|12.7.2,23.4.1,4.7.3,9.7.2,6.7.2,1.7.2|15|0;30|12.2.2,23.1.1,4.2.3,9.2.2,6.2.2,1.2.2|18|3;30|12.4.2,23.2.1,4.4.3,9.4.2,6.4.2,1.4.2|18|3;30|12.6.2,23.3.1,4.6.3,9.6.2,6.6.2,1.6.2|18|3;30|12.7.2,23.4.1,4.7.3,9.7.2,6.7.2,1.7.2|18|3;33|12.2.2,23.1.1,4.2.3,9.2.2,6.2.2,1.2.2|21|0;33|12.4.2,23.2.1,4.4.3,9.4.2,6.4.2,1.4.2|21|0;33|12.6.2,23.3.1,4.6.3,9.6.2,6.6.2,1.6.2|21|0;33|12.7.2,23.4.1,4.7.3,9.7.2,6.7.2,1.7.2|21|0;18|12.2.2,23.1.1,4.2.3,9.2.2,6.2.2,1.2.2|6|0;18|12.4.2,23.2.1,4.4.3,9.4.2,6.4.2,1.4.2|6|0;18|12.6.2,23.3.1,4.6.3,9.6.2,6.6.2,1.6.2|6|0;18|12.7.2,23.4.1,4.7.3,9.7.2,6.7.2,1.7.2|6|0;18|12.7.2,1.7.2,6.7.2,9.7.2,4.7.3,23.4.1|6|0;13|12.3.2,23.2.1,16.3.1,27.3.1,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2|0|0;13|12.6.2,23.4.1,16.6.1,27.6.1,19.6.1,15.6.1,9.6.2,6.6.2,1.6.2|0|0;14|12.6.2,21.30.1,23.4.1,16.6.1,27.6.1,19.6.1,15.6.1,9.6.2,6.6.2,1.6.2|0|0;14|12.9.2,21.30.1,23.6.1,16.9.1,27.9.1,19.9.1,15.9.1,9.9.2,6.9.2,1.9.2|0|0;15|12.9.2,22.30.1,21.30.1,23.6.1,16.9.1,27.9.1,19.9.1,15.9.1,9.9.2,6.9.2,1.9.2|0|0;15|12.10.2,1.10.2,6.10.2,9.10.2,15.10.1,19.10.1,27.10.1,16.10.1,23.7.1,21.35.1,22.35.1|0|0;16|12.3.2,23.2.1,16.3.1,27.3.1,19.3.1,15.3.1,9.3.2,6.3.2,1.3.2|3|0;16|12.6.2,23.4.1,16.6.1,27.6.1,19.6.1,15.6.1,9.6.2,6.6.2,1.6.2|3|0;19|12.6.2,23.4.1,16.6.1,27.6.1,19.6.1,15.6.1,9.6.2,6.6.2,1.6.2|6|0;20|12.6.2,21.30.1,23.4.1,16.6.1,27.6.1,19.6.1,15.6.1,9.6.2,6.6.2,1.6.2|6|0;20|12.9.2,21.30.1,23.6.1,16.9.1,27.9.1,19.9.1,15.9.1,9.9.2,6.9.2,1.9.2|6|0;21|12.9.2,22.30.1,21.30.1,23.6.1,16.9.1,27.9.1,19.9.1,15.9.1,9.9.2,6.9.2,1.9.2|6|0;18|12.3.2,23.2.1,4.3.3,9.3.2,6.3.2,1.3.2|6|0;21|12.3.2,23.2.1,4.3.3,9.3.2,6.3.2,1.3.2|9|0;21|12.6.2,23.4.1,4.6.3,9.6.2,6.6.2,1.6.2|9|0;24|12.6.2,23.4.1,4.6.3,9.6.2,6.6.2,1.6.2|12|0;26|12.6.2,23.4.1,4.6.3,9.6.2,6.6.2,1.6.2|14|2;26|12.9.2,23.6.1,4.9.3,9.9.2,6.9.2,1.9.2|14|2;26|12.10.2,23.7.1,4.10.3,9.10.2,6.10.2,1.10.2|14|2;24|12.3.2,23.2.1,4.3.3,9.3.2,6.3.2,1.3.2|12|3;27|12.3.2,23.2.1,4.3.3,9.3.2,6.3.2,1.3.2|15|3;27|12.6.2,23.4.1,4.6.3,9.6.2,6.6.2,1.6.2|15|3;30|12.6.2,23.4.1,4.6.3,9.6.2,6.6.2,1.6.2|18|3;30|12.9.2,23.6.1,4.9.3,9.9.2,6.9.2,1.9.2|18|3;30|12.10.2,23.7.1,4.10.3,9.10.2,6.10.2,1.10.2|18|3;24|12.3.2,23.2.1,4.3.3,9.3.2,6.3.2,1.3.2|12|0;30|12.6.2,23.4.1,4.6.3,9.6.2,6.6.2,1.6.2|18|0;30|12.9.2,23.6.1,4.9.3,9.9.2,6.9.2,1.9.2|18|0;32|12.9.2,23.6.1,4.9.3,9.9.2,6.9.2,1.9.2|20|2;32|12.10.2,23.7.1,4.10.3,9.10.2,6.10.2,1.10.2|20|2;24|12.9.2,23.6.1,4.9.3,9.9.2,6.9.2,1.9.2|12|0;24|12.10.2,23.7.1,4.10.3,9.10.2,6.10.2,1.10.2|12|0;18|12.6.2,23.4.1,4.6.3,9.6.2,6.6.2,1.6.2|6|0;18|12.9.2,23.6.1,4.9.3,9.9.2,6.9.2,1.9.2|6|0;18|12.10.2,23.7.1,4.10.3,9.10.2,6.10.2,1.10.2|6|0;18|12.10.2,1.10.2,6.10.2,9.10.2,4.10.3,23.7.1|6|0;14|12.6.2,23.3.2,16.6.1,27.6.1,19.6.1,15.6.1,9.6.2,6.6.2,1.6.2|0|0;14|12.9.2,23.6.2,16.9.1,27.9.1,19.9.1,15.9.1,9.9.2,6.9.2,1.9.2|0|0;15|12.9.2,21.35.1,23.6.2,16.9.1,27.9.1,19.9.1,15.9.1,9.9.2,6.9.2,1.9.2|0|0;15|12.12.2,21.35.1,23.9.2,16.12.1,27.12.1,19.12.1,15.12.1,9.12.2,6.12.2,1.12.2|0|0;36|12.12.4,22.40.1,22.35.4,21.40.1,21.35.2,23.9.4,16.12.2,27.12.2,19.12.2,15.12.2,9.12.4,6.12.4,1.12.4|0|0;36|12.13.4,1.13.4,6.13.4,9.13.4,15.13.2,19.13.2,27.13.2,16.13.2,23.10.4,21.40.2,21.45.1,22.40.4,22.45.1|0|0;17|12.6.2,23.3.2,16.6.1,27.6.1,19.6.1,15.6.1,9.6.2,6.6.2,1.6.2|3|0;17|12.9.2,23.6.2,16.9.1,27.9.1,19.9.1,15.9.1,9.9.2,6.9.2,1.9.2|3|0;20|12.9.2,23.6.2,16.9.1,27.9.1,19.9.1,15.9.1,9.9.2,6.9.2,1.9.2|6|0;21|12.9.2,21.35.1,23.6.2,16.9.1,27.9.1,19.9.1,15.9.1,9.9.2,6.9.2,1.9.2|6|0;21|12.12.2,21.35.1,23.9.2,16.12.1,27.12.1,19.12.1,15.12.1,9.12.2,6.12.2,1.12.2|6|0;48|12.12.4,22.40.1,22.35.4,21.40.1,21.35.2,23.9.4,16.12.2,27.12.2,19.12.2,15.12.2,9.12.4,6.12.4,1.12.4|12|0;31|12.12.4,21.40.1,21.35.2,23.9.4,16.12.2,27.12.2,19.12.2,15.12.2,9.12.4,6.12.4,1.12.4|0|0;19|12.6.2,23.3.2,4.6.3,9.6.2,6.6.2,1.6.2|6|0;22|12.6.2,23.3.2,4.6.3,9.6.2,6.6.2,1.6.2|9|0;22|12.9.2,23.6.2,4.9.3,9.9.2,6.9.2,1.9.2|9|0;25|12.9.2,23.6.2,4.9.3,9.9.2,6.9.2,1.9.2|12|0;28|12.9.2,25.1.3,23.6.2,4.9.3,9.9.2,6.9.2,1.9.2|12|0;28|12.12.2,25.1.3,23.9.2,4.12.3,9.12.2,6.12.2,1.12.2|12|0;33|12.12.2,25.2.2,25.1.3,23.9.2,4.12.3,9.12.2,6.12.2,1.12.2|15|3;33|12.13.2,25.2.2,25.1.3,23.10.2,4.13.3,9.13.2,6.13.2,1.13.2|15|3;25|12.6.2,23.3.2,4.6.3,9.6.2,6.6.2,1.6.2|12|3;28|12.6.2,23.3.2,4.6.3,9.6.2,6.6.2,1.6.2|15|3;28|12.9.2,23.6.2,4.9.3,9.9.2,6.9.2,1.9.2|15|3;31|12.9.2,23.6.2,4.9.3,9.9.2,6.9.2,1.9.2|18|3;31|12.12.2,23.9.2,4.12.3,9.12.2,6.12.2,1.12.2|18|3;31|12.13.2,23.10.2,4.13.3,9.13.2,6.13.2,1.13.2|18|3;25|12.6.2,23.3.2,4.6.3,9.6.2,6.6.2,1.6.2|12|0;28|12.6.2,23.3.2,4.6.3,9.6.2,6.6.2,1.6.2|15|0;28|12.9.2,23.6.2,4.9.3,9.9.2,6.9.2,1.9.2|15|0;31|12.9.2,23.6.2,4.9.3,9.9.2,6.9.2,1.9.2|18|0;31|12.12.2,23.9.2,4.12.3,9.12.2,6.12.2,1.12.2|18|0;31|12.13.2,23.10.2,4.13.3,9.13.2,6.13.2,1.13.2|18|0;35|12.9.2,23.6.2,26.5.4,4.9.3,9.9.2,6.9.2,1.9.2|18|0;38|12.9.2,23.6.2,26.5.4,4.9.3,9.9.2,6.9.2,1.9.2|21|0;38|12.9.2,23.6.2,26.6.4,4.9.3,9.9.2,6.9.2,1.9.2|21|0;38|12.12.2,23.9.2,26.6.4,4.12.3,9.12.2,6.12.2,1.12.2|21|0;38|12.12.2,23.9.2,26.8.4,4.12.3,9.12.2,6.12.2,1.12.2|21|0;41|12.12.2,23.9.2,26.8.4,4.12.3,9.12.2,6.12.2,1.12.2|24|3;41|12.13.2,23.10.2,26.8.4,4.13.3,9.13.2,6.13.2,1.13.2|24|3;28|12.12.2,23.9.2,4.12.3,9.12.2,6.12.2,1.12.2|15|3;28|12.13.2,23.10.2,4.13.3,9.13.2,6.13.2,1.13.2|15|3;25|12.12.2,23.9.2,4.12.3,9.12.2,6.12.2,1.12.2|12|0;25|12.13.2,23.10.2,4.13.3,9.13.2,6.13.2,1.13.2|12|0;31|12.6.2,17.10.3,20.10.3,23.3.2,4.6.3,9.6.2,6.6.2,1.6.2|12|0;31|12.9.2,17.15.3,20.15.3,23.6.2,4.9.3,9.9.2,6.9.2,1.9.2|12|0;31|12.12.2,17.20.3,20.20.3,23.9.2,4.12.3,9.12.2,6.12.2,1.12.2|12|0;31|12.13.2,17.20.3,20.20.3,23.10.2,4.13.3,9.13.2,6.13.2,1.13.2|12|0;31|12.13.2,1.13.2,6.13.2,9.13.2,4.13.3,23.10.2,20.20.3,17.20.3|12|0;19|12.12.2,23.9.2,4.12.3,9.12.2,6.12.2,1.12.2|6|0;50|3.90.3,11.10.3,23.1.2,4.3.3,9.3.2,6.3.2,1.3.2,12.3.2,18.8.2,14.8.2,8.10.3,5.10.3,0.10.3|18|0","M":"0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,a,a,b,b,c,0,0,0,d,1,d,2,3,3,4,4,d,5,6,6,7,7,d,8,d,9,a,a,d,b,d,d,d,d,d,d,d,d,d,d,d,d,d,5,d,d,d,d,d,d,d,9,d,d,d,b,d,e,e,e,f,f,g,g,h,h,i,i,j,j,k,k,l,l,d,m,n,n,o,o,p,p,p,e,e,e,f,f,g,g,h,h,d,i,d,j,d,k,d,l,d,m,d,n,d,d,p,p,p,e,e,e,f,f,g,g,h,h,d,i,d,j,d,k,d,l,d,m,d,n,d,d,d,p,p,e,e,e,f,f,g,g,h,h,i,i,d,j,d,k,l,l,d,m,n,n,o,o,p,p,p,q,q,q,r,r,s,s,t,t,u,u,v,v,w,w,x,x,d,y,z,z,10,10,11,11,11,e,e,e,f,f,g,g,h,h,i,i,j,j,k,k,l,l,m,d,n,n,o,o,p,p,p,e,e,e,f,f,g,g,h,h,i,i,j,j,d,k,l,l,d,m,n,n,o,o,p,p,d,d,d,d,f,f,d,g,d,h,i,i,d,j,d,k,l,l,d,m,n,n,d,o,d,p,p,e,e,e,f,f,g,g,h,h,d,i,j,j,d,k,l,l,d,m,n,n,d,o,p,p,d,e,e,e,f,d,d,g,d,h,i,i,d,j,d,k,l,l,d,m,d,n,d,d,p,p,d,d,d,e,f,f,g,g,h,h,i,i,j,j,k,k,l,l,m,m,d,n,d,o,p,p,d,e,e,e,f,d,d,g,h,h,d,i,j,j,d,k,l,l,d,m,d,n,o,o,d,p,p,e,e,e,f,f,d,g,h,h,d,i,j,j,k,k,l,l,m,d,d,n,o,o,p,p,12,d,d,e,f,d,d,g,d,d,d,d,d,d,d,d,d,l,d,d,d,n,d,d,d,p,d,13,13,14,15,15,16,17,18,18,19,19,1a,1a,1b,1b,1c,1c,1d,1d,1e,1e,1f,1f,1g,1g,1h,13,13,14,d,15,d,17,18,18,19,19,d,1a,1b,1b,1c,1c,d,1d,d,1e,1f,1f,d,1g,d,d,d,d,d,d,d,d,d,d,d,d,d,1a,d,d,d,d,d,d,d,1e,d,d,d,1g,d,1i,1i,1i,1j,1j,1k,1k,1l,1l,1m,1m,1n,1n,1o,1o,1p,1p,d,1q,1r,1r,1s,1s,1t,1t,1u,1i,1i,1i,1j,1j,1k,1k,1l,1l,d,1m,d,1n,d,1o,d,1p,d,1q,d,1r,d,d,1t,1t,1u,1i,1i,1i,1j,1j,1k,1k,1l,1l,d,1m,d,1n,d,1o,d,1p,d,1q,d,1r,d,d,d,1t,1u,1i,1i,1i,1j,1j,1k,1k,1l,1l,1m,1m,d,1n,d,1o,1p,1p,d,1q,1r,1r,1s,1s,1t,1t,1u,1v,1v,1v,1w,1w,1x,1x,1y,1y,1z,1z,20,20,21,21,22,22,d,23,24,24,25,25,26,26,27,1i,1i,1i,1j,1j,1k,1k,1l,1l,1m,1m,1n,1n,1o,1o,1p,1p,1q,d,1r,1r,1s,1s,1t,1t,1u,1i,1i,1i,1j,1j,1k,1k,1l,1l,1m,1m,1n,1n,d,1o,1p,1p,d,1q,1r,1r,1s,1s,1t,1t,d,d,d,d,1j,1j,d,1k,d,1l,1m,1m,d,1n,d,1o,1p,1p,d,1q,1r,1r,d,1s,d,1t,1u,1i,1i,1i,1j,1j,1k,1k,1l,1l,d,1m,1n,1n,d,1o,1p,1p,d,1q,1r,1r,d,1s,1t,1t,d,1i,1i,1i,1j,d,d,1k,d,1l,1m,1m,d,1n,d,1o,1p,1p,d,1q,d,1r,d,d,1t,1t,d,d,d,1i,1j,1j,1k,1k,1l,1l,1m,1m,1n,1n,1o,1o,1p,1p,1q,1q,d,1r,d,1s,1t,1t,d,1i,1i,1i,1j,d,d,1k,1l,1l,d,1m,1n,1n,d,1o,1p,1p,d,1q,d,1r,1s,1s,d,1t,1u,1i,1i,1i,1j,1j,d,1k,1l,1l,d,1m,1n,1n,1o,1o,1p,1p,1q,d,d,1r,1s,1s,1t,1t,28,d,d,1i,1j,d,d,1k,d,d,d,d,d,d,d,d,d,1p,d,d,d,1r,d,d,d,1t,d,29,29,29,29,29,29,29,2a,2a,2a,2b,2b,2b,2b,2b,2c,2c,2c,2c,2c,2c,2c,2c,2c,2c,2d,29,29,29,d,29,d,29,2a,2a,2a,2b,d,2b,2b,2b,2c,2c,d,2c,d,2c,2c,2c,d,2c,d,d,d,d,d,d,d,d,d,d,d,d,d,2b,d,d,d,d,d,d,d,2c,d,d,d,2c,d,2e,2e,2e,2e,2e,2e,2e,2f,2f,2f,2f,2f,2f,2f,2f,2g,2g,d,2g,2g,2g,2g,2g,2g,2g,2h,2i,2i,2i,2i,2i,2i,2i,2j,2j,d,2j,d,2j,d,2j,d,2k,d,2k,d,2k,d,d,2k,2k,2l,2e,2e,2e,2e,2e,2e,2e,2f,2f,d,2f,d,2f,d,2f,d,2g,d,2g,d,2g,d,d,d,2g,2h,2m,2m,2m,2m,2m,2m,2m,2n,2n,2n,2n,d,2n,d,2n,2o,2o,d,2o,2o,2o,2o,2o,2o,2o,2p,2e,2e,2e,2e,2e,2e,2e,2f,2f,2f,2f,2f,2f,2f,2f,2g,2g,d,2g,2g,2g,2g,2g,2g,2g,2h,2e,2e,2e,2e,2e,2e,2e,2f,2f,2f,2f,2f,2f,2f,2f,2g,2g,2g,d,2g,2g,2g,2g,2g,2g,2h,2e,2e,2e,2e,2e,2e,2e,2f,2f,2f,2f,2f,2f,d,2f,2g,2g,d,2g,2g,2g,2g,2g,2g,2g,d,d,d,d,2e,2e,d,2e,d,2f,2f,2f,d,2f,d,2f,2g,2g,d,2g,2g,2g,d,2g,d,2g,2h,2e,2e,2e,2e,2e,2e,2e,2f,2f,d,2f,2f,2f,d,2f,2g,2g,d,2g,2g,2g,d,2g,2g,2g,d,2e,2e,2e,2e,d,d,2e,d,2f,2f,2f,d,2f,d,2f,2g,2g,d,2g,d,2g,d,d,2g,2g,d,d,d,2e,2e,2e,2e,2e,2f,2f,2f,2f,2f,2f,2f,2f,2g,2g,2g,2g,d,2g,d,2g,2g,2g,d,2e,2e,2e,2e,d,d,2e,2f,2f,d,2f,2f,2f,d,2f,2g,2g,d,2g,d,2g,2g,2g,d,2g,2h,2e,2e,2e,2e,2e,d,2e,2f,2f,d,2f,2f,2f,2f,2f,2g,2g,2g,d,d,2g,2g,2g,2g,2g,2q,d,d,2e,2e,d,d,2e,d,d,d,d,d,d,d,d,d,2g,d,d,d,2g,d,d,d,2g,d,2r,2r,2r,2r,2r,2r,2r,2s,2s,2s,2t,2t,2t,2t,2t,2u,2u,2u,2u,2u,2v,2v,2v,2v,2v,2w,2r,2r,2r,d,2x,d,2x,2y,2z,2z,30,d,30,30,30,31,31,d,31,d,32,32,32,d,32,d,d,d,d,d,d,d,d,d,d,d,d,d,2t,d,d,d,d,d,d,d,2u,d,d,d,2u,d,33,33,33,33,34,34,34,35,36,36,36,36,36,36,37,38,38,d,38,38,38,38,38,38,38,39,3a,3a,3a,3a,3b,3b,3b,3c,3d,d,3d,d,3d,d,3d,d,3e,d,3e,d,3e,d,d,3e,3e,3f,33,33,33,33,34,34,34,35,36,d,36,d,36,d,37,d,38,d,38,d,38,d,d,d,38,39,33,33,33,33,34,34,3g,3h,3i,3i,3i,d,3i,d,3i,3j,3j,d,3j,3j,3j,3j,3j,3j,3k,3l,33,33,33,33,34,34,34,35,36,36,36,36,36,36,37,38,38,d,38,38,38,38,38,38,38,39,33,33,33,33,34,34,34,35,36,36,36,36,36,36,36,3m,3m,3m,d,3m,3m,3m,3m,3m,3m,3n,33,33,33,33,34,34,34,35,36,36,36,36,36,d,36,3m,3m,d,3m,3m,3m,3m,3m,3m,3m,d,d,d,d,33,34,d,34,d,36,36,36,d,36,d,36,3m,3m,d,3m,3m,3m,d,3m,d,3m,3n,33,33,33,33,33,33,33,3o,3o,d,3o,3o,3o,d,3o,3p,3p,d,3p,3p,3p,d,3p,3p,3p,d,33,33,33,33,d,d,33,d,3o,3o,3o,d,3o,d,3o,3p,3p,d,3p,d,3p,d,d,3p,3p,d,d,d,33,33,33,33,33,3o,3o,3o,3o,3o,3o,3o,3o,3p,3p,3p,3p,d,3p,d,3p,3p,3p,d,33,33,33,33,d,d,33,3o,3o,d,3o,3o,3o,d,3o,3p,3p,d,3p,d,3p,3p,3p,d,3p,3q,33,33,33,33,33,d,33,3o,3o,d,3o,3o,3o,3o,3o,3p,3p,3p,d,d,3p,3p,3p,3p,3p,3r,d,d,33,33,d,d,33,d,d,d,d,d,d,d,d,d,3p,d,d,d,3p,d,d,d,3p,d,3s,3s,3s,3s,3s,3s,3s,3t,3t,3t,3u,3u,3u,3u,3u,3v,3v,3v,3v,3v,3w,3w,3w,3w,3w,3x,3s,3s,3s,d,3y,d,3y,3z,40,40,41,d,41,41,41,42,42,d,42,d,43,43,43,d,43,d,d,d,d,d,d,d,d,d,d,d,d,d,3u,d,d,d,d,d,d,d,44,d,d,d,44,d,45,45,45,45,46,46,46,47,48,48,48,48,48,48,49,4a,4a,d,4a,4a,4a,4a,4a,4a,4b,4c,4d,4d,4d,4d,4e,4e,4e,4f,4g,d,4g,d,4g,d,4g,d,4h,d,4h,d,4h,d,d,4h,4h,4i,45,45,45,45,46,46,46,47,48,d,48,d,48,d,48,d,4j,d,4j,d,4j,d,d,d,4j,4k,45,45,45,45,46,46,46,47,48,48,4l,d,4l,d,4m,4n,4n,d,4o,4o,4o,4o,4o,4o,4p,4q,45,45,45,45,46,46,46,47,48,48,48,48,48,48,4f,4r,4r,d,4r,4r,4r,4r,4r,4r,4r,4s,45,45,45,45,46,46,46,47,48,48,48,48,48,48,48,4j,4j,4j,d,4j,4j,4j,4j,4j,4j,4k,45,45,45,45,46,46,46,47,48,48,48,48,48,d,48,4j,4j,d,4j,4j,4j,4j,4j,4j,4j,d,d,d,d,45,46,d,46,d,48,48,48,d,48,d,48,4j,4j,d,4j,4j,4j,d,4j,d,4j,4k,4t,4t,4t,4t,4t,4t,4t,4u,4u,d,4u,4u,4u,d,4u,4v,4v,d,4v,4v,4v,d,4v,4v,4v,d,4t,4t,4t,4t,d,d,4t,d,4u,4u,4u,d,4u,d,4u,4v,4v,d,4v,d,4v,d,d,4v,4v,d,d,d,4t,4t,4t,4t,4t,4u,4u,4u,4u,4u,4u,4u,4u,4v,4v,4v,4v,d,4v,d,4v,4v,4v,d,4t,4t,4t,4t,d,d,4t,4u,4u,d,4u,4u,4u,d,4u,4v,4v,d,4v,d,4v,4v,4v,d,4v,4w,4t,4t,4t,4t,4t,d,4t,4u,4u,d,4u,4u,4u,4u,4u,4v,4v,4v,d,d,4v,4v,4v,4v,4v,4x,d,d,45,45,d,d,45,d,d,d,d,d,d,d,d,d,4y,d,d,d,4y,d,d,d,4y,d,4z,4z,4z,50,50,51,51,52,52,53,53,54,54,55,55,56,56,57,57,58,58,59,59,5a,5a,5b,4z,4z,4z,d,50,d,51,52,52,53,53,d,54,55,55,56,56,d,57,d,58,59,59,d,5a,d,d,d,d,d,d,d,d,d,d,d,d,d,54,d,d,d,d,d,d,d,58,d,d,d,5a,d,4z,4z,4z,50,50,5c,5c,5d,5d,5e,5e,5f,5f,5g,5g,5h,5h,d,5i,5j,5j,5k,5k,5l,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,d,5e,d,5f,d,5g,d,5h,d,5i,d,5j,d,d,5l,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,d,5e,d,5f,d,5g,d,5h,d,5i,d,5j,d,d,d,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,5e,5e,d,5f,d,5g,5h,5h,d,5i,5j,5j,5k,5k,5l,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,5e,5e,5f,5f,5g,5g,5h,5h,d,5i,5j,5j,5k,5k,5l,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,5e,5e,5f,5f,5g,5g,5h,5h,5i,d,5j,5j,5k,5k,5l,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,5e,5e,5f,5f,d,5g,5h,5h,d,5i,5j,5j,5k,5k,5l,5l,d,d,d,d,50,50,d,5c,d,5d,5e,5e,d,5f,d,5g,5h,5h,d,5i,5j,5j,d,5k,d,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,d,5e,5f,5f,d,5g,5h,5h,d,5i,5j,5j,d,5k,5l,5l,d,4z,4z,4z,50,d,d,5c,d,5d,5e,5e,d,5f,d,5g,5h,5h,d,5i,d,5j,d,d,5l,5l,d,d,d,4z,50,50,5c,5c,5d,5d,5e,5e,5f,5f,5g,5g,5h,5h,5i,5i,d,5j,d,5k,5l,5l,d,4z,4z,4z,50,d,d,5c,5d,5d,d,5e,5f,5f,d,5g,5h,5h,d,5i,d,5j,5k,5k,d,5l,5l,4z,4z,4z,50,50,d,5c,5d,5d,d,5e,5f,5f,5g,5g,5h,5h,5i,d,d,5j,5k,5k,5l,5l,5m,d,d,4z,50,d,d,5c,d,d,d,d,d,d,d,d,d,5h,d,d,d,5j,d,d,d,5l,d,5n,5n,5n,5n,5n,5o,5o,5p,5p,5q,5q,5r,5r,5s,5s,5t,5t,5u,5u,5v,5v,5w,5w,5w,5w,5x,5n,5n,5n,d,5n,d,5o,5p,5p,5q,5q,d,5r,5s,5s,5t,5t,d,5u,d,5v,5w,5w,d,5w,d,d,d,d,d,d,d,d,d,d,d,d,d,5r,d,d,d,d,d,d,d,5v,d,d,d,5w,d,5y,5y,5y,5y,5y,5z,5z,5z,5z,60,60,61,61,62,62,63,63,d,64,65,65,65,65,65,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,d,60,d,61,d,62,d,63,d,64,d,65,d,d,65,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,d,60,d,61,d,62,d,63,d,64,d,65,d,d,d,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,60,60,d,61,d,62,63,63,d,64,65,65,65,65,65,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,60,60,61,61,62,62,63,63,d,64,65,65,65,65,65,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,60,60,61,61,62,62,63,63,64,d,65,65,65,65,65,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,60,60,61,61,d,62,63,63,d,64,65,65,65,65,65,65,d,d,d,d,5y,5y,d,5z,d,5z,60,60,d,61,d,62,63,63,d,64,65,65,d,65,d,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,d,60,61,61,d,62,63,63,d,64,65,65,d,65,65,65,d,5y,5y,5y,5y,d,d,5z,d,5z,60,60,d,61,d,62,63,63,d,64,d,65,d,d,65,65,d,d,d,5y,5y,5y,5z,5z,5z,5z,60,60,61,61,62,62,63,63,64,64,d,65,d,65,65,65,d,5y,5y,5y,5y,d,d,5z,5z,5z,d,60,61,61,d,62,63,63,d,64,d,65,65,65,d,65,66,5y,5y,5y,5y,5y,d,5z,5z,5z,d,60,61,61,62,62,63,63,64,d,d,65,65,65,65,65,67,d,d,5y,5y,d,d,5z,d,d,d,d,d,d,d,d,d,63,d,d,d,65,d,d,d,65,d,68,68,68,68,68,69,69,6a,6a,6a,6b,6c,6c,6c,6c,6d,6d,6d,6d,6e,6e,6e,6e,6e,6e,6f,6g,6g,68,d,68,d,69,6a,6a,6a,6b,d,6c,6c,6c,6d,6d,d,6d,d,6e,6e,6e,d,6e,d,d,d,d,d,d,d,d,d,d,d,d,d,6c,d,d,d,d,d,d,d,6e,d,d,d,6e,d,6h,6h,6h,6i,6i,6j,6j,6k,6k,6l,6l,6m,6m,6n,6o,6p,6p,d,6q,6r,6r,6s,6s,6t,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,d,6l,d,6m,d,6n,d,6p,d,6q,d,6r,d,d,6t,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,d,6l,d,6m,d,6n,d,6p,d,6q,d,6r,d,d,d,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,6l,6l,d,6m,d,6n,6p,6p,d,6q,6r,6r,6s,6s,6t,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,6l,6l,6m,6m,6n,6n,6p,6p,d,6q,6r,6r,6s,6s,6t,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,6l,6l,6m,6m,6n,6n,6p,6p,6q,d,6r,6r,6s,6s,6t,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,6l,6l,6m,6m,d,6n,6p,6p,d,6q,6r,6r,6s,6s,6t,6t,d,d,d,d,6i,6i,d,6j,d,6k,6l,6l,d,6m,d,6n,6p,6p,d,6q,6r,6r,d,6s,d,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,d,6l,6m,6m,d,6n,6p,6p,d,6q,6r,6r,d,6s,6t,6t,d,6h,6h,6h,6i,d,d,6j,d,6k,6l,6l,d,6m,d,6n,6p,6p,d,6q,d,6r,d,d,6t,6t,d,d,d,6h,6i,6i,6j,6j,6k,6k,6l,6l,6m,6m,6n,6n,6p,6p,6q,6q,d,6r,d,6s,6t,6t,d,6h,6h,6h,6i,d,d,6j,6k,6k,d,6l,6m,6m,d,6n,6p,6p,d,6q,d,6r,6s,6s,d,6t,6u,6h,6h,6h,6i,6i,d,6j,6k,6k,d,6l,6m,6m,6n,6n,6p,6p,6q,d,d,6r,6s,6s,6t,6t,6v,d,d,6h,6i,d,d,6j,d,d,d,d,d,d,d,d,d,6p,d,d,d,6r,d,d,d,6t,d,6w,6w,6w,6w,6w,6x,6y,6z,6z,6z,70,71,71,71,71,72,72,72,72,73,73,73,73,73,73,74,6w,6w,6w,d,6w,d,6y,6z,6z,6z,70,d,71,71,71,72,72,d,72,d,73,73,73,d,73,d,d,d,d,d,d,d,d,d,d,d,d,d,75,d,d,d,d,d,d,d,76,d,d,d,76,d,77,77,77,78,78,79,7a,7b,7b,7c,7c,7d,7d,7e,7e,7f,7f,d,7g,7h,7h,7h,7h,7h,7h,7i,77,77,77,78,78,79,7a,7b,7b,d,7c,d,7d,d,7e,d,7f,d,7g,d,7h,d,d,7h,7h,7i,77,77,77,78,78,79,7a,7b,7b,d,7c,d,7d,d,7e,d,7f,d,7g,d,7h,d,d,d,7h,7i,77,77,77,78,78,79,7a,7b,7b,7c,7c,d,7d,d,7e,7f,7f,d,7g,7h,7h,7h,7h,7h,7h,7i,77,77,77,78,78,79,7a,7b,7b,7c,7c,7d,7d,7e,7e,7f,7f,d,7g,7h,7h,7h,7h,7h,7h,7i,77,77,77,78,78,79,7a,7b,7b,7c,7c,7d,7d,7e,7e,7f,7f,7g,d,7h,7h,7h,7h,7h,7h,7i,77,77,77,78,78,79,7a,7b,7b,7c,7c,7d,7d,d,7e,7f,7f,d,7g,7h,7h,7h,7h,7h,7h,d,d,d,d,78,78,d,7a,d,7b,7c,7c,d,7d,d,7e,7f,7f,d,7g,7h,7h,d,7h,d,7h,7i,77,77,77,78,78,79,7a,7b,7b,d,7c,7d,7d,d,7e,7f,7f,d,7g,7h,7h,d,7h,7h,7h,d,77,77,77,78,d,d,7a,d,7b,7c,7c,d,7d,d,7e,7f,7f,d,7g,d,7h,d,d,7h,7h,d,d,d,77,78,78,79,7a,7b,7b,7c,7c,7d,7d,7e,7e,7f,7f,7g,7g,d,7h,d,7h,7h,7h,d,77,77,77,78,d,d,7a,7b,7b,d,7c,7d,7d,d,7e,7f,7f,d,7g,d,7h,7h,7h,d,7h,7i,77,77,77,78,78,d,7a,7b,7b,d,7c,7d,7d,7e,7e,7f,7f,7g,d,d,7h,7h,7h,7h,7h,7j,d,d,77,78,d,d,7a,d,d,d,d,d,d,d,d,d,7f,d,d,d,7h,d,d,d,7h,d,7k,7k,7k,7k,7k,7l,7m,7n,7n,7n,7o,7p,7p,7p,7p,7q,7q,7q,7q,7r,7r,7r,7r,7r,7r,7s,7t,7t,7t,d,7t,d,7u,7v,7v,7v,7w,d,7x,7x,7x,7y,7y,d,7y,d,7z,7z,7z,d,7z,d,d,d,d,d,d,d,d,d,d,d,d,d,80,d,d,d,d,d,d,d,81,d,d,d,81,d,82,82,82,83,83,84,85,86,86,87,87,88,88,89,89,8a,8a,d,8b,8c,8d,8d,8d,8d,8d,8e,82,82,82,83,83,84,85,86,86,d,87,d,88,d,89,d,8a,d,8b,d,8c,d,d,8c,8c,8f,82,82,82,83,83,84,85,86,86,d,87,d,88,d,89,d,8a,d,8b,d,8c,d,d,d,8c,8f,8g,8g,8g,8h,8h,8i,8j,8k,8k,8l,8l,d,8m,d,8n,8o,8o,d,8p,8q,8q,8q,8q,8q,8q,8r,82,82,82,83,83,84,85,86,86,87,87,88,88,89,89,8a,8a,d,8b,8c,8c,8c,8c,8c,8c,8f,82,82,82,83,83,84,85,86,86,87,87,88,88,89,89,8a,8a,8b,d,8c,8c,8c,8c,8c,8c,8f,82,82,82,83,83,84,85,86,86,87,87,88,88,d,89,8a,8a,d,8b,8c,8c,8c,8c,8c,8c,d,d,d,d,83,83,d,85,d,86,87,87,d,88,d,89,8a,8a,d,8b,8c,8c,d,8c,d,8c,8f,8s,8s,8s,8t,8t,8u,8v,8w,8w,d,8x,8y,8y,d,8z,90,90,d,91,92,92,d,92,92,92,d,8s,8s,8s,8t,d,d,8v,d,8w,8x,8x,d,8y,d,8z,90,90,d,91,d,92,d,d,92,92,d,d,d,8s,8t,8t,8u,8v,8w,8w,8x,8x,8y,8y,8z,8z,90,90,91,91,d,92,d,92,92,92,d,8s,8s,8s,8t,d,d,8v,8w,8w,d,8x,8y,8y,d,8z,90,90,d,91,d,92,92,92,d,92,93,8s,8s,8s,8t,8t,d,8v,8w,8w,d,8x,8y,8y,8z,8z,90,90,91,d,d,92,92,92,92,92,94,d,d,95,96,d,d,97,d,d,d,d,d,d,d,d,d,98,d,d,d,99,d,d,d,99,d,9a,9a,9a,9b,9b,9c,9c,9d,9d,9e,9e,9f,9f,9g,9g,9h,9h,9i,9i,9j,9j,9k,9k,9l,9l,9m,9a,9a,9a,d,9b,d,9c,9d,9d,9e,9e,d,9f,9g,9g,9h,9h,d,9i,d,9j,9k,9k,d,9l,d,d,d,d,d,d,d,d,d,d,d,d,d,9f,d,d,d,d,d,d,d,9j,d,d,d,9l,d,9n,9n,9n,9o,9o,9p,9p,9q,9q,9r,9r,9s,9s,9t,9t,9u,9u,d,9v,9w,9w,9x,9x,9y,9y,9y,9z,9z,9z,a0,a0,a1,a1,a2,a2,d,a3,d,a4,d,a5,d,a6,d,a7,d,a8,d,d,a9,a9,a9,9z,9z,9z,a0,a0,a1,a1,a2,a2,d,a3,d,a4,d,a5,d,a6,d,a7,d,a8,d,d,d,a9,a9,9z,9z,9z,a0,a0,a1,a1,a2,a2,a3,a3,d,a4,d,a5,a6,a6,d,a7,a8,a8,aa,aa,a9,a9,a9,ab,ab,ab,ac,ac,ad,ad,ae,ae,af,af,ag,ag,ah,ah,ai,ai,d,aj,ak,ak,al,al,am,am,am,9z,9z,9z,a0,a0,a1,a1,a2,a2,a3,a3,a4,a4,a5,a5,a6,a6,a7,d,a8,a8,aa,aa,a9,a9,a9,9z,9z,9z,a0,a0,a1,a1,a2,a2,a3,a3,a4,a4,d,a5,a6,a6,d,a7,a8,a8,aa,aa,a9,a9,d,d,d,d,a0,a0,d,a1,d,a2,a3,a3,d,a4,d,a5,a6,a6,d,a7,a8,a8,d,aa,d,a9,a9,9z,9z,9z,a0,a0,a1,a1,a2,a2,d,a3,a4,a4,d,a5,a6,a6,d,a7,a8,a8,d,aa,a9,a9,d,9z,9z,9z,a0,d,d,a1,d,a2,a3,a3,d,a4,d,a5,a6,a6,d,a7,d,a8,d,d,a9,a9,d,d,d,9z,a0,a0,a1,a1,a2,a2,a3,a3,a4,a4,a5,a5,a6,a6,a7,a7,d,a8,d,aa,a9,a9,d,9z,9z,9z,a0,d,d,a1,a2,a2,d,a3,a4,a4,d,a5,a6,a6,d,a7,d,a8,aa,aa,d,a9,a9,9z,9z,9z,a0,a0,d,a1,a2,a2,d,a3,a4,a4,a5,a5,a6,a6,a7,d,d,a8,aa,aa,a9,a9,an,d,d,9z,a0,d,d,a1,d,d,d,d,d,d,d,d,d,a6,d,d,d,a8,d,d,d,a9,d,ao,ao,ap,aq,aq,ar,as,at,at,au,au,av,av,aw,aw,ax,ax,ay,ay,az,az,b0,b0,b1,b1,b2,ao,ao,b3,d,aq,d,as,at,at,au,au,d,av,aw,aw,ax,ax,d,ay,d,az,b0,b0,d,b1,d,d,d,d,d,d,d,d,d,d,d,d,d,av,d,d,d,d,d,d,d,az,d,d,d,b1,d,b4,b4,b4,b5,b5,b6,b6,b7,b7,b8,b8,b9,b9,ba,ba,bb,bb,d,bc,bd,bd,be,be,bf,bf,bg,b4,b4,b4,b5,b5,b6,b6,b7,b7,d,b8,d,b9,d,ba,d,bb,d,bc,d,bd,d,d,bf,bf,bg,b4,b4,b4,b5,b5,b6,b6,b7,bh,d,b8,d,b9,d,ba,d,bb,d,bc,d,bd,d,d,d,bf,bg,b4,b4,b4,b5,b5,b6,b6,b7,b7,b8,b8,d,b9,d,ba,bb,bb,d,bc,bd,bd,be,be,bf,bf,bg,bi,bi,bi,bj,bj,bk,bk,bl,bl,bm,bm,bn,bn,bo,bo,bp,bp,d,bq,br,br,bs,bs,bt,bt,bu,b4,b4,b4,b5,b5,b6,b6,b7,b7,b8,b8,b9,b9,ba,ba,bb,bb,bc,d,bd,bd,be,be,bf,bf,bg,b4,b4,b4,b5,b5,b6,b6,b7,b7,b8,b8,b9,b9,d,ba,bb,bb,d,bc,bd,bd,be,be,bf,bf,d,d,d,d,b5,b5,d,b6,d,b7,b8,b8,d,b9,d,ba,bb,bb,d,bc,bd,bd,d,be,d,bf,bg,bi,bi,bi,bj,bj,bk,bk,bl,bl,d,bm,bn,bn,d,bo,bv,bp,d,bq,br,br,d,bs,bt,bt,d,bi,bi,bi,bj,d,d,bk,d,bl,bm,bm,d,bn,d,bo,bp,bp,d,bq,d,br,d,d,bt,bt,d,d,d,bi,bj,bj,bk,bk,bl,bl,bm,bm,bn,bn,bo,bo,bp,bp,bq,bq,d,br,d,bs,bt,bt,d,bi,bi,bi,bj,d,d,bk,bl,bl,d,bm,bn,bn,d,bo,bp,bp,d,bq,d,br,bs,bs,d,bt,bu,bi,bi,bi,bj,bj,d,bk,bl,bl,d,bm,bn,bn,bo,bo,bp,bp,bq,d,d,br,bs,bs,bt,bt,bw,d,d,b4,b5,d,d,b6,d,d,d,d,d,d,d,d,d,bb,d,d,d,bd,d,d,d,bf,d,bx,bx,bx,bx,bx,bx,bx,by,by,by,bz,bz,bz,bz,bz,c0,c0,c0,c0,c0,c0,c0,c0,c0,c0,c1,c2,c2,c2,d,c2,d,c2,c3,c3,c3,c4,d,c4,c4,c4,c5,c5,d,c5,d,c5,c5,c5,d,c5,d,d,d,d,d,d,d,d,d,d,d,d,d,bz,d,d,d,d,d,d,d,c0,d,d,d,c0,d,c6,c6,c6,c6,c6,c6,c6,c7,c7,c7,c7,c7,c7,c7,c7,c8,c8,d,c8,c8,c8,c8,c8,c8,c8,c9,ca,ca,ca,ca,ca,ca,ca,cb,cb,d,cb,d,cb,d,cb,d,cc,d,cc,d,cc,d,d,cc,cc,cd,c6,c6,c6,c6,c6,c6,c6,c7,c7,d,c7,d,c7,d,c7,d,c8,d,c8,d,c8,d,d,d,c8,c9,ce,ce,ce,ce,ce,ce,ce,cf,cf,cf,cf,d,cf,d,cf,cg,cg,d,cg,cg,cg,cg,cg,cg,cg,ch,c6,c6,c6,c6,c6,c6,c6,c7,c7,c7,c7,c7,c7,c7,c7,c8,c8,d,c8,c8,c8,c8,c8,c8,c8,c9,c6,c6,c6,c6,c6,c6,c6,c7,c7,c7,c7,c7,c7,c7,c7,c8,c8,c8,d,c8,c8,c8,c8,c8,c8,c9,c6,c6,c6,c6,c6,c6,c6,c7,c7,c7,c7,c7,c7,d,c7,c8,c8,d,c8,c8,c8,c8,c8,c8,c8,d,d,d,d,c6,c6,d,c6,d,c7,c7,c7,d,c7,d,c7,c8,c8,d,c8,c8,c8,d,c8,d,c8,c9,ci,ci,ci,ci,ci,ci,ci,cj,cj,d,cj,cj,cj,d,cj,ck,ck,d,ck,ck,ck,d,ck,ck,ck,d,ci,ci,ci,ci,d,d,ci,d,cj,cj,cj,d,cj,d,cj,ck,ck,d,ck,d,ck,d,d,ck,ck,d,d,d,ci,ci,ci,ci,ci,cj,cj,cj,cj,cj,cj,cj,cj,ck,ck,ck,ck,d,ck,d,ck,ck,ck,d,ci,ci,ci,ci,d,d,ci,cj,cj,d,cj,cj,cj,d,cj,ck,ck,d,ck,d,ck,ck,ck,d,ck,cl,ci,ci,ci,ci,ci,d,ci,cj,cj,d,cj,cj,cj,cj,cj,ck,ck,ck,d,d,ck,ck,ck,ck,ck,cm,d,d,ci,ci,d,d,ci,d,d,d,d,d,d,d,d,d,ck,d,d,d,ck,d,d,d,ck,d,cn,cn,cn,cn,cn,cn,cn,co,co,co,cp,cp,cp,cp,cp,cq,cq,cq,cq,cq,cr,cr,cr,cr,cr,cs,cn,cn,cn,d,ct,d,ct,cu,cv,cv,cw,d,cw,cw,cw,cx,cx,d,cx,d,cy,cy,cy,d,cy,d,d,d,d,d,d,d,d,d,d,d,d,d,cp,d,d,d,d,d,d,d,cq,d,d,d,cq,d,cz,cz,cz,cz,d0,d0,d0,d1,d2,d2,d2,d2,d2,d2,d3,d4,d4,d,d4,d4,d4,d4,d4,d4,d4,d5,d6,d6,d6,d6,d7,d7,d7,d8,d9,d,d9,d,d9,d,d9,d,da,d,da,d,da,d,d,da,da,db,cz,cz,cz,cz,d0,d0,d0,d1,d2,d,d2,d,d2,d,d3,d,d4,d,d4,d,d4,d,d,d,d4,d5,cz,cz,cz,cz,dc,dc,dc,d2,dd,dd,dd,d,dd,d,dd,de,de,d,de,de,de,de,de,de,df,dg,cz,cz,cz,cz,d0,d0,d0,d1,d2,d2,d2,d2,d2,d2,d3,d4,d4,d,d4,d4,d4,d4,d4,d4,d4,d5,cz,cz,cz,cz,d0,d0,d0,d1,d2,d2,d2,d2,d2,d2,d2,dh,dh,dh,d,dh,dh,dh,dh,dh,dh,di,cz,cz,cz,cz,d0,d0,d0,d1,d2,d2,d2,d2,d2,d,d2,dh,dh,d,dh,dh,dh,dh,dh,dh,dh,d,d,d,d,cz,d0,d,d0,d,d2,d2,d2,d,d2,d,d2,dh,dh,d,dh,dh,dh,d,dh,d,dh,di,cz,cz,cz,cz,cz,cz,cz,dj,dj,d,dj,dj,dj,d,dj,dk,dk,d,dk,dk,dk,d,dk,dk,dk,d,cz,cz,cz,cz,d,d,cz,d,dj,dj,dj,d,dj,d,dj,dk,dk,d,dk,d,dk,d,d,dk,dk,d,d,d,cz,cz,cz,cz,cz,dj,dj,dj,dj,dj,dj,dj,dj,dk,dk,dk,dk,d,dk,d,dk,dk,dk,d,cz,cz,cz,cz,d,d,cz,dj,dj,d,dj,dj,dj,d,dj,dk,dk,d,dk,d,dk,dk,dk,d,dk,dl,cz,cz,cz,cz,cz,d,cz,dj,dj,d,dj,dj,dj,dj,dj,dk,dk,dk,d,d,dk,dk,dk,dk,dk,dm,d,d,cz,cz,d,d,cz,d,d,d,d,d,d,d,d,d,dk,d,d,d,dk,d,d,d,dk,d,dn,dn,dn,dn,dn,dn,dn,do,do,do,dp,dp,dp,dp,dp,dq,dq,dq,dq,dq,dr,dr,dr,dr,dr,ds,dn,dn,dn,d,dt,d,dt,du,dv,dv,dw,d,dw,dw,dw,dx,dx,d,dx,d,dy,dy,dy,d,dy,d,d,d,d,d,d,d,d,d,d,d,d,d,dp,d,d,d,d,d,d,d,dz,d,d,d,dz,d,e0,e0,e0,e0,e1,e1,e1,e2,e3,e3,e3,e3,e3,e3,e4,e5,e5,d,e5,e5,e5,e5,e5,e5,e6,e7,e8,e8,e8,e8,e9,e9,e9,ea,eb,d,eb,d,eb,d,eb,d,ec,d,ec,d,ec,d,d,ec,ec,ed,ee,ee,ee,ee,ef,ef,ef,eg,eh,d,eh,d,eh,d,eh,d,ei,d,ei,d,ei,d,d,d,ei,ej,e0,e0,e0,e0,ee,ee,ee,e3,eh,eh,ek,d,el,d,em,en,en,d,eo,eo,eo,eo,eo,eo,ep,eq,e0,e0,e0,e0,e1,e1,e1,e2,e3,e3,e3,e3,e3,e3,ea,er,er,d,er,er,er,er,er,er,er,es,e0,e0,e0,e0,e1,e1,e1,e2,e3,e3,e3,e3,e3,e3,e3,et,et,et,d,et,et,et,et,et,et,eu,e0,e0,e0,e0,e1,e1,e1,e2,e3,e3,e3,e3,e3,d,e3,et,et,d,et,et,et,et,et,et,et,d,d,d,d,e0,e1,d,e1,d,e3,e3,e3,d,e3,d,e3,et,et,d,et,et,et,d,et,d,et,eu,ev,ev,ev,ev,ev,ev,ev,ew,ew,d,ew,ew,ew,d,ew,ex,ex,d,ex,ex,ex,d,ex,ex,ex,d,ev,ev,ev,ev,d,d,ev,d,ew,ew,ew,d,ew,d,ew,ex,ex,d,ex,d,ex,d,d,ex,ex,d,d,d,ev,ev,ev,ev,ev,ew,ew,ew,ew,ew,ew,ew,ew,ex,ex,ex,ex,d,ex,d,ex,ex,ex,d,ev,ev,ev,ev,d,d,ev,ew,ew,d,ew,ew,ew,d,ew,ex,ex,d,ex,d,ex,ex,ex,d,ex,ey,ev,ev,ev,ev,ev,d,ev,ew,ew,d,ew,ew,ew,ew,ew,ex,ex,ex,d,d,ex,ex,ex,ex,ex,ez,d,d,e0,e0,d,d,e0,d,d,d,d,d,d,d,d,d,f0,d,d,d,f0,d,d,d,f0,d,9a,9a,9a,9b,9b,9c,9c,9d,9d,9e,9e,9f,9f,9g,9g,9h,9h,9i,9i,9j,9j,9k,9k,9l,9l,9m,9a,9a,9a,d,9b,d,9c,9d,9d,9e,9e,d,9f,9g,9g,9h,9h,d,9i,d,9j,9k,9k,d,9l,d,d,d,d,d,d,d,d,d,d,d,d,d,9f,d,d,d,d,d,d,d,9j,d,d,d,9l,d,9n,9n,9n,9o,9o,9p,9p,9q,9q,9r,9r,9s,9s,9t,9t,9u,9u,d,9v,9w,9w,9x,9x,9y,9y,9y,9z,9z,9z,a0,a0,a1,a1,a2,a2,d,a3,d,a4,d,a5,d,a6,d,a7,d,a8,d,d,a9,a9,a9,9z,9z,9z,a0,a0,a1,a1,a2,a2,d,a3,d,a4,d,a5,d,a6,d,a7,d,a8,d,d,d,a9,a9,9z,9z,9z,a0,a0,a1,a1,a2,a2,a3,a3,d,a4,d,a5,a6,a6,d,a7,a8,a8,aa,aa,a9,a9,a9,ab,ab,ab,ac,ac,ad,ad,ae,ae,af,af,ag,ag,ah,ah,ai,ai,d,aj,ak,ak,al,al,am,am,am,9z,9z,9z,a0,a0,a1,a1,a2,a2,a3,a3,a4,a4,a5,a5,a6,a6,a7,d,a8,a8,aa,aa,a9,a9,a9,9z,9z,9z,a0,a0,a1,a1,a2,a2,a3,a3,a4,a4,d,a5,a6,a6,d,a7,a8,a8,aa,aa,a9,a9,d,d,d,d,a0,a0,d,a1,d,a2,a3,a3,d,a4,d,a5,a6,a6,d,a7,a8,a8,d,aa,d,a9,a9,9z,9z,9z,a0,a0,a1,a1,a2,a2,d,a3,a4,a4,d,a5,a6,a6,d,a7,a8,a8,d,aa,a9,a9,d,9z,9z,9z,a0,d,d,a1,d,a2,a3,a3,d,a4,d,a5,a6,a6,d,a7,d,a8,d,d,a9,a9,d,d,d,9z,a0,a0,a1,a1,a2,a2,a3,a3,a4,a4,a5,a5,a6,a6,a7,a7,d,a8,d,aa,a9,a9,d,9z,9z,9z,a0,d,d,a1,a2,a2,d,a3,a4,a4,d,a5,a6,a6,d,a7,d,a8,aa,aa,d,a9,a9,9z,9z,9z,a0,a0,d,a1,a2,a2,d,a3,a4,a4,a5,a5,a6,a6,a7,d,d,a8,aa,aa,a9,a9,an,d,d,9z,a0,d,d,a1,d,d,d,d,d,d,d,d,d,a6,d,d,d,a8,d,d,d,a9,d,ao,ao,ap,aq,aq,ar,as,at,at,au,au,av,av,aw,aw,ax,ax,ay,ay,az,az,b0,b0,b1,b1,b2,ao,ao,ap,d,aq,d,as,at,at,au,au,d,av,aw,aw,ax,ax,d,ay,d,az,b0,b0,d,b1,d,d,d,d,d,d,d,d,d,d,d,d,d,av,d,d,d,d,d,d,d,az,d,d,d,b1,d,b4,b4,b4,b5,b5,b6,b6,b7,b7,b8,b8,b9,b9,ba,ba,bb,bb,d,bc,bd,bd,be,be,bf,bf,bg,b4,b4,b4,b5,b5,b6,b6,b7,b7,d,b8,d,b9,d,ba,d,bb,d,bc,d,bd,d,d,bf,bf,bg,b4,b4,b4,b5,b5,b6,b6,b7,b7,d,b8,d,b9,d,ba,d,bb,d,bc,d,bd,d,d,d,bf,bg,b4,b4,b4,b5,b5,b6,b6,b7,b7,b8,b8,d,b9,d,ba,bb,bb,d,bc,bd,bd,be,be,bf,bf,bg,bi,bi,bi,bj,bj,bk,bk,bl,bl,bm,bm,bn,bn,bo,bo,bp,bp,d,bq,br,br,bs,bs,bt,bt,bu,b4,b4,b4,b5,b5,b6,b6,b7,b7,b8,b8,b9,b9,ba,ba,bb,bb,bc,d,bd,bd,be,be,bf,bf,bg,b4,b4,b4,b5,b5,b6,b6,b7,b7,b8,b8,b9,b9,d,ba,bb,bb,d,bc,bd,bd,be,be,bf,bf,d,d,d,d,b5,b5,d,b6,d,b7,b8,b8,d,b9,d,ba,bb,bb,d,bc,bd,bd,d,be,d,bf,bg,bi,bi,bi,bj,bj,bk,bk,bl,bl,d,bm,bn,bn,d,bo,bp,bp,d,bq,br,br,d,bs,bt,bt,d,bi,bi,bi,bj,d,d,bk,d,bl,bm,bm,d,bn,d,bo,bp,bp,d,bq,d,br,d,d,bt,bt,d,d,d,bi,bj,bj,bk,bk,bl,bl,bm,bm,bn,bn,bo,bo,bp,bp,bq,bq,d,br,d,bs,bt,bt,d,bi,bi,bi,bj,d,d,bk,bl,bl,d,bm,bn,bn,d,bo,bp,bp,d,bq,d,br,bs,bs,d,bt,bu,bi,bi,bi,bj,bj,d,bk,bl,bl,d,bm,bn,bn,bo,bo,bp,bp,bq,d,d,br,bs,bs,bt,bt,bw,d,d,b4,b5,d,d,b6,d,d,d,d,d,d,d,d,d,bb,d,d,d,bd,d,d,d,bf,d,bx,bx,bx,bx,bx,bx,bx,by,by,by,bz,bz,bz,bz,bz,c0,c0,c0,c0,c0,c0,c0,c0,c0,c0,c1,c2,c2,c2,d,c2,d,c2,c3,c3,c3,c4,d,c4,c4,c4,c5,c5,d,c5,d,c5,c5,c5,d,c5,d,d,d,d,d,d,d,d,d,d,d,d,d,bz,d,d,d,d,d,d,d,c0,d,d,d,c0,d,c6,c6,c6,c6,c6,c6,c6,c7,c7,c7,c7,c7,c7,c7,c7,c8,c8,d,c8,c8,c8,c8,c8,c8,c8,c9,ca,ca,ca,ca,ca,ca,ca,cb,cb,d,cb,d,cb,d,cb,d,cc,d,cc,d,cc,d,d,cc,cc,cd,c6,c6,c6,c6,c6,c6,c6,c7,c7,d,c7,d,c7,d,c7,d,c8,d,c8,d,c8,d,d,d,c8,c9,ce,ce,ce,ce,ce,ce,ce,cf,cf,cf,cf,d,cf,d,cf,cg,cg,d,cg,cg,cg,cg,cg,cg,cg,ch,c6,c6,c6,c6,c6,c6,c6,c7,c7,c7,c7,c7,c7,c7,c7,c8,c8,d,c8,c8,c8,c8,c8,c8,c8,c9,c6,c6,c6,c6,c6,c6,c6,c7,c7,c7,c7,c7,c7,c7,c7,c8,c8,c8,d,c8,c8,c8,c8,c8,c8,c9,c6,c6,c6,c6,c6,c6,c6,c7,c7,c7,c7,c7,c7,d,c7,c8,c8,d,c8,c8,c8,c8,c8,c8,c8,d,d,d,d,c6,c6,d,c6,d,c7,c7,c7,d,c7,d,c7,c8,c8,d,c8,c8,c8,d,c8,d,c8,c9,ci,ci,ci,ci,ci,ci,ci,cj,cj,d,cj,cj,cj,d,cj,ck,ck,d,ck,ck,ck,d,ck,ck,ck,d,ci,ci,ci,ci,d,d,ci,d,cj,cj,cj,d,cj,d,cj,ck,ck,d,ck,d,ck,d,d,ck,ck,d,d,d,ci,ci,ci,ci,ci,cj,cj,cj,cj,cj,cj,cj,cj,ck,ck,ck,ck,d,ck,d,ck,ck,ck,d,ci,ci,ci,ci,d,d,ci,cj,cj,d,cj,cj,cj,d,cj,ck,ck,d,ck,d,ck,ck,ck,d,ck,cl,ci,ci,ci,ci,ci,d,ci,cj,cj,d,cj,cj,cj,cj,cj,ck,ck,ck,d,d,ck,ck,ck,ck,ck,cm,d,d,ci,ci,d,d,ci,d,d,d,d,d,d,d,d,d,ck,d,d,d,ck,d,d,d,ck,d,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,4z,4z,4z,50,50,51,51,52,52,53,53,54,54,55,55,56,56,57,57,58,58,59,59,5a,5a,5b,4z,4z,4z,d,50,d,51,52,52,53,53,d,54,55,55,56,56,d,57,d,58,59,59,d,5a,d,d,d,d,d,d,d,d,d,d,d,d,d,54,d,d,d,d,d,d,d,58,d,d,d,5a,d,4z,4z,4z,50,50,5c,5c,5d,5d,5e,5e,5f,5f,5g,5g,5h,5h,d,5i,5j,5j,5k,5k,5l,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,d,5e,d,5f,d,5g,d,5h,d,5i,d,5j,d,d,5l,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,d,5e,d,5f,d,5g,d,5h,d,5i,d,5j,d,d,d,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,5e,5e,d,5f,d,5g,5h,5h,d,5i,5j,5j,5k,5k,5l,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,5e,5e,5f,5f,5g,5g,5h,5h,d,5i,5j,5j,5k,5k,5l,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,5e,5e,5f,5f,5g,5g,5h,5h,5i,d,5j,5j,5k,5k,5l,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,5e,5e,5f,5f,d,5g,5h,5h,d,5i,5j,5j,5k,5k,5l,5l,d,d,d,d,50,50,d,5c,d,5d,5e,5e,d,5f,d,5g,5h,5h,d,5i,5j,5j,d,5k,d,5l,5l,4z,4z,4z,50,50,5c,5c,5d,5d,d,5e,5f,5f,d,5g,5h,5h,d,5i,5j,5j,d,5k,5l,5l,d,4z,4z,4z,50,d,d,5c,d,5d,5e,5e,d,5f,d,5g,5h,5h,d,5i,d,5j,d,d,5l,5l,d,d,d,4z,50,50,5c,5c,5d,5d,5e,5e,5f,5f,5g,5g,5h,5h,5i,5i,d,5j,d,5k,5l,5l,d,4z,4z,4z,50,d,d,5c,5d,5d,d,5e,5f,5f,d,5g,5h,5h,d,5i,d,5j,5k,5k,d,5l,5l,4z,4z,4z,50,50,d,5c,5d,5d,d,5e,5f,5f,5g,5g,5h,5h,5i,d,d,5j,5k,5k,5l,5l,5m,d,d,4z,50,d,d,5c,d,d,d,d,d,d,d,d,d,5h,d,d,d,5j,d,d,d,5l,d,5n,5n,5n,5n,5n,5o,5o,5p,5p,5q,5q,5r,5r,5s,5s,5t,5t,5u,5u,5v,5v,5w,5w,5w,5w,5x,5n,5n,5n,d,5n,d,5o,5p,5p,5q,5q,d,5r,5s,5s,5t,5t,d,5u,d,5v,5w,5w,d,5w,d,d,d,d,d,d,d,d,d,d,d,d,d,5r,d,d,d,d,d,d,d,5v,d,d,d,5w,d,5y,5y,5y,5y,5y,5z,5z,5z,5z,60,60,61,61,62,62,63,63,d,64,65,65,65,65,65,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,d,60,d,61,d,62,d,63,d,64,d,65,d,d,65,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,d,60,d,61,d,62,d,63,d,64,d,65,d,d,d,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,60,60,d,61,d,62,63,63,d,64,65,65,65,65,65,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,60,60,61,61,62,62,63,63,d,64,65,65,65,65,65,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,60,60,61,61,62,62,63,63,64,d,65,65,65,65,65,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,60,60,61,61,d,62,63,63,d,64,65,65,65,65,65,65,d,d,d,d,5y,5y,d,5z,d,5z,60,60,d,61,d,62,63,63,d,64,65,65,d,65,d,65,66,5y,5y,5y,5y,5y,5z,5z,5z,5z,d,60,61,61,d,62,63,63,d,64,65,65,d,65,65,65,d,5y,5y,5y,5y,d,d,5z,d,5z,60,60,d,61,d,62,63,63,d,64,d,65,d,d,65,65,d,d,d,5y,5y,5y,5z,5z,5z,5z,60,60,61,61,62,62,63,63,64,64,d,65,d,65,65,65,d,5y,5y,5y,5y,d,d,5z,5z,5z,d,60,61,61,d,62,63,63,d,64,d,65,65,65,d,65,66,5y,5y,5y,5y,5y,d,5z,5z,5z,d,60,61,61,62,62,63,63,64,d,d,65,65,65,65,65,67,d,d,5y,5y,d,d,5z,d,d,d,d,d,d,d,d,d,63,d,d,d,65,d,d,d,65,d,68,68,68,68,68,69,69,6a,6a,6a,6b,6c,6c,6c,6c,6d,6d,6d,6d,6e,6e,6e,6e,6e,6e,6f,68,68,68,d,68,d,69,6a,6a,6a,6b,d,6c,6c,6c,6d,6d,d,6d,d,6e,6e,6e,d,6e,d,d,d,d,d,d,d,d,d,d,d,d,d,6c,d,d,d,d,d,d,d,6e,d,d,d,6e,d,6h,6h,6h,6i,6i,6j,6j,6k,6k,6l,6l,f1,6m,6n,6n,6p,6p,d,6q,6r,6r,6s,6s,6t,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,d,6l,d,6m,d,6n,d,6p,d,6q,d,6r,d,d,6t,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,d,6l,d,6m,d,6n,d,6p,d,6q,d,6r,d,d,d,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,6l,6l,d,6m,d,6n,6p,6p,d,6q,6r,6r,6s,6s,6t,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,6l,6l,6m,6m,6n,6n,6p,6p,d,6q,6r,6r,6s,6s,6t,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,6l,6l,6m,6m,6n,6n,6p,6p,6q,d,6r,6r,6s,6s,6t,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,6l,6l,6m,6m,d,6n,6p,6p,d,6q,6r,6r,6s,6s,6t,6t,d,d,d,d,6i,6i,d,6j,d,6k,6l,6l,d,6m,d,6n,6p,6p,d,6q,6r,6r,d,6s,d,6t,6u,6h,6h,6h,6i,6i,6j,6j,6k,6k,d,6l,6m,6m,d,6n,6p,6p,d,6q,6r,6r,d,6s,6t,6t,d,6h,6h,6h,6i,d,d,6j,d,6k,6l,6l,d,6m,d,6n,6p,6p,d,6q,d,6r,d,d,6t,6t,d,d,d,6h,6i,6i,6j,6j,6k,6k,6l,6l,6m,6m,6n,6n,6p,6p,6q,6q,d,6r,d,6s,6t,6t,d,6h,6h,6h,6i,d,d,6j,6k,6k,d,6l,6m,6m,d,6n,6p,6p,d,6q,d,6r,6s,6s,d,6t,6u,6h,6h,6h,6i,6i,d,6j,6k,6k,d,6l,6m,6m,6n,6n,6p,6p,6q,d,d,6r,6s,6s,6t,6t,6v,d,d,6h,6i,d,d,6j,d,d,d,d,d,d,d,d,d,6p,d,d,d,6r,d,d,d,6t,d,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-","B":[0,9,10,19,20,29,30,39,40,49,50,59,60,69,70,79,80,89,90,99,100,109,110,119,200,250],"OG":{"RED":{"RARE":[0.1,0.01],"EPIC":[0.1,0.01],"UNIQUE":[0.1,0.01],"LEGENDARY":[0.1,0.01]},"POTENTIAL":{"RARE":[0.2,0.05],"EPIC":[0.2,0.05],"UNIQUE":[0.2,0.05],"LEGENDARY":[0.2,0.05]},"ADDI":{"RARE":[0.019608,0.019608],"EPIC":[0.047619,0.047619],"UNIQUE":[0.019608,0.019608],"LEGENDARY":[0.004975,0.004975]},"ADDI_POTENTIAL":{"RARE":[0.019608,0.019608],"EPIC":[0.047619,0.047619],"UNIQUE":[0.019608,0.019608],"LEGENDARY":[0.004975,0.004975]},"STRANGE":{"RARE":[0.000999,0.000999],"EPIC":[0.009901,0.009901]},"MASTER":{"RARE":[0.166667,0.166667],"EPIC":[0.047619,0.047619],"UNIQUE":[0.011858,0.011858]},"ARTISAN":{"RARE":[0.166667,0.166667],"EPIC":[0.079994,0.079994],"UNIQUE":[0.016959,0.016959],"LEGENDARY":[0.001996,0.001996]},"STRANGE_ADDI":{"RARE":[0.019608,0.019608],"EPIC":[0.004,0.004]}},"GU":{"RED|RARE":{"ceil":25,"probability":0.060000002444},"RED|EPIC":{"ceil":83,"probability":0.018},"RED|UNIQUE":{"ceil":500,"probability":0.003},"POTENTIAL|RARE":{"ceil":10,"probability":0.150000001275},"POTENTIAL|EPIC":{"ceil":42,"probability":0.035},"POTENTIAL|UNIQUE":{"ceil":107,"probability":0.014},"ADDI|RARE":{"ceil":31,"probability":0.047619},"ADDI|EPIC":{"ceil":76,"probability":0.019608},"ADDI|UNIQUE":{"ceil":214,"probability":0.007},"ADDI_POTENTIAL|RARE":{"ceil":62,"probability":0.02381},"ADDI_POTENTIAL|EPIC":{"ceil":152,"probability":0.009804},"ADDI_POTENTIAL|UNIQUE":{"ceil":214,"probability":0.007},"STRANGE|RARE":{"probability":0.009901},"MASTER|RARE":{"probability":0.047619},"MASTER|EPIC":{"probability":0.011858},"ARTISAN|RARE":{"probability":0.079994},"ARTISAN|EPIC":{"probability":0.016959},"ARTISAN|UNIQUE":{"probability":0.001996},"STRANGE_ADDI|RARE":{"probability":0.004}},"EQ":["무기","보조무기","엠블렘","모자","상의","하의","장갑","신발","망토","벨트","어깨장식","얼굴장식","눈장식","귀고리","반지","펜던트","하트"],"MESU_EQ":["무기","보조무기(포스실드, 소울링 제외)","엠블렘","모자","상의","하의","장갑","신발","망토","벨트","어깨장식","얼굴장식","눈장식","귀고리","반지","펜던트","기계심장"],"FAM":[["RED","POTENTIAL"],["ADDI","ADDI_POTENTIAL"],["ARTISAN","MASTER"],["STRANGE"],["STRANGE_ADDI"]]};
+  var POT = (function () {
+    var P = POT_PACK;
+    var GRADE_KEYS = ["RARE", "EPIC", "UNIQUE", "LEGENDARY"];
+    var GRADE_NM = { RARE: "레어", EPIC: "에픽", UNIQUE: "유니크", LEGENDARY: "레전드리" };
+    var GR_PACK = ["NORMAL", "RARE", "EPIC", "UNIQUE", "LEGENDARY"];
+    var METHODS = [
+      { k: "RED", n: "레드 큐브", ico: "🟥", fam: 0 },
+      { k: "POTENTIAL", n: "잠재능력 재설정/블랙 큐브", ico: "🔮", fam: 0 },
+      { k: "ADDI", n: "에디셔널 큐브/화이트 에디셔널 큐브", ico: "🟩", fam: 1 },
+      { k: "ADDI_POTENTIAL", n: "에디셔널 잠재능력 재설정", ico: "🍀", fam: 1 },
+      { k: "STRANGE", n: "수상한 큐브", ico: "⬜", fam: 3 },
+      { k: "MASTER", n: "실버 큐브/장인의 큐브", ico: "🟨", fam: 2 },
+      { k: "ARTISAN", n: "골드 큐브/명장의 큐브", ico: "🟧", fam: 2 },
+      { k: "STRANGE_ADDI", n: "브론즈 에디셔널 큐브/수상한 에디셔널 큐브", ico: "🟫", fam: 4 }
+    ];
+    var MBY = {}; (function () { for (var i = 0; i < METHODS.length; i++) MBY[METHODS[i].k] = METHODS[i]; })();
+    var R_ALLOW = {
+      RED: ["RARE", "EPIC", "UNIQUE"], POTENTIAL: ["RARE", "EPIC", "UNIQUE"],
+      ADDI: ["RARE", "EPIC", "UNIQUE"], ADDI_POTENTIAL: ["RARE", "EPIC", "UNIQUE"],
+      STRANGE: ["RARE"], MASTER: ["RARE", "EPIC"], ARTISAN: ["RARE", "EPIC", "UNIQUE"], STRANGE_ADDI: ["RARE"]
+    };
+    var D_ALLOW = {
+      RED: ["RARE", "EPIC", "UNIQUE", "LEGENDARY"], POTENTIAL: ["RARE", "EPIC", "UNIQUE", "LEGENDARY"],
+      ADDI: ["RARE", "EPIC", "UNIQUE", "LEGENDARY"], ADDI_POTENTIAL: ["RARE", "EPIC", "UNIQUE", "LEGENDARY"],
+      STRANGE: ["RARE", "EPIC"], MASTER: ["RARE", "EPIC", "UNIQUE"],
+      ARTISAN: ["RARE", "EPIC", "UNIQUE", "LEGENDARY"], STRANGE_ADDI: ["RARE", "EPIC"]
+    };
+    var ADDI_M = { ADDI: 1, ADDI_POTENTIAL: 1, STRANGE_ADDI: 1 };
+    var STAT_NM = {
+      "STR%": "STR %", "DEX%": "DEX %", "INT%": "INT %", "LUK%": "LUK %", "HP%": "최대 HP %", "공%": "공격력 %", "마%": "마력 %",
+      "뎀%": "데미지", "올%": "올스탯 %", "방무": "방어율 무시", "보공": "보스 몬스터 데미지", "크뎀": "크리티컬 데미지", "크확": "크리티컬 확률",
+      "쿨감": "재사용 대기시간(초)", "드롭": "아이템 드롭률", "메획": "메소 획득량",
+      "STR9": "9레벨당 STR", "DEX9": "9레벨당 DEX", "INT9": "9레벨당 INT", "LUK9": "9레벨당 LUK",
+      "STR": "STR", "DEX": "DEX", "INT": "INT", "LUK": "LUK", "HP": "최대 HP", "공": "공격력", "마": "마력", "올F": "올스탯"
+    };
+    function pLabel(c, v) {
+      var PNM = { "STR%": "STR", "DEX%": "DEX", "INT%": "INT", "LUK%": "LUK", "HP%": "최대 HP", "공%": "공격력", "마%": "마력", "뎀%": "데미지", "올%": "올스탯", "크뎀": "크리티컬 데미지", "크확": "크리티컬 확률", "드롭": "아이템 드롭률", "메획": "메소 획득량" };
+      switch (c) {
+        case "STR%": case "DEX%": case "INT%": case "LUK%": case "HP%": case "공%": case "마%": case "뎀%": case "올%": case "크뎀": case "크확": case "드롭": case "메획":
+          return PNM[c] + " +" + v + "%";
+        case "방무": return "몬스터 방어율 무시 +" + v + "%";
+        case "보공": return "보스 몬스터 공격 시 데미지 +" + v + "%";
+        case "쿨감": return "모든 스킬 재사용 대기시간 -" + v + "초";
+        case "STR9": case "DEX9": case "INT9": case "LUK9": return "캐릭터 기준 9레벨 당 " + c.slice(0, 3) + " +" + v;
+        case "STR": case "DEX": case "INT": case "LUK": case "HP": case "공": case "마": case "올F": return (c === "HP" ? "최대 HP" : (c === "공" ? "공격력" : (c === "마" ? "마력" : (c === "올F" ? "올스탯" : c)))) + " +" + v;
+      }
+      return c + " +" + v;
+    }
+    /* U 압축 해제 */
+    var UT = [];
+    (function () {
+      var arr = P.U.split(";"), i, j;
+      for (i = 0; i < arr.length; i++) {
+        var s = arr[i].split("|"), D = Number(s[0]), items = [];
+        if (s[1]) {
+          var its = s[1].split(",");
+          for (j = 0; j < its.length; j++) { var a = its[j].split("."); items.push({ c: P.codes[Number(a[0])], v: Number(a[1]), w: Number(a[2]) }); }
+        }
+        UT.push({ D: D, items: items, junk: Number(s[2]), excl: Number(s[3]) });
+      }
+    })();
+    var MAP = P.M.split(",");
+    var BIDX = {}; (function () { for (var i = 0; i < P.B.length; i++) BIDX[String(P.B[i])] = i; })();
+    function bucketOf(level) {
+      var e = Math.round(Number(level)); if (!isFinite(e)) e = 200; e = Math.max(0, Math.min(350, e));
+      if (e === 0) return 9;
+      if (e < 120) return e % 10 === 0 ? e : 10 * Math.floor(e / 10) + 9;
+      if (e <= 200) return 200;
+      return 250;
+    }
+    function tableOf(methodK, grade, eqIdx, level) {
+      var m = MBY[methodK]; if (!m) return null;
+      var gi = GR_PACK.indexOf(grade); if (gi < 0) return null;
+      var b = bucketOf(level), li = BIDX[String(b)]; if (li === undefined) return null;
+      var idx = ((m.fam * 5 + gi) * 17 + eqIdx) * 26 + li;
+      var code = MAP[idx]; if (!code || code === "-") return null;
+      return UT[parseInt(code, 36)];
+    }
+    function ogOf(methodK, grade) { var g = P.OG[methodK]; if (!g || !g[grade]) return null; return g[grade]; }
+    function methodAllowed(mk, grade, aim, type) {
+      if (type === "ADDI" && !ADDI_M[mk]) return false;
+      if (type === "COMMON" && ADDI_M[mk]) return false;
+      var arr = (aim === "GRADE_UP") ? R_ALLOW[mk] : D_ALLOW[mk];
+      return !!arr && arr.indexOf(grade) >= 0;
+    }
+    /* 라인별 확률 풀 — line1: 현재 등급만 / line2·3: 하위 등급(정옵)+현재 등급(이탈) 혼합 */
+    function buildPools(methodK, grade, eqIdx, level) {
+      var m = MBY[methodK]; if (!m) return null;
+      var gi = GR_PACK.indexOf(grade); if (gi < 1) return null;
+      var tCur = tableOf(methodK, grade, eqIdx, level), tLow = tableOf(methodK, GR_PACK[gi - 1], eqIdx, level);
+      if (!tCur || !tLow) return null;
+      var og = ogOf(methodK, grade) || [0.1, 0.01];
+      var pools = [[], [], []];
+      function pushLine(line, tCurE, tLowE, cp, lp) {
+        var out = [], i, it, tot = 0;
+        function remap(tbl, fac, kind) {
+          if (!tbl) return;
+          for (i = 0; i < tbl.items.length; i++) {
+            it = tbl.items[i]; var e = { c: it.c, v: it.v, prob: (it.w / tbl.D) * fac, k: kind };
+            if (!(e.prob > 0)) continue;
+            out.push(e); tot += e.prob;
+          }
+        }
+        remap(tLowE, lp || 0, "l");
+        remap(tCurE, cp, "c");
+        var jc = tCurE ? (tCurE.junk / tCurE.D) * cp : 0;
+        var jl = (tLowE && lp) ? (tLowE.junk / tLowE.D) * lp : 0;
+        var ex = (tCurE ? (tCurE.excl / tCurE.D) * cp : 0) + ((tLowE && lp) ? (tLowE.excl / tLowE.D) * lp : 0);
+        var junkP = jc + jl;
+        if (line > 0 && ex > 0 && ex < 0.999) { var f = 1 / (1 - ex); for (var q = 0; q < out.length; q++) out[q].prob *= f; tot *= f; junkP *= f; }
+        if (junkP > 0) out.push({ c: null, v: 0, prob: junkP, k: "j" });
+        pools[line] = out;
+      }
+      pushLine(0, tCur, null, 1, 0);
+      pushLine(1, tCur, tLow, og[0], 1 - og[0]);
+      pushLine(2, tCur, tLow, og[1], 1 - og[1]);
+      return { pools: pools, tCur: tCur, tLow: tLow, og: og };
+    }
+    function poolOptionList(pool, line, lowerFirst) {
+      var seen = {}, out = [], i, e;
+      var entries = pool;
+      if (lowerFirst) entries = pool.slice(0).sort(function (a, b) { return (a.k === "l" ? 0 : 1) - (b.k === "l" ? 0 : 1); });
+      for (i = 0; i < entries.length; i++) {
+        e = entries[i]; if (!e.c) continue;
+        var key = e.c + "|" + e.v; if (seen[key]) continue; seen[key] = 1;
+        out.push({ c: e.c, v: e.v, key: key, label: pLabel(e.c, e.v), kind: e.k });
+      }
+      return out;
+    }
+    function mainPctCode() {
+      try {
+        var dk = root.DK, stt = dk && dk.state, d = stt && stt.data;
+        var cls = String((d && (d.job || (d.basic && d.basic.character_class))) || "").trim();
+        var mp = dk.mainStatPair ? dk.mainStatPair(cls) : { mainName: "STR" };
+        var nm = mp.mainName;
+        if (nm === "STR") return "STR%"; if (nm === "DEX") return "DEX%"; if (nm === "INT") return "INT%"; if (nm === "LUK") return "LUK%";
+        if (nm === "HP") return "HP%"; if (nm === "STR+DEX+LUK") return "STR%";
+      } catch (e) {}
+      return "STR%";
+    }
+    function prefOrder(equipIdx, mainCode) {
+      var eq = P.EQ[equipIdx] || "";
+      var top;
+      if (eq === "무기" || eq === "보조무기") top = ["보공", "공%", "마%", "방무", "뎀%"];
+      else if (eq === "엠블렘") top = ["공%", "마%", "방무", "뎀%"];
+      else if (eq === "모자") top = ["쿨감", "STR9", "DEX9", "INT9", "LUK9"];
+      else if (eq === "장갑") top = ["크뎀"];
+      else top = [mainCode, "올%"];
+      var rest = ["보공", "공%", "마%", "방무", "뎀%", "크뎀", "크확", "쿨감", "메획", "드롭", "STR%", "DEX%", "INT%", "LUK%", "올%", "HP%", "STR9", "DEX9", "INT9", "LUK9", "공", "마", "STR", "DEX", "INT", "LUK", "HP", "올F"];
+      var order = top.slice(0);
+      if (eq !== "무기" && eq !== "보조무기" && eq !== "엠블렘" && eq !== "모자" && eq !== "장갑") {
+        order = order.concat(["보공", "공%", "마%", "방무", "뎀%", "크뎀", "크확", "쿨감", "메획", "드롭", "HP%", "STR9", "DEX9", "INT9", "LUK9", "공", "마", "STR", "DEX", "INT", "LUK", "HP", "올F"]);
+      } else if (eq === "모자") {
+        order = order.concat(["STR%", "DEX%", "INT%", "LUK%", "올%", "보공", "공%", "마%", "방무", "뎀%", "크뎀", "크확", "메획", "드롭", "공", "마", "STR", "DEX", "INT", "LUK", "HP%", "HP", "올F"]);
+      } else if (eq === "장갑") {
+        order = order.concat([mainCode, "올%", "STR%", "DEX%", "INT%", "LUK%", "보공", "공%", "마%", "방무", "뎀%", "크확", "메획", "드롭", "공", "마", "STR", "DEX", "INT", "LUK", "HP%", "HP", "STR9", "DEX9", "INT9", "LUK9", "올F"]);
+      } else {
+        order = order.concat(["STR%", "DEX%", "INT%", "LUK%", "HP%", "보공", "공%", "마%", "방무", "뎀%", "크뎀", "크확", "쿨감", "메획", "드롭", "STR9", "DEX9", "INT9", "LUK9", "공", "마", "STR", "DEX", "INT", "LUK", "HP", "올F"]);
+      }
+      var seen = {}, uniq = [];
+      for (var i = 0; i < order.length; i++) if (!seen[order[i]]) { seen[order[i]] = 1; uniq.push(order[i]); }
+      return uniq;
+    }
+    function sortOpts(list, equipIdx, mainCode) {
+      var ord = prefOrder(equipIdx, mainCode);
+      function rk(c) { var i = ord.indexOf(c); return i < 0 ? 999 : i; }
+      return list.slice(0).sort(function (a, b) {
+        var ra = rk(a.c), rb = rk(b.c); if (ra !== rb) return ra - rb;
+        if (a.kind !== b.kind) return 0;
+        return b.v - a.v;
+      });
+    }
+    /* CSV 수집: 각 라인 풀의 가능한 값(코드별)로 합산 최소값 목록 계산 */
+    function sumThresholds(pools, code) {
+      var vals = [[], [], []], i, l, e, seen, v;
+      for (l = 0; l < 3; l++) {
+        seen = {};
+        for (i = 0; i < pools[l].length; i++) {
+          e = pools[l][i]; if (!e.c) continue;
+          var hit = (e.c === code) || ((code === "STR%" || code === "DEX%" || code === "INT%" || code === "LUK%") && e.c === "올%");
+          if (!hit) continue;
+          var key = String(e.v); if (!seen[key]) { seen[key] = 1; vals[l].push(e.v); }
+        }
+      }
+      var sums = {}, out = [];
+      if (!vals[0].length || !vals[1].length || !vals[2].length) return [];
+      if (code === "방무") {
+        var all = [0];
+        for (l = 0; l < 3; l++) {
+          var nx = [];
+          for (var a = 0; a < all.length; a++) for (var b = 0; b < vals[l].length; b++) {
+            var cmb = 100 * (1 - (1 - all[a] / 100) * (1 - vals[l][b] / 100));
+            nx.push(Math.round(cmb * 100) / 100);
+          }
+          all = nx;
+        }
+        for (i = 0; i < all.length; i++) sums[String(all[i])] = all[i];
+      } else {
+        for (var x = 0; x < vals[0].length; x++) for (var y = 0; y < vals[1].length; y++) for (var z = 0; z < vals[2].length; z++) {
+          var s = vals[0][x] + vals[1][y] + vals[2][z];
+          sums[String(s)] = s;
+        }
+      }
+      for (var k in sums) if (Object.prototype.hasOwnProperty.call(sums, k) && sums[k] > 0) out.push(sums[k]);
+      out.sort(function (a, b) { return a - b; });
+      return out;
+    }
+    function statCodesOf(pools) {
+      var seen = {}, out = [], i, l, e;
+      for (l = 0; l < 3; l++) for (i = 0; i < pools[l].length; i++) {
+        e = pools[l][i]; if (!e.c || seen[e.c]) continue; seen[e.c] = 1; out.push(e.c);
+      }
+      return out;
+    }
+    var mainCode = mainPctCode();
+    function sortedCodes(pools, equipIdx, mainCodeV) {
+      var codes = statCodesOf(pools);
+      var ord = prefOrder(equipIdx, mainCodeV || mainCode);
+      function rk(c) { var i = ord.indexOf(c); return i < 0 ? 999 : i; }
+      codes.sort(function (a, b) { var ra = rk(a), rb = rk(b); return ra !== rb ? ra - rb : (STAT_NM[a] || a).localeCompare(STAT_NM[b] || b, "ko"); });
+      return codes;
+    }
+    /* 옵션 확률 — 3줄 전수 열거(합집합 OR) */
+    function optionProb(methodK, grade, eqIdx, level, mode, sets) {
+      var pd = buildPools(methodK, grade, eqIdx, level); if (!pd) return null;
+      var p0 = pd.pools[0], p1 = pd.pools[1], p2 = pd.pools[2];
+      var useSets = [];
+      for (var si = 0; si < sets.length; si++) {
+        var set = sets[si]; if (!set) continue;
+        if (mode === "ind") {
+          var ok = false;
+          for (var j = 0; j < set.length; j++) if (set[j] && set[j].c) { ok = true; break; }
+          if (ok) useSets.push({ mode: "ind", arr: set });
+        } else {
+          var conds = [];
+          for (var k = 0; k < set.length; k++) if (set[k] && set[k].code && set[k].min != null && set[k].min !== "") conds.push(set[k]);
+          if (conds.length) useSets.push({ mode: "sum", arr: conds });
+        }
+      }
+      if (!useSets.length) return { prob: 0, empty: true };
+      function matchInd(e, t) { if (!t || !t.c) return true; return !!e.c && e.c === t.c && Number(e.v) === Number(t.v); }
+      function checkSum(map, conds) {
+        for (var i = 0; i < conds.length; i++) {
+          var d = conds[i], val = map[d.code]; if (val === undefined) val = 0;
+          if (!(val >= Number(d.min) - 1e-9)) return false;
+        }
+        return true;
+      }
+      function isAllPct(c) { return c === "STR%" || c === "DEX%" || c === "INT%" || c === "LUK%"; }
+      var total = 0, a, b, c, e1, e2, e3, i, ii, jj, kk;
+      var st0 = {}; (function(){ var seen={}; for (ii=0; ii<useSets.length; ii++) if (useSets[ii].mode==="sum") { for (var q=0;q<useSets[ii].arr.length;q++) st0[useSets[ii].arr[q].code]=1; } })();
+      var sumKeys = []; for (var sk in st0) if (Object.prototype.hasOwnProperty.call(st0, sk)) sumKeys.push(sk);
+      var hasInd = false; for (ii = 0; ii < useSets.length; ii++) if (useSets[ii].mode === "ind") hasInd = true;
+      var needAgg = sumKeys.length > 0;
+      for (i = 0; i < p0.length; i++) {
+        e1 = p0[i];
+        for (j = 0; j < p1.length; j++) {
+          e2 = p1[j];
+          var p12 = e1.prob * e2.prob; if (!(p12 > 0)) continue;
+          for (k = 0; k < p2.length; k++) {
+            e3 = p2[k]; var pr = p12 * e3.prob; if (!(pr > 0)) continue;
+            var sat = false;
+            for (ii = 0; ii < useSets.length; ii++) {
+              var us = useSets[ii];
+              if (us.mode === "ind") {
+                var arr = us.arr;
+                if (matchInd(e1, arr[0]) && matchInd(e2, arr[1]) && matchInd(e3, arr[2])) { sat = true; break; }
+              }
+            }
+            if (!sat && needAgg) {
+              var map = {};
+              var es = [e1, e2, e3];
+              for (var q2 = 0; q2 < 3; q2++) {
+                var e = es[q2]; if (!e.c) continue;
+                if (e.c === "방무") { var cur = map["방무"] || 0; map["방무"] = 100 * (1 - (1 - cur / 100) * (1 - e.v / 100)); }
+                else if (e.c === "올%") { map["올%"] = (map["올%"] || 0) + e.v; map["STR%"] = (map["STR%"] || 0) + e.v; map["DEX%"] = (map["DEX%"] || 0) + e.v; map["INT%"] = (map["INT%"] || 0) + e.v; map["LUK%"] = (map["LUK%"] || 0) + e.v; }
+                else map[e.c] = (map[e.c] || 0) + e.v;
+              }
+              for (ii = 0; ii < useSets.length; ii++) {
+                var us2 = useSets[ii]; if (us2.mode === "sum" && checkSum(map, us2.arr)) { sat = true; break; }
+              }
+            }
+            if (sat) total += pr;
+          }
+        }
+      }
+      return { prob: Math.min(1, total) };
+    }
+    /* 등급 업 · 감정비용 · Bernoulli 천장 통계 */
+    function gradeUpInfo(methodK, grade, miracle) {
+      var gu = P.GU[methodK + "|" + grade]; if (!gu) return null;
+      return { prob: Math.min(1, gu.probability * (miracle ? 2 : 1)), ceil: gu.ceil };
+    }
+    function potCost(methodK, grade, level) {
+      var t = Math.round(Number(level) || 0);
+      if (methodK === "POTENTIAL") {
+        if (grade === "RARE") return t <= 159 ? 4e6 : t <= 199 ? 425e4 : t <= 249 ? 45e5 : 5e6;
+        if (grade === "EPIC") return t <= 159 ? 16e6 : t <= 199 ? 17e6 : t <= 249 ? 18e6 : 2e7;
+        if (grade === "UNIQUE") return t <= 159 ? 34e6 : t <= 199 ? 36125e3 : t <= 249 ? 3825e4 : 425e5;
+        if (grade === "LEGENDARY") return t <= 159 ? 4e7 : t <= 199 ? 425e5 : t <= 249 ? 45e6 : 5e7;
+      } else if (methodK === "ADDI_POTENTIAL") {
+        if (grade === "RARE") return t <= 159 ? 975e4 : t <= 199 ? 10375e3 : t <= 249 ? 11e6 : 1225e4;
+        if (grade === "EPIC") return t <= 159 ? 273e5 : t <= 199 ? 2905e4 : t <= 249 ? 308e5 : 343e5;
+        if (grade === "UNIQUE") return t <= 159 ? 663e5 : t <= 199 ? 7055e4 : t <= 249 ? 748e5 : 833e5;
+        if (grade === "LEGENDARY") return t <= 159 ? 78e6 : t <= 199 ? 83e6 : t <= 249 ? 88e6 : 98e6;
+      }
+      return 0;
+    }
+    function bern(prob, ceil) {
+      var p = Math.max(0, Math.min(1, Number(prob) || 0));
+      var o = { prob: p, ceil: ceil || null, probs: [], cum: [] };
+      var i, n;
+      if (ceil && ceil > 0) {
+        var q = 1 - p, arr = [];
+        for (i = 0; i < ceil - 1; i++) arr.push(p * Math.pow(q, i));
+        arr.push(Math.pow(q, ceil - 1));
+        var cum = [];
+        for (i = 0; i < arr.length; i++) cum.push((i === 0 ? 0 : cum[i - 1]) + arr[i]);
+        cum[cum.length - 1] = 1;
+        o.probs = arr; o.cum = cum;
+        var mc = 0; for (i = 0; i < arr.length; i++) mc += (i + 1) * arr[i];
+        o.meanCost = mc;
+      } else if (p > 0 && p < 1) {
+        o.meanCost = 1 / p;
+      } else if (p >= 1) o.meanCost = 1;
+      else o.meanCost = undefined;
+      o.getTopPctFromCost = function (n) {
+        n = Math.round(Number(n));
+        if (o.ceil) { if (n <= 0) return 0; if (n >= o.cum.length) return 100; return 100 * o.cum[n - 1]; }
+        if (!(p > 0)) return 0;
+        if (p >= 1) return n > 0 ? 100 : 0;
+        return (1 - Math.pow(1 - p, n)) * 100;
+      };
+      o.getCostFromTopPct = function (pct) {
+        pct = Number(pct);
+        if (o.ceil) {
+          if (!(pct > 0)) return 0; if (pct > 100) return o.cum.length;
+          var c = 0; for (var k = 0; k < o.cum.length; k++) if (100 * o.cum[k] < pct) c++;
+          return Math.min(c + 1, o.cum.length);
+        }
+        if (!(p > 0)) return undefined; if (pct <= 0) return 0; if (pct >= 100) return Infinity;
+        return Math.log(1 - pct / 100) / Math.log(1 - p);
+      };
+      o.meanTopPct = (o.meanCost != null) ? o.getTopPctFromCost(Math.floor(o.meanCost)) : 0;
+      return o;
+    }
+    function trimNum(n, d) { var v = Math.round(n * Math.pow(10, d)) / Math.pow(10, d); var s = v.toFixed(d); if (d > 0) s = s.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, ""); return s; }
+    function mesoText(v) {
+      v = Math.max(0, Math.round(Number(v) || 0)); if (v <= 0) return "0 메소";
+      var eok = Math.floor(v / 1e8), man = Math.round((v - eok * 1e8) / 1e4);
+      if (man >= 10000) { eok += 1; man = 0; }
+      if (eok > 0 && man > 0) return comma(eok) + "억 " + comma(man) + "만 메소";
+      if (eok > 0) return comma(eok) + "억 메소";
+      return comma(man) + "만 메소";
+    }
+    function fmtMesoTop(v) { v = Math.max(0, Math.round(Number(v) || 0)); if (v >= 1e8) { var e = v / 1e8; return (Math.round(e * 100) / 100) + "억"; } return comma(Math.round(v / 1e4)) + "만"; }
+    return {
+      METHODS: METHODS, MBY: MBY, GRADE_KEYS: GRADE_KEYS, GRADE_NM: GRADE_NM, STAT_NM: STAT_NM, P: P,
+      pLabel: pLabel, tableOf: tableOf, bucketOf: bucketOf, methodAllowed: methodAllowed, buildPools: buildPools,
+      poolOptionList: poolOptionList, sumThresholds: sumThresholds, statCodesOf: statCodesOf, sortedCodes: sortedCodes, sortOpts: sortOpts,
+      optionProb: optionProb, gradeUpInfo: gradeUpInfo, potCost: potCost, bern: bern, trimNum: trimNum, mesoText: mesoText, fmtMesoTop: fmtMesoTop,
+      mainPctCode: mainPctCode
+    };
+  })();
+    /* ── 🎲 잠재능력 계산기 UI (검빨 다크 · 커스텀 다크 팝오버) ── */
+  var POT_KEY = "c5_pot_v1";
+  function potBlankInd() { return [{ c: "", v: "" }, { c: "", v: "" }, { c: "", v: "" }]; }
+  function potDefaults() {
+    return { equipIdx: 0, level: 200, grade: "UNIQUE", aim: "GRADE_UP", type: "ADDI", miracle: true, methods: ["ADDI", "ADDI_POTENTIAL"], mode: "sum",
+      indSets: [potBlankInd()], sumSets: [[{ code: "", min: "" }]], presets: [], curPreset: "", pname: "" };
+  }
+  function potClone(o) { try { return JSON.parse(JSON.stringify(o)); } catch (e) { return potDefaults(); } }
+  function potLoad() {
+    var raw = null; try { raw = root.localStorage ? root.localStorage.getItem(POT_KEY) : null; } catch (e) {}
+    if (!raw) return potDefaults();
+    try { return potFix(JSON.parse(raw)); } catch (e2) { return potDefaults(); }
+  }
+  function potSave(st) { try { if (root.localStorage) root.localStorage.setItem(POT_KEY, JSON.stringify(st)); } catch (e) {} }
+  function potRefMethod(st) {
+    for (var i = 0; i < st.methods.length; i++) if (POT.methodAllowed(st.methods[i], st.grade, st.aim, st.type)) return st.methods[i];
+    for (var j = 0; j < POT.METHODS.length; j++) if (POT.methodAllowed(POT.METHODS[j].k, st.grade, st.aim, st.type)) return POT.METHODS[j].k;
+    return "";
+  }
+  function potFix(st) {
+    var o = potDefaults(), k;
+    if (st && typeof st === "object") for (k in o) if (Object.prototype.hasOwnProperty.call(st, k) && st[k] !== undefined) o[k] = st[k];
+    o.equipIdx = Math.max(0, Math.min(POT.P.EQ.length - 1, parseInt(o.equipIdx, 10) || 0));
+    o.level = Math.max(0, Math.min(350, parseInt(o.level, 10) || 0));
+    if (POT.GRADE_KEYS.indexOf(o.grade) < 0) o.grade = "UNIQUE";
+    if (o.aim !== "OPTIONS") o.aim = "GRADE_UP";
+    if (o.type !== "ADDI") o.type = "COMMON";
+    if (o.mode !== "ind") o.mode = "sum";
+    o.miracle = !!o.miracle;
+    if (!Array.isArray(o.methods)) o.methods = [];
+    o.methods = o.methods.filter(function (m) { return !!POT.MBY[m]; });
+    if (!Array.isArray(o.indSets) || !o.indSets.length) o.indSets = [potBlankInd()];
+    if (!Array.isArray(o.sumSets) || !o.sumSets.length) o.sumSets = [[{ code: "", min: "" }]];
+    if (!Array.isArray(o.presets)) o.presets = [];
+    o.curPreset = String(o.curPreset || ""); o.pname = String(o.pname || "");
+    return o;
+  }
+  /* 조건이 바뀌면 현재 조건에 불가능한 수단·옵션 선택을 자동 초기화 */
+  function potSanitize(st) {
+    st.methods = st.methods.filter(function (m) { return POT.methodAllowed(m, st.grade, st.aim, st.type); });
+    if (!st.methods.length) {
+      var order = ["RED", "POTENTIAL", "ADDI", "ADDI_POTENTIAL", "STRANGE", "MASTER", "ARTISAN", "STRANGE_ADDI"];
+      for (var i = 0; i < order.length; i++) if (POT.methodAllowed(order[i], st.grade, st.aim, st.type)) { st.methods.push(order[i]); break; }
+    }
+    st.methods.sort(function (a, b) {
+      var ia = 0, ib = 0, j;
+      for (j = 0; j < POT.METHODS.length; j++) { if (POT.METHODS[j].k === a) ia = j; if (POT.METHODS[j].k === b) ib = j; }
+      return ia - ib;
+    });
+    if (!st.methods.length) return st;
+    if (st.aim !== "OPTIONS") return st;
+    var rm = potRefMethod(st); if (!rm) return st;
+    var pd = POT.buildPools(rm, st.grade, st.equipIdx, st.level); if (!pd) return st;
+    var li, l, s, j;
+    var lists = [];
+    for (l = 0; l < 3; l++) {
+      var ol = POT.poolOptionList(pd.pools[l], l, l > 0), mp = {};
+      for (li = 0; li < ol.length; li++) mp[ol[li].key] = 1;
+      lists.push(mp);
+    }
+    for (s = 0; s < st.indSets.length; s++) {
+      var set = st.indSets[s] || [];
+      for (l = 0; l < 3; l++) {
+        var sel = set[l] || { c: "", v: "" }, key = sel.c ? (sel.c + "|" + sel.v) : "";
+        if (key && !lists[l][key]) { set[l] = { c: "", v: "" }; }
+      }
+      st.indSets[s] = set;
+    }
+    var codes = POT.statCodesOf(pd.pools);
+    for (s = 0; s < st.sumSets.length; s++) {
+      var ss = st.sumSets[s] || [];
+      for (j = 0; j < ss.length; j++) {
+        var cd = ss[j] && ss[j].code;
+        if (cd && codes.indexOf(cd) < 0) { ss[j].code = ""; ss[j].min = ""; continue; }
+        if (cd && ss[j].min !== "" && ss[j].min != null) {
+          var ths = POT.sumThresholds(pd.pools, cd), hit = false;
+          for (var t = 0; t < ths.length; t++) if (String(ths[t]) === String(ss[j].min)) { hit = true; break; }
+          if (!hit) ss[j].min = "";
+        }
+      }
+      st.sumSets[s] = ss;
+    }
+    return st;
+  }
+  function potSetsOf(st) { return st.mode === "ind" ? st.indSets : st.sumSets; }
+  function potCalcAll(stRaw) {
+    var st = potFix(potClone(stRaw || potLoad())); potSanitize(st);
+    var out = [], i, k, mk, r;
+    for (i = 0; i < st.methods.length; i++) {
+      mk = st.methods[i];
+      if (!POT.methodAllowed(mk, st.grade, st.aim, st.type)) continue;
+      if (st.aim === "GRADE_UP") {
+        var gi = POT.gradeUpInfo(mk, st.grade, st.miracle);
+        if (!gi) continue;
+        out.push({ method: mk, prob: gi.prob, ceil: gi.ceil, kind: "gradeup" });
+      } else {
+        var op = POT.optionProb(mk, st.grade, st.equipIdx, st.level, st.mode, potSetsOf(st));
+        if (!op || op.empty) continue;
+        out.push({ method: mk, prob: op.prob, ceil: null, kind: "option" });
+      }
+    }
+    return out;
+  }
+  function potDdOpts(options, list) {
+    var h = "", i;
+    for (i = 0; i < options.length; i++) h += '<button type="button" class="c5dd-opt" role="option" data-v="' + esc(o0(options[i][0])) + '">' + esc(o0(options[i][1])) + '</button>';
+    return h;
+  }
+  function o0(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function potDd(id, value, options, cfg) {
+    cfg = cfg || {};
+    var cur = null, i, v = String(value == null ? "" : value);
+    for (i = 0; i < options.length; i++) if (String(options[i][0]) === v) { cur = options[i]; break; }
+    var lbl = cur ? cur[1] : (cfg.placeholder || (options.length ? options[0][1] : ""));
+    var val = cur ? String(cur[0]) : v;
+    var h = '<span class="c5dd' + (cfg.cls ? " " + cfg.cls : "") + '" data-c5dd="1">'
+      + '<button type="button" class="c5dd-btn" id="' + esc(id) + '" role="combobox" aria-haspopup="listbox" aria-expanded="false" '
+      + (cfg.aria ? 'aria-label="' + esc(cfg.aria) + '" ' : '') + (cfg.attrs || "") + ' value="' + esc(val) + '" data-value="' + esc(val) + '">'
+      + '<span class="c5dd-lbl">' + esc(lbl) + '</span><span class="c5dd-ar" aria-hidden="true">▾</span></button>'
+      + '<span class="c5dd-pop' + (cfg.list ? " list" : "") + '" role="listbox" hidden>';
+    for (i = 0; i < options.length; i++) {
+      var on = cur && String(options[i][0]) === String(cur[0]);
+      h += '<button type="button" class="c5dd-opt' + (on ? " on" : "") + '" role="option" aria-selected="' + (on ? "true" : "false") + '" data-v="' + esc(options[i][0]) + '">' + esc(options[i][1]) + '</button>';
+    }
+    h += '</span></span>';
+    return h;
+  }
+  function potEquipOpts() { var out = [], i; for (i = 0; i < POT.P.EQ.length; i++) out.push([String(i), POT.P.EQ[i]]); return out; }
+  function potGradeOpts() { var out = [], i; for (i = 0; i < POT.GRADE_KEYS.length; i++) out.push([POT.GRADE_KEYS[i], POT.GRADE_NM[POT.GRADE_KEYS[i]]]); return out; }
+  function potSummary(st) {
+    var eq = POT.P.EQ[st.equipIdx] || "";
+    return "Lv." + st.level + " " + eq + " · " + (POT.GRADE_NM[st.grade] || st.grade) + " · " + (st.type === "ADDI" ? "에디셔널" : "일반") + " · " + (st.aim === "GRADE_UP" ? "등급 업" : "옵션 띄우기");
+  }
+  function potOptionsHtml(st) {
+    if (st.aim !== "OPTIONS") return '<div class="c5pot-card" id="c5pot-optwrap" hidden></div>';
+    var rm = potRefMethod(st), pd = rm ? POT.buildPools(rm, st.grade, st.equipIdx, st.level) : null;
+    var h = '<div class="c5pot-card" id="c5pot-optwrap">';
+    h += '<div class="c5pot-hd"><b>옵션 설정</b>'
+      + '<button type="button" class="c5pot-mini" data-pot-act="reset">초기화</button>'
+      + '<button type="button" class="c5pot-mini" data-pot-act="presets">프리셋</button>'
+      + '<label class="c5pot-sw" style="margin-left:auto"><input type="checkbox" id="c5pot-sum"' + (st.mode === "sum" ? " checked" : "") + '>합산</label></div>';
+    if (!pd) { h += '<div class="c5pot-note">이 장비·등급·수단에서 옵션 표를 찾지 못했어요.</div></div>'; return h; }
+    var mainC = POT.mainPctCode();
+    if (st.mode === "sum") {
+      var codes = POT.sortedCodes(pd.pools, st.equipIdx, mainC);
+      var statOpts = [["", "옵션 선택"]];
+      for (var ci = 0; ci < codes.length; ci++) statOpts.push([codes[ci], POT.STAT_NM[codes[ci]] || codes[ci]]);
+      for (var s = 0; s < st.sumSets.length; s++) {
+        var set = st.sumSets[s] || [];
+        h += '<div class="c5pot-setbox" data-pot-set="' + s + '">' + (st.sumSets.length > 1 ? '<button type="button" class="c5pot-x" data-pot-delset="' + s + '" aria-label="세트 삭제">✕</button>' : "");
+        for (var j = 0; j < set.length; j++) {
+          var cond = set[j] || { code: "", min: "" };
+          var ths = cond.code ? POT.sumThresholds(pd.pools, cond.code) : [];
+          var thOpts = [["", "최소"]];
+          for (var t = 0; t < ths.length; t++) {
+            var unit = cond.code === "쿨감" ? "초" : "%";
+            thOpts.push([String(ths[t]), "≥ " + ths[t] + unit]);
+          }
+          h += '<div class="c5pot-optrow">'
+            + potDd("c5pot-sumstat-" + s + "-" + j, cond.code, statOpts, { list: true, aria: "옵션 선택", attrs: ' data-pot-sumstat="' + s + "," + j + '"' })
+            + potDd("c5pot-summin-" + s + "-" + j, cond.min === "" || cond.min == null ? "" : String(cond.min), thOpts, { list: true, aria: "최소 합계", attrs: ' data-pot-summin="' + s + "," + j + '"' })
+            + (set.length > 1 ? '<button type="button" class="c5pot-del" data-pot-delcond="' + s + "," + j + '" aria-label="조건 삭제">✕</button>' : '<button type="button" class="c5pot-del" data-pot-addcond="' + s + '" aria-label="조건 추가">+</button>')
+            + '</div>';
+        }
+        if (set.length < 3 && set.length > 1) h += '<button type="button" class="c5pot-mini" data-pot-addcond="' + s + '">+ 조건 추가</button>';
+        h += '</div>';
+      }
+      if (st.sumSets.length < 4) h += '<button type="button" class="c5pot-add" data-pot-addsum="1">＋ 옵션 세트 추가</button>';
+    } else {
+      for (var s2 = 0; s2 < st.indSets.length; s2++) {
+        var set2 = st.indSets[s2] || [];
+        h += '<div class="c5pot-setbox" data-pot-set="' + s2 + '">' + (st.indSets.length > 1 ? '<button type="button" class="c5pot-x" data-pot-delset="' + s2 + '" aria-label="세트 삭제">✕</button>' : "");
+        h += '<div class="c5pot-opt3">';
+        for (var l = 0; l < 3; l++) {
+          var sel = set2[l] || { c: "", v: "" };
+          var ol = POT.poolOptionList(pd.pools[l], l, l > 0);
+          var opts = [];
+          if (!sel.c) opts.push(["", "옵션 선택"]);
+          var ord;
+          if (l > 0) {
+            var lowO = POT.sortOpts(ol.filter(function (x) { return x.kind === "l"; }), st.equipIdx, mainC);
+            var curO = POT.sortOpts(ol.filter(function (x) { return x.kind !== "l"; }), st.equipIdx, mainC);
+            ord = lowO.concat(curO);
+          } else ord = POT.sortOpts(ol, st.equipIdx, mainC);
+          for (var z = 0; z < ord.length; z++) opts.push([ord[z].key, (l > 0 && ord[z].kind === "c" ? ord[z].label + " (이탈)" : ord[z].label)]);
+          if (sel.c) opts.push(["", "옵션 선택"]);
+          h += potDd("c5pot-ind-" + s2 + "-" + l, sel.c ? (sel.c + "|" + sel.v) : "", opts, { list: true, aria: (l + 1) + "번째 줄 옵션", attrs: ' data-pot-ind="' + s2 + "," + l + '" data-pot-line="' + l + '"' });
+        }
+        h += '</div></div>';
+      }
+      if (st.indSets.length < 4) h += '<button type="button" class="c5pot-add" data-pot-addind="1">＋ 옵션 세트 추가</button>';
+    }
+    h += '<div class="c5pot-hd" style="margin-top:2px"><input type="text" class="c5pot-in" id="c5pot-pname" placeholder="프리셋 이름" value="' + esc(st.pname || "") + '"></div>';
+    h += '<div style="display:flex;gap:4px"><button type="button" class="c5pot-add save" data-pot-act="save" style="flex:1">새 프리셋으로 저장</button>'
+      + '<button type="button" class="c5pot-add over" data-pot-act="overwrite" style="flex:1"' + (st.curPreset ? "" : " disabled") + '>현재 프리셋에 덮어쓰기</button></div>';
+    if (st.presets && st.presets.length) {
+      h += '<div class="c5pot-presets" id="c5pot-presets">';
+      for (var p = 0; p < st.presets.length; p++) {
+        var pn = st.presets[p] && st.presets[p].name || "";
+        h += '<button type="button" class="c5pot-pchip' + (pn === st.curPreset ? " on" : "") + '" data-pot-preset="' + esc(pn) + '">' + esc(pn) + '</button>';
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  function potResultsHtml(st) {
+    var res = potCalcAll(st), h = "", i;
+    if (!res.length) return '<div class="c5pot-rc"><div class="c5pot-note">결과가 없어요 — 현재 등급·목표에 쓸 수 있는 재설정 수단을 선택해 주세요.</div></div>';
+    for (i = 0; i < res.length; i++) {
+      var r = res[i], mk = r.method, m = POT.MBY[mk], b = POT.bern(r.prob, r.ceil);
+      var cost = POT.potCost(mk, st.grade, st.level);
+      var mt = (r.prob > 0) ? (100 * r.prob).toFixed(10) + "%" : "0%";
+      var avg = (b.meanCost != null) ? comma(Math.round(b.meanCost)) + "회" : "-";
+      var top2 = (Math.round(b.meanTopPct * 100) / 100).toFixed(2);
+      h += '<div class="c5pot-rc" data-pot-card="' + esc(mk) + '">'
+        + '<div class="c5pot-rc-h"><span>' + (m ? m.ico : "🎲") + '</span>' + esc(m ? m.n : mk) + '</div>';
+      if (r.ceil) h += '<div class="c5pot-rc-note">천장이 포함된 계산입니다. <b>(천장: ' + r.ceil + '개)</b></div>';
+      h += '<div class="c5pot-rc-l">1회 시행 시 목표 달성 확률</div><div class="c5pot-rc-v" data-pot-prob="' + esc(mk) + '">' + esc(mt) + '</div>'
+        + '<div class="c5pot-rc-l">평균 (상위 ' + top2 + '%)</div><div class="c5pot-rc-v">' + esc(avg) + '</div>';
+      if (cost > 0 && b.meanCost != null) h += '<div class="c5pot-rc-l">감정비용: ' + esc(POT.mesoText(cost * Math.round(b.meanCost))) + '</div>';
+      h += '<div class="c5pot-bi"><span class="lb">상위</span>'
+        + '<input type="number" class="c5pot-in" id="c5pot-top-' + esc(mk) + '" step="0.0001" inputmode="decimal" aria-label="상위 %" value="' + (b.meanCost != null ? attrEsc(POT.trimNum(b.meanTopPct, 4)) : "") + '"><span class="lb">%</span>'
+        + '<span class="sw">⇄</span>'
+        + '<input type="number" class="c5pot-in" id="c5pot-cnt-' + esc(mk) + '" step="1" inputmode="decimal" aria-label="필요 횟수" value="' + (b.meanCost != null ? b.meanCost.toFixed(2) : "") + '"><span class="lb">회</span>'
+        + '</div></div>';
+    }
+    return h;
+  }
+  function attrEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+  function potInner(stRaw) {
+    var st = potFix(potClone(stRaw || potLoad())); potSanitize(st);
+    var h = '<details class="c5r-acc c5sf-acc c5pot-acc" id="c5pot-acc">'
+      + '<summary><span class="c5r-acc-h"><span class="c5sf-ico" aria-hidden="true">🎲</span><b>잠재능력 계산기</b>'
+      + '<span class="c5sf-sub" id="c5pot-sub">' + esc(potSummary(st)) + '</span></span></summary>'
+      + '<div class="c5r-acc-b c5pot-b">'
+      + '<div class="c5pot-card">'
+      + '<div class="c5pot-grid2">'
+      + '<label class="c5pot-f"><span>장비 종류</span>' + potDd("c5pot-equip", String(st.equipIdx), potEquipOpts(), { list: true, aria: "장비 종류" }) + '</label>'
+      + '<label class="c5pot-f"><span>장비 레벨</span><input type="number" class="c5pot-in" id="c5pot-lv" min="0" max="350" step="5" inputmode="numeric" value="' + st.level + '"></label>'
+      + '</div>'
+      + '<label class="c5pot-f"><span>잠재능력 등급</span>' + potDd("c5pot-grade", st.grade, potGradeOpts(), { list: true, aria: "잠재능력 등급" }) + '</label>'
+      + '<div class="c5pot-lab">목표 타입</div><div class="c5pot-rows">'
+      + '<button type="button" class="c5pot-opt' + (st.aim === "GRADE_UP" ? " on" : "") + '" data-pot-aim="GRADE_UP">등급 업</button>'
+      + '<button type="button" class="c5pot-opt' + (st.aim === "OPTIONS" ? " on" : "") + '" data-pot-aim="OPTIONS">옵션 띄우기</button></div>'
+      + '<div class="c5pot-lab">잠재능력 타입</div><div class="c5pot-rows">'
+      + '<button type="button" class="c5pot-opt' + (st.type === "COMMON" ? " on" : "") + '" data-pot-type="COMMON">일반</button>'
+      + '<button type="button" class="c5pot-opt' + (st.type === "ADDI" ? " on" : "") + '" data-pot-type="ADDI">에디셔널</button></div>'
+      + '<div class="c5pot-lab">기타 설정</div>'
+      + '<label class="c5pot-sw" style="opacity:' + (st.aim === "GRADE_UP" ? "1" : ".45") + '"><input type="checkbox" id="c5pot-miracle"' + (st.miracle ? " checked" : "") + (st.aim === "GRADE_UP" ? "" : " disabled") + '>미라클 타임 <i style="font-style:normal;font-size:8.5px;color:#7b8496">등급 업 확률 2배</i></label>'
+      + '<div class="c5pot-lab">재설정 수단(복수 선택 가능)</div><div class="c5pot-rows">';
+    var order = ["RED", "POTENTIAL", "ADDI", "ADDI_POTENTIAL", "STRANGE", "MASTER", "ARTISAN", "STRANGE_ADDI"];
+    for (var i = 0; i < order.length; i++) {
+      var mk = order[i], m = POT.MBY[mk], ok = POT.methodAllowed(mk, st.grade, st.aim, st.type), on = st.methods.indexOf(mk) >= 0;
+      h += '<label class="c5pot-chk' + (on ? " on" : "") + '"' + (ok ? "" : ' style="opacity:.38"') + '>'
+        + '<input type="checkbox" data-pot-method="' + mk + '"' + (on ? " checked" : "") + (ok ? "" : " disabled") + '>'
+        + '<span>' + m.ico + ' ' + esc(m.n) + '</span></label>';
+    }
+    h += '</div></div>'
+      + potOptionsHtml(st)
+      + '<div class="c5pot-res" id="c5pot-res">' + potResultsHtml(st) + '</div>'
+      + '<div class="c5pot-note">· 넥슨 공식 확률표(2026.06.30 기준) · 등급 업은 천장(보장) 포함 Bernoulli · 옵션 띄우기는 3줄 전수 계산 · 감정비용은 잠재능력 재설정·에디셔널 잠재능력 재설정만 메소로 표시해요.</div>'
+      + '</div></details>';
+    return h;
+  }
+  function potHtml(ctx) {
+    var st = (ctx && typeof ctx === "object" && ctx.aim && ctx.methods) ? ctx : potLoad();
+    return '<div class="c5c c5pot" id="calc-pot" data-calc="potential">' + potInner(st) + '</div>';
+  }
+  function potAttachBern(box, st) {
+    var res = potCalcAll(st), map = {};
+    for (var i = 0; i < res.length; i++) map[res[i].method] = POT.bern(res[i].prob, res[i].ceil);
+    box.__potBern = map;
+  }
+  function potRender(box, st, keepOpen) {
+    var acc = box.querySelector ? box.querySelector("#c5pot-acc") : null;
+    var wasOpen = keepOpen === undefined ? (acc ? !!acc.open : false) : keepOpen;
+    potSave(st);
+    box.innerHTML = potInner(st);
+    var acc2 = box.querySelector ? box.querySelector("#c5pot-acc") : null;
+    if (acc2) acc2.open = wasOpen;
+    potAttachBern(box, st);
+  }
+  function potUpdateResults(box, st) {
+    var r = box.querySelector ? box.querySelector("#c5pot-res") : null;
+    if (r) r.innerHTML = potResultsHtml(st);
+    potAttachBern(box, st);
+    var s = box.querySelector ? box.querySelector("#c5pot-sub") : null;
+    if (s) s.textContent = potSummary(st);
+  }
+  function potPaint(api, box) {
+    if (!box || box.__c5potBound) return false;
+    box.__c5potBound = true;
+    var st0 = potFix(potLoad()); potSanitize(st0);
+    potRender(box, st0, false);
+    function commit(st, rerender) {
+      potSanitize(st); potSave(st);
+      if (rerender === false) { potUpdateResults(box, st); return; }
+      potRender(box, st, true);
+    }
+    try {
+      box.addEventListener("click", function (ev) {
+        var t = ev.target; if (!t || !t.closest) return;
+        var st = potFix(potLoad());
+        var ab = t.closest("[data-pot-aim]");
+        if (ab) { st.aim = ab.getAttribute("data-pot-aim") === "OPTIONS" ? "OPTIONS" : "GRADE_UP"; if (st.aim === "OPTIONS") st.mode = st.mode || "sum"; commit(st); return; }
+        var tb = t.closest("[data-pot-type]");
+        if (tb) { st.type = tb.getAttribute("data-pot-type") === "ADDI" ? "ADDI" : "COMMON"; commit(st); return; }
+        var act = t.closest("[data-pot-act]");
+        if (act) {
+          var a = act.getAttribute("data-pot-act");
+          if (a === "reset") {
+            spokeOp("reset"); if (st.mode === "ind") { st.indSets = [potBlankInd()]; st.curPreset = ""; } else { st.sumSets = [[{ code: "", min: "" }]]; st.curPreset = ""; }
+            commit(st); return;
+          }
+          if (a === "presets") { var pr = box.querySelector("#c5pot-presets"); if (pr) pr.hidden = !pr.hidden; return; }
+          if (a === "save" || a === "overwrite") {
+            var nm = String(st.pname || "").trim();
+            if (a === "overwrite") nm = st.curPreset || nm;
+            if (!nm) nm = "프리셋 " + (st.presets.length + 1);
+            var snap = { name: nm, equipIdx: st.equipIdx, level: st.level, grade: st.grade, aim: st.aim, type: st.type, miracle: st.miracle, methods: st.methods.slice(0), mode: st.mode, indSets: potClone(st.indSets), sumSets: potClone(st.sumSets) };
+            var found = -1;
+            for (var pi = 0; pi < st.presets.length; pi++) if (st.presets[pi] && st.presets[pi].name === nm) { found = pi; break; }
+            if (found >= 0) st.presets[found] = snap; else st.presets.push(snap);
+            st.curPreset = nm; st.pname = ""; commit(st); return;
+          }
+        }
+        var pc = t.closest("[data-pot-preset]");
+        if (pc) {
+          var pn = pc.getAttribute("data-pot-preset"), item = null;
+          for (var pj = 0; pj < st.presets.length; pj++) if (st.presets[pj] && st.presets[pj].name === pn) { item = st.presets[pj]; break; }
+          if (item) {
+            st.equipIdx = item.equipIdx; st.level = item.level; st.grade = item.grade; st.aim = item.aim; st.type = item.type;
+            st.miracle = !!item.miracle; st.methods = (item.methods || []).slice(0); st.mode = item.mode || "sum";
+            st.indSets = potClone(item.indSets || [potBlankInd()]); st.sumSets = potClone(item.sumSets || [[{ code: "", min: "" }]]);
+            st.curPreset = item.name; st.pname = "";
+            commit(st);
+          }
+          return;
+        }
+        var addS = t.closest("[data-pot-addsum]");
+        if (addS) { if (st.sumSets.length < 4) st.sumSets.push([{ code: "", min: "" }]); commit(st); return; }
+        var addI = t.closest("[data-pot-addind]");
+        if (addI) { if (st.indSets.length < 4) st.indSets.push(potBlankInd()); commit(st); return; }
+        var dl = t.closest("[data-pot-delset]");
+        if (dl) { var ds = parseInt(dl.getAttribute("data-pot-delset"), 10); var arrS = st.mode === "ind" ? st.indSets : st.sumSets; if (arrS.length > 1) arrS.splice(ds, 1); commit(st); return; }
+        var ac = t.closest("[data-pot-addcond]");
+        if (ac) { var as = parseInt(ac.getAttribute("data-pot-addcond"), 10); var setA = st.sumSets[as]; if (setA && setA.length < 3) setA.push({ code: "", min: "" }); commit(st); return; }
+        var dc = t.closest("[data-pot-delcond]");
+        if (dc) { var p2 = dc.getAttribute("data-pot-delcond").split(","); var ss2 = st.sumSets[parseInt(p2[0], 10)]; if (ss2 && ss2.length > 1) ss2.splice(parseInt(p2[1], 10), 1); commit(st); return; }
+      });
+      box.addEventListener("change", function (ev) {
+        var t = ev.target; if (!t) return;
+        var st = potFix(potLoad());
+        if (t.id === "c5pot-lv") { var v = parseInt(t.value, 10); if (isFinite(v)) { st.level = Math.max(0, Math.min(350, v)); commit(st); } return; }
+        if (t.id === "c5pot-miracle") { st.miracle = !!t.checked; commit(st); return; }
+        if (t.id === "c5pot-sum") { st.mode = t.checked ? "sum" : "ind"; commit(st); return; }
+        if (t.id === "c5pot-equip") { st.equipIdx = Math.max(0, Math.min(POT.P.EQ.length - 1, parseInt(t.value, 10) || 0)); commit(st); return; }
+        if (t.id === "c5pot-grade") { if (POT.GRADE_KEYS.indexOf(t.value) >= 0) st.grade = t.value; commit(st); return; }
+        var pm = t.getAttribute && t.getAttribute("data-pot-method");
+        if (pm) {
+          var ix = st.methods.indexOf(pm);
+          if (t.checked && ix < 0) st.methods.push(pm);
+          else if (!t.checked && ix >= 0) st.methods.splice(ix, 1);
+          commit(st); return;
+        }
+        var sstat = t.getAttribute && t.getAttribute("data-pot-sumstat");
+        if (sstat) { var q = sstat.split(","), cs = st.sumSets[parseInt(q[0], 10)]; if (cs && cs[parseInt(q[1], 10)]) { cs[parseInt(q[1], 10)].code = t.value; cs[parseInt(q[1], 10)].min = ""; } commit(st); return; }
+        var smin = t.getAttribute && t.getAttribute("data-pot-summin");
+        if (smin) { var q2 = smin.split(","), cs2 = st.sumSets[parseInt(q2[0], 10)]; if (cs2 && cs2[parseInt(q2[1], 10)]) cs2[parseInt(q2[1], 10)].min = t.value === "" ? "" : Number(t.value); commit(st); return; }
+        var sind = t.getAttribute && t.getAttribute("data-pot-ind");
+        if (sind) { var q3 = sind.split(","), set3 = st.indSets[parseInt(q3[0], 10)]; if (set3) { var vv = String(t.value || ""); if (!vv) set3[parseInt(q3[1], 10)] = { c: "", v: "" }; else { var parts = vv.split("|"); set3[parseInt(q3[1], 10)] = { c: parts[0], v: Number(parts[1]) }; } } commit(st); return; }
+      });
+      box.addEventListener("input", function (ev) {
+        var t = ev.target; if (!t) return;
+        var st = potFix(potLoad());
+        if (t.id === "c5pot-lv") {
+          var v = parseInt(t.value, 10);
+          if (isFinite(v) && v >= 0 && v <= 350) { st.level = v; potSave(st); potUpdateResults(box, st); }
+          return;
+        }
+        if (t.id === "c5pot-pname") { st.pname = t.value; potSave(st); return; }
+        var card = t.closest ? t.closest("[data-pot-card]") : null; if (!card) return;
+        var mk = card.getAttribute("data-pot-card"), b = box.__potBern && box.__potBern[mk]; if (!b) return;
+        if (t.id.indexOf("c5pot-top-") === 0) {
+          var pct = parseFloat(t.value);
+          if (isFinite(pct)) {
+            var cn = b.getCostFromTopPct(pct), ce = box.querySelector("#c5pot-cnt-" + mk);
+            if (ce && ce !== t) ce.value = (cn == null || !isFinite(cn)) ? "" : (b.ceil ? String(cn) : String(Math.round(cn)));
+          }
+        } else if (t.id.indexOf("c5pot-cnt-") === 0) {
+          var n = parseFloat(t.value);
+          if (isFinite(n)) {
+            var top = b.getTopPctFromCost(n), te = box.querySelector("#c5pot-top-" + mk);
+            if (te && te !== t) te.value = POT.trimNum(top, 4);
+          }
+        }
+      });
+      function spokeOp(x) { /* no-op 자리(테스트용) */ }
+    } catch (e) {}
+    return true;
+  }
+  function potSpoke(x) {}
+  C5.potential = {
+    defaults: potDefaults, state: potLoad, fix: potFix, sanitize: potSanitize, calc: potCalcAll, html: potHtml,
+    inner: potInner, paint: potPaint, bern: POT.bern, cost: POT.potCost, mesoText: POT.mesoText, methods: POT.METHODS,
+    stats: POT, optionProb: POT.optionProb, buildPools: POT.buildPools, sumThresholds: POT.sumThresholds
+  };
+
+
   C5.mount = function (api) {
     C5._api = api || null;
     installScoreHook();    /* CH5.score 안전망(계산기를 만졌을 때만 계산값) */
@@ -8900,7 +9787,7 @@
     try { normalizeLibSave(); } catch (eN) {}
     /* 일반 월드 뷰 가드 — 티어 점수표·코인샵·힐데 게이트 잔존 차단 (v131) */
     try { gwGuardView(); } catch (eG) {}
-    /* 보스·해방 탭 문구 정리 — 일반 월드 모순 안내 · 검은 마법사 «월간» (v133) */
+    /* 보스 탭 문구 정리 — 일반 월드 모순 안내 · 검은 마법사 «월간» (v133) */
     try { syncBossTabTexts(); } catch (eBT) {}
     /* 상단·요약 «해방 예상» 줄에 가정 문구 — 계산기와 같은 글자(v134) */
     try { syncLibDateLabels(); } catch (eLD) {}
@@ -8933,6 +9820,9 @@
     /* v255 — ⭐ 스타포스 계산기 (계산기 탭 최상단) */
     boxes = findMounts("starforce", "calc-sf");
     for (i = 0; i < boxes.length; i++) { try { if (sfPaint(api, boxes[i])) mounted++; } catch (eSf) {} }
+    /* v257 — 🎲 잠재능력 계산기 (계산기 탭 2번째) */
+    boxes = findMounts("potential", "calc-pot");
+    for (i = 0; i < boxes.length; i++) { try { if (potPaint(api, boxes[i])) mounted++; } catch (ePot) {} }
     return mounted;
   };
 

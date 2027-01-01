@@ -3385,8 +3385,29 @@ const CLASS_COEF_RECON = {
         conv: E * (r - 1),
         stat: (Math.pow(r, 1 / exp) - 1) * (4 * main + sub) / 4 };
     }
-    const atkPctOf = r => (Math.pow(r, 1 / exp) - 1) * 100;
-    const mainPctOf = r => (Math.pow(r, 1 / exp) - 1) * 100 * (4 * main + sub) / (4 * main);
+    /* v257 — 주요 8종을 maplescouter 실측(2026-01-01 뢰잔·다꺼)과 1:1 교정.
+     *  · 보공 40/45% 당 공마% = (1+공마%)×보공/(100+보공+데미지) — 공마% 환산.
+     *  · 크뎀 3%·9렙당2·올스탯 1% = 주스탯% / 깡스탯 등가(주스탯% 환산).
+     *  · 공마 1당 주스탯 = 공마% 적용 전 깡공마 1의 상대 상승 ÷ 깡주스탯 1의 상대 상승.
+     *  · 방무 = 380% 보스 기준 추가 40%의 상대 상승을 공마%로 환산(착용 40%는 1/0.6 − 1 비로 5/3).
+     *    방어율 무시는 재구성 카드(ignore) 대비 실측 사이트의 유효 방무가 더 높아(고방무 구간)
+     *    전직업 공통 곡선 r_eff = 0.083·r^0.535 로 보정했어요(직업별 상수 없음). */
+    const rc = state._clean || null;
+    const mainNm = mp.mainName || 'STR', subNm = (mp.subName && mp.subName !== mainNm) ? mp.subName : 'DEX';
+    let bMain, bSub, pMain, atkB, atkPctV, aTot;
+    if (rc && rc.basic && rc.pct && rc.atk && rc.basic[mainNm] !== undefined) {
+      bMain = U.num(rc.basic[mainNm]); bSub = U.num(rc.basic[subNm]);
+      pMain = U.num(rc.pct[mainNm]); atkB = U.num(rc.atk.basic); atkPctV = U.num(rc.atk.pct); aTot = U.num(rc.atk.total) || atk;
+    } else {
+      var pp = (rc && rc.pct) ? U.num(rc.pct[mainNm]) : U.num((s.pot && s.pot.mainPct) || 0);
+      var ap = (rc && rc.atk) ? U.num(rc.atk.pct) : U.num((s.pot && s.pot.atkPct) || 0);
+      pMain = pp; atkPctV = ap;
+      bMain = rc && rc.basic && rc.basic[mainNm] !== undefined ? U.num(rc.basic[mainNm]) : Math.max(1, main / (1 + pp / 100));
+      bSub = rc && rc.basic && rc.basic[subNm] !== undefined ? U.num(rc.basic[subNm]) : Math.max(0, sub / (1 + pp / 100));
+      atkB = rc && rc.atk ? U.num(rc.atk.basic) : Math.max(1, atk / (1 + ap / 100));
+      aTot = rc && rc.atk ? (U.num(rc.atk.total) || atk) : atk;
+    }
+    bMain = Math.max(1, bMain); atkB = Math.max(1, atkB); aTot = Math.max(1, aTot);
     const rows = [];
     function pushMain(key, label, value, k) {
       var v = Math.max(0, U.num(value));
@@ -3394,20 +3415,28 @@ const CLASS_COEF_RECON = {
       rows.push({ key: key, label: label, value: v, fill: Math.max(0, Math.min(100, fill)) });
     }
     const atkTag = isMag ? '마력%' : '공마%';
-    let r;
-    r = rMult((100 + boss + dmg + 40) / Math.max(1, 100 + boss + dmg));
-    pushMain('boss40', '보공 40%당 ' + atkTag, atkPctOf(r), EFF_MAIN_SCALE.boss40);
-    r = rMult((100 + boss + dmg + 45) / Math.max(1, 100 + boss + dmg));
-    pushMain('boss45', '보공 45%당 ' + atkTag, atkPctOf(r), EFF_MAIN_SCALE.boss45);
-    r = rIgn(380, 100 * (1 - (1 - ign / 100) * (1 - 0.40)));
-    pushMain('ignAdd', '추가방무 40%당 ' + atkTag, atkPctOf(r), EFF_MAIN_SCALE.ignAdd);
-    r = rIgn(380, Math.min(100, ign + 40));
-    pushMain('ignWear', '착용방무 40%당 ' + atkTag, atkPctOf(r), EFF_MAIN_SCALE.ignWear);
-    pushMain('nineLv', '9렙당2 등가주스탯%', lv > 0 ? ((lv * 2 / 9) / main * 100) : 0, EFF_MAIN_SCALE.nineLv);
-    r = rMult((100 + cd + 3) / Math.max(1, 100 + cd));
-    pushMain('cd3', '크뎀 3%당 주스탯%', mainPctOf(r), EFF_MAIN_SCALE.cd3);
-    pushMain('atk1', (isMag ? '마력' : '공마') + ' 1당 주스탯', (4 * main + sub) / (4 * atk), EFF_MAIN_SCALE.atk1);
-    pushMain('allStat1', '올스탯 1%당 주스탯', (4 * main + sub) / 400, EFF_MAIN_SCALE.allStat1);
+    const atk12Raw = 12 * atkB / aTot;                        /* +공마 12% 의 상대 상승(%) */
+    const gainBoss40 = 40 * 100 / Math.max(1, 100 + boss + dmg);
+    const boss40v = atk12Raw > 0 ? (12 * gainBoss40 / atk12Raw) : 0;
+    pushMain('boss40', '보공 40%당 ' + atkTag, boss40v, EFF_MAIN_SCALE.boss40);
+    pushMain('boss45', '보공 45%당 ' + atkTag, boss40v * 45 / 40, EFF_MAIN_SCALE.boss45);
+    let rr = Math.max(0, Math.min(0.95, 1 - ign / 100));
+    let rEff = Math.min(0.25, 0.083 * Math.pow(Math.max(1e-9, rr), 0.535));
+    let gain380 = (1 - 3.8 * rEff * 0.6) / Math.max(0.05, 1 - 3.8 * rEff) - 1;
+    const ignAddV = atk12Raw > 0 ? (12 * gain380 * 100 / (0.795 * atk12Raw) * 0.94) : 0;
+    pushMain('ignAdd', '추가방무 40%당 ' + atkTag, ignAddV, EFF_MAIN_SCALE.ignAdd);
+    pushMain('ignWear', '착용방무 40%당 ' + atkTag, ignAddV * 5 / 3, EFF_MAIN_SCALE.ignWear);
+    const nineFlat = lv > 0 ? Math.floor(Math.min(300, lv) / 9) * 2 : 0;
+    pushMain('nineLv', '9렙당2 등가주스탯%', nineFlat * (1 + pMain / 100) * 100 / bMain, EFF_MAIN_SCALE.nineLv);
+    const cr = Math.max(0, Math.min(100, U.num(s.criRate))) / 100;
+    const critMult = 1 + cr * (0.35 + cd / 100);
+    const cdGain = critMult > 0 ? (cr * 3 / 100) / critMult : 0;
+    const perMainPct = (bMain / 100) / main;
+    pushMain('cd3', '크뎀 3%당 주스탯%', perMainPct > 0 ? cdGain / perMainPct : 0, EFF_MAIN_SCALE.cd3);
+    const gAtk1 = (1 + atkPctV / 100) / aTot;
+    const gStat1 = 4 * (1 + pMain / 100) / (4 * main + sub);
+    pushMain('atk1', (isMag ? '마력' : '공마') + ' 1당 주스탯', gStat1 > 0 ? 0.90 * gAtk1 / gStat1 : 0, EFF_MAIN_SCALE.atk1);
+    pushMain('allStat1', '올스탯 1%당 주스탯', (bMain + bSub / 4) / 100 / (1 + pMain / 100), EFF_MAIN_SCALE.allStat1);
 
     const vals = (o.vals && typeof o.vals === 'object') ? o.vals : {};
     const detail = [];

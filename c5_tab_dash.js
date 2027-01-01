@@ -1845,7 +1845,7 @@
   function minimalCard(){
     var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
       + '<div class="c5d-mincard">'
-      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=256" alt="메이플 가이드" aria-hidden="true">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=257" alt="메이플 가이드" aria-hidden="true">'
       + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
       + '<div class="c5d-minform">'
       + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'
@@ -1944,7 +1944,7 @@
           + esc(nb0.best.name) + ' ' + esc(diffKr(nb0.best.diff)) + '</b>' + (bk0.lvOk ? '까지' : '')
           + ' <i class="c5d-est2">· ' + (bk0.lvOk ? '' : '🔒 ') + esc(bk0.lvOk ? bk0.chip : ('Lv.' + bk0.needLv + ' 필요')) + '</i></span>';
       } else {
-        chips += '<span class="c5d-cp">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>계산 전</b><i> · 보스·해방 탭</i></span>';
+        chips += '<span class="c5d-cp">' + gloss("보스컷", "지금 스펙으로 잡을 수 있는 최고 보스 기준") + ' <b>계산 전</b><i> · 보스 탭</i></span>';
       }
     }
     if (d0.scheduler && c.sc.limit) {
@@ -3246,19 +3246,16 @@
     var h = '<div class="c5d-jpick" id="c5d-jpick">';
     /* 42차 — 드롭다운에 «직업군 / 직업» 라벨을 붙이고, 직업 검색칸을 추가 */
     h += '<div class="c5d-jrow"><label class="c5d-jlab" for="c5d-jgrp">직업군</label>';
-    h += '<select class="c5d-jsel" id="c5d-jgrp" data-jgrpsel="1" aria-label="직업군 선택">';
-    for (i = 0; i < JOB_GROUPS.length; i++) {
-      g = JOB_GROUPS[i].k;
-      h += '<option value="' + esc(g) + '"' + (g === grp ? ' selected' : '') + '>' + esc(g) + '</option>';
-    }
-    h += '</select>';
+    var grpOpts = [];
+    for (i = 0; i < JOB_GROUPS.length; i++) grpOpts.push([JOB_GROUPS[i].k, JOB_GROUPS[i].k]);
+    h += (root.C5DD ? root.C5DD.html({ id: "c5d-jgrp", value: grp, options: grpOpts, attrs: 'data-jgrpsel="1"', cls: "c5d-jsel", aria: "직업군 선택", list: true })
+      : '<select class="c5d-jsel" id="c5d-jgrp" data-jgrpsel="1">' + grpOpts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>');
     h += '<label class="c5d-jlab" for="c5d-jseljob">직업</label>';
-    h += '<select class="c5d-jsel c5d-jsel-job" id="c5d-jseljob" data-jpicksel="1" aria-label="세부 직업 선택">';
-    for (i = 0; i < list.length; i++) {
-      var nm = list[i];
-      h += '<option value="' + esc(nm) + '"' + (nm === curFinal ? ' selected' : '') + '>' + esc(nm) + '</option>';
-    }
-    h += '</select></div>';
+    var jobOpts = [];
+    for (i = 0; i < list.length; i++) jobOpts.push([list[i], list[i]]);
+    h += (root.C5DD ? root.C5DD.html({ id: "c5d-jseljob", value: curFinal, options: jobOpts, attrs: 'data-jpicksel="1"', cls: "c5d-jsel c5d-jsel-job", aria: "세부 직업 선택", list: true })
+      : '<select class="c5d-jsel c5d-jsel-job" id="c5d-jseljob" data-jpicksel="1">' + jobOpts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>');
+    h += '</div>';
     h += '<div class="c5d-jrow c5d-jfrow"><input class="c5d-jfind" id="c5d-jfind" type="search" autocomplete="off" '
       + 'placeholder="직업 검색 (예: 메카닉 · 듀블)" aria-label="직업 검색" value="' + esc(_jobFind || "") + '"></div>';
     h += '<div class="c5d-jhits" id="c5d-jhits">' + jobHitsHtml(_jobFind) + '</div>';
@@ -9079,7 +9076,7 @@
       }
     }
     /* v218 — 공지 150712 (12/26 21:56~1/8 23:59): 힐데 프리아 오류 사과 보상 — 「메이플 운영자」 NPC 수령 · 전 월드 공통
-     v254 — 오늘 챙길 일은 한 줄 요약만 (상세 보상·조건은 육성 탭 배너·아이템 탭 공지 링크에 그대로) */
+     v254 — 오늘 챙길 일은 한 줄 요약만 (상세 보상·조건은 사냥 탭 배너·아이템 탭 공지 링크에 그대로) */
   (function () {
     var nowS = todayD(), sS = new Date(2026, 11, 26, 21, 56, 0), eS = new Date(2027, 0, 8, 23, 59, 0);
     if (nowS >= sS && nowS <= eS) {
@@ -9090,7 +9087,7 @@
   })();;
     /* v246 — 공지 150734 (12/31 04:39 · 수령 12/31 04:37~1/6 23:59): 챌린저스 월드 접속 장애·서버 점검 보상
        챌린저스 월드 전용(챌린저스 2·3·4 월드 제외 · 일반 월드 제외) — '메이플 운영자' NPC > '챌린저스 월드 서버 점검 보상'
-       v254 — 한 줄 요약 (상세 보상은 육성 탭 배너에 그대로) */
+       v254 — 한 줄 요약 (상세 보상은 사냥 탭 배너에 그대로) */
     (function () {
       var nowC = new Date(), sC = new Date(2026, 11, 31, 4, 37, 0), eC = new Date(2027, 0, 6, 23, 59, 0);
       var wC = String((d && d.world) || "").replace(/\s+/g, "");
