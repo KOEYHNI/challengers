@@ -22,7 +22,7 @@
  *        + 예상 해방일 + 군단장 8종(스우·데미안·루시드·윌·더스크·진 힐라·듄켈·검은 마법사)
  *        보스 초상화 칩 — 아이콘은 C5_ICONS
  *      · 그 아래 심볼(아케인/어센틱) · 이번 주 보스(weekly_clears / 12)
- *   3. 시점별 지금 할 일 — STEP 0~4 를 🟢지금 → ⏳예정 → ✅CLEAR 순으로 정렬
+ *   3. 시점별 지금 할 일 — v255 화면 출력 제거 (STEPS 데이터는 오늘 챙길 일 코멘트용으로 유지)
  *   4. ⚔️ 히어로(2026) 세팅 — window.C5_HERO (하이퍼·어빌·5차 코강·6차+원본표·링크 12/12·시퀀스·극딜 순서)
  *
  *  테마: 검빨(검정 + #ef4444 계열) 다크. 주황색 계열은 쓰지 않아요.
@@ -1845,7 +1845,7 @@
   function minimalCard(){
     var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
       + '<div class="c5d-mincard">'
-      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=254" alt="메이플 가이드" aria-hidden="true">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=255" alt="메이플 가이드" aria-hidden="true">'
       + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
       + '<div class="c5d-minform">'
       + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'
@@ -2828,7 +2828,7 @@
     return h;
   }
 
-  /* ── 8. 시점별 지금 할 일 (STEP 0~4) ─────────────────────────────────── */
+  /* ── 8. 시점별 지금 할 일 (STEP 0~4) — v255 화면 출력 제거 · 데이터(STEPS)만 유지 ── */
   var STEPS = [
     {
       id: "s0", n: "STEP 0", icon: "⏰", title: "오늘 밤까지인 것 (12/16 23:59)",
@@ -2969,71 +2969,11 @@
     return lsGet(CK_PREFIX + id) === "1";
   }
 
-  function stepsSection(B, c) {
-    /* v173 — 일반 월드: 챌린저스 시즌5 전용 STEP(테라 블링크·시즌 루트·보약 SP·티어·패스)은 아예 그리지 않아요 */
-    if (c && c.generalWorld === true) return "";
-    CURRENT_DONE = B.questDone;
-    var lv = c.lv;
-    var g = goalInfo(B);
-    var rows = [];
-    var i;
-    for (i = 0; i < STEPS.length; i++) {
-      var its = stepItemsFor(STEPS[i], g);
-      if (!its.length) continue;
-      rows.push({ st: STEPS[i], items: its, s: stepState(STEPS[i], lv, its), i: i });
-    }
-    /* 38차 — STEP 은 시간순(0 → 1 → 2 → 3 → 4) 그대로 둬요. 지금/예정/완료로 섞지 않는다 */
-    rows.sort(function (a, b) { return a.i - b.i; });
-
-    var head = "";
-    var doneAll = 0, totalAll = 0;
-    for (i = 0; i < rows.length; i++) { doneAll += rows[i].s.done; totalAll += rows[i].s.total; }
-    if (g.key === "emerald" || g.key === "diamond" || g.key === "master") {
-      head += '<div class="c5d-note">🎯 목표 <b>' + esc(g.name) + ' · Lv.' + g.lv + ' (' + comma(g.pt) + '점)</b> 기준으로 정리 — 목표보다 위인 단계·항목은 뺐어요</div>';
-    }
-    for (i = 0; i < rows.length; i++) {
-      if (rows[i].s.k !== "now") continue;
-      head += '<div class="c5d-nowbar">🟢 지금 할 일은 <b>' + rows[i].st.n + ' · ' + rows[i].st.icon + ' ' + esc(rows[i].st.title) + '</b>'
-        + (rows[i].s.total - rows[i].s.done > 0 ? ' <span>' + (rows[i].s.total - rows[i].s.done) + '개 남았어요</span>' : '')
-        + '</div>';
-      break;
-    }
-
-    var body = head;
-    for (i = 0; i < rows.length; i++) body += stepBlock(B, rows[i].st, rows[i].s, lv, rows[i].items);
-
-    return section("🎯", "시점별 지금 할 일", "시간순 STEP 0 → 4 · 🟢 지금 여기", body, "c5d-steps",
-      '<span class="c5d-qc"><b>' + doneAll + '</b>/' + totalAll + '</span>');
-  }
-
-  function stepBlock(B, st, s, lv, items) {
-    var open = s.k === "now";
-    var condTxt;
-    try { condTxt = st.condTxt.call({ lv: lv || 0 }); } catch (e) { condTxt = ""; }
-    var lab = s.k === "now" ? "🟢 지금 여기" : (s.k === "done" ? "✅ 완료" : (s.k === "past" ? "⏱ 지난 단계 · 마감" : "⏳ " + condTxt));
-    var list0 = items || st.items;
-    var rows = [];
-    for (var i = 0; i < list0.length; i++) rows.push({ it: list0[i], done: stepDone(list0[i].id) });
-    rows.sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
-    var body = "";
-    for (var k = 0; k < rows.length; k++) {
-      var it = rows[k].it;
-      body += stepRow(B, it);
-    }
-    return '<details class="c5d-step ' + s.k + '"' + (open ? " open" : "") + '>'
-      + '<summary><span class="c5d-sn">' + st.n + '</span>'
-      + '<span class="c5d-stt">' + st.icon + ' ' + st.title + '</span>'
-      + '<span class="c5d-scond ' + s.k + '">' + lab + '</span></summary>'
-      + '<div class="c5d-stepbody">' + body
-      + '<div class="c5d-stepfoot">' + s.done + ' / ' + s.total + ' 완료</div>'
-      + '</div></details>';
-  }
+  /* v255 — 사용자 지시 «이거도없애»: 「🎯 시점별 지금 할 일」(STEP 0→4) 화면 출력 제거.
+     · STEPS 데이터·goalInfo 는 오늘 챙길 일 코멘트(diagBoard)·진행 게이지가 계속 써요. */
 
   /* 할 일 한 줄 — index.html 의 change 위임(data-ck)을 그대로 타되,
      체크박스 id 는 이 탭 전용 접두사를 붙여 다른 탭과 겹치지 않게 해요. */
-  function stepRow(B, it) {
-    return localRow(B, it);
-  }
   function localRow(B, it) {
     var done = stepDone(it.id);
     if (B.ids) B.ids.push(it.id);
@@ -6867,16 +6807,17 @@
     /* 겨울 보약(스페셜 드링크) — 현황판 (#80719) */
     ".c5d-potsec{min-width:0}",
     ".c5d-potstat{background:#141414;border:1px solid #292929;border-radius:11px;padding:9px 10px;margin-top:8px;min-width:0;box-sizing:border-box}",
-    ".c5d-potstat.on{border-color:rgba(34,197,94,.4);background:linear-gradient(180deg,rgba(34,197,94,.08),#141414 72%)}",
+    ".c5d-potstat.on{border-color:rgba(239,68,68,.45);background:linear-gradient(180deg,rgba(239,68,68,.09),#141414 72%)}",
     ".c5d-potrow{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}",
     ".c5d-potbd{font-size:8px;font-weight:800;padding:2px 5px;border-radius:5px;background:#1c1c1c;border:1px solid #2f2f2f;color:#8b93a6;flex:none}",
-    ".c5d-potbd.on{color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border-color:#22c55e}",
+    ".c5d-potbd.on{color:#fff;background:linear-gradient(180deg,#ef4444,#b91c1c);border-color:#ef4444}",
+    ".c5d-potbd.on2{color:#ffe4e6;background:linear-gradient(180deg,#dc2626,#7f1d1d);border-color:rgba(239,68,68,.78)}",
     ".c5d-potnm{font-size:11.5px;font-weight:800;letter-spacing:-.01em;min-width:0;overflow-wrap:anywhere}",
     ".c5d-potlv{margin-left:auto;font-size:9.5px;font-weight:700;color:#ffc2c2;white-space:nowrap}",
     ".c5d-poteff{font-size:9.5px;color:#9aa2b4;line-height:1.45;margin-top:4px;overflow-wrap:anywhere}",
     ".c5d-potbar{height:5px;border-radius:99px;background:#1f1f1f;overflow:hidden;margin-top:6px}",
     ".c5d-potbar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444)}",
-    ".c5d-potstat.on .c5d-potbar>i{background:linear-gradient(90deg,#166534,#4ade80)}",
+    ".c5d-potstat.on .c5d-potbar>i{background:linear-gradient(90deg,#7f1d1d,#ef4444)}",
     ".c5d-potwk{font-size:9.5px;color:#9aa2b4;line-height:1.5;margin-top:5px;overflow-wrap:anywhere}",
     ".c5d-potwk b{color:#ffd7d7;font-weight:700}",
     ".c5d-potwk b.ok{color:#86efac}",
@@ -6890,6 +6831,33 @@
     ".c5d-pottgt b{color:#ffd7d7;font-weight:800}",
     ".c5d-potcum{font-size:9px;color:#6b7385;margin-top:3px;line-height:1.4;overflow-wrap:anywhere}",
     /* v198 — 선인장 드링크 최적 조합 카드 */
+    /* v255 — 겨울 보약: 상단 N주차 배지 + 이번 주 추천/목표 · 검빨 다크 적용 중 카드 */
+    ".c5d-potrem{font-size:10.5px;font-weight:800;color:#ffc2c2;background:#1a1214;border:1px solid rgba(239,68,68,.42);border-radius:99px;padding:2px 8px;white-space:nowrap}",
+    ".c5d-potwk2{background:#121212;border:1px solid rgba(239,68,68,.42);border-radius:11px;padding:9px 10px 8px;min-width:0;box-sizing:border-box}",
+    ".c5d-potwk2h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}",
+    ".c5d-potwk2h b{font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:#ffe4e6}",
+    ".c5d-wkb{font-size:10px;font-weight:800;color:#fff;background:linear-gradient(180deg,#ef4444,#b91c1c);border:1px solid #ef4444;border-radius:99px;padding:2px 8px;white-space:nowrap;flex:none}",
+    ".c5d-potwk2d{margin-left:auto;font-size:9px;color:#8b93a6;white-space:nowrap}",
+    ".c5d-potwk2r{display:flex;align-items:flex-start;gap:7px;margin-top:7px;min-width:0}",
+    ".c5d-potwk2e{font-size:15px;line-height:1.15;flex:none}",
+    ".c5d-potwk2m{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}",
+    ".c5d-potwk2m em{font-style:normal;font-size:9.5px;font-weight:700;color:#9aa2b4;flex:none}",
+    ".c5d-potwk2v{font-size:14px;font-weight:800;letter-spacing:-.02em;color:#ffe4e4;line-height:1.25;overflow-wrap:anywhere}",
+    ".c5d-potwk2g{font-style:normal;font-size:11px;font-weight:800;color:#fca5a5;white-space:nowrap}",
+    ".c5d-potwk2n{font-size:9px;color:#8b93a6;line-height:1.4;flex-basis:100%;overflow-wrap:anywhere}",
+    ".c5d-potwk2p{font-size:9px;color:#8b93a6;line-height:1.45;margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.06);overflow-wrap:anywhere}",
+    ".c5d-drink{background:#111;border:1px solid rgba(239,68,68,.45);border-radius:12px;padding:10px 10px 9px;margin-top:8px;min-width:0;box-sizing:border-box;background-image:linear-gradient(180deg,rgba(239,68,68,.07),rgba(17,17,17,0) 58%)}",
+    ".c5d-drinkh{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}",
+    ".c5d-drinkic{width:24px;height:24px;object-fit:contain;border-radius:6px;background:#0b0b0b;border:1px solid #2a2a2a;padding:2px;flex:none}",
+    ".c5d-drinknm{font-size:12.5px;font-weight:800;letter-spacing:-.01em;color:#fff;min-width:0;overflow-wrap:anywhere}",
+    ".c5d-drinklv{margin-left:auto;font-size:9.5px;font-weight:700;color:#ffc2c2;white-space:nowrap}",
+    ".c5d-drinkexp{font-size:10.5px;font-weight:700;color:#cfd4e0;margin:5px 0 0 2px;letter-spacing:-.01em}",
+    ".c5d-drinkbox{background:#1b1b1b;border:1px solid #2e2e2e;border-radius:11px;padding:4px 10px;margin-top:7px;min-width:0}",
+    ".c5d-drinkol{font-size:11px;font-weight:700;color:#f1f3f8;line-height:1.45;padding:6px 0;border-top:1px solid rgba(255,255,255,.06);overflow-wrap:anywhere}",
+    ".c5d-drinkol:first-child{border-top:0}",
+    ".c5d-drinkcur{font-size:9.5px;color:#9aa2b4;line-height:1.6;margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.06);overflow-wrap:anywhere}",
+    ".c5d-drinkcur b{color:#ffd7d7;font-weight:700}",
+    ".c5d-drinkcur .mono{font-size:9px;color:#8b93a6}",
     ".c5d-potrec{background:#121212;border:1px solid rgba(239,68,68,.38);border-radius:11px;padding:9px 10px;margin-top:8px;min-width:0;box-sizing:border-box}",
     ".c5d-potrec-t{font-size:11.5px;font-weight:800;letter-spacing:-.01em;min-width:0;overflow-wrap:anywhere}",
     ".c5d-potrec-g{margin-left:auto;font-size:11px;font-weight:800;color:#fca5a5;white-space:nowrap}",
@@ -7157,7 +7125,7 @@
     ".c5d-sun-prob{margin-top:6px;border-radius:8px;background:rgba(17,17,17,.72);border:1px solid rgba(251,191,36,.25)}",
     ".c5d-sun-prob>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;padding:6px 9px;cursor:pointer;font-size:11px;font-weight:800;color:#fde68a;-webkit-tap-highlight-color:transparent}",
     ".c5d-sun-prob>summary::-webkit-details-marker{display:none}",
-    ".c5d-sun-prob>summary .ar{font-size:10px;color:#fbbf24;transition:transform .15s;flex:none}",
+    ".c5d-sun-prob>summary .ar{width:16px;height:16px;font-size:0;line-height:0;color:transparent;flex:none;transition:transform .18s ease;background:center/16px 16px no-repeat url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fbbf24' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\")}",
     ".c5d-sun-prob[open]>summary .ar{transform:rotate(180deg)}",
     ".c5d-sun-ptw{margin:0 8px;overflow-x:auto;-webkit-overflow-scrolling:touch}",
     ".c5d-sun-pt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;line-height:1.3}",
@@ -7849,6 +7817,92 @@
     return h;
   }
 
+  /* ══ v255 — 겨울 보약(아르크스 특제 드링크) 적용 중 카드 ══
+     · 스킬 아이콘: /api/char drink.icon · skill_icons · 없으면 공식 아이콘 URL → api/img 프록시
+     · 만료: API 필드(expire/date_expire)가 있으면 우선, 없으면 공식 효과 만료(2027-02-24 23:59)
+     · 옵션 문장: API effect 를 · 기준으로 한 줄씩 (IMG_5098) */
+  var DRINK_ICON_FALLBACK = "https://open.api.nexon.com/static/maplestory/skill/icon/KFHCLHKCEF";
+  var DRINK_EXPIRE_FALLBACK = "2027-02-24 23:59";
+  var DRINK_CACTUS_ROW_KEY = ["boss", "ign", "atk", "all", "xp"];
+  var DRINK_DATE_ROW_KEY = ["mpark", "grandxp", "grandxp", "sol", "arcxp"];
+  function drinkIconSrc(B, D, DS) {
+    var u = "";
+    try {
+      if (D && D.icon) u = String(D.icon);
+      if (!u && DS && DS.icon) u = String(DS.icon);
+      if (!u && DS && DS.rows) {
+        for (var i = 0; i < DS.rows.length; i++) if (DS.rows[i] && DS.rows[i].icon) { u = String(DS.rows[i].icon); break; }
+      }
+      if (!u && B && B.data && B.data.skill_icons) {
+        var si = B.data.skill_icons, k;
+        for (k in si) {
+          if (!Object.prototype.hasOwnProperty.call(si, k) || !si[k]) continue;
+          if (/아르크스\s*특제\s*드링크|특제\s*드링크|선인장|대추야자/.test(k)) { u = String(si[k]); break; }
+        }
+      }
+    } catch (eI) {}
+    if (!u) u = DRINK_ICON_FALLBACK;
+    return /^data:|^api\//.test(u) ? u : ("api/img?url=" + encodeURIComponent(u));
+  }
+  function drinkExpire(D, DS) {
+    var v = "";
+    try {
+      if (D && (D.expire || D.date_expire)) v = String(D.expire || D.date_expire);
+      if (!v && DS && DS.expire) v = String(DS.expire);
+    } catch (eE) {}
+    if (!v) return DRINK_EXPIRE_FALLBACK;
+    return String(v).replace("T", " ").slice(0, 16);
+  }
+  function drinkEffectLines(effect) {
+    var out = [], segs = String(effect || "").split(/\s*(?:·|\||\r?\n)\s*/), i;
+    for (i = 0; i < segs.length; i++) {
+      var t = String(segs[i] || "").trim();
+      if (t) out.push(t);
+    }
+    return out;
+  }
+  function drinkRowLabel(pi, ri) {
+    if (pi === 0) return (ri >= 0 && ri < CACTUS_NAMES.length) ? CACTUS_NAMES[ri] : (DRINK_OPT_KO.xp || "경험치");
+    var key = DRINK_DATE_ROW_KEY[ri] || "";
+    return DRINK_OPT_KO[key] || (POT[1] && POT[1].rows[ri] && POT[1].rows[ri].s) || key;
+  }
+  /* 이번 주 계획 목표를 「{옵션} {현재}→{목표}」 형식으로 — 현재 레벨은 실제 기록(DS) 기준 */
+  function drinkWeekTarget(pi, plans, showWk, DS) {
+    var out = { text: "", planText: "", met: false, any: false };
+    var p = plans && plans[pi];
+    if (!p) return out;
+    var row = p.weeks[showWk - 1];
+    if (!row) return out;
+    var took = row.took || [];
+    out.planText = tookText(p.d.rows, took);
+    if (!took.length) return out;
+    out.any = true;
+    var km = (pi === 0) ? DRINK_CACTUS_ROW_KEY : DRINK_DATE_ROW_KEY;
+    var lvObj = (DS && DS.found) ? ((pi === 0) ? DS.lv : DS.date) : null;
+    var mx = {}, order = [], j, k;
+    for (j = 0; j < took.length; j++) {
+      k = took[j].i;
+      if (mx[k] === undefined) { mx[k] = 0; order.push(k); }
+      if (took[j].lv > mx[k]) mx[k] = took[j].lv;
+    }
+    var parts = [];
+    for (j = 0; j < order.length; j++) {
+      var ri = order[j], key = km[ri] || "", lv = mx[ri];
+      var cur = (lvObj && key) ? num(lvObj[key]) : 0;
+      if (cur < lv) parts.push(drinkRowLabel(pi, ri) + " " + cur + "→" + lv);
+    }
+    out.met = parts.length === 0;
+    out.text = parts.join(" · ");
+    return out;
+  }
+  /* 선인장 최적 조합을 「{옵션} {현재}→{목표}」 로 (예: 공마 0→1) */
+  function cactusRecText(CR) {
+    if (!CR || !CR.hasGain) return "";
+    var parts = [], c = CR.cur, L = CR.top.L, i;
+    for (i = 0; i < 4; i++) if (L[i] > c[i]) parts.push(CACTUS_NAMES[i] + " " + c[i] + "→" + L[i]);
+    return parts.join(" · ");
+  }
+
   function potionSection(B) {
     var D = (B.data && B.data.drink) || null;
     /* v204 — 아르크스 특제 드링크 옵션 문장(skill0)을 공식 레벨별 효과 표로 역산 (DB·수동 입력 없음) */
@@ -7861,89 +7915,101 @@
     /* v198 — 선인장 드링크 최적 조합: 등록 캐릭터의 보스 세팅 재구성 스탯(노블레스 패시브 포함)으로 계산 */
     var CR = null;
     try { CR = cactusRec(B); } catch (eCR) { CR = null; }
-    var cacTgt = CR ? (CR.hasGain ? cactusComboLabel(CR.top.L, CR.cur) : "지금 레벨 유지") : "";
 
-    var body = '<div class="c5d-lab"><span class="c5d-li">💊</span>겨울 보약 · 스페셜 드링크'
-      + '<span class="c5d-cnt">' + (hit ? "게임에 찍힌 레벨" : "주차별 계획") + '</span></div>';
-
-    /* ① 이번 주 상태 — 실제 보약이 잡히면 레벨·효과, 아니면 주차·목표 */
-    body += '<div class="c5d-potstat' + (hit ? " on" : "") + '">';
-    if (hit) {
-      var lv = num(D && D.level), mx = num(D && D.max_level) || 6;
-      var autoOpt = !!(DS && DS.found && (DS.used > 0 || DS.dateUsed > 0));
-      body += '<div class="c5d-potrow"><span class="c5d-potbd on">게임 기록</span>'
-        + '<b class="c5d-potnm">' + esc((D && D.name) || "아르크스 특제 드링크") + '</b>'
-        + '<span class="c5d-potlv mono">' + (autoOpt ? '옵션 자동 역산' : ('Lv.' + lv + ' / ' + mx)) + '</span></div>'
-        + ((D && D.effect) ? '<div class="c5d-poteff">' + esc(D.effect) + '</div>' : '')
-        + '<div class="c5d-potbar"><i style="width:' + Math.min(100, Math.max(2, Math.round(100 * (autoOpt ? Math.max(DS.used, DS.dateUsed) : lv) / (autoOpt ? 70 : mx)))) + '%"></i></div>';
+    /* ① 상단 — N주차 배지 + 이번 주 추천/목표 ({옵션} {현재}→{목표}) */
+    var cacText = "", cacGain = "", cacNote = "";
+    if (CR && CR.hasGain) {
+      cacText = cactusRecText(CR);
+      cacGain = "+" + (CR.top.g300 * 100).toFixed(2) + "%";
+    } else if (CR) {
+      cacText = "지금 레벨 유지";
+      cacNote = (CR.rem <= 0) ? ("이번 주 예산 " + comma(CR.avail) + "pt를 다 썼어요") : ("남은 " + comma(CR.rem) + "pt로는 더 올릴 조합이 없어요");
     } else {
-      var spNow = open ? 0 : Math.min(wk, SP_WEEKS) * SP_PER_WEEK;
-      var tgtShort = [];
-      for (i = 0; i < plans.length; i++) tgtShort.push((i === 0 && CR) ? cacTgt : potWeekText(plans[i], showWk));
-      body += '<div class="c5d-potrow"><span class="c5d-potbd">계획</span>'
-        + '<b class="c5d-potnm">' + (open ? "아직 시작 전 · 1주차(12/17~) 시작 예정"
-          : (over ? "8주 종료 · 드링크별 200개 마감" : "이번 주 " + wk + "주차 · " + weekRange(wk))) + '</b>'
-        + '<span class="c5d-potlv mono">누적 ' + comma(spNow) + ' / ' + comma(SP_PER_WEEK * SP_WEEKS) + ' (이 드링크)</span></div>'
-        + '<div class="c5d-potbar"><i style="width:' + Math.max(2, Math.round(100 * spNow / (SP_PER_WEEK * SP_WEEKS))) + '%"></i></div>'
-        /* 트랙1 P1 — 문구 형식 통일: 「기록 없음 — 아래는 N주차 계획값이에요. 이번 주 목표: … · 계획 누적 N/200」
-           57차 (v138 P1) — 공식 사양과 숫자를 맞춘다: 주 50개(선인장 25 + 대추야자 25) · 드링크별 200 · 합 400 */
-        + '<div class="c5d-poteff"><b>기록 없음</b> — 아래는 <b>' + showWk + '주차 계획값</b>이에요. 이번 주 목표: <b>'
-        + esc(tgtShort.join(" · ")) + '</b> · 계획 누적 <b>' + comma(spNow) + '/' + comma(SP_PER_WEEK * SP_WEEKS) + '</b> <span style="color:#8b93a6">(이 드링크 · 주 ' + SP_PER_WEEK + '개)</span></div>';
+      var cw = drinkWeekTarget(0, plans, showWk, DS);
+      cacText = cw.text || (cw.met ? "지금 레벨 유지" : (cw.planText || "공마 1Lv"));
     }
-    /* 이번 주 목표 줄 — 기록이 없을 때는 위 「기록 없음 — …」 줄에 이미 들어 있으니 중복하지 않는다 */
+    var dw = drinkWeekTarget(1, plans, showWk, DS);
+    var dateText = dw.text || (dw.met ? "지금 레벨 유지" : (dw.planText || "모으기"));
+    var dateNote = (dw.met && dw.planText) ? ("이번 주 계획 " + esc(dw.planText) + " · 이미 달성") : "";
+    var wkBadge = open ? "1주차 예정" : (over ? "8주 종료" : (wk + "주차"));
+
+    var body = '<div class="c5d-potwk2">'
+      + '<div class="c5d-potwk2h"><span class="c5d-wkb">' + esc(wkBadge) + '</span><b>이번 주 추천 · 목표</b>'
+      + '<span class="c5d-potwk2d mono">' + esc(weekRange(showWk)) + '</span></div>'
+      + '<div class="c5d-potwk2r"><span class="c5d-potwk2e">🌵</span><div class="c5d-potwk2m">'
+      + '<em>선인장 추천</em><b class="c5d-potwk2v">' + esc(cacText) + '</b>'
+      + (cacGain ? '<i class="c5d-potwk2g mono">' + esc(cacGain) + '</i>' : '')
+      + (cacNote ? '<span class="c5d-potwk2n">' + esc(cacNote) + '</span>' : '')
+      + '</div></div>'
+      + '<div class="c5d-potwk2r"><span class="c5d-potwk2e">🌴</span><div class="c5d-potwk2m">'
+      + '<em>대추야자 목표</em><b class="c5d-potwk2v">' + esc(dateText) + '</b>'
+      + (dateNote ? '<span class="c5d-potwk2n">' + dateNote + '</span>' : '')
+      + '</div></div>'
+      + '<div class="c5d-potwk2p">· 주 선인장 ' + SP_PER_WEEK + ' + 대추야자 ' + SP_PER_WEEK + ' = ' + (SP_PER_WEEK * 2) + '개 (레벨 범위 몬스터 사냥)</div>'
+      + '</div>';
+
+    /* ② 적용 중 — 아르크스 특제 드링크 (검빨 다크 · 제목 + 스킬 아이콘 · 만료 · 옵션 한 줄씩) */
+    var drName = (D && D.name) ? String(D.name) : ((DS && DS.source) ? String(DS.source) : "아르크스 특제 드링크");
+    var drEff = (D && D.effect) ? String(D.effect) : "";
+    if (!drEff && DS && DS.rows && DS.rows.length) drEff = String(DS.rows[0].effect || "");
+    var drLines = drinkEffectLines(drEff);
+    var drLv = (D && num(D.level) > 0) ? num(D.level) : 0;
+    var drMx = (D && num(D.max_level) > 0) ? num(D.max_level) : 6;
+    var cOptTxt = (DS && DS.found && DS.used > 0) ? drinkOptText(DS.lv, CACTUS_OPT_ORDER) : "";
+    var dOptTxt = (DS && DS.found && DS.dateUsed > 0) ? drinkOptText(DS.date, DATE_OPT_ORDER) : "";
+    var cUsed = DS ? Math.max(0, DS.used) : 0, dUsed = DS ? Math.max(0, DS.dateUsed) : 0;
+    var remC = CR ? CR.rem : Math.max(0, SP_PER_WEEK * showWk - cUsed);
+    var remD = Math.max(0, SP_PER_WEEK * showWk - dUsed);
+    var olHtml = "";
+    if (drLines.length) {
+      for (i = 0; i < drLines.length; i++) olHtml += '<div class="c5d-drinkol">' + esc(drLines[i]) + '</div>';
+    } else {
+      olHtml = '<div class="c5d-drinkol">옵션 문장을 아직 읽지 못했어요 — 아래 자세히 보기에서 원문을 확인해 주세요</div>';
+    }
+    body += '<div class="c5d-drink">'
+      + '<div class="c5d-drinkh"><span class="c5d-potbd on2">적용 중</span>'
+      + '<img class="c5d-drinkic" src="' + esc(drinkIconSrc(B, D, DS)) + '" alt="" onerror="this.style.visibility=&#39;hidden&#39;">'
+      + '<b class="c5d-drinknm">' + esc(drName) + '</b>'
+      + (drLv > 0 ? '<span class="c5d-drinklv mono">Lv.' + drLv + ' / ' + drMx + '</span>' : '')
+      + '</div>'
+      + '<div class="c5d-drinkexp">만료 ' + esc(drinkExpire(D, DS)) + '</div>'
+      + '<div class="c5d-drinkbox">' + olHtml + '</div>'
+      + '<div class="c5d-drinkcur">🌵 선인장 <b>' + (cOptTxt ? esc(cOptTxt) : "기록 없음") + '</b> <span class="mono">' + comma(cUsed) + '/200 · 남은 ' + comma(remC) + 'pt</span>'
+      + '<br>🌴 대추야자 <b>' + (dOptTxt ? esc(dOptTxt) : "기록 없음") + '</b> <span class="mono">' + comma(dUsed) + '/200 · 남은 ' + comma(remD) + 'pt</span></div>'
+      + '</div>';
+
+    /* ③ 자세히 보기 — 원문 옵션 문장 · 기준 스탯 · 공식 사양 (기본 닫힘 · 데이터 손실 0) */
+    var det = "";
+    det += '<div class="c5d-nl">· 공식 사양 — <b>주 50개</b>(선인장 25 + 대추야자 25) · <b>드링크별 200개 · 합 400개</b> · 8주 · 스킬 강화 <b>2/17 23:59</b>까지 · 효과 <b>2/24 23:59</b>까지</div>';
+    det += '<div class="c5d-nl">· 현재 — ' + (hit ? ('게임에 찍힌 <b>' + esc(drName) + '</b> 옵션 자동 역산') : ('기록 없음 · 아래는 <b>' + showWk + '주차 계획값</b>이에요')) + '</div>';
+    if (drEff) det += '<div class="c5d-nl">· 원문 — ' + esc(drEff) + '</div>';
+    if (cOptTxt || dOptTxt) {
+      det += '<div class="c5d-nl">· 옵션 문장 역산 — 🌵 선인장: <b>' + esc(cOptTxt || "기록 없음") + '</b> <span class="mono">(' + comma(cUsed) + '개)</span>'
+        + ' · 🌴 대추야자: <b>' + esc(dOptTxt || "기록 없음") + '</b> <span class="mono">(' + comma(dUsed) + '개)</span></div>';
+    }
     var tgtAll = [];
-    for (i = 0; i < plans.length; i++) tgtAll.push(plans[i].d.emo + " " + ((i === 0 && CR) ? cacTgt : potWeekText(plans[i], showWk)));
-    if (hit) body += '<div class="c5d-potwk">' + (open ? "1주차 목표" : (over ? "8주 마감" : "이번 주 목표"))
-      + ' : <b>' + esc(tgtAll.join(" / ")) + '</b>'
+    for (i = 0; i < plans.length; i++) tgtAll.push(plans[i].d.emo + " " + ((i === 0 && CR) ? (CR.hasGain ? cactusComboLabel(CR.top.L, CR.cur) : "지금 레벨 유지") : potWeekText(plans[i], showWk)));
+    det += '<div class="c5d-nl">· ' + (open ? "1주차 목표" : (over ? "8주 마감" : "이번 주 목표")) + ' : <b>' + esc(tgtAll.join(" / ")) + '</b>'
       + (open ? ' · 12/17(목) 09:00 오픈 후 사냥으로 첫 <b>선인장 25 · 대추야자 25</b> 획득' : ' · 주 <b>선인장 ' + SP_PER_WEEK + ' + 대추야자 ' + SP_PER_WEEK + ' = ' + (SP_PER_WEEK * 2) + '개</b> (레벨 범위 몬스터 사냥)')
       + '</div>';
-    /* 실제 레벨 vs 계획 */
     if (hit) {
-      var pi = potIndexOf(D.name);
+      var pi = potIndexOf(D && D.name);
       if (pi >= 0) {
         var dayNo = seasonDayNo();
-        var exLv = potLvForSP(POT[pi].rows, spAvail(dayNo)), mxT = 0, k;
-        for (k = 0; k < exLv.length; k++) mxT = Math.max(mxT, num(exLv[k]));
-        body += '<div class="c5d-potwk">' + (dayNo ? "D+" + dayNo + "까지 모은 SP로는 최고 <b>" + mxT + "Lv</b>" : "1주차(12/17~) SP로는 최고 <b>" + mxT + "Lv</b>")
+        var exLv = potLvForSP(POT[pi].rows, spAvail(dayNo)), mxT = 0, k2;
+        for (k2 = 0; k2 < exLv.length; k2++) mxT = Math.max(mxT, num(exLv[k2]));
+        det += '<div class="c5d-nl">· ' + (dayNo ? "D+" + dayNo + "까지 모은 SP로는 최고 <b>" + mxT + "Lv</b>" : "1주차(12/17~) SP로는 최고 <b>" + mxT + "Lv</b>")
           + ' — ' + (num(D.level) >= mxT ? '<b class="ok">계획대로예요</b>' : '<b>' + (mxT - num(D.level)) + 'Lv 남았어요</b>') + '</div>';
       }
-      if ((D.lines || []).length > 1) {
+      if (D && (D.lines || []).length > 1) {
         var other = [];
         for (i = 0; i < D.lines.length; i++) other.push(esc(D.lines[i].name) + ' <b>Lv.' + num(D.lines[i].level) + '</b>');
-        body += '<div class="c5d-potwk">게임에서 확인된 보약: ' + other.join(' · ') + '</div>';
-      }
-      if (DS && DS.found && (DS.used > 0 || DS.dateUsed > 0)) {
-        var cOptTxt = drinkOptText(DS.lv, CACTUS_OPT_ORDER), dOptTxt = drinkOptText(DS.date, DATE_OPT_ORDER);
-        body += '<div class="c5d-potwk">옵션 문장 역산 — 🌵 선인장: <b>' + esc(cOptTxt || "기록 없음") + '</b> <span class="mono">(' + DS.used + '개)</span>'
-          + ' · 🌴 대추야자: <b>' + esc(dOptTxt || "기록 없음") + '</b> <span class="mono">(' + DS.dateUsed + '개)</span></div>';
+        det += '<div class="c5d-nl">· 게임에서 확인된 보약: ' + other.join(' · ') + '</div>';
       }
     }
-    body += '</div>';
-
-    if (CR) body += potRecHtml(CR);
-
-    /* ② 드링크별 카드 */
-    body += '<div class="c5d-pots">';
-    for (i = 0; i < plans.length; i++) {
-      var p = plans[i], wrow = p.weeks[showWk - 1];
-      var isCac = (p.d.key === "cactus"), dynC = !!(isCac && CR);
-      var tgtTxt = dynC ? (CR.hasGain ? cactusComboLabel(CR.top.L, CR.cur) : "지금 레벨 유지") : potWeekText(p, showWk);
-      var isDateD = (p.d.key === "date");
-      var dOptTxt2 = (isDateD && DS && DS.found && DS.dateUsed > 0) ? drinkOptText(DS.date, DATE_OPT_ORDER) : "";
-      var cumTxt = dynC ? (CR.curKnown && cactusCurText(CR) ? ("지금까지 " + esc(cactusCurText(CR)) + " · 남은 " + comma(CR.rem) + "pt") : ("기록 없음 · 누적 " + comma(CR.avail) + "pt 기준"))
-        : (dOptTxt2 ? ("지금까지 " + esc(dOptTxt2) + " · 남은 " + comma(Math.max(0, SP_PER_WEEK * wk - DS.dateUsed)) + "pt")
-          : ((hit ? "지금까지 " : (open ? "" : "계획상 ")) + esc(open ? stateText(p.d.rows, zeros(p.d.rows)) : stateText(p.d.rows, wrow.lv))));
-      body += '<div class="c5d-potd">'
-        + '<div class="c5d-potdh">' + potIconHtml(B, p.d, 20) + '<b>' + esc(p.d.name) + '</b>'
-        + '<span class="c5d-potk">' + esc(p.d.kind) + '</span></div>'
-        + '<div class="c5d-potbig mono">6·6·5·3·2</div>'
-        + '<div class="c5d-pottgt">' + (dynC ? "이번 주 최적 → " : "이번 주 목표 → ") + '<b>' + esc(tgtTxt) + '</b></div>'
-        /* v139 (뮤즈 v138 P1) — 게임 기록이 없는데 «지금까지 보스 데미지 4»처럼 계획값을 실제 기록처럼 적었어요.
-           기록이 있으면 «지금까지», 없으면 «계획상»으로 나눠 적어요. */
-        + '<div class="c5d-potcum">' + cumTxt + '</div>'
-        + '</div>';
-    }
-    body += '</div>';
+    det += '<div class="c5d-nl">· 계획 누적 — 선인장 <b>' + comma(cUsed) + '/' + comma(SP_PER_WEEK * SP_WEEKS) + '</b> · 대추야자 <b>' + comma(dUsed) + '/' + comma(SP_PER_WEEK * SP_WEEKS) + '</b> <span style="color:#8b93a6">(주 ' + SP_PER_WEEK + '개씩)</span></div>';
+    if (CR) det += potRecHtml(CR);
+    body += '<details class="c5more"><summary><span>보약 상세 · 기준 스탯 자세히 보기</span></summary><div class="c5more-b">' + det + '</div></details>';
 
     /* ③ 8주 배분 표 */
     body += '<details class="c5d-det"><summary><span>주차별 계획 (8주)</span><b class="mono">' + SP_WEEKS + '주</b><i>펼치기</i></summary>'
@@ -7965,12 +8031,12 @@
     body += '<details class="c5d-det"><summary><span>6·6·5·3·2 배분표 (드링크별 재료 200)</span><b class="mono">200개</b><i>펼치기</i></summary>'
       + '<div class="c5d-detbody">';
     for (i = 0; i < POT.length; i++) {
-      var pd = POT[i], cum = 0, k2;
+      var pd = POT[i], cum = 0, k3;
       body += '<div class="c5d-potd2"><div class="c5d-potdh">' + potIconHtml(B, pd, 20)
         + '<b>' + esc(pd.name) + '</b><span class="c5d-potk">위에서 아래로</span></div>';
-      for (k2 = 0; k2 < pd.rows.length; k2++) {
-        var r = pd.rows[k2]; cum += r.p;
-        body += '<div class="c5d-potr"><span class="c5d-potrn mono">' + (k2 + 1) + '</span>'
+      for (k3 = 0; k3 < pd.rows.length; k3++) {
+        var r = pd.rows[k3]; cum += r.p;
+        body += '<div class="c5d-potr"><span class="c5d-potrn mono">' + (k3 + 1) + '</span>'
           + '<span class="c5d-potrnm">' + esc(r.n) + '<em>' + esc(r.eff) + (r.why ? ' · ' + esc(r.why) : '') + '</em></span>'
           + '<span class="c5d-potrv"><b class="mono">' + r.lv + 'Lv</b><em class="mono">' + r.p + '개 · 누적 ' + cum + '</em></span></div>';
       }
@@ -7978,7 +8044,6 @@
     }
     body += '</div></details>';
 
-    /* 하이퍼스탯 설명 — 한 덩어리로 붙어 읽기 어렵던 3문장을 삼줄로 나열 (트 랙1 텍스트 정리) */
     /* v254 — 보약 규칙 나열은 첫 줄 요약 + «자세히 보기» 아코디언(기본 닫힘) */
     body += '<div class="c5d-note c5d-nlbox">'
       + '<div class="c5d-nl">· 공식 사양 — <b>주 50개</b>(선인장 25 + 대추야자 25) · <b>드링크별 200개 · 합 400개</b> · 8주 · 스킬 강화 <b>2/17 23:59</b>까지</div>'
@@ -7994,18 +8059,9 @@
       + '· 재료: <b>레벨 범위 몹 2,000마리</b>마다 [완료하기] 1회 → <b>선인장 5 + 대추야자 5</b><br>· 주 5회(1만 마리) · 최대 40회 = 드링크마다 200개'
       + '</div></details></div>';
 
-    /* v139 (뮤즈 v138 P1) — 위 순서와 주차 계획(SP_BLOCKS)이 달랐어요.
-       계획은 보스 데미지 4 → (다음 주) 방어율 무시 4 → 보스 데미지 5·6 → 방어율 무시 5·6 → … 순으로 올려요.
-       v198 — 등록 캐릭터의 보스 세팅 스탯이 있으면 고정 순서 대신 그 스탯 기준 최적 추천을 적어요. */
-    var recMsg = CR ? (CR.hasGain
-      ? ('이번 주 최적: <b>' + esc(cactusComboLabel(CR.top.L, CR.cur)) + '</b> (잔여 ' + CR.top.left + 'pt) · 보스 최종 딜 <b>+' + (CR.top.g300 * 100).toFixed(2) + '%</b> (@300%) / <b>+' + (CR.top.g380 * 100).toFixed(2) + '%</b> (@380%) · 보스 세팅 재구성 스탯 기준')
-      : (CR.rem <= 0 ? '이번 주 예산을 다 썼어요 — 다음 주 재료가 들어오면 다시 계산해요' : '남은 pt로는 더 올릴 조합이 없어요'))
-      : "보스 데미지4 → 방어율 무시4 → 보스 데미지6 → 방어율 무시6 → 공격력·마력5 → 올스탯3 → 경험치2";
-    body += localRow(B, { id: "r_pot_cactus", t: "선인장 드링크 <b>6·6·5·3·2</b> 완료", m: recMsg })
-      + localRow(B, { id: "r_pot_date", t: "대추야자 드링크 <b>6·6·5·3·2</b> 완료",
-        m: "몬스터 파크6 → 어센틱 심볼6 → 그란디스 일일 퀘스트5 → 솔 에르다3 → 아케인 심볼2" });
-
-    return section("💊", "겨울 보약 · 스페셜 드링크", "주 50개(선인장 25 + 대추야자 25) · 드링크별 200 · 합 400 · 8주", body, "c5d-potsec");
+    var remTop = (CR && CR.rem != null) ? CR.rem : null;
+    var subRight = (hit && remTop != null) ? ("남은 " + comma(remTop) + "pt") : "주 50개 · 8주";
+    return section("💊", "겨울 보약 · 스페셜 드링크", "", body, "c5d-potsec", '<span class="c5d-potrem">' + esc(subRight) + '</span>');
   }
 
   /* ── 15. 🩺 오늘의 코멘트 보드 — 오늘 날짜·일차 기준으로 짚을 것만 (#80786 → #80807) ────
@@ -8435,7 +8491,7 @@
       /* v254 — 📊 큐브 확률 보기 아코디언(기본 닫힘 · 모바일 390px 공지형 표). probTable 이 없으면 자동 미노출 */
       var PT = SUNDAY_MAPLE.probTable;
       if (PT && Array.isArray(PT.cols) && PT.cols.length && Array.isArray(PT.rows) && PT.rows.length) {
-        h += '<details class="c5d-sun-prob"><summary><span>📊 큐브 확률 보기</span><span class="ar">▾</span></summary>'
+        h += '<details class="c5d-sun-prob"><summary><span>📊 큐브 확률 보기</span><span class="ar" aria-hidden="true"></span></summary>'
           + '<div class="c5d-sun-ptw"><table class="c5d-sun-pt"><thead><tr>';
         var ci, ri;
         for (ci = 0; ci < PT.cols.length; ci++) h += '<th class="' + (ci === 0 ? "k" : "v") + '">' + esc(PT.cols[ci]) + '</th>';
@@ -8875,6 +8931,18 @@
 
     return out;
   }
+  /* v255 — 오늘 챙길 일 우선순위: 0 D-N 묶음 · 1 주간/안 잡은 보스·경고 · 2 6차 코어 · 3 심볼 · 4 장기·선택 · 9 달성 */
+  function diagRankItem(it) {
+    if (!it) return 9;
+    if (it.dueGroup) return 0;
+    var t = String(it.t || "");
+    if (it.k === "w") return 1;
+    if (/안 잡은 보스|주간 보스|보스 격파 기록|다음 보스컷|사냥 구간/.test(t)) return 1;
+    if (/6차 코어/.test(t)) return 2;
+    if (/^심볼/.test(t)) return 3;
+    if (it.k === "g") return 9;
+    return 4;
+  }
   function diagBoard(B, c) {
     var d = B.data;
     var gw = !!(c && c.generalWorld);          /* 41차 — 일반 월드는 챌린저스 시즌 계획을 붙이지 않는다 */
@@ -8981,9 +9049,7 @@
       items.push({ k: "w", t: "열렸는데 아직 없는 심볼 <b>" + missSym.length + "개</b>",
         m: missSym.join(" · ") + " · 일일 퀘스트·몬스터 파크로 받아요" });
     }
-    if (!gw && dayNo > 0 && lv >= 284) {
-      items.push({ k: "i", t: "284 <b>Burning Beyond Max 칭호</b>", m: "284레벨에 한 번만 받아요 · 장착은 직접 확인해 주세요" });
-    }
+    /* v255 — 284 Burning Beyond Max 칭호 항목 제거 (사용자 지시 «이건 별중요안한거라») */
 
     /* 4) 보약·마감 이벤트 — 오늘 일차까지 모을 수 있는 SP와 비교해 "잘 찍었으면 패스" */
     var D = d.drink || {};
@@ -9003,12 +9069,13 @@
           m: "D+" + dayNo + " · 재료 " + comma(spNow) + "개 · 선인장 보스뎀·방무부터 찍어요" });
       }
     }
+    /* v255 — 모든 D-N 마감 이벤트·보상은 «종료되는 이벤트 & 보상» 한 묶음으로 오늘 챙길 일 맨 위에 (마감 빠른 순) */
+    var dueItems = [];
     /* 챌린저스 시즌 이벤트 마감 — 일반 월드 캐릭터에는 붙이지 않는다 */
     for (i = 0; !gw && i < DIAG_EVENTS.length; i++) {
       var dd = diagDays(DIAG_EVENTS[i].at);
       if (dd >= 0 && dd <= 21) {
-        items.push({ k: dd <= 7 ? "w" : "i", t: DIAG_EVENTS[i].n + " <b>D-" + dd + "</b>",
-          m: DIAG_EVENTS[i].m || DIAG_EVENT_M });
+        dueItems.push({ due: dd, t: DIAG_EVENTS[i].n + " D-" + dd, m: DIAG_EVENTS[i].m || DIAG_EVENT_M });
       }
     }
     /* v218 — 공지 150712 (12/26 21:56~1/8 23:59): 힐데 프리아 오류 사과 보상 — 「메이플 운영자」 NPC 수령 · 전 월드 공통
@@ -9017,7 +9084,7 @@
     var nowS = todayD(), sS = new Date(2026, 11, 26, 21, 56, 0), eS = new Date(2027, 0, 8, 23, 59, 0);
     if (nowS >= sS && nowS <= eS) {
       var dS = Math.max(0, Math.ceil((eS.getTime() - nowS.getTime()) / 86400000));
-      items.push({ k: dS <= 7 ? "w" : "i", t: "🎁 힐데 오류 사과 보상 <b>D-" + dS + "</b>",
+      dueItems.push({ due: dS, t: "🎁 힐데 오류 사과 보상 D-" + dS,
         m: "「메이플 운영자」 NPC 수령 · 솔 에르다 5 · 조각 교환권 150 · 상급 EXP 2,000 · 사용은 260+ 6차 캐릭터 · 1/8 23:59까지" });
     }
   })();;
@@ -9030,19 +9097,38 @@
       if (gw || !/^챌린저스(1)?(월드)?$/.test(wC)) return;   /* 챌린저스 2·3·4 월드(DIAG 에선 gw=false)는 대상 아님 */
       if (nowC >= sC && nowC <= eC) {
         var dC = Math.max(0, Math.ceil((eC.getTime() - nowC.getTime()) / 86400000));
-        items.push({ k: dC <= 7 ? "w" : "i", t: "🎁 챌린저스 월드 점검 보상 <b>D-" + dC + "</b>",
+        dueItems.push({ due: dC, t: "🎁 챌린저스 월드 점검 보상 D-" + dC,
           m: "「메이플 운영자」 NPC 수령 · EXP 4배 쿠폰 4 · VIP 부스터 10 · 상급 EXP 2,000 · 1/6 23:59까지 · 상급 EXP는 260+만" });
       }
     })();;
+    /* v255 — 마감 빠른 순(D-0 → D-1 …)으로 묶어 맨 위 단일 항목으로 */
+    if (dueItems.length) {
+      dueItems.sort(function (a, b) { return a.due - b.due; });
+      var dueOne = [], dueAllW = false;
+      for (i = 0; i < dueItems.length; i++) {
+        dueOne.push(dueItems[i].t);
+        if (dueItems[i].due <= 7) dueAllW = true;
+      }
+      items.unshift({ k: dueAllW ? "w" : "i", due: -1, dueGroup: true,
+        t: "종료되는 이벤트 & 보상 <b>" + dueItems.length + "개</b>",
+        m: dueOne.join(" · ") });
+    }
 
     /* v159 — 캐릭터 API 맞춤 피드백(장비 약점·6차·심볼·어빌리티·보스컷 도전 후보)을 오늘의 코멘트에 함께 */
     if (!manualOnly) {
       try { var fitItems = diagCharFeedback(B, c); for (i = 0; i < fitItems.length; i++) items.push(fitItems[i]); } catch (eFit) {}
     }
 
-    /* 정렬 — 경고 먼저 (육성·이벤트·목표 내용만 유지) */
+    /* 정렬 — v255 사용자 지시 «중요우선순위순으로 출력»:
+       ① 종료되는 이벤트 & 보상(D-N 묶음 · 마감 빠른 순) ② 주간 보스·안 잡은 보스·경고
+       ③ 6차 코어 1순위 ④ 심볼 ⑤ 다음 보스컷·어빌리티·잠재·스타포스 등 장기·선택 (달성 g 는 맨 아래) */
     var order = { w: 0, i: 1, g: 2 };
-    items.sort(function (a, b) { return (order[a.k] || 0) - (order[b.k] || 0); });
+    for (i = 0; i < items.length; i++) items[i]._i = i;
+    items.sort(function (a, b) {
+      var ra = diagRankItem(a), rb = diagRankItem(b);
+      if (ra !== rb) return ra - rb;
+      return (a._i || 0) - (b._i || 0);
+    });
     var warns = 0;
     for (i = 0; i < items.length; i++) if (items[i].k === "w") warns++;
     /* 55차 (v136) — 머리 «오늘 챙길 일 N개»가 경고 개수만 세어, 아래 카드 수(경고+참고)와 달랐어요.
@@ -9165,8 +9251,7 @@
     /* 43차 (v123 P0) — 일반 월드 캐릭터에는 챌린저스 시즌 일정(주간 초기화·시즌 이벤트) 카드를 붙이지 않는다 */
     if (!(c && c.generalWorld === true)) h += safe(function () { return calendarRow(); });
     h += safe(function () { return progressSection(B, c); });
-    h += safe(function () { return stepsSection(B, c); });
-    /* 일반 월드 — 챌린저스 시즌 전용 보약 SP 계획 카드는 STEP 안내 바로 아래에도 두지 않는다 (트랙1 P0) */
+    /* 일반 월드 — 챌린저스 시즌 전용 보약 SP 계획 카드는 일반 월드에 그리지 않는다 (트랙1 P0) */
     if (!(c && c.generalWorld === true)) h += safe(function () { return potionSection(B); });
     h += safe(function () { return '<div class="c5d-card c5d-hcard" style="margin-top:8px">' + glossaryCard() + '</div>'; });
     h += '<div class="c5d-foot">직업 세팅·6차 강화는 <b>⚔️ 직업정보</b> 탭에 모아 뒀어요.<br>'

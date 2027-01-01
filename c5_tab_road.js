@@ -1132,7 +1132,7 @@ function stepWrap(ctx, icon, n, title, sub, now, body, future, ro) {
       : '<input class="chk" type="checkbox" id="ck_' + esc(id) + '" data-ck="' + esc(id) + '"' + (done ? " checked" : "")
         + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">")
     + "</span>"
-    + '<span class="tl-arr" aria-hidden="true">▾</span>'
+    + '<span class="tl-arr" aria-hidden="true"></span>'
     + "</span>"
     + "</div></summary>" + '<div class="tlbody">'
     + '<div class="tl-rail">' + body + "</div>"
@@ -2065,7 +2065,7 @@ function blueberryCard(ctx) {
     + '<summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:10px;color:#ffc2c2">'
     + '<span style="font-weight:800">260~299 전체 경험치표 (40레벨)</span>'
     + '<span style="color:' + DIM2 + '">경험치 · 배율</span>'
-    + '<span style="margin-left:auto;color:' + DIM2 + '" aria-hidden="true">▾</span></summary>'
+    + '<span class="c5chev" aria-hidden="true"></span></summary>'
     + '<div style="margin-top:4px;max-height:320px;overflow:auto">' + rows + "</div></details>";
 
   h += '<div class="ir-s" style="margin-top:6px;line-height:1.6">'
@@ -2094,7 +2094,7 @@ function passSourceDetails(ctx) {
     + '<span style="font-size:10px;letter-spacing:.12em;color:' + DIM2 + '">어디서 얼마나 들어오나 · ' + (f.hasExp ? "EXP 패스 포함" : "무료 패스 기준") + "</span>"
     + '<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#ffc2c2;background:#141414;border:1px solid rgba(239,68,68,.3);border-radius:99px;padding:2px 7px;white-space:nowrap">'
     + "♨️ 패스분 " + n3(f.saunaPass) + "장" + (f.saunaShop ? " + 코인샵 " + n3(f.saunaShop) : "") + " · 🧪 " + n3(f.expIn) + "점</span>"
-    + '<span class="tl-arr" style="margin-left:auto" aria-hidden="true">▾</span></summary>'
+    + '<span class="tl-arr" style="margin-left:auto" aria-hidden="true"></span></summary>'
     + '<div style="padding-top:7px">' + rows
     + '<div class="ir-s" style="margin-top:6px">패스로 확정되는 몫은 <b>♨️ ' + n3(f.saunaPass) + '장(무료 2' + (f.hasExp ? ' + EXP 12' : '') + ') · 🧪 패스분 ' + n3(f.expPass) + '점</b>이고, 서플라이로 <b>' + n3(f.expIn - f.expPass) + '점</b>이 더 쌓이에요. '
     + "코인샵 사우나 <b>" + n3(f.saunaShop) + "장(150코인)</b>은 별도 구매라 <b>코인 계획에 따라 달라져요</b> — 사면 합계 " + n3(f.saunaIn) + "장, 사지 않으면 " + n3(f.saunaPass) + "장이에요. "
@@ -2582,7 +2582,7 @@ function sixthStepBody(ctx) {
            · 참여 대상: «12/17 점검 후 생성 캐릭터»(제로는 챕터 2 완료) · 보상 수령 내역은 메이플ID 내 모든 캐릭터 공유
            · 보스 미션은 연습 모드도 인정(‘전체 페이즈 연습’ 선택 시) */
         + '<details style="margin-top:6px;border:1px solid #292929;border-radius:8px;background:#141414">'
-        + '<summary style="cursor:pointer;padding:6px 8px;font-size:10.5px;font-weight:800;color:#ffd7d7">📋 미션 6종 · 보상표 (공식 1.2.422)</summary>'
+        + '<summary style="cursor:pointer;padding:6px 8px;font-size:10.5px;font-weight:800;color:#ffd7d7;list-style:none;display:flex;align-items:center;gap:5px">📋 미션 6종 · 보상표 (공식 1.2.422)<span class="c5chev" aria-hidden="true"></span></summary>'
         + '<div style="padding:2px 8px 8px;font-size:10px;line-height:1.6;color:#aeb6c8">'
         + '<b style="color:#eef1f7">① 캐릭터 최초 생성 완료</b> — 4배 쿠폰 2 · VIP 버프(경험치) 10 · 스페셜 명예의 훈장 50 · 달콤한 정령(30일) 1<br>'
         + '<b style="color:#eef1f7">② 5차 전직 완료</b> — 4배 쿠폰 2 · 경험의 코어 젬스톤 20 · 선택 아케인심볼 교환권 500 · VIP 부스터 10<br>'
@@ -3355,7 +3355,7 @@ function roadmapBlock(ctx) {
       + '<b class="tl-t">지난 구간 — ' + pastLbl + '</b>'
       + '<span class="pill lv">' + pastBands.length + "개</span></span>"
       + '<span class="tl-h2">지난 레벨 STEP — 눌러서 다시 보기(체크 집계 제외)</span></span>'
-      + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span></div></summary>'
+      + '<span class="tl-r"><span class="tl-arr" aria-hidden="true"></span></span></div></summary>'
       + '<div class="tlbody"><div class="tl-rail">' + pastBands.join("") + "</div></div></details>";
   }
   body += main.join("");
@@ -3369,7 +3369,7 @@ function roadmapBlock(ctx) {
       + '<b class="tl-t">목표 이후 구간 — ' + overLbl + '(지금 목표: ' + (gw ? ("Lv." + goalLv) : esc(goalLabel(G))) + ')</b>'
       + '<span class="pill lv">접힘</span></span>'
       + '<span class="tl-h2">🎯 티어 목표를 높이면 이 구간까지 본문에 나와요 · 눌러서 펼치기</span></span>'
-      + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span></div></summary>'
+      + '<span class="tl-r"><span class="tl-arr" aria-hidden="true"></span></span></div></summary>'
       + '<div class="tlbody"><div class="tl-rail">' + over.join("") + '</div></div></details>';
   }
   body += '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;padding:11px 0 4px;'

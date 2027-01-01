@@ -2405,6 +2405,12 @@
     ".c5p-arr{font-size:8px;margin-left:2px;vertical-align:middle}",
     ".c5p details{margin-top:6px}",
     ".c5p summary{cursor:pointer;font-size:11.5px;color:#98a0b3;padding:3px 0}",
+    /* v255 — 시세표·구매 기준 아코디언: 위/아래 쉐브론 화살표 하나(닫힘 ⌄ → 열림 ⌃) */
+    ".c5p details:not(.c5more)>summary{list-style:none;display:flex;align-items:center;gap:5px;min-width:0;cursor:pointer}",
+    ".c5p details:not(.c5more)>summary::-webkit-details-marker{display:none}",
+    ".c5p details:not(.c5more)>summary::marker{display:none;content:\"\"}",
+    ".c5p details:not(.c5more)>summary::after{content:\"\";margin-left:auto;width:16px;height:16px;flex:none;transition:transform .18s ease;background:center/16px 16px no-repeat url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\")}",
+    ".c5p details:not(.c5more)[open]>summary::after{transform:rotate(180deg)}",
     /* 추천 목록 · 더보기 · 전체 시세표 접기 (39차) */
     ".c5p-btn-reco{background:linear-gradient(180deg,#3a1418,#221013)!important;border-color:#ef4444!important;color:#ffe1e1!important;font-weight:800!important}",
     ".c5p-loadbox{padding:14px 12px;border:1px solid rgba(239,68,68,.38);border-radius:10px;background:linear-gradient(180deg,#1a1013,#130d10);margin:6px 0}",
@@ -6708,7 +6714,7 @@
       tail.push('</div></div>');
     }
     if (tail.length) {
-      h.push('<details class="c5p-acc" data-pk="orderdetail"><summary>▸ 구매·코인 기준 상세 보기</summary>'
+      h.push('<details class="c5p-acc" data-pk="orderdetail"><summary>구매·코인 기준 상세 보기</summary>'
         + '<div class="c5p-accd">' + tail.join("") + '</div></details>');
     }
     return h.join("");
@@ -7931,6 +7937,348 @@
   }
   C5.installDashLinkWatch = installDashLinkWatch;
 
+  /* ═══════════════════════════════════════════════════════════════════════
+   * 6-7. ⭐ 스타포스 계산기 (v255 — 스타포스 기댓값 계산기 앱 이식)
+   *   · KMS 30성 개편(2026-03) 확률·비용 · 140/160/200/250제 확정복구 테이블 · L³ 보간
+   *   · 최적화 DP: 15~17성 파괴방지(비용 2배) · 15~22성 확정복구 중 단계별 최소 기댓값 선택
+   *   · 이벤트: 30% 할인 · 파괴 30% 감소 · 샤타포스(비용·파괴 30%↓ · 복구 20%↓) · MVP(17성 미만) · PC방 5%
+   *   · 원본 앱과 같은 식 · 스타캐치 항목은 원본에 없어 그대로 미반영
+   * ═══════════════════════════════════════════════════════════════════════ */
+  var SF_KEY = "c5_sf_v1";
+  var SF_BASE_RATES = [
+    [0.95, 0], [0.90, 0], [0.85, 0], [0.85, 0], [0.80, 0],
+    [0.75, 0], [0.70, 0], [0.65, 0], [0.60, 0], [0.55, 0],
+    [0.50, 0], [0.45, 0], [0.40, 0], [0.35, 0], [0.30, 0],
+    [0.30, 0.021], [0.30, 0.021], [0.15, 0.068], [0.15, 0.068], [0.15, 0.085],
+    [0.30, 0.105], [0.15, 0.1275], [0.15, 0.17], [0.10, 0.18], [0.10, 0.18],
+    [0.10, 0.18], [0.07, 0.186], [0.05, 0.19], [0.03, 0.194], [0.01, 0.198]
+  ];
+  var SF_DIVISORS = { 10: 400, 11: 220, 12: 225, 13: 110, 14: 75, 15: 200, 16: 200, 17: 150, 18: 70, 19: 45, 20: 200, 21: 125 };
+  var SF_RESTORE_SPARES = { 15: 1, 16: 1, 17: 1, 18: 1, 19: 2, 20: 2, 21: 3, 22: 4 };
+  var SF_RESTORE_TABLE = {
+    15: { 140: 149e6, 160: 222e6, 200: 433e6, 250: 846e6 },
+    16: { 140: 359e6, 160: 535e6, 200: 1050e6, 250: 2040e6 },
+    17: { 140: 606e6, 160: 904e6, 200: 1770e6, 250: 3450e6 },
+    18: { 140: 1380e6, 160: 2060e6, 200: 4010e6, 250: 7830e6 },
+    19: { 140: 2280e6, 160: 3410e6, 200: 6650e6, 250: 13000e6 },
+    20: { 140: 4020e6, 160: 6000e6, 200: 11800e6, 250: 22900e6 },
+    21: { 140: 5050e6, 160: 7540e6, 200: 14800e6, 250: 28800e6 },
+    22: { 140: 8290e6, 160: 12400e6, 200: 24200e6, 250: 47300e6 }
+  };
+  var SF_EV_OPTS = [["none", "없음"], ["dc30", "30% 할인"], ["nodest30", "파괴 30% 감소"], ["shata", "샤타포스"]];
+  var SF_MVP_OPTS = [["0", "없음"], ["0.03", "실버 3%"], ["0.05", "골드 5%"], ["0.1", "다이아+ 10%"]];
+
+  function sfBaseEnhanceCost(L, s) {
+    if (s < 10) return Math.round((1000 + Math.pow(L, 3) * (s + 1) / 25) / 100) * 100;
+    var div = SF_DIVISORS[s] || 200;
+    return Math.round((1000 + Math.pow(L, 3) * Math.pow(s + 1, 2.7) / div) / 100) * 100;
+  }
+  function sfRestoreMesoBase(L, s) {
+    var r = SF_RESTORE_TABLE[s];
+    if (!r) return 0;
+    if (r[L]) return r[L];
+    var levels = [], k;
+    for (k in r) if (Object.prototype.hasOwnProperty.call(r, k)) levels.push(Number(k));
+    levels.sort(function (a, b) { return a - b; });
+    if (L <= levels[0]) return 1e6 * Math.round(r[levels[0]] * Math.pow(L / levels[0], 3) / 1e6);
+    if (L >= levels[levels.length - 1]) {
+      var last = levels[levels.length - 1];
+      return 1e6 * Math.round(r[last] * Math.pow(L / last, 3) / 1e6);
+    }
+    for (k = 0; k < levels.length - 1; k++) {
+      var a = levels[k], b = levels[k + 1];
+      if (L > a && L < b) {
+        return 1e6 * Math.round((r[a] + ((Math.pow(L, 3) - Math.pow(a, 3)) / (Math.pow(b, 3) - Math.pow(a, 3))) * (r[b] - r[a])) / 1e6);
+      }
+    }
+    return 0;
+  }
+  function sfDefaults() {
+    return { lv: 160, s0: 12, s1: 22, spare: 0, mvp: 0, pc: false, ev: "none", opt: true, pb: false, rs: false };
+  }
+  function sfClampState(st) {
+    var o = sfDefaults(), k;
+    if (st) for (k in o) if (Object.prototype.hasOwnProperty.call(st, k)) o[k] = st[k];
+    o.lv = Math.max(100, Math.min(300, parseInt(o.lv, 10) || 160));
+    o.s0 = Math.max(0, Math.min(29, parseInt(o.s0, 10) || 0));
+    o.s1 = Math.max(o.s0 + 1, Math.min(30, parseInt(o.s1, 10) || 22));
+    o.spare = Math.max(0, parseFloat(o.spare) || 0);
+    o.mvp = Math.max(0, Math.min(0.1, parseFloat(o.mvp) || 0));
+    o.pc = !!o.pc; o.opt = o.opt !== false; o.pb = !!o.pb; o.rs = !!o.rs;
+    if (["none", "dc30", "nodest30", "shata"].indexOf(String(o.ev)) < 0) o.ev = "none";
+    return o;
+  }
+  function sfLoad() {
+    var raw = null;
+    try { raw = root.localStorage ? root.localStorage.getItem(SF_KEY) : null; } catch (e) {}
+    if (!raw) return sfDefaults();
+    try { return sfClampState(JSON.parse(raw)); } catch (e2) { return sfDefaults(); }
+  }
+  function sfSave(st) {
+    try { if (root.localStorage) root.localStorage.setItem(SF_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+  function sfFmt(v) {
+    if (!isFinite(v) || v <= 0) return "0억";
+    var jo = Math.floor(v / 1e12), rem = v % 1e12, eok = rem / 1e8;
+    if (jo > 0) return comma(jo) + "조 " + comma(Math.round(eok)) + "억";
+    if (eok >= 1000) return comma(Math.round(eok)) + "억";
+    if (eok >= 1) return String(Math.round(eok * 100) / 100) + "억";
+    return comma(Math.round(v / 1e4)) + "만";
+  }
+  function sfFmtShort(v) {
+    if (!isFinite(v) || v <= 0) return "0";
+    var jo = Math.floor(v / 1e12), rem = v % 1e12, eok = rem / 1e8;
+    if (jo > 0) return comma(jo) + "조" + (eok >= 1 ? comma(Math.round(eok)) + "억" : "");
+    if (eok >= 100) return comma(Math.round(eok)) + "억";
+    if (eok >= 1) return (Math.round(eok * 10) / 10) + "억";
+    return comma(Math.round(v / 1e4)) + "만";
+  }
+  /* 해방 계산기처럼 — 순수 계산(테스트용) */
+  function sfSolve(stRaw) {
+    var st = sfClampState(stRaw);
+    var L = st.lv, spareMeso = st.spare * 1e8;
+    var costMult = (st.ev === "shata" || st.ev === "dc30") ? 0.7 : 1.0;
+    var destMult = (st.ev === "shata" || st.ev === "nodest30") ? 0.7 : 1.0;
+    var restoreMult = st.ev === "shata" ? 0.8 : 1.0;
+    var s0 = st.s0, s1 = st.s1;
+    function stepParams(s, usePB, useRS, c12, b12, t12) {
+      var pr = SF_BASE_RATES[s], p = pr[0], baseD = pr[1];
+      var baseC = sfBaseEnhanceCost(L, s);
+      var mvpPc = s < 17 ? Math.max(0, 1 - st.mvp - (st.pc ? 0.05 : 0)) : 1.0;
+      var pbOn = (s >= 15 && s <= 17) && usePB;
+      var tryCost = baseC * costMult * mvpPc + (pbOn ? baseC * 2.0 : 0);
+      var d = pbOn ? 0 : (s <= 21 ? baseD * destMult : baseD);
+      var penC = 0, penB = 0, penT = 0;
+      if (d > 0) {
+        if (s >= 15 && s <= 22 && useRS) {
+          penC = sfRestoreMesoBase(L, s) * restoreMult + (SF_RESTORE_SPARES[s] || 1) * spareMeso;
+        } else {
+          penC = spareMeso + c12; penB = b12; penT = t12;
+        }
+      }
+      return {
+        total: (tryCost + d * penC) / p,
+        booms: (d * (1 + penB)) / p,
+        tries: (1 + d * penT) / p,
+        tryCost: tryCost, penC: penC, penB: penB, penT: penT, p: p, d: d
+      };
+    }
+    var pbUsed = {}, rsUsed = {}, stepRes = [];
+    var cumCost = new Array(31).fill(0), cumBoom = new Array(31).fill(0), cumTries = new Array(31).fill(0);
+    for (var s = 0; s < 30; s++) {
+      var c12 = s >= 12 ? (cumCost[s] - cumCost[12]) : 0;
+      var b12 = s >= 12 ? (cumBoom[s] - cumBoom[12]) : 0;
+      var t12 = s >= 12 ? (cumTries[s] - cumTries[12]) : 0;
+      var best = null;
+      if (st.opt) {
+        var pbChoices = (s >= 15 && s <= 17) ? [false, true] : [false];
+        var rsChoices = (s >= 15 && s <= 22) ? [false, true] : [false];
+        for (var a = 0; a < pbChoices.length; a++) {
+          for (var b = 0; b < rsChoices.length; b++) {
+            if (pbChoices[a] && rsChoices[b]) continue;
+            var res = stepParams(s, pbChoices[a], rsChoices[b], c12, b12, t12);
+            if (!best || res.total < best.res.total) best = { pb: pbChoices[a], rs: rsChoices[b], res: res };
+          }
+        }
+      } else {
+        var mpb = (s >= 15 && s <= 17) ? st.pb : false;
+        var mrs = (s >= 15 && s <= 22) ? st.rs : false;
+        best = { pb: mpb, rs: mrs, res: stepParams(s, mpb, mrs, c12, b12, t12) };
+      }
+      if (s >= 15 && s <= 17) pbUsed[s] = best.pb;
+      if (s >= 15 && s <= 22) rsUsed[s] = best.rs;
+      stepRes[s] = best.res;
+      cumCost[s + 1] = cumCost[s] + best.res.total;
+      cumBoom[s + 1] = cumBoom[s] + best.res.booms;
+      cumTries[s + 1] = cumTries[s] + best.res.tries;
+    }
+    return {
+      st: st, L: L, s0: s0, s1: s1, pbUsed: pbUsed, rsUsed: rsUsed, stepRes: stepRes,
+      cumCost: cumCost, cumBoom: cumBoom, cumTries: cumTries,
+      sumCost: cumCost[s1] - cumCost[s0], sumBoom: cumBoom[s1] - cumBoom[s0], sumTries: cumTries[s1] - cumTries[s0],
+      destMult: destMult
+    };
+  }
+  /* 구간별 확률 — 성공/유지/파괴 (%) */
+  function sfRowProbs(sol, s) {
+    var sr = sol.stepRes[s];
+    var p = sr.p, d = sr.d, hold = Math.max(0, 1 - p - d);
+    return { p: p * 100, hold: hold * 100, d: d * 100 };
+  }
+  /* 중앙값 — 같은 정책(단계별 확률·비용)으로 고정 시드 몬테카를로 2,000회 */
+  function sfMedian(sol) {
+    var st = sol.st, L = sol.L, s0 = sol.s0, s1 = sol.s1;
+    var spareMeso = st.spare * 1e8;
+    var seed = 20260101;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var N = 2000, costs = [], t, s, cost, sr, r;
+    for (t = 0; t < N; t++) {
+      cost = 0;
+      for (s = s0; s < s1; s++) {
+        sr = sol.stepRes[s];
+        var p = sr.p, d = sr.d, hold = Math.max(0, 1 - p - d);
+        var guard = 0;
+        while (guard++ < 200000) {
+          cost += sr.tryCost;
+          r = rnd();
+          if (r < p) break;
+          if (r < p + d) {
+            cost += sr.penC;
+          }
+        }
+      }
+      costs.push(cost);
+    }
+    costs.sort(function (a, b) { return a - b; });
+    return costs[Math.floor(N / 2)];
+  }
+  function sfRanges(arr) {
+    if (!arr.length) return "";
+    var out = [], i = 0;
+    while (i < arr.length) {
+      var j = i;
+      while (j + 1 < arr.length && arr[j + 1] === arr[j] + 1) j++;
+      out.push(i === j ? String(arr[i]) : (j === i + 1 ? (arr[i] + "·" + arr[j]) : (arr[i] + "~" + arr[j])));
+      i = j + 1;
+    }
+    return out.join("·");
+  }
+  function sfRecLines(sol) {
+    var pb = [], rs = [], s;
+    for (s = 15; s <= 17; s++) if (sol.pbUsed[s]) pb.push(s);
+    for (s = 15; s <= 22; s++) if (sol.rsUsed[s]) rs.push(s);
+    return {
+      pb: pb.length ? ("파괴방지 " + sfRanges(pb) + "성") : "파괴방지 없음",
+      rs: rs.length ? ("확정복구 " + sfRanges(rs) + "성") : "확정복구 없음",
+      text: (pb.length ? ("파괴방지 " + sfRanges(pb) + "성") : "파괴방지 없음") + " · " + (rs.length ? ("확정복구 " + sfRanges(rs) + "성") : "확정복구 없음")
+    };
+  }
+  var _sfMemo = { k: "", v: null };
+  function sfCompute(stRaw) {
+    var st = sfClampState(stRaw || sfLoad());
+    var key = JSON.stringify(st);
+    if (_sfMemo.k === key && _sfMemo.v) return _sfMemo.v;
+    var sol = sfSolve(st);
+    var med = sfMedian(sol);
+    var out = { st: st, sol: sol, med: med };
+    _sfMemo = { k: key, v: out };
+    return out;
+  }
+  function sfOptsHtml(list, cur) {
+    var h = "", i;
+    for (i = 0; i < list.length; i++) {
+      h += '<option value="' + esc(list[i][0]) + '"' + (String(list[i][0]) === String(cur) ? " selected" : "") + '>' + esc(list[i][1]) + '</option>';
+    }
+    return h;
+  }
+  function sfRowsHtml(c) {
+    var sol = c.sol, h = "", s;
+    for (s = sol.s0; s < sol.s1; s++) {
+      var pr = sfRowProbs(sol, s), sr = sol.stepRes[s];
+      var cum = sol.cumCost[s + 1] - sol.cumCost[sol.s0];
+      var rs = sol.rsUsed[s], pb = sol.pbUsed[s];
+      var mark = pb ? '<i class="c5sf-pb">방</i>' : (rs ? '<i class="c5sf-rs">복</i>' : "");
+      h += '<tr' + (s + 1 === sol.s1 ? ' class="on"' : '') + '>'
+        + '<td class="c">' + s + '→' + (s + 1) + mark + '</td>'
+        + '<td class="p"><span class="ok">' + Math.round(pr.p) + '</span>/<span>' + (Math.round(pr.hold * 10) / 10) + '</span>/<span class="bad">' + (Math.round(pr.d * 10) / 10) + '</span>%</td>'
+        + '<td>' + (sr.booms < 0.005 ? "0" : sr.booms.toFixed(2)) + '</td>'
+        + '<td>' + esc(sfFmtShort(sr.total)) + '</td>'
+        + '<td>' + esc(sfFmtShort(cum)) + '</td>'
+        + '</tr>';
+    }
+    return h;
+  }
+  function sfSubText(c) {
+    return "Lv." + c.st.lv + " · " + c.st.s0 + "→" + c.st.s1 + "성 · " + sfFmt(c.sol.sumCost);
+  }
+  function sfDsubText(c) {
+    return "(" + (c.st.s1 - c.st.s0) + "개 구간 · 성별 비용·파괴·확률)";
+  }
+  function sfHtml(ctx) {
+    var c = sfCompute(sfLoad());
+    var st = c.st, sol = c.sol, rec = sfRecLines(sol);
+    var h = '<div class="c5c c5sf" id="calc-sf" data-calc="starforce">'
+      + '<details class="c5r-acc c5sf-acc" id="c5sf-acc">'
+      + '<summary><span class="c5r-acc-h"><span class="c5sf-ico" aria-hidden="true">⭐</span><b>스타포스 계산기</b>'
+      + '<span class="c5sf-sub" id="c5sf-sub">' + esc(sfSubText(c)) + '</span></span></summary>'
+      + '<div class="c5r-acc-b c5sf-b">'
+      + '<div class="c5sf-form">'
+      + '<label class="c5sf-f"><span>장비 레벨</span><input type="number" id="c5sf-lv" inputmode="numeric" min="100" max="300" step="1" list="c5sf-lvs" value="' + st.lv + '"></label>'
+      + '<label class="c5sf-f"><span>현재 성</span><input type="number" id="c5sf-s0" inputmode="numeric" min="0" max="28" step="1" value="' + st.s0 + '"></label>'
+      + '<label class="c5sf-f"><span>목표 성</span><input type="number" id="c5sf-s1" inputmode="numeric" min="1" max="30" step="1" value="' + st.s1 + '"></label>'
+      + '<datalist id="c5sf-lvs"><option value="140"></option><option value="150"></option><option value="160"></option><option value="200"></option><option value="250"></option></datalist>'
+      + '<label class="c5sf-f"><span>장비값(억)</span><input type="number" id="c5sf-spare" inputmode="decimal" min="0" step="0.1" placeholder="노작값" value="' + (st.spare || 0) + '"></label>'
+      + '<label class="c5sf-f"><span>MVP 할인</span><select id="c5sf-mvp">' + sfOptsHtml(SF_MVP_OPTS, String(st.mvp)) + '</select></label>'
+      + '<label class="c5sf-f"><span>이벤트</span><select id="c5sf-ev">' + sfOptsHtml(SF_EV_OPTS, st.ev) + '</select></label>'
+      + '<label class="c5sf-f c5sf-chk"><span>PC방 5%</span><input type="checkbox" id="c5sf-pc"' + (st.pc ? " checked" : "") + '></label>'
+      + '<label class="c5sf-f c5sf-chk"><span>자동 최적화</span><input type="checkbox" id="c5sf-opt"' + (st.opt ? " checked" : "") + '></label>'
+      + '</div>'
+      + '<div class="c5sf-man" id="c5sf-man"' + (st.opt ? " hidden" : "") + '>'
+      + '<label><input type="checkbox" id="c5sf-pb"' + (st.pb ? " checked" : "") + '> 파괴방지 (15~17성 · 비용 2배)</label>'
+      + '<label><input type="checkbox" id="c5sf-rs"' + (st.rs ? " checked" : "") + '> 확정복구 (15~22성)</label>'
+      + '</div>'
+      + '<div class="c5sf-res">'
+      + '<div class="c5sf-cell"><em>평균 비용</em><b id="c5sf-avg">' + esc(sfFmt(sol.sumCost)) + '</b></div>'
+      + '<div class="c5sf-cell"><em>중앙값</em><b id="c5sf-med">' + esc(sfFmt(c.med)) + '</b></div>'
+      + '<div class="c5sf-cell"><em>평균 파괴</em><b id="c5sf-boom">' + sol.sumBoom.toFixed(2) + '회</b></div>'
+      + '<div class="c5sf-cell sm"><em>추천</em><b id="c5sf-rec">' + esc(rec.pb) + '<br>' + esc(rec.rs) + '</b></div>'
+      + '</div>'
+      + '<details class="c5r-acc c5sf-acc c5sf-det" id="c5sf-det">'
+      + '<summary><span class="c5r-acc-h"><b>📊 세부 구간표 보기</b><span class="c5sf-dsub" id="c5sf-dsub">' + esc(sfDsubText(c)) + '</span></span></summary>'
+      + '<div class="c5r-acc-b c5sf-db">'
+      + '<table class="c5sf-tbl"><thead><tr><th>성</th><th>성공/유지/파괴</th><th>파괴</th><th>기댓</th><th>누적</th></tr></thead>'
+      + '<tbody id="c5sf-rows">' + sfRowsHtml(c) + '</tbody></table>'
+      + '</div></details>'
+      + '<div class="c5sf-note">· KMS 30성 개편 확률·비용 · Lv.크기 그대로 계산 · 파괴 시 확정복구(15~22성) 또는 12성 복구비 + 장비값 · 스타캐치 미반영</div>'
+      + '</div></details></div>';
+    return h;
+  }
+  /* 마운트 — 입력이 바뀌면 같은 자리에서 다시 계산해요(아코디언 열림 상태 유지) */
+  function sfReadBox(box) {
+    function v(id, d) { var el = box.querySelector("#" + id); return el ? el.value : d; }
+    function ck(id) { var el = box.querySelector("#" + id); return !!(el && el.checked); }
+    return sfClampState({
+      lv: v("c5sf-lv", 160), s0: v("c5sf-s0", 12), s1: v("c5sf-s1", 22), spare: v("c5sf-spare", 0),
+      mvp: v("c5sf-mvp", 0), ev: v("c5sf-ev", "none"), pc: ck("c5sf-pc"), opt: ck("c5sf-opt"),
+      pb: ck("c5sf-pb"), rs: ck("c5sf-rs")
+    });
+  }
+  function sfApply(box, st) {
+    var c = sfCompute(st), sol = c.sol, rec = sfRecLines(sol);
+    function set(id, txt) { var el = box.querySelector("#" + id); if (el) el.innerHTML = esc(txt); }
+    set("c5sf-sub", sfSubText(c));
+    set("c5sf-avg", sfFmt(sol.sumCost));
+    set("c5sf-med", sfFmt(c.med));
+    set("c5sf-boom", sol.sumBoom.toFixed(2) + "회");
+    var cel = box.querySelector("#c5sf-rec"); if (cel) cel.innerHTML = esc(rec.pb) + "<br>" + esc(rec.rs);
+    set("c5sf-dsub", sfDsubText(c));
+    var tb = box.querySelector("#c5sf-rows"); if (tb) tb.innerHTML = sfRowsHtml(c);
+    var man = box.querySelector("#c5sf-man"); if (man) man.hidden = !!st.opt;
+  }
+  function sfPaint(api, box) {
+    if (!box || box.__c5sfBound) return false;
+    box.__c5sfBound = true;
+    function onEdit() {
+      var st = sfReadBox(box);
+      /* 시작/목표가 엇갈리면 입력칸도 바로잡아요 */
+      var e0 = box.querySelector("#c5sf-s0"), e1 = box.querySelector("#c5sf-s1");
+      if (e0 && String(st.s0) !== String(e0.value) && e0.value !== "") e0.value = st.s0;
+      if (e1 && String(st.s1) !== String(e1.value) && e1.value !== "") e1.value = st.s1;
+      sfSave(st);
+      sfApply(box, st);
+    }
+    try {
+      box.addEventListener("input", onEdit);
+      box.addEventListener("change", onEdit);
+    } catch (e) {}
+    return true;
+  }
+  C5.starforce = {
+    defaults: sfDefaults, clamp: sfClampState, baseEnhanceCost: sfBaseEnhanceCost, restoreMesoBase: sfRestoreMesoBase,
+    solve: sfSolve, median: sfMedian, rowProbs: sfRowProbs, compute: sfCompute, fmt: sfFmt, fmtShort: sfFmtShort,
+    recLines: sfRecLines, rowsHtml: sfRowsHtml, html: sfHtml, paint: sfPaint, baseRates: SF_BASE_RATES, restoreTable: SF_RESTORE_TABLE
+  };
+
   C5.mount = function (api) {
     C5._api = api || null;
     installScoreHook();    /* CH5.score 안전망(계산기를 만졌을 때만 계산값) */
@@ -7970,6 +8318,9 @@
     for (i = 0; i < boxes.length; i++) { try { if (paintPrice(api, boxes[i], null)) mounted++; } catch (e) {} }
     boxes = findMounts("speceff", "calc-speceff");
     for (i = 0; i < boxes.length; i++) { try { if (paintSpecEff(api, boxes[i])) mounted++; } catch (e) {} }
+    /* v255 — ⭐ 스타포스 계산기 (계산기 탭 최상단) */
+    boxes = findMounts("starforce", "calc-sf");
+    for (i = 0; i < boxes.length; i++) { try { if (sfPaint(api, boxes[i])) mounted++; } catch (eSf) {} }
     return mounted;
   };
 

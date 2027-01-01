@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v16"         # v215: 프리셋 2·3 빈 칭호 → 1번 프리셋 칭호 연동 · v198: guild_skill 에 guild_noblesse_skill 4종 패시브 합침 · v186: 칭호 만료 일시(date_option_expire·date_expire) 포함
+CACHE_VER = "ch5-v17"         # v215: 프리셋 2·3 빈 칭호 → 1번 프리셋 칭호 연동 · v198: guild_skill 에 guild_noblesse_skill 4종 패시브 합침 · v186: 칭호 만료 일시(date_option_expire·date_expire) 포함
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -802,6 +802,12 @@ def _compact(name, key=None):
     #   36차: 4차/하이퍼를 먼저 담아 「레이징 블로우」 같은 기본 이름도 아이콘이 잡히게 해요.
     #   (같은 이름이 이미 있으면 뒤 등급 값은 쓰지 않는다 — 먼저 담긴 아이콘이 이겨요)
     skill_icons = {}
+    # v255 — 0차 스킬 아이콘 (아르크스 특제 드링크 등 이벤트 보약 스킬) 먼저 담아요
+    for s in _rows(_dict(data.get("skill")).get("character_skill")):
+        sn = (s.get("skill_name") or "").strip()
+        si = (s.get("skill_icon") or "").strip()
+        if sn and si and sn not in skill_icons:
+            skill_icons[sn] = si
     for _gk in ("skill4", "skill_ha"):
         for s in _rows(_dict(data.get(_gk)).get("character_skill")):
             sn = (s.get("skill_name") or "").strip()
@@ -1161,7 +1167,9 @@ def _drink(skill):
         if not nm or not DRINK_RX.search(nm):
             continue
         eff = re.sub(r"[\r\n]+", " · ", str(sk.get("skill_effect") or "")).strip(" ·")
-        rows.append({"name": nm, "level": _int(sk.get("skill_level")), "effect": eff})
+        rows.append({"name": nm, "level": _int(sk.get("skill_level")), "effect": eff,
+                     "icon": str(sk.get("skill_icon") or "").strip(),
+                     "expire": str(sk.get("date_expire") or sk.get("expire") or "").strip()})
     if not rows:
         return out
     top = rows[0]
@@ -1169,7 +1177,8 @@ def _drink(skill):
         if r["level"] > top["level"]:
             top = r
     return {"found": True, "name": top["name"], "level": top["level"],
-            "max_level": DRINK_MAX, "effect": top["effect"], "lines": rows}
+            "max_level": DRINK_MAX, "effect": top["effect"], "lines": rows,
+            "icon": top.get("icon", ""), "expire": top.get("expire", "")}
 
 
 # ════════════════════════════════════════════════════════════════════════

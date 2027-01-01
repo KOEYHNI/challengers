@@ -347,13 +347,11 @@
     ".c5r-acc-h .tot{margin-left:auto;font-size:10px;color:#ffc2c2;font-variant-numeric:tabular-nums}",
     ".c5r-acc-h .tot.c5r-tgl::before{content:\"펼치기\"}",
     ".c5r-acc[open]>summary .c5r-acc-h .tot.c5r-tgl::before{content:\"닫기\"}",
-    ".c5r-acc-h .tot::after{content:\" \\25be\";color:#6b7385;font-size:9px}",
     ".c5r-acc-h .hs{font-size:10px;font-weight:500;color:#6b7385}",
     ".c5r-acc-h .c5r-acc-t{font-size:12px;font-weight:800;color:#eef1f7;letter-spacing:-.02em}",
     ".c5r-acc.c5r-sched-acc{border:1px solid #292929;background:#141414;border-radius:10px;margin:8px 0 0}",
     ".c5r-acc.c5r-sched-acc>summary{padding:7px 10px}",
     ".c5r-acc.c5r-sched-acc .c5r-acc-b{padding:0 8px 6px}",
-    ".c5r-acc[open]>summary .c5r-acc-h .tot::after{content:\" \\25b4\"}",
     /* v155 — 보스 타일 그리드 통일(보스·해방 목표 루트 · 티어·계산 목표 미션 · 클리어 보스 입력) · 약 25% 축소
        타일 45px(5열 × 45 + 간격 4 = 241px 가운데 정렬) · 이미지 38px · 이름 8.5px · 뱃지 8px */
     /* v156 — 보스 타일 15% 축소 + 한 줄 6열로 카드 가로폭을 꽉 채워요(좌우 빈 여백 없음) */
@@ -544,7 +542,49 @@
     ".c5r-cutrow:first-of-type{border-top:0}",
     ".c5r-cutrow .c5r-u b{color:#dfe4ee}",
 
+    /* v255 — ⭐ 스타포스 계산기 (계산기 탭 최상단) */
+    ".c5sf-sec{margin:0 0 10px}",
+    ".c5sf-acc{margin:0!important;border:1px solid rgba(239,68,68,.34)!important;background:#111!important;border-radius:12px!important}",
+    ".c5sf-acc>summary{padding:10px 12px!important}",
+    ".c5sf-ico{font-size:12px;line-height:1;flex:none}",
+    ".c5sf-sub{font-size:10px;font-weight:700;color:#9aa2b4;margin-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}",
+    ".c5sf-b{padding:2px 12px 12px!important}",
+    ".c5sf-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}",
+    ".c5sf-f{display:flex;flex-direction:column;gap:3px;min-width:0}",
+    ".c5sf-f>span{font-size:9px;font-weight:700;color:#8b93a6;letter-spacing:-.01em;white-space:nowrap}",
+    ".c5sf-f input[type=number],.c5sf-f select{width:100%;min-width:0;height:32px;padding:0 7px;border-radius:8px;border:1px solid #2e2e2e;background:#171717;color:#eef1f7;font:inherit;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}",
+    ".c5sf-f select{appearance:none;-webkit-appearance:none;padding-right:18px;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\") !important;background-repeat:no-repeat!important;background-position:right 5px center!important;background-size:10px 10px!important}",
+    ".c5sf-chk{flex-direction:row;align-items:center;justify-content:space-between;gap:4px;padding:0 2px;min-height:32px}",
+    ".c5sf-chk input{width:18px;height:18px;accent-color:#ef4444;flex:none;margin:0}",
+    ".c5sf-man{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:10px;color:#c8cfdd}",
+    ".c5sf-man[hidden]{display:none}",
+    ".c5sf-man label{display:inline-flex;align-items:center;gap:4px}",
+    ".c5sf-man input{width:16px;height:16px;accent-color:#ef4444}",
+    ".c5sf-res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;min-width:0}",
+    ".c5sf-cell{background:#171717;border:1px solid #2a2a2a;border-radius:9px;padding:7px 8px;min-width:0}",
+    ".c5sf-cell em{display:block;font-style:normal;font-size:9px;font-weight:700;color:#8b93a6}",
+    ".c5sf-cell b{display:block;font-size:13px;font-weight:800;color:#ffe4e4;margin-top:2px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}",
+    ".c5sf-cell.sm b{font-size:10px;font-weight:700;color:#dfe4ee;line-height:1.45}",
+    ".c5sf-det{margin:8px 0 0!important;border:1px solid #292929!important;background:#131313!important;border-radius:10px!important}",
+    ".c5sf-det>summary{padding:8px 10px!important}",
+    ".c5sf-dsub{font-size:9.5px;font-weight:700;color:#8b93a6!important;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5sf-db{padding:0 6px 6px!important;overflow-x:hidden}",
+    ".c5sf-tbl{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}",
+    ".c5sf-tbl th{font-size:8.5px;font-weight:700;color:#8b93a6;padding:5px 2px;text-align:right;border-bottom:1px solid #262626;white-space:nowrap}",
+    ".c5sf-tbl th:first-child,.c5sf-tbl td.c{text-align:left}",
+    ".c5sf-tbl td{font-size:9.5px;font-weight:700;color:#dfe4ee;padding:5px 2px;text-align:right;border-bottom:1px solid rgba(255,255,255,.05);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5sf-tbl td.p{font-size:8.5px;color:#9aa2b4}",
+    ".c5sf-tbl td.p .ok{color:#86efac}",
+    ".c5sf-tbl td.p .bad{color:#fca5a5}",
+    ".c5sf-tbl tr.on td{color:#ffe4e4!important;background:rgba(239,68,68,.1)}",
+    ".c5sf-tbl i.c5sf-pb,.c5sf-tbl i.c5sf-rs{font-style:normal;font-size:7.5px;font-weight:800;margin-left:2px;padding:0 2px;border-radius:3px}",
+    ".c5sf-tbl i.c5sf-pb{color:#fde68a;background:rgba(251,191,36,.14)}",
+    ".c5sf-tbl i.c5sf-rs{color:#fca5a5;background:rgba(239,68,68,.16)}",
+    ".c5sf-note{font-size:9px;color:#7b8496;line-height:1.5;margin-top:6px;overflow-wrap:anywhere}",
+    ".c5i-skip>summary::after{content:\"\";margin-left:auto;width:16px;height:16px;flex:none;background:center/16px 16px no-repeat url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\");transition:transform .18s ease}",
+    ".c5i-skip[open]>summary::after{transform:rotate(180deg)}",
     "@media (min-width:720px){",
+    ".c5sf-form{grid-template-columns:repeat(6,minmax(0,1fr))}",
     ".c5r-board{grid-template-columns:96px minmax(0,1fr)}",
     ".c5r-board .bl{width:96px;height:96px}",
     ".c5r-board .tn{font-size:22px}",
@@ -2396,14 +2436,11 @@
     inner += checkRow("t3_geommit", '<div class="c5r-t">주간 보스 7종 + 검은 마법사 주간 확보</div>'
       + '<div class="c5r-u">' + (gw ? (passOn ? "일반 월드 — 이 캐릭터 <b>제네시스 패스 ON ×3</b> 기준으로 모아 해방" : "일반 월드 — 이 캐릭터 <b>제네시스 패스 OFF ×1</b> 기준(패스는 Lv.255+ 해방 진행 캐릭터만 구매)")
         : libTimingText(root.CH5 && typeof root.CH5.prefs === "function" ? root.CH5.prefs() : null)) + '</div>', badge(isCk("t3_geommit")), { icon: ic("e:⚔️") });
-    /* 37차 — 이미 해방을 마친 캐릭터는 계산기를 접어 둔다(새 캐릭 계산할 때만 열면 돼요) */
+    /* 37차 — 이미 해방을 마친 캐릭터 안내 (v255: 계산기 전체가 아코디언이라 inner 는 그대로 본문에) */
     if (libDone) {
       h += note("이 캐릭터는 <b>해방을 마쳤어요</b> — 아래 계산기에서 새 캐릭터 해방 일정을 따로 계산해 볼 수 있어요.");
-      h += toggleDetails('<span class="c5r-acc-h"><b>해방 일정 계산기</b>'
-        + '<span class="tot c5r-tgl"></span></span>', inner, true);
-    } else {
-      h += inner;
     }
+    h += inner;
     h += note(gw
       ? (passOn
         ? "흔적 = <b>인원으로 나눈 뒤 내림</b> → <b>패스 ON ×3</b> (제네시스 패스 · Lv.255+ 해방 진행 캐릭터)<br>"
@@ -2729,40 +2766,49 @@
     if (!w || w.indexOf("챌린저스") >= 0) return "";
     return w;
   }
+  /* v255 — ⭐ 스타포스 계산기 섹션 (계산기 탭 최상단 · 일반 월드·챌섭 공통) */
+  function sfSection(ctx) {
+    var C = CALC();
+    var inner = (C && C.starforce && typeof C.starforce.html === "function") ? C.starforce.html(ctx)
+      : '<div class="c5c c5sf"><div class="c5r-note" style="margin:0;line-height:1.7">스타포스 계산기 모듈(c5_calc.js)을 아직 불러오지 못했어요. 잠시 뒤 화면을 다시 열면 붙어요.</div></div>';
+    return '<section class="c5r-sec c5sf-sec">' + inner + '</section>';
+  }
   function renderTier(ctx) {
     ensureCss();
     var h = "";
     var gwName = gwNameOf(ctx);
-    /* v173 — 일반 월드: 챌린저스 티어 현황판·계산기·점수표는 챌섭 전용이라 아예 그리지 않고 한 줄 안내만 */
-    if (gwName) {
-      return '<div class="c5r" data-c5r-tab="tier"><section class="c5r-sec" data-c5r-board="1">'
-        + secHead("🌐", esc(gwName) + " 캐릭터", "일반 월드")
-        + '<div class="c5r-card pad"><div class="c5r-note" style="margin:0;line-height:1.7">· 챌린저스 티어·점수 계산기는 <b>챌린저스 월드 전용</b>이라 일반 월드 캐릭터에게는 표시하지 않아요.<br>· <b>보스컷</b>은 <b>보스·해방</b> 탭, <b>스펙업 추천</b>은 <b>아이템</b> 탭에서 그대로 봐요.</div></div>'
-        + '</section></div>';
-    }
-    /* v254 — 사용자 지시 «티어기준표랑 티어현황판 없애»: 「티어 현황판」·「티어 기준표」 화면 출력 제거
-       · 티어 계산기(시뮬레이터)와 해방 일정 계산기는 그대로 유지 */
-    /* 2) 계산기 — 챌섭 포인트 시뮬레이터 (기본 펼침)
-       · 일반 월드 캐릭터는 챌린저스 포인트·티어 계산기를 아예 그리지 않는다 (P0 · v124)
-         전에는 안내문만 붙고 계산기·코인 합계가 그대로 떠서 체크·계산이 됐다 */
+    /* v255 — 계산기 탭: ⭐ 스타포스 계산기 → 티어 계산기 → 해방 일정 계산기 3단 아코디언.
+       사용자 지시 «아니다 다접어놔라» — 일반 월드·챌린저스 구분 없이 3개 모두 기본 닫힘 (위/아래 쉐브론 ⌄↔⌃) */
+    h += sfSection(ctx);
+    /* 2) 티어 계산기 — 챌섭 포인트 시뮬레이터 (기본 닫힘)
+       · 일반 월드 캐릭터는 챌린저스 포인트·티어 계산기를 아예 그리지 않는다 (P0 · v124) */
     if (gwName) {
       h += '<section class="c5r-sec c5r-sec-calc">'
-        + secHead("🌐", "챌린저스 티어 계산기", "일반 월드 — 해당 없음")
-        + '<div class="c5r-card pad">' + warn("🌐 <b>" + esc(gwName) + " 캐릭터</b> — 챌린저스 포인트·티어 계산기는 <b>챌린저스 월드 전용</b>이에요. 일반 월드 캐릭터는 시즌 점수·주간 미션·코인샵을 쓰지 않으므로 <b>점수·코인·티어를 계산하지 않아요</b>.<br>· <b>미참여 — 티어·점수 해당 없음</b> · 티어 점수표·코인샵·힐데 게이트 표는 이 캐릭터에 해당하지 않아 표시하지 않아요 — 챌린저스 캐릭터를 등록하면 이 자리에 나와요<br>· 보스 조합 참고표는 <b>🗓️ 보스·해방 탭</b>에 「일반 월드 참고용」으로만 남아 있어요(미참여 — 티어·점수 해당 없음)") + "</div></section>";
+        + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
+        + '<details class="c5r-acc" id="c5tier-acc">'
+        + '<summary><span class="c5r-acc-h"><span class="c5sf-ico" aria-hidden="true">🏆</span><b>챌린저스 티어 계산기</b>'
+        + '<span class="c5sf-sub">일반 월드 — 해당 없음</span></span></summary>'
+        + '<div class="c5r-acc-b">' + warn("🌐 <b>" + esc(gwName) + " 캐릭터</b> — 챌린저스 포인트·티어 계산기는 <b>챌린저스 월드 전용</b>이에요. 일반 월드 캐릭터는 시즌 점수·주간 미션·코인샵을 쓰지 않으므로 <b>점수·코인·티어를 계산하지 않아요</b>.<br>· <b>미참여 — 티어·점수 해당 없음</b> · 티어 점수표·코인샵·힐데 게이트 표는 이 캐릭터에 해당하지 않아 표시하지 않아요 — 챌린저스 캐릭터를 등록하면 이 자리에 나와요<br>· 보스 조합 참고표는 <b>🗓️ 보스·해방 탭</b>에 「일반 월드 참고용」으로만 남아 있어요(미참여 — 티어·점수 해당 없음)")
+        + '</div></details></div></section>';
     } else {
-    var cwLogo = '<img src="assets/challengers-logo.png" alt="" style="width:18px;height:18px;object-fit:contain;display:block">';
-    h += '<section class="c5r-sec c5r-sec-calc">'
-      + secHead(cwLogo, "챌섭 티어 계산기", "레벨 · 보스 미션")
-      + '<div class="c5r-card pad">'
-      + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
-      + '<div class="c5r-calcgrp-h"><img src="assets/challengers-logo.png" alt="" style="width:16px;height:16px;object-fit:contain;display:block;flex:none"><b>레벨 · 보스 미션</b>'
-      + '<span class="sub">목표 프리셋 기준 · 자유롭게 시뮬레이션</span></div>'
-      + toggleDetails('<span class="c5r-acc-h"><b>챌섭 티어 계산기</b><span class="tot c5r-tgl"></span></span>', simBody(ctx), true)
-      + "</div></div></section>";
+      h += '<section class="c5r-sec c5r-sec-calc">'
+        + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
+        + '<details class="c5r-acc" id="c5tier-acc">'
+        + '<summary><span class="c5r-acc-h"><img src="assets/challengers-logo.png" alt="" style="width:16px;height:16px;object-fit:contain;display:block;flex:none"><b>챌섭 티어 계산기</b>'
+        + '<span class="c5sf-sub">레벨 · 보스 미션</span></span></summary>'
+        + '<div class="c5r-acc-b">' + simBody(ctx) + '</div>'
+        + '</details></div></section>';
     }
     /* v254 — 「티어 기준표」 블록 제거 (ladderBody 함수는 데이터로 남겨 둠) */
-    /* v254 — 해방 일정 계산기: 보스·해방 탭에서 계산기 탭으로 이동 (입력·버튼·계산 로직·저장값 동일) */
-    h += sec("🔓", "해방 일정 계산기", "흔적 · 패스 · 파티 인원", libBody(ctx), { card: "pad" });
+    /* v254 — 해방 일정 계산기: 보스·해방 탭에서 계산기 탭으로 이동 (입력·버튼·계산 로직·저장값 동일)
+       v255 — 한 줄 아코디언 · 기본 닫힘 (일반 월드 포함) */
+    h += '<section class="c5r-sec c5r-sec-calc">'
+      + '<div class="c5r-calcgrp" data-c5r-calc="lib">'
+      + '<details class="c5r-acc" id="c5lib-acc">'
+      + '<summary><span class="c5r-acc-h"><span class="c5sf-ico" aria-hidden="true">🔓</span><b>해방 일정 계산기</b>'
+      + '<span class="c5sf-sub">흔적 · 패스 · 파티 인원</span></span></summary>'
+      + '<div class="c5r-acc-b">' + libBody(ctx) + '</div>'
+      + '</details></div></section>';
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="tier">' + h + "</div>";
   }
@@ -3607,7 +3653,7 @@
       + '<span class="tl-h2">' + (LAST_GW
         ? "일반 월드(본섭) 캐릭터도 받는 즉시 선물"
         : "일반 월드(본섭)에서 받아서 챌섭 캐릭터에 쓸 수 있게 챙겨 두세요") + "</span></span>"
-      + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span>'
+      + '<span class="tl-r"><span class="tl-arr" aria-hidden="true"></span></span>'
       + "</div></summary>"
       + '<div class="tlbody"><div class="tl-rail">' + row + "</div></div></details>";
   }
@@ -3740,7 +3786,7 @@
           + " onchange=\"var b=this.closest('.tlstep');if(b)b.classList.toggle('done',this.checked)\">"
           + '<label class="tl-cklab" for="ck_' + esc(id) + '">' + (ss.k === "soon" ? "예정 구간" : "이 구간 완료") + "</label>"
           + "</span>")
-      + '<span class="tl-arr" aria-hidden="true">▾</span>'
+      + '<span class="tl-arr" aria-hidden="true"></span>'
       + "</span></div></summary>"
       + '<div class="tlbody"><div class="tl-rail">' + rows + "</div></div></details>";
   }
@@ -3774,7 +3820,7 @@
         + '<b class="tl-t">이 목표에서는 보지 않는 구간 — 지금 목표: ' + esc(goalText(G)) + "</b>"
         + '<span class="pill lv">접힘</span></span>'
         + '<span class="tl-h2">목표를 높이면 이 구간까지 안내해요 · 눌러서 펼치기</span></span>'
-        + '<span class="tl-r"><span class="tl-arr" aria-hidden="true">▾</span></span></div></summary>'
+        + '<span class="tl-r"><span class="tl-arr" aria-hidden="true"></span></span></div></summary>'
         + '<div class="tlbody"><div class="tl-rail">' + over.join("") + "</div></div></details>";
     }
     return h;
