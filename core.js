@@ -710,7 +710,7 @@ const CLASS_COEF_RECON = {
     { name: '시프 커닝', eff: '크리티컬 확률 18% 증가', kind: 'criRate', val: 18, max: 3, score: 80 },
     { name: '소울 컨트랙트', eff: '소환수 데미지 100% (렌·소환직업 필수)', kind: 'etc', val: 0, max: 3, score: 70 },
     { name: '인텐션', eff: '보스 공격 시 데미지 20%', kind: 'boss', val: 20, max: 3, score: 95 },
-    { name: '이네이트 기프트', eff: '최종 데미지 10% 증가', kind: 'fd', val: 10, max: 3, score: 99 },
+    { name: '이네이트 기프트', eff: '데미지 3/5/7% 증가 (Lv.1/2/3)', kind: 'dmg', val: 5, max: 3, score: 99 },   // v262 — 공식 효과(넥슨 Open API: Lv.2 데미지 5% 증가)로 정정 · DK.LINK_OPT 계산엔 미사용
     { name: '엘프의 축복', eff: '보스 공격 시 데미지 12%', kind: 'boss', val: 12, max: 3, score: 78 },
     { name: '카이저 링크', eff: '최대 HP 15% 증가', kind: 'etc', val: 0, max: 3, score: 20 },
     { name: '비홀더스 임팩트', eff: '방어율 무시 15% 증가', kind: 'ignore', val: 15, max: 3, score: 66 },
@@ -6669,7 +6669,7 @@ const CLASS_COEF_RECON = {
   var HUNT_CHIPS = [
     ['엘프의 축복', 'exp'], ['룬 퍼시스턴스', 'exp'], ['콤보킬 어드밴티지', 'exp'],
     ['자연의 벗', 'fire'], ['자신감', 'fire'], ['전투의 흐름', 'fire'], ['와일드 레이지', 'fire'], ['무아', 'fire'],
-    ['인텐시브 인썰트', 'fire'], ['판단', 'fire'], ['이네이트 기프트', 'fire'], ['시그너스 블레스', 'fire']
+    ['인텐시브 인썰트', 'fire'], ['판단', 'fire'], ['하이브리드 로직', 'fire'], ['시그너스 블레스', 'fire']   /* v262 — 이네이트 기프트 → 하이브리드 로직(다꺼 사냥 P2 12번째 링크) */
   ];
   /* 사냥에서는 쓰지 않는 보스 전용 링크 */
   var HUNT_SKIP = /^(소울 컨트랙트|데몬스 퓨리|임피리컬 널리지|시프 커닝|데들리 인스팅트|퍼미에이트|프라이어 프리퍼레이션|커버넌트|노블레스|스피릿 오브 프리덤)$/;
@@ -6798,9 +6798,108 @@ const CLASS_COEF_RECON = {
     ap.forEach(add);
     return order.map(function (n) { return map[n]; });
   }
+  /* v262 — 자기 직업 고유 링크스킬 이름 집합 (API character_owned_link_skill → /api/char owned_link · /api/spec links.owned) */
+  function ownedLinkNames(d, od) {
+    d = d || {}; od = od || {};
+    var out = {};
+    function addArr(arr) {
+      if (!arr) return;
+      if (!Array.isArray(arr)) arr = (arr.name || arr[0]) ? [arr] : Object.keys(arr).map(function (k) { return arr[k]; });
+      for (var i = 0; i < arr.length; i++) {
+        var x = arr[i], nm = typeof x === 'string' ? x : (x && (x.name || x[0]) || '');
+        nm = String(nm || '').trim(); if (nm) out[nm] = 1;
+      }
+    }
+    addArr(d.owned_link || d.owned_links || null);
+    var pl = ((od.payload || {}).links) || {};
+    addArr(pl.owned || pl.owned_link || null);
+    return out;
+  }
+  /* v262 — 링크 효과 문장 → 스탯 기여치(Δ) 파싱 (실제 수치만) */
+  function linkDelta(L) {
+    var e = String((L && L.effect) || '').replace(/\r/g, ' ').replace(/\n/g, ' ');
+    var work = e;
+    var o = { boss: 0, dmg: 0, cd: 0, crit: 0, ignore: 0, stat: 0, atkFlat: 0, fd: 0, normal: 0, lowLv: 0, status: 0, hp100: 0, exp: 0, comboExp: 0, rune: 0 };
+    function take(re) { var m = re.exec(work); if (!m) return 0; work = work.replace(re, ' '); return Number(m[1]) || 0; }
+    o.boss = take(/보스 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/);
+    o.crit = take(/크리티컬 확률\s*([\d.]+)%\s*증가/);
+    o.cd = take(/크리티컬 데미지\s*([\d.]+)%\s*증가/);
+    o.fd = take(/최종 데미지\s*([\d.]+)%\s*증가/);
+    o.stat = take(/모든 능력치\s*([\d.]+)%\s*증가/);
+    o.normal = take(/일반 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/);
+    o.lowLv = take(/캐릭터보다 레벨이 낮은 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/);
+    o.status = take(/상태 이상에 걸린 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/);
+    o.hp100 = take(/HP가 100%인 몬스터 공격 시 데미지\s*([\d.]+)%\s*증가/);
+    o.exp = take(/경험치 획득량\s*([\d.]+)%\s*증가/);
+    o.comboExp = take(/콤보킬 구슬 경험치 획득량\s*([\d.]+)%/);
+    o.rune = take(/룬의?\s*힘\s*지속시간\s*([\d.]+)%\s*증가/);
+    /* 중첩 링크(임피리컬 널리지 등): 최대 N회 중첩 × 중첩 당 수치 */
+    var stN = Math.min(5, Math.max(1, Number((/최대\s*(\d+)\s*회까지?\s*중첩/.exec(e) || [])[1]) || 3));
+    var sd = take(/중첩 당 데미지\s*([\d.]+)%/);
+    var si = o.ignore = take(/방어율 무시\s*([\d.]+)%\s*증가/);
+    if (sd) { o.dmg += sd * stN; o.ignore = si * stN; }
+    /* 남은 '데미지 X% 증가' (소울 컨트랙트·무아·전투의 흐름·시프 커닝·프라이어 프리퍼레이션·커버넌트 등) */
+    var m, re = /데미지\s*([\d.]+)%\s*증가/g;
+    while ((m = re.exec(work))) o.dmg += Number(m[1]) || 0;
+    var am = /공격력과 마력\s*([\d.]+)/.exec(work) || /공격력\s*([\d.]+)\s*(?:증가|,)/.exec(work);
+    if (am) o.atkFlat = Number(am[1]) || 0;
+    return o;
+  }
+  /* v262 — 캐릭터 실제 스탯(RECON 카드) 컨텍스트: 현재 크확·크뎀·데미지·보공·일몹·방무·최종뎀·공격력·스탯%·보스 방어율 */
+  function effCtx(d, od) {
+    var card = (od && od.reconCard) || null; if (!card) return null;
+    var ci = null; try { ci = (DK.HUNT_OPT && DK.HUNT_OPT.classInfo) ? DK.HUNT_OPT.classInfo((d && d.job) || '') : null; } catch (e0) {}
+    var pct = card.pct || {}, main = ci ? ci.main : 'STR';
+    var st = (d && d.stats) || {};
+    var crit = Number(st['크리티컬 확률']); if (!isFinite(crit) || crit <= 0) crit = Number(card.crit) || 0;
+    var hexa = Number((od && od.hexa) || 0) || 0;
+    return {
+      crit: Math.max(0, Math.min(100, crit)), cd: Number(card.cd) || 0,
+      dmg: Number(card.dmg) || 0, boss: Number(card.boss) || 0, normal: Number(card.normal) || 0,
+      ignore: Math.max(0, Math.min(99.9, Number(card.ignore) || 0)),
+      fd: Number(card.fd) || 0, atk: Number(card.atk) || 0,
+      statPct: Number(pct[main] != null ? pct[main] : (pct.STR || 0)) || 0,
+      defense: hexa >= 50000 ? 380 : 300
+    };
+  }
+  function critF(crit, cd) { return 1 + (Math.max(0, Math.min(100, crit)) / 100) * (0.35 + (cd / 100)); }
+  function defFrac(ign, defPct) { var rem = 1 - Math.min(99.9, Math.max(0, ign)) / 100; return Math.max(0.02, 1 - (defPct / 100) * rem); }
+  function ignWith(ign, add) { var r = (1 - Math.min(99.9, Math.max(0, ign)) / 100) * (1 - Math.min(99.9, Math.max(0, add)) / 100); return (1 - r) * 100; }
+  /* v262 — 한계효율 점수(0.01% 단위): 캐릭터 스탯에 링크 효과를 더했을 때의 실제 딜 증가율
+     · 크확 100%가 차 있으면 크확 링크 가중 0 / 방무는 현재 방무·보스 방어율로 계산 / 보공·데미지는 합산 풀의 한계비율
+     · 사냥은 일몹 데미지 풀 + 경험치·콤보·룬(경험치 1% ≈ 딜 1.3%) 비중 */
+  function marginalScore(L, mode, ctx) {
+    var s = linkDelta(L), g = 1;
+    g *= critF(ctx.crit + s.crit, ctx.cd + s.cd) / critF(ctx.crit, ctx.cd);
+    g *= (1 + (ctx.fd + s.fd) / 100) / (1 + ctx.fd / 100);
+    g *= (100 + ctx.statPct + s.stat) / (100 + ctx.statPct);
+    if (ctx.atk > 0 && s.atkFlat) g *= (ctx.atk + s.atkFlat) / ctx.atk;
+    if (s.ignore) g *= defFrac(ignWith(ctx.ignore, s.ignore), mode === 'hunt' ? 30 : ctx.defense) / defFrac(ctx.ignore, mode === 'hunt' ? 30 : ctx.defense);
+    if (mode === 'hunt') {
+      var hpool = 100 + ctx.dmg + ctx.normal;
+      var addH = s.dmg + s.normal + 0.5 * s.lowLv + 0.5 * s.status + 0.3 * s.hp100;
+      g *= (hpool + addH) / hpool;
+      var bp = (g - 1) * 10000;
+      bp += s.exp * 130 + s.comboExp * 1.3 + s.rune * 13;
+      return Math.round(bp * 100) / 100;
+    }
+    var bpool = 100 + ctx.dmg + ctx.boss;
+    var addB = s.boss + s.dmg + 0.5 * s.lowLv + 0.5 * s.status + 0.25 * s.hp100;
+    g *= (bpool + addB) / bpool;
+    return Math.round((g - 1) * 10000 * 100) / 100;
+  }
+  /* 추천 링크 — 보유 링크(프리셋 + 현재 적용) 중 캐릭터 실제 스탯 한계효율 상위 N개(기본 12칸)
+     v262: 자기 직업 고유 링크스킬(owned_link)은 제외 · 사냥은 보스 전용 링크 제외 */
   function recommend(d, od, mode, slots) {
-    var pool = poolLinks(d, od);
-    var arr = pool.map(function (L, i) { return { L: L, i: i, s: scoreLink(L, mode) }; });
+    var pool = poolLinks(d, od), own = ownedLinkNames(d, od), ctx = effCtx(d, od);
+    var arr = [];
+    for (var i = 0; i < pool.length; i++) {
+      var L = pool[i], nm = String((L && L.name) || '');
+      if (own[nm]) continue;
+      if (mode === 'hunt' && HUNT_SKIP.test(nm)) continue;
+      var s = ctx ? marginalScore(L, mode, ctx) : scoreLink(L, mode);
+      arr.push({ L: L, i: i, s: s });
+    }
     arr.sort(function (a, b) { return (b.s - a.s) || (a.i - b.i); });
     var n = Math.max(0, Math.min(slots || 12, arr.length));
     return arr.slice(0, n).filter(function (x) { return x.s > 0; }).map(function (x) { return x.L; });
@@ -6878,6 +6977,7 @@ const CLASS_COEF_RECON = {
     HUNT_CHIPS: HUNT_CHIPS, BOSS_CHIPS: BOSS_CHIPS,
     scoreLink: scoreLink, presetScore: presetScore, linkPresets: linkPresets, appliedLinks: appliedLinks, equippedLinkNo: equippedLinkNo,
     pickLink: pickLink, poolLinks: poolLinks, recommend: recommend, chipStatus: chipStatus,
+    ownedLinkNames: ownedLinkNames, linkDelta: linkDelta, effCtx: effCtx, marginalScore: marginalScore,
     hyperRaw: hyperRaw, hyperLevels: hyperLevels, hyperScore: hyperScore, pickHyper: pickHyper, hyperEquippedNo: hyperEquippedNo
   };
 })(typeof window !== 'undefined' ? window : globalThis);

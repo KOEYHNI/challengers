@@ -856,6 +856,7 @@
     ".c5lk-bdg.new{background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.45);color:#bbf7d0}",
     ".c5lk-pno{flex:none;font-size:9.5px;font-weight:800;color:#fecaca;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);border-radius:999px;padding:1px 6px;line-height:1.3;white-space:nowrap}",
     ".c5lk-cnt{margin-left:auto;font-size:9.5px;font-weight:700;color:#8b93a6;white-space:nowrap}",
+".c5lk-cnt.same{color:#bbf7d0}",
     ".c5lk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 2px;min-width:0}",
     ".c5lk-i{display:flex;align-items:center;gap:2px;min-width:0;height:32px}",
     ".c5lk-n{flex:none;min-width:15px;font-size:10px;font-weight:800;color:#9aa3b8;font-variant-numeric:tabular-nums;white-space:nowrap}",
@@ -3025,7 +3026,6 @@
       h += '</div></div>';
       /* v261 — 링크 최적화: 기존 링크(불러온 보스 링크 프리셋) / 최적 링크 5열 아이콘 그리드 + 추천 칩 */
       h += (root.C5LK ? root.C5LK.block({ key: 'boss', mode: 'boss', d: C.d, od: C.od, cur: (inp.links || []), lkNo: blkNo,
-        chips: (root.DK.LINK_OPT ? root.DK.LINK_OPT.BOSS_CHIPS : []),
         note: '보스 추천은 보공·데미지·크뎀·방무 링크를 먼저 봐요(우리 기준 점수).' }) : '');
       h += '<div class="c5bo-effc"><span>최종뎀 상승량</span><b data-c5bo-res="mainEff">' + (r1 ? boPctTxt(r1.effPct) : "= 0%") + '</b></div>';
       h += '<div class="c5bo-note">무보엠 최적화는 방무를 고려하지 않아요 · 우리 환산 엔진(RECON) 기준 추정이에요</div>';

@@ -907,6 +907,13 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
     }
     if (arr.length) linkPresets[String(no)] = arr;
   }
+  /* v262 — 캐릭터 고유 링크스킬(character_owned_link_skill) — 링크 최적화 추천에서 자기 직업 링크 제외용 */
+  const ownedLinks = [];
+  for (const ls of rows(obj(lk).character_owned_link_skill)) {
+    const nm = String(ls.skill_name || "").trim();
+    if (!nm) continue;
+    ownedLinks.push({ name: nm, level: intVal(ls.skill_level), icon: String(ls.skill_icon || "").trim(), effect: String(ls.skill_effect || "").replace(/[\r\n]+/g, " · ").replace(/^[ ·]+|[ ·]+$/g, "") });
+  }
   let linkPresetNo = 0;
   const _lkSig = (a) => a.map((x) => x.name + ":" + x.level).join("|");
   for (const no of [1, 2, 3]) {
@@ -971,6 +978,7 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
     links: linksList,
     link_presets: linkPresets,
     link_preset_no: linkPresetNo,
+    owned_link: ownedLinks,
     skill_icons: skillIcons,
     skills5,
     skills6,

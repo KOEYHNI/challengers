@@ -825,6 +825,8 @@
     }
     links.active = lkCur;
     links.equipped_no = lkEq;
+    /* v262 — 캐릭터 고유 링크스킬(character_owned_link_skill) — 링크 최적화 추천에서 자기 직업 링크 제외용 */
+    links.owned = specLinks(lkRaw.character_owned_link_skill);
 
     var cores = [], hexaRows = rows(obj(data.hexa).character_hexa_core_equipment);
     for (var ci = 0; ci < hexaRows.length; ci++) {

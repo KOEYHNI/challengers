@@ -949,6 +949,14 @@ def _compact(name, key=None):
             continue
         links.append({"name": _ln, "level": _int(ls.get("skill_level")), "icon": str(ls.get("skill_icon") or "").strip(),
                       "effect": re.sub(r"[\r\n]+", " · ", str(ls.get("skill_effect") or "")).strip(" · ")})
+    # v262 — 캐릭터 고유 링크스킬(character_owned_link_skill) — 링크 최적화 추천에서 자기 직업 링크 제외용
+    owned_links = []
+    for ls in _rows(_dict(data.get("link")).get("character_owned_link_skill")):
+        _ln = str(ls.get("skill_name") or "").strip()
+        if not _ln:
+            continue
+        owned_links.append({"name": _ln, "level": _int(ls.get("skill_level")), "icon": str(ls.get("skill_icon") or "").strip(),
+                            "effect": re.sub(r"[\r\n]+", " · ", str(ls.get("skill_effect") or "")).strip(" · ")})
     # v261 — 링크스킬 프리셋 1~3(character_link_skill_preset_N) + 현재 적용 링크가 어느 프리셋인지 (링크 최적화 아이콘 그리드용 · skill_icon 포함)
     link_presets = {}
     for no in (1, 2, 3):
@@ -1041,6 +1049,7 @@ def _compact(name, key=None):
         "links": links,
         "link_presets": link_presets,
         "link_preset_no": link_preset_no,
+        "owned_link": owned_links,
         "skill_icons": skill_icons,
         "skills13": _skills13(data.get("skill1"), data.get("skill2"), data.get("skill3")),
         "guild_skill": _guild_skill(basic, key),
@@ -1655,6 +1664,7 @@ def _spec_payload(name, key=None):
         if rows:
             lk_presets["preset_%d" % no] = rows
     lk_cur = _spec_links(lk_raw.get("character_link_skill"))
+    lk_owned = _spec_links(_rows(lk_raw.get("character_owned_link_skill")))   # v262 — 고유 링크스킬(추천 제외용)
     lk_equipped = 0
     for no in (1, 2, 3):
         if lk_presets.get("preset_%d" % no) and lk_presets["preset_%d" % no] == lk_cur:
@@ -1722,6 +1732,7 @@ def _spec_payload(name, key=None):
         "links": dict({
             "active": lk_cur,
             "equipped_no": lk_equipped,
+            "owned": lk_owned,
         }, **lk_presets),
         "hexa": {"character_hexa_core_equipment": cores},
         "sets": top_sets,

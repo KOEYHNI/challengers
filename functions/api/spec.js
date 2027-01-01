@@ -560,6 +560,8 @@ function buildPayload(name, data) {
   }
   links.active = lkCur;
   links.equipped_no = lkEquipped;
+  /* v262 — 캐릭터 고유 링크스킬(character_owned_link_skill) — 링크 최적화 추천에서 자기 직업 링크 제외용 */
+  links.owned = specLinks(lkRaw.character_owned_link_skill);
 
   /* 헥사 코어 — 이름·레벨·타입만 */
   const cores = [];

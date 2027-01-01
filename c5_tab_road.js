@@ -1317,6 +1317,7 @@ var HO_CSS = [
 ".c5lk-bdg.new{background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.45);color:#bbf7d0}",
 ".c5lk-pno{flex:none;font-size:9.5px;font-weight:800;color:#fecaca;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);border-radius:999px;padding:1px 6px;line-height:1.3;white-space:nowrap}",
 ".c5lk-cnt{margin-left:auto;font-size:9.5px;font-weight:700;color:#8b93a6;white-space:nowrap}",
+".c5lk-cnt.same{color:#bbf7d0}",
 ".c5lk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 2px;min-width:0}",
 ".c5lk-i{display:flex;align-items:center;gap:2px;min-width:0;height:32px}",
 ".c5lk-n{flex:none;min-width:15px;font-size:10px;font-weight:800;color:#9aa3b8;font-variant-numeric:tabular-nums;white-space:nowrap}",
@@ -4151,7 +4152,7 @@ function hoNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
 function hoInt(v, lo, hi) { var n = Math.round(hoNum(v)); if (lo != null) n = Math.max(lo, n); if (hi != null) n = Math.min(hi, n); return n; }
 /* v261 — 링크 최적화 아이콘 그리드(공용 · 사냥·보스) — maplescouter '링크 최적화' 스타일
  *   01. ~ 12. 번호 + 공식 스킬 아이콘(30px · DK.imgSrc 프록시) + 우하단 레벨 배지, 5열 컴팩트 그리드.
- *   '기존 링크' = 불러온 링크 프리셋 / '최적 링크' = 보유 링크 중 목적별 점수 상위(다르면 검빨 테두리 .chg). */
+ *   '기존 링크' = 불러온 링크 프리셋 / '최적 링크' = 보유 링크 중 목적별 점수 상위(v262: 기존에 없는 스킬만 검빨 테두리 .chg · 순서 무관). */
 var C5LK = {
   esc: function (s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); },
   src: function (L) {
@@ -4159,12 +4160,19 @@ var C5LK = {
     if (!u || !root.DK || !root.DK.imgSrc) return "";
     try { return root.DK.imgSrc(u); } catch (e) { return ""; }
   },
-  grid: function (links, curNames) {
+  /* v262 — 순서 무관 집합 비교: 기존 링크에 없는 스킬만 새로 넣을 링크(.chg) */
+  nameSet: function (links) {
+    var o = {};
+    for (var i = 0; i < (links || []).length; i++) { var L = links[i]; if (L && L.name != null) o[String(L.name)] = 1; }
+    return o;
+  },
+  has: function (set, name) { return !!(set && Object.prototype.hasOwnProperty.call(set, String(name))); },
+  grid: function (links, curSet) {
     var h = "";
     for (var i = 0; i < links.length; i++) {
       var L = links[i], no = (i + 1 < 10 ? "0" : "") + (i + 1) + ".";
       var src = C5LK.src(L);
-      var chg = !!(curNames && curNames[i] !== L.name);
+      var chg = !!(curSet && !C5LK.has(curSet, L.name));
       var tip = L.name + " Lv." + L.level + (L.effect ? " · " + L.effect : "");
       h += '<div class="c5lk-i' + (chg ? ' chg' : '') + '" title="' + C5LK.esc(tip) + '" aria-label="' + C5LK.esc(tip) + '">'
         + '<span class="c5lk-n">' + no + '</span>'
@@ -4174,34 +4182,39 @@ var C5LK = {
     }
     return h;
   },
-  chips: function (list, applied, pool) {
-    var LO = root.DK && root.DK.LINK_OPT; if (!LO) return "";
+  /* v262 — 추천 칩: 이 캐릭터의 실제 최적 추천(opt) 12개에서 동적으로 생성(고정 12종 목록 삭제)
+     기존 링크(불러온 프리셋)에 있으면 '적용 중', 없으면 '미착용'(프리셋 1~3에 없는 = 아직 안 낀 링크 · 보유 여부는 API 미제공) */
+  chips: function (list, curSet) {
     var h = "";
     for (var i = 0; i < (list || []).length; i++) {
-      var nm = list[i][0] || list[i];
-      var st = LO.chipStatus(nm, applied, pool);
+      var L = list[i], nm = (typeof L === "string") ? L : String((L && L.name) || "");
+      if (!nm) continue;
+      var on = C5LK.has(curSet, nm);
+      var st = on ? "on" : "off";
       h += '<span class="c5lk-chip ' + st + '" data-lk-chip="' + C5LK.esc(nm) + '" data-lk-st="' + st + '">' + C5LK.esc(nm)
-        + ' <b>' + (st === "on" ? "적용 중" : (st === "off" ? "추천" : "미보유")) + '</b></span>';
+        + ' <b>' + (on ? "적용 중" : "미착용") + '</b></span>';
     }
     return h;
   },
   block: function (o) {
-    /* o: { key:'hunt'|'boss', mode:'hunt'|'boss', d, od, cur:[links], lkNo, chips, note } */
+    /* o: { key:'hunt'|'boss', mode:'hunt'|'boss', d, od, cur:[links], lkNo, note } */
     var LO = root.DK && root.DK.LINK_OPT; if (!LO || !o) return "";
     var cur = o.cur || [];
     var slots = Math.max(12, Math.min(13, cur.length || 12));
     var opt = []; try { opt = LO.recommend(o.d, o.od, o.mode, slots) || []; } catch (e) { opt = []; }
-    var pool = []; try { pool = LO.poolLinks(o.d, o.od) || []; } catch (e2) { pool = []; }
-    var curNames = cur.map(function (L) { return L.name; });
+    var curNames = C5LK.nameSet(cur);
     var noTxt = o.lkNo ? ("P" + o.lkNo + " 자동") : (cur.length ? "현재 적용" : "");
+    var newN = 0; for (var q = 0; q < opt.length; q++) { if (opt[q] && !C5LK.has(curNames, opt[q].name)) newN++; }
     var h = '<div class="c5lk" data-lk-block="' + o.key + '">';
     h += '<div class="c5lk-hd"><span class="c5lk-bdg old">기존 링크</span>' + (noTxt ? '<span class="c5lk-pno" data-lk-pno="cur">' + C5LK.esc(noTxt) + '</span>' : '') + '<span class="c5lk-cnt">' + cur.length + '개</span></div>';
     if (cur.length) h += '<div class="c5lk-grid" data-lk-grid="cur" data-lk-n="' + cur.length + '">' + C5LK.grid(cur, null) + '</div>';
     else h += '<div class="c5lk-empty" data-lk-empty="cur">보유한 링크스킬이 없어요 — 챌린저스 월드에서는 링크 스킬을 사용하지 않아요.</div>';
-    h += '<div class="c5lk-hd"><span class="c5lk-bdg new">최적 링크</span><span class="c5lk-cnt">검빨 테두리 = 추천 변경</span></div>';
+    /* v262 — 안내 문구: 새로 넣을 링크가 있을 때만 '검빨 테두리 = 새로 넣을 링크', 0개면 '변경 없음' */
+    h += '<div class="c5lk-hd"><span class="c5lk-bdg new">최적 링크</span><span class="c5lk-cnt' + (newN ? '' : ' same') + '" data-lk-hint="' + (newN ? 'chg' : 'same') + '" data-lk-new="' + newN + '">' + (newN ? '검빨 테두리 = 새로 넣을 링크' : '변경 없음') + '</span></div>';
     if (opt.length) h += '<div class="c5lk-grid" data-lk-grid="opt" data-lk-n="' + opt.length + '">' + C5LK.grid(opt, curNames) + '</div>';
     else h += '<div class="c5lk-empty" data-lk-empty="opt">추천할 링크스킬이 없어요.</div>';
-    if (o.chips && o.chips.length) h += '<div class="c5lk-chips" data-lk-chips="1">' + C5LK.chips(o.chips, cur, pool) + '</div>';
+    /* v262 — 링크 보유 캐릭터만: 최적 추천(opt) 12개로 동적 칩 · 링크 없는 챌린저스는 칩 없음(안내문만) */
+    if (opt.length) h += '<div class="c5lk-chips" data-lk-chips="1">' + C5LK.chips(opt, curNames) + '</div>';
     if (o.note) h += '<div class="c5lk-note">' + C5LK.esc(o.note) + '</div>';
     h += '</div>';
     return h;
@@ -4335,7 +4348,6 @@ function huntOptBody(ctx) {
     h += '</div></div>';
     /* v261 — 링크 최적화: 기존 링크(자동으로 불러온 사냥 링크 프리셋) / 최적 링크(보유 링크 중 사냥 점수 상위) 5열 아이콘 그리드 + 추천 칩 */
     h += C5LK.block({ key: 'hunt', mode: 'hunt', d: C.d, od: C.od, cur: (inp.links || []), lkNo: (Number(inp.linkPresetNo) || 0),
-      chips: (root.DK.LINK_OPT ? root.DK.LINK_OPT.HUNT_CHIPS : []),
       note: '사냥 추천은 경험치·룬·콤보킬·일몹 데미지 링크를 먼저 봐요(우리 기준 점수).' });
   }
   /* v261 — 펼친 아코디언 하단(입력칸 아래 · 결과 바로 위) 가운데 [최적화 하기] 하나 (검빨 다크 · 33px) */
