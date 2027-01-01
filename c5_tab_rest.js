@@ -544,7 +544,7 @@
 
     /* v256 — ⭐ 스타포스 계산기 (원본 starforce-calc UI·기능 전체 이식 + 390px 컴팩트 · 검빨 다크) */
     ".c5sf-sec{margin:0 0 10px}",
-    ".c5sf-acc{margin:0!important;border:1px solid rgba(239,68,68,.34)!important;background:#111!important;border-radius:12px!important}",
+    ".c5sf-acc{margin:0!important;border:1px solid #292929!important;background:#121212!important;border-radius:12px!important}",
     ".c5sf-acc>summary{padding:10px 12px!important}",
     ".c5sf-ico{font-size:12px;line-height:1;flex:none}",
     ".c5sf-sub{font-size:10px;font-weight:700;color:#9aa2b4;margin-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}",
@@ -963,7 +963,42 @@
     ".c5bo-more:active{background:#1b1b1f}",
     ".c5bo-more[aria-expanded=\"true\"]{border-color:rgba(239,68,68,.5);color:#fecaca;background:rgba(239,68,68,.08)}",
     ".c5bo-detail{display:flex;flex-direction:column;gap:6px;min-width:0;margin-top:8px;padding-top:8px;border-top:1px solid #242428}",
-    ".c5bo-detail[hidden]{display:none}"
+    ".c5bo-detail[hidden]{display:none}",
+    /* v265 — IMG_5141/5142: 보스 2열 개별 셀 박스(옅은 라운드 셀) · 간격 6px 8px · 유지/변경 위계 · 링크 카드 분리 */
+    ".c5bo-tbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;min-width:0;align-items:stretch}",
+    ".c5bo-tr{display:flex;align-items:center;gap:4px;min-width:0;height:auto;box-sizing:border-box;padding:6px 9px;border-radius:7px;background:rgba(255,255,255,0.032);border:1px solid rgba(255,255,255,0.075)}",
+    ".c5bo-th{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}",
+    ".c5bo-tr.same .c5bo-cell{flex:0 0 26px;width:26px;height:22px;border-color:transparent;background:transparent;color:#e2e8f0;font-weight:600;padding:0 1px}",
+    ".c5bo-tr.chg-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:\"th th th dlt\" \". cell arw out\";row-gap:4px;column-gap:4px;align-items:center;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.55)}",
+    ".c5bo-tr.chg-row .c5bo-th{grid-area:th;color:#fecaca}",
+    ".c5bo-tr.chg-row .c5bo-dlt{grid-area:dlt;display:inline-flex;justify-self:end}",
+    ".c5bo-tr.chg-row .c5bo-cell{grid-area:cell;flex:0 0 30px;width:30px;height:23px;color:#f3f5fa;border-color:rgba(239,68,68,.35);background:#101012;padding:0 3px}",
+    ".c5bo-tr.chg-row .c5bo-arw{grid-area:arw}",
+    ".c5bo-tr.chg-row .c5bo-out{grid-area:out;height:23px}",
+    ".c5bo-out.dim{color:#e2e8f0;font-weight:600}",
+    ".c5bo-out.chg{background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.55);color:#fecaca}",
+    ".c5bo-dlt{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.22)}",
+    "@media(min-width:560px){.c5bo-tr.chg-row{display:flex}.c5bo-tr.chg-row .c5bo-th{flex:1 1 auto}.c5bo-tr.chg-row .c5bo-dlt{justify-self:auto}}",
+    ".c5bo-uem{font-size:10.5px;color:#94a3b8;line-height:1.45;padding:1px 0}",
+    /* v265 — 계산기 서브탭 4개(캡슐 세그먼트 · 390px 1줄 · 아이콘 14px) + 카드 헤더(접힘 아코디언 헤더 대신) + 공식 큐브 아이콘 */
+    ".c5calc-tabs{display:flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:#111;border:1px solid #2c2c2c;box-sizing:border-box;min-width:0;margin:0 0 10px}",
+    ".c5calc-tab{flex:1 1 0;min-width:0;height:30px;min-height:0;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 2px;border-radius:999px;border:1px solid transparent;background:transparent;color:#9aa3b8;font-family:inherit;font-size:11px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer}",
+    "#app .c5calc-tab{height:30px!important;min-height:0!important}",
+    ".c5calc-tab .c5calc-ico{width:14px;height:14px;object-fit:contain;display:block;flex:none;border-radius:3px}",
+    ".c5calc-tab span{min-width:0;overflow:hidden;text-overflow:ellipsis}",
+    ".c5calc-tab.on{background:linear-gradient(180deg,#ef4444,#c81e1e);border-color:#ef4444;color:#fff}",
+    ".c5calc-pane{display:block;min-width:0}",
+    ".c5calc-pane[hidden]{display:none!important}",
+    ".c5calc-pane .c5sf-sec{margin:0}",
+    ".c5calc-pane .c5r-calcgrp{padding:0;border-top:0}",
+    ".c5calc-card{overflow:hidden}",
+    ".c5calc-hd{display:flex;align-items:center;gap:6px;min-width:0;padding:10px 12px 0;flex-wrap:nowrap}",
+    ".c5calc-hd .c5calc-ico{width:15px;height:15px;object-fit:contain;display:block;flex:none;border-radius:3px}",
+    ".c5calc-hd .c5sf-ico{display:inline-flex;align-items:center;flex:none}",
+    ".c5calc-hd .c5sf-sub{flex:1 1 auto;min-width:0}",
+    ".c5pot-chk>span{display:flex;align-items:center;gap:4px;min-width:0}",
+    ".c5pot-cico{width:15px;height:15px;object-fit:contain;display:block;flex:none}",
+    ".c5pot-mn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
   ].join("");
 
   var _cssOnce = false;
@@ -3061,6 +3096,16 @@
       var r1 = res && res.all ? res.all : null;
       /* v263 — 섹션 카드(하이퍼·유니온·보약) + 2열 그리드 + 유지(흐린 숫자)/변경(검빨 → + 증감 배지) 위계 */
       var rowsH = B.hyperRows(ci), rowsU = B.unionRows(ci);
+      /* v265 — 챌린저스처럼 유니온이 없는 캐릭터(프리셋 0 · 모든 칸 0): 9칸 그리드 대신 한 줄 안내만 */
+      var boUnionNone = function (inp2, rowsU2, r12) {
+        if (!inp2) return false;
+        for (var qi = 0; qi < rowsU2.length; qi++) {
+          var qk = rowsU2[qi][0];
+          if (Number(inp2.union[qk] || 0) !== 0) return false;
+          if (r12 && r12.union && r12.union[qk] != null && Number(r12.union[qk]) !== 0) return false;
+        }
+        return true;
+      };
       var boRow = function (kind, key, label, curV, optV) {
         var has = optV != null && optV !== "";
         var chg = has && String(optV) !== String(curV);
@@ -3083,12 +3128,18 @@
         h += boRow('h', hk, rowsH[a][1], hv0, ho0);
       }
       h += '</div></div>';
-      h += '<div class="c5bo-tblwrap" data-c5bo-wrap="union"><div class="c5bo-cap"><span class="c5bo-bdg old">유니온</span><span class="c5bo-pno" data-c5bo-pno="unionTbl">P' + (Number(inp.unionPresetNo) || 1) + ' 자동</span></div><div class="c5bo-tbl" role="table">';
-      for (var b2 = 0; b2 < rowsU.length; b2++) {
-        var uk = rowsU[b2][0], uv0 = inp.union[uk] == null ? 0 : inp.union[uk], uo0 = (r1 && r1.union && r1.union[uk] != null) ? r1.union[uk] : null;
-        h += boRow('u', uk, rowsU[b2][1], uv0, uo0);
+      if (boUnionNone(inp, rowsU, r1)) {
+        /* v265 — IMG_5142: 유니온 없는 챌린저스는 STR 0 ~ 벞지 0 9칸 그리드 대신 한 줄 안내만 */
+        h += '<div class="c5bo-tblwrap" data-c5bo-wrap="union"><div class="c5bo-cap"><span class="c5bo-bdg old">유니온</span></div>'
+          + '<div class="c5bo-uem" data-c5bo-uem="1">챌린저스 월드에서는 유니온을 사용하지 않아요.</div></div>';
+      } else {
+        h += '<div class="c5bo-tblwrap" data-c5bo-wrap="union"><div class="c5bo-cap"><span class="c5bo-bdg old">유니온</span><span class="c5bo-pno" data-c5bo-pno="unionTbl">P' + (Number(inp.unionPresetNo) || 1) + ' 자동</span></div><div class="c5bo-tbl" role="table">';
+        for (var b2 = 0; b2 < rowsU.length; b2++) {
+          var uk = rowsU[b2][0], uv0 = inp.union[uk] == null ? 0 : inp.union[uk], uo0 = (r1 && r1.union && r1.union[uk] != null) ? r1.union[uk] : null;
+          h += boRow('u', uk, rowsU[b2][1], uv0, uo0);
+        }
+        h += '</div></div>';
       }
-      h += '</div></div>';
       h += '<div class="c5bo-tblwrap" data-c5bo-wrap="potion"><div class="c5bo-cap"><span class="c5bo-bdg old">보약</span></div><div class="c5bo-tbl" role="table">';
       for (var pk = 0; pk < B.POT.order.length; pk++) {
         var pkey = B.POT.order[pk], pv0 = inp.potion[pkey] == null ? 0 : inp.potion[pkey], po0 = (r1 && r1.potion && r1.potion[pkey] != null) ? r1.potion[pkey] : null;
@@ -3601,36 +3652,80 @@
       : '<div class="c5c c5pot"><div class="c5r-note" style="margin:0;line-height:1.7">잠재능력 계산기 모듈(c5_calc.js)을 아직 불러오지 못했어요. 잠시 뒤 화면을 다시 열면 붙어요.</div></div>';
     return '<section class="c5r-sec c5sf-sec">' + inner + '</section>';
   }
+  /* v265 — 계산기 탭 상단 서브탭 아이콘(이모지 대신 실제 이미지): 스타포스 강화 UI 별 · 큐브(c5_icons) · 챌린저스 엠블럼 · 어둠의 흔적 */
+  var CALC_SF_ICO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAACkklEQVR4nO3YT28TRxjH8Y83u7WdpuFfRVElqNpCEBEgox4QN659Ae2xl76x8hKqXjn10EulKlIrcwAOCIRy4L+iJJYdm8M8o5320BBA3kt+0mjWs2vPd37zjPU821NoMR5V6GMFdfQN9rGHClfwI37G5/5f/+AX/IrHMbYe/RzTaHNMe5tb87qAqWPyJiZuCrABZgF7BhffAQau4qv4zrMYawqgKtoM1WI8mtQFzKAAaYqHBzgIsDWcx+V3gMm6iHN4LjmdgabRr8T1BP06tql0pdFuVxXXw/h8Dt9g4whAG/gar/EqFjeRHMowTYyrtTFTwpQurUrOnJLsv4ZPjgD0rbR1O3iKNwGXVQXgAPt1MVgqu9MEzNlY5XV8dwSYrFuSEwMpuHMgHxRzzaHubW7tLcajqdalftwsnfsyQG7ji/cA2tQ6vivFU966PSm2JmhPmX+7lMHWtKfq1nvCZF2Stm07gHalhU+kha9gXi/Go42YvCn6dSl2zkhxcxMXPgAm60YAzeO33wTkjjhpNX4KgAyxFm0VJ6WT9elHgMn6XlrgdgGzI23dTm8xHi0+4mQfrP+ers51DHSYjoEO0zHQYToGOkwV7nYNUarCb7ijzXm71LjGlpQKrOKHDmEW+L3CSzzBPdzvEOgPPMipY853/8SLDmAe4m9sV1JilNPKB/hLsm9ZeiaFzSO8zhn/VFud7kqOLUu7xbx7+X8o10h9bda4LK1JdV+DqpKy/1ylDqX6q7dEoNMx5xArua7OZe1A+zJgmVoV1WsO6pm2FusCaF2UQRloP24McaIDoBOSGQf5lM3ixiDasrUeQLPs0FQK7mEHMPCZeE1T9Ta3cjlLCq6uNKTNh/Ip63fDguTQ9C32B6GdghEVbgAAAABJRU5ErkJggg==";
+  var CALC_TRACE_ICO = "data:image/png;base64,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";
+  var CALC_TABS = [
+    ["sf", "스타포스", CALC_SF_ICO],
+    ["pot", "잠재능력", "cube"],
+    ["tier", "챌섭 티어", "assets/challengers-logo.png"],
+    ["lib", "해방 일정", CALC_TRACE_ICO]
+  ];
+  function calcTabSrc(k) {
+    if (k === "cube") { try { return (root.C5_ICON && root.C5_ICON("rewards", "cube_black")) || ""; } catch (e) { return ""; } }
+    return k;
+  }
   function renderTier(ctx) {
     ensureCss();
     var h = "";
-    var gwName = gwNameOf(ctx);
-    /* v255 — 계산기 탭: ⭐ 스타포스 계산기 → 티어 계산기 → 해방 일정 계산기 3단 아코디언.
-       사용자 지시 «아니다 다접어놔라» — 일반 월드·챌린저스 구분 없이 3개 모두 기본 닫힘 (위/아래 쉐브론 ⌄↔⌃)
-       v256 — 사용자 지시 «일반월드캐릭도 계산기는 다쓸수있게해»: 일반 월드도 티어 계산기(시뮬레이터)를 그대로 그린다 */
-    h += sfSection(ctx);
-    /* v257 — 🎲 잠재능력 계산기 (계산기 탭 2번째 · 기본 닫힘 아코디언) */
-    h += potSection(ctx);
-    /* 2) 티어 계산기 — 챌섭 포인트 시뮬레이터 (기본 닫힘 · 월드 구분 없이 동일) */
-    h += '<section class="c5r-sec c5r-sec-calc">'
+    /* v265 — 계산기 탭: 4개 스택형 아코디언 → 상단 서브탭 4개 [스타포스 | 잠재능력 | 챌섭 티어 | 해방 일정]
+       · 기본 활성 = 스타포스 · 누르면 해당 계산기 1개만 아래에 표시(접힘 헤더·중복 테두리 없음) */
+    h += '<div class="c5calc-tabs" role="tablist" aria-label="계산기 선택" data-calc-tabs="1">';
+    for (var ti = 0; ti < CALC_TABS.length; ti++) {
+      var tk = CALC_TABS[ti][0], tl = CALC_TABS[ti][1], src = calcTabSrc(CALC_TABS[ti][2]);
+      var on = ti === 0;
+      h += '<button type="button" class="c5calc-tab' + (on ? ' on' : '') + '" role="tab" id="c5calc-tab-' + tk + '" aria-selected="' + (on ? 'true' : 'false') + '" aria-controls="c5calc-pane-' + tk + '" data-calc-tab="' + tk + '"' + (on ? '' : ' tabindex="-1"') + '>'
+        + (src ? '<img class="c5calc-ico" src="' + src + '" alt="" width="14" height="14">' : '') + '<span>' + tl + '</span></button>';
+    }
+    h += '</div>';
+    h += '<div class="c5calc-panes">';
+    /* 1) ⭐ 스타포스 계산기 (기본 활성) */
+    h += '<div class="c5calc-pane on" role="tabpanel" id="c5calc-pane-sf" aria-labelledby="c5calc-tab-sf" data-calc-pane="sf">' + sfSection(ctx) + '</div>';
+    /* 2) 🎲 잠재능력 계산기 */
+    h += '<div class="c5calc-pane" role="tabpanel" id="c5calc-pane-pot" aria-labelledby="c5calc-tab-pot" data-calc-pane="pot" hidden>' + potSection(ctx) + '</div>';
+    /* 3) 챌섭 티어 계산기 — 챌섭 포인트 시뮬레이터 (월드 구분 없이 동일) */
+    h += '<div class="c5calc-pane" role="tabpanel" id="c5calc-pane-tier" aria-labelledby="c5calc-tab-tier" data-calc-pane="tier" hidden>'
+      + '<section class="c5r-sec c5r-sec-calc">'
       + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
-      + '<details class="c5r-acc" id="c5tier-acc">'
-      + '<summary><span class="c5r-acc-h"><img src="assets/challengers-logo.png" alt="" style="width:16px;height:16px;object-fit:contain;display:block;flex:none"><b>챌섭 티어 계산기</b>'
-      + '<span class="c5sf-sub">레벨 · 보스 미션</span></span></summary>'
+      + '<div class="c5r-acc c5calc-card" id="c5tier-acc">'
+      + '<div class="c5r-acc-h c5calc-hd"><img class="c5calc-ico" src="assets/challengers-logo.png" alt="" width="15" height="15"><b>챌섭 티어 계산기</b>'
+      + '<span class="c5sf-sub">레벨 · 보스 미션</span></div>'
       + '<div class="c5r-acc-b">' + simBody(ctx) + '</div>'
-      + '</details></div></section>';
-    /* v254 — 「티어 기준표」 블록 제거 (ladderBody 함수는 데이터로 남겨 둠) */
-    /* v254 — 해방 일정 계산기: 보스 탭에서 계산기 탭으로 이동 (입력·버튼·계산 로직·저장값 동일)
-       v255 — 한 줄 아코디언 · 기본 닫힘 (일반 월드 포함) */
-    h += '<section class="c5r-sec c5r-sec-calc">'
+      + '</div></div></section></div>';
+    /* 4) 해방 일정 계산기 (입력·버튼·계산 로직·저장값 동일 · 일반 월드 포함) */
+    h += '<div class="c5calc-pane" role="tabpanel" id="c5calc-pane-lib" aria-labelledby="c5calc-tab-lib" data-calc-pane="lib" hidden>'
+      + '<section class="c5r-sec c5r-sec-calc">'
       + '<div class="c5r-calcgrp" data-c5r-calc="lib">'
-      + '<details class="c5r-acc" id="c5lib-acc">'
-      + '<summary><span class="c5r-acc-h"><span class="c5sf-ico" aria-hidden="true">🔓</span><b>해방 일정 계산기</b>'
-      + '<span class="c5sf-sub">흔적 · 패스 · 파티 인원</span></span></summary>'
+      + '<div class="c5r-acc c5calc-card" id="c5lib-acc">'
+      + '<div class="c5r-acc-h c5calc-hd"><img class="c5calc-ico" src="' + CALC_TRACE_ICO + '" alt="" width="15" height="15"><b>해방 일정 계산기</b>'
+      + '<span class="c5sf-sub">흔적 · 패스 · 파티 인원</span></div>'
       + '<div class="c5r-acc-b">' + libBody(ctx) + '</div>'
-      + '</details></div></section>';
+      + '</div></div></section></div>';
+    h += '</div>';
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="tier">' + h + "</div>";
+  }
+  /* v265 — 계산기 서브탭 전환: 누른 탭의 계산기 1개만 표시하고, 새로 보인 계산기에 엔진을 붙인다 */
+  function onCalcTabClick(ev) {
+    var t = ev && ev.target; if (!t || !t.closest) return;
+    var b = t.closest("[data-calc-tab]"); if (!b) return;
+    var bar = b.closest("[data-calc-tabs]"); if (!bar) return;
+    var host = bar.parentNode; if (!host || !host.querySelectorAll) return;
+    var key = b.getAttribute("data-calc-tab"), i;
+    var btns = bar.querySelectorAll("[data-calc-tab]");
+    for (i = 0; i < btns.length; i++) {
+      var on = btns[i] === b;
+      if (btns[i].classList) btns[i].classList.toggle("on", on);
+      btns[i].setAttribute("aria-selected", on ? "true" : "false");
+      btns[i].setAttribute("tabindex", on ? "0" : "-1");
+    }
+    var panes = host.querySelectorAll("[data-calc-pane]");
+    for (i = 0; i < panes.length; i++) {
+      var pn = panes[i], show = pn.getAttribute("data-calc-pane") === key;
+      if (pn.classList) pn.classList.toggle("on", show);
+      pn.hidden = !show;
+    }
+    setTimeout(function () { try { mountCalcs(LAST_CTX); } catch (e) {} }, 0);
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -5190,6 +5285,7 @@
       DOC.addEventListener("click", onRowTap, false);
       DOC.addEventListener("click", onBossInfoClick, false);
       DOC.addEventListener("click", onCutCtlClick, false);   /* v231 — 보스컷 기준표 보기 · 데스티니/유챔 확인 */
+      DOC.addEventListener("click", onCalcTabClick, false);   /* v265 — 계산기 서브탭 4개 전환 */
     } catch (e) {}
     /* 아이콘·계산기 모듈이 늦게 붙으면 한 번만 다시 그린다 */
     if (root.addEventListener) {

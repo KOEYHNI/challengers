@@ -1342,7 +1342,26 @@ var HO_CSS = [
 ".c5lk-chip.off{border-color:rgba(239,68,68,.4);color:#fecaca;background:rgba(239,68,68,.06)}",
 ".c5lk-chip.none{color:#8b93a6;border-style:dashed}",
 ".c5lk-note{font-size:9.5px;color:#8b93a6;line-height:1.4}",
-"@media(min-width:720px){.c5ho-f span{font-size:12px}.c5ho-in,.c5ho-cell,.c5ho-out{font-size:12.5px}.c5ho-th{font-size:12px}.c5ho-ck{font-size:12.5px}}"
+"@media(min-width:720px){.c5ho-f span{font-size:12px}.c5ho-in,.c5ho-cell,.c5ho-out{font-size:12.5px}.c5ho-th{font-size:12px}.c5ho-ck{font-size:12.5px}}",
+/* v265 — IMG_5141: 2열 개별 셀 박스(옅은 라운드 셀) · 열/행 간격 6px 8px · 유지/변경 위계 · 기존 링크 ↔ 최적 링크 분리 */
+".c5ho-tbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;min-width:0;align-items:stretch}",
+".c5ho-tr{display:flex;align-items:center;gap:4px;min-width:0;height:auto;box-sizing:border-box;padding:6px 9px;border-radius:7px;background:rgba(255,255,255,0.032);border:1px solid rgba(255,255,255,0.075)}",
+".c5ho-th{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}",
+".c5ho-tr.same .c5ho-cell{flex:0 0 26px;width:26px;height:22px;border-color:transparent;background:transparent;color:#e2e8f0;font-weight:600;padding:0 1px}",
+".c5ho-tr.chg-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:\"th th th dlt\" \". cell arw out\";row-gap:4px;column-gap:4px;align-items:center;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.55)}",
+".c5ho-tr.chg-row .c5ho-th{grid-area:th;color:#fecaca}",
+".c5ho-tr.chg-row .c5ho-dlt{grid-area:dlt;display:inline-flex;justify-self:end}",
+".c5ho-tr.chg-row .c5ho-cell{grid-area:cell;flex:0 0 30px;width:30px;height:23px;color:#f3f5fa;border-color:rgba(239,68,68,.35);background:#101012;padding:0 3px}",
+".c5ho-tr.chg-row .c5ho-arw{grid-area:arw}",
+".c5ho-tr.chg-row .c5ho-out{grid-area:out}",
+".c5ho-out.dim{color:#e2e8f0;font-weight:600}",
+".c5ho-out.chg{background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.55);color:#fecaca}",
+".c5ho-dlt{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.22)}",
+"@media(min-width:560px){.c5ho-tr.chg-row{display:flex}.c5ho-tr.chg-row .c5ho-th{flex:1 1 auto}.c5ho-tr.chg-row .c5ho-dlt{justify-self:auto}}",
+/* v265 — 유니온 없는 챌린저스: 9칸 그리드 대신 한 줄 안내 */
+".c5ho-uem{font-size:10.5px;color:#94a3b8;line-height:1.45;padding:1px 0}",
+/* v265 — IMG_5141: 기존 링크 ↔ 최적 링크 사이 구분선·여백 */
+".c5lk-hd[data-lk-sep=\"1\"]{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.07)}"
 ].join("");
 
 function ensureRoadStyle() {
@@ -4211,14 +4230,20 @@ var C5LK = {
     var slots = Math.max(12, Math.min(13, cur.length || 12));
     var opt = []; try { opt = LO.recommend(o.d, o.od, o.mode, slots) || []; } catch (e) { opt = []; }
     var curNames = C5LK.nameSet(cur);
-    var noTxt = o.lkNo ? ("P" + o.lkNo + " 자동") : (cur.length ? "현재 적용" : "");
+    /* v265 — 보유 링크 0개면 프리셋 배지를 붙이지 않는다 */
+    var noTxt = cur.length ? (o.lkNo ? ("P" + o.lkNo + " 자동") : "현재 적용") : "";
     var newN = 0; for (var q = 0; q < opt.length; q++) { if (opt[q] && !C5LK.has(curNames, opt[q].name)) newN++; }
     var h = '<div class="c5lk" data-lk-block="' + o.key + '">';
     h += '<div class="c5lk-hd"><span class="c5lk-bdg old">기존 링크</span>' + (noTxt ? '<span class="c5lk-pno" data-lk-pno="cur">' + C5LK.esc(noTxt) + '</span>' : '') + '<span class="c5lk-cnt">' + cur.length + '개</span></div>';
     if (cur.length) h += '<div class="c5lk-grid" data-lk-grid="cur" data-lk-n="' + cur.length + '">' + C5LK.grid(cur, null) + '</div>';
-    else h += '<div class="c5lk-empty" data-lk-empty="cur">보유한 링크스킬이 없어요 — 챌린저스 월드에서는 링크 스킬을 사용하지 않아요.</div>';
+    else {
+      /* v265 — 보유 링크 0개(챌린저스): 기존 링크 카드에 한 줄 안내만. 최적 링크 헤더·빈 안내·하단 설명은 숨긴다 */
+      h += '<div class="c5lk-empty" data-lk-empty="cur">보유한 링크스킬이 없어요 — 챌린저스 월드에서는 링크 스킬을 사용하지 않아요.</div>';
+      h += '</div>';
+      return h;
+    }
     /* v262 — 안내 문구: 새로 넣을 링크가 있을 때만 '검빨 테두리 = 새로 넣을 링크', 0개면 '변경 없음' */
-    h += '<div class="c5lk-hd"><span class="c5lk-bdg new">최적 링크</span><span class="c5lk-cnt' + (newN ? '' : ' same') + '" data-lk-hint="' + (newN ? 'chg' : 'same') + '" data-lk-new="' + newN + '">' + (newN ? '검빨 테두리 = 새로 넣을 링크' : '변경 없음') + '</span></div>';
+    h += '<div class="c5lk-hd" data-lk-sep="1"><span class="c5lk-bdg new">최적 링크</span><span class="c5lk-cnt' + (newN ? '' : ' same') + '" data-lk-hint="' + (newN ? 'chg' : 'same') + '" data-lk-new="' + newN + '">' + (newN ? '검빨 테두리 = 새로 넣을 링크' : '변경 없음') + '</span></div>';
     if (opt.length) h += '<div class="c5lk-grid" data-lk-grid="opt" data-lk-n="' + opt.length + '">' + C5LK.grid(opt, curNames) + '</div>';
     else h += '<div class="c5lk-empty" data-lk-empty="opt">추천할 링크스킬이 없어요.</div>';
     /* v262 — 링크 보유 캐릭터만: 최적 추천(opt) 12개로 동적 칩 · 링크 없는 챌린저스는 칩 없음(안내문만) */
@@ -4272,6 +4297,16 @@ function hoEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").rep
 function hoF3(v) { var n = hoNum(v); if (Math.abs(n) < 0.0005) return "0%"; return (n > 0 ? "+" : "") + n.toFixed(3) + "%"; }
 function hoF2(v) { var n = hoNum(v); if (Math.abs(n) < 0.0005) return "0.00%"; return (n > 0 ? "+" : "") + n.toFixed(2) + "%"; }
 
+/* v265 — 챌린저스처럼 유니온이 없는 캐릭터(프리셋 0 · 모든 칸 0): 9칸 그리드 대신 한 줄 안내만 */
+function hoUnionNone(inp, uSrc, rowsU, res) {
+  if (!inp) return false;
+  for (var i = 0; i < (rowsU || []).length; i++) {
+    var k = rowsU[i][0];
+    if (Number((uSrc && uSrc[k]) || 0) !== 0) return false;
+    if (res && res.union && res.union[k] != null && Number(res.union[k]) !== 0) return false;
+  }
+  return true;
+}
 function huntOptBody(ctx) {
   var C = hoCtxNow(ctx), H = C.H;
   if (!H) return "";
@@ -4355,16 +4390,24 @@ function huntOptBody(ctx) {
       h += hoRow('h', rk, rl, hv, ov);
     }
     h += '</div></div>';
-    h += '<div class="c5ho-tblwrap" data-ho-wrap="union"' + (inp.includeUnion === false ? ' hidden' : '') + '>'
-      + '<div class="c5ho-cap"><span class="c5ho-bdg old">유니온</span><span class="c5ho-pno" data-ho-pno="unionTbl">' + (Number(inp.unionPresetNo) ? 'P' + Number(inp.unionPresetNo) + ' 자동' : '없음') + '</span><span class="c5ho-unit">단위: 칸</span></div>'
-      + '<div class="c5ho-tbl" role="table">';
-    for (var j = 0; j < rowsU.length; j++) {
-      var uk = rowsU[j][0], ul = rowsU[j][1];
-      var uv = uSrc && uSrc[uk] != null ? uSrc[uk] : 0;
-      var uo = res && res.union && res.union[uk] != null ? res.union[uk] : "";
-      h += hoRow('u', uk, ul, uv, uo);
+    var uNone = hoUnionNone(inp, uSrc, rowsU, res);
+    if (uNone) {
+      /* v265 — IMG_5142: 유니온 없는 챌린저스는 STR 0 ~ 벞지 0 9칸 그리드 대신 한 줄 안내만 */
+      h += '<div class="c5ho-tblwrap" data-ho-wrap="union"' + (inp.includeUnion === false ? ' hidden' : '') + '>'
+        + '<div class="c5ho-cap"><span class="c5ho-bdg old">유니온</span></div>'
+        + '<div class="c5ho-uem" data-ho-uem="1">챌린저스 월드에서는 유니온을 사용하지 않아요.</div></div>';
+    } else {
+      h += '<div class="c5ho-tblwrap" data-ho-wrap="union"' + (inp.includeUnion === false ? ' hidden' : '') + '>'
+        + '<div class="c5ho-cap"><span class="c5ho-bdg old">유니온</span><span class="c5ho-pno" data-ho-pno="unionTbl">' + (Number(inp.unionPresetNo) ? 'P' + Number(inp.unionPresetNo) + ' 자동' : '없음') + '</span><span class="c5ho-unit">단위: 칸</span></div>'
+        + '<div class="c5ho-tbl" role="table">';
+      for (var j = 0; j < rowsU.length; j++) {
+        var uk = rowsU[j][0], ul = rowsU[j][1];
+        var uv = uSrc && uSrc[uk] != null ? uSrc[uk] : 0;
+        var uo = res && res.union && res.union[uk] != null ? res.union[uk] : "";
+        h += hoRow('u', uk, ul, uv, uo);
+      }
+      h += '</div></div>';
     }
-    h += '</div></div>';
     /* v261 — 링크 최적화: 기존 링크(자동으로 불러온 사냥 링크 프리셋) / 최적 링크(보유 링크 중 사냥 점수 상위) 5열 아이콘 그리드 + 추천 칩 */
     h += C5LK.block({ key: 'hunt', mode: 'hunt', d: C.d, od: C.od, cur: (inp.links || []), lkNo: (Number(inp.linkPresetNo) || 0),
       note: '사냥 추천은 경험치·룬·콤보킬·일몹 데미지 링크를 먼저 봐요(우리 기준 점수).' });
