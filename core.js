@@ -360,7 +360,12 @@
   const NONHERO_FIT = { def: 0.3397, dx: -0.2021, dx2: 0.0224, chall: -0.1628, lowcore: -0.2444, fd: -0.3352, atk: 0.2579 };
   /* v180 — 저스펙(dx < -1.6) dx² 외삽 40% 축소 + 41표본 재적합 보정(conv rms 5.06% · hexa rms 6.61%) */
   const NONHERO_LOW = { alpha: 0.6, d1: -0.0870, d2: 0.1564 };
-  const NONHERO_SKIP = { '히어로': 1, '레테': 1 };
+  /* v264 — 레테 RECON 편입: v169/v180 때 표본이 없어 NONHERO_SKIP('레테')·spec() 의 cls !== '레테' 로 옛 스탯창 경로에 남겨 둔 예외 2곳을 제거했어요.
+   *  · 12-29 레테 12표본(헥환 2만~13만) + 알빠님 앵커(Lv.296 · 132,797) + 이상민초 실측(환산 50,268 · 헥사 41,856) = 14점으로
+   *    레테 직업 계수 3개만 재적합했어요(다른 46직업 계수·전역 보정식·HEXA_LOSS 불변).
+   *  · CLASS_COEF_RECON['레테'] 0.988679 → 0.676599(γ평균) · HEXA_CLS_K_RECON['레테'] 0.870 → 0.958141(최소제곱) · CP_CLS_K['레테'] 1.0 → 1.058654(γ평균).
+   *  · 잔차(14점): 템환 평균 5.0% · 중앙 3.9% · rms 6.3% — 564표본 전 직업(평균 7.2% · 중앙 3.8%)과 같은 수준. */
+  const NONHERO_SKIP = { '히어로': 1 };
   /* v180 — 제논 저스펙(dx < -1.6) 보정 기울기: 끄므늑 maplescouter 실측(환산 34,682) · dx -1.9933 */
   const XENON_LOW_FIT = 0.315607;
   function nonHeroFitMult(cls, saCurve, ignore, fd, coreSum, world, effAtk) {
@@ -415,7 +420,7 @@
    *  · 스탯창 경로(CLASS_COEF · NONHERO_FIT · HEXA_CLS_K)와 RECON_FIT 상수는 그대로예요. */
 /* v228 — CP(전투력) 직업 보정표: 공식 CP 식에 남는 스킬 제공량 분리 오차를 12-29 3앵커(뢰잔·다꺼·끄므늑)로 재적합.
    제논은 v228 공식(주스탯=(STR+DEX+LUK)/3 · 환산 카드)만으로 0.011% 일치해 1.0 이에요. */
-const CP_CLS_K = { '나이트로드': 1.087371, '나이트워커': 1.205335, '다크나이트': 0.986401, '데몬슬레이어': 0.981624, '데몬어벤져': 0.713171, '듀얼블레이드': 1.056056, '듀얼블레이더': 1.056056, '라라': 1.028484, '레테': 1.000000, '렌': 0.994209, '루미너스': 0.924154, '메르세데스': 1.020250, '메카닉': 1.058873, '미하일': 0.943884, '바이퍼': 1.019928, '배틀메이지': 0.980466, '보우마스터': 1.108492, '블래스터': 1.013757, '비숍': 0.972164, '섀도어': 1.087916, '소울마스터': 1.003639, '스트라이커': 1.012004, '신궁': 1.003732, '아델': 0.967781, '아란': 1.048854, '아크': 1.033915, '아크메이지(불,독)': 0.973781, '아크메이지(썬,콜)': 1.063233, '에반': 0.993416, '엔젤릭버스터': 1.132657, '와일드헌터': 1.035570, '윈드브레이커': 1.012681, '은월': 1.034793, '일리움': 0.953368, '제논': 1.000100, '제로': 0.998204, '카데나': 1.015470, '카이저': 1.063051, '카인': 0.970334, '칼리': 1.002645, '캐논마스터': 1.018505, '캡틴': 1.042767, '키네시스': 1.016287, '팔라딘': 0.955268, '패스파인더': 1.090633, '팬텀': 0.991014, '플레임위자드': 0.963918, '호영': 1.075662, '히어로': 1.013944 };
+const CP_CLS_K = { '나이트로드': 1.087371, '나이트워커': 1.205335, '다크나이트': 0.986401, '데몬슬레이어': 0.981624, '데몬어벤져': 0.713171, '듀얼블레이드': 1.056056, '듀얼블레이더': 1.056056, '라라': 1.028484, '레테': 1.058654,   /* v264 — RECON CP 편입 재적합 */ '렌': 0.994209, '루미너스': 0.924154, '메르세데스': 1.020250, '메카닉': 1.058873, '미하일': 0.943884, '바이퍼': 1.019928, '배틀메이지': 0.980466, '보우마스터': 1.108492, '블래스터': 1.013757, '비숍': 0.972164, '섀도어': 1.087916, '소울마스터': 1.003639, '스트라이커': 1.012004, '신궁': 1.003732, '아델': 0.967781, '아란': 1.048854, '아크': 1.033915, '아크메이지(불,독)': 0.973781, '아크메이지(썬,콜)': 1.063233, '에반': 0.993416, '엔젤릭버스터': 1.132657, '와일드헌터': 1.035570, '윈드브레이커': 1.012681, '은월': 1.034793, '일리움': 0.953368, '제논': 1.000100, '제로': 0.998204, '카데나': 1.015470, '카이저': 1.063051, '카인': 0.970334, '칼리': 1.002645, '캐논마스터': 1.018505, '캡틴': 1.042767, '키네시스': 1.016287, '팔라딘': 0.955268, '패스파인더': 1.090633, '팬텀': 0.991014, '플레임위자드': 0.963918, '호영': 1.075662, '히어로': 1.013944 };
 const CLASS_COEF_RECON = {
     '나이트로드': 0.711671,
     '나이트워커': 0.694181,
@@ -425,7 +430,7 @@ const CLASS_COEF_RECON = {
     '듀얼블레이드': 0.728480,
     '듀얼블레이더': 0.741490,
     '라라': 0.676853,
-    '레테': 0.988679,
+    '레테': 0.676599,   /* v264 — RECON 편입 재적합(12-29 12표본 + 알빠님 + 이상민초 14점 γ평균 · 종전 0.988679 는 옛 스탯창 경로 값) */
     '렌': 0.796765,
     '루미너스': 0.755316,
     '메르세데스': 0.761112,
@@ -1563,7 +1568,7 @@ const CLASS_COEF_RECON = {
     '듀얼블레이드': 1.094000,
     '듀얼블레이더': 1.094000,
     '라라': 0.221400,
-    '레테': 0.870000,
+    '레테': 0.958141,   /* v264 — RECON 편입 재적합(레테 13점 최소제곱 · 종전 0.870 은 옛 HEXA_CLS_K 값) */
     '렌': 0.861676,
     '루미너스': 1.417000,
     '메르세데스': 0.671427,
@@ -2479,7 +2484,7 @@ const CLASS_COEF_RECON = {
       var crit = R.crit + R.critRate;
 
       out.atk = { basic: atkBasic, pct: R.atkPct, exempt: R.atkFlatEx, total: atkTotal };
-      out.mag = { basic: magBasic, pct: R.atkPct, exempt: R.magFlatEx, total: magTotal };
+      out.mag = { basic: magBasic, pct: R.atkPct, magPct: (R.magPct || 0), exempt: R.magFlatEx, total: magTotal };
       var keepProd = 1;
       for (i = 0; i < R.fdKeepList.length; i++) keepProd *= (1 + R.fdKeepList[i] / 100);
       out.dmg = R.dmg; out.boss = R.boss; out.cd = R.cd; out.crit = crit; out.fd = fd; out.fdKeep = (keepProd - 1) * 100;
@@ -2903,7 +2908,7 @@ const CLASS_COEF_RECON = {
     state._cleanBase = null;
     let reconOn = false, reconCombo = null;
     try {
-      if (state.data && state.data.recon && cls !== '레테') {   /* v180+ 레테는 표본 없음 → 종전 경로 유지 */
+      if (state.data && state.data.recon) {   /* v264 — 레테 예외(cls !== '레테') 제거 · 전 직업 RECON */
         /* ══ v195 — 자동 보스 프리셋 직접 재구성 ══
          *  장착 프리셋(equipped_no 등)을 기준점으로 잡지 않고, API 프리셋 원본에서 자동 선택한
          *  보스 세팅(장비·어빌·유니온·링크·하이퍼·칭호)만으로 깡스탯을 처음부터 다시 만들어요.
@@ -3397,17 +3402,21 @@ const CLASS_COEF_RECON = {
     const rc = state._clean || null;
     const mainNm = mp.mainName || 'STR', subNm = (mp.subName && mp.subName !== mainNm) ? mp.subName : 'DEX';
     let bMain, bSub, pMain, atkB, atkPctV, aTot;
-    if (rc && rc.basic && rc.pct && rc.atk && rc.basic[mainNm] !== undefined) {
+    /* v264 — 마법사(isMag)는 RECON 카드의 물리 공격력(rc.atk)이 아니라 마력(rc.mag)으로 계산해요.
+       종전에는 rc.atk 를 그대로 써서 마법사 직업의 스펙 효율(보공 40%당 마력% 등)이 크게 낮게 나왔어요(이상민초 7.58 vs ms 12). */
+    const rcA = (isMag && rc && rc.mag) ? rc.mag : (rc && rc.atk);
+    function rcPct(o) { return U.num(o && o.pct) + (isMag ? U.num(o && o.magPct) : 0); }
+    if (rc && rc.basic && rc.pct && rcA && rc.basic[mainNm] !== undefined) {
       bMain = U.num(rc.basic[mainNm]); bSub = U.num(rc.basic[subNm]);
-      pMain = U.num(rc.pct[mainNm]); atkB = U.num(rc.atk.basic); atkPctV = U.num(rc.atk.pct); aTot = U.num(rc.atk.total) || atk;
+      pMain = U.num(rc.pct[mainNm]); atkB = U.num(rcA.basic); atkPctV = rcPct(rcA); aTot = U.num(rcA.total) || atk;
     } else {
       var pp = (rc && rc.pct) ? U.num(rc.pct[mainNm]) : U.num((s.pot && s.pot.mainPct) || 0);
-      var ap = (rc && rc.atk) ? U.num(rc.atk.pct) : U.num((s.pot && s.pot.atkPct) || 0);
+      var ap = rcA ? rcPct(rcA) : U.num((s.pot && s.pot.atkPct) || 0);
       pMain = pp; atkPctV = ap;
       bMain = rc && rc.basic && rc.basic[mainNm] !== undefined ? U.num(rc.basic[mainNm]) : Math.max(1, main / (1 + pp / 100));
       bSub = rc && rc.basic && rc.basic[subNm] !== undefined ? U.num(rc.basic[subNm]) : Math.max(0, sub / (1 + pp / 100));
-      atkB = rc && rc.atk ? U.num(rc.atk.basic) : Math.max(1, atk / (1 + ap / 100));
-      aTot = rc && rc.atk ? (U.num(rc.atk.total) || atk) : atk;
+      atkB = rcA ? U.num(rcA.basic) : Math.max(1, atk / (1 + ap / 100));
+      aTot = rcA ? (U.num(rcA.total) || atk) : atk;
     }
     bMain = Math.max(1, bMain); atkB = Math.max(1, atkB); aTot = Math.max(1, aTot);
     const rows = [];

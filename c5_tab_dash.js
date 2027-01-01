@@ -1845,7 +1845,7 @@
   function minimalCard(){
     var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
       + '<div class="c5d-mincard">'
-      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=263" alt="메이플 가이드" aria-hidden="true">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=264" alt="메이플 가이드" aria-hidden="true">'
       + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
       + '<div class="c5d-minform">'
       + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'
@@ -8365,28 +8365,9 @@
     /* ── 일반 월드 — 챌린저스 시즌 목표(Lv.285·그랜드마스터)·주간 미션 계획은 쓰지 않는다 (v124 P0)
        · 안내 문구만 «시즌 점수는 안 쓴다»고 해 놓고 바로 옆에 Lv.285 목표·패스 3배가 남아 있던 모순 제거 */
     if (c.generalWorld) {
-      /* 48차 (v128 P1) — 일반 월드·저레벨에 «해방 날짜»가 이미 잡힌 일정처럼 보이지 않게 해요.
-         · Lv.255 미만 : 퀘스트 해금 전이므로 날짜 자체를 쓰지 않는다(v127 은 2/18 같은 날짜를 같이 띄웠어요)
-         · Lv.255 이상 : 보유 흔적을 게임에서 읽지 못하므로 「예상」을 붙여 추정임을 밝힌다
-         54차 (v134) — 패스는 일반 월드에서도 Lv.255+ 면 살 수 있다(공식 1.2.422).
-         «패스 해당없음 ×1» 로 묶으면 ×3 날짜(1/1)와 라벨이 모순되므로 c5_calc 와 같은 규칙으로 적어요. */
-      var gwVal, gwMemo;
-      if (c.lib.done) { gwVal = "완료"; gwMemo = (c.lib.weapon ? "해방 완료" : "해방 완료"); }
-      else if (lv < 255) { gwVal = "Lv.255 해금"; gwMemo = "지금 Lv." + lv + " · 해방 퀘스트 전 · " + libPassOffLabel(c); }
-      else {
-        gwVal = "예상 " + libEtaShort(c);
-        gwMemo = ((c.lib.manualHeld || c.lib.manual)
-            ? "흔적 " + comma(c.lib.held) + "/6,500 · 직접 입력"
-            : (c.lib.auto > 0 ? "이번 주 격파 " + comma(c.lib.auto) + " 기준 추정" : "보유 흔적 미확인"))
-          + " · " + (c.lib.pass ? "제네시스 패스 ON ×3" : libPassOffLabel(c));
-      }
-      /* 51차 (v130 P0) — 일반 월드에서 «챌린저스 목표 —» 빈 카드를 남기지 않아요.
-         · 전에는 해방 칸 옆에 «챌린저스 목표 / —» 카드가 그대로 붙어, 값이 없는 카드가 한 칸 차지했다
-         · 일반 월드는 시즌 점수·주간 미션을 쓰지 않으므로 숫자 카드는 그리지 않고,
-           왜 없는지 한 줄(전폭 안내)만 남긴다 */
-      return '<div class="c5d-eta gw">'
-        + cell("무기 해방", gwVal, gwMemo)
-        + '</div>';
+      /* v264 — 일반 월드 캐릭터는 오늘의 코멘트 아래 «무기 해방» 요약 카드를 그리지 않아요(챌린저스 월드는 아래에서 기존대로 표시).
+         · v128/v130 이후 일반 월드에만 있던 «무기 해방 / 완료 / 해방 완료» 한 칸 카드 제거 */
+      return "";
     }
     /* 1) 목표 레벨 */
     var eLv = etaGoalLv(lv, d.exp, goal.lv);
