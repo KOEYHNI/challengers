@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v11/char";   /* v215 — title_presetN 빈 프리셋 2·3 → 1번 프리셋 칭호 연동 (v198: guild_skill 에 guild_noblesse_skill 4종도 합침 · v186: 칭호 만료 일시 포함) */
+const CACHE_PATH = "/__ch5_cache/v12/char";   /* v215 — title_presetN 빈 프리셋 2·3 → 1번 프리셋 칭호 연동 (v198: guild_skill 에 guild_noblesse_skill 4종도 합침 · v186: 칭호 만료 일시 포함) */
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -606,9 +606,21 @@ function parseScheduler(sched) {
 
 function buildLiberation(other, items, scheduler) {
   const statRows = rows(obj(other).other_stat);
-  let hasPass = false;
+  /* v266 — other-stat 응답은 {other_stat_type, stat_info:[{stat_name, stat_value}]} 중첩 구조예요.
+     «[제네시스 패스] 대적자의 힘» 은 other_stat_type(또는 stat_info[].stat_name)에 들어 있어요.
+     (v265 까지는 행의 stat_name 만 봐서 항상 false — 제네시스 패스 자동 감지 누락) */
+  let hasPass = false, passType = "";
   for (const s of statRows) {
-    if (String(s.stat_name || "").includes("대적자의 힘")) { hasPass = true; break; }
+    const typ = String(s.other_stat_type || "").trim();
+    const blob = typ + " " + String(s.stat_name || "");
+    let hit = blob.includes("대적자의 힘") || blob.includes("제네시스 패스");
+    if (!hit) {
+      for (const si of rows(s.stat_info)) {
+        const sn = String(si.stat_name || "");
+        if (sn.includes("대적자의 힘") || sn.includes("제네시스 패스")) { hit = true; break; }
+      }
+    }
+    if (hit) { hasPass = true; passType = typ || "[제네시스 패스] 대적자의 힘"; break; }
   }
   let weapon = "", sealed = null, done = false;
   for (const it of rows(items)) {
@@ -643,6 +655,7 @@ function buildLiberation(other, items, scheduler) {
   return {
     pass: hasPass,
     pass_src: statRows.length ? "other-stat" : "none",
+    pass_type: passType,
     weapon, sealed, done,
     auto_traces: auto,
     auto_basis: "이번 주 격파 × 1인 가정" + (hasPass ? " × 패스 3배" : ""),
