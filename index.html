@@ -16,12 +16,12 @@
 <meta name="color-scheme" content="dark">
 <title>메이플 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=265" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=265">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=265">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=265">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=265">
-<link rel="manifest" href="manifest.json?v=265">
+<link rel="icon" href="favicon.ico?v=266" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=266">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=266">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=266">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=266">
+<link rel="manifest" href="manifest.json?v=266">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="메이플 가이드">
@@ -87,7 +87,7 @@ img{image-rendering:-webkit-optimize-contrast}
 .keyrow{display:flex;gap:6px;align-items:stretch;margin-top:7px;min-width:0}
 .keyrow[hidden],.keynote[hidden],.c5m-sec[hidden],#apibtn[hidden]{display:none!important}
 .keyrow input{flex:1 1 auto;min-width:0;background:#111111;border:1px solid #313131;border-radius:10px;
-  color:#eef1f7;padding:9px 10px;font-size:11.5px;font-family:"JetBrains Mono",ui-monospace,monospace}
+  color:#eef1f7;padding:9px 10px;font-size:11.5px;font-family:inherit;font-variant-numeric:tabular-nums}
 .keyrow input::placeholder{color:#5f6779;font-family:Pretendard,system-ui,sans-serif}
 .keyhelp{flex:0 0 auto;background:#1a1a1a;border:1px solid #313131;color:#c3cad8;border-radius:10px;
   padding:0 9px;font-size:10.5px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap}
@@ -163,7 +163,7 @@ h1{margin:0;font-size:17px;line-height:1.15;letter-spacing:-.025em;font-weight:8
 .hsep{color:#414141;padding:0 4px;flex:0 0 auto}
 .hnote{margin-top:2px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#9aa3b8;letter-spacing:-.01em;flex-wrap:wrap}
 .season{font-size:9.5px;color:var(--dim2);white-space:nowrap}
-.dday{font-family:"Courier New",Courier,monospace;font-size:10.5px;font-weight:800;padding:3px 6px;border-radius:4px;
+.dday{font-family:inherit;font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:800;padding:3px 6px;border-radius:4px;
   background:rgba(218,39,39,.18);color:#ffb4b4;border:1px solid rgba(218,39,39,.48);white-space:nowrap;flex:0 0 auto;
   display:inline-flex;align-items:center;justify-content:center;max-width:46vw;overflow:hidden}
 /* 상태 배지 — 모바일에서도 한 줄을 넘지 않게 안쪽을 두 줄로 쌓는다 (D-day · 오픈 안내) */
@@ -204,7 +204,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .mbtn:active{background:#1e1e1e}
 .mbtn.on{color:#fff;border-color:#da2727;background:#1f0d10;
   box-shadow:inset 0 0 0 1px rgba(218,39,39,.18)}
-.mbtn b{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:11.5px;color:#ffd7d7;margin-left:1px}
+.mbtn b{font-family:inherit;font-variant-numeric:tabular-nums;font-weight:700;font-size:11.5px;color:#ffd7d7;margin-left:1px}
 .macc{margin-top:8px;border:1px solid rgba(239,68,68,.32);border-radius:12px;padding:9px 10px 10px;
   background:linear-gradient(180deg,rgba(239,68,68,.08),rgba(18,18,18,1) 64%)}
 .macc[hidden]{display:none}
@@ -213,7 +213,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .macc-s{font-size:10px;color:var(--dim2)}
 .macc-row{display:flex;gap:6px;align-items:stretch;min-width:0}
 .mlv{flex:1 1 auto;min-width:0;background:#111111;border:1px solid var(--line2);border-radius:10px;
-  color:var(--txt);font-family:"JetBrains Mono",monospace;font-size:15px;font-weight:700;
+  color:var(--txt);font-family:inherit;font-variant-numeric:tabular-nums;font-size:15px;font-weight:700;
   padding:9px 10px;text-align:center;-webkit-appearance:none}
 .mlv::placeholder{color:#5a6172;font-family:inherit;font-size:12px;font-weight:400}
 .mlv:focus{outline:none;border-color:#7f1d1d;background:#161616;box-shadow:0 0 0 3px rgba(239,68,68,.1)}
@@ -232,7 +232,7 @@ section[id],.sec,details{scroll-margin-top:64px}
   color:#ffc2c2;background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.42);
   border-radius:99px;padding:3px 7px;line-height:1;white-space:nowrap}
 .mchip.on{display:inline-flex}
-.mchip b{font-family:"JetBrains Mono",monospace;font-size:9px;font-weight:700;color:#ffd7d7}
+.mchip b{font-family:inherit;font-variant-numeric:tabular-nums;font-size:9px;font-weight:700;color:#ffd7d7}
 
 .panel{display:none}
 .panel.on{display:flex;flex-direction:column;gap:12px}
@@ -244,7 +244,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .si{font-size:14px;line-height:1}
 .sec-h h2{margin:0;font-size:13.5px;font-weight:800;letter-spacing:-.02em}
 .ss{font-size:10.5px;color:var(--dim2)}
-.qc{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--dim2);margin-left:auto;padding-left:8px;white-space:nowrap}
+.qc{font-family:inherit;font-variant-numeric:tabular-nums;font-size:10px;color:var(--dim2);margin-left:auto;padding-left:8px;white-space:nowrap}
 .qc b{color:#4ade80}
 .card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:4px 12px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.02)}
@@ -269,7 +269,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .crow.done .ct{color:var(--dim2);text-decoration:line-through;text-decoration-color:rgba(34,197,94,.5)}
 .crow.done .chk{opacity:.85}
 .crow.hot{border-radius:10px;background:rgba(239,68,68,.09);padding-left:8px;padding-right:8px;margin:2px 0}
-.badge{font-family:"JetBrains Mono",monospace;font-size:8.5px;font-weight:700;letter-spacing:.06em;
+.badge{font-family:inherit;font-variant-numeric:tabular-nums;font-size:8.5px;font-weight:700;letter-spacing:.06em;
   padding:3px 5px;border-radius:5px;white-space:nowrap;line-height:1;flex:none}
 .badge.clr{color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 0 8px rgba(34,197,94,.3)}
 .badge.ing{color:#8b93a6;background:#1c1c1c;border:1px solid #2f2f2f;font-family:inherit;font-size:9px;font-weight:600;letter-spacing:0}
@@ -282,7 +282,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .step.done{opacity:.62}
 .sh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#141414;cursor:pointer;min-width:0}
 .step.now .sh{background:linear-gradient(90deg,rgba(34,197,94,.16),rgba(20,20,20,1) 70%)}
-.sh .sn{font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:700;color:#0c0c0c;
+.sh .sn{font-family:inherit;font-variant-numeric:tabular-nums;font-size:9.5px;font-weight:700;color:#0c0c0c;
   background:#8b93a6;border-radius:5px;padding:3px 5px;line-height:1;flex:none}
 .step.now .sh .sn{background:linear-gradient(180deg,#4ade80,#16a34a)}
 .sh .stt{font-size:12.5px;font-weight:800;letter-spacing:-.02em;min-width:0;
@@ -337,11 +337,11 @@ section[id],.sec,details{scroll-margin-top:64px}
 .sym{padding:10px 0;border-top:1px solid rgba(255,255,255,.05)}
 .sym:first-child{border-top:0}
 .symhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700}
-.symhead span{font-family:"JetBrains Mono",monospace;font-size:11px;color:#ffc2c2;font-weight:700}
+.symhead span{font-family:inherit;font-variant-numeric:tabular-nums;font-size:11px;color:#ffc2c2;font-weight:700}
 .symbar{height:7px;border-radius:99px;background:#1f1f1f;margin:7px 0 8px;overflow:hidden}
 .symbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7f1d1d,#ef4444);transition:width .3s ease}
 .symt{display:flex;gap:5px;flex-wrap:wrap}
-.sq{display:inline-flex;align-items:center;gap:4px;font-family:"JetBrains Mono",monospace;font-size:9.5px;
+.sq{display:inline-flex;align-items:center;gap:4px;font-family:inherit;font-variant-numeric:tabular-nums;font-size:9.5px;
   padding:3px 6px;border-radius:5px;color:var(--dim2);background:#141414;border:1px solid var(--line)}
 .sq.on{color:#052b1a;background:linear-gradient(180deg,#4ade80,#16a34a);border-color:transparent;font-weight:700}
 .sq img{width:15px;height:15px;object-fit:contain;display:block}
@@ -351,7 +351,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .qchip{display:flex;flex-direction:column;gap:5px;align-items:flex-start;background:#141414;
   border:1px solid var(--line);border-radius:9px;padding:8px;color:var(--txt);font-family:inherit;cursor:pointer;min-width:0}
 .qchip.done{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.07)}
-.qchip .qt{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;color:#dfe4ee}
+.qchip .qt{font-family:inherit;font-variant-numeric:tabular-nums;font-size:11px;font-weight:700;color:#dfe4ee}
 
 /* 사냥 */
 .skill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;
@@ -359,7 +359,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .skill:first-child{border-top:0}
 .skname{font-size:12.5px;font-weight:600;letter-spacing:-.01em}
 .skdesc{font-size:10.5px;color:var(--dim);margin-top:2px}
-.sw{font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:700;padding:4px 7px;border-radius:6px;border:1px solid;white-space:nowrap}
+.sw{font-family:inherit;font-variant-numeric:tabular-nums;font-size:9.5px;font-weight:700;padding:4px 7px;border-radius:6px;border:1px solid;white-space:nowrap}
 .sw.on{color:#052b1a;background:#22c55e;border-color:#22c55e}
 .sw.off{color:#fff;background:#dc2626;border-color:#dc2626;box-shadow:0 0 10px rgba(220,38,38,.3)}
 .sw.warn{color:#ffe4e6;background:#7f1d1d;border-color:#b91c1c}
@@ -377,10 +377,10 @@ section[id],.sec,details{scroll-margin-top:64px}
 .icx.sm img{width:22px;height:22px}
 .ir-t{font-size:12.5px;font-weight:600;letter-spacing:-.01em}
 .ir-s{font-size:10.5px;color:var(--dim);margin-top:2px;line-height:1.4}
-.ir-r{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--dim2);white-space:nowrap;text-align:right}
+.ir-r{font-family:inherit;font-variant-numeric:tabular-nums;font-size:10px;color:var(--dim2);white-space:nowrap;text-align:right}
 .pill{font-family:inherit;font-size:9px;font-weight:800;padding:2px 5px;border-radius:5px;
   color:#ffd7d7;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.36);white-space:nowrap}
-.pill.lv{font-family:"JetBrains Mono",monospace;color:#ffc2c2;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)}
+.pill.lv{font-family:inherit;font-variant-numeric:tabular-nums;color:#ffc2c2;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)}
 .pill.rec{color:#2b0509;background:linear-gradient(180deg,#fecdd3,#fb7185);border-color:#fb7185;margin-left:4px}
 
 /* 사냥터 경로 */
@@ -389,17 +389,17 @@ section[id],.sec,details{scroll-margin-top:64px}
   padding:7px 0;position:relative;border-top:1px solid rgba(255,255,255,.05)}
 .route li:first-child{border-top:0}
 .rn{width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-family:"JetBrains Mono",monospace;font-size:9.5px;color:#ffb4b4;background:#1b1113;border:1px solid rgba(239,68,68,.5)}
+  font-family:inherit;font-variant-numeric:tabular-nums;font-size:9.5px;color:#ffb4b4;background:#1b1113;border:1px solid rgba(239,68,68,.5)}
 .rmaps{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:0}
 .map{font-size:12.5px;font-weight:600;color:#eef1f7;padding:3px 7px;border-radius:7px;
   background:#171717;border:1px solid #2f2f2f;letter-spacing:-.01em}
 .or{font-size:10px;color:var(--dim2)}
-.rlv{font-family:"JetBrains Mono",monospace;font-size:9.5px;color:#ffc2c2;text-align:right;white-space:nowrap}
+.rlv{font-family:inherit;font-variant-numeric:tabular-nums;font-size:9.5px;color:#ffc2c2;text-align:right;white-space:nowrap}
 .rrg{font-size:10px;color:var(--dim2);text-align:right;white-space:nowrap}
 .gsec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px 0 5px}
 .gcard{background:#141414;border:1px solid var(--line);border-radius:9px;padding:8px;min-width:0}
 .gcard b{display:block;font-size:11.5px;letter-spacing:-.01em}
-.gcard span{display:block;font-family:"JetBrains Mono",monospace;font-size:9.5px;color:#ffc2c2;margin-top:3px}
+.gcard span{display:block;font-family:inherit;font-variant-numeric:tabular-nums;font-size:9.5px;color:#ffc2c2;margin-top:3px}
 .gcard i{display:block;font-style:normal;font-size:9.5px;color:var(--dim2);margin-top:2px}
 .gcard.now{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.07)}
 
@@ -409,7 +409,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .farm.now{background:linear-gradient(90deg,rgba(239,68,68,.14),transparent 72%);border-radius:10px;padding-left:8px;padding-right:8px}
 .fh{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .fh b{font-size:12.5px;letter-spacing:-.01em}
-.fl{font-family:"JetBrains Mono",monospace;font-size:10px;padding:2px 6px;border-radius:6px;
+.fl{font-family:inherit;font-variant-numeric:tabular-nums;font-size:10px;padding:2px 6px;border-radius:6px;
   color:#ffc2c2;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.28)}
 .fl.blue{color:#c8cfdd;background:#1a1a1a;border-color:#333333}
 .fl.red{color:#ffb4b4;background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.4)}
@@ -429,23 +429,23 @@ section[id],.sec,details{scroll-margin-top:64px}
   border-top:1px solid rgba(255,255,255,.05);font-size:12px}
 .kvr:first-child{border-top:0}
 .kvr span{color:var(--dim)}
-.kvr b{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:#ffc2c2;font-weight:700;white-space:nowrap}
+.kvr b{font-family:inherit;font-variant-numeric:tabular-nums;font-size:12.5px;color:#ffc2c2;font-weight:700;white-space:nowrap}
 .tags{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 4px}
 .tag{font-size:11px;padding:5px 8px;border-radius:8px;color:#c8cfdd;background:var(--card2);border:1px solid var(--line)}
-.tag b{font-family:"JetBrains Mono",monospace;color:#ffc2c2;font-size:11.5px;margin-left:3px}
+.tag b{font-family:inherit;font-variant-numeric:tabular-nums;color:#ffc2c2;font-size:11.5px;margin-left:3px}
 
 /* 코인샵 */
 .item{padding:11px 0;border-top:1px solid rgba(255,255,255,.05)}
 .item:first-of-type{border-top:0}
 .cprice{text-align:right;padding-top:1px;min-width:44px}
-.cprice b{display:block;font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:700;color:#ffc2c2}
+.cprice b{display:block;font-family:inherit;font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:700;color:#ffc2c2}
 .cprice i{display:block;font-style:normal;font-size:9px;color:var(--dim2);margin-top:1px}
 .mwrap{margin:3px 0 0 31px}
 .memo{width:100%;background:#111111;border:1px solid var(--line);border-radius:9px;
   color:var(--txt);font-family:inherit;font-size:11.5px;padding:7px 9px;min-height:31px;-webkit-appearance:none}
 .memo::placeholder{color:#5a6172}
 .memo:focus{outline:none;border-color:#7f1d1d;background:#161616}
-.q{font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:500;color:var(--dim)}
+.q{font-family:inherit;font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:500;color:var(--dim)}
 .warnline{margin:10px 0 7px;padding:9px 10px;border-radius:10px;font-size:11px;line-height:1.5;
   color:#ffb4b4;background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.3)}
 .warnline b{color:#ffd5d5}
@@ -479,7 +479,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .trow:first-of-type{border-top:0}
 .trow img{width:34px;height:34px;object-fit:contain;display:block}
 .tname{font-size:12.5px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.tscore{font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:500;color:var(--dim)}
+.tscore{font-family:inherit;font-variant-numeric:tabular-nums;font-size:10px;font-weight:500;color:var(--dim)}
 .trewards{font-size:11.5px;color:#cfd6e6;margin-top:3px;line-height:1.45}
 .rw{display:inline-block;margin:1px 4px 1px 0;padding:3px 6px;border-radius:6px;font-size:10.5px;
   background:#141414;border:1px solid var(--line);color:#dfe4ee;white-space:normal;
@@ -626,6 +626,9 @@ section[id],.sec,details{scroll-margin-top:64px}
 .c5m-pt .ico{font-size:13px;line-height:1.35;flex:none}
 .c5m-pt b{display:block;font-size:11.5px;font-weight:800;color:#eef1f7;letter-spacing:-.01em}
 .c5m-pt small{display:block;font-size:10px;color:#8e96a8;line-height:1.45;margin-top:2px}
+.onb-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.onb-tab{font-size:10px;font-weight:800;color:#fecaca;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.28);border-radius:999px;padding:3px 7px;line-height:1.2;white-space:nowrap}
+.c5m-ft.c5m-ft1 .c5m-ok{flex:1 1 100%}
 .c5m-inp{display:flex;gap:6px;margin-top:7px;min-width:0}
 .c5m-inp input{flex:1 1 100%;width:100%;min-width:0;background:#111111;border:1px solid #313131;border-radius:10px;
   color:#eef1f7;padding:9px 10px;font-size:12.5px;font-family:inherit;-webkit-appearance:none}
@@ -855,7 +858,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .c5cal-chips{display:flex;flex-direction:column;gap:3px;align-items:flex-start;margin-top:4px;max-width:100%}
 .c5cal-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;border-radius:5px;padding:1px 5px 1px 2px;border:1px solid rgba(255,255,255,.10);background:#141414;font-size:9.5px;line-height:1.35;white-space:nowrap}
 .c5cal-chip em{font-style:normal;font-weight:800;font-size:8.5px;line-height:1.4;padding:0 3px;border-radius:3px;background:#2a2a2a;color:#e9ebf2;flex:none}
-.c5cal-chip b{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;font-size:9.5px;letter-spacing:-.01em;color:#eef1f7}
+.c5cal-chip b{font-family:inherit;font-variant-numeric:tabular-nums;font-weight:700;font-size:9.5px;letter-spacing:-.01em;color:#eef1f7}
 .c5cal-chip.recv{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.10)}
 .c5cal-chip.recv em{background:#ef4444;color:#fff}
 .c5cal-chip.use{border-color:rgba(245,158,11,.42);background:rgba(245,158,11,.08)}
@@ -1193,7 +1196,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=265" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
+        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=266" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1292,7 +1295,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <!-- v252 — 조회 중 중앙 원형 게이지 로딩창 (단계: 캐릭터 → 환산 → 기록 → 화면) -->
   <div class="c5lo-bd" id="c5loadov" hidden aria-hidden="true">
     <div class="c5lo-card" role="status" aria-live="polite" aria-atomic="true" aria-label="불러오는 중">
-      <img class="c5lo-leaf" src="assets/icon-192.png?v=265" alt="" aria-hidden="true">
+      <img class="c5lo-leaf" src="assets/icon-192.png?v=266" alt="" aria-hidden="true">
       <div class="c5lo-ring">
         <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
           <defs><linearGradient id="c5loGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fca5a5"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient></defs>
@@ -1337,30 +1340,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=265" defer></script>
-<script src="c5_item_icons.js?v=265" defer></script>
-<script src="c5_skill_icons.js?v=265" defer></script>
-<script src="c5_calc.js?v=265" defer></script>
-<script src="c5_hero.js?v=265" defer></script>
+<script src="c5_icons.js?v=266" defer></script>
+<script src="c5_item_icons.js?v=266" defer></script>
+<script src="c5_skill_icons.js?v=266" defer></script>
+<script src="c5_calc.js?v=266" defer></script>
+<script src="c5_hero.js?v=266" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=265" defer></script>
-<script src="c5_jobs_p2.js?v=265" defer></script>
-<script src="c5_jobs_p3.js?v=265" defer></script>
-<script src="c5_jobs_hexa.js?v=265" defer></script>
+<script src="c5_jobs_data.js?v=266" defer></script>
+<script src="c5_jobs_p2.js?v=266" defer></script>
+<script src="c5_jobs_p3.js?v=266" defer></script>
+<script src="c5_jobs_hexa.js?v=266" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=265" defer></script>
-<script src="class_coef_extra.js?v=265" defer></script>
-<script src="core.js?v=265" defer></script>
-<script src="c5_spec.js?v=265" defer></script>
+<script src="job_cuts_extra.js?v=266" defer></script>
+<script src="class_coef_extra.js?v=266" defer></script>
+<script src="core.js?v=266" defer></script>
+<script src="c5_spec.js?v=266" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=265" defer></script>
-<script src="c5_tab_dash.js?v=265" defer></script>
-<script src="c5_gh_nexon.js?v=265" defer></script>
-<script src="c5_tab_road.js?v=265" defer></script>
-<script src="c5_janus_imgs.js?v=265" defer></script>
-<script src="c5_janus_imgs2.js?v=265" defer></script>
-<script src="c5_janus_imgs3.js?v=265" defer></script>
-<script src="c5_tab_rest.js?v=265" defer></script>
+<script src="c5_goal.js?v=266" defer></script>
+<script src="c5_tab_dash.js?v=266" defer></script>
+<script src="c5_gh_nexon.js?v=266" defer></script>
+<script src="c5_tab_road.js?v=266" defer></script>
+<script src="c5_janus_imgs.js?v=266" defer></script>
+<script src="c5_janus_imgs2.js?v=266" defer></script>
+<script src="c5_janus_imgs3.js?v=266" defer></script>
+<script src="c5_tab_rest.js?v=266" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3697,9 +3700,9 @@ function paintDday(){
   /* v249 — 헤더 «시즌5 · N일차» 배지(«시즌 오픈 전»·«시즌 종료» 포함)는 모든 모드(챌린저스 · 일반 월드 · 미등록/수동 · 온보딩 · 캐릭터 전환)에서 보여 주지 않는다
        (사용자: 「시즌5 몇일차이거그냥 안뜨게해」, 2027-01-01 02:15)
        · #dday 요소는 남겨 두고 display:none + 내용 비움 — 기존 참조(paintDday·테스트)가 깨지지 않게
-       · v243 — 앱 이름·로고 전환은 그대로 (사용자: 「사이트이름도 메이플가이드로바꿔」 · 「챌린저스 모드일때는 기존 챌린저스 로고나오게할수있음?」)
-         · 챌린저스 월드 캐릭터가 활성일 때만 «챌린저스 가이드» + 기존 챌린저스 로고(challengers-logo.png)
-         · 일반 월드 · 미등록(수동) · 기본 상태 → «메이플 가이드» + 새 루비 단풍잎 로고(icon-192.png) */
+       · v266 — 사용자 지시(「야이거너무안예뻐」 캡틴힌Q 보스 스크린샷): 챌린저스 캐릭터일 때도 상단 브랜드는
+         항상 «메이플 가이드» + 루비 단풍잎 로고(icon-192.png) 하나로 통일 — «챌린저스 가이드»·보라 로고로
+         되돌리는 분기를 없앴어요(어떤 캐릭터·월드든 같은 이름). */
   try {
     if (el) {
       el.style.display = "none";
@@ -3707,17 +3710,14 @@ function paintDday(){
       if (el.innerHTML !== "") el.innerHTML = "";
       if (el.textContent !== "") el.textContent = "";
     }
-    var sdGw = state && state.data;
-    var wGw = sdGw && sdGw.world ? String(sdGw.world) : "";
-    var isChW = !!wGw && wGw.indexOf("챌린저스") >= 0 && sdGw.manualOnly !== true;
     var htEl = document.getElementById('htitle');
-    if (htEl) htEl.textContent = isChW ? "챌린저스 가이드" : "메이플 가이드";
+    if (htEl) htEl.textContent = "메이플 가이드";
     var hlgEl = document.getElementById('hlogo');
     if (hlgEl) {
-      hlgEl.src = isChW ? "assets/challengers-logo.png?v=265" : "assets/icon-192.png?v=265";
-      hlgEl.alt = isChW ? "챌린저스 월드" : "메이플 가이드";
+      hlgEl.src = "assets/icon-192.png?v=266";
+      hlgEl.alt = "메이플 가이드";
     }
-    try { document.title = isChW ? "챌린저스 가이드" : "메이플 가이드"; } catch (eDT) {}
+    try { document.title = "메이플 가이드"; } catch (eDT) {}
   } catch (eGwD) {}
 }
 function switchTab(n, save){
@@ -6242,12 +6242,11 @@ function registerNick(name){
   name = (name || "").trim();
   if (!name) return;
   setupRestore = null;
-  var prev = snapshotCharState();
-  /* v252 — 자동 «등록 설정» 팝업 규칙 (사용자 지시: 「진짜 처음 등록하는 캐릭만 1회」 · 「일반월드캐릭은 팝업이 안 떠도 될 거 같아」)
-     · 챌린저스: 이 기기에 그 캐릭터 설정(prefs_map_v2)이 없는 «진짜 처음» 등록일 때만 1회 자동 노출
-     · 일반 월드: 설정할 패스·챌섭 티어가 없으니 자동 팝업 없이 바로 캐릭터 화면
-     · 재검색 · 빠른 전환 · 새로고침 · 등록 취소 후 재검색: 남아 있는 설정 기록(hadPrefs)으로 판정해 미노출
-     · 대시보드 «목표·패스 변경» 버튼 등 직접 openSetupModal 을 부를 때는 언제든 열려요 */
+  /* v266 — 캐릭터 등록 시 자동 «등록 설정» 팝업 제거 (사용자 지시: 「캐릭터등록할때팝업빼자 그냥」)
+     · 챌린저스 월드·일반 월드 모두 등록 직후 openSetupModal 을 자동으로 열지 않아요 — 바로 «캐릭터 정보» 탭
+     · 첫 등록(prefs_map_v2 에 이 캐릭터 설정 없음)이면 기본값(패스 OFF · 목표 gm285)을 이 캐릭터 이름(forName)으로 저장
+     · 이미 저장된 설정이 있는 캐릭터(뢰잔·다꺼 등)는 seedCharPrefs·done 이 그 값을 건드리지 않아요
+     · «목표·패스 변경» 버튼·window.CH5.openSetup() 같은 수동 호출은 그대로 열려요 */
   var hadPrefs = false;
   try { var pm0 = prefsMap(); hadPrefs = !!pm0[encName(name)]; } catch (eP0) {}
   /* 취소되면 이번 조회가 남긴 것을 되돌리기 위해 «시도한 닉네임»을 적어 둬요.
@@ -6256,25 +6255,30 @@ function registerNick(name){
   var pr = query(name, false, { seed: true });     /* 새 캐릭터 등록 — 처음 한 번만 설정 시드 */
   var done = function(d){
     if (!(d && d.ok)) return;
+    var cname = String(d.name || name);
+    /* 등록 확정 — 팝업을 닫아도 이전 캐릭터로 되돌리지 않는다 */
+    setupRestore = null; setupPurge = null;
+    /* 첫 등록 기본 설정 — prefs_map_v2 에 이 캐릭터 설정이 없으면 기본값을 forName 으로 안전하게 저장 */
+    try {
+      var pm1 = prefsMap(), key1 = encName(cname);
+      if (!pm1[key1]) savePrefs(normPrefs(null), cname);
+    } catch (eP1) {}
+    /* 등록 직후에는 언제나 «캐릭터 정보» 탭 */
+    try { switchTab("1"); } catch (eT1) {}
     var gw = false;
     try {
       var w0 = String(d.world || "");
       gw = !!w0 && w0.indexOf("챌린저스") < 0 && d.manualOnly !== true;
     } catch (eW) { gw = false; }
     if (gw){
-      /* 일반 월드 — 자동 등록 설정 팝업 없이 바로 캐릭터 화면 (등록 확정) */
-      setupRestore = null; setupPurge = null;
-      try { setHint(esc(d.name || name) + " 등록 완료 — <b>일반 월드</b> 캐릭터 화면을 바로 보여 드려요"); } catch (eH) {}
+      try { setHint(esc(cname) + " 등록 완료 — <b>일반 월드</b> 캐릭터 화면을 바로 보여 드려요"); } catch (eH) {}
       return;
     }
-    if (hadPrefs){
-      /* 이미 설정이 저장된 캐릭터 — 팝업 없이 저장된 패스·목표를 그대로 적용 (등록 확정) */
-      setupRestore = null; setupPurge = null;
-      try { setHint(esc(d.name || name) + " 불러왔어요 — 저장해 둔 <b>패스·목표 설정</b>을 그대로 적용했어요"); } catch (eH2) {}
-      return;
-    }
-    setupRestore = prev;
-    openSetupModal(name, { registered: true });
+    try {
+      var h1 = hadPrefs ? " 저장해 둔 <b>패스·목표 설정</b>을 그대로 적용했어요"
+                        : " 기본 설정(패스 OFF · 목표 285+그마)으로 시작해요";
+      setHint(esc(cname) + " 등록 완료 —" + h1 + " · 목표·패스는 <b>목표·패스 변경</b>에서 바꿀 수 있어요");
+    } catch (eH2) {}
   };
   if (pr && typeof pr.then === "function") {
     pr.then(done, function(){});
@@ -6842,18 +6846,8 @@ var onbName = '';
 function onboarded(){ return DEV.get(ONB_KEY) === '1'; }
 function markOnboarded(){ DEV.set(ONB_KEY, '1'); }
 function onbTempPrefs(){
-  var el = document.getElementById('c5-onboard');
   var p = Object.assign({}, readPrefs());   /* 43차 (v122) — 읽기 캐시를 직접 고치지 않게 복사본으로 */
-  if (!el) return p;
-  /* v256 — 온보딩에서 패스 선택·목표 티어 칩을 뺐어요. 칩이 있을 때만 읽어 기존 값·기본값을 지켜요 */
-  if (el.querySelector('[data-onpass]')) {
-    p.expPass = !!el.querySelector('[data-onpass="expPass"].on');
-    p.premPass = !!el.querySelector('[data-onpass="premPass"].on');
-    p.genPass = !!el.querySelector('[data-onpass="genPass"].on');
-    p.genPlus = false;
-  }
-  var on = el.querySelector('[data-ongoal].on');
-  if (on) p.goal = on.getAttribute('data-ongoal');
+  /* v266 — 온보딩에는 패스·목표 칩이 없어요. 기본값(패스 OFF · 목표 gm285)을 그대로 써요 */
   if (CH5_GOAL_KEYS.indexOf(p.goal) < 0) p.goal = 'gm285';
   return p;
 }
@@ -6872,45 +6866,19 @@ function ensureOnboard(){
     if (ev.target === el) { closeOnboard(true); return; }
     if (!t || !t.closest) return;
     if (t.closest('.c5m-x')) { closeOnboard(true); return; }
-    var chip = t.closest('[data-onpass],[data-ongoal]');
-    if (chip) {
-      if (chip.hasAttribute('data-onpass')) chip.classList.toggle('on');
-      else {
-        el.querySelectorAll('[data-ongoal]').forEach(function (b) { b.classList.remove('on'); });
-        chip.classList.add('on');
-      }
-      return;
-    }
-    if (t.closest('[data-onb="keyhelp"]')) { openKeyHelp(); return; }
-    if (t.closest('[data-onb="manual"]')) {       /* 수동입력으로 시작 */
-      try { var ki0 = document.getElementById('c5on-key'); if (ki0) setApiKey(ki0.value); } catch (e) {}
+    /* v266 — 간결한 [시작하기] 하나: 누르면 바로 메인 «캐릭터 정보» 탭으로 (닉네임 입력창은 그 화면 빈 카드에 있어요) */
+    if (t.closest('[data-onb="start"]')) {
       savePrefs(onbTempPrefs());
       markOnboarded();
       el.hidden = true;
-      state.manualOpen = true;
+      state.manualOpen = false;
       state.mlvDirty = false;
-      syncManualUI();
-      setHint('레벨을 넣고 <b>적용</b>을 누르면 루트·캐릭터 정보·계산기가 바로 움직여요 · 닉네임은 나중에 등록해도 돼요');
-      try { window.scrollTo(0, 0); } catch (e) {}
-      try { var mi = document.getElementById('mlv'); if (mi && mi.focus) mi.focus(); } catch (e) {}
-      return;
-    }
-    if (t.closest('[data-onb="skip"]')) { closeOnboard(true); return; }
-    if (t.closest('[data-onb="start"]')) {
-      var np = onbTempPrefs();
-      try { var ki1 = document.getElementById('c5on-key'); if (ki1) setApiKey(ki1.value); } catch (e) {}
-      savePrefs(np);
-      markOnboarded();
-      var inp = document.getElementById('c5on-nick');
-      var nm = String((inp && inp.value) || onbName || '').trim();
-      el.hidden = true;
-      if (nm) { query(nm, false, { seed: true }); return; }   /* 새 캐릭터 — 설정 시드 허용 */
-      state.manualOpen = true;                           /* 닉네임이 없으면 수동입력으로 */
-      state.mlvDirty = false;
-      syncManualUI();
-      paint();
-      setHint('닉네임 없이도 돼요 — <b>수동입력</b>에 레벨을 넣으면 로드맵·계산기가 그대로 동작해요 · 나중에 닉네임을 등록하면 자동으로 채워져요');
-      try { var mi2 = document.getElementById('mlv'); if (mi2 && mi2.focus) mi2.focus(); } catch (e) {}
+      try { switchTab("1"); } catch (eT) {}
+      try { syncManualUI(); } catch (eM) {}
+      try { paint(); } catch (eP) {}
+      try { switchTab("1"); } catch (eT2) {}
+      setHint('캐릭터 정보 탭의 입력창에 닉네임을 넣으면 스펙·보스·계산기가 바로 채워져요');
+      try { window.scrollTo(0, 0); } catch (eS) {}
       return;
     }
   });
@@ -6923,46 +6891,33 @@ function closeOnboard(mark){
 }
 function openOnboard(){
   var el = ensureOnboard();
-  var p = readPrefs();
-  var h = '<div class="c5m-box">'
+  /* v266 — 온보딩을 현재 «메이플 가이드» 기준으로 전면 갱신
+     · 브랜딩: 메이플 가이드 (일반 월드·챌린저스 공통) · 옛 «챌린저스 가이드»·옛 탭명·패스 선택·목표 티어 제거
+     · 6탭(캐릭터 정보 | 사냥 | 보스 | 아이템 | 직업 | 계산기)과 최신 기능(환산·보스컷 · 사냥·보스 세팅 최적화 ·
+       계산기 4종: 스타포스·잠재능력·챌섭 티어·해방 일정 · 실시간 시세 추천)만 짧게 안내
+     · 닉네임 입력창·건너뛰기·수동입력 링크 없음 — [시작하기]로 바로 메인 «캐릭터 정보» 탭 진입 */
+  var h = '<div class="c5m-box" data-onb-box="v266">'
     + '<div class="c5m-hd"><span class="c5m-t">🍁 메이플 가이드</span>'
     + '<button type="button" class="c5m-x" aria-label="닫기">✕</button></div>'
     + '<div class="c5m-sec" style="margin-top:8px">'
-    + '<div style="font-size:12px;font-weight:800;color:#f3f5fa;letter-spacing:-.02em">닉네임 하나면 내 캐릭터 기준으로 정리돼요</div>'
-    + '<div class="c5m-sub">닉네임을 몰라도, API 점검 중이어도 괜찮아요 — 아래에서 고르고 바로 시작하세요.</div>'
+    + '<div style="font-size:12.5px;font-weight:800;color:#f3f5fa;letter-spacing:-.02em">닉네임 하나로 내 캐릭터 기준 메이플 정보를 한 화면에 정리해요</div>'
+    + '<div class="c5m-sub">일반 월드·챌린저스 모두 같은 화면으로 써요. 시작한 뒤 캐릭터 정보 탭에서 닉네임을 등록하면 돼요.</div>'
+    + '<div class="onb-tabs" aria-label="6개 탭">'
+    + '<span class="onb-tab">캐릭터 정보</span><span class="onb-tab">사냥</span><span class="onb-tab">보스</span>'
+    + '<span class="onb-tab">아이템</span><span class="onb-tab">직업</span><span class="onb-tab">계산기</span></div>'
     + '<div class="c5m-pts">'
-    + '<div class="c5m-pt"><span class="ico">🗺️</span><div><b>일반 월드 · 챌섭 가이드</b>'
-    + '<small>캐릭터 기준으로 육성·보스·이벤트 보상 자동 정리 · 챌섭 시즌5는 3/18 점검 전까지 자동 연동</small></div></div>'
-    + '<div class="c5m-pt"><span class="ico">⚖️</span><div><b>환산 연동 보스컷</b>'
-    + '<small>내 환산·헥사환산으로 보스별 배율 · 지금 잡을 수 있는 난이도</small></div></div>'
-    + '<div class="c5m-pt"><span class="ico">🛡️</span><div><b>전직업 6차·코강 가이드</b>'
-    + '<small>전직업 세팅 + 내 6차 코어 레벨 기준 다음 강화 순서</small></div></div>'
+    + '<div class="c5m-pt"><span class="ico">⚖️</span><div><b>스펙 · 환산 · 보스컷</b>'
+    + '<small>넥슨 Open API로 장비·심볼·헥사를 읽어 환산과 보스별 배율을 자동 계산해요</small></div></div>'
+    + '<div class="c5m-pt"><span class="ico">🧮</span><div><b>사냥 · 보스 세팅 최적화</b>'
+    + '<small>하이퍼·유니온·보약·헥사스탯·링크를 [기존 → 최적]으로 나란히 비교해요</small></div></div>'
+    + '<div class="c5m-pt"><span class="ico">📈</span><div><b>실시간 시세 추천 · 계산기 4종</b>'
+    + '<small>직작·완작 효율 추천과 스타포스·잠재능력·챌섭 티어·해방 일정 계산기</small></div></div>'
     + '</div>'
-    + '<div class="c5m-inp"><input id="c5on-nick" type="text" placeholder="캐릭터 닉네임 (나중에 등록해도 OK)"'
-    + ' autocomplete="off" spellcheck="false" maxlength="24" value="' + esc(onbName || '') + '"></div>'
-    + '<div class="keyrow" hidden><input id="c5on-key" type="password" placeholder="넥슨 Open API 키 (선택 · 없으면 기본 조회)"'
-    + ' autocomplete="new-password" spellcheck="false" value="' + esc(apiKey()) + '">'
-    + '<button type="button" class="keyhelp" data-onb="keyhelp">발급·등록 방법 ?</button></div>'
-    + '<div class="keynote" hidden>키를 넣으면 내 키로 조회해요 · <b>이 기기에만</b> 저장 · openapi.nexon.com에서 무료 발급</div>'
-    + '<button type="button" class="c5m-link" data-onb="manual">닉네임 없이 수동입력으로 시작 →</button>'
-    + '<div class="c5m-note2">닉네임을 등록하면 레벨·장비·심볼·6차 코어·이번 주 보스까지 자동으로 채워져요. '
-    + '넥슨 Open API 점검 중에는 수동입력으로도 모든 탭을 그대로 쓸 수 있어요.</div>'
+    + '<div class="c5m-note2" style="margin-top:8px">제네시스 패스는 넥슨 API(대적자의 힘)에서 자동으로 읽어요 · 캐릭터를 바꿔도 탭마다 같은 기준으로 맞춰져요</div>'
     + '</div>'
-    + '<div class="c5m-ft"><button type="button" class="c5m-cancel" data-onb="skip">건너뛰기</button>'
-    + '<button type="button" class="c5m-ok" data-onb="start">시작하기</button></div></div>';
+    + '<div class="c5m-ft c5m-ft1"><button type="button" class="c5m-ok" data-onb="start">시작하기</button></div></div>';
   el.innerHTML = h;
   el.hidden = false;
-  /* 입력 중 Enter → 시작 */
-  try {
-    var inp = document.getElementById('c5on-nick');
-    if (inp) inp.addEventListener('keydown', function (e) {
-      if (e && e.key === 'Enter') {
-        e.preventDefault();
-        var ok = el.querySelector('.c5m-ok');
-        if (ok) ok.click();
-      }
-    });
-  } catch (e) {}
   return el;
 }
 /* 첫 화면에서 한 번만 — 이미 「썼어요」는 흔적이 있으면 조용히 넘어간다
@@ -8304,6 +8259,22 @@ function normPrefs(p){
   out.genesisPass = out.genPass; out.genesisPlus = false;
   return out;
 }
+/* v266 — 제네시스 패스 API 자동 감지 (사용자 지시: 「제네패스는 api 패시브스킬로불러와그냥」)
+   · 넥슨 Open API character/other-stat 의 «[제네시스 패스] 대적자의 힘» 행 → /api/char liberation.pass === true
+     (app.py · c5_gh_nexon.js 가 stat_info 안쪽까지 읽어 pass 를 채워요)
+   · API 가 true 면 설정(prefs_map_v2.genPass)과 상관없이 제네시스 패스 ON(×3) — 수동 체크 없이 자동 반영
+   · 캐릭터 데이터가 없거나 다른 캐릭터면 false (설정값 그대로) */
+function apiGenPass(){
+  try {
+    var d = (state && state.data && state.data.ok) ? state.data : null;
+    if (!d) return false;
+    var nm = curChar();
+    if (nm && String(d.name || "") && String(d.name) !== String(nm)) return false;
+    var lb = d.liberation;
+    if (lb && lb.pass === true) return true;
+  } catch (e) {}
+  return false;
+}
 function readPrefs() {
   var name = curChar();
   var ck = name + "|" + String(DEV.get(PREFS_KEY) || "") + "|" + String(DEV.get(PREFS_MAP_KEY) || "");
@@ -8319,6 +8290,8 @@ function readPrefs() {
     var m = prefsMap();
     var per = name && m[encName(name)] ? expandPrefs(m[encName(name)]) : null;
     if (per) out = normPrefs(Object.assign({}, out, per));   /* 이 캐릭터 설정이 우선 */
+    /* v266 — API(대적자의 힘)가 제네시스 패스를 감지하면 설정값과 무관하게 ON 으로 읽어요 */
+    if (apiGenPass()) { out.genPass = true; out.genesisPass = true; }
   } catch (e) { out = normPrefs(null); }
   _PREFS_C = { key: ck, val: out };
   return out;
@@ -8511,8 +8484,9 @@ function openSetupModal(pendingName, opts) {
   h += '<div class="c5m-sec"><div class="c5m-lbl">패스 선택 <span>구매하거나 구매 예정인 패스를 선택하세요 · 복수 선택 가능</span></div><div class="c5m-chips g3">';
   for (var i = 0; i < passDefs.length; i++) {
     var pd = passDefs[i];
+    var pdSub = pd.s + (pd.k === "genPass" && apiGenPass() ? " · API 자동" : "");
     h += '<button type="button" data-pass="' + pd.k + '" class="c5m-chip' + (p[pd.k] ? ' on' : '') + '">'
-      + '<b>' + esc(pd.t) + '</b><small>' + esc(pd.s) + '</small></button>';
+      + '<b>' + esc(pd.t) + '</b><small>' + esc(pdSub) + '</small></button>';
   }
   h += '</div><div class="c5m-note2" style="margin-top:5px">선택하지 않은 패스는 기본으로 꺼져 있어요 · 나중에 변경 가능</div></div>'
     + '<div class="c5m-sec"><div class="c5m-lbl">목표 티어 · 레벨 <span>로드맵·예상일 연동</span></div><div class="c5m-chips g3">';
@@ -8522,13 +8496,14 @@ function openSetupModal(pendingName, opts) {
       + '<b>' + esc(g.label) + '</b><small>' + comma(g.pt) + '점</small></button>';
   }
   h += '</div></div>';
-  /* 새 캐릭터 — 게임 기록에 대적자의 힘(제네시스 패스)이 보이면 «직접 켜 달라»고 알려 준다
-     (패스 칩은 기본 OFF — 자동으로 켜지 않아요) */
-  if (setupPendingName && !p.genPass) {
+  /* v266 — 제네시스 패스는 넥슨 API(대적자의 힘)에서 자동 감지 — 수동 체크 없이 ×3 적용 */
+  if (apiGenPass()) {
+    h += '<div class="c5m-note2" data-c5genapi="1" style="margin:2px 0 0">ℹ️ <b>제네시스 패스</b>는 넥슨 API(대적자의 힘)에서 자동으로 감지했어요 — 해방 흔적 <b>×3</b> 자동 적용 중</div>';
+  } else if (setupPendingName && !p.genPass) {
     try {
       var dd0 = (state && state.data && String(state.name || "") === setupPendingName) ? state.data : null;
       if (dd0 && dd0.liberation && dd0.liberation.pass === true) {
-        h += '<div class="c5m-note2" style="margin:2px 0 0">ℹ️ 게임 기록에 <b>대적자의 힘</b>이 잡혔어요 — 제네시스 패스를 구매했다면 <b>제네시스 패스</b> 칩을 직접 켜 주세요(해방 흔적 3배).</div>';
+        h += '<div class="c5m-note2" style="margin:2px 0 0">ℹ️ 게임 기록에 <b>대적자의 힘</b>이 잡혔어요 — 제네시스 패스를 구매했다면 <b>제네시스 패스</b> 칩을 켜 주세요(해방 흔적 3배).</div>';
       }
     } catch (eNote) {}
   }

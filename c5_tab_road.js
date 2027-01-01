@@ -268,7 +268,7 @@ var C5_JANUS_CSS =
   + "font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;"
   + "cursor:pointer;padding:0;font-family:inherit}"
   + ".c5j-hd{padding:2px 26px 6px 2px;min-width:0}"
-  + ".c5j-k{font-family:\"JetBrains Mono\",monospace;font-size:9px;letter-spacing:.14em;color:#fda4af;font-weight:700}"
+  + ".c5j-k{font-family:inherit;font-variant-numeric:tabular-nums;font-size:9px;letter-spacing:.14em;color:#fda4af;font-weight:700}"
   + ".c5j-t{font-size:13.5px;font-weight:800;letter-spacing:-.02em;margin-top:2px;line-height:1.25}"
   + ".c5j-s{font-size:10px;color:#9aa2b4;margin-top:3px;line-height:1.4}"
   + ".c5j-img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid rgba(255,255,255,.08);background:#0d0d0d}"
@@ -1303,7 +1303,7 @@ var HO_CSS = [
 ".c5ho-tr.chg-row .c5ho-cell{flex-basis:24px;width:24px;color:#8b93a6;border-color:#242428;background:#101012;padding:0 2px}",
 ".c5ho-msg{font-size:11px;color:#fda4af;font-weight:700}",
 ".c5ho-msg:empty{display:none}",
-".c5ho-res{display:flex;flex-direction:column;gap:4px;border:1px solid #4a2428;border-radius:8px;padding:6px 9px;background:#151518}",
+".c5ho-res{display:flex;flex-direction:column;gap:4px;border:1px solid #4a2428;border-radius:8px;padding:6px 64px 6px 9px;background:#151518}",
 ".c5ho-rc{display:flex;align-items:baseline;justify-content:space-between;gap:8px}",
 ".c5ho-rc span{font-size:10.5px;color:#9aa3b8;font-weight:700}",
 ".c5ho-rc b{font-size:16px;font-weight:800;color:#fecaca;font-variant-numeric:tabular-nums}",
@@ -1335,6 +1335,8 @@ var HO_CSS = [
 ".c5lk-i.chg .c5lk-ic{border-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.55);background:rgba(239,68,68,.12)}",
 ".c5lk-ph{font-size:10px;font-weight:800;color:#9aa3b8}",
 ".c5lk-empty{font-size:10.5px;color:#9aa3b8;line-height:1.4;padding:1px 0}",
+".c5lk-slim{display:flex;align-items:center;gap:6px;min-width:0;padding:4px 9px;border-radius:7px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)}",
+".c5lk-slim .c5lk-empty{padding:0;font-size:10px;font-weight:700;color:#8b93a6}",
 ".c5lk-chips{display:flex;flex-wrap:wrap;gap:3px}",
 ".c5lk-chip{font-size:9.5px;font-weight:700;border-radius:999px;padding:2px 6px;line-height:1.25;border:1px solid #2e2e34;color:#c7cede;background:#141416;white-space:nowrap}",
 ".c5lk-chip b{font-weight:800}",
@@ -1343,23 +1345,31 @@ var HO_CSS = [
 ".c5lk-chip.none{color:#8b93a6;border-style:dashed}",
 ".c5lk-note{font-size:9.5px;color:#8b93a6;line-height:1.4}",
 "@media(min-width:720px){.c5ho-f span{font-size:12px}.c5ho-in,.c5ho-cell,.c5ho-out{font-size:12.5px}.c5ho-th{font-size:12px}.c5ho-ck{font-size:12.5px}}",
-/* v265 — IMG_5141: 2열 개별 셀 박스(옅은 라운드 셀) · 열/행 간격 6px 8px · 유지/변경 위계 · 기존 링크 ↔ 최적 링크 분리 */
-".c5ho-tbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;min-width:0;align-items:stretch}",
-".c5ho-tr{display:flex;align-items:center;gap:4px;min-width:0;height:auto;box-sizing:border-box;padding:6px 9px;border-radius:7px;background:rgba(255,255,255,0.032);border:1px solid rgba(255,255,255,0.075)}",
-".c5ho-th{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}",
-".c5ho-tr.same .c5ho-cell{flex:0 0 26px;width:26px;height:22px;border-color:transparent;background:transparent;color:#e2e8f0;font-weight:600;padding:0 1px}",
-".c5ho-tr.chg-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:\"th th th dlt\" \". cell arw out\";row-gap:4px;column-gap:4px;align-items:center;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.55)}",
-".c5ho-tr.chg-row .c5ho-th{grid-area:th;color:#fecaca}",
-".c5ho-tr.chg-row .c5ho-dlt{grid-area:dlt;display:inline-flex;justify-self:end}",
-".c5ho-tr.chg-row .c5ho-cell{grid-area:cell;flex:0 0 30px;width:30px;height:23px;color:#f3f5fa;border-color:rgba(239,68,68,.35);background:#101012;padding:0 3px}",
-".c5ho-tr.chg-row .c5ho-arw{grid-area:arw}",
-".c5ho-tr.chg-row .c5ho-out{grid-area:out}",
-".c5ho-out.dim{color:#e2e8f0;font-weight:600}",
-".c5ho-out.chg{background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.55);color:#fecaca}",
-".c5ho-dlt{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.22)}",
-"@media(min-width:560px){.c5ho-tr.chg-row{display:flex}.c5ho-tr.chg-row .c5ho-th{flex:1 1 auto}.c5ho-tr.chg-row .c5ho-dlt{justify-self:auto}}",
-/* v265 — 유니온 없는 챌린저스: 9칸 그리드 대신 한 줄 안내 */
-".c5ho-uem{font-size:10.5px;color:#94a3b8;line-height:1.45;padding:1px 0}",
+/* v266 — IMG_5146·5147: [기존 | → | 최적] 3열 pill 비포·애프터 (보스 탭과 같은 규격)
+   · 34px 균일 pill · 왼쪽 기존 기본 다크 · 오른쪽 최적은 바뀐 행만 검빨 글씨(#fca5a5) + 테두리 rgba(239,68,68,.55) + 증감 배지
+   · 가운데 → 는 바뀐 행만 빨간 화살표 · 안 바뀐 행은 기본 다크/무채색 */
+".c5ho-tbl{display:flex;flex-direction:column;gap:6px;min-width:0}",
+".c5ho-bahd{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:6px;align-items:center;margin:0 0 1px;font-size:9.5px;font-weight:800;color:#8b93a6;line-height:1.2}",
+".c5ho-bahd .old{justify-self:start;padding-left:3px}",
+".c5ho-bahd .new{justify-self:start;padding-left:3px;color:#fca5a5}",
+".c5ho-tr{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);grid-template-areas:none;align-items:center;gap:6px;min-width:0;height:34px;box-sizing:border-box;padding:0;border:0;background:transparent;border-radius:0}",
+".c5ho-pill{display:flex;align-items:center;gap:6px;min-width:0;height:34px;box-sizing:border-box;padding:0 11px;border-radius:8px;background:#161618;border:1px solid rgba(255,255,255,.075)}",
+".c5ho-pill .c5ho-th{grid-area:auto;flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}",
+".c5ho-pill.old .c5ho-cell{grid-area:auto;flex:0 0 40px;width:40px;height:26px;box-sizing:border-box;padding:0 1px;border:1px solid transparent;border-radius:5px;background:transparent;color:#e2e8f0;font-weight:700;font-size:12.5px;text-align:right}",
+".c5ho-pill.old .c5ho-cell:focus{outline:none;border-color:#ef4444;background:#101012;box-shadow:none}",
+".c5ho-arw{display:inline-flex;align-items:center;justify-content:center;width:20px;height:16px;color:#ef4444;opacity:0}",
+".c5ho-arw svg{display:block;width:16px;height:16px}",
+".c5ho-pill.new .c5ho-out{grid-area:auto;flex:0 0 auto;width:auto;min-width:16px;height:auto;padding:0;border:0;border-radius:0;background:transparent;display:inline-block;text-align:right;font-size:12.5px;font-weight:600;color:#e2e8f0;font-variant-numeric:tabular-nums;overflow:visible}",
+".c5ho-pill.new .c5ho-out.chg{background:transparent;border:0;color:#fca5a5;font-weight:800}",
+".c5ho-pill.new .c5ho-out.dim{color:#e2e8f0;font-weight:600}",
+".c5ho-pill.new .c5ho-dlt{display:none;flex:none;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;line-height:1;border-radius:999px;padding:2px 4px;background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.4);color:#fecaca;font-variant-numeric:tabular-nums;white-space:nowrap}",
+".c5ho-tr .c5ho-pill .c5ho-th{grid-area:auto;color:#c7cede}",
+".c5ho-tr.chg-row .c5ho-pill.new{background:rgba(239,68,68,.10);border-color:rgba(239,68,68,.55)}",
+".c5ho-tr.chg-row .c5ho-pill.new .c5ho-th{color:#fca5a5}",
+".c5ho-tr.chg-row .c5ho-dlt{display:inline-flex}",
+".c5ho-tr.chg-row .c5ho-arw{grid-area:auto;opacity:1}",
+".c5ho-tr.same .c5ho-cell{flex-basis:40px;width:40px;border-color:transparent;background:transparent;color:#e2e8f0;font-weight:700;padding:0 1px}",
+".c5ho-uem{font-size:10px;font-weight:700;color:#8b93a6;line-height:1.35;padding:5px 9px;border-radius:7px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)}",
 /* v265 — IMG_5141: 기존 링크 ↔ 최적 링크 사이 구분선·여백 */
 ".c5lk-hd[data-lk-sep=\"1\"]{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.07)}"
 ].join("");
@@ -4234,14 +4244,14 @@ var C5LK = {
     var noTxt = cur.length ? (o.lkNo ? ("P" + o.lkNo + " 자동") : "현재 적용") : "";
     var newN = 0; for (var q = 0; q < opt.length; q++) { if (opt[q] && !C5LK.has(curNames, opt[q].name)) newN++; }
     var h = '<div class="c5lk" data-lk-block="' + o.key + '">';
-    h += '<div class="c5lk-hd"><span class="c5lk-bdg old">기존 링크</span>' + (noTxt ? '<span class="c5lk-pno" data-lk-pno="cur">' + C5LK.esc(noTxt) + '</span>' : '') + '<span class="c5lk-cnt">' + cur.length + '개</span></div>';
-    if (cur.length) h += '<div class="c5lk-grid" data-lk-grid="cur" data-lk-n="' + cur.length + '">' + C5LK.grid(cur, null) + '</div>';
-    else {
-      /* v265 — 보유 링크 0개(챌린저스): 기존 링크 카드에 한 줄 안내만. 최적 링크 헤더·빈 안내·하단 설명은 숨긴다 */
-      h += '<div class="c5lk-empty" data-lk-empty="cur">보유한 링크스킬이 없어요 — 챌린저스 월드에서는 링크 스킬을 사용하지 않아요.</div>';
+    if (!cur.length) {
+      /* v266 — 보유 링크 0개(챌린저스): 큰 카드 대신 얇은 한 줄 안내 바(패딩 최소). 최적 링크·설명은 숨긴다 */
+      h += '<div class="c5lk-slim" data-lk-slim="1"><span class="c5lk-bdg old">기존 링크</span><span class="c5lk-empty" data-lk-empty="cur">챌린저스 월드에서는 링크 스킬을 사용하지 않아요.</span></div>';
       h += '</div>';
       return h;
     }
+    h += '<div class="c5lk-hd"><span class="c5lk-bdg old">기존 링크</span>' + (noTxt ? '<span class="c5lk-pno" data-lk-pno="cur">' + C5LK.esc(noTxt) + '</span>' : '') + '<span class="c5lk-cnt">' + cur.length + '개</span></div>';
+    h += '<div class="c5lk-grid" data-lk-grid="cur" data-lk-n="' + cur.length + '">' + C5LK.grid(cur, null) + '</div>';
     /* v262 — 안내 문구: 새로 넣을 링크가 있을 때만 '검빨 테두리 = 새로 넣을 링크', 0개면 '변경 없음' */
     h += '<div class="c5lk-hd" data-lk-sep="1"><span class="c5lk-bdg new">최적 링크</span><span class="c5lk-cnt' + (newN ? '' : ' same') + '" data-lk-hint="' + (newN ? 'chg' : 'same') + '" data-lk-new="' + newN + '">' + (newN ? '검빨 테두리 = 새로 넣을 링크' : '변경 없음') + '</span></div>';
     if (opt.length) h += '<div class="c5lk-grid" data-lk-grid="opt" data-lk-n="' + opt.length + '">' + C5LK.grid(opt, curNames) + '</div>';
@@ -4366,23 +4376,27 @@ function huntOptBody(ctx) {
   /* v263 — 섹션 카드(하이퍼·유니온·링크) + 2열 그리드 + 유지(흐린 숫자)/변경(검빨 → + 증감 배지) 위계 */
   if (inp) {
     var hoRow = function (kind, key, label, curV, optV) {
+      /* v266 — [기존 pill | → | 최적 pill] 3열 비포·애프터 행 (IMG_5147) */
       var has = optV != null && optV !== "";
       var chg = has && String(optV) !== String(curV);
       var same = has && !chg;
       var cls = same ? ' same' : (chg ? ' chg-row' : '');
       var dv = chg ? (Number(optV) - Number(curV)) : 0;
+      var lab = hoEsc(label);
       return '<div class="c5ho-tr' + cls + '" role="row" data-ho-row="' + kind + ':' + key + '">'
-        + '<span class="c5ho-th">' + hoEsc(label) + '</span>'
-        + '<input class="c5ho-cell" type="text" inputmode="numeric" autocomplete="off" data-ho-' + kind + '="' + key + '" value="' + hoEsc(curV) + '" aria-label="기존 ' + (kind === 'h' ? '하이퍼 ' : '유니온 ') + hoEsc(label) + '">'
-        + '<span class="c5ho-arw" aria-hidden="true">→</span>'
+        + '<div class="c5ho-pill old"><span class="c5ho-th">' + lab + '</span>'
+        + '<input class="c5ho-cell" type="text" inputmode="numeric" autocomplete="off" data-ho-' + kind + '="' + key + '" value="' + hoEsc(curV) + '" aria-label="기존 ' + (kind === 'h' ? '하이퍼 ' : '유니온 ') + lab + '"></div>'
+        + '<span class="c5ho-arw" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>'
+        + '<div class="c5ho-pill new"><span class="c5ho-th">' + lab + '</span>'
         + '<span class="c5ho-out' + (has ? (chg ? ' chg' : ' dim') : ' dim') + '" data-ho-o' + kind + '="' + key + '">' + (has ? hoEsc(optV) : '—') + '</span>'
-        + '<span class="c5ho-dlt" data-ho-d' + kind + '="' + key + '">' + (chg ? ((dv > 0 ? '+' : '') + dv) : '') + '</span></div>';
+        + '<span class="c5ho-dlt" data-ho-d' + kind + '="' + key + '">' + (chg ? ((dv > 0 ? '+' : '') + dv) : '') + '</span></div></div>';
     };
+    var hoBaHd = '<div class="c5ho-bahd" data-ho-bahd="1"><span class="old">기존</span><span></span><span class="new">최적</span></div>';
     h += '<div class="c5ho-secs">';
-    h += '<div class="c5ho-legend" data-ho-legend="1">검빨 = 바뀐 항목 · 흐린 숫자 = 그대로</div>';
+    h += '<div class="c5ho-legend" data-ho-legend="1">빨강 = 추천이 달라진 항목 · 그대로면 기본 색</div>';
     h += '<div class="c5ho-tblwrap" data-ho-wrap="hyper"' + (inp.includeHyper === false ? ' hidden' : '') + '>'
       + '<div class="c5ho-cap"><span class="c5ho-bdg old">하이퍼</span><span class="c5ho-pno" data-ho-pno="hyperTbl">P' + (Number(inp.hyperPresetNo) || 1) + ' 자동</span></div>'
-      + '<div class="c5ho-tbl" role="table">';
+      + hoBaHd + '<div class="c5ho-tbl" role="table">';
     for (var i = 0; i < rowsH.length; i++) {
       var rk = rowsH[i][0], rl = rowsH[i][1];
       var hv = hSrc && hSrc[rk] != null ? hSrc[rk] : 0;
@@ -4392,14 +4406,12 @@ function huntOptBody(ctx) {
     h += '</div></div>';
     var uNone = hoUnionNone(inp, uSrc, rowsU, res);
     if (uNone) {
-      /* v265 — IMG_5142: 유니온 없는 챌린저스는 STR 0 ~ 벞지 0 9칸 그리드 대신 한 줄 안내만 */
-      h += '<div class="c5ho-tblwrap" data-ho-wrap="union"' + (inp.includeUnion === false ? ' hidden' : '') + '>'
-        + '<div class="c5ho-cap"><span class="c5ho-bdg old">유니온</span></div>'
-        + '<div class="c5ho-uem" data-ho-uem="1">챌린저스 월드에서는 유니온을 사용하지 않아요.</div></div>';
+      /* v266 — 유니온 없는 챌린저스: 큰 카드 대신 얇은 한 줄 안내 바(패딩 최소) */
+      h += '<div class="c5ho-uem" data-ho-wrap="union" data-ho-uem="1"' + (inp.includeUnion === false ? ' hidden' : '') + '>챌린저스 월드에서는 유니온을 사용하지 않아요.</div>';
     } else {
       h += '<div class="c5ho-tblwrap" data-ho-wrap="union"' + (inp.includeUnion === false ? ' hidden' : '') + '>'
         + '<div class="c5ho-cap"><span class="c5ho-bdg old">유니온</span><span class="c5ho-pno" data-ho-pno="unionTbl">' + (Number(inp.unionPresetNo) ? 'P' + Number(inp.unionPresetNo) + ' 자동' : '없음') + '</span><span class="c5ho-unit">단위: 칸</span></div>'
-        + '<div class="c5ho-tbl" role="table">';
+        + hoBaHd + '<div class="c5ho-tbl" role="table">';
       for (var j = 0; j < rowsU.length; j++) {
         var uk = rowsU[j][0], ul = rowsU[j][1];
         var uv = uSrc && uSrc[uk] != null ? uSrc[uk] : 0;

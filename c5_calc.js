@@ -2416,7 +2416,7 @@
     ".c5cw-lvtxt{text-align:right;line-height:1.25}",
     ".c5cw-lvtxt b{display:block;font-size:12px;color:#f2f4fa}",
     ".c5cw-lvtxt span{font-size:10px;color:#8e95a8}",
-    ".c5cw-lvinp{width:96px;padding:6px 10px;border-radius:99px;background:#191919;border:1px solid #313131;color:#fff;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:800;text-align:center;-moz-appearance:textfield;appearance:textfield}",
+    ".c5cw-lvinp{width:96px;padding:6px 10px;border-radius:99px;background:#191919;border:1px solid #313131;color:#fff;font-family:inherit;font-variant-numeric:tabular-nums;font-size:13px;font-weight:800;text-align:center;-moz-appearance:textfield;appearance:textfield}",
     /* 숫자 스피너가 자리를 먹어 placeholder(260~295)가 잘리던 문제 — 스피너를 숨긴다 (P1 · v124) */
     ".c5cw-lvinp::-webkit-outer-spin-button,.c5cw-lvinp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}",
     /* placeholder '260~295'가 88px에서 '260~29'로 잘리던 문제 — 글자 크기·여백을 줄여 끝까지 보이게 (P1) */
@@ -2496,7 +2496,7 @@
     ".c5cw-tbar i{display:block;height:100%;background:#6366f1;border-radius:99px}",
     ".c5cw-tcell.locked .c5cw-tbar{background:repeating-linear-gradient(45deg,#212121,#212121 4px,#2a2030 4px,#2a2030 8px)}",
     ".c5cw-tcell.locked .c5cw-tbar i{background:#b91c1c}",
-    ".c5cw-tcell span{font-family:'JetBrains Mono',monospace;font-size:9.5px;color:#788096}",
+    ".c5cw-tcell span{font-family:inherit;font-variant-numeric:tabular-nums;font-size:9.5px;color:#788096}",
     ".c5cw-tcell.on span{color:#e2e8f0;font-weight:700}",
     /* 티어 사다리 — 이름·쉼표 (P1 · 2026-12-17) */
     ".c5cw-tnm{font-size:8.5px;font-weight:700;color:#98a0b3;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
@@ -2517,14 +2517,14 @@
     ".c5cw-sumrow{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:11.5px;color:#aeb6c8}",
     ".c5cw-sumrow .lbl{display:inline-flex;align-items:center;gap:5px}",
     ".c5cw-sumrow img{width:14px;height:14px;object-fit:contain}",
-    ".c5cw-sumrow b{font-family:'JetBrains Mono',monospace;color:#f3f5fa}",
+    ".c5cw-sumrow b{font-family:inherit;font-variant-numeric:tabular-nums;color:#f3f5fa}",
     ".c5cw-max{font-style:normal;font-size:9px;font-weight:700;color:#8b93a6;margin-left:2px}",
     ".c5cw-sumopt{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10.5px;color:#94a3b8;",
       "border-top:1px dashed #2f2f2f;border-bottom:1px dashed #2f2f2f;padding:5px 0;margin:1px 0}",
     ".c5cw-sumopt label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#cbd5e1}",
     ".c5cw-sumopt input{width:15px;height:15px;accent-color:#ef4444}",
     ".c5cw-sumtot{font-size:11px;color:#cfd6e6}",
-    ".c5cw-sumtot b{font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:800;color:#ffd7d7;margin-left:4px}",
+    ".c5cw-sumtot b{font-family:inherit;font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:800;color:#ffd7d7;margin-left:4px}",
     /* ── [6] 기준일 시세 & 스펙업 효율·템 추천 ── */
     ".c5p-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 4px}",
     ".c5c .c5p-inp{width:96px!important}",
@@ -2675,7 +2675,7 @@
     ".c5e-gauge{position:relative;height:24px;margin-top:3px}",
     ".c5e-track{position:absolute;left:0;right:0;top:9px;height:6px;border-radius:99px;background:#3d3d3d;overflow:hidden}",
     ".c5e-track i{display:block;height:100%;background:linear-gradient(90deg,#dc2626,#ef4444);border-radius:99px}",
-    ".c5e-badge{position:absolute;top:0;transform:translateX(-50%);min-width:28px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:#0b0b0b;border:1.5px solid #ef4444;color:#fff;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px #141414}",
+    ".c5e-badge{position:absolute;top:0;transform:translateX(-50%);min-width:28px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:#0b0b0b;border:1.5px solid #ef4444;color:#fff;font-family:inherit;font-variant-numeric:tabular-nums;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px #141414}",
     ".c5e-badge.sm{font-size:9.5px;padding:0 4px}",
     ".c5e-tbl{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:11px}",
     /* v179 — 세부 표 초슬림: 헤더 29px(select·복사 아이콘 24px) · 입력 행 30px(input 25px + td 2px) */
@@ -2690,9 +2690,9 @@
     ".c5e-tbl td{padding:2px 3px;border-bottom:1px solid #1e1e1e;vertical-align:middle}",
     ".c5e-tbl tr:last-child td{border-bottom:0}",
     ".c5e-rl{color:#e5e7eb;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}",
-    ".c5e-inp{width:100%;box-sizing:border-box;height:25px;border:1px solid #3a3a3a;border-radius:6px;background:#0f0f0f;color:#f3f5fa;font:inherit;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;padding:0 7px;text-align:left}",
+    ".c5e-inp{width:100%;box-sizing:border-box;height:25px;border:1px solid #3a3a3a;border-radius:6px;background:#0f0f0f;color:#f3f5fa;font:inherit;font-family:inherit;font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:700;padding:0 7px;text-align:left}",
     ".c5e-inp:focus{outline:none;border-color:#ef4444}",
-    ".c5e-out{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:800;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}",
+    ".c5e-out{text-align:right;font-family:inherit;font-variant-numeric:tabular-nums;font-weight:800;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}",
     /* v179 — 헤더 맨 왼쪽 복사 아이콘 버튼(플로피 디스켓 SVG) · 24px 슬림 */
     ".c5e-cp{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;min-height:0;min-width:0;margin:0;padding:0;border:1px solid #3a3a3a;border-radius:6px;background:#1a1a1a;color:#cbd5e1;cursor:pointer;box-sizing:border-box;line-height:0}",
     "#app .c5e-cp{min-height:0;height:24px;min-width:0;padding:0;margin:0;line-height:0}",
@@ -3609,14 +3609,18 @@
     /* 상단 설정 */
     h.push('<div class="c5c-row">');
     h.push('<label class="c5c-f">시작일 <input type="date" data-k="startDate" min="' + LIB_SEASON_START + '" max="' + LIB_SEASON_END + '" value="' + esc(st.startDate) + '"></label>');
-    /* 패스 버튼 — 월드와 무관하게 켜고 꺼요 (공식 1.2.422: 일반 월드도 255+ 해방 진행 캐릭터면 구매·적용) */
+    /* 패스 버튼 — 월드와 무관하게 켜고 꺼요 (공식 1.2.422: 일반 월드도 255+ 해방 진행 캐릭터면 구매·적용)
+       v266 — 넥슨 API(대적자의 힘)가 제네시스 패스를 감지하면 초기값이 자동 ON ×3 · 버튼에 «API» 표시
+       (계산기 토글로 잠깐 끄고 켜서 ×1/×3 시뮬레이션은 그대로 가능) */
     var gwChar = !!st.generalWorld;
+    var apiPassChar = false; try { apiPassChar = (C5._libCharPassFlag && C5._libCharPassFlag() === true); } catch (eAp) {}
     h.push('<button type="button" data-a="pass" class="' + (st.pass ? "on" : "") + '" title="' +
       '제네시스 패스 30,000넥스케시 · 255레벨 이상 해방 진행 캐릭터 · 보스 흔적 3배' + '">' +
-      ('제네시스 패스 ' + (st.pass ? "ON · 3배" : "OFF")) + '</button>');
+      ('제네시스 패스 ' + (st.pass ? ("ON · 3배" + (apiPassChar ? " · API" : "")) : "OFF")) + '</button>');
     h.push('</div>');
     h.push('<div class="c5c-note">계산기 전용 설정 — 캐릭터 정보·설정은 바뀌지 않음<br>· 지금 ' +
       (st.pass ? "<b>패스 ON(3배)</b>" : "<b>패스 OFF(1배)</b>") +
+      (apiPassChar && st.pass ? " — <b>API 자동 감지</b>(대적자의 힘)" : "") +
       (gwChar ? " — <b>일반 월드</b> · 이 캐릭터가 제네시스 패스를 샀다면 ON으로 두세요(×3 계산)" : "") +
       ' · 시작일은 <b>2020~2030년</b>만 받아요' +
       (libPassBuyNote() ? '<br>· ' + libPassBuyNote() : '') + '</div>');

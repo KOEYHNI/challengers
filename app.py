@@ -1202,14 +1202,37 @@ def _scheduler(sched):
     }
 
 
+def _genesis_pass_row(other):
+    """other-stat 에서 제네시스 패스(«대적자의 힘») 행을 찾는다 (v266).
+
+    · 넥슨 Open API character/other-stat 응답은 `other_stat: [{other_stat_type, stat_info:[{stat_name, stat_value}]}]`
+      구조라 «[제네시스 패스] 대적자의 힘» 글자는 보통 `other_stat_type` 에 들어 있고,
+      혹시 `stat_info[].stat_name` 이나 최상위 `stat_name` 에 있어도 함께 찾아요(예전 평면 구조 호환).
+    · 이 행은 제네시스 패스가 적용 중이고 아직 해방 전일 때만 API 에 내려와요(2026-06-18 Open API 패치:
+      해방 완료 시 «대적자의 힘» 미조회).
+    · 반환: 찾은 행의 other_stat_type 문자열(없으면 "").
+    """
+    for s in _rows(_dict(other).get("other_stat")):
+        if not isinstance(s, dict):
+            continue
+        typ = str(s.get("other_stat_type") or "").strip()
+        blob = typ + " " + str(s.get("stat_name") or "")
+        if "대적자의 힘" in blob or "제네시스 패스" in blob:
+            return typ or "[제네시스 패스] 대적자의 힘"
+        for si in _rows(s.get("stat_info")):
+            if not isinstance(si, dict):
+                continue
+            sn = str(si.get("stat_name") or "")
+            if "대적자의 힘" in sn or "제네시스 패스" in sn:
+                return typ or sn
+    return ""
+
+
 def _liberation(other, items, scheduler):
     """제네시스 패스(대적자의 힘) · 무기 해방 여부 · 이번 주 흔적 자동 합산."""
     stat = _dict(other).get("other_stat")
-    has_pass = False
-    for s in _rows(stat):
-        if "대적자의 힘" in str(s.get("stat_name") or ""):
-            has_pass = True
-            break
+    _pass_row = _genesis_pass_row(other)
+    has_pass = bool(_pass_row)
     weapon, sealed, done = "", None, False
     for it in _rows(items):
         nm = it.get("name") or ""
@@ -1238,8 +1261,9 @@ def _liberation(other, items, scheduler):
             auto += got
             cleared.append([nm, diff, got])
     return {
-        "pass": has_pass,                     # other-stat '대적자의 힘' 존재 여부
+        "pass": has_pass,                     # other-stat «[제네시스 패스] 대적자의 힘» 존재 여부 (v266 중첩 stat_info 까지 확인)
         "pass_src": "other-stat" if _rows(stat) else "none",
+        "pass_type": _pass_row,               # 감지한 other_stat_type (배지·디버그용)
         "weapon": weapon,
         "sealed": sealed,
         "done": done,                         # 잠재 보유 = 해방 완료로 판단

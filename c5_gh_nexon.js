@@ -490,9 +490,23 @@
   }
   function buildLiberation(other, items, scheduler) {
     var statRows = rows(obj(other).other_stat);
-    var hasPass = false;
+    /* v266 — other-stat 응답은 {other_stat_type, stat_info:[{stat_name, stat_value}]} 중첩 구조예요.
+       «[제네시스 패스] 대적자의 힘» 은 other_stat_type(또는 stat_info[].stat_name)에 들어 있어요.
+       (예전엔 행의 stat_name 만 봐서 항상 false — 제네시스 패스 자동 감지 누락) */
+    var hasPass = false, passType = "";
     for (var i = 0; i < statRows.length; i++) {
-      if (String(statRows[i].stat_name || "").indexOf("대적자의 힘") >= 0) { hasPass = true; break; }
+      var sr = obj(statRows[i]);
+      var typ = String(sr.other_stat_type || "").trim();
+      var blob = typ + " " + String(sr.stat_name || "");
+      var hit = (blob.indexOf("대적자의 힘") >= 0 || blob.indexOf("제네시스 패스") >= 0);
+      if (!hit) {
+        var sis = rows(sr.stat_info);
+        for (var si = 0; si < sis.length; si++) {
+          var sn = String(obj(sis[si]).stat_name || "");
+          if (sn.indexOf("대적자의 힘") >= 0 || sn.indexOf("제네시스 패스") >= 0) { hit = true; break; }
+        }
+      }
+      if (hit) { hasPass = true; passType = typ || "[제네시스 패스] 대적자의 힘"; break; }
     }
     var weapon = "", sealed = null, done = false;
     var itRows = rows(items);
@@ -527,6 +541,7 @@
     return {
       pass: hasPass,
       pass_src: statRows.length ? "other-stat" : "none",
+      pass_type: passType,
       weapon: weapon,
       sealed: sealed,
       done: done,
