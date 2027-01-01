@@ -2585,13 +2585,22 @@
     ".c5p-top .c5p-budget{font-size:11px}",
     ".c5p-list{margin-top:4px}",
     ".c5p-scroll-wrap{position:relative}",
-    ".c5p-list.scroll{max-height:335px;overflow-y:scroll;padding-right:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#64748b #171717}",
+    ".c5p-list.scroll{max-height:335px;overflow-y:scroll;padding-right:6px;padding-bottom:10px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#64748b #171717}",
     ".c5p-list.scroll::-webkit-scrollbar{width:6px;display:block}",
     ".c5p-list.scroll::-webkit-scrollbar-track{background:#171717;border-radius:99px}",
     ".c5p-list.scroll::-webkit-scrollbar-thumb{background:#64748b;border-radius:99px;border:1px solid #171717}",
     ".c5p-list.scroll::-webkit-scrollbar-thumb:active{background:#94a3b8}",
-    ".c5p-scroll-fade{position:sticky;bottom:0;left:0;right:0;height:28px;margin-top:-28px;background:linear-gradient(180deg,rgba(17,17,17,0),rgba(17,17,17,.92) 75%);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;font-size:10.5px;font-weight:700;color:#94a3b8;transition:opacity .15s ease}",
-    ".c5p-scroll-fade.at-end{opacity:0}",
+    /* v269 — «▾ 아래로 스크롤해서 더 보기» 는 스크롤 박스 바깥의 정상 플로우 안내(겹침 0) · 맨 아래 닿으면 자동 숨김 */
+    ".c5p-scroll-fade{display:flex;align-items:center;justify-content:center;height:26px;margin-top:2px;font-size:11px;font-weight:700;color:#94a3b8;pointer-events:none;transition:opacity .15s ease}",
+    ".c5p-scroll-fade.at-end{opacity:0;height:0;margin:0;overflow:hidden}",
+    /* v269 — 전체 N개 보기: «아래로 스크롤해서 더 보기» 처럼 가벼운 중앙 텍스트 버튼(목록 스크롤 영역 안 맨 아래 정상 플로우) */
+    ".c5p .c5p-morelink{display:flex;align-items:center;justify-content:center;width:100%;margin:0;padding:8px 14px;border:0;border-radius:0;background:transparent;color:#cbd5e1;font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none}",
+    "html body #app .c5p .c5p-morelink{height:auto;min-height:0}",
+    ".c5p .c5p-morelink:active{color:#f1f5f9}",
+    /* v269 — × 닫기: 스크롤 영역 바깥 아래 가운데 단독 컴팩트 빨간 버튼 */
+    ".c5p .c5p-closebtn{display:flex;align-items:center;justify-content:center;margin:8px auto 0;min-width:110px;width:fit-content;height:32px;min-height:0;padding:0 18px;border-radius:8px;border:1px solid rgba(220,38,38,.55);background:rgba(220,38,38,.16);color:#fca5a5;font-family:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none}",
+    "html body #app .c5p .c5p-closebtn{height:32px!important;min-height:0!important}",
+    ".c5p .c5p-closebtn:active{background:rgba(220,38,38,.24)}",
     ".c5p-evbar{display:flex;align-items:center;gap:6px;margin:4px 0 6px;min-width:0}",
     ".c5p-evlbl{flex:none;font-size:10px;color:#8b93a6;font-weight:700;margin-right:0}",
     /* v268 — 기준 선택: 보스 장비 프리셋·계산기 MVP 와 같은 슬림 캡슐 알약 세그먼트 바 */
@@ -6905,19 +6914,18 @@
     /* v241 — v214 에서 기간제(부티크 보스용 칭호 · 블랙 하트)를 이득과 무관하게 목록 끝에 늘 붙였던 강제 루프를 없앴어요.
        · 이제 기간제도 다른 후보와 같은 기준(실제 스펙·환산 이득 > 0)으로만 목록에 들어와요. */
     var isScroll = reveal > 5;
+    var hasMore = itemUnits.length > reveal;
     h.push('<div class="c5p-scroll-wrap">');
     h.push('<div class="c5p-list' + (isScroll ? " scroll" : "") + '">');
     for (i = 0; i < top.length; i++) h.push(renderPriceUnitRow(top[i], 0, goalKey));
+    if (hasMore) {
+      /* v269 — «전체 N개 보기» 는 목록 스크롤 영역 안 맨 아래 정상 플로우의 가벼운 중앙 텍스트 버튼(겹침 0) */
+      h.push('<button type="button" class="c5p-morelink" data-pk="more">▾ 전체 ' + itemUnits.length + '개 보기</button>');
+    }
     h.push("</div>");
     if (isScroll) h.push('<div class="c5p-scroll-fade" data-pk="fade">▾ 아래로 스크롤해서 더 보기</div>');
     h.push("</div>");
-    if (itemUnits.length > reveal) {
-      /* v139 (뮤즈 v138 P1) — «더보기 (6)» 처럼 괄호 숫자만 있으면 몇 개가 남았는지·전부인지 읽히지 않았어요.
-         누르면 전체가 보인다는 뜻으로 «전체 N개 보기» 로 적어요. */
-      h.push('<button type="button" class="c5p-more" data-pk="more">전체 ' +
-        itemUnits.length + "개 보기" + (reveal > 5 ? " (지금 " + reveal + "개 표시 중)" : "") + "</button>");
-    }
-    h.push('<button type="button" class="c5p-more" style="margin-top:4px;color:#94a3b8;border-style:solid;border-color:#2a2a2a" data-pk="close">✕ 닫기</button>');
+    h.push('<button type="button" class="c5p-closebtn" data-pk="close">× 닫기</button>');
     /* 무료 시드링 — 실버(1만점) 티어 보상 '특수반지 Lv.4 선택권'. 구매 추천에서 뺐다(P0)
        · v130: «시세표 시드링 줄과 같은 숫자»를 여기에도 적는다 — 두 곳 숫자가 달라 보이던 문제 */
     h.push('<div class="c5c-note">' + (gwName ? '· 시드링(리레·컨티)은 <b>옥션 시세</b> 그대로예요'
@@ -7041,7 +7049,7 @@
     if (gwName) h.push('<div class="c5c-note">· 시세는 <b>본 서버 옥션</b> 기준 실시간 조회 시세예요 — 일반 월드 장비 구매 판단에 그대로 쓰세요.</div>');
     /* 시세표 검색 — 접힌 표 바깥에 둔다(검색하면 표를 자동으로 펼침). 0건이면 바로 아래에 안내 */
     h.push('<div class="c5p-searchwrap">');
-    h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="시세표 검색 · 아이템 이름/별칭 (예: 마깃안 · 시드링 · 노작 · 크림슨 · 결정석 · 에테르넬)" autocomplete="off">');
+    h.push('<input type="search" class="c5p-search" data-pk="q" placeholder="시세표 검색 (예: 마깃안 · 시드링 · 노작)" autocomplete="off">');
     h.push('<div class="c5c-note c5p-nores" data-pk="nores" style="display:none">검색 결과가 없어요 — 이름 일부나 별칭(<b>마깃안</b>·<b>가엔링</b>·<b>트왈마</b>·<b>루컨마</b>·<b>파풀마</b>·<b>여명</b>·<b>시드링</b>·<b>노작</b>·<b>블랙 보조노작</b>·<b>크림슨</b>·<b>결정석</b>·<b>테라</b>·<b>에테르넬</b>)으로 다시 검색해 보세요. 띄어 쓴 단어는 <b>모두 들어 있는 줄</b>을 찾아요(예: <b>블랙 보조무기 상자 노작</b>). 별칭 표에 없는 이름은 <b>전체 시세표</b>에서 직접 찾아보세요.</div>');
     h.push('</div>');
     var allItems = priceItemsOf(d);   /* v130 — 표와 같은 목록(시드링 한 줄)으로 줄 수를 센다 */

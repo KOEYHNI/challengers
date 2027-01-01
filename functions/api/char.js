@@ -1,6 +1,6 @@
 const BASE = "https://open.api.nexon.com/maplestory/v1/";
 const CACHE_TTL = 180;
-const CACHE_PATH = "/__ch5_cache/v12/char";   /* v215 — title_presetN 빈 프리셋 2·3 → 1번 프리셋 칭호 연동 (v198: guild_skill 에 guild_noblesse_skill 4종도 합침 · v186: 칭호 만료 일시 포함) */
+const CACHE_PATH = "/__ch5_cache/v13/char";   /* v269 — soul_name 정규화(위대한 메이린의) · cut 0 유지 */   /* v215 — title_presetN 빈 프리셋 2·3 → 1번 프리셋 칭호 연동 (v198: guild_skill 에 guild_noblesse_skill 4종도 합침 · v186: 칭호 만료 일시 포함) */
 
 /* 넥슨 호출 타임아웃·재시도 (spec.js 와 같은 규칙) */
 const NX_TIMEOUT_MS = 8000;
@@ -393,6 +393,22 @@ function pickBoss(cands) {
   return best;
 }
 
+/* v269 — 소울 이름을 인게임 장비 툴팁 표기로 정규화해요.
+   · API soul_name 원문: "위대한 메이린 적용" · "위대한 데미안의 소울 적용" · "강력한 루시드의 소울" 등
+   · 인게임: 상단 "위대한 메이린의" · 하단 "위대한 메이린의 소울 적용" → 기본형은 항상 "…의" 로 끝나요
+   · 끝의 " 적용" / " 소울" 을 떼고, 끝이 "의" 가 아니면 "의" 를 붙여요("의의" 중복 방지) */
+function soulBaseName(s) {
+  let v = String(s == null ? "" : s).trim();
+  for (let k = 0; k < 3; k++) {
+    const before = v;
+    v = v.replace(/\s*적용\s*$/, "").replace(/\s*소울\s*$/, "").trim();
+    if (v === before) break;
+  }
+  if (!v) return "";
+  if (!/의$/.test(v)) v += "의";
+  return v;
+}
+
 function slimItems(rawItems) {
   const out = [];
   for (const it of rows(rawItems)) {
@@ -433,7 +449,7 @@ function slimItems(rawItems) {
     if (String(it.golden_hammer_flag || "") === "1" || it.golden_hammer_flag === true) row.gold = 1;
     /* v155 — 인게임 툴팁 색 분해용 예외 옵션·소울 */
     if (exc && Object.keys(exc).length) row.exc = exc;
-    if (it.soul_name) row.soul = [String(it.soul_name).replace("의 소울", "").trim(), it.soul_option || ""];
+    if (it.soul_name) row.soul = [soulBaseName(it.soul_name), it.soul_option || ""];
     const srl = intVal(it.special_ring_level);
     if (srl) row.srl = srl;
     for (const k of [
@@ -534,6 +550,8 @@ function publicItems(slim) {
     const row = {};
     for (const k of keep) {
       const v = it[k];
+      /* v269 — cut(가위 사용 가능 횟수)은 0 도 의미 있는 값이라 따로 남겨요(0회 포함) */
+      if (k === "cut") { if (v != null && v !== "") row.cut = v; continue; }
       if (v != null && v !== "" && v !== 0) row[k] = v;
     }
     out.push(row);

@@ -949,7 +949,7 @@
     ".c5lk-chip.none{color:#8b93a6;border-style:dashed}",
     ".c5lk-note{font-size:9.5px;color:#8b93a6;line-height:1.4}",
     /* v268 — 정적 제목 줄(쉐브론·아코디언·클릭 접기 없음) */
-    ".c5bo-sec>.c5bo-hd{padding:0 2px;display:flex;align-items:center;gap:7px;margin:8px 0 0}",
+    ".c5bo-sec>.c5bo-hd{padding:0 2px;display:flex;align-items:center;gap:7px;margin:8px 0 4px}",
     ".c5bo-sec>.c5bo-bd{padding:8px 0 0}",
     /* 넓은 화면 — 같은 높이 유지, 글자만 키워 가독성 확보 */
     "@media(min-width:720px){.c5bo-f>.c5bo-fl{font-size:12px}.c5bo-in,.c5bo-cell,.c5bo-out{font-size:12.5px}.c5bo-th{font-size:12px}.c5bo-f .c5dd-btn{font-size:12px!important}.c5bo-ck{font-size:12.5px}.c5bo-tab{font-size:12px}}",
@@ -2634,7 +2634,7 @@
         + '</div>';
     }
     h += '</div>';
-    h += note("요구 환산 = <b>보스 380 · 20분 제한 · 솔플 최소컷(100%)</b> 기준 헥사환산(maplescouter 12-20 교정)<br>"
+    h += note("요구 환산 = <b>보스 380 · 20분 제한 · 솔플 최소컷(100%)</b> 기준 헥사환산<br>"
       + "<b>적용중인 보스 시간 : 20분</b> · 카드 위 숫자 = 레벨·포스 반영 <b>적용 헥사환산</b> · 아래 % = 보스컷 배율(내 헥사환산 기준)<br>"
       + "· <b>배율 낮은 순</b> 정렬 · <b>내 기준보기</b> = 15%~1000% 구간 · <b>전체 보기</b> = 모든 보스 · <b>데스티니/유챔 확인</b> = 데스티니·챔피언 보스 포함<br>"
       + "· <b>LV</b> 레벨로 인한 데미지 손실 · <b>S</b> 해당 지역 심볼이 최고 레벨이 아님 · <b>F</b> 포스로 인한 데미지 손실 · <b>N</b> 보스 배율 변경<br>"

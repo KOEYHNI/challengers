@@ -1234,8 +1234,8 @@ var ROAD_CSS = [
 
 var HO_CSS = [
 /* v268 — 사냥 세팅 최적화는 일반 <section> 정적 제목 줄(쉐브론·아코디언·클릭 접기 없음) · 바로 아래 다크 라운드 카드에 중앙 버튼 */
-".c5ho-acc{border:0;border-radius:0;background:transparent;margin:8px 0 0;overflow:visible}",
-".c5ho-hd{display:flex;align-items:center;gap:8px;min-width:0;padding:0 2px}",
+".c5ho-acc{border:0;border-radius:0;background:transparent;margin:10px 0 0;overflow:visible}",
+".c5ho-hd{display:flex;align-items:center;gap:8px;min-width:0;padding:0 2px;margin:0 0 4px}",
 ".c5ho-ah{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;flex:1 1 auto}",
 ".c5ho-ah b{font-size:12px;font-weight:800;color:#eef1f7;letter-spacing:-.02em}",
 ".c5ho-as{font-size:10px;color:#8b93a6}",

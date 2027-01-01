@@ -1845,7 +1845,7 @@
   function minimalCard(){
     var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
       + '<div class="c5d-mincard">'
-      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=268" alt="메이플 가이드" aria-hidden="true">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=269" alt="메이플 가이드" aria-hidden="true">'
       + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
       + '<div class="c5d-minform">'
       + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'
@@ -6043,6 +6043,7 @@
     ".c5d-eqt-grade{font-size:11.5px;font-weight:500;color:#9ca3af;margin-top:1px}",
     ".c5d-eqt-grade.g-leg{color:#4ade80}.c5d-eqt-grade.g-uniq{color:#facc15}.c5d-eqt-grade.g-epic{color:#c084fc}.c5d-eqt-grade.g-rare{color:#60a5fa}.c5d-eqt-grade.g-normal{color:#9ca3af}",
     ".c5d-eqt-cut{font-size:12px;font-weight:700;color:#fb923c;margin-top:5px;text-align:center;letter-spacing:-.01em}",
+    ".c5d-eqt-cut-none{color:#9aa3b8;font-weight:600}",
     ".c5d-eqt-iconrow{display:flex;align-items:flex-end;gap:10px;margin:2px 0 6px}",
     ".c5d-eqt-ico{position:relative;width:64px;height:64px;flex:0 0 64px;box-sizing:border-box;border-radius:10px;overflow:hidden;background:linear-gradient(145deg,#b8c0cc 0%,#7d8594 52%,#59606e 100%);border:2px solid #8b93a1;box-shadow:inset 0 1px 2px rgba(255,255,255,.6),inset 0 -2px 4px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:4px}",
     ".c5d-eqt-ico:before{content:'';position:absolute;left:-30%;top:-70%;width:64%;height:240%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.30),rgba(255,255,255,0));transform:rotate(24deg);pointer-events:none}",
@@ -9378,9 +9379,31 @@
   function eqGradeChar(g) { return EQ_POT_CHAR[eqGradeKey(g)] || ''; }
   function eqNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function eqIconSrc(u) { u = String(u || ''); return u ? ("api/img?url=" + encodeURIComponent(u)) : ""; }
+  /* v269 — 소울 이름을 인게임 툴팁 표기(항상 '…의')로 맞춰요.
+     · API 원문 "위대한 메이린 적용" · "위대한 데미안의 소울 적용" · "강력한 루시드의 소울"
+     · 상단 "위대한 메이린의" · 하단 "위대한 메이린의 소울 적용" — '적용' 중복·'의의' 중복 0 */
+  function eqSoulBase(s) {
+    var v = String(s == null ? '' : s).trim(), i, before;
+    for (i = 0; i < 3; i++) {
+      before = v;
+      v = v.replace(/\s*적용\s*$/, '').replace(/\s*소울\s*$/, '').trim();
+      if (v === before) break;
+    }
+    if (!v) return '';
+    if (!/의$/.test(v)) v += '의';
+    return v;
+  }
   function eqItemOfNamed(items, names) {
     var list = items || [], i, j;
     for (j = 0; j < names.length; j++) for (i = 0; i < list.length; i++) if (String((list[i] || {}).slot || '') === names[j]) return list[i];
+    /* v269 — API 가 보조무기를 '아스트라' 슬롯으로 내려도 보조무기 칸에 표시되게 폴백 */
+    for (j = 0; j < names.length; j++) {
+      if (names[j] !== '보조무기') continue;
+      for (i = 0; i < list.length; i++) {
+        var _it = list[i] || {};
+        if (String(_it.slot || '') === '아스트라' || String(_it.name || '').indexOf('아스트라 ') === 0) return _it;
+      }
+    }
     return null;
   }
   /* 스타포스 최대 별 수 — 0 이면 스타포스 강화 자체가 없는 장비(빈 별 줄도 그리지 않아요).
@@ -9405,7 +9428,8 @@
     var slot = String(it.slot || ''), part = String(it.part || '');
     if (st <= 0) {
       if (slot === '뱃지' || slot === '훈장' || slot === '포켓 아이템' || slot === '엠블렘') return 0;
-      if (slot === '보조무기' && part.indexOf('방패') < 0) return 0;
+      /* v269 — 아스트라 보조무기는 방패가 아니어도 스타포스 가능(최종 성장 30성) → 빈 별 줄 표시 */
+      if (slot === '보조무기' && part.indexOf('방패') < 0 && nm.indexOf('아스트라 ') !== 0) return 0;
       if (slot === '예비 특수 반지') return 0;
     }
     var lv = eqNum(it.lv);
@@ -9785,13 +9809,20 @@
     var pg = String(it.pot || '노멀');
     var gk = eqGradeKey(it.pot), cls = gk ? ' g-' + gk : ' g-normal';
     var soul = (it.soul && it.soul.length) ? it.soul : null;
+    var soulBase = (soul && soul[0]) ? eqSoulBase(soul[0]) : '';
     var h = '<div class="c5d-eqt-top">';
     var stars = eqStarsHtml(star, maxStar);
     if (stars) h += stars;
-    if (soul && soul[0]) h += '<div class="c5d-eqt-soul">' + esc(soul[0]) + '</div>';
+    if (soulBase) h += '<div class="c5d-eqt-soul">' + esc(soulBase) + '</div>';
     h += '<div class="c5d-eqt-name">' + esc(it.name || '') + (up > 0 ? ' (+' + up + ')' : '') + (srl ? ' Lv.' + srl : '') + '</div>';
     h += '<div class="c5d-eqt-grade' + cls + '">(' + esc(pg) + ' 아이템)</div>';
-    if (cut != null && cut !== '' && Number(cut) < 100) h += '<div class="c5d-eqt-cut">가위 사용 잔여 횟수 : ' + esc(String(cut)) + '</div>';
+    /* v269 — 가위 사용 가능 횟수(cuttable_count): 0~254 는 잔여 횟수 · 255 는 API 규칙상 '교환 불가/가위 횟수 없음' */
+    if (cut != null && cut !== '' && isFinite(Number(cut))) {
+      var cutN = Number(cut);
+      h += (cutN >= 255)
+        ? '<div class="c5d-eqt-cut c5d-eqt-cut-none">교환 불가 · 가위 사용 불가</div>'
+        : '<div class="c5d-eqt-cut">가위 사용 잔여 횟수 : ' + esc(String(cutN)) + '</div>';
+    }
     h += '</div>';
     /* 아이콘(은빛 베벨 박스 · 등급 테두리) + 부위 알약 뱃지 + 요구 레벨 */
     h += '<div class="c5d-eqt-iconrow">';
@@ -9811,8 +9842,8 @@
     for (i = 0; i < 3; i++) { if (it[pk[i]]) pots.push(it[pk[i]]); if (it[qk[i]]) apots.push(it[qk[i]]); }
     h += eqPotBlockHtml(it, '잠재능력', pots);
     h += eqPotBlockHtml(it, '에디셔널 잠재능력', apots);
-    if (soul && soul[0]) {
-      h += '<div class="c5d-eqt-dash"></div><div class="c5d-eqt-soulline">' + esc(soul[0]) + ' 소울 적용</div>'
+    if (soulBase) {
+      h += '<div class="c5d-eqt-dash"></div><div class="c5d-eqt-soulline">' + esc(soulBase) + ' 소울 적용</div>'
         + (soul[1] ? '<div class="c5d-eqt-line"><i class="c5d-eqt-bul"></i><span>' + esc(soul[1]) + '</span></div>' : '');
     }
     h += '<div class="c5d-eqt-foot"><button type="button" class="c5d-eqt-closebtn" onclick="if(window.C5_TAB_DASH&&window.C5_TAB_DASH.eqTipClose)window.C5_TAB_DASH.eqTipClose()">닫기</button></div>';
@@ -10267,6 +10298,8 @@
     eqDescHtml: eqDescHtml,
     eqTooltipHtml: eqTooltipHtml,
     eqMaxStar: eqMaxStar,
+    eqSoulBase: eqSoulBase,   /* v269 — 소울명 정규화(…의) 테스트·검증용 */
+    eqGridModel: eqGridModel, /* v269 — 7×6 슬롯 모델(아스트라 보조무기 폴백) 테스트용 */
     eqNoPotItem: eqNoPotItem,
     eqNoScrollItem: eqNoScrollItem,
     eqStarsHtml: eqStarsHtml,

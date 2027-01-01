@@ -39,7 +39,7 @@ NEXON_KEY = (
     "9fb6017f155e789f55281d7b576931b6"
 )
 
-CACHE_VER = "ch5-v17"         # v215: 프리셋 2·3 빈 칭호 → 1번 프리셋 칭호 연동 · v198: guild_skill 에 guild_noblesse_skill 4종 패시브 합침 · v186: 칭호 만료 일시(date_option_expire·date_expire) 포함
+CACHE_VER = "ch5-v18"         # v269: soul_name 정규화(…의) · cut 0 유지 · v215: 프리셋 2·3 빈 칭호 → 1번 프리셋 칭호 연동 · v198: guild_skill 에 guild_noblesse_skill 4종 패시브 합침 · v186: 칭호 만료 일시(date_option_expire·date_expire) 포함
 CACHE_TTL = int(os.environ.get("CH5_CACHE_TTL", "900"))
 DATA_DIR = os.environ.get("DATA_DIR") or os.getcwd()
 
@@ -461,6 +461,24 @@ def _pick_boss(cands):
     return best
 
 
+def _soul_base_name(s):
+    """v269 — soul_name 을 인게임 툴팁 표기(항상 '…의')로 정규화.
+    "위대한 메이린 적용" · "위대한 데미안의 소울 적용" · "강력한 루시드의 소울" → "…의"
+    끝의 ' 적용' / ' 소울' 을 떼고 '의' 가 없으면 붙인다('의의' 중복 방지)."""
+    v = str(s or "").strip()
+    for _ in range(3):
+        before = v
+        v = re.sub(r"\s*적용\s*$", "", v)
+        v = re.sub(r"\s*소울\s*$", "", v).strip()
+        if v == before:
+            break
+    if not v:
+        return ""
+    if not v.endswith("의"):
+        v += "의"
+    return v
+
+
 def _slim_items(raw_items):
     """채점용 슬림 아이템 — total(총옵션) · 잠재 줄(p1~q3) 포함."""
     out = []
@@ -504,7 +522,7 @@ def _slim_items(raw_items):
         try:
             _soul = it.get("soul_name") or ""
             if _soul:
-                row["soul"] = [str(_soul).replace("의 소울", "").strip(), it.get("soul_option") or ""]
+                row["soul"] = [_soul_base_name(_soul), it.get("soul_option") or ""]
         except Exception:
             pass
         srl = _int(it.get("special_ring_level"))
@@ -624,7 +642,11 @@ def _public_items(slim):
             "date_option_expire", "date_expire")
     out = []
     for it in (slim or []):
-        out.append({k: it.get(k) for k in keep if it.get(k) not in (None, "", 0)})
+        row = {k: it.get(k) for k in keep if it.get(k) not in (None, "", 0)}
+        # v269 — cut(가위 사용 가능 횟수)은 0 도 의미 있는 값이라 따로 유지
+        if it.get("cut") is not None and it.get("cut") != "":
+            row["cut"] = it.get("cut")
+        out.append(row)
     return out
 
 
