@@ -5466,7 +5466,12 @@ const CLASS_COEF_RECON = {
     var useNo = String((hpk && hpk.no) || hs.use_preset_no || '1');
     var hrows = (hpk && hpk.rows && hpk.rows.length) ? hpk.rows : (hs['hyper_stat_preset_' + useNo] || []);
     var hyper = hyperMap(hrows, ci);
-    var unionList = (ur.union_state_stat && ur.union_state_stat.length) ? ur.union_state_stat : [];
+    /* v263 — 사냥용 유니온·어빌리티·장비 프리셋 자동 선택(PRESET_AUTO) */
+    var PA = DK.PRESET_AUTO || null, upk = null, apk = null, epk = null;
+    try { upk = PA && PA.pickUnion ? PA.pickUnion(d, od, 'hunt') : null; } catch (eUP) {}
+    try { apk = PA && PA.pickAbility ? PA.pickAbility(d, od, 'hunt') : null; } catch (eAP) {}
+    try { epk = PA && PA.pickEquip ? PA.pickEquip(d, od, 'hunt') : null; } catch (eEP) {}
+    var unionList = (upk && upk.lines && upk.lines.length && !upk.empty) ? upk.lines : ((ur.union_state_stat && ur.union_state_stat.length) ? ur.union_state_stat : []);
     var union = unionCellsFromState(unionList, ci);
     var unionCells = Number(ur.union_max_point) || union.total || 0;
     var hasUnion = union.total > 0 || unionCells > 0;
@@ -5492,7 +5497,11 @@ const CLASS_COEF_RECON = {
       hyper: hyper, union: union, hasUnion: hasUnion,
       /* v261 — 자동으로 불러온 프리셋 번호(캡션용) · 사냥 링크 프리셋 링크 목록 */
       hyperPresetNo: Number(useNo) || 1, hyperPresetAuto: !!(hpk && hpk.auto),
-      linkPresetNo: lpk && lpk.no ? lpk.no : 0, linkPresetAuto: !!(lpk && lpk.auto), links: lpk ? (lpk.links || []) : []
+      linkPresetNo: lpk && lpk.no ? lpk.no : 0, linkPresetAuto: !!(lpk && lpk.auto), links: lpk ? (lpk.links || []) : [],
+      /* v263 — 자동 선택된 유니온·어빌리티·장비 프리셋(캡션 배지용) */
+      unionPresetNo: (upk && upk.no) || 0, unionPresetAuto: !!(upk && upk.auto),
+      abilityPresetNo: (apk && apk.no) || 0, abilityPresetAuto: !!(apk && apk.auto),
+      equipPresetNo: (epk && epk.no) || 0, equipPresetAuto: !!(epk && epk.auto)
     };
   }
 
@@ -5576,6 +5585,12 @@ const CLASS_COEF_RECON = {
     }
     if (incH) hOpt.exp = expLv; else hOpt = cloneZero(zeroH);
     if (incU) uOpt.exp = expCell; else uOpt = cloneZero(zeroU);
+    /* v263 — 개선폭 0.5% 미만이면 기존 배분 유지(보스 최적화와 같은 공통 규칙) */
+    var KEEP_EPS = 0.005;
+    if (incU) { var iBaseU = score(model, hOn ? hOpt : zeroH, u0, h0, u0); var gU = iBaseU > 0 ? score(model, hOn ? hOpt : zeroH, uOpt, h0, u0) / iBaseU - 1 : 0; if (!(gU >= KEEP_EPS)) uOpt = u0; }
+    if (incH) { var iBaseH = score(model, h0, uOn ? uOpt : zeroU, h0, u0); var gH = iBaseH > 0 ? score(model, hOpt, uOn ? uOpt : zeroU, h0, u0) / iBaseH - 1 : 0; if (!(gH >= KEEP_EPS)) hOpt = h0; }
+    if (incH) hOpt.exp = expLv;
+    if (incU) uOpt.exp = expCell;
 
     var dCur = incH || incU ? score(model, h0, u0, h0, u0) : score(model, zeroH, zeroU, zeroH, zeroU);
     var dOpt = score(model, hOn ? hOpt : zeroH, uOn ? uOpt : zeroU, h0, u0);
@@ -5728,56 +5743,53 @@ const CLASS_COEF_RECON = {
     function val(u) { return score(model, hOpt, u, h, u0); }
     var uBase = Object.assign({}, base, { exp: expCell });
     var s0 = val(uBase) || 1e-30;
+    /* v263 — 보스 유니온과 같은 공통 규칙: 부스탯(sub·sub2)은 입력값 고정 · 남는 칸은 벞지로 · 동률이면 적게 쓰는 쪽 */
+    var fixSub = Math.max(0, Math.min(caps.sub, Math.round(Number(u0.sub) || 0)));
+    var fixSub2 = ci.sub2 ? Math.max(0, Math.min(caps.sub2, Math.round(Number(u0.sub2) || 0))) : 0;
+    var mind = Math.max(0, budget - fixSub - fixSub2);
+    var uFix = Object.assign({}, uBase, { sub: fixSub, sub2: fixSub2 });
     var groups = [];
-    /* 그룹1: 스탯 */
+    /* 그룹1: 주스탯 */
     var g1 = {};
-    var cM = caps.main, cS = caps.sub, c2 = caps.sub2;
-    if (ci.sub2) {
-      for (var a = 0; a <= cM; a++) for (var b = 0; b <= cS; b++) for (var d = 0; d <= c2; d++) {
-        var cost = a + b + d; if (cost > budget) continue;
-        var v = Math.log(val(Object.assign({}, uBase, { main: a, sub: b, sub2: d })) / s0);
-        if (!g1[cost] || v > g1[cost][0] + 1e-12) g1[cost] = [v, a, b, d];
-      }
-    } else {
-      for (var a2 = 0; a2 <= cM; a2++) for (var b2 = 0; b2 <= cS; b2++) {
-        var cost2 = a2 + b2; if (cost2 > budget) continue;
-        var v2 = Math.log(val(Object.assign({}, uBase, { main: a2, sub: b2 })) / s0);
-        if (!g1[cost2] || v2 > g1[cost2][0] + 1e-12) g1[cost2] = [v2, a2, b2, 0];
-      }
+    for (var a2 = 0; a2 <= caps.main; a2++) {
+      if (a2 > mind) break;
+      g1[a2] = [Math.log(val(Object.assign({}, uFix, { main: a2 })) / s0), a2];
     }
     groups.push({ kind: 'stat', tab: g1 });
     /* 그룹2: 크확·크뎀 */
     var g2 = {};
     for (var a3 = 0; a3 <= caps.criRate; a3++) for (var b3 = 0; b3 <= caps.criDmg; b3++) {
-      var cost3 = a3 + b3; if (cost3 > budget) continue;
-      var v3 = Math.log(val(Object.assign({}, uBase, { criRate: a3, criDmg: b3 })) / s0);
+      var cost3 = a3 + b3; if (cost3 > mind) continue;
+      var v3 = Math.log(val(Object.assign({}, uFix, { criRate: a3, criDmg: b3 })) / s0);
       if (!g2[cost3] || v3 > g2[cost3][0] + 1e-12) g2[cost3] = [v3, a3, b3];
     }
     groups.push({ kind: 'crit', tab: g2 });
     /* 그룹3: 일몹 */
     var g3 = {};
     for (var n3 = 0; n3 <= caps.normal; n3++) {
-      if (n3 > budget) break;
-      g3[n3] = [Math.log(val(Object.assign({}, uBase, { normal: n3 })) / s0), n3];
+      if (n3 > mind) break;
+      g3[n3] = [Math.log(val(Object.assign({}, uFix, { normal: n3 })) / s0), n3];
     }
     groups.push({ kind: 'norm', tab: g3 });
     /* 그룹4: 공마 */
     var g4 = {};
     for (var k4 = 0; k4 <= caps.atk; k4++) {
-      if (k4 > budget) break;
-      g4[k4] = [Math.log(val(Object.assign({}, uBase, { atk: k4 })) / s0), k4];
+      if (k4 > mind) break;
+      g4[k4] = [Math.log(val(Object.assign({}, uFix, { atk: k4 })) / s0), k4];
     }
     groups.push({ kind: 'atk', tab: g4 });
-    var res = combine2(groups, budget);
+    var res = combine2(groups, mind);
     var out = Object.assign({}, base, { exp: expCell });
-    out.main = res.stat[1]; out.sub = res.stat[2]; out.sub2 = res.stat[3] || 0;
+    out.main = res.stat[1]; out.sub = fixSub; out.sub2 = fixSub2;
     out.criRate = res.crit[1]; out.criDmg = res.crit[2];
     out.normal = res.norm[1]; out.atk = res.atk[1];
     var used = out.main + out.sub + out.sub2 + out.criRate + out.criDmg + out.normal + out.atk;
-    var left = budget - used;
-    var ign = Math.min(caps.ignore, Math.max(0, left));
-    out.ignore = ign;
-    out.buff = 0;
+    var left = Math.max(0, budget - used);
+    out.buff = Math.min(caps.buff || 0, left); left -= out.buff;
+    out.ignore = Math.min(caps.ignore, left); left -= out.ignore;
+    /* 남는 칸: 상한 여유가 있으면 부스탯으로 마저 채움 */
+    var addSub = Math.min(Math.max(0, caps.sub - fixSub), left); out.sub += addSub; left -= addSub;
+    var addSub2 = Math.min(Math.max(0, (caps.sub2 || 0) - fixSub2), left); out.sub2 += addSub2; left -= addSub2;
     out.total = sumUnionCells(out) + out.exp;
     return out;
   }
@@ -5803,7 +5815,8 @@ const CLASS_COEF_RECON = {
     var bestC = -1, bestV = -1e30;
     for (var cc = 0; cc <= budget; cc++) {
       var vv = dp[n][cc];
-      if (vv > bestV + 1e-12 || (Math.abs(vv - bestV) <= 1e-12 && cc > bestC)) { bestV = vv; bestC = cc; }
+      /* v263 — 값이 같으면 적게 쓰는 쪽 */
+      if (vv > bestV + 1e-12 || (Math.abs(vv - bestV) <= 1e-12 && cc < bestC)) { bestV = vv; bestC = cc; }
     }
     var out = {}; var c = bestC;
     for (var g = n; g >= 1; g--) {
@@ -6155,7 +6168,8 @@ const CLASS_COEF_RECON = {
     var bestC = 0, bestV = -1e30;
     for (var cc = 0; cc <= budget; cc++) {
       var vv = dp[n][cc];
-      if (vv > bestV + 1e-12 || (Math.abs(vv - bestV) <= 1e-12 && cc > bestC)) { bestV = vv; bestC = cc; }
+      /* v263 — 값이 같으면 적게 쓰는 쪽(남는 칸은 벞지로) */
+      if (vv > bestV + 1e-12 || (Math.abs(vv - bestV) <= 1e-12 && cc < bestC)) { bestV = vv; bestC = cc; }
     }
     var out = {}, c = bestC;
     for (var g = n; g >= 1; g--) {
@@ -6196,6 +6210,11 @@ const CLASS_COEF_RECON = {
     }
     if (!incH) hOpt = zeroH;
     if (!incU) uOpt = zeroU;
+    /* v263 — 개선폭이 0.5% 미만이면 기존 배분 유지(maplescouter 도 같은 입력에서 기존 배분을 돌려줌 · 다꺼 하이퍼 +0.275% 같은 미세 재배치는 만들지 않음)
+     *  유니온(벞지 여유 칸) 먼저, 그 다음 하이퍼 순으로 각 블록의 순수 기여를 재고 작으면 입력값으로 되돌림 */
+    var KEEP_EPS = 0.005;
+    if (incU) { var iBaseU = F(hOpt, u0, pOpt, l0); var gU = iBaseU > 0 ? F(hOpt, uOpt, pOpt, l0) / iBaseU - 1 : 0; if (!(gU >= KEEP_EPS)) uOpt = u0; }
+    if (incH) { var iBaseH = F(h0, uOpt, pOpt, l0); var gH = iBaseH > 0 ? F(hOpt, uOpt, pOpt, l0) / iBaseH - 1 : 0; if (!(gH >= KEEP_EPS)) hOpt = h0; }
     var dCur = F(h0, u0, p0, l0), dOpt = F(hOpt, uOpt, pOpt, l0);
     var eff = dCur > 0 ? (dOpt / dCur - 1) * 100 : 0;
     return { hyper: hOpt, union: uOpt, potion: pOpt, effPct: eff, atkBudgetH: budgetH };
@@ -6256,46 +6275,49 @@ const CLASS_COEF_RECON = {
     function F(u) { return dealDelta(m, { hyper: h, union: u, potion: p, links: links, champ: base.champ }, base, def); }
     var s0 = F(zero) || 1e-30;
     function lg(u) { return Math.log(F(u) / s0); }
+    /* v263 — maplescouter 유니온 최적화와 정합(다꺼: 벞지 29→0·DEX 0→15·크확 0→14 로 갈리던 원인 수정):
+     *  · 부스탯(sub·sub2)은 최적화 대상에서 빼고 입력값 그대로 고정 — 주스탯 15칸이 상한이어도 나머지를 부스탯으로 옮기지 않음
+     *  · 벞지(buff)는 딜 계산 밖의 여유 칸 — 최적화 뒤 남는 칸은 벞지로 그대로 돌려주고, 크확 등이 부족할 때만 꺼내 씀
+     *  · 값이 같으면 적게 쓰는 쪽을 골라(combine 동률 규칙) 0 이득인 칸을 억지로 채우지 않음 */
+    var fixSub = Math.max(0, Math.min(caps.sub, Math.round(Number(inp.union.sub) || 0)));
+    var fixSub2 = m.ci.sub2 ? Math.max(0, Math.min(caps.sub2, Math.round(Number(inp.union.sub2) || 0))) : 0;
+    var mind = Math.max(0, budget - fixSub - fixSub2);
     var groups = [];
     var g1 = {};
-    if (m.ci.sub2) {
-      for (var a = 0; a <= caps.main; a++) for (var b = 0; b <= caps.sub; b++) for (var c = 0; c <= caps.sub2; c++) {
-        var cost = a + b + c; if (cost > budget) continue;
-        var v = lg(Object.assign({}, zero, { main: a, sub: b, sub2: c }));
-        if (!g1[cost] || v > g1[cost][0] + 1e-12) g1[cost] = [v, a, b, c];
-      }
-    } else {
-      for (var a2 = 0; a2 <= caps.main; a2++) for (var b2 = 0; b2 <= caps.sub; b2++) {
-        var cost2 = a2 + b2; if (cost2 > budget) continue;
-        var v2 = lg(Object.assign({}, zero, { main: a2, sub: b2 }));
-        if (!g1[cost2] || v2 > g1[cost2][0] + 1e-12) g1[cost2] = [v2, a2, b2, 0];
-      }
+    for (var a2 = 0; a2 <= caps.main; a2++) {
+      if (a2 > mind) break;
+      g1[a2] = [lg(Object.assign({}, zero, { sub: fixSub, sub2: fixSub2, main: a2 })), a2];
     }
     groups.push({ kind: 'stat', tab: g1 });
     var g2 = {};
     for (var a3 = 0; a3 <= caps.criRate; a3++) for (var b3 = 0; b3 <= caps.criDmg; b3++) {
-      var cost3 = a3 + b3; if (cost3 > budget) continue;
-      var v3 = lg(Object.assign({}, zero, { criRate: a3, criDmg: b3 }));
+      var cost3 = a3 + b3; if (cost3 > mind) continue;
+      var v3 = lg(Object.assign({}, zero, { sub: fixSub, sub2: fixSub2, criRate: a3, criDmg: b3 }));
       if (!g2[cost3] || v3 > g2[cost3][0] + 1e-12) g2[cost3] = [v3, a3, b3];
     }
     groups.push({ kind: 'crit', tab: g2 });
     var g3 = {};
-    for (var a4 = 0; a4 <= caps.ignore; a4++) { if (a4 > budget) break; g3[a4] = [lg(Object.assign({}, zero, { ignore: a4 })), a4]; }
+    for (var a4 = 0; a4 <= caps.ignore; a4++) { if (a4 > mind) break; g3[a4] = [lg(Object.assign({}, zero, { sub: fixSub, sub2: fixSub2, ignore: a4 })), a4]; }
     groups.push({ kind: 'ign', tab: g3 });
     var g4 = {};
-    for (var a5 = 0; a5 <= caps.boss; a5++) { if (a5 > budget) break; g4[a5] = [lg(Object.assign({}, zero, { boss: a5 })), a5]; }
+    for (var a5 = 0; a5 <= caps.boss; a5++) { if (a5 > mind) break; g4[a5] = [lg(Object.assign({}, zero, { sub: fixSub, sub2: fixSub2, boss: a5 })), a5]; }
     groups.push({ kind: 'boss', tab: g4 });
     var g5 = {};
-    for (var a6 = 0; a6 <= caps.atk; a6++) { if (a6 > budget) break; g5[a6] = [lg(Object.assign({}, zero, { atk: a6 })), a6]; }
+    for (var a6 = 0; a6 <= caps.atk; a6++) { if (a6 > mind) break; g5[a6] = [lg(Object.assign({}, zero, { sub: fixSub, sub2: fixSub2, atk: a6 })), a6]; }
     groups.push({ kind: 'atk', tab: g5 });
-    var res = combine(groups, budget);
+    var res = combine(groups, mind);
     var out = Object.assign({}, zero);
-    out.main = res.stat[1]; out.sub = res.stat[2]; out.sub2 = res.stat[3] || 0;
+    out.main = res.stat[1]; out.sub = fixSub; out.sub2 = fixSub2;
     out.criRate = res.crit[1]; out.criDmg = res.crit[2];
     out.ignore = res.ign[1]; out.boss = res.boss[1]; out.atk = res.atk[1];
     var used = out.main + out.sub + out.sub2 + out.criRate + out.criDmg + out.ignore + out.boss + out.atk;
-    out.buff = Math.min(caps.buff || 0, Math.max(0, budget - used));
-    out.total = used + out.buff;
+    /* 남는 칸: 벞지 → (상한 여유가 있으면) 부스탯 → 방무 순으로 채워 미사용 칸이 남지 않게 */
+    var left = Math.max(0, budget - used);
+    out.buff = Math.min(caps.buff || 0, left); left -= out.buff;
+    var addSub = Math.min(Math.max(0, caps.sub - out.sub), left); out.sub += addSub; left -= addSub;
+    var addSub2 = Math.min(Math.max(0, (caps.sub2 || 0) - out.sub2), left); out.sub2 += addSub2; left -= addSub2;
+    var addIgn = Math.min(Math.max(0, caps.ignore - out.ignore), left); out.ignore += addIgn; left -= addIgn;
+    out.total = used + out.buff + addSub + addSub2 + addIgn;
     return out;
   }
 
@@ -6576,7 +6598,8 @@ const CLASS_COEF_RECON = {
     var union = unionCells(ulist, ci);
     var unionCellsN = Number((d.union_raider || {}).union_max_point) || union.total || 0;
     var critW = Number(st['크리티컬 확률']); if (!isFinite(critW)) critW = 100;
-    var statCrit = Math.round(critW + (Number(ci.c.criRate) || 0));
+    /* v263 — 전투시 크확 기본값은 100 상한(maplescouter 보스세팅 최적화 기본값과 같음 · 스탯창이 116%여도 100에서 시작) */
+    var statCrit = Math.min(100, Math.max(0, Math.round(critW + (Number(ci.c.criRate) || 0))));
     var drink = (d.drink && (d.drink.effect || ((d.drink.lines || [])[0] || {}).effect)) || '';
     var potion = potionLevels(drink);
     var hexa380 = od.hexa != null ? Number(od.hexa) : 0;
@@ -6592,6 +6615,10 @@ const CLASS_COEF_RECON = {
       }).filter(function (x) { return x && x.name; });
     } catch (eL) {}
     var hexa = hexaOfCores((d.hexa_stat || {}).cores || []);
+    /* v263 — 보스용 자동 선택 프리셋 번호(캡션 배지): 하이퍼·링크는 LINK_OPT, 유니온·어빌리티·장비는 RECON 보스 조합(pick) 그대로 */
+    var PA = DK.PRESET_AUTO || null, abPickNo = 0, eqPickNo = 0;
+    try { abPickNo = (pick.ab != null ? Number(pick.ab) : 0) || ((PA && PA.pickAbility) ? PA.pickAbility(d, od, 'boss').no : 0); } catch (eAB) {}
+    try { eqPickNo = (pick.eq != null ? Number(pick.eq) : 0) || ((PA && PA.pickEquip) ? PA.pickEquip(d, od, 'boss').no : 0); } catch (eEQ) {}
     return {
       defense: def, defenseAuto: true, level: Number(d.level) || 0, statCrit: statCrit, crit: statCrit,
       arcTarget: 0, exclude: 0, unionCells: unionCellsN,
@@ -6600,8 +6627,9 @@ const CLASS_COEF_RECON = {
       hyper: hyper, union: union, basePotion: potion, potion: potion, links: links,
       hexa: hexa, hexaCoreCount: hexa.length || 3, champCoins: 0,
       wLines: [], sLines: [],
-      /* v261 — 자동으로 불러온 프리셋 번호(캡션용) */
+      /* v261 — 자동으로 불러온 프리셋 번호(캡션용) · v263 유니온·어빌리티·장비 배지 추가 */
       hyperPresetNo: hIdx, hyperPresetAuto: true, linkPresetNo: lno, linkPresetAuto: true,
+      unionPresetNo: urIdx, unionPresetAuto: true, abilityPresetNo: abPickNo, abilityPresetAuto: true, equipPresetNo: eqPickNo, equipPresetAuto: true,
       chef: { exitW: 0, exitS: 0, fix: '고정X', weaponKind: '제네시스', reLe: 4, conLe: 4, addBoss: 0, addAtk: 0, addIgnore: 0 }
     };
   }
@@ -6979,5 +7007,218 @@ const CLASS_COEF_RECON = {
     pickLink: pickLink, poolLinks: poolLinks, recommend: recommend, chipStatus: chipStatus,
     ownedLinkNames: ownedLinkNames, linkDelta: linkDelta, effCtx: effCtx, marginalScore: marginalScore,
     hyperRaw: hyperRaw, hyperLevels: hyperLevels, hyperScore: hyperScore, pickHyper: pickHyper, hyperEquippedNo: hyperEquippedNo
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/*! v263 — DK.PRESET_AUTO: 최적화 5종 프리셋 자동 선택(하이퍼·링크는 v261 LINK_OPT 그대로 + 유니온·어빌리티·장비 추가)
+ *  · 유니온  : /api/char union_presets·union_raider.union_state_stat_preset(1~5+) · spec payload fallback
+ *              보스 = 보공·방무·크뎀 점수 최고(크확 제외 · 벞지 소량 가점) / 사냥 = 경험치·일몹 데미지·크확 점수 최고
+ *  · 어빌리티: /api/char ability_presets · spec payload ability.ability_preset_N.ability_info
+ *              보스 = 보공·상추뎀·크확·벞지·공마/주스탯 (드롭·메획 감점) / 사냥 = 드롭률·메획·일몹·경험치
+ *  · 장비    : /api/char item_presets·presets · spec payload equip.presets (p1~q3 잠재 줄)
+ *              보스 = 보공·방무·크뎀·공마%·주스탯% (드롭·메획 줄 감점) / 사냥 = 드롭률+메소 획득률 합산 최고
+ *  전직업 공통 — 직업별 하드코딩 없음. */
+(function (global) {
+  'use strict';
+  var DK = global.DK; if (!DK || DK.PRESET_AUTO) return;
+  function nv(x) { var m = /([\d.]+)/.exec(String(x == null ? '' : x)); return m ? (Number(m[1]) || 0) : 0; }
+  function txt(x) { return String(x == null ? '' : x).replace(/\r/g, ' ').replace(/\n/g, ' '); }
+  function rowText(x) {
+    if (x == null) return '';
+    if (typeof x === 'string') return x;
+    if (Array.isArray(x)) return String(x[0] == null ? '' : x[0]) + ' ' + String(x[1] == null ? '' : x[1]);
+    return txt(x.value != null ? x.value : (x.ability_value != null ? x.ability_value : (x.stat_line || x.line || '')));
+  }
+  function listOf(v) {
+    if (!v) return [];
+    if (Array.isArray(v)) return v;
+    if (typeof v === 'object') return Object.keys(v).map(function (k) { return v[k]; });
+    return [];
+  }
+
+  /* ── 유니온 점령 프리셋 1~5+ ── */
+  function unionPresets(d, od) {
+    d = d || {}; od = od || {};
+    var out = {};
+    function put(no, lines) { no = Number(no) || 0; if (no > 0 && lines && lines.length) out[no] = lines.map(function (x) { return String(x == null ? '' : x); }); }
+    var up = d.union_presets;
+    if (up && typeof up === 'object') {
+      Object.keys(up).forEach(function (k) { var v = up[k]; put(k, Array.isArray(v) ? v : (v && (v.lines || v.union_state_stat))); });
+    }
+    if (!Object.keys(out).length) {
+      var ur = d.union_raider || {};
+      var arr = ur.union_state_stat_preset || (((od.payload || {}).union_raider || {}).union_state_stat_preset) || [];
+      if (Array.isArray(arr)) {
+        for (var i = 0; i < arr.length; i++) {
+          var p = arr[i];
+          if (Array.isArray(p)) put(i + 1, p);
+          else if (p && Array.isArray(p.union_state_stat)) put(p.preset_no != null ? p.preset_no : (i + 1), p.union_state_stat);
+        }
+      }
+    }
+    if (!Object.keys(out).length) {
+      var sp = (((od.payload || {}).recon || {}).union || {}).state_presets;
+      if (Array.isArray(sp)) for (var j = 0; j < sp.length; j++) if (Array.isArray(sp[j])) put(j + 1, sp[j]);
+    }
+    return out;
+  }
+  function unionScore(lines, mode) {
+    var h = { boss: 0, ignore: 0, cd: 0, crit: 0, normal: 0, exp: 0, atk: 0, stat: 0, buff: 0, meso: 0, drop: 0 };
+    (lines || []).forEach(function (ln) {
+      var s = txt(ln);
+      if (/보스\s*몬스터\s*공격\s*시\s*데미지/.test(s)) h.boss += nv(s);
+      else if (/방어율\s*무시/.test(s)) h.ignore += nv(s);
+      else if (/크리티컬\s*데미지/.test(s)) h.cd += nv(s);
+      else if (/크리티컬\s*확률/.test(s)) h.crit += nv(s);
+      else if (/일반\s*몬스터/.test(s)) h.normal += nv(s);
+      else if (/경험치/.test(s)) h.exp += nv(s);
+      else if (/메소/.test(s)) h.meso += nv(s);
+      else if (/아이템\s*(?:획득량|드롭률)/.test(s)) h.drop += nv(s);
+      else if (/공격력|마력/.test(s)) h.atk += nv(s);
+      else if (/버프\s*지속/.test(s)) h.buff += nv(s);
+      else if (/STR|DEX|INT|LUK/.test(s)) h.stat += nv(s);
+    });
+    if (mode === 'hunt') return h.exp * 10 + h.normal * 3 + h.crit * 1.2 + h.cd * 0.8 + h.meso * 4 + h.drop * 4 + h.atk * 0.2 + h.stat * 0.04;
+    /* 보스: 크확(한계효율 0~) 제외 · 보공·방무·크뎀 중심 + 벞지 소량 */
+    return h.boss * 3 + h.ignore * 2.2 + h.cd * 3 + h.atk * 1.0 + h.stat * 0.04 + h.buff * 0.2;
+  }
+  function pickByScore(presets, scoreFn) {
+    var nos = Object.keys(presets).map(Number).filter(function (n) { return n > 0; }).sort(function (a, b) { return a - b; });
+    var scores = {}, best = null;
+    nos.forEach(function (no) {
+      var sc = scoreFn(presets[no] || []);
+      scores[no] = Math.round(sc * 100) / 100;
+      if (!best || sc > best.sc + 1e-9) best = { no: no, sc: sc };
+    });
+    if (!best) return { no: 0, auto: false, lines: [], scores: {}, empty: true };
+    return { no: best.no, auto: true, lines: presets[best.no] || [], scores: scores, empty: false };
+  }
+  function pickUnion(d, od, mode) { return pickByScore(unionPresets(d, od), function (lines) { return unionScore(lines, mode === 'hunt' ? 'hunt' : 'boss'); }); }
+
+  /* ── 어빌리티 프리셋 1~3 ── */
+  function abilityPresets(d, od) {
+    d = d || {}; od = od || {};
+    var out = {};
+    function put(no, arr) {
+      no = Number(no) || 0; if (!(no > 0)) return;
+      var lines = listOf(arr).map(rowText).filter(function (t) { return t && t.trim(); });
+      if (lines.length) out[no] = lines;
+    }
+    var ap = d.ability_presets;
+    if (ap && typeof ap === 'object') Object.keys(ap).forEach(function (k) { var v = ap[k]; put(k, Array.isArray(v) ? v : (v && (v.lines || v.ability_info))); });
+    if (!Object.keys(out).length && d.ability && typeof d.ability === 'object') {
+      for (var n = 1; n <= 3; n++) { var p = d.ability['ability_preset_' + n]; if (p) put(n, p.ability_info || p.lines); }
+    }
+    if (!Object.keys(out).length) {
+      var pa = ((od.payload || {}).ability) || {};
+      for (var n2 = 1; n2 <= 3; n2++) { var p2 = pa['ability_preset_' + n2]; if (p2) put(n2, p2.ability_info || p2.lines); }
+    }
+    return out;
+  }
+  function abilityScore(lines, mode) {
+    var s = 0;
+    (lines || []).forEach(function (ln) {
+      var t = txt(ln);
+      if (mode === 'hunt') {
+        if (/아이템\s*드롭률/.test(t)) s += nv(t) * 4;
+        if (/메소\s*획득량/.test(t)) s += nv(t) * 4;
+        if (/일반\s*몬스터/.test(t)) s += nv(t) * 5;
+        if (/경험치/.test(t)) s += nv(t) * 4;
+        if (/아획|메획/.test(t)) s += nv(t) * 4;
+        return;
+      }
+      if (/아이템\s*드롭률|메소\s*획득량/.test(t)) { s -= 60; return; }
+      if (/보스\s*몬스터.*데미지/.test(t)) s += nv(t) * 5;
+      if (/상태\s*이상에\s*걸린\s*대상\s*공격\s*시\s*데미지/.test(t)) s += nv(t) * 4;
+      if (/크리티컬\s*확률/.test(t)) s += nv(t) * 2;
+      if (/버프\s*스킬.*지속/.test(t)) s += nv(t) * 1.5;
+      if (/공격력|마력/.test(t)) s += nv(t) * 0.5;
+      if (/패시브\s*스킬\s*레벨/.test(t)) s += 25;
+      if (/재사용\s*대기시간/.test(t)) s += nv(t) * 10;
+      if (/STR|DEX|INT|LUK|올스탯/.test(t)) s += nv(t) * 0.1;
+    });
+    return s;
+  }
+  function pickAbility(d, od, mode) { return pickByScore(abilityPresets(d, od), function (lines) { return abilityScore(lines, mode === 'hunt' ? 'hunt' : 'boss'); }); }
+
+  /* ── 장비 프리셋 1~3 ── */
+  function itemLines(it) {
+    if (!it) return [];
+    var out = [];
+    ['p1', 'p2', 'p3', 'q1', 'q2', 'q3'].forEach(function (k) { if (it[k]) out.push(String(it[k])); });
+    if (!out.length) ['potential_option_1', 'potential_option_2', 'potential_option_3', 'additional_potential_option_1', 'additional_potential_option_2', 'additional_potential_option_3'].forEach(function (k) { if (it[k]) out.push(String(it[k])); });
+    ['str', 'dex', 'int', 'luk'].forEach(function (k) { var b = it.add || {}; if (b[k] && false) out.push(''); });
+    return out;
+  }
+  function equipPresets(d, od) {
+    d = d || {}; od = od || {};
+    var out = {};
+    function put(no, items) { no = Number(no) || 0; if (no > 0 && items && items.length) out[no] = items; }
+    var ps = d.presets;
+    if (ps && typeof ps === 'object') Object.keys(ps).forEach(function (k) { put(k, ps[k]); });
+    if (!Object.keys(out).length) {
+      var ep = (((od.payload || {}).equip) || {}).presets;
+      if (ep && typeof ep === 'object') Object.keys(ep).forEach(function (k) { put(k, ep[k]); });
+    }
+    return out;
+  }
+  function equipScore(items, mode) {
+    var s = 0;
+    (items || []).forEach(function (it) {
+      itemLines(it).forEach(function (t0) {
+        var t = txt(t0);
+        if (mode === 'hunt') {
+          if (/아이템\s*드롭률/.test(t)) s += nv(t) * 3;
+          if (/메소\s*획득량/.test(t)) s += nv(t) * 3;
+          if (/경험치/.test(t) && !/보스/.test(t)) s += nv(t) * 2;
+          if (/일반\s*몬스터/.test(t)) s += nv(t) * 1;
+          return;
+        }
+        if (/아이템\s*드롭률|메소\s*획득량/.test(t)) { s -= nv(t) * 3; return; }
+        if (/보스\s*몬스터.*데미지/.test(t)) s += nv(t) * 3;
+        if (/방어율\s*무시/.test(t)) s += nv(t) * 2.5;
+        if (/크리티컬\s*데미지/.test(t)) s += nv(t) * 1.5;
+        if (/공격력\s*\+?\s*[\d.]+%/.test(t) || /마력\s*\+?\s*[\d.]+%/.test(t)) s += nv(t) * 1.2;
+        if (/(?:STR|DEX|INT|LUK|올스탯)\s*\+?\s*[\d.]+%/.test(t)) s += nv(t) * 0.8;
+        if (/공격력\s*\+\s*\d/.test(t)) s += nv(t) * 0.2;
+      });
+    });
+    return s;
+  }
+  function pickEquip(d, od, mode) {
+    var ps = equipPresets(d, od);
+    var nos = Object.keys(ps).map(Number).filter(function (n) { return n > 0; }).sort(function (a, b) { return a - b; });
+    var scores = {}, best = null, eqNo = Number((d.presets && (d.preset || {}).equipped_no) || 0) || 1;
+    nos.forEach(function (no) {
+      var sc = equipScore(ps[no], mode === 'hunt' ? 'hunt' : 'boss');
+      scores[no] = Math.round(sc * 100) / 100;
+      /* 동률이면 현재 장착(equipped_no) 우선, 그다음 낮은 번호 */
+      if (!best || sc > best.sc + 1e-9 || (Math.abs(sc - best.sc) <= 1e-9 && no === eqNo)) best = { no: no, sc: sc };
+    });
+    if (!best) return { no: 0, auto: false, scores: {}, empty: true };
+    return { no: best.no, auto: true, scores: scores, empty: false };
+  }
+
+  function picks(d, od, mode) {
+    mode = mode === 'hunt' ? 'hunt' : 'boss';
+    var LO = DK.LINK_OPT || null, hp = null, lk = null, up = null, ab = null, eq = null;
+    try { hp = LO && LO.pickHyper ? LO.pickHyper(d, od, mode) : null; } catch (e1) {}
+    try { lk = LO && LO.pickLink ? LO.pickLink(d, od, mode) : null; } catch (e2) {}
+    try { up = pickUnion(d, od, mode); } catch (e3) {}
+    try { ab = pickAbility(d, od, mode); } catch (e4) {}
+    try { eq = pickEquip(d, od, mode); } catch (e5) {}
+    return { mode: mode,
+      hyper: { no: (hp && hp.no) || 0, auto: !!(hp && hp.auto), scores: (hp && hp.scores) || {} },
+      link: { no: (lk && lk.no) || 0, auto: !!(lk && lk.auto), scores: (lk && lk.scores) || {} },
+      union: { no: (up && up.no) || 0, auto: !!(up && up.auto), scores: (up && up.scores) || {} },
+      ability: { no: (ab && ab.no) || 0, auto: !!(ab && ab.auto), scores: (ab && ab.scores) || {} },
+      equip: { no: (eq && eq.no) || 0, auto: !!(eq && eq.auto), scores: (eq && eq.scores) || {} } };
+  }
+
+  DK.PRESET_AUTO = {
+    unionPresets: unionPresets, unionScore: unionScore, pickUnion: pickUnion,
+    abilityPresets: abilityPresets, abilityScore: abilityScore, pickAbility: pickAbility,
+    equipPresets: equipPresets, equipScore: equipScore, pickEquip: pickEquip,
+    picks: picks
   };
 })(typeof window !== 'undefined' ? window : globalThis);

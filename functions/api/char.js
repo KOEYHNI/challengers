@@ -747,6 +747,35 @@ function parseHexaStat(src) {
   return { cores, open, open_count: open.length, level_sum: levelSum };
 }
 
+/* v263 — 최적화 5종 프리셋 자동 선택용 요약(유니온 점령 · 어빌리티 · 장비 잠재 줄 합계) */
+function _psCounters(lines) {
+  const c = { boss: 0, ignore: 0, cd: 0, atkPct: 0, statPct: 0, drop: 0, meso: 0, exp: 0, normal: 0 };
+  const add = (re, key) => { let m; const r = new RegExp(re.source, "g"); while ((m = r.exec(String(lines)))) c[key] += Number(m[1]) || 0; };
+  for (const ln of lines) {
+    const t = String(ln || "");
+    add(/보스\s*몬스터[^+]*?\+\s*([\d.]+)%/, "boss");
+    add(/방어율\s*무시\s*\+?\s*([\d.]+)%/, "ignore");
+    add(/크리티컬\s*데미지\s*\+?\s*([\d.]+)%/, "cd");
+    add(/(?:공격력|마력)\s*\+?\s*([\d.]+)%/, "atkPct");
+    add(/(?:STR|DEX|INT|LUK|올스탯)\s*\+?\s*([\d.]+)%/, "statPct");
+    add(/아이템\s*드롭률\s*\+?\s*([\d.]+)%/, "drop");
+    add(/메소\s*획득량\s*\+?\s*([\d.]+)%/, "meso");
+    add(/경험치\s*\+?\s*([\d.]+)%/, "exp");
+    add(/일반\s*몬스터[^+]*?\+\s*([\d.]+)%/, "normal");
+  }
+  return c;
+}
+function _itemPresetCounters(items) {
+  const lines = [];
+  for (const it of (items || [])) {
+    if (!it) continue;
+    for (const k of ["p1", "p2", "p3", "q1", "q2", "q3"]) if (it[k]) lines.push(it[k]);
+  }
+  const c = _psCounters(lines);
+  c.n = (items || []).length;
+  return c;
+}
+
 function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, lk, skill0, skill4, skillHa, skill5, skill6, skill1, skill2, skill3, skillHp, androidIn, extraIn) {
   const basic = obj(basicIn);
 
@@ -932,6 +961,31 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
   const unionInfo = obj(ex.unionInfo);
   const unionArtifact = obj(ex.unionArtifact);
   const unionRaider = obj(ex.unionRaider);
+  /* v263 — 최적화 프리셋 자동 선택용 요약: 유니온 점령(1~5+) · 어빌리티(1~3) · 장비(1~3) */
+  const unionPresetsOut = {};
+  try {
+    const usp = unionRaider.union_state_stat_preset;
+    if (Array.isArray(usp)) {
+      usp.forEach((p, i) => {
+        if (!p) return;
+        const lines = Array.isArray(p) ? p : (Array.isArray(p.union_state_stat) ? p.union_state_stat : null);
+        const no = intVal(Array.isArray(p) ? (i + 1) : (p.preset_no != null ? p.preset_no : (i + 1)), i + 1) || (i + 1);
+        if (lines && lines.length) unionPresetsOut[String(no)] = lines.map((x) => String(x == null ? "" : x));
+      });
+    }
+  } catch (eUP) {}
+  const unionPresetNo = intVal(unionRaider.use_preset_no, 1) || 1;
+  const abilityPresetsOut = {};
+  for (const no of [1, 2, 3]) {
+    const p = obj(abD[`ability_preset_${no}`]);
+    const pr = rows(p.ability_info).filter((a) => a && a.ability_value);
+    if (pr.length) abilityPresetsOut[String(no)] = { lines: pr.map((a) => String(a.ability_value)), grades: pr.map((a) => String(a.ability_grade || "")) };
+  }
+  const itemPresetsOut = {};
+  for (const no of Object.keys(presets)) {
+    const list = presets[no] || [];
+    if (list.length) itemPresetsOut[String(no)] = _itemPresetCounters(list);
+  }
 
   return {
     ok: true,
@@ -979,6 +1033,10 @@ function buildPayload(name, basicIn, stat, equip, sym, sched, other, hexa, ab, l
     link_presets: linkPresets,
     link_preset_no: linkPresetNo,
     owned_link: ownedLinks,
+    union_presets: unionPresetsOut,
+    union_preset_no: unionPresetNo,
+    ability_presets: abilityPresetsOut,
+    item_presets: itemPresetsOut,
     skill_icons: skillIcons,
     skills5,
     skills6,

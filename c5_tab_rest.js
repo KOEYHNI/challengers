@@ -613,6 +613,51 @@
     ".c5sf-arw{font-size:10px;color:#fda4af;flex:none}",
     ".c5sf-segwrap{display:flex;justify-content:center;margin-top:6px}",
     ".c5sf-seg{display:inline-flex;background:#111;border:1px solid #2e2e2e;border-radius:8px;padding:2px;gap:2px}",
+    /* v263 — 스타포스 컴팩트 + 캡슐 세그먼트(누적/단계별 · MVP 등급) + 추가 혜택 4열 1줄 + 칩 단일 박스 */
+    ".c5sf-card{padding:8px 10px}",
+    ".c5sf-b{gap:8px}",
+    ".c5sf-evcard .c5sf-lab{margin:4px 0 4px}",
+    ".c5sf-capseg{display:flex;align-items:center;background:#111;border:1px solid #2c2c2c;border-radius:999px;padding:2px;gap:2px;box-sizing:border-box;min-width:0}",
+    ".c5sf-capseg>button{flex:1 1 0;min-width:0;appearance:none;background:transparent;border:0;color:#b6bdcc;border-radius:999px;padding:0 8px;height:28px;min-height:0;font-family:inherit;font-size:11px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer}",
+    ".c5sf-capseg>button.on{background:linear-gradient(180deg,#ef4444,#c81e1e);color:#fff}",
+    "#app .c5sf-capseg>button{min-height:0!important;height:28px!important;padding:0 8px!important;font-size:11px!important}",
+    ".c5sf-capseg.mvp>button{height:28px;font-size:11px;font-weight:800;padding:0 4px;color:#b6bdcc}",
+    "#app #calc-sf .c5sf-capseg>button.c5sf-tb{min-height:0!important;height:28px!important;padding:0 8px!important;font-size:11px!important;border-radius:999px!important;line-height:1!important}",
+    "#app #calc-sf .c5sf-capseg>button.c5sf-tb.on{background:linear-gradient(180deg,#ef4444,#c81e1e)!important;color:#fff!important}",
+    "#app #calc-sf .c5sf-capseg>button.c5sf-mvpbtn{min-height:0!important;height:28px!important;padding:0 4px!important;font-size:11px!important;border-radius:999px!important;line-height:1!important}",
+    "#app #calc-sf .c5sf-capseg>button.c5sf-mvpbtn.on{background:linear-gradient(180deg,#ef4444,#c81e1e)!important;color:#fff!important}",
+
+    ".c5sf-capseg.mvp>button.on{background:linear-gradient(180deg,#ef4444,#c81e1e);color:#fff}",
+    ".c5sf-ev4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}",
+    ".c5sf-ev{background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:0 2px;height:28px;min-height:28px;font-size:10.5px;font-weight:800;line-height:1;font-family:inherit;cursor:pointer;text-align:center;white-space:nowrap;min-width:0;overflow:hidden}",
+    ".c5sf-ev.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.18),0 0 10px -4px rgba(239,68,68,.45)}",
+    "#app .c5sf-ev{min-height:28px!important;height:28px!important;padding:0 2px!important}",
+    ".c5sf .sf-row{padding:5px 0;gap:4px;min-height:28px}",
+    ".c5sf .sf-k{width:52px;font-size:10px}",
+    ".c5sf .sf-box{display:flex;gap:4px;flex:1;min-width:0;border:0;padding:0;background:transparent;border-radius:0}",
+    ".c5sf .sf-grid-4{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;flex:1;min-width:0;border:0;padding:0;background:transparent;border-radius:0}",
+    ".c5sf .sf-rowchips{display:flex;gap:4px;flex:1;min-width:0}",
+    ".c5sf .sf-rowchips.rs8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}",
+    ".c5sf .sf-chip{background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:7px;padding:0 6px;height:28px;min-height:28px;font-size:11px;font-weight:800;line-height:1;cursor:pointer;text-align:center;font-family:inherit;white-space:nowrap;min-width:0}",
+    ".c5sf .sf-chip.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.18),0 0 10px -4px rgba(239,68,68,.45)}",
+    ".c5sf .sf-chip.restore.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.18),0 0 10px -4px rgba(239,68,68,.45)}",
+    ".c5sf .sf-chip:not(.on){background:#171719;border:1px solid #2b2b30;color:#9ea6b8}",
+    ".c5sf .sf-chip:disabled{opacity:.85;cursor:default}",
+    ".c5sf .sf-chip.prot{opacity:.32;pointer-events:none}",
+    "#app .c5sf .sf-chip{min-height:28px!important;height:28px!important;padding:0 6px!important}",
+    ".c5sf .sf-row:last-child{min-height:26px}",
+    ".c5sf .sf-row:last-child .sf-switch{width:34px;height:20px}",
+    ".c5sf-res{gap:5px}",
+    ".c5sf-cell{padding:7px 9px}",
+    ".c5sf-cell em{font-size:10px}",
+    ".c5sf-cell b{display:block;font-size:14px;font-weight:800;color:#ffe4e4;margin-top:1px;line-height:1.22;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}",
+    ".c5sf-cell.sm b{font-size:10px}",
+    ".c5sf-cell.dk b{font-size:13px}",
+    ".c5sf-ran{padding:7px 10px}",
+    ".c5sf-rrow{min-height:30px}",
+    ".c5sf-segrow{display:flex;justify-content:center;margin:0 0 2px}",
+    ".c5sf-ctrl2{gap:6px;padding:7px 10px}",
+
     ".c5sf-tb{background:transparent;border:0;color:#8b93a6;border-radius:6px;padding:4px 12px;font-size:10px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;min-height:26px}",
     ".c5sf-tb.on{background:#ef4444;color:#fff}",
     ".c5sf-ctrl{display:flex;flex-direction:column;gap:5px;background:#151515;border:1px solid #292929;border-radius:10px;padding:7px 8px;min-width:0}",
@@ -703,7 +748,9 @@
     ".c5i-skip>summary::after{content:\"\";margin-left:auto;width:16px;height:16px;flex:none;background:center/16px 16px no-repeat url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\");transition:transform .18s ease}",
     ".c5i-skip[open]>summary::after{transform:rotate(180deg)}",
     /* v257 — 공용 다크 검빨 커스텀 셀렉트(C5DD) + 잠재능력 계산기 */
-    ".c5dd{position:relative;display:block;min-width:0;flex:1 1 auto}",
+    ".c5dd{position:relative;display:block;min-width:0;flex:1 1 auto;background:transparent;border:0;padding:0;box-sizing:border-box}",
+    ".c5dd.c5e-unit,.c5dd.c5sf-sel2{background:transparent!important;border:0!important;padding:0!important;height:auto!important;min-height:0!important}",
+    "#app .c5dd-btn.c5sf-sel2{height:30px!important;min-height:30px!important}",
     ".c5dd-btn{width:100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#141416;border:1px solid #2e2e34;color:#f3f5fa;border-radius:8px;padding:0 8px;height:32px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;text-align:left}",
     ".c5dd-btn:focus-visible{outline:2px solid rgba(239,68,68,.55);outline-offset:1px}",
     ".c5dd-lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
@@ -734,6 +781,12 @@
     ".c5pot-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}",
     ".c5pot-opt{background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:6px 4px;font-family:inherit;font-size:10px;font-weight:800;cursor:pointer;text-align:center;min-height:30px;white-space:nowrap}",
     ".c5pot-opt.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.18),0 0 10px -4px rgba(239,68,68,.45)}",
+
+    /* v263 — 잠재능력 계산기 목표 타입·잠재능력 타입 캡슐 세그먼트 알약 토글(높이 30px) */
+    ".c5pot-capseg{display:flex;align-items:center;background:#161616;border:1px solid #2c2c2c;border-radius:999px;padding:2px;gap:2px;box-sizing:border-box;min-width:0}",
+    ".c5pot-capseg>button{flex:1 1 0;min-width:0;appearance:none;background:transparent;border:0;color:#b6bdcc;font-family:inherit;font-size:11.5px;font-weight:800;line-height:1;height:28px;min-height:0;border-radius:999px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer}",
+    ".c5pot-capseg>button.on{background:linear-gradient(180deg,#ef4444,#c81e1e);color:#fff}",
+    "#app .c5pot-capseg>button{min-height:0!important;height:28px!important;padding:0 10px!important}",
     ".c5pot-chk{display:flex;align-items:center;gap:5px;background:#171719;border:1px solid #2b2b30;color:#9ea6b8;border-radius:8px;padding:5px 6px;font-size:10px;font-weight:700;cursor:pointer;min-height:30px;min-width:0}",
     ".c5pot-chk input{width:14px;height:14px;accent-color:#ef4444;margin:0;flex:none}",
     ".c5pot-chk.on{background:rgba(239,68,68,.14);border:1px solid #ef4444;color:#fecaca}",
@@ -782,6 +835,7 @@
   var CSS_BO = [
     ".c5bo{display:flex;flex-direction:column;gap:6px;min-width:0}",
     ".c5bo-na{font-size:11px;color:#fda4af;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:8px 10px;line-height:1.45}",
+    ".c5bo-na+ .c5bo-morebar{margin-top:12px}",
     /* v259 서브탭 — 1줄 다크 세그먼트 바(30px) · 마깃안 검빨 활성 필 */
     ".c5bo-tabs{display:flex;align-items:center;gap:2px;height:30px;padding:2px;box-sizing:border-box;border-radius:999px;background:#171719;border:1px solid #2b2b30;min-width:0}",
     ".c5bo-tab{flex:1 1 0;min-width:0;height:24px;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid transparent;background:transparent;color:#9ea6b8;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;padding:0 4px;line-height:1;white-space:nowrap}",
@@ -803,22 +857,31 @@
     ".c5bo-in,.c5bo-cell{width:100%;min-width:0;box-sizing:border-box;background:#141416;border:1px solid #2e2e34;color:#f3f5fa;border-radius:7px;padding:0 7px;height:27px;font-family:inherit;font-size:11.5px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}",
     ".c5bo-in:focus,.c5bo-cell:focus{outline:none;border-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.2)}",
     "#app .c5bo-f .c5dd-btn{height:27px!important;min-height:27px!important;font-size:11px;border-radius:7px;padding:0 7px!important}",
-    ".c5bo-tblwrap{display:flex;flex-direction:column;gap:3px;min-width:0}",
+    /* v263 — 섹션 카드(옅은 다크 라운드) · 2열 그리드 · 유지/변경 위계 */
+    ".c5bo-secs{display:flex;flex-direction:column;gap:12px;min-width:0}",
+    ".c5bo-legend{font-size:9.5px;color:#8b93a6;font-weight:700;line-height:1.2}",
+    ".c5bo-tblwrap{display:flex;flex-direction:column;gap:8px;min-width:0;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:10px 12px}",
     ".c5bo-cap{display:flex;gap:6px;align-items:center}",
     ".c5bo-bdg{flex:none;min-width:0;font-size:10px;font-weight:800;border-radius:5px;padding:2px 6px;white-space:nowrap}",
     ".c5bo-bdg.old{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#fda4af}",
     ".c5bo-bdg.new{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);color:#86efac}",
     ".c5bo-chint{margin-left:auto;font-size:9.5px;font-weight:700;color:#8b93a6;white-space:nowrap}",
-    ".c5bo-tbl{display:flex;flex-direction:column;gap:3px}",
-    /* v259 결과 비교 — 항목명 | 기존값 → 최적값 1줄 컴팩트 행 (22~23px) */
-    ".c5bo-tr{display:grid;grid-template-columns:76px minmax(0,1fr) 12px minmax(0,1fr);gap:4px;align-items:center}",
-    ".c5bo-tr2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}",
-    ".c5bo-arw{font-size:10px;font-weight:800;color:#6b7385;text-align:center;line-height:1}",
-    ".c5bo-th{font-size:11px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".c5bo-cell{height:23px;border-radius:6px;padding:0 5px}",
-    ".c5bo-out{height:23px;display:flex;align-items:center;justify-content:center;padding:0 5px;border-radius:6px;background:#101012;border:1px solid #232327;font-size:11px;font-weight:800;color:#eef1f7;font-variant-numeric:tabular-nums;overflow:hidden}",
+    ".c5bo-tbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;min-width:0}",
+    /* v263 유지 행 = 무거운 박스 없이 라벨 + 옅은 회색 숫자만 · 변경 행 = 기존 → 최적 + 증감 배지 */
+    ".c5bo-tr{display:flex;align-items:center;gap:4px;min-width:0;height:24px}",
+    ".c5bo-tr2{display:flex;gap:4px}",
+    ".c5bo-arw{flex:none;font-size:10px;font-weight:800;color:#6b7385;text-align:center;line-height:1}",
+    ".c5bo-th{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5bo-cell{flex:0 0 30px;width:30px;height:23px;border-radius:6px;padding:0 3px;box-sizing:border-box}",
+    ".c5bo-out{flex:0 0 28px;width:28px;height:22px;display:flex;align-items:center;justify-content:center;padding:0 2px;border-radius:6px;background:transparent;border:1px solid transparent;font-size:11px;font-weight:800;color:#eef1f7;font-variant-numeric:tabular-nums;overflow:hidden}",
     ".c5bo-out.dim{color:#8b93a6}",
     ".c5bo-out.chg{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);color:#fecaca}",
+    ".c5bo-dlt{display:none;flex:none;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;line-height:1;border-radius:999px;padding:2px 4px;background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.4);color:#fecaca;font-variant-numeric:tabular-nums;white-space:nowrap}",
+    ".c5bo-tr.same .c5bo-arw,.c5bo-tr.same .c5bo-out,.c5bo-tr.same .c5bo-dlt{display:none}",
+    ".c5bo-tr.same .c5bo-cell{flex-basis:26px;width:26px;border-color:transparent;background:transparent;color:#8b93a6;font-weight:700;padding:0 1px}",
+    ".c5bo-tr.chg-row .c5bo-dlt{display:inline-flex}",
+    ".c5bo-tr.chg-row .c5bo-cell{flex-basis:24px;width:24px;color:#8b93a6;border-color:#242428;background:#101012;padding:0 2px}",
+    ".c5bo-tr.chg-row .c5bo-arw{display:inline}",
     ".c5bo-links{font-size:10.5px;color:#9aa3b8;line-height:1.45}",
     ".c5bo-links b{color:#fecaca}",
     ".c5bo-lnote{font-size:10px;color:#8b93a6;margin-top:2px}",
@@ -894,7 +957,7 @@
     ".c5bo-run{background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font-family:inherit;font-weight:800;border-radius:8px;font-size:12.5px;line-height:1;padding:0 22px;height:33px;min-height:0;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}",
     "#app .c5bo-run{height:33px!important;min-height:0!important}",
     ".c5bo-run:active{transform:translateY(1px)}",
-    ".c5bo-morebar{display:flex;justify-content:center;margin:0 0 2px}",
+    ".c5bo-morebar{display:flex;justify-content:center;margin:10px 0 2px}",
     ".c5bo-more{background:transparent;border:1px solid #2e2e34;border-radius:999px;color:#9aa3b8;font-family:inherit;font-size:11px;font-weight:700;line-height:1;padding:0 11px;height:28px;min-height:0;cursor:pointer;white-space:nowrap}",
     "#app .c5bo-more{height:28px!important;min-height:0!important}",
     ".c5bo-more:active{background:#1b1b1f}",
@@ -2975,7 +3038,10 @@
       var bhpNo = Number(inp.hyperPresetNo) || 1, blkNo = Number(inp.linkPresetNo) || 0;
       h += '<div class="c5bo-pre" data-c5bo-pre="1"><span>불러온 프리셋</span>'
         + '<span>하이퍼 <b data-c5bo-pno="hyper">P' + bhpNo + ' 자동</b></span>'
-        + '<span>링크 <b data-c5bo-pno="link">' + (blkNo && (inp.links || []).length ? ('P' + blkNo + ' 자동') : ((inp.links || []).length ? '현재 적용' : '없음')) + '</b></span></div>';
+        + '<span>유니온 <b data-c5bo-pno="union">P' + (Number(inp.unionPresetNo) || 1) + ' 자동</b></span>'
+        + '<span>링크 <b data-c5bo-pno="link">' + (blkNo && (inp.links || []).length ? ('P' + blkNo + ' 자동') : ((inp.links || []).length ? '현재 적용' : '없음')) + '</b></span>'
+        + '<span>어빌 <b data-c5bo-pno="ability">' + (Number(inp.abilityPresetNo) ? 'P' + Number(inp.abilityPresetNo) + ' 자동' : '없음') + '</b></span>'
+        + '<span>장비 <b data-c5bo-pno="equip">' + (Number(inp.equipPresetNo) ? 'P' + Number(inp.equipPresetNo) + ' 자동' : '없음') + '</b></span></div>';
       var defOpts = [["auto", "자동"], ["50", "50%"], ["100", "100%"], ["150", "150%"], ["200", "200%"], ["250", "250%"], ["300", "300%"], ["380", "380%"]];
       var defVal = inp.defenseAuto !== false ? "auto" : String(inp.defense);
       var coreOpts = []; for (var cn = 1; cn <= 6; cn++) coreOpts.push([String(cn), cn + "개"]);
@@ -2993,40 +3059,46 @@
         + boField("링크3 최적화", boCD("c5bo-linkmode", inp.linkMode, [["최고효율", "최고효율"], ["현재우선", "현재우선"]], "링크 3레벨 최적화"))
         + '</div>';
       var r1 = res && res.all ? res.all : null;
-      /* 하이퍼 표 */
+      /* v263 — 섹션 카드(하이퍼·유니온·보약) + 2열 그리드 + 유지(흐린 숫자)/변경(검빨 → + 증감 배지) 위계 */
       var rowsH = B.hyperRows(ci), rowsU = B.unionRows(ci);
-      h += '<div class="c5bo-tblwrap"><div class="c5bo-cap"><span class="c5bo-bdg old">하이퍼</span><span class="c5bo-chint">기존 → 최적</span><span class="c5bo-pno" data-c5bo-pno="hyperTbl">P' + bhpNo + ' 자동</span></div><div class="c5bo-tbl">';
+      var boRow = function (kind, key, label, curV, optV) {
+        var has = optV != null && optV !== "";
+        var chg = has && String(optV) !== String(curV);
+        var same = has && !chg;
+        var cls = same ? ' same' : (chg ? ' chg-row' : '');
+        var dv = chg ? (Number(optV) - Number(curV)) : 0;
+        var pre = kind === 'h' ? '하이퍼 ' : (kind === 'u' ? '유니온 ' : '보약 ');
+        return '<div class="c5bo-tr' + cls + '" role="row" data-c5bo-row="' + kind + ':' + key + '">'
+          + '<span class="c5bo-th">' + boEsc(label) + '</span>'
+          + '<input class="c5bo-cell" type="text" inputmode="numeric" autocomplete="off" data-c5bo-' + kind + '="' + key + '" value="' + boEsc(curV) + '" aria-label="기존 ' + pre + boEsc(label) + '">'
+          + '<span class="c5bo-arw" aria-hidden="true">→</span>'
+          + '<span class="c5bo-out' + (has ? (chg ? ' chg' : ' dim') : ' dim') + '" data-c5bo-o' + kind + '="' + key + '">' + (has ? boEsc(optV) : '—') + '</span>'
+          + '<span class="c5bo-dlt" data-c5bo-d' + kind + '="' + key + '">' + (chg ? ((dv > 0 ? '+' : '') + dv) : '') + '</span></div>';
+      };
+      h += '<div class="c5bo-secs">';
+      h += '<div class="c5bo-legend" data-c5bo-legend="1">검빨 = 바뀐 항목 · 흐린 숫자 = 그대로</div>';
+      h += '<div class="c5bo-tblwrap" data-c5bo-wrap="hyper"><div class="c5bo-cap"><span class="c5bo-bdg old">하이퍼</span><span class="c5bo-pno" data-c5bo-pno="hyperTbl">P' + bhpNo + ' 자동</span></div><div class="c5bo-tbl" role="table">';
       for (var a = 0; a < rowsH.length; a++) {
         var hk = rowsH[a][0], hv0 = inp.hyper[hk] == null ? 0 : inp.hyper[hk], ho0 = (r1 && r1.hyper && r1.hyper[hk] != null) ? r1.hyper[hk] : null;
-        h += '<div class="c5bo-tr"><span class="c5bo-th">' + boEsc(rowsH[a][1]) + '</span>'
-          + '<input class="c5bo-cell" type="text" inputmode="numeric" autocomplete="off" data-c5bo-h="' + hk + '" value="' + boEsc(hv0) + '" aria-label="기존 하이퍼 ' + boEsc(rowsH[a][1]) + '">'
-          + '<span class="c5bo-arw" aria-hidden="true">→</span>'
-          + '<span class="c5bo-out' + (ho0 == null ? ' dim' : (String(ho0) !== String(hv0) ? ' chg' : ' dim')) + '" data-c5bo-oh="' + hk + '">' + (ho0 == null ? "—" : boEsc(ho0)) + '</span></div>';
+        h += boRow('h', hk, rowsH[a][1], hv0, ho0);
       }
       h += '</div></div>';
-      /* 유니온 표 */
-      h += '<div class="c5bo-tblwrap"><div class="c5bo-cap"><span class="c5bo-bdg old">유니온</span><span class="c5bo-chint">기존 → 최적 · 단위: 칸</span></div><div class="c5bo-tbl">';
+      h += '<div class="c5bo-tblwrap" data-c5bo-wrap="union"><div class="c5bo-cap"><span class="c5bo-bdg old">유니온</span><span class="c5bo-pno" data-c5bo-pno="unionTbl">P' + (Number(inp.unionPresetNo) || 1) + ' 자동</span></div><div class="c5bo-tbl" role="table">';
       for (var b2 = 0; b2 < rowsU.length; b2++) {
         var uk = rowsU[b2][0], uv0 = inp.union[uk] == null ? 0 : inp.union[uk], uo0 = (r1 && r1.union && r1.union[uk] != null) ? r1.union[uk] : null;
-        h += '<div class="c5bo-tr"><span class="c5bo-th">' + boEsc(rowsU[b2][1]) + '</span>'
-          + '<input class="c5bo-cell" type="text" inputmode="numeric" autocomplete="off" data-c5bo-u="' + uk + '" value="' + boEsc(uv0) + '" aria-label="기존 유니온 ' + boEsc(rowsU[b2][1]) + '">'
-          + '<span class="c5bo-arw" aria-hidden="true">→</span>'
-          + '<span class="c5bo-out' + (uo0 == null ? ' dim' : (String(uo0) !== String(uv0) ? ' chg' : ' dim')) + '" data-c5bo-ou="' + uk + '">' + (uo0 == null ? "—" : boEsc(uo0)) + '</span></div>';
+        h += boRow('u', uk, rowsU[b2][1], uv0, uo0);
       }
       h += '</div></div>';
-      /* 보약 표 */
-      h += '<div class="c5bo-tblwrap"><div class="c5bo-cap"><span class="c5bo-bdg old">보약</span><span class="c5bo-chint">기존 → 최적</span></div><div class="c5bo-tbl">';
+      h += '<div class="c5bo-tblwrap" data-c5bo-wrap="potion"><div class="c5bo-cap"><span class="c5bo-bdg old">보약</span></div><div class="c5bo-tbl" role="table">';
       for (var pk = 0; pk < B.POT.order.length; pk++) {
         var pkey = B.POT.order[pk], pv0 = inp.potion[pkey] == null ? 0 : inp.potion[pkey], po0 = (r1 && r1.potion && r1.potion[pkey] != null) ? r1.potion[pkey] : null;
-        h += '<div class="c5bo-tr"><span class="c5bo-th">' + boEsc(B.POT.label[pkey]) + '</span>'
-          + '<input class="c5bo-cell" type="text" inputmode="numeric" autocomplete="off" data-c5bo-p="' + pkey + '" value="' + boEsc(pv0) + '" aria-label="기존 보약 ' + boEsc(B.POT.label[pkey]) + '">'
-          + '<span class="c5bo-arw" aria-hidden="true">→</span>'
-          + '<span class="c5bo-out' + (po0 == null ? ' dim' : (String(po0) !== String(pv0) ? ' chg' : ' dim')) + '" data-c5bo-op="' + pkey + '">' + (po0 == null ? "—" : boEsc(po0)) + '</span></div>';
+        h += boRow('p', pkey, B.POT.label[pkey], pv0, po0);
       }
       h += '</div></div>';
-      /* v261 — 링크 최적화: 기존 링크(불러온 보스 링크 프리셋) / 최적 링크 5열 아이콘 그리드 + 추천 칩 */
+      /* v261 — 링크 최적화: 기존 링크(불러온 보스 링크 프리셋) / 최적 링크 5열 아이콘 그리드 + 추천 칩 (v263 섹션 카드) */
       h += (root.C5LK ? root.C5LK.block({ key: 'boss', mode: 'boss', d: C.d, od: C.od, cur: (inp.links || []), lkNo: blkNo,
         note: '보스 추천은 보공·데미지·크뎀·방무 링크를 먼저 봐요(우리 기준 점수).' }) : '');
+      h += '</div>';   /* c5bo-secs */
       h += '<div class="c5bo-effc"><span>최종뎀 상승량</span><b data-c5bo-res="mainEff">' + (r1 ? boPctTxt(r1.effPct) : "= 0%") + '</b></div>';
       h += '<div class="c5bo-note">무보엠 최적화는 방무를 고려하지 않아요 · 우리 환산 엔진(RECON) 기준 추정이에요</div>';
     }
@@ -3198,6 +3270,18 @@
     var cur = curEl && curEl.value != null ? String(curEl.value).trim() : "";
     var ch = s !== "—" && cur !== "" && s !== cur;
     el.classList.toggle("chg", ch); el.classList.toggle("dim", !ch);
+    /* v263 — 행 위계: 유지(.same · 흐린 숫자만) / 변경(.chg-row · 검빨 결과 + 증감 배지) */
+    var tr = el.closest ? el.closest(".c5bo-tr") : null;
+    if (tr && tr.classList) {
+      var has = s !== "—";
+      tr.classList.toggle("same", has && !ch);
+      tr.classList.toggle("chg-row", ch);
+      var badge = tr.querySelector(".c5bo-dlt");
+      if (badge) {
+        var dv = (has && cur !== "" && isFinite(Number(s)) && isFinite(Number(cur))) ? (Number(s) - Number(cur)) : 0;
+        badge.textContent = ch ? ((dv > 0 ? "+" : "") + dv) : "";
+      }
+    }
   }
   function boOnInput(t) {
     var acc = t.closest ? t.closest(".c5bo") : null; if (!acc) return;

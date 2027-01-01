@@ -1256,7 +1256,7 @@ var HO_CSS = [
 ".c5ho-run{background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font-family:inherit;font-weight:800;border-radius:8px;font-size:12.5px;line-height:1;padding:0 22px;height:33px;min-height:0;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}",
 "#app .c5ho-run{height:33px!important;min-height:0!important}",
 ".c5ho-run:active{transform:translateY(1px)}",
-".c5ho-morebar{display:flex;justify-content:center;margin:0 0 2px}",
+".c5ho-morebar{display:flex;justify-content:center;margin:10px 0 2px}",
 ".c5ho-more{background:transparent;border:1px solid #2e2e34;border-radius:999px;color:#9aa3b8;font-family:inherit;font-size:11px;font-weight:700;line-height:1;padding:0 11px;height:28px;min-height:0;cursor:pointer;white-space:nowrap}",
 "#app .c5ho-more{height:28px!important;min-height:0!important}",
 ".c5ho-more:active{background:#1b1b1f}",
@@ -1277,7 +1277,10 @@ var HO_CSS = [
 ".c5ho-f span{font-size:10px;color:#9aa3b8;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}",
 ".c5ho-in,.c5ho-cell{width:100%;min-width:0;box-sizing:border-box;background:#141416;border:1px solid #2e2e34;color:#f3f5fa;border-radius:7px;padding:0 7px;height:27px;font-family:inherit;font-size:11.5px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}",
 ".c5ho-in:focus,.c5ho-cell:focus{outline:none;border-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.2)}",
-".c5ho-tblwrap{display:flex;flex-direction:column;gap:3px;min-width:0}",
+/* v263 — 사냥 최적화도 섹션 카드 + 2열 그리드 + 유지/변경 위계(보스와 동일 규칙) */
+".c5ho-secs{display:flex;flex-direction:column;gap:12px;min-width:0}",
+".c5ho-legend{font-size:9.5px;color:#8b93a6;font-weight:700;line-height:1.2}",
+".c5ho-tblwrap{display:flex;flex-direction:column;gap:8px;min-width:0;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:10px 12px}",
 ".c5ho-tblwrap[hidden]{display:none}",
 ".c5ho-cap{display:flex;gap:6px;align-items:center}",
 ".c5ho-bdg{flex:none;min-width:0;font-size:10px;font-weight:800;border-radius:5px;padding:2px 6px;white-space:nowrap}",
@@ -1285,15 +1288,19 @@ var HO_CSS = [
 ".c5ho-bdg.new{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);color:#86efac}",
 ".c5ho-chint{margin-left:auto;font-size:9.5px;font-weight:700;color:#8b93a6;white-space:nowrap}",
 ".c5ho-unit{flex:none;font-size:9.5px;color:#8b93a6;font-weight:700}",
-/* v259 결과 비교 — 항목명 | 기존값 → 최적값 1줄 컴팩트 행 (22~23px) */
-".c5ho-tbl{display:flex;flex-direction:column;gap:3px}",
-".c5ho-tr{display:grid;grid-template-columns:76px minmax(0,1fr) 12px minmax(0,1fr);gap:4px;align-items:center}",
-".c5ho-arw{font-size:10px;font-weight:800;color:#6b7385;text-align:center;line-height:1}",
-".c5ho-th{font-size:11px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-".c5ho-cell{height:23px;border-radius:6px;padding:0 5px}",
-".c5ho-out{height:23px;display:flex;align-items:center;justify-content:center;padding:0 5px;border-radius:6px;background:#101012;border:1px solid #232327;font-size:11px;font-weight:800;color:#eef1f7;font-variant-numeric:tabular-nums;overflow:hidden}",
+".c5ho-tbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;min-width:0}",
+".c5ho-tr{display:flex;align-items:center;gap:4px;min-width:0;height:24px}",
+".c5ho-arw{flex:none;font-size:10px;font-weight:800;color:#6b7385;text-align:center;line-height:1}",
+".c5ho-th{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:#c7cede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+".c5ho-cell{flex:0 0 30px;width:30px;height:23px;border-radius:6px;padding:0 3px;box-sizing:border-box}",
+".c5ho-out{flex:0 0 28px;width:28px;height:22px;display:flex;align-items:center;justify-content:center;padding:0 2px;border-radius:6px;background:transparent;border:1px solid transparent;font-size:11px;font-weight:800;color:#eef1f7;font-variant-numeric:tabular-nums;overflow:hidden}",
 ".c5ho-out.dim{color:#8b93a6}",
 ".c5ho-out.chg{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);color:#fecaca}",
+".c5ho-dlt{display:none;flex:none;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;line-height:1;border-radius:999px;padding:2px 4px;background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.4);color:#fecaca;font-variant-numeric:tabular-nums;white-space:nowrap}",
+".c5ho-tr.same .c5ho-arw,.c5ho-tr.same .c5ho-out,.c5ho-tr.same .c5ho-dlt{display:none}",
+".c5ho-tr.same .c5ho-cell{flex-basis:26px;width:26px;border-color:transparent;background:transparent;color:#8b93a6;font-weight:700;padding:0 1px}",
+".c5ho-tr.chg-row .c5ho-dlt{display:inline-flex}",
+".c5ho-tr.chg-row .c5ho-cell{flex-basis:24px;width:24px;color:#8b93a6;border-color:#242428;background:#101012;padding:0 2px}",
 ".c5ho-msg{font-size:11px;color:#fda4af;font-weight:700}",
 ".c5ho-msg:empty{display:none}",
 ".c5ho-res{display:flex;flex-direction:column;gap:4px;border:1px solid #4a2428;border-radius:8px;padding:6px 9px;background:#151518}",
@@ -1305,12 +1312,13 @@ var HO_CSS = [
 ".c5ho-help>summary::-webkit-details-marker{display:none}",
 ".c5ho-hb{padding:0 10px 8px;font-size:10.5px;line-height:1.5;color:#8b93a6}",
 ".c5ho-na{font-size:11px;color:#fda4af;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:8px 10px;line-height:1.45}",
+    ".c5ho-na+ .c5ho-morebar{margin-top:12px}",
 ".c5ho-acc>summary .c5ho-as{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
 /* v261 — 프리셋 캡션 · 링크 최적화 5열 아이콘 그리드(maplescouter 링크 최적화 스타일 · 사냥·보스 공용 c5lk-*) */
 ".c5ho-pre{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;color:#8b93a6;line-height:1.2}",
 ".c5ho-pre b{color:#fecaca;font-weight:800}",
 ".c5ho-pno{flex:none;font-size:9.5px;font-weight:800;color:#fecaca;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);border-radius:999px;padding:1px 6px;line-height:1.3;white-space:nowrap}",
-".c5lk{display:flex;flex-direction:column;gap:4px;min-width:0;margin-top:2px}",
+".c5lk{display:flex;flex-direction:column;gap:7px;min-width:0;margin-top:0;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:10px 12px}",
 ".c5lk-hd{display:flex;align-items:center;gap:6px;min-width:0}",
 ".c5lk-bdg{flex:none;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;line-height:1.25;white-space:nowrap}",
 ".c5lk-bdg.old{background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.5);color:#fecaca}",
@@ -4295,7 +4303,10 @@ function huntOptBody(ctx) {
     var hpNo0 = Number(inp.hyperPresetNo) || 1, lkNo0 = Number(inp.linkPresetNo) || 0;
     h += '<div class="c5ho-pre" data-ho-pre="1"><span>불러온 프리셋</span>'
       + '<span>하이퍼 <b data-ho-pno="hyper">P' + hpNo0 + (inp.hyperPresetAuto !== false ? ' 자동' : '') + '</b></span>'
-      + '<span>링크 <b data-ho-pno="link">' + (lkNo0 ? ('P' + lkNo0 + (inp.linkPresetAuto !== false ? ' 자동' : '')) : ((inp.links && inp.links.length) ? '현재 적용' : '없음')) + '</b></span></div>';
+      + '<span>유니온 <b data-ho-pno="union">' + (Number(inp.unionPresetNo) ? 'P' + Number(inp.unionPresetNo) + ' 자동' : '없음') + '</b></span>'
+      + '<span>링크 <b data-ho-pno="link">' + (lkNo0 ? ('P' + lkNo0 + (inp.linkPresetAuto !== false ? ' 자동' : '')) : ((inp.links && inp.links.length) ? '현재 적용' : '없음')) + '</b></span>'
+      + '<span>어빌 <b data-ho-pno="ability">' + (Number(inp.abilityPresetNo) ? 'P' + Number(inp.abilityPresetNo) + ' 자동' : '없음') + '</b></span>'
+      + '<span>장비 <b data-ho-pno="equip">' + (Number(inp.equipPresetNo) ? 'P' + Number(inp.equipPresetNo) + ' 자동' : '없음') + '</b></span></div>';
   }
   /* 안내 1줄 */
   var cond = (ci && ci.c && ci.c.condition) ? ci.c.condition : "추가 보정 없음";
@@ -4317,38 +4328,47 @@ function huntOptBody(ctx) {
     h += '<label class="c5ho-f"><span>추가 방무</span>' + inpCell('addIgnore', inp.addIgnore) + '</label>';
   }
   h += '</div>';
-  /* 2열 표 — 하이퍼 */
+  /* v263 — 섹션 카드(하이퍼·유니온·링크) + 2열 그리드 + 유지(흐린 숫자)/변경(검빨 → + 증감 배지) 위계 */
   if (inp) {
+    var hoRow = function (kind, key, label, curV, optV) {
+      var has = optV != null && optV !== "";
+      var chg = has && String(optV) !== String(curV);
+      var same = has && !chg;
+      var cls = same ? ' same' : (chg ? ' chg-row' : '');
+      var dv = chg ? (Number(optV) - Number(curV)) : 0;
+      return '<div class="c5ho-tr' + cls + '" role="row" data-ho-row="' + kind + ':' + key + '">'
+        + '<span class="c5ho-th">' + hoEsc(label) + '</span>'
+        + '<input class="c5ho-cell" type="text" inputmode="numeric" autocomplete="off" data-ho-' + kind + '="' + key + '" value="' + hoEsc(curV) + '" aria-label="기존 ' + (kind === 'h' ? '하이퍼 ' : '유니온 ') + hoEsc(label) + '">'
+        + '<span class="c5ho-arw" aria-hidden="true">→</span>'
+        + '<span class="c5ho-out' + (has ? (chg ? ' chg' : ' dim') : ' dim') + '" data-ho-o' + kind + '="' + key + '">' + (has ? hoEsc(optV) : '—') + '</span>'
+        + '<span class="c5ho-dlt" data-ho-d' + kind + '="' + key + '">' + (chg ? ((dv > 0 ? '+' : '') + dv) : '') + '</span></div>';
+    };
+    h += '<div class="c5ho-secs">';
+    h += '<div class="c5ho-legend" data-ho-legend="1">검빨 = 바뀐 항목 · 흐린 숫자 = 그대로</div>';
     h += '<div class="c5ho-tblwrap" data-ho-wrap="hyper"' + (inp.includeHyper === false ? ' hidden' : '') + '>'
-      + '<div class="c5ho-cap"><span class="c5ho-bdg old">하이퍼</span><span class="c5ho-chint">기존 → 최적</span><span class="c5ho-pno" data-ho-pno="hyperTbl">P' + (Number(inp.hyperPresetNo) || 1) + ' 자동</span></div>'
+      + '<div class="c5ho-cap"><span class="c5ho-bdg old">하이퍼</span><span class="c5ho-pno" data-ho-pno="hyperTbl">P' + (Number(inp.hyperPresetNo) || 1) + ' 자동</span></div>'
       + '<div class="c5ho-tbl" role="table">';
     for (var i = 0; i < rowsH.length; i++) {
       var rk = rowsH[i][0], rl = rowsH[i][1];
       var hv = hSrc && hSrc[rk] != null ? hSrc[rk] : 0;
       var ov = res && res.hyper && res.hyper[rk] != null ? res.hyper[rk] : "";
-      h += '<div class="c5ho-tr" role="row"><span class="c5ho-th">' + hoEsc(rl) + '</span>'
-        + '<input class="c5ho-cell" type="text" inputmode="numeric" autocomplete="off" data-ho-h="' + rk + '" value="' + hoEsc(hv) + '" aria-label="기존 하이퍼 ' + hoEsc(rl) + '">'
-        + '<span class="c5ho-arw" aria-hidden="true">→</span>'
-        + '<span class="c5ho-out' + (ov === "" || ov == null ? ' dim' : (String(ov) !== String(hv) ? ' chg' : ' dim')) + '" data-ho-oh="' + rk + '">' + (ov === "" || ov == null ? "—" : hoEsc(ov)) + '</span></div>';
+      h += hoRow('h', rk, rl, hv, ov);
     }
     h += '</div></div>';
-    /* 2열 표 — 유니온 (칸수) */
     h += '<div class="c5ho-tblwrap" data-ho-wrap="union"' + (inp.includeUnion === false ? ' hidden' : '') + '>'
-      + '<div class="c5ho-cap"><span class="c5ho-bdg old">유니온</span><span class="c5ho-chint">기존 → 최적</span><span class="c5ho-unit">단위: 칸</span></div>'
+      + '<div class="c5ho-cap"><span class="c5ho-bdg old">유니온</span><span class="c5ho-pno" data-ho-pno="unionTbl">' + (Number(inp.unionPresetNo) ? 'P' + Number(inp.unionPresetNo) + ' 자동' : '없음') + '</span><span class="c5ho-unit">단위: 칸</span></div>'
       + '<div class="c5ho-tbl" role="table">';
     for (var j = 0; j < rowsU.length; j++) {
       var uk = rowsU[j][0], ul = rowsU[j][1];
       var uv = uSrc && uSrc[uk] != null ? uSrc[uk] : 0;
       var uo = res && res.union && res.union[uk] != null ? res.union[uk] : "";
-      h += '<div class="c5ho-tr" role="row"><span class="c5ho-th">' + hoEsc(ul) + '</span>'
-        + '<input class="c5ho-cell" type="text" inputmode="numeric" autocomplete="off" data-ho-u="' + uk + '" value="' + hoEsc(uv) + '" aria-label="기존 유니온 ' + hoEsc(ul) + '">'
-        + '<span class="c5ho-arw" aria-hidden="true">→</span>'
-        + '<span class="c5ho-out' + (uo === "" || uo == null ? ' dim' : (String(uo) !== String(uv) ? ' chg' : ' dim')) + '" data-ho-ou="' + uk + '">' + (uo === "" || uo == null ? "—" : hoEsc(uo)) + '</span></div>';
+      h += hoRow('u', uk, ul, uv, uo);
     }
     h += '</div></div>';
     /* v261 — 링크 최적화: 기존 링크(자동으로 불러온 사냥 링크 프리셋) / 최적 링크(보유 링크 중 사냥 점수 상위) 5열 아이콘 그리드 + 추천 칩 */
     h += C5LK.block({ key: 'hunt', mode: 'hunt', d: C.d, od: C.od, cur: (inp.links || []), lkNo: (Number(inp.linkPresetNo) || 0),
       note: '사냥 추천은 경험치·룬·콤보킬·일몹 데미지 링크를 먼저 봐요(우리 기준 점수).' });
+    h += '</div>';   /* c5ho-secs */
   }
   /* v261 — 펼친 아코디언 하단(입력칸 아래 · 결과 바로 위) 가운데 [최적화 하기] 하나 (검빨 다크 · 33px) */
   h += '<div class="c5ho-runbar"><button type="button" class="c5ho-run" data-ho-run="1">최적화 하기</button></div>';
@@ -4431,6 +4451,17 @@ function setHoOut(acc, kind, val, key, curEl) {
     var cur = curEl.value != null ? String(curEl.value).trim() : "";
     var ch = s !== "—" && cur !== "" && s !== cur;
     el.classList.toggle("chg", ch); el.classList.toggle("dim", !ch);
+    var tr = el.closest ? el.closest(".c5ho-tr") : null;
+    if (tr && tr.classList) {
+      var has = s !== "—";
+      tr.classList.toggle("same", has && !ch);
+      tr.classList.toggle("chg-row", ch);
+      var badge = tr.querySelector(".c5ho-dlt");
+      if (badge) {
+        var dv = (has && cur !== "" && isFinite(Number(s)) && isFinite(Number(cur))) ? (Number(s) - Number(cur)) : 0;
+        badge.textContent = ch ? ((dv > 0 ? "+" : "") + dv) : "";
+      }
+    }
   }
 }
 function hoOnInput(t) {

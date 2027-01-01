@@ -1845,7 +1845,7 @@
   function minimalCard(){
     var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
       + '<div class="c5d-mincard">'
-      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=262" alt="메이플 가이드" aria-hidden="true">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=263" alt="메이플 가이드" aria-hidden="true">'
       + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
       + '<div class="c5d-minform">'
       + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'

@@ -67,8 +67,9 @@
       var val = cur ? String(cur[0]) : String(cfg.value == null ? "" : cfg.value);
       var popCls = "c5dd-pop" + (cfg.list ? " list" : (cfg.grid ? " grid" : ""));
       var attrs = cfg.attrs || "";
-      var h = '<span class="c5dd' + (cfg.cls ? " " + cfg.cls : "") + '" data-c5dd="1">'
-        + '<button type="button" class="c5dd-btn" ' + (cfg.id ? 'id="' + escS(cfg.id) + '" ' : '')
+      /* v263 — cls 는 버튼에만 적용(래퍼 <span class=c5dd> 는 배경·테두리·패딩 0) → 옛 select 래퍼 클래스(.c5e-unit·.c5sf-sel2)로 인한 이중 박스 제거 */
+      var h = '<span class="c5dd" data-c5dd="1">'
+        + '<button type="button" class="c5dd-btn' + (cfg.cls ? " " + cfg.cls : "") + '" ' + (cfg.id ? 'id="' + escS(cfg.id) + '" ' : '')
         + (cfg.aria ? 'aria-label="' + escS(cfg.aria) + '" ' : '') + 'role="combobox" aria-haspopup="listbox" aria-expanded="false" '
         + 'value="' + escS(val) + '" data-value="' + escS(val) + '" ' + attrs + '>'
         + '<span class="c5dd-lbl">' + escS(curL) + '</span><span class="c5dd-ar" aria-hidden="true">▾</span></button>'
@@ -142,6 +143,23 @@
         var b = op[i].querySelector(".c5dd-btn"); if (b) b.setAttribute("aria-expanded", "false");
       }
     }
+    /* v263 — 팝오버 화면 밖 잘림 방지: 오른쪽 경계 넘으면 왼쪽으로 클램프(여유 8px) · 아래 경계 넘으면 위로 열기 */
+    function placePop(btn, pop, wrap) {
+      try {
+        pop.style.left = ""; pop.style.top = ""; pop.style.bottom = ""; pop.style.right = "";
+        var wr = wrap.getBoundingClientRect(), pr = pop.getBoundingClientRect(), br = btn.getBoundingClientRect();
+        var W = root.innerWidth || (DOC && DOC.documentElement && DOC.documentElement.clientWidth) || 390;
+        var H = root.innerHeight || (DOC && DOC.documentElement && DOC.documentElement.clientHeight) || 844;
+        var M = 8, dx = 0;
+        if (pr.right > W - M) dx = (W - M) - pr.right;
+        if (pr.left + dx < M) dx += M - (pr.left + dx);
+        if (dx) pop.style.left = Math.round(pr.left - wr.left + dx) + "px";
+        if (pr.bottom > H - M) {
+          if (br.top - pr.height - 4 >= M) { pop.style.top = "auto"; pop.style.bottom = "calc(100% + 4px)"; }
+          else { var dy = (H - M) - pr.bottom; if (dy < 0) pop.style.top = Math.round(pr.top - br.top + dy) + "px"; }
+        }
+      } catch (e) {}
+    }
     function toggle(btn) {
       var wrap = btn.parentNode, pop = wrap ? wrap.querySelector(".c5dd-pop") : null;
       if (!pop) return;
@@ -152,6 +170,7 @@
         pop.hidden = false;
         btn.setAttribute("aria-expanded", "true");
         try { pop.scrollTop = 0; } catch (e) {}
+        placePop(btn, pop, wrap);
         if (btn.scrollIntoView && !btn.__c5ddSeen) { btn.__c5ddSeen = 1; }
       } else {
         wrap.className = wrap.className.replace(/\s*\bopen\b/g, "");
@@ -2661,6 +2680,11 @@
     ".c5e-tbl{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:11px}",
     /* v179 — 세부 표 초슬림: 헤더 29px(select·복사 아이콘 24px) · 입력 행 30px(input 25px + td 2px) */
     ".c5e-tbl th{padding:2px 3px;border-bottom:1px solid #2a2a2a;color:#cbd5e1;font-weight:700;background:#151515;text-align:center;line-height:1.2}",
+    /* v263 — 세부 스펙 효율 표 헤더 우측 단위 C5DD: 헤더 바 안(24~26px)에 깔끔히 · 단일 박스 */
+    ".c5dd-btn.c5e-unit{width:100%;height:26px;min-height:0;padding:0 8px;box-sizing:border-box;font-size:11px;white-space:nowrap;justify-content:center;align-items:center;gap:3px;line-height:1}",
+    "#app .c5dd-btn.c5e-unit{height:26px!important;min-height:26px!important;padding:0 8px!important;font-size:11px!important;line-height:1!important}",
+    ".c5dd-btn.c5e-unit .c5dd-lbl{flex:0 1 auto;text-align:right;white-space:nowrap;overflow:visible;text-overflow:clip}",
+    ".c5dd-btn.c5e-unit .c5dd-ar{font-size:8px;line-height:1}",
     ".c5e-tbl th:first-child{border-top-left-radius:9px;width:82px}",
     ".c5e-tbl th:last-child{border-top-right-radius:9px;width:86px}",
     ".c5e-tbl td{padding:2px 3px;border-bottom:1px solid #1e1e1e;vertical-align:middle}",
@@ -8255,13 +8279,15 @@
       restoreMult: st.shata ? 0.8 : 1.0
     };
   }
+  /* v263 — 열 때마다 기본값(sfDefaults)으로 시작: 이전 저장값(localStorage)을 복원하지 않고, 한 번 연 동안의 조작만 메모리(SF_MEM)에 유지 */
+  var SF_MEM = null;
   function sfLoad() {
-    var raw = null;
-    try { raw = root.localStorage ? root.localStorage.getItem(SF_KEY) : null; } catch (e) {}
-    if (!raw) return sfDefaults();
-    try { return sfClampState(JSON.parse(raw)); } catch (e2) { return sfDefaults(); }
+    if (SF_MEM) { try { return sfClampState(JSON.parse(JSON.stringify(SF_MEM))); } catch (e0) { return sfDefaults(); } }
+    SF_MEM = sfDefaults();
+    return sfClampState(JSON.parse(JSON.stringify(SF_MEM)));
   }
   function sfSave(st) {
+    try { SF_MEM = sfClampState(JSON.parse(JSON.stringify(st))); } catch (eM) { SF_MEM = sfClampState(st); }
     try { if (root.localStorage) root.localStorage.setItem(SF_KEY, JSON.stringify(st)); } catch (e) {}
   }
   function sfFmt(v) {
@@ -8585,10 +8611,11 @@
     return "기준가 사용 중";
   }
   function sfMvpHtml(st) {
+    /* v263 — MVP 등급: 캡슐 세그먼트 알약 토글(어두운 둥근 트랙 + 활성 알약 1개) */
     var list = [[0, "없음"], [0.03, "실버 3%"], [0.05, "골드 5%"], [0.10, "다이아+ 10%"]], h = "", i;
     for (i = 0; i < list.length; i++) {
       var on = Math.abs(st.mvp - list[i][0]) < 1e-9;
-      h += '<button type="button" class="opt-btn' + (on ? " on" : "") + '" data-mvp="' + list[i][0] + '">' + list[i][1] + '</button>';
+      h += '<button type="button" class="c5sf-mvpbtn' + (on ? " on" : "") + '" aria-pressed="' + (on ? "true" : "false") + '" data-mvp="' + list[i][0] + '">' + list[i][1] + '</button>';
     }
     return h;
   }
@@ -8612,11 +8639,13 @@
     return h;
   }
   function sfChipsHtml(kind, sol, st) {
-    var h = "", i, s, on, list = (kind === "sg") ? [15, 16, 17] : [15, 16, 17, 18, 19, 20, 21, 22];
+    /* v263 — 파괴방지 15·16·17 · 확정복구 15~22(8열 1줄) · 파괴방지가 켜진 성의 확정복구 칩은 흐리게/비활성(prot) */
+    var h = "", i, s, on, prot, list = (kind === "sg") ? [15, 16, 17] : [15, 16, 17, 18, 19, 20, 21, 22];
     for (i = 0; i < list.length; i++) {
       s = list[i];
       on = (kind === "sg") ? (st.opt ? !!sol.pbUsed[s] : !!st.manualSG[s]) : (st.opt ? !!sol.rsUsed[s] : !!st.manualRS[s]);
-      h += '<button type="button" class="sf-chip' + (kind === "rs" ? " restore" : "") + (on ? " on" : "") + '" data-' + kind + '="' + s + '"' + (st.opt ? " disabled" : "") + '>' + s + '성</button>';
+      prot = (kind === "rs") && (st.opt ? !!sol.pbUsed[s] : !!st.manualSG[s]);
+      h += '<button type="button" class="sf-chip' + (kind === "rs" ? " restore" : "") + (on ? " on" : "") + (prot ? " prot" : "") + '" data-' + kind + '="' + s + '" aria-label="' + s + '성 ' + (kind === "sg" ? "파괴방지" : "확정복구") + '"' + ((st.opt || prot) ? " disabled" : "") + '>' + s + '</button>';
     }
     return h;
   }
@@ -8731,28 +8760,36 @@
       + '</div>'
       + '<div class="preset-groups" id="c5sf-presets">' + sfPresetsHtml(st) + '</div>'
       + '</div>'
-      /* 2. 할인 및 이벤트 버튼 그룹 */
-      + '<div class="c5sf-card">'
+      /* 2. 할인 및 이벤트 (컴팩트 · MVP 캡슐 세그먼트 · 추가 혜택 4열 1줄) */
+      + '<div class="c5sf-card c5sf-evcard">'
       + '<div class="c5sf-sh"><b>할인 및 이벤트</b></div>'
       + '<div class="c5sf-lab">MVP 등급 <i>17성 미만 할인</i></div>'
-      + '<div class="btn-group" id="c5sf-mvp">' + sfMvpHtml(st) + '</div>'
+      + '<div class="c5sf-capseg mvp" id="c5sf-mvp" role="group" aria-label="MVP 등급">' + sfMvpHtml(st) + '</div>'
       + '<div class="c5sf-lab">추가 혜택 및 이벤트</div>'
-      + '<div class="btn-group two">'
-      + '<button type="button" class="opt-btn' + (st.pc ? " on" : "") + '" id="c5sf-pc">PC방 5%</button>'
-      + '<button type="button" class="opt-btn' + (st.shata ? " on" : "") + '" id="c5sf-shata">샤타포스</button>'
-      + '<button type="button" class="opt-btn' + (st.dc30 ? " on" : "") + '" id="c5sf-dc30">30% 할인</button>'
-      + '<button type="button" class="opt-btn' + (st.nodest30 ? " on" : "") + '" id="c5sf-nodest30">파괴 30% 감소</button>'
+      + '<div class="c5sf-ev4">'
+      + '<button type="button" class="c5sf-ev' + (st.pc ? " on" : "") + '" id="c5sf-pc">PC방 5%</button>'
+      + '<button type="button" class="c5sf-ev' + (st.shata ? " on" : "") + '" id="c5sf-shata">샤타포스</button>'
+      + '<button type="button" class="c5sf-ev' + (st.dc30 ? " on" : "") + '" id="c5sf-dc30">30% 할인</button>'
+      + '<button type="button" class="c5sf-ev' + (st.nodest30 ? " on" : "") + '" id="c5sf-nodest30">파괴 30%↓</button>'
       + '</div>'
       + '</div>'
-      /* 3. starforce.gg/ev 스타일 파괴 설정 행 */
+      /* 3. 시작 → 목표 1줄 드롭다운 (파괴 설정 위로) */
+      + '<div class="c5sf-card c5sf-ran">'
+      + '<div class="c5sf-rrow">'
+      + '<span class="c5sf-rl">시작</span>' + (root.C5DD ? root.C5DD.html({ id: "c5sf-s0", value: String(st.s0), options: sfStarOptsList("s0"), aria: "시작 단계", cls: "c5sf-sel2", grid: true }) : '')
+      + '<span class="c5sf-arw">→</span>'
+      + '<span class="c5sf-rl">목표</span>' + (root.C5DD ? root.C5DD.html({ id: "c5sf-s1", value: String(st.s1), options: sfStarOptsList("s1"), aria: "목표 단계", cls: "c5sf-sel2", grid: true }) : '')
+      + '</div>'
+      + '</div>'
+      /* 4. 파괴방지 · 확정복구 · 강화 최적화 (이중 박스 제거 · 칩 컴팩트) */
       + '<div class="c5sf-card c5sf-sfcard">'
-      + '<div class="sf-row"><div class="sf-k">파괴방지</div><div class="sf-box" id="c5sf-sg">' + sfChipsHtml("sg", sol, st) + '</div></div>'
-      + '<div class="sf-row"><div class="sf-k">확정복구</div><div class="sf-grid-4" id="c5sf-rs">' + sfChipsHtml("rs", sol, st) + '</div></div>'
+      + '<div class="sf-row"><div class="sf-k">파괴방지</div><div class="sf-rowchips" id="c5sf-sg">' + sfChipsHtml("sg", sol, st) + '</div></div>'
+      + '<div class="sf-row"><div class="sf-k">확정복구</div><div class="sf-rowchips rs8" id="c5sf-rs">' + sfChipsHtml("rs", sol, st) + '</div></div>'
       + '<div class="sf-row"><div class="sf-k">강화 최적화</div>'
       + '<label class="sf-switch"><input type="checkbox" id="c5sf-opt"' + (st.opt ? " checked" : "") + '><span class="sf-slider"></span></label>'
       + '<span class="c5sf-optd" id="c5sf-optd">' + (st.opt ? "자동 적용 중" : "직접 선택") + '</span></div>'
       + '</div>'
-      /* 4. 결과 요약 카드 */
+      /* 5. 결과 요약 카드 */
       + '<div class="c5sf-res" id="c5sf-res">'
       + '<div class="c5sf-cell"><em>평균 비용</em><b id="c5sf-avg">' + esc(sfFmtEV(sol.sumCost, st)) + '</b></div>'
       + '<div class="c5sf-cell"><em>중앙값</em><b id="c5sf-med">' + esc(sfFmtEV(c.med, st)) + '</b></div>'
@@ -8764,20 +8801,12 @@
       + '<div class="c5sf-cell dk" id="c5sf-dkc2"><em>10억당 환산 상승</em><b id="c5sf-dkef">' + (st.dakko ? "+" + per10.toFixed(1) : "-") + '</b></div>'
       + '</div>'
       + '</div>'
-      /* 5. 시작 → 목표 1줄 드롭다운 + 누적/단계별 토글 */
-      + '<div class="c5sf-card c5sf-ran">'
-      + '<div class="c5sf-rrow">'
-      + '<span class="c5sf-rl">시작</span>' + (root.C5DD ? root.C5DD.html({ id: "c5sf-s0", value: String(st.s0), options: sfStarOptsList("s0"), aria: "시작 단계", cls: "c5sf-sel2", grid: true }) : '')
-      + '<span class="c5sf-arw">→</span>'
-      + '<span class="c5sf-rl">목표</span>' + (root.C5DD ? root.C5DD.html({ id: "c5sf-s1", value: String(st.s1), options: sfStarOptsList("s1"), aria: "목표 단계", cls: "c5sf-sel2", grid: true }) : '')
-      + '</div>'
-      + '<div class="c5sf-segwrap"><div class="c5sf-seg">'
-      + '<button type="button" class="c5sf-tb' + (st.tab === "cum" ? " on" : "") + '" id="c5sf-tab-cum" data-sf-tab="cum">누적 기대값</button>'
-      + '<button type="button" class="c5sf-tb' + (st.tab === "step" ? " on" : "") + '" id="c5sf-tab-step" data-sf-tab="step">단계별 기대값</button>'
+      /* 6. 누적/단계별 캡슐 토글 + 노작값·레벨·엑셀 복사 */
+      + '<div class="c5sf-ctrl c5sf-ctrl2">'
+      + '<div class="c5sf-segrow"><div class="c5sf-capseg" id="c5sf-tabseg" role="group" aria-label="기대값 보기">'
+      + '<button type="button" class="c5sf-tb' + (st.tab === "cum" ? " on" : "") + '" id="c5sf-tab-cum" data-sf-tab="cum" aria-pressed="' + (st.tab === "cum" ? "true" : "false") + '">누적 기대값</button>'
+      + '<button type="button" class="c5sf-tb' + (st.tab === "step" ? " on" : "") + '" id="c5sf-tab-step" data-sf-tab="step" aria-pressed="' + (st.tab === "step" ? "true" : "false") + '">단계별 기대값</button>'
       + '</div></div>'
-      + '</div>'
-      /* 6. 단위·환율·노작값·레벨·복사 (2줄) */
-      + '<div class="c5sf-ctrl">'
       + '<div class="c5sf-cl">'
       + '<span class="c5sf-lb">노작값</span><input type="number" class="c5sf-num" id="c5sf-spare" min="0" step="0.1" inputmode="decimal" value="' + st.spare + '"><span class="c5sf-lb">억</span>'
       + '<span class="c5sf-lb">레벨</span><input type="number" class="c5sf-num" id="c5sf-lv" min="100" max="300" step="5" inputmode="numeric" value="' + st.lv + '">'
@@ -8816,7 +8845,7 @@
     setT("c5sf-selitem", sfSelItemText(st));
     var mv = q("c5sf-mvp"); if (mv) mv.innerHTML = sfMvpHtml(st);
     var evs = { "c5sf-pc": st.pc, "c5sf-shata": st.shata, "c5sf-dc30": st.dc30, "c5sf-nodest30": st.nodest30 };
-    for (var id in evs) if (Object.prototype.hasOwnProperty.call(evs, id)) { var eb = q(id); if (eb) eb.className = "opt-btn" + (evs[id] ? " on" : ""); }
+    for (var id in evs) if (Object.prototype.hasOwnProperty.call(evs, id)) { var eb = q(id); if (eb) eb.className = "c5sf-ev" + (evs[id] ? " on" : ""); }
     var sg = q("c5sf-sg"); if (sg) sg.innerHTML = sfChipsHtml("sg", sol, st);
     var rs = q("c5sf-rs"); if (rs) rs.innerHTML = sfChipsHtml("rs", sol, st);
     var opt = q("c5sf-opt"); if (opt) opt.checked = !!st.opt;
@@ -8839,7 +8868,7 @@
     var s0e = q("c5sf-s0"), s1e = q("c5sf-s1");
     if (root.C5DD) { root.C5DD.setValue(s0e, String(st.s0), true); root.C5DD.setValue(s1e, String(st.s1), true); }
     var tabs = box.querySelectorAll ? box.querySelectorAll("[data-sf-tab]") : [];
-    for (i = 0; i < tabs.length; i++) tabs[i].className = "c5sf-tb" + ((tabs[i].getAttribute("data-sf-tab") === st.tab) ? " on" : "");
+    for (i = 0; i < tabs.length; i++) { var ton = tabs[i].getAttribute("data-sf-tab") === st.tab; tabs[i].className = "c5sf-tb" + (ton ? " on" : ""); tabs[i].setAttribute("aria-pressed", ton ? "true" : "false"); }
     setT("c5sf-th5", st.tab === "step" ? "시도" : "누적");
     var tb = q("c5sf-rows"); if (tb) tb.innerHTML = sfRowsHtml(c);
     var rl = q("c5sf-reclist"); if (rl) rl.innerHTML = sfRecListHtml(st);
@@ -9372,16 +9401,25 @@
   var POT_KEY = "c5_pot_v1";
   function potBlankInd() { return [{ c: "", v: "" }, { c: "", v: "" }, { c: "", v: "" }]; }
   function potDefaults() {
-    return { equipIdx: 0, level: 200, grade: "UNIQUE", aim: "GRADE_UP", type: "ADDI", miracle: true, methods: ["ADDI", "ADDI_POTENTIAL"], mode: "sum",
+    /* v263 — 열 때마다 초기 상태: 목표 옵션 0개 · 미라클 타임 false · 재설정 수단 미선택 */
+    return { equipIdx: 0, level: 200, grade: "UNIQUE", aim: "GRADE_UP", type: "ADDI", miracle: false, methods: [], mode: "sum",
       indSets: [potBlankInd()], sumSets: [[{ code: "", min: "" }]], presets: [], curPreset: "", pname: "" };
   }
   function potClone(o) { try { return JSON.parse(JSON.stringify(o)); } catch (e) { return potDefaults(); } }
+  /* v263 — 열 때마다 기본값으로 시작(이전 선택값 복원 X) · 사용자가 저장해 둔 커스텀 프리셋 목록만 이어받고 자동 선택하지 않음 */
+  var POT_MEM = null;
   function potLoad() {
-    var raw = null; try { raw = root.localStorage ? root.localStorage.getItem(POT_KEY) : null; } catch (e) {}
-    if (!raw) return potDefaults();
-    try { return potFix(JSON.parse(raw)); } catch (e2) { return potDefaults(); }
+    if (POT_MEM) { try { return potFix(JSON.parse(JSON.stringify(POT_MEM))); } catch (e0) { return potFix(potDefaults()); } }
+    var base = potDefaults();
+    try {
+      var raw = root.localStorage ? root.localStorage.getItem(POT_KEY) : null;
+      if (raw) { var st = JSON.parse(raw); if (st && Array.isArray(st.presets)) base.presets = st.presets; if (st && st.pname) base.pname = String(st.pname); }
+    } catch (e) {}
+    POT_MEM = potFix(base);
+    potSanitize(POT_MEM);
+    return potFix(JSON.parse(JSON.stringify(POT_MEM)));
   }
-  function potSave(st) { try { if (root.localStorage) root.localStorage.setItem(POT_KEY, JSON.stringify(st)); } catch (e) {} }
+  function potSave(st) { POT_MEM = potFix(potClone(st)); try { if (root.localStorage) root.localStorage.setItem(POT_KEY, JSON.stringify(st)); } catch (e) {} }
   function potRefMethod(st) {
     for (var i = 0; i < st.methods.length; i++) if (POT.methodAllowed(st.methods[i], st.grade, st.aim, st.type)) return st.methods[i];
     for (var j = 0; j < POT.METHODS.length; j++) if (POT.methodAllowed(POT.METHODS[j].k, st.grade, st.aim, st.type)) return POT.METHODS[j].k;
@@ -9408,10 +9446,7 @@
   /* 조건이 바뀌면 현재 조건에 불가능한 수단·옵션 선택을 자동 초기화 */
   function potSanitize(st) {
     st.methods = st.methods.filter(function (m) { return POT.methodAllowed(m, st.grade, st.aim, st.type); });
-    if (!st.methods.length) {
-      var order = ["RED", "POTENTIAL", "ADDI", "ADDI_POTENTIAL", "STRANGE", "MASTER", "ARTISAN", "STRANGE_ADDI"];
-      for (var i = 0; i < order.length; i++) if (POT.methodAllowed(order[i], st.grade, st.aim, st.type)) { st.methods.push(order[i]); break; }
-    }
+    /* v263 — 재설정 수단은 자동으로 채우지 않음(초기 미선택 · 조건 변경으로 모두 빠지면 빈 안내 후 사용자가 선택) */
     st.methods.sort(function (a, b) {
       var ia = 0, ib = 0, j;
       for (j = 0; j < POT.METHODS.length; j++) { if (POT.METHODS[j].k === a) ia = j; if (POT.METHODS[j].k === b) ib = j; }
@@ -9610,12 +9645,13 @@
       + '<label class="c5pot-f"><span>장비 레벨</span><input type="number" class="c5pot-in" id="c5pot-lv" min="0" max="350" step="5" inputmode="numeric" value="' + st.level + '"></label>'
       + '</div>'
       + '<label class="c5pot-f"><span>잠재능력 등급</span>' + potDd("c5pot-grade", st.grade, potGradeOpts(), { list: true, aria: "잠재능력 등급" }) + '</label>'
-      + '<div class="c5pot-lab">목표 타입</div><div class="c5pot-rows">'
-      + '<button type="button" class="c5pot-opt' + (st.aim === "GRADE_UP" ? " on" : "") + '" data-pot-aim="GRADE_UP">등급 업</button>'
-      + '<button type="button" class="c5pot-opt' + (st.aim === "OPTIONS" ? " on" : "") + '" data-pot-aim="OPTIONS">옵션 띄우기</button></div>'
-      + '<div class="c5pot-lab">잠재능력 타입</div><div class="c5pot-rows">'
-      + '<button type="button" class="c5pot-opt' + (st.type === "COMMON" ? " on" : "") + '" data-pot-type="COMMON">일반</button>'
-      + '<button type="button" class="c5pot-opt' + (st.type === "ADDI" ? " on" : "") + '" data-pot-type="ADDI">에디셔널</button></div>'
+      /* v263 — 목표 타입·잠재능력 타입: 캡슐 세그먼트 알약 토글(어두운 둥근 트랙 + 활성 알약 1개 · 높이 30px) */
+      + '<div class="c5pot-lab">목표 타입</div><div class="c5pot-capseg" role="group" aria-label="목표 타입">'
+      + '<button type="button" class="c5pot-seg' + (st.aim === "GRADE_UP" ? " on" : "") + '" data-pot-aim="GRADE_UP" aria-pressed="' + (st.aim === "GRADE_UP" ? "true" : "false") + '">등급 업</button>'
+      + '<button type="button" class="c5pot-seg' + (st.aim === "OPTIONS" ? " on" : "") + '" data-pot-aim="OPTIONS" aria-pressed="' + (st.aim === "OPTIONS" ? "true" : "false") + '">옵션 띄우기</button></div>'
+      + '<div class="c5pot-lab">잠재능력 타입</div><div class="c5pot-capseg" role="group" aria-label="잠재능력 타입">'
+      + '<button type="button" class="c5pot-seg' + (st.type === "COMMON" ? " on" : "") + '" data-pot-type="COMMON" aria-pressed="' + (st.type === "COMMON" ? "true" : "false") + '">일반</button>'
+      + '<button type="button" class="c5pot-seg' + (st.type === "ADDI" ? " on" : "") + '" data-pot-type="ADDI" aria-pressed="' + (st.type === "ADDI" ? "true" : "false") + '">에디셔널</button></div>'
       + '<div class="c5pot-lab">기타 설정</div>'
       + '<label class="c5pot-sw" style="opacity:' + (st.aim === "GRADE_UP" ? "1" : ".45") + '"><input type="checkbox" id="c5pot-miracle"' + (st.miracle ? " checked" : "") + (st.aim === "GRADE_UP" ? "" : " disabled") + '>미라클 타임 <i style="font-style:normal;font-size:8.5px;color:#7b8496">등급 업 확률 2배</i></label>'
       + '<div class="c5pot-lab">재설정 수단(복수 선택 가능)</div><div class="c5pot-rows">';

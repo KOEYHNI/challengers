@@ -93,6 +93,46 @@ def _cget(key, ttl=None):
     return obj.get("payload")
 
 
+# v263 — 최적화 5종 프리셋 자동 선택용 요약(유니온 점령 · 어빌리티 · 장비 잠재 줄 합계)
+def _ps_counters(lines):
+    c = {"boss": 0, "ignore": 0, "cd": 0, "atkPct": 0, "statPct": 0, "drop": 0, "meso": 0, "exp": 0, "normal": 0}
+    pats = [
+        (r"보스\s*몬스터[^+]*?\+\s*([\d.]+)%", "boss"),
+        (r"방어율\s*무시\s*\+?\s*([\d.]+)%", "ignore"),
+        (r"크리티컬\s*데미지\s*\+?\s*([\d.]+)%", "cd"),
+        (r"(?:공격력|마력)\s*\+?\s*([\d.]+)%", "atkPct"),
+        (r"(?:STR|DEX|INT|LUK|올스탯)\s*\+?\s*([\d.]+)%", "statPct"),
+        (r"아이템\s*드롭률\s*\+?\s*([\d.]+)%", "drop"),
+        (r"메소\s*획득량\s*\+?\s*([\d.]+)%", "meso"),
+        (r"경험치\s*\+?\s*([\d.]+)%", "exp"),
+        (r"일반\s*몬스터[^+]*?\+\s*([\d.]+)%", "normal"),
+    ]
+    for ln in lines:
+        t = str(ln or "")
+        for pat, key in pats:
+            for m in re.finditer(pat, t):
+                try:
+                    c[key] += float(m.group(1))
+                except Exception:
+                    pass
+    for k in c:
+        c[k] = int(c[k]) if float(c[k]).is_integer() else round(c[k], 2)
+    return c
+
+
+def _item_preset_counters(items):
+    lines = []
+    for it in (items or []):
+        if not isinstance(it, dict):
+            continue
+        for k in ("p1", "p2", "p3", "q1", "q2", "q3"):
+            if it.get(k):
+                lines.append(it.get(k))
+    c = _ps_counters(lines)
+    c["n"] = len(items or [])
+    return c
+
+
 def _cput(key, payload):
     p = _path(key)
     tmp = p + ".%d.tmp" % os.getpid()
@@ -986,6 +1026,36 @@ def _compact(name, key=None):
     union_info = _dict(data.get("union"))
     union_artifact = _dict(data.get("union_artifact"))
     union_raider = _dict(data.get("union_raider"))
+    # v263 — 최적화 프리셋 자동 선택용 요약: 유니온 점령(1~5+) · 어빌리티(1~3) · 장비(1~3)
+    union_presets_out = {}
+    try:
+        for _i, _p in enumerate(union_raider.get("union_state_stat_preset") or []):
+            if isinstance(_p, list):
+                _lines = _p
+                _no = _i + 1
+            elif isinstance(_p, dict):
+                _lines = _p.get("union_state_stat") or []
+                _no = _int(_p.get("preset_no"), _i + 1) or (_i + 1)
+            else:
+                continue
+            if _lines:
+                union_presets_out[str(_no)] = [str(x) for x in _lines if x is not None]
+    except Exception:
+        pass
+    union_preset_no = _int(union_raider.get("use_preset_no"), 1) or 1
+    ability_presets_out = {}
+    for _no in (1, 2, 3):
+        _pp = _dict(ab.get("ability_preset_%d" % _no))
+        _pr = [a for a in _rows(_pp.get("ability_info")) if a and a.get("ability_value")]
+        if _pr:
+            ability_presets_out[str(_no)] = {
+                "lines": [str(a.get("ability_value")) for a in _pr],
+                "grades": [str(a.get("ability_grade") or "") for a in _pr],
+            }
+    item_presets_out = {}
+    for _no, _list in presets.items():
+        if _list:
+            item_presets_out[str(_no)] = _item_preset_counters(_list)
 
     # v186 — CP36 전투력 계산용 상위 sets·hyper (RECON 경로와 같은 원천에서 전체 임계값·하이퍼 프리셋 포함)
     top_sets = []
@@ -1050,6 +1120,10 @@ def _compact(name, key=None):
         "link_presets": link_presets,
         "link_preset_no": link_preset_no,
         "owned_link": owned_links,
+        "union_presets": union_presets_out,
+        "union_preset_no": union_preset_no,
+        "ability_presets": ability_presets_out,
+        "item_presets": item_presets_out,
         "skill_icons": skill_icons,
         "skills13": _skills13(data.get("skill1"), data.get("skill2"), data.get("skill3")),
         "guild_skill": _guild_skill(basic, key),
