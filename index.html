@@ -16,12 +16,12 @@
 <meta name="color-scheme" content="dark">
 <title>메이플 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=253" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=253">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=253">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=253">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=253">
-<link rel="manifest" href="manifest.json?v=253">
+<link rel="icon" href="favicon.ico?v=254" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=254">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=254">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=254">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=254">
+<link rel="manifest" href="manifest.json?v=254">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="메이플 가이드">
@@ -117,7 +117,17 @@ img{image-rendering:-webkit-optimize-contrast}
 .tab.on{color:#fff;font-weight:800;border-bottom-color:var(--acc);background:transparent;box-shadow:none}
 .tab:focus-visible{outline:2px solid rgba(218,39,39,.55);outline-offset:-2px}
 .tab .tbi{display:none}                 /* 탭 바는 텍스트만 (아이콘은 숨김) */
-@media(max-width:370px){.tab{font-size:12px;padding:9px 1px}}
+@media(max-width:370px){.tab{font-size:11.5px;padding:9px 1px;letter-spacing:-.05em}}
+/* v254 — 긴 설명 접기 아코디언(공용 · 탭 전체) */
+details.c5more{margin-top:5px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09)}
+details.c5more>summary{list-style:none;display:flex;align-items:center;gap:4px;min-height:32px;padding:6px 8px;cursor:pointer;font-size:11px;font-weight:700;color:#9aa2b4;-webkit-tap-highlight-color:transparent}
+details.c5more>summary::-webkit-details-marker{display:none}
+details.c5more>summary::before{content:"▸";font-size:10px;color:#8b93a6;flex:none}
+details.c5more[open]>summary::before{content:"▾"}
+details.c5more[open]>summary{color:#dfe4ee}
+details.c5more .c5more-b{padding:0 8px 8px;font-size:11px;line-height:1.55;color:#9aa2b4;overflow-wrap:anywhere}
+details.c5more .c5more-b b{color:#cfd4e0}
+.c5more-sum{display:block}
 @media(min-width:640px){
   .tabs{padding:0 12px}
   .tab{font-size:13.5px;padding:10px 8px;letter-spacing:-.03em}
@@ -1180,7 +1190,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=253" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
+        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=254" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1197,11 +1207,11 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     <div class="shint hide" id="shint"><span id="shintm">넥슨 오픈 API로 레벨·심볼·장비를 읽어 할 일을 자동 정리 · 장비는 <b>보스 세팅 프리셋</b> 기준 · 최신 값은 상단 <b>🔄 새로고침</b></span><button class="shintx" id="shintx" type="button" aria-label="안내 닫기" title="이 안내 닫기" hidden>닫기</button></div>
   </header>
   <nav class="tabs" id="tabs" role="tablist" aria-label="메이플 가이드 탭">
-    <button class="tab on" id="tb1" data-tab="1" type="button" role="tab" aria-selected="true" aria-controls="p1" title="현황판">현황판</button>
+    <button class="tab on" id="tb1" data-tab="1" type="button" role="tab" aria-selected="true" aria-controls="p1" title="캐릭터 정보">캐릭터 정보</button>
     <button class="tab" id="tb2" data-tab="2" type="button" role="tab" aria-selected="false" aria-controls="p2" title="육성 루트">육성</button>
     <button class="tab" id="tb5" data-tab="5" type="button" role="tab" aria-selected="false" aria-controls="p5" title="아이템 루트">아이템</button>
     <button class="tab" id="tb3" data-tab="3" type="button" role="tab" aria-selected="false" aria-controls="p3" title="보스 · 해방">보스·해방</button>
-    <button class="tab" id="tb4" data-tab="4" type="button" role="tab" aria-selected="false" aria-controls="p4" title="티어 · 계산기">티어·계산</button>
+    <button class="tab" id="tb4" data-tab="4" type="button" role="tab" aria-selected="false" aria-controls="p4" title="계산기">계산기</button>
     <button class="tab" id="tb6" data-tab="6" type="button" role="tab" aria-selected="false" aria-controls="p6" title="직업 정보">직업</button>
   </nav>
 </div>
@@ -1229,7 +1239,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
           <button class="mapply" id="mapply" type="button" title="레벨·패스·목표·직업을 모두 저장하고 창은 열어 둬요">적용</button>
           <button class="mclear" id="mclear" type="button" disabled title="수동 레벨만 지우고 API 레벨로 돌아가요 — 패스·목표 설정은 그대로예요" aria-label="수동 레벨만 해제">레벨 해제</button>
         </div>
-        <div class="mnote" id="mnote">레벨을 넣고 <b>적용</b>하면 <b>루트·현황판·계산기</b>가 이 레벨 기준으로 바뀌어요<br><b>Enter</b>는 레벨만 적용 · API 점검 중에도 돼요</div>
+        <div class="mnote" id="mnote">레벨을 넣고 <b>적용</b>하면 <b>루트·캐릭터 정보·계산기</b>가 이 레벨 기준으로 바뀌어요<br><b>Enter</b>는 레벨만 적용 · API 점검 중에도 돼요</div>
       </div>
       <div class="macc-prefs" id="mprefs" aria-label="패스 · 목표 설정" style="margin-top:4px">
         <div class="macc-prow"><span class="macc-pl">패스 선택</span><div class="macc-pchips" id="mprefs-pass"></div></div>
@@ -1279,7 +1289,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <!-- v252 — 조회 중 중앙 원형 게이지 로딩창 (단계: 캐릭터 → 환산 → 기록 → 화면) -->
   <div class="c5lo-bd" id="c5loadov" hidden aria-hidden="true">
     <div class="c5lo-card" role="status" aria-live="polite" aria-atomic="true" aria-label="불러오는 중">
-      <img class="c5lo-leaf" src="assets/icon-192.png?v=253" alt="" aria-hidden="true">
+      <img class="c5lo-leaf" src="assets/icon-192.png?v=254" alt="" aria-hidden="true">
       <div class="c5lo-ring">
         <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
           <defs><linearGradient id="c5loGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fca5a5"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient></defs>
@@ -1305,7 +1315,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <main id="app"></main>
 
   <div class="hmeta footmeta mono" id="hmeta" title="시즌 5 · 매일 10:00 업데이트 · 마지막 API 갱신 시각">
-    <span class="eb">CHALLENGERS WORLD · SEASON 5</span><span class="hsep">·</span>
+    <span class="eb">MAPLE GUIDE</span><span class="hsep">·</span>
     <span class="hsync" id="last-sync"></span>
   </div>
   <footer class="foot">
@@ -1321,9 +1331,6 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <div class="credit" id="c5credit">
     <div class="cr-line"></div>
     <div class="cr-row"><span>제작</span><span class="cr-sep">·</span><span class="cr-name">엘리시움 다꺼</span></div>
-    <div class="cr-sub">챌린저스 시즌5 SELECTION</div>
-    <div class="cr-sub">육성: 2026.12.17 ~ 2027.03.18 점검 전</div>
-    <div class="cr-sub">이벤트 적립 마감: 2027.03.17 23:59</div>
     <div class="cr-sub">데이터 기준: 넥슨 오픈 API · 본섭 1.2.422(5)</div>
     <div class="cr-sub">환산 엔진: 환산주스탯(maplescouter.com) 참고 자체 구현</div>
     <div class="cr-sub" style="margin-top:4px">환산·헥사환산·보스컷·CP는 환산주스탯·공식 전투력 식을 참고한 자체 구현 수치예요.<br>실제 수치와 소폭 차이가 있을 수 있어요.</div>
@@ -1331,30 +1338,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=253" defer></script>
-<script src="c5_item_icons.js?v=253" defer></script>
-<script src="c5_skill_icons.js?v=253" defer></script>
-<script src="c5_calc.js?v=253" defer></script>
-<script src="c5_hero.js?v=253" defer></script>
+<script src="c5_icons.js?v=254" defer></script>
+<script src="c5_item_icons.js?v=254" defer></script>
+<script src="c5_skill_icons.js?v=254" defer></script>
+<script src="c5_calc.js?v=254" defer></script>
+<script src="c5_hero.js?v=254" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=253" defer></script>
-<script src="c5_jobs_p2.js?v=253" defer></script>
-<script src="c5_jobs_p3.js?v=253" defer></script>
-<script src="c5_jobs_hexa.js?v=253" defer></script>
+<script src="c5_jobs_data.js?v=254" defer></script>
+<script src="c5_jobs_p2.js?v=254" defer></script>
+<script src="c5_jobs_p3.js?v=254" defer></script>
+<script src="c5_jobs_hexa.js?v=254" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=253" defer></script>
-<script src="class_coef_extra.js?v=253" defer></script>
-<script src="core.js?v=253" defer></script>
-<script src="c5_spec.js?v=253" defer></script>
+<script src="job_cuts_extra.js?v=254" defer></script>
+<script src="class_coef_extra.js?v=254" defer></script>
+<script src="core.js?v=254" defer></script>
+<script src="c5_spec.js?v=254" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=253" defer></script>
-<script src="c5_tab_dash.js?v=253" defer></script>
-<script src="c5_gh_nexon.js?v=253" defer></script>
-<script src="c5_tab_road.js?v=253" defer></script>
-<script src="c5_janus_imgs.js?v=253" defer></script>
-<script src="c5_janus_imgs2.js?v=253" defer></script>
-<script src="c5_janus_imgs3.js?v=253" defer></script>
-<script src="c5_tab_rest.js?v=253" defer></script>
+<script src="c5_goal.js?v=254" defer></script>
+<script src="c5_tab_dash.js?v=254" defer></script>
+<script src="c5_gh_nexon.js?v=254" defer></script>
+<script src="c5_tab_road.js?v=254" defer></script>
+<script src="c5_janus_imgs.js?v=254" defer></script>
+<script src="c5_janus_imgs2.js?v=254" defer></script>
+<script src="c5_janus_imgs3.js?v=254" defer></script>
+<script src="c5_tab_rest.js?v=254" defer></script>
 <script>
 (function(){
 "use strict";
@@ -2120,7 +2127,7 @@ function notifyLibChange(){
   if (_IN_PAINT) return;                 /* paint 도중이면 그 paint 가 이미 다시 그린다 */
   try {
     var p1 = document.getElementById('p1');
-    if (p1 && typeof tabHtml === 'function'){ p1.innerHTML = tabHtml(1, c5ctx()); try { applyIcons(); } catch (e) {} }
+    if (p1 && typeof tabHtml === 'function'){ p1.innerHTML = tabHtml(1, c5ctx()); try { applyIcons(); } catch (e) {} try { c5FoldLongNotes(p1); } catch (eF) {} }
   } catch (e) {}
   try { paintCounters(); paintProgress(); } catch (e) {}
 }
@@ -2781,7 +2788,7 @@ function charCard(){
       : (state.err ? esc(state.err)
       : "12/17 캐릭 생성 후 닉네임을 등록하면 내 레벨·장비에 맞는 할 일이 자동으로 떠요.");
     return '<section class="sec"><div class="card tip"><div class="dash-empty">'
-      + '<div class="de-t">📋 내 캐릭터 현황판</div>'
+      + '<div class="de-t">📋 내 캐릭터 정보</div>'
       + '<div class="de-b">' + msg + '</div>'
       + '<div class="de-s">위 입력창에 닉네임 → <b>등록</b> · 한 번 등록하면 앱을 다시 열어도 그 캐릭터로 시작하고, 최신 값은 상단 <b>🔄 새로고침</b>으로</div>'
       + '</div>' + tierStrip() + '</div></section>';
@@ -3708,7 +3715,7 @@ function paintDday(){
     if (htEl) htEl.textContent = isChW ? "챌린저스 가이드" : "메이플 가이드";
     var hlgEl = document.getElementById('hlogo');
     if (hlgEl) {
-      hlgEl.src = isChW ? "assets/challengers-logo.png?v=253" : "assets/icon-192.png?v=253";
+      hlgEl.src = isChW ? "assets/challengers-logo.png?v=254" : "assets/icon-192.png?v=254";
       hlgEl.alt = isChW ? "챌린저스 월드" : "메이플 가이드";
     }
     try { document.title = isChW ? "챌린저스 가이드" : "메이플 가이드"; } catch (eDT) {}
@@ -3796,6 +3803,7 @@ function paintBody(app){
   try { paintMetaLine(); } catch (e2) {}
   try { polishWatch(); } catch (e3) {}
   try { paintProgress(); } catch (e4) {}
+  try { c5FoldLongNotes(app); } catch (eFold) {}
   /* 46차 (v126) — 수동입력 안내가 «저장된 최신값»과 어긋난 채 남지 않게 매 그리기마다 맞춰요.
      · 방금 띄운 경고(오류·미저장 안내)는 사용자가 읽는 중이므로 건드리지 않아요. */
   try { if (!_MN_WARN) syncManualUI(true); } catch (e5) {}
@@ -4520,7 +4528,7 @@ function ensureMaintModal(){
         state.mlvDirty = false;
         syncManualUI();
         try { window.scrollTo(0, 0); } catch (e) {}
-        setHint('API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 루트·현황판·계산기가 그대로 동작해요');
+        setHint('API 점검 중 — <b>수동입력</b>으로 레벨을 넣으면 루트·캐릭터 정보·계산기가 그대로 동작해요');
         return;
       }
       if (t.closest('[data-maint="close"]')) { el.hidden = true; return; }
@@ -4615,7 +4623,7 @@ function paintMetaLine(){
   if (!el) return;
   var sync = LAST_SYNC_TS ? fmtSyncTime(LAST_SYNC_TS) : '';
   /* 41차 — 기간 문구(육성·적립·서플라이 마감)는 푸터 크레딧 한 곳에만 남긴다(중복 제거) */
-  var h = '<span class="eb">CHALLENGERS WORLD · SEASON 5</span>';
+  var h = '<span class="eb">MAPLE GUIDE</span>';
   if (sync) h += '<span class="hsep">·</span><span class="hsync" id="last-sync">' + esc(sync) + '</span>';
   el.innerHTML = h;
 }
@@ -4949,6 +4957,8 @@ var C5_LOAD = (function(){
     S.active = false; S.finishing = false; S.shown = false; S.done100 = false;
     S.charDone = false; S.specDone = false; S.stateDone = false;
     hideVisual();
+    /* v254 — 조회 성공 뒤 로딩창이 닫힐 때 화면 맨 위(.qsw·캐릭터 헤더)로 다시 정렬 */
+    try { if (window.__c5AlignTopOnHide && typeof window.__c5ScrollTopSoon === "function"){ window.__c5AlignTopOnHide = false; window.__c5ScrollTopSoon(); } } catch (eTop) {}
   }
   /* 실패·타임아웃·닫기 — 오버레이만 즉시 닫고 조회 자체는 그대로 둬요 */
   function fail(tk){ if (tk !== undefined && tk !== S.token) return; hideNow(); }
@@ -4961,6 +4971,117 @@ var C5_LOAD = (function(){
     SHOW_MS:SHOW_MS, WATCH_MS:WATCH_MS };
 })();
 window.C5_LOAD = C5_LOAD;
+
+/* v254 — 조회 완료 뒤 화면 맨 위 정렬.
+   · 증상: 검색창에 포커스(iOS 키보드) → 조회 완료 뒤 본문이 위로 말려 .qsw·캐릭터 헤더가 고정 헤더(.topbar) 뒤로 숨음
+   · 원인: 입력칸 포커스로 인한 스크롤 오프셋이 renderAll() 뒤에도 남아 window.scrollY > 0 (상단 복원 호출 없음)
+   · 대응: 성공 시 포커스 blur + window/문서/.wrap scrollTop=0, 프레임·타이머로 지연 보정(iOS 키보드·뷰포트 복귀 대비) */
+function c5ScrollTopHard(){
+  try { var ae = document.activeElement; if (ae && ae !== document.body && ae.blur && /^(INPUT|TEXTAREA|SELECT)$/.test(String(ae.tagName || ""))) ae.blur(); } catch (e0) {}
+  try { window.scrollTo(0, 0); } catch (e1) {}
+  try { if (document.documentElement) document.documentElement.scrollTop = 0; } catch (e2) {}
+  try { if (document.body) document.body.scrollTop = 0; } catch (e3) {}
+  try { var ws = document.querySelectorAll ? document.querySelectorAll(".wrap") : []; for (var i = 0; i < ws.length; i++) if (ws[i] && ws[i].scrollTop) ws[i].scrollTop = 0; } catch (e4) {}
+}
+function c5ScrollTopSoon(){
+  c5ScrollTopHard();
+  try { if (window.requestAnimationFrame) window.requestAnimationFrame(function(){ c5ScrollTopHard(); }); } catch (e5) {}
+  try { setTimeout(function(){ c5ScrollTopHard(); }, 0); } catch (e6) {}
+  try { setTimeout(function(){ c5ScrollTopHard(); }, 120); } catch (e7) {}
+  try { setTimeout(function(){ c5ScrollTopHard(); }, 360); } catch (e8) {}
+}
+window.c5ScrollTopHard = c5ScrollTopHard;
+window.c5ScrollTopSoon = c5ScrollTopSoon;
+
+/* v254 — 기본 노출이 긴 안내·설명 블록을 «첫 줄 요약 + 자세히 보기» 아코디언으로 접는다.
+   · 대상: 각 탭의 note 계열(box 전체) · 한 줄에 담기지 않는 규칙/조건/면책 나열
+   · 원문 HTML은 자세히 보기 안에 그대로 보존(숫자·마감일·로직 손실 0)
+   · 이미 접힌 details 안 · 표 · 이미 접은 블록(c5more) 안은 건드리지 않는다 */
+var C5_FOLD_SEL = ".c5r-note,.c5c-note,.c5d-note,.c5d-snote,.c5d-note2,.c5d-nlbox,.c5d-lknote,.c5d-seqnote,.c5r-spec .fn,.ir-s";
+var C5_FOLD_UL_SEL = "ul.c5d-ul.c5d-tips,ul.c5d-ul.c5d-cycnotes";
+function c5InClosedDetails(el){
+  try {
+    var p = el;
+    while (p && p.nodeType === 1 && p.tagName){
+      if (String(p.tagName).toUpperCase() === "DETAILS" && !p.open) return true;
+      p = p.parentElement;
+    }
+  } catch (e) {}
+  return false;
+}
+function c5StripTags(h){ return String(h || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&[a-z]+;/g, "x").replace(/\s+/g, " ").trim(); }
+function c5FoldLongNotes(root){
+  try {
+    if (!root || !root.querySelectorAll) return 0;
+    var n = 0, i;
+    var els = root.querySelectorAll(C5_FOLD_SEL);
+    for (i = 0; i < els.length; i++){
+      var el = els[i];
+      try {
+        if (!el || (el.closest && el.closest(".c5more")) || c5InClosedDetails(el)) continue;
+        if (el.querySelector && el.querySelector("details.c5more,table,ul,ol,img")) continue;
+        var html = el.innerHTML || "";
+        var m = /<br\s*\/?>/i.exec(html);
+        if (!m) continue;
+        var head = html.slice(0, m.index), rest = html.slice(m.index + m[0].length);
+        var ht = c5StripTags(head), rt = c5StripTags(rest);
+        if (ht.length < 6 || ht.length > 130 || rt.length < 24) continue;
+        el.innerHTML = '<div class="c5more-sum">' + head + '</div>'
+          + '<details class="c5more"><summary><span>자세히 보기</span></summary><div class="c5more-b">' + rest + '</div></details>';
+        el.setAttribute("data-c5fold", "1");
+        n++;
+      } catch (e1) {}
+    }
+    var uls = root.querySelectorAll(C5_FOLD_UL_SEL);
+    for (i = 0; i < uls.length; i++){
+      var ul = uls[i];
+      try {
+        if (!ul || (ul.closest && ul.closest(".c5more")) || c5InClosedDetails(ul)) continue;
+        if (ul.querySelector && ul.querySelector("details.c5more")) continue;
+        var lis = ul.querySelectorAll ? ul.querySelectorAll("li") : [];
+        if (!lis || lis.length < 2) continue;
+        var isTips = /(^|\s)c5d-tips(\s|$)/.test(String(ul.className || ""));
+        var label = isTips ? ("💡 플레이 팁 " + lis.length + "개 보기") : ("· 스킬 메모 " + lis.length + "개 보기");
+        var cls0 = String(ul.className || "c5d-ul");
+        var inner0 = ul.innerHTML || "";
+        ul.innerHTML = '<details class="c5more"><summary><span>' + label + '</span></summary><div class="c5more-b"><ul class="' + cls0 + '" style="margin:0;padding:0">' + inner0 + '</ul></div></details>';
+        ul.setAttribute("data-c5fold", "1");
+        n++;
+      } catch (e2) {}
+    }
+    return n;
+  } catch (e0) { return 0; }
+}
+window.c5FoldLongNotes = c5FoldLongNotes;
+/* v254 — 계산기·시세 등이 나중에 다시 그리는 조각에도 «긴 설명 접기»를 자동 적용 (변경 감시 · 30ms 디바운스) */
+(function installFoldWatch(){
+  try {
+    if (typeof MutationObserver === "undefined") return 0;
+    var app = document.getElementById("app");
+    if (!app) {
+      /* 스크립트가 본문보다 먼저 실행된 경우 — DOM 준비 뒤 다시 붙인다 */
+      try { if (document.addEventListener) document.addEventListener("DOMContentLoaded", function(){ try { installFoldWatch(); } catch (eW) {} }); } catch (eL) {}
+      try { setTimeout(function(){ try { installFoldWatch(); } catch (eT) {} }, 60); } catch (eS) {}
+      return 0;
+    }
+    if (window.__c5FoldObserver) return 0;
+    var pend = false;
+    var run = function(){
+      pend = false;
+      if (window.__c5FoldBusy) return;
+      window.__c5FoldBusy = 1;
+      try { c5FoldLongNotes(app); } catch (e0) {}
+      window.__c5FoldBusy = 0;
+    };
+    var mo = new MutationObserver(function(){
+      if (pend || window.__c5FoldBusy) return;
+      pend = true;
+      try { setTimeout(run, 30); } catch (e1) { run(); }
+    });
+    mo.observe(app, { childList: true, subtree: true });
+    try { window.__c5FoldObserver = mo; } catch (e2) {}
+  } catch (e) {}
+})();
 
 function query(name, silent, opts){
   name = (name || "").trim();
@@ -5151,6 +5272,8 @@ function query(name, silent, opts){
     if (d && d.ok && _MANUAL_RESET_NOTE) { _MANUAL_RESET_NOTE = false; try { setManualNote('새로고침으로 입력칸을 <b>저장값</b>으로 되돌렸어요 — 잘못된 입력은 적용되지 않아요', false); } catch (eRN) {} }
     paint();
     if (d && d.ok) {
+      /* v254 — 조회 성공: 맨 위로 정렬하고 로딩창이 닫힐 때 한 번 더 보정 */
+      try { window.__c5AlignTopOnHide = true; c5ScrollTopSoon(); } catch (eTop0) {}
       try { C5_LOAD.charDone(_ldTok); } catch (eLD4) {}
       var _pSpec = null; try { _pSpec = loadSpec(name, !silent); } catch (eLS) { _pSpec = null; }   /* 환산·보스컷도 같이 받아 온다 */
       /* v204 — 서버 DB 상태(보스 누적·목표/패스·해방 흔적) 불러와 병합 */
@@ -5446,7 +5569,7 @@ function syncManualUI(light){
       + (api ? ('API Lv.' + api + ' — <b>해제</b>하면 API 값으로 돌아가요.')
              : 'API 값이 없어 수동 값만 써요.'));
   } else {
-    setManualNote('레벨을 넣고 <b>적용</b>하면 <b>루트·현황판·계산기</b>가 이 레벨 기준으로 바뀌어요<br>'
+    setManualNote('레벨을 넣고 <b>적용</b>하면 <b>루트·캐릭터 정보·계산기</b>가 이 레벨 기준으로 바뀌어요<br>'
       + '<b>Enter</b>=레벨만 적용 · 패스·목표는 <b>적용</b>·<b>완료</b>로 저장해요');
   }
 }
@@ -5516,7 +5639,7 @@ function applyManual(keepOpen){
   paint();
   paintDday();
   var api = apiLevel();
-  setHint('수동 <b>Lv.' + v + '</b> 적용 — 루트 · 현황판 · 계산기가 이 레벨 기준이에요'
+  setHint('수동 <b>Lv.' + v + '</b> 적용 — 루트 · 캐릭터 정보 · 계산기가 이 레벨 기준이에요'
     + (api ? ' (API Lv.' + api + ')' : '') + ' · 위 <b>수동</b>을 다시 눌러 값을 바꾸거나 해제할 수 있어요', "manual");
   return v;
 }
@@ -6754,7 +6877,7 @@ function ensureOnboard(){
       state.manualOpen = true;
       state.mlvDirty = false;
       syncManualUI();
-      setHint('레벨을 넣고 <b>적용</b>을 누르면 루트·현황판·계산기가 바로 움직여요 · 닉네임은 나중에 등록해도 돼요');
+      setHint('레벨을 넣고 <b>적용</b>을 누르면 루트·캐릭터 정보·계산기가 바로 움직여요 · 닉네임은 나중에 등록해도 돼요');
       try { window.scrollTo(0, 0); } catch (e) {}
       try { var mi = document.getElementById('mlv'); if (mi && mi.focus) mi.focus(); } catch (e) {}
       return;
@@ -8256,7 +8379,7 @@ function ensureSetupModal() {
       try { syncMaccPrefs(); } catch (eOm3) {}
       try { syncModalScrollLock(); } catch (eOm4) {}
       try { paint(); } catch (eOm5) {}
-      if (gwn) setHint(esc(gwn) + " 등록 완료 — <b>일반 월드 모드</b>로 봐요 · 현황판·육성·아이템 추천·보스·해방·직업을 그대로 쓸 수 있어요");
+      if (gwn) setHint(esc(gwn) + " 등록 완료 — <b>일반 월드 모드</b>로 봐요 · 캐릭터 정보·육성·아이템 추천·보스·해방·직업을 그대로 쓸 수 있어요");
       return;
     }
     var ch = ev.target.closest ? ev.target.closest("[data-pass],[data-goal]") : null;
@@ -8374,7 +8497,7 @@ function openSetupModal(pendingName, opts) {
     + esc(apiKey()) + '"><button type="button" class="keyhelp" data-keyhelp="1">발급·등록 방법 ?</button></div>'
     + '<div class="keynote">키를 넣으면 <b>내 키로 직접 조회</b>해요 · 이 기기에만 저장 · openapi.nexon.com 무료 발급</div></div>'
     + '<div class="c5m-note2" style="margin-top:6px;border-top:1px solid rgba(255,255,255,.06);padding-top:6px">'
-    + '<b>환산 기준</b> — 현황판·보스 탭의 환산·보스컷은 <b>보스 세팅 프리셋</b> 기준으로 계산해요.</div>'
+    + '<b>환산 기준</b> — 캐릭터 정보·보스 탭의 환산·보스컷은 <b>보스 세팅 프리셋</b> 기준으로 계산해요.</div>'
     + (setupPendingName ? '<div class="c5m-note2" style="margin-top:6px;color:#fecaca">취소하면 <b>' + esc(setupPendingName) + '</b> 등록이 취소돼요 — 등록을 유지하려면 아래 <b>' + esc(btnTxt) + '</b> 버튼을 눌러 주세요.</div>' : '')
     + '<div class="c5m-ft"><button type="button" class="c5m-cancel">취소</button>'
     + '<button type="button" class="c5m-ok">' + esc(btnTxt) + '</button></div></div>';

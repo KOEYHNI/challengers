@@ -1845,7 +1845,7 @@
   function minimalCard(){
     var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
       + '<div class="c5d-mincard">'
-      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=253" alt="메이플 가이드" aria-hidden="true">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=254" alt="메이플 가이드" aria-hidden="true">'
       + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
       + '<div class="c5d-minform">'
       + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'
@@ -3521,7 +3521,7 @@
     }
     var html = picker + assumeNote + '<div class="c5d-jbody" id="c5d-jbody">' + body + '</div>';
     var p6 = B.mount || (B.doc && B.doc.getElementById ? B.doc.getElementById("p6") : null);
-    if (p6) p6.innerHTML = html;
+    if (p6) { p6.innerHTML = html; try { if (root.c5FoldLongNotes) root.c5FoldLongNotes(p6); } catch (eF6) {} }
     return html;
   }
 
@@ -3696,8 +3696,10 @@
     }
     var H = head;
     H += '<div class="c5d-note c5d-seqnote"><div class="c5d-nl">· 인벤 「전 직업 극딜, 준극딜, 평딜 방법 모음」(2026-12-19) 기준</div>'
+      + '<details class="c5more"><summary><span>극딜 순서 기준 자세히 보기</span></summary><div class="c5more-b">'
       + '<div class="c5d-nl">· 연무장 패턴에서 뽑고<br>많이 쓰는 스킬=<b>평딜 주력기</b>, 60초 미만=<b>짧쿨기</b>(평타 제외)</div>'
-      + '<div class="c5d-nl">· 챌섭은 <b>소울 컨트랙트 제외</b>(보유는 유지)<br><b>리스트레인트 링</b>은 <b>실버 티어 보상 후</b> 적용해요</div></div>';
+      + '<div class="c5d-nl">· 챌섭은 <b>소울 컨트랙트 제외</b>(보유는 유지)<br><b>리스트레인트 링</b>은 <b>실버 티어 보상 후</b> 적용해요</div>'
+      + '</div></details></div>';
 
     /* ① 극딜 시퀀스 (버프) */
     var seqLists = [];
@@ -3735,7 +3737,7 @@
       H += cycBlock("④ 준극딜 사이클", "따로 없음", '<div class="c5d-note">준극딜 묶음 없음 — 2분·1분 쿨 스킬을 쿨마다 돌려요</div>');
     }
     if ((cy.semiBase || []).length) {
-      H += '<div class="c5d-note">· 본섭 준극딜은 <b>' + esc(cy.semiBase.map(function (x) { return x.name; }).join(" → ")) + '</b>예요. 챌섭은 위 순서로 돌려요</div>';
+      H += '<div class="c5d-note">· 본섭 준극딜: <b>' + esc(cy.semiBase.map(function (x) { return x.name; }).join(" → ")) + '</b> (챌섭은 위 순서)</div>';
     }
 
     /* ⑤ 평딜 사이클 — 주력기 + 짧쿨기 */
@@ -3930,8 +3932,8 @@
   function abMineNote(isOwn, hasLines) {
     if (!isOwn) return " 내 어빌리티는 <b>내 직업</b> 화면에서만 보여 드려요.";
     return hasLines
-      ? " 마지막 칸이 넥슨 API에 기록된 <b>내 어빌리티</b>예요. 누르면 긴 줄 전체를 볼 수 있어요."
-      : " 마지막 칸은 <b>내 어빌리티</b>인데 넥슨 API에 기록이 없어 비어 있어요(게임에서 어빌리티를 정하면 다음 조회에 채워져요).";
+      ? " · 마지막 칸 = <b>내 어빌리티</b>(API 기록 · 누르면 전체 보기)"
+      : " · 마지막 칸 = <b>내 어빌리티</b>(API 기록 없음 — 게임에서 정하면 다음 조회에 떠요)";
   }
 
   function renderJobGeneric(B, job, finalJob) {
@@ -4329,13 +4331,13 @@
         + '<div class="c5d-abs">' + abCards + "</div>"
         + '<div class="c5d-note">'
         + (jd
-          ? "앞의 두 칸이 <b>" + esc(fin) + "</b> 추천(일반은 1줄 레전·2·3줄 유니크, 고급은 3줄 모두 레전드리)"
+          ? "앞 두 칸 = <b>" + esc(fin) + "</b> 추천(일반 1줄 레전·2·3줄 유니크 / 고급 3줄 레전)"
             + (isOwn
                 ? (abLines.length
-                    ? ", 마지막 칸이 넥슨 API에 기록된 <b>내 어빌리티</b>예요. 누르면 긴 줄 전체를 볼 수 있어요."
-                    : ", 마지막 칸은 <b>내 어빌리티</b>인데 넥슨 API에 기록이 없어 비어 있어요(게임에서 어빌리티를 정하면 다음 조회에 채워져요).")
-                : ". 내 어빌리티는 <b>내 직업</b> 화면에서만 보여 드려요.")
-          : "닉네임을 등록하면 <b>내 어빌리티</b>가 마지막 칸에 함께 떠서 추천과 바로 비교할 수 있어요.")
+                    ? " · 마지막 칸 = <b>내 어빌리티</b>(API 기록)"
+                    : " · 마지막 칸 = <b>내 어빌리티</b>(API 기록 없음)")
+                : " · 내 어빌리티는 <b>내 직업</b> 화면에서만 보여요")
+          : "닉네임을 등록하면 <b>내 어빌리티</b>가 마지막 칸에 함께 떠요.")
         + "</div></div>";
     }
     /* 40차 추가 지시 — 「팁」은 어빌리티 바로 밑에 */
@@ -7151,6 +7153,21 @@
     ".c5d-sun-go{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;margin-top:7px;padding:8px 10px;border-radius:9px;background:linear-gradient(180deg,#3a1418,#221013);border:1px solid #ef4444;color:#ffe1e1;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     ".c5d-sun-go:active{background:#47161c}",
     ".c5d-sun-src{display:inline-block;margin-top:6px;font-size:10px;font-weight:700;color:#fbbf24;text-decoration:underline;text-underline-offset:2px}",
+    /* v254 — 📊 큐브 확률 보기 아코디언 + 공지형 표 */
+    ".c5d-sun-prob{margin-top:6px;border-radius:8px;background:rgba(17,17,17,.72);border:1px solid rgba(251,191,36,.25)}",
+    ".c5d-sun-prob>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;padding:6px 9px;cursor:pointer;font-size:11px;font-weight:800;color:#fde68a;-webkit-tap-highlight-color:transparent}",
+    ".c5d-sun-prob>summary::-webkit-details-marker{display:none}",
+    ".c5d-sun-prob>summary .ar{font-size:10px;color:#fbbf24;transition:transform .15s;flex:none}",
+    ".c5d-sun-prob[open]>summary .ar{transform:rotate(180deg)}",
+    ".c5d-sun-ptw{margin:0 8px;overflow-x:auto;-webkit-overflow-scrolling:touch}",
+    ".c5d-sun-pt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;line-height:1.3}",
+    ".c5d-sun-pt th,.c5d-sun-pt td{padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.07);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}",
+    ".c5d-sun-pt th{font-size:9px;font-weight:800;color:#fbbf24;border-bottom:1px solid rgba(251,191,36,.35)}",
+    ".c5d-sun-pt th.k,.c5d-sun-pt td.k{width:35%;text-align:left;padding-left:1px;color:#eef1f6;font-weight:700}",
+    ".c5d-sun-pt td.v{color:#fef3c7;font-weight:700}",
+    ".c5d-sun-pt td.v.na{color:#6b7385;font-weight:600}",
+    ".c5d-sun-pt tbody tr:last-child td{border-bottom:0}",
+    ".c5d-sun-ptn{margin:5px 9px 8px;font-size:8.5px;line-height:1.45;color:#9aa2b4;word-break:keep-all}",
     "@media (pointer:coarse){",
     ".c5d-calgo{min-height:44px}",
     ".c5d-pass .c5d-passbm{width:16px;height:16px;border-radius:5px}",
@@ -7962,18 +7979,20 @@
     body += '</div></details>';
 
     /* 하이퍼스탯 설명 — 한 덩어리로 붙어 읽기 어렵던 3문장을 삼줄로 나열 (트 랙1 텍스트 정리) */
+    /* v254 — 보약 규칙 나열은 첫 줄 요약 + «자세히 보기» 아코디언(기본 닫힘) */
     body += '<div class="c5d-note c5d-nlbox">'
-      + '<div class="c5d-nl">· 공식 사양 — <b>주 50개</b>(선인장 25 + 대추야자 25) · <b>드링크별 200개 · 두 드링크 합 400개</b> · 8주</div>'
+      + '<div class="c5d-nl">· 공식 사양 — <b>주 50개</b>(선인장 25 + 대추야자 25) · <b>드링크별 200개 · 합 400개</b> · 8주 · 스킬 강화 <b>2/17 23:59</b>까지</div>'
+      + '<details class="c5more"><summary><span>보약 배분 규칙·재료 자세히 보기</span></summary><div class="c5more-b">'
       + '<div class="c5d-nl">· 한 레벨에 드는 재료는 <b>1·3·7·14·20·25개</b> (누적 1·4·11·25·45·70)예요.</div>'
       + '<div class="c5d-nl">· <b>주 25개면 한 능력치를 4레벨</b>까지 올릴 수 있어요.</div>'
       + '<div class="c5d-nl">· 남는 재료는 다음 주로 넘어가고, 8주가 끝나면 <b>6·6·5·3·2 = 200개</b>가 딱 맞아요.</div>'
-      + '<div class="c5d-nl">· 이벤트는 <b>2/17 23:59</b>까지라 <b>9주차(2/11~2/17)</b>가 한 주 더 있어요<br>&nbsp;&nbsp;→ 계획(드링크별 200개)은 8주에 끝나고, 9주차는 <b>놓친 주를 메우는 여유분</b>이에요</div>'
+      + '<div class="c5d-nl">· 이벤트는 <b>2/17 23:59</b>까지라 <b>9주차(2/11~2/17)</b>가 한 주 더 있어요 — 계획(드링크별 200개)은 8주에 끝나고, 9주차는 <b>놓친 주를 메우는 여유분</b>이에요</div>'
       + (CR ? '<div class="c5d-nl">· 이번 주 선인장 추천은 등록 캐릭터의 <b>보스 세팅 재구성 스탯</b>(노블레스 패시브 포함)으로 계산한 최적 조합이에요</div>' : '')
-      + '</div>'
-      + '<div class="c5d-note">260 전에는 선인장(보스 데미지·방무)부터 찍어요<br>'
-      + '대추야자는 <b>몬스터 파크 6Lv</b>면 주간 미션 6회와 같이 써요<br>'
-      + '재료: <b>레벨 범위 몹 2,000마리</b>마다 [완료하기] 1회 → <b>선인장 5 + 대추야자 5</b><br>'
-      + '주 5회(1만 마리) · 최대 40회 = 드링크마다 200개</div>';
+      + '</div></details></div>'
+      + '<div class="c5d-note">· 260 전엔 선인장(보스뎀·방무)부터 · 대추야자는 <b>몬스터 파크 6Lv</b>에 주간 미션 6회와 함께'
+      + '<details class="c5more"><summary><span>재료 얻는 방법 자세히 보기</span></summary><div class="c5more-b">'
+      + '· 재료: <b>레벨 범위 몹 2,000마리</b>마다 [완료하기] 1회 → <b>선인장 5 + 대추야자 5</b><br>· 주 5회(1만 마리) · 최대 40회 = 드링크마다 200개'
+      + '</div></details></div>';
 
     /* v139 (뮤즈 v138 P1) — 위 순서와 주차 계획(SP_BLOCKS)이 달랐어요.
        계획은 보스 데미지 4 → (다음 주) 방어율 무시 4 → 보스 데미지 5·6 → 방어율 무시 5·6 → … 순으로 올려요.
@@ -8013,21 +8032,21 @@
      · 크리스마스를 기다리며 종료 · 윈터 카운트다운 윈터 선물 수령 마감(둘 다 12/30 23:59) 추가 */
   var DIAG_EVENTS = [
     { n: "크리스마스를 기다리며 종료", at: [2026, 11, 30, 23, 59],
-      m: "12/30 23:59까지 트리 꾸미기·보상 수령이 끝나요<br>받은 보상은 <b>12/31 02:00</b>까지 사용 · 소복이 쌓이는 기다림(의자)은 영구" },
+      m: "12/30 23:59까지 트리 꾸미기·보상 수령이 끝나요 · 받은 보상은 <b>12/31 02:00</b>까지 사용 · 소복이 쌓이는 기다림(의자)은 영구" },
     { n: "윈터 카운트다운 윈터 선물 수령 마감", at: [2026, 11, 30, 23, 59],
-      m: "이벤트 리스트에서 [받기] — 참여 횟수만큼 <b>솔 에르다 조각 교환권 25개</b>(최대 12회) · <b>솔 에르다 5개</b>(5·10회) · <b>아케인리버 의상 세트 선택권</b>(15회)<br>수령 12/30 23:59 · <b>12/31 02:00</b>까지 사용 · 윈터 파워업도 12/30 23:59 종료" },
+      m: "이벤트 리스트에서 [받기] — 참여 횟수만큼 <b>솔 에르다 조각 교환권 25개</b>(최대 12회) · <b>솔 에르다 5개</b>(5·10회) · <b>아케인리버 의상 세트 선택권</b>(15회) · 수령 12/30 23:59 · <b>12/31 02:00</b>까지 사용 · 윈터 파워업도 12/30 23:59 종료" },
     { n: "크림슨 메카베리 수령 마감", at: [2026, 11, 31, 2, 0],
-      m: "12/30 23:59까지 수령 · <b>12/31 02:00</b> 만료<br><b>280~299</b> 전용 · 12/30까지 280을 못 찍으면 <b>본섭 캐릭터</b>로 수령" },
+      m: "12/30 23:59까지 수령 · <b>12/31 02:00</b> 만료 · <b>280~299</b> 전용 · 12/30까지 280을 못 찍으면 <b>본섭 캐릭터</b>로 수령" },
     { n: "SELECTION 쇼케이스 기념 선물 수령 마감", at: [2026, 11, 30, 23, 59],
-      m: "이벤트 리스트 [SELECTION 쇼케이스 기념 선물] 또는 「메이플 운영자」 NPC · <b>솔 에르다/조각 선택권 3</b> · <b>상급 EXP 교환권 2,000</b> · 4배 쿠폰 2 · 크림슨 입장권 · 훈장·스킨·포스터<br>수령 12/30 23:59 · <b>12/31 02:00</b>까지 사용 · 메이플ID당 1회" },
+      m: "이벤트 리스트 [SELECTION 쇼케이스 기념 선물] 또는 「메이플 운영자」 NPC · <b>솔 에르다/조각 선택권 3</b> · <b>상급 EXP 교환권 2,000</b> · 4배 쿠폰 2 · 크림슨 입장권 · 훈장·스킨·포스터 · 수령 12/30 23:59 · <b>12/31 02:00</b>까지 사용 · 메이플ID당 1회" },
     { n: "길드 아레나 점령 예측 1회차 참여 마감", at: [2026, 11, 30, 23, 0],
-      m: "1회차(이름 없는 마을) <b>12/26 00:00~12/30 23:00</b> · 결과 <b>12/31 00:30</b> 발표<br>참여 보상 경험치 3배 쿠폰(30분) 1 · 적중 시 4배 쿠폰 2 (2027-02-28 23:59까지 사용)" },
+      m: "1회차(이름 없는 마을) <b>12/26 00:00~12/30 23:00</b> · 결과 <b>12/31 00:30</b> 발표 · 참여 보상 경험치 3배 쿠폰(30분) 1 · 적중 시 4배 쿠폰 2 (2027-02-28 23:59까지 사용)" },
     { n: "부티크 보약 칭호 선택권 만료", at: [2026, 11, 30, 23, 59],
-      m: "11/30 23:59까지 티켓 교환분 · 유효기간 30일 → <b>12/30 23:59</b> 만료<br>신비로운/비밀을 품은 마법의 주문 중 1개 선택 · 옵션 30일" },
+      m: "11/30 23:59까지 티켓 교환분 · 유효기간 30일 → <b>12/30 23:59</b> 만료 · 신비로운/비밀을 품은 마법의 주문 중 1개 선택 · 옵션 30일" },
     { n: "겨울 보약 스킬 강화 마감", at: [2027, 1, 17, 23, 59],
-      m: "재료(선인장·대추야자)로 스킬 강화는 2/17 23:59까지<br>효과는 <b>2/24 23:59</b>까지 유지돼요" }
+      m: "재료(선인장·대추야자)로 스킬 강화는 2/17 23:59까지 · 효과는 <b>2/24 23:59</b>까지 유지돼요" }
   ];
-  var DIAG_EVENT_M = "지나면 그 주 보상이 사라져요<br>이벤트 농장·수령 창을 먼저 확인해요";
+  var DIAG_EVENT_M = "지나면 그 주 보상이 사라져요 · 이벤트 농장·수령 창을 확인해요";
   function diagDays(at) {
     var t = new Date(at[0], at[1], at[2], at[3] || 0, at[4] || 0);
     var ms = t.getTime() - new Date().getTime();
@@ -8344,25 +8363,31 @@
   var SUNDAY_MAPLE = {
     sundayDate: "2027-01-03",
     title: "스페셜 썬데이 메플 · 미라클 타임",
+    evType: "miracle",
+    /* v254 — 기본 카드는 핵심 3줄 + 추천 1줄만. 상세 확률은 probTable(기본 닫힘 아코디언)로 분리
+       · 다음 주 일반 썬데이가 들어오면 probTable 이 없으면 «📊 큐브 확률 보기» 아코디언은 자동으로 안 보여요 */
     perks: [
-      "미라클 타임 — 2027년 1월 3일(일) 오전 0시 ~ 오후 11시 59분 (하루 종일)",
-      "잠재능력·에디셔널 잠재능력 재설정 시 등급이 승급될 확률 2배",
-      "큐브 아이템 사용 시 잠재능력·에디셔널 잠재능력 등급이 승급될 확률 2배 (이벤트 보상 이벤트 링 전용 골드 큐브 · 카오스링 포함)",
-      "소울 잠재능력 재설정 시 잠재능력 등급이 승급될 확률 2배",
-      "잠재능력·에디셔널 잠재능력이 부여된 아이템의 재설정 또는 큐브 아이템 사용에 적용 · 등급 상승은 한 단계만",
-      "메소 재설정 및 큐브 사용 시 등급 상승 보장 횟수는 1회씩만 증가 · '골드 큐브'·'실버 큐브'·'브론즈 에디셔널 큐브'는 등급 상승 보장 시스템 미적용",
-      "미라클 레어→에픽 — 수상한 큐브 1.9802% · 장인/실버 9.5238% · 명장/골드 15.9989% · 레드 12% · 잠재능력 재설정/블랙·대적자의 블랙 큐브 30% · 에디셔널 잠재능력 재설정 4.7619% · 에디셔널/화이트 에디셔널 큐브 9.5238% · 소울 잠재능력 재설정 3%",
-      "미라클 에픽→유니크 — 장인/실버 2.3715% · 명장/골드 3.3917% · 레드 3.6% · 잠재능력 재설정/블랙·대적자의 블랙 큐브 7% · 에디셔널 잠재능력 재설정 1.9608% · 에디셔널/화이트 에디셔널 큐브 3.9216% · 소울 잠재능력 재설정 1.1751%",
-      "미라클 유니크→레전드리 — 명장/골드 0.3992% · 레드 0.6% · 잠재능력 재설정/블랙·대적자의 블랙 큐브 2.8% · 에디셔널 잠재능력 재설정 1.4% · 에디셔널/화이트 에디셔널 큐브 1.4% · 소울 잠재능력 재설정 0.6645%"
+      "1/3(일) 하루 종일 (00:00~23:59)",
+      "잠재·에디·큐브·소울 등업 확률 2배",
+      "보장 횟수 1회씩 증가 (골드·실버·브론즈 에디 미적용)"
     ],
     tips: [
-      "미라클 타임은 일요일 하루 종일(0시~23:59) — 큐브·잠재능력 재설정은 일요일에 몰아서 해요",
-      "유니크→레전드리 확률이 가장 높은 건 잠재능력 재설정·블랙 큐브(1.4%→2.8%) — 레전드리 도전은 블랙 큐브로 몰아요",
-      "에디셔널 등급 상승도 에디셔널 잠재능력 재설정·에디셔널/화이트 에디셔널 큐브가 0.7%→1.4%로 2배 — 에디 작업도 일요일에",
-      "등급 상승 확률이 2배가 돼도 보장 카운트는 1회씩만 오르니, 보장 직전에는 골드·실버·브론즈 에디셔널 큐브를 피해요",
-      "소울 잠재능력 재설정도 2배(레전드리 0.3322%→0.6645%) — 위대한 소울 도전도 일요일에",
-      "챌섭은 아직 윗잠·에디 등급이 낮은 부위가 많아요 — 레어→에픽·에픽→유니크부터 일요일에 올려요"
+      "큐브·잠재·에디·소울은 일요일에 몰아서 해요"
     ],
+    probTable: {
+      cols: ["구분", "레→에", "에→유", "유→레"],
+      rows: [
+        ["수상한", "1.98%", "—", "—"],
+        ["장인·실버", "9.52%", "2.37%", "—"],
+        ["명장·골드", "16.00%", "3.39%", "0.40%"],
+        ["레드", "12.00%", "3.60%", "0.60%"],
+        ["재설정·블랙", "30.00%", "7.00%", "2.80%"],
+        ["에디 재설정", "4.76%", "1.96%", "1.40%"],
+        ["에디·화이트에디", "9.52%", "3.92%", "1.40%"],
+        ["소울 재설정", "3.00%", "1.18%", "0.66%"]
+      ],
+      note: "공식 공지(1454) 기준 · 소수점 둘째 자리 반올림 · 대적자 블랙 큐브 = 블랙 큐브"
+    },
     image: "assets/sunday-maple.png",
     url: "https://maplestory.nexon.com/News/Event/1454",
     action: "price"
@@ -8407,10 +8432,31 @@
       if (Array.isArray(SUNDAY_MAPLE.tips) && SUNDAY_MAPLE.tips.length) {
         h += '<div class="c5d-sun-tip"><b>💡 챌섭 추천</b>' + esc(SUNDAY_MAPLE.tips.join(" · ")) + '</div>';
       }
+      /* v254 — 📊 큐브 확률 보기 아코디언(기본 닫힘 · 모바일 390px 공지형 표). probTable 이 없으면 자동 미노출 */
+      var PT = SUNDAY_MAPLE.probTable;
+      if (PT && Array.isArray(PT.cols) && PT.cols.length && Array.isArray(PT.rows) && PT.rows.length) {
+        h += '<details class="c5d-sun-prob"><summary><span>📊 큐브 확률 보기</span><span class="ar">▾</span></summary>'
+          + '<div class="c5d-sun-ptw"><table class="c5d-sun-pt"><thead><tr>';
+        var ci, ri;
+        for (ci = 0; ci < PT.cols.length; ci++) h += '<th class="' + (ci === 0 ? "k" : "v") + '">' + esc(PT.cols[ci]) + '</th>';
+        h += '</tr></thead><tbody>';
+        for (ri = 0; ri < PT.rows.length; ri++) {
+          var prw = PT.rows[ri] || [];
+          h += '<tr>';
+          for (ci = 0; ci < PT.cols.length; ci++) {
+            var pv = (prw[ci] === null || prw[ci] === undefined || prw[ci] === "") ? "—" : String(prw[ci]);
+            h += '<td class="' + (ci === 0 ? "k" : (pv === "—" ? "v na" : "v")) + '">' + esc(pv) + '</td>';
+          }
+          h += '</tr>';
+        }
+        h += '</tbody></table></div>';
+        if (PT.note) h += '<div class="c5d-sun-ptn">' + esc(PT.note) + '</div>';
+        h += '</details>';
+      }
       var sunTxt = [SUNDAY_MAPLE.title || ""].concat(SUNDAY_MAPLE.perks || [], SUNDAY_MAPLE.tips || []).join(" ");
-      var evType = /미라클/.test(sunTxt) ? "miracle" : (/샤타|샤이닝|스타포스/.test(sunTxt) ? "shata" : "");
+      var evType = SUNDAY_MAPLE.evType || (/미라클/.test(sunTxt) ? "miracle" : (/샤타|샤이닝|스타포스/.test(sunTxt) ? "shata" : ""));
       if (SUNDAY_MAPLE.action === "price" || evType) {
-        h += '<button type="button" class="c5d-sun-go" data-sun-go="price" data-sun-ev="' + esc(evType) + '">💹 스펙업 효율 · 시세 스냅샷 바로가기 →</button>';
+        h += '<button type="button" class="c5d-sun-go" data-sun-go="price" data-sun-ev="' + esc(evType) + '">💹 스펙업 효율 · 실시간 시세 바로가기 →</button>';
       }
       /* v141 — url 필드를 실제로 쓰이게 한다(전에는 값만 있고 링크가 없었어요) */
       if (SUNDAY_MAPLE.url) {
@@ -8589,12 +8635,9 @@
           var formTxt = isXen0 ? "(STR+DEX+LUK)÷2 + 올스탯%×10 + " + atkLbl0 + "×4"
             : (isDA0 ? "최대 HP÷17.5 + 올스탯%×10 + " + atkLbl0 + "×4"
               : mainLbl + " + 올스탯%×10 + " + atkLbl0 + "×4");
-          var mAdd = "순수 주스탯이 아닌 환산 급수 기준이에요 (" + formTxt + ")"
-            + "<br>가장 높은 건 " + topA.name + " " + topA.v + "급" + (topA.expr ? " (" + topA.expr + ")" : "")
-            + "<br>낮은 부위: " + wdet.join(" · ")
-            + "<br>레벨×0.6(160제 96급·150제 90급) 미만이 " + weak0.length + "부위예요";
-          if (fixed0 > 0) mAdd += "<br>추옵을 바꿀 수 없는 도전자의 장비 " + fixed0 + "부위는 뺐어요";
-          if (wextra.length) mAdd += "<br>다음은 " + wextra.join(" · ");
+          /* v254 — 한 줄 요약(계산식·기준 유지, 상세 나열은 뺌) */
+          var mAdd = "환산 급수(" + formTxt + ") · 레벨×0.6 미만 " + weak0.length + "부위 · 최고 " + topA.name + " " + topA.v + "급"
+            + (fixed0 > 0 ? " · 도전자의 장비 " + fixed0 + "부위 제외" : "");
           out.push({ k: "i", t: "추옵 낮은 부위 — " + wt.join(" · ") + (weak0.length > 3 ? " 외 " + (weak0.length - 3) + "부위" : ""), m: mAdd });
         }
       }
@@ -8626,7 +8669,10 @@
           for (i = 0; i < rare0.length && i < 3; i++) r0.push(esc(rare0[i].name || rare0[i].slot || ""));
           pm.push("에디 레어: " + r0.join(" · ") + (rare0.length > 3 ? " 외 " + (rare0.length - 3) + "부위" : "") + "<br>에픽 2줄이 먼저예요");
         }
-        if (pm.length) out.push({ k: "i", t: "잠재 보강 — " + pt.join(" · "), m: pm.join("<br>") });
+        var mP = [];
+        if (two0.length) mP.push("윗잠 2줄 " + two0.length + "부위부터 3줄");
+        if (rare0.length) mP.push("에디 레어 " + rare0.length + "부위부터 에픽 2줄");
+        if (pm.length) out.push({ k: "i", t: "잠재 보강 — " + pt.join(" · "), m: mP.join(" · ") });
       }
     } catch (e2) {}
 
@@ -8641,7 +8687,7 @@
         for (i = 0; i < needSlots.length; i++) if (!haveS[needSlots[i]]) missS.push(needSlots[i]);
         if (missS.length) {
           out.push({ k: "i", t: "비어 있는 장비 슬롯 — <b>" + missS.slice(0, 4).join(" · ") + "</b>" + (missS.length > 4 ? " 외 " + (missS.length - 4) + "곳" : ""),
-            m: "장착이 비어 있으면 환산이 그만큼 빠져요<br>상점·이벤트 보상으로 먼저 채워요" });
+            m: "비어 있으면 환산에서 빠져요 · 상점·이벤트 보상으로 채워요" });
         }
       }
     } catch (eSlot) {}
@@ -8652,9 +8698,7 @@
       try { if (root.C5_SPEC && typeof root.C5_SPEC.gearPlan === "function") gp = root.C5_SPEC.gearPlan(4); } catch (eGP) { gp = null; }
       if (gp && gp.length) {
         var g0 = gp[0];
-        var mSf = "기대 환산 +" + comma(Math.round(num(g0.gain))) + " · 약 " + (num(g0.cost) / 1e8).toFixed(1) + "억(억당 " + (Math.round(num(g0.perEok) * 10) / 10) + ")"
-          + "<br>다음 1성 중 효율 1순위예요";
-        if (gp[1]) mSf += "<br>다음은 " + esc(String(gp[1].slot || "") + " " + (gp[1].name || "")) + " " + gp[1].star + "→" + gp[1].to + "성";
+        var mSf = "기대 환산 +" + comma(Math.round(num(g0.gain))) + " · 약 " + (num(g0.cost) / 1e8).toFixed(1) + "억(억당 " + (Math.round(num(g0.perEok) * 10) / 10) + ") · 다음 1성 효율 1순위";
         out.push({ k: "i", t: "스타포스 1순위 — " + esc(String(g0.slot || "") + " " + (g0.name || "")) + " " + g0.star + "→" + g0.to + "성", m: mSf });
       } else if (list.length >= 5) {
         var stRows = [];
@@ -8669,7 +8713,7 @@
             var sn = [];
             for (i = 0; i < stRows.length && sn.length < 3; i++) if (stRows[i].star === mn) sn.push(esc(stRows[i].name));
             out.push({ k: "i", t: "스타포스 — " + mn + "성 장비부터 올려 보세요",
-              m: sn.join(" · ") + " 등 " + stRows.length + "부위가 " + mn + "~" + stRows[stRows.length - 1].star + "성<br>환산이 준비되면 다음 1성 효율 1순위를 짚어 드려요" });
+              m: sn.join(" · ") + " 등 " + stRows.length + "부위 " + mn + "~" + stRows[stRows.length - 1].star + "성 · 환산이 준비되면 효율 1순위를 짚어 드려요" });
           }
         }
       }
@@ -8688,10 +8732,9 @@
       var pick = null;
       try { pick = (jHx && jHx.orders) ? sixTopPick(B, jHx, scHx) : null; } catch (ePick) { pick = null; }
       if (pick) {
-        var mHx = "(조각순 1순위) · 조각 <b>" + comma(num(pick.piece)) + "개</b>"
-          + (num(pick.sole) > 0 ? " · 기운 <b>" + comma(num(pick.sole)) + "개</b>" : "")
-          + "로 올리는 다음 단계예요"
-          + "<br>직업 탭 <b>지금 강화해야 할 6차 코어</b>와 같은 기준이에요 — 기운순으로 바꿔도 이 1순위는 그대로예요";
+        var mHx = "조각 <b>" + comma(num(pick.piece)) + "</b>"
+          + (num(pick.sole) > 0 ? " · 기운 <b>" + comma(num(pick.sole)) + "</b>" : "")
+          + " · (조각순 1순위)";
         out.push({ k: "i", t: "6차 코어 1순위 — <b>" + esc(pick.name) + "</b> " + esc(pick.lvTxt), m: mHx });
       } else {
         var hp = null;
@@ -8707,18 +8750,18 @@
         }
         if (hp && hp.length) {
           var h0 = hp[0];
-          var mHx2 = "조각 " + comma(num(h0.piece)) + "개" + (num(h0.sole) > 0 ? " · 기운 " + comma(num(h0.sole)) + "개" : "")
-            + "로 헥사환산 <b>+" + comma(Math.round(num(h0.gain))) + "</b>"
-            + (num(h0.perPiece) > 0 ? "(조각당 " + (Math.round(num(h0.perPiece) * 10) / 10) + ")" : "")
-            + "<br>다음 1레벨 중 효율 1순위예요(순서표가 없는 직업 폴백)";
-          if (zeroC.length) mHx2 += "<br>아직 0Lv인 코어: " + zeroC.map(function (x) { return esc(x); }).join("·");
+          var mHx2 = "조각 " + comma(num(h0.piece)) + (num(h0.sole) > 0 ? " · 기운 " + comma(num(h0.sole)) : "")
+            + " · 헥사환산 <b>+" + comma(Math.round(num(h0.gain))) + "</b>"
+            + (num(h0.perPiece) > 0 ? " (조각당 " + (Math.round(num(h0.perPiece) * 10) / 10) + ")" : "")
+            + " · 다음 1레벨 효율 1순위";
+          if (zeroC.length) mHx2 += " · 0Lv: " + zeroC.map(function (x) { return esc(x); }).join("·");
           out.push({ k: "i", t: "6차 코어 1순위 — <b>" + esc(h0.name) + "</b> " + h0.lv + "→" + h0.to + "Lv", m: mHx2 });
         } else if (hl.length) {
           var lowC = [];
           for (i = 0; i < hl.length; i++) if (num(hl[i].level) <= 1 && !/야누스/.test(String(hl[i].name || ""))) lowC.push(String(hl[i].name || ""));
           if (lowC.length) {
             out.push({ k: "i", t: "6차 코어 — 1Lv 이하인 코어 " + lowC.length + "개",
-              m: lowC.slice(0, 4).map(function (x) { return esc(x); }).join(" · ") + "<br>조각이 모이는 대로 스킬·마스터리 코어부터 올려요" });
+              m: lowC.slice(0, 4).map(function (x) { return esc(x); }).join(" · ") + " · 조각이 모이는 대로 먼저 올려요" });
           }
         }
       }
@@ -8760,12 +8803,9 @@
         }
         for (i = 0; i < allS.length; i++) if (allS[i].level === lowLv) lowNames.push(allS[i].name);
         var mSym = [];
-        if (near0) mSym.push("다음 레벨이 가장 가까운 건 " + esc(near0.name) + "(" + comma(near0.growth) + "/" + comma(near0.need) + ")");
-        var lowTxt = [], lowLines = [];
-        for (i = 0; i < allS.length && lowTxt.length < 4; i++) if (allS[i].level === lowLv) lowTxt.push(esc(allS[i].name) + " " + comma(allS[i].growth) + "/" + comma(allS[i].need));
-        for (i = 0; i < lowTxt.length; i += 2) lowLines.push(lowTxt.slice(i, i + 2).join(" · "));
-        if (lowTxt.length) mSym.push("가장 낮은 Lv." + lowLv + " 심볼: " + lowLines.join("<br>"));
-        out.push({ k: "i", t: "심볼 — " + sparts.join(" · "), m: mSym.join("<br>") + "<br>일일 퀘스트로 꾸준히 올려요" });
+        if (near0) mSym.push("다음 임박 " + esc(near0.name) + "(" + comma(near0.growth) + "/" + comma(near0.need) + ")");
+        if (lowNames.length) mSym.push("최저 Lv." + lowLv + " " + lowNames.length + "종");
+        out.push({ k: "i", t: "심볼 — " + sparts.join(" · "), m: mSym.join(" · ") });
       }
     } catch (e5) {}
 
@@ -8779,7 +8819,7 @@
       }
       if (weakAb.length) {
         out.push({ k: "i", t: "어빌리티 — " + (ab0.grade ? esc(ab0.grade) + " " : "") + abl.length + "줄 중 " + weakAb.length + "줄 교체 후보",
-          m: esc(weakAb.join(" · ")) + "<br>보스 데미지·크리티컬 데미지·상태 이상 데미지로 바꿔 보세요" });
+          m: esc(weakAb.join(" · ")) });
       }
     } catch (e6) {}
 
@@ -8817,14 +8857,18 @@
         }
         if (cand0.length) {
           for (i = 0; i < cand0.length && i < 3; i++) candT.push(esc(diffKr(cand0[i].diff)) + " " + esc(cand0[i].name) + " " + Math.round(num(cand0[i].ratio) * 100) + "%");
-          var mB0 = ["이번 주 기록엔 없는 보스예요 — 배율 100% 이상"];
-          if (nextT) mB0.push(nextT);
+          var mB0 = [];
+          if (nb0.next && !nb0.next.blocked && num(nb0.need) > 0) {
+            mB0.push("다음 컷 " + esc(diffKr(nb0.next.diff)) + " " + esc(nb0.next.name) + " (헥사 +" + comma(Math.round(num(nb0.need))) + " · " + Math.round(num(nb0.next.ratio) * 100) + "%)");
+          } else {
+            mB0.push("배율 100% 이상 · 이번 주 기록에 없는 보스");
+          }
           var wl0 = num(sc0.weekly_limit), wc0 = num(sc0.weekly_clears);
-          if (wl0 > 0 && wc0 >= wl0) mB0.push("결정석 한도는 " + wc0 + "/" + wl0 + "로 다 찼어요");
-          out.push({ k: "i", t: "환산 기준 아직 안 잡은 보스 — <b>" + candT.join(" · ") + "</b>", m: mB0.join("<br>") });
+          if (wl0 > 0 && wc0 >= wl0) mB0.push("한도 " + wc0 + "/" + wl0);
+          out.push({ k: "i", t: "안 잡은 보스 — <b>" + candT.join(" · ") + "</b>", m: mB0.join(" · ") });
         } else if (nextT && nb0.best) {
           out.push({ k: "i", t: "다음 보스컷은 <b>" + esc(diffKr(nb0.next.diff)) + " " + esc(nb0.next.name) + "</b>",
-            m: nextT + "<br>지금 최고 컷은 " + esc(diffKr(nb0.best.diff)) + " " + esc(nb0.best.name) + " " + Math.round(num(nb0.best.ratio) * 100) + "%예요" });
+            m: "헥사 +" + comma(Math.round(num(nb0.need))) + " · 지금 " + Math.round(num(nb0.next.ratio) * 100) + "% · 최고 컷 " + esc(diffKr(nb0.best.diff)) + " " + esc(nb0.best.name) + " " + Math.round(num(nb0.best.ratio) * 100) + "%" });
         }
       }
     } catch (e7) {}
@@ -8869,7 +8913,7 @@
       }
       if (left0.length) {
         items.push({ k: "w", t: "오늘 23:59 마감 — <b>" + left0.join(" · ") + "</b>",
-          m: "STEP 0 · 12/16 23:59까지 <b>본섭</b>에서 받기·사용<br>사우나는 충전한 시간까지 함께 사라져요" });
+          m: "STEP 0 · 12/16 23:59까지 <b>본섭</b>에서 받기·사용 · 사우나는 충전 시간도 사라져요" });
       }
     }
 
@@ -8881,7 +8925,7 @@
       items.push({ k: dayNo ? "w" : "i",
         t: gw ? ("다음 " + (tgt - lv) + "레벨 사냥 구간으로")
               : ((dayNo ? "이번 주 목표 " : "오픈 후 첫 주 목표 ") + "Lv." + tgt + "까지 <b>" + (tgt - lv) + "레벨</b>"),
-        m: (showWk <= 1 && !gw ? "테라 블링크로 200레벨을 찍고<br>" : "") + "한 방에 잡히는 사냥터로 가요<br>경험치 아이템은 레벨 상한 직전에 몰아 써요" });
+        m: (showWk <= 1 && !gw ? "테라 블링크로 200 찍고 · " : "") + "한 방에 잡히는 사냥터 · 경험치 아이템은 레벨 상한 직전에 몰아 써요" });
     } else {
       items.push({ k: "g",
         t: gw ? ("지금 레벨 구간 유지 (Lv." + lv + ")")
@@ -8893,7 +8937,7 @@
     var manualOnly = d.manualOnly === true;   /* 상단 수동입력만 한 상태 — 장비·심볼·보약은 '모른다' */
     if (manualOnly) {
       items.push({ k: "i", t: "수동 <b>Lv." + lv + "</b> 기준 코멘트만",
-        m: "닉네임을 등록하면<br>심볼·6차 코어·보약·보스 격파까지 챙겨 드려요" });
+        m: "닉네임을 등록하면 심볼·6차 코어·보약·보스 격파까지 챙겨 드려요" });
     }
     var sc = manualOnly ? null : d.scheduler;
     if (!dayNo) {
@@ -8901,7 +8945,7 @@
     } else if (manualOnly) {
       /* 수동 입력 — 보스 기록이 없는 게 아니라 안 받은 것 */
     } else if (!sc || !sc.cleared) {
-      items.push({ k: "i", t: "보스 격파 기록을 못 받았어요", m: "게임 스케줄러가 비어 있어요<br>주간 보스는 직접 확인해 주세요" });
+      items.push({ k: "i", t: "보스 격파 기록을 못 받았어요", m: "게임 스케줄러가 비어 있어요 · 주간 보스는 직접 확인해 주세요" });
     } else {
       var miss = [], elig = [];
       for (i = 0; i < DIAG_SMART.length; i++) {
@@ -8915,11 +8959,11 @@
          · 일반 월드는 해방 주간 세트가 아니라 «내 레벨로 입장 가능한 보스» 기준임을 같이 적는다 */
       if (miss.length) {
         items.push({ k: "w", t: "이번 주 아직 안 잡은 주간 보스 <b>" + miss.length + "마리</b>",
-          m: miss.join(" · ") + "<br>목요일 0시 초기화 전에 잡아요"
+          m: miss.join(" · ") + " · 목요일 0시 초기화 전에 잡아요"
             + (gw ? " · Lv." + lv + " 입장 가능 기준" : "") });
       } else if (elig.length) {
-        items.push({ k: "g", t: "이번 주 주간 보스 격파 완료", m: "보스 완료 " + (sc.cleared || []).length + " · 주간 콘텐츠 등록 "
-          + ((sc.registered_weekly || []).length) + "<br>결정석(한도) " + num(sc.weekly_clears) + "/" + num(sc.weekly_limit || 12) });
+        items.push({ k: "g", t: "이번 주 주간 보스 격파 완료", m: "보스 완료 " + (sc.cleared || []).length + " · 주간 콘텐츠 "
+          + ((sc.registered_weekly || []).length) + " · 결정석(한도) " + num(sc.weekly_clears) + "/" + num(sc.weekly_limit || 12) });
       }
     }
 
@@ -8935,10 +8979,10 @@
     }
     if (missSym.length) {
       items.push({ k: "w", t: "열렸는데 아직 없는 심볼 <b>" + missSym.length + "개</b>",
-        m: missSym.join(" · ") + "<br>일일 퀘스트·몬스터 파크로 받아요" });
+        m: missSym.join(" · ") + " · 일일 퀘스트·몬스터 파크로 받아요" });
     }
     if (!gw && dayNo > 0 && lv >= 284) {
-      items.push({ k: "i", t: "284 <b>Burning Beyond Max 칭호</b>", m: "284레벨에 한 번만 받아요<br>장착 여부는 직접 확인해 주세요" });
+      items.push({ k: "i", t: "284 <b>Burning Beyond Max 칭호</b>", m: "284레벨에 한 번만 받아요 · 장착은 직접 확인해 주세요" });
     }
 
     /* 4) 보약·마감 이벤트 — 오늘 일차까지 모을 수 있는 SP와 비교해 "잘 찍었으면 패스" */
@@ -8951,12 +8995,12 @@
           for (k2 = 0; k2 < exLv.length; k2++) exMax = Math.max(exMax, num(exLv[k2]));
           if (num(D.level) < exMax - 1) {              /* 1레벨 차이는 허용 · 2레벨 이상 뒤쳐질 때만 */
             items.push({ k: "w", t: "보약이 오늘까지 오를 수 있는 레벨보다 <b>" + ((exMax - 1) - num(D.level)) + "Lv</b> 낮아요",
-              m: D.name + " Lv." + num(D.level) + " · D+" + dayNo + " 재료 " + comma(spNow) + "개면 " + exMax + "Lv까지<br>남은 재료는 보스 데미지·방어율 무시에" });
+              m: D.name + " Lv." + num(D.level) + " · D+" + dayNo + " 재료 " + comma(spNow) + "개면 " + exMax + "Lv까지 · 남은 재료는 보스뎀·방무에" });
           }
         }
       } else if (spNow >= 4) {
         items.push({ k: "i", t: "보약 스킬 기록이 아직 없어요",
-          m: "D+" + dayNo + " · 재료 " + comma(spNow) + "개가 들어왔어요<br>선인장 보스 데미지·방어율 무시부터 찍어 보세요" });
+          m: "D+" + dayNo + " · 재료 " + comma(spNow) + "개 · 선인장 보스뎀·방무부터 찍어요" });
       }
     }
     /* 챌린저스 시즌 이벤트 마감 — 일반 월드 캐릭터에는 붙이지 않는다 */
@@ -8967,17 +9011,19 @@
           m: DIAG_EVENTS[i].m || DIAG_EVENT_M });
       }
     }
-    /* v218 — 공지 150712 (12/26 21:56~1/8 23:59): 힐데 프리아 오류 사과 보상 — 「메이플 운영자」 NPC 수령 · 전 월드 공통 */
-    (function () {
-      var nowS = todayD(), sS = new Date(2026, 11, 26, 21, 56, 0), eS = new Date(2027, 0, 8, 23, 59, 0);
-      if (nowS >= sS && nowS <= eS) {
-        var dS = Math.max(0, Math.ceil((eS.getTime() - nowS.getTime()) / 86400000));
-        items.push({ k: dS <= 7 ? "w" : "i", t: "🎁 힐데 오류 사과 보상 <b>D-" + dS + "</b>",
-          m: "빠른 이동 또는 주요 마을 <b>「메이플 운영자」 NPC</b>와 대화해 「용사님들께 드리는 사과의 마음」을 받아요<br>솔 에르다 5 · 솔 에르다 조각 교환권 150 · 상급 EXP 교환권 2,000 · 메이플ID당 1회 · 1/8 23:59까지 수령(1/9 02:00까지 사용)<br>수령은 아무 캐릭터나 가능 · 사용은 260레벨 이상·6차 전직 완료 캐릭터만(상급 EXP 교환권 260+) · 솔 에르다 한도 260+ 20 · 275+ 25 · 290+ 30" });
-      }
-    })();
+    /* v218 — 공지 150712 (12/26 21:56~1/8 23:59): 힐데 프리아 오류 사과 보상 — 「메이플 운영자」 NPC 수령 · 전 월드 공통
+     v254 — 오늘 챙길 일은 한 줄 요약만 (상세 보상·조건은 육성 탭 배너·아이템 탭 공지 링크에 그대로) */
+  (function () {
+    var nowS = todayD(), sS = new Date(2026, 11, 26, 21, 56, 0), eS = new Date(2027, 0, 8, 23, 59, 0);
+    if (nowS >= sS && nowS <= eS) {
+      var dS = Math.max(0, Math.ceil((eS.getTime() - nowS.getTime()) / 86400000));
+      items.push({ k: dS <= 7 ? "w" : "i", t: "🎁 힐데 오류 사과 보상 <b>D-" + dS + "</b>",
+        m: "「메이플 운영자」 NPC 수령 · 솔 에르다 5 · 조각 교환권 150 · 상급 EXP 2,000 · 사용은 260+ 6차 캐릭터 · 1/8 23:59까지" });
+    }
+  })();;
     /* v246 — 공지 150734 (12/31 04:39 · 수령 12/31 04:37~1/6 23:59): 챌린저스 월드 접속 장애·서버 점검 보상
-       챌린저스 월드 전용(챌린저스 2·3·4 월드 제외 · 일반 월드 제외) — '메이플 운영자' NPC > '챌린저스 월드 서버 점검 보상' */
+       챌린저스 월드 전용(챌린저스 2·3·4 월드 제외 · 일반 월드 제외) — '메이플 운영자' NPC > '챌린저스 월드 서버 점검 보상'
+       v254 — 한 줄 요약 (상세 보상은 육성 탭 배너에 그대로) */
     (function () {
       var nowC = new Date(), sC = new Date(2026, 11, 31, 4, 37, 0), eC = new Date(2027, 0, 6, 23, 59, 0);
       var wC = String((d && d.world) || "").replace(/\s+/g, "");
@@ -8985,9 +9031,9 @@
       if (nowC >= sC && nowC <= eC) {
         var dC = Math.max(0, Math.ceil((eC.getTime() - nowC.getTime()) / 86400000));
         items.push({ k: dC <= 7 ? "w" : "i", t: "🎁 챌린저스 월드 점검 보상 <b>D-" + dC + "</b>",
-          m: "빠른 이동 또는 주요 마을 <b>「메이플 운영자」 NPC</b>와 대화해 「챌린저스 월드 서버 점검 보상」을 받아요<br>경험치 4배 쿠폰(30분) 4(받은 날부터 7일) · VIP 부스터 10 · 상급 EXP 교환권 2,000 · 메이플ID당 1회 · 1/6 23:59까지 수령<br>상급 EXP 교환권은 <b>260레벨 이상</b> 캐릭터만 사용 · 챌린저스 2·3·4 월드는 대상이 아니에요" });
+          m: "「메이플 운영자」 NPC 수령 · EXP 4배 쿠폰 4 · VIP 부스터 10 · 상급 EXP 2,000 · 1/6 23:59까지 · 상급 EXP는 260+만" });
       }
-    })();
+    })();;
 
     /* v159 — 캐릭터 API 맞춤 피드백(장비 약점·6차·심볼·어빌리티·보스컷 도전 후보)을 오늘의 코멘트에 함께 */
     if (!manualOnly) {

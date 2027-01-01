@@ -1899,7 +1899,7 @@
     h += note(gw
       ? "🌐 <b>일반 월드</b>에는 아이템 버닝 PLUS·챌린저스 티어 점수가 없어요 — 보스 격파는 <b>해방 흔적</b>과 장비 파밍 기준으로 보세요."
       : "<b>아이템 버닝 PLUS 10단계</b> = 방어구 22성까지 · 힐데는 <b>1인 격파</b>만 인정돼요<br>"
-        + "점수는 <b>🏆 티어·계산기 탭</b> 시뮬레이터에서 보스 미션을 고르면 그대로 다시 계산돼요");
+        + "점수는 <b>🏆 계산기 탭</b> 시뮬레이터에서 보스 미션을 고르면 그대로 다시 계산돼요");
     return h;
   }
 
@@ -2487,20 +2487,15 @@
       + (gw ? "" : '· 1.2.422 — <b>메이린(노멀)</b> 보스 Lv.235(270→235) · HP -92.4% · 데스카운트 5→10 · 입장은 <b>챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가) · 주간 보스 제한 밖·1인 전용<br>')
       + (gw ? "" : '· <b>힐데 프리아 오류 수정</b>(ver1.2.422(5) · 채널 점검 20:40~21:40) — 프리아 최종 데미지를 직업별로 보정했어요: <b>히어로 +35% · 렌 +20%</b> (47직업 전체는 <a href="' + LINKS.hildeNotice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150712 ↗</a>) · 사과 보상은 「메이플 운영자」 NPC에서 1/8 23:59까지<br>')
       + '· <b>메카닉 리마스터</b>(1.2.422) 반영 — 신규 스킬 7종·삭제 7종·코강 재편을 <b>48직업 극딜 시퀀스·헥사 순서</b>에 반영했어요. 메카닉은 <a href="' + LINKS.updMechanic + '" target="_blank" rel="noopener" style="color:#ffc2c2">1.2.422 메카닉 리마스터 ↗</a>와 함께 확인하세요.</div>'
-      + (gw ? '' : '<div class="c5r-note" style="margin-top:4px;line-height:1.7">· <b>챌린저스 월드 접속 장애·점검 보상</b> — 서버 불안정·점검 보상 · 「메이플 운영자」 NPC에서 <b>1/6 23:59</b>까지 수령 · 경험치 4배 쿠폰(30분) 4(유효 7일) · VIP 부스터 10 · 상급 EXP 교환권 2,000(260+) · 메이플ID당 1회 · <b>챌린저스 1월드 전용</b>(챌린저스 2·3·4 월드 제외) <a href="' + LINKS.ch1Notice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150734 ↗</a></div>');
+      + (gw ? '' : '<div class="c5r-note" style="margin-top:4px;line-height:1.7">· <b>챌린저스 월드 점검 보상</b> — 「메이플 운영자」 NPC 수령 · 1/6 23:59까지 · 챌린저스 1월드 전용'
+        + '<details class="c5more"><summary><span>보상 내용 자세히 보기</span></summary><div class="c5more-b">· 경험치 4배 쿠폰(30분) 4(유효 7일) · VIP 부스터 10 · 상급 EXP 교환권 2,000(260+) · 메이플ID당 1회 · 챌린저스 2·3·4 월드 제외 <a href="' + LINKS.ch1Notice + '" target="_blank" rel="noopener" style="color:#ffc2c2">공지 150734 ↗</a></div></details></div>');
   }
 
   function renderBoss(ctx) {
     ensureCss();
     var d = charData(ctx), lv = d ? int(d.level, 0) : 0;
     var h = "";
-    h += '<div class="c5r-intro">'
-      + '<b>이번 주에 뭘 잡고, 언제 해방하는지</b>'
-      + (gwNameOf(ctx)
-        ? "<span>스케줄러 → 주차별 보스 → 해방 계산기 순서</span>"
-        : "<span>스케줄러 → 그랜드마스터 루트 → 주차별 보스 → 해방 계산기 순서</span>")
-      + (d ? '<em>' + esc(d.name) + " · Lv." + lv + " 기준</em>" : '<em>닉네임 등록 전 — 가이드는 그대로 쓸 수 있어요</em>')
-      + "</div>";
+    /* v254 — 사용자 지시: 보스·해방 탭 상단 인트로 블록 삭제 */
     h += specBar(ctx);
     h += sec("📅", "이번 주 스케줄러", "인게임 스케줄러 자동", schedBody(ctx));
     var GB = goalCtx();
@@ -2510,20 +2505,9 @@
     h += sec("⚖️", "보스컷 배율", "내 환산 ÷ 보스 요구 환산",
       toggleDetails('<span class="c5r-acc-h"><b>보스컷 기준표</b>'
         + '<span class="tot c5r-tgl"></span></span>', specTableBody(ctx), true));
-    /* v173 — 일반 월드: 챌린저스 티어 점수 기반 '보스 조합 참고'는 챌섭 전용이라 아예 그리지 않아요 */
-    if (!gwBoss) h += sec("👑", "목표 보스 루트",
-      (GB.goal && GB.goal.label ? esc(goalText(GB)) + " · " : "") + comma(GB.goal && GB.goal.pt ? GB.goal.pt : 110000) + "점 · " + ((GB.prof && GB.prof.gateLabel) || ""),
-      routeBody(ctx), { card: "pad" });
-    /* 주차 카드 — 섹션 제목(부제)은 ① 한 가지 기준만 가리켜요. ② 현재 캐릭터 기준(해방 날짜)은
-       카드 위 별도 블록으로 내려 두 기준이 한 덩어리로 읽히지 않게 했다 (v130)
-       · v171: 해방을 마친 캐릭터에겐 시뮬레이션 일정 대신 해방 완료 안내만 보여 줘요 */
-    var lbDoneB = !!(libState(ctx) && libState(ctx).done);
-    h += sec("🗓️", "주차별 보스 일정",
-      lbDoneB ? "해방 완료 · 새 캐릭터 일정은 아래 계산기" : (gwBoss ? "① 현재 캐릭터 기준 · 12/17 ~ 03/17" : "① 챌린저스 패스 기준 · 12/17 ~ 03/17"),
-      weeksBody(ctx));
-    h += sec("🔓", "해방 일정 계산기",
-      lbDoneB ? "해방 완료 — 새 캐릭터 계산 시 열기" : "흔적 · 패스 · 파티 인원",
-      libBody(ctx), { card: "pad" });
+    /* v254 — 사용자 지시 «지워»: 「목표 보스 루트」·「🗓️ 주차별 보스 일정」 블록 화면 출력 제거
+       · «해방 일정 계산기» 는 계산기 탭(renderTier)으로 이동 (보스·해방 탭에서 중복 노출 없음)
+       · 보스컷 배율·이번 주 스케줄러·보스·해방 공지는 그대로 유지 (routeBody·weeksBody 함수는 데이터로 남겨 둠) */
     h += sec("🔗", "보스 · 해방 공지", "모바일 바로가기", linkBody("boss", !!gwBoss));
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="boss">' + h + "</div>";
@@ -2756,10 +2740,8 @@
         + '<div class="c5r-card pad"><div class="c5r-note" style="margin:0;line-height:1.7">· 챌린저스 티어·점수 계산기는 <b>챌린저스 월드 전용</b>이라 일반 월드 캐릭터에게는 표시하지 않아요.<br>· <b>보스컷</b>은 <b>보스·해방</b> 탭, <b>스펙업 추천</b>은 <b>아이템</b> 탭에서 그대로 봐요.</div></div>'
         + '</section></div>';
     }
-    /* 1) 현황판 (맨 위) */
-    h += '<section class="c5r-sec" data-c5r-board="1">'
-      + secHead("🏆", "티어 현황판", "현재 티어 · 남은 점수")
-      + '<div class="c5r-card">' + boardBody(ctx) + "</div></section>";
+    /* v254 — 사용자 지시 «티어기준표랑 티어현황판 없애»: 「티어 현황판」·「티어 기준표」 화면 출력 제거
+       · 티어 계산기(시뮬레이터)와 해방 일정 계산기는 그대로 유지 */
     /* 2) 계산기 — 챌섭 포인트 시뮬레이터 (기본 펼침)
        · 일반 월드 캐릭터는 챌린저스 포인트·티어 계산기를 아예 그리지 않는다 (P0 · v124)
          전에는 안내문만 붙고 계산기·코인 합계가 그대로 떠서 체크·계산이 됐다 */
@@ -2778,11 +2760,9 @@
       + toggleDetails('<span class="c5r-acc-h"><b>챌섭 티어 계산기</b><span class="tot c5r-tgl"></span></span>', simBody(ctx), true)
       + "</div></div></section>";
     }
-    /* 3) 11단계 사다리 — 일반 월드에는 이 캐릭터의 티어 점수표·코인샵·힐데 게이트가 없다 (v131)
-       · 전에는 일반 월드에도 «티어 기준표»가 그대로 떠서 힐데 게이트·코인 보상이 이 캐릭터 일정처럼 읽혔다 */
-    if (!gwName) {
-      h += sec("🎖️", "티어 기준표", "브론즈 5,000 ~ 슈퍼챌린저", ladderBody(ctx), { card: "pad" });
-    }
+    /* v254 — 「티어 기준표」 블록 제거 (ladderBody 함수는 데이터로 남겨 둠) */
+    /* v254 — 해방 일정 계산기: 보스·해방 탭에서 계산기 탭으로 이동 (입력·버튼·계산 로직·저장값 동일) */
+    h += sec("🔓", "해방 일정 계산기", "흔적 · 패스 · 파티 인원", libBody(ctx), { card: "pad" });
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="tier">' + h + "</div>";
   }
@@ -3896,7 +3876,7 @@
         + '· <b>레벨 먼저</b> — 사냥터·심볼은 위 레벨 구간과 일일 퀘스트 기준<br>'
         + '· <b>보조 → 여명 4부위</b> — 옥션 시세를 보고 부위별로 하나씩<br>'
         + '· <b>여명 완작 구매 ↔ 직작 중 하나만</b> — 같은 부위를 두 번 사지 않아요<br>'
-        + '· <b>옥션·직접 파밍</b> 기준 — 위 <b>💹 시세 스냅샷 기준 스펙업 추천</b>에서 억당 효율순으로 봐요'
+        + '· <b>옥션·직접 파밍</b> 기준 — 위 <b>💹 실시간 시세 기준 스펙업 추천</b>에서 억당 효율순으로 봐요'
         + '</div><div class="gfoot">장비 값·컷은 앱 추정치 · 실제는 게임·옥션에서 확인</div></div>';
     }
     var lv = (G && G.goal && G.goal.lv) || 285;
@@ -3922,7 +3902,7 @@
       /* v173 — 일반 월드: 챌섭 전용 항목 안내를 길게 늘어놓지 않고 짧은 일반 월드 안내만 */
       h += '<div class="c5r-warn" style="border-color:rgba(96,165,250,.45);background:rgba(96,165,250,.08);color:#dbeafe;margin-bottom:10px">'
         + '🌐 <b>' + esc(wW) + '</b> 캐릭터 — <b>일반 월드</b> 기준이에요. '
-        + '<b>💹 시세 스냅샷 기준 스펙업 추천</b>과 <b>레벨·장비 구간</b>을 그대로 보여 줘요.</div>';
+        + '<b>💹 실시간 시세 기준 스펙업 추천</b>과 <b>레벨·장비 구간</b>을 그대로 보여 줘요.</div>';
     }
     /* 일반 월드 여부를 단계·코인샵 렌더까지 넘긴다 — 코인샵 구매 체크·합계를 잠그기 위해 */
     st.gw = gw; st.world = wW;
@@ -3932,11 +3912,11 @@
        · «구매 순서 → 억당 효율»은 시세를 불러오기 전에는 숫자가 없어 제목만 앞서 나갔다(QA P1)
        · 행별 라벨(노작 + 강화·잠재 기댓값 / 완작 실거래 표본 / 시세표 밖)과 같은 기준을 제목에도 쓴다 */
     h += '<section class="c5r-sec" data-c5r-price="1" style="margin-bottom:12px">'
-      + secHead("💹", "시세 스냅샷 기준 스펙업 추천", gw ? "실거래 시세표 · 노작(클린) 기준" : "실거래 시세표 · 노작(클린) + 완작 표본")
+      + secHead("💹", "실시간 시세 기준 스펙업 추천", gw ? "실거래 시세표 · 노작(클린) 기준" : "실거래 시세표 · 노작(클린) + 완작 표본")
       + '<div class="c5r-card pad">'
       + (gw ? '<div class="c5r-note" style="margin:0 0 9px;line-height:1.7">🌐 <b>일반 월드 — 옥션 시세 기준 추천</b>: <b>이 캐릭터의 실제 착용 장비</b>와 <b>옥션 시세</b>를 비교해 <b>칠흑·여명·에테르넬·아케인·시드링</b>까지 스펙이 오르는 순서로 골라요.</div>' : '')
       + '<div id="calc-price" data-price-mount="1" style="margin:0;padding:0;border:0;background:transparent">'
-      + '<b>💹 스펙업 효율 · 시세 스냅샷</b>'
+      + '<b>💹 스펙업 효율 · 실시간 시세</b>'
       + '<span class="hint">시세 모듈을 불러오면 여기에 붙어요 — 새로고침하면 이어서 떠요.</span>'
       + '</div></div></section>';
     /* v174 — 스펙 효율(주요 8 · 세부 13) — 추천받기(시세 스냅샷) 바로 아래 · 일반·챌섭 공통 */
@@ -3949,40 +3929,10 @@
       + '<b>📐 스펙 효율</b><span class="hint">환산 엔진을 불러오면 여기에 붙어요 — 새로고침하면 이어서 떠요.</span>'
       + '</div></div></section>';
     var G = goalCtx();
-    /* v174 — 일반 월드는 챌린저스 일자별 아이템 루트가 필요 없어요(시세 추천 · 스펙 효율만 유지) */
+    /* v254 — 아이템 탭 상단 요약·안내 블록 전부 제거(사용자 지시 «이거도 블럭다없애»):
+       · 인트로(12/17 Day 1부터 … · 📌 기준) · 🎯 목표/패스 요약 박스(c5i-basis) · 💳 패스·리워드 요약 · 🧭 순서·원칙 · 🎯 285+그마 최소 비용 세팅
+       · 아래 «일자별 아이템 루트» STEP 아코디언·체크는 그대로 유지 */
     if (!gw) {
-    var passTxt = passSummary(G.p);
-    h += '<div class="c5r-intro">'
-      + (gw
-        ? "<b>12/17(목) Day 1부터 — 레벨·장비 구간 참고용</b>"
-          + "<span>일반 월드 — 레벨·장비·사냥터 기준이에요</span>"
-        : "<b>12/17(목) Day 1부터 목표 도달·해방까지 — 날짜 순서 그대로</b>"
-          + "<span>매주 목요일 초기화 → 레벨 범위 몬스터 10,000마리 → 그날 코인샵 구매 · 강화 투입</span>")
-      + (st.ch ? "<em>Lv." + st.lv + " 기준 · 지금 구간 " + esc(STEPS[now].days) + "</em>"
-        : "<em>닉네임 등록 전 — 일정은 그대로 쓸 수 있어요</em>")
-      + "</div>";
-    h += '<div class="c5i-basis">'
-      + '<span class="brow">📌 <b>기준</b> · 이벤트 풀참 · 일퀘 · 주간 보스 · 에픽 던전 · 목요일 사냥 1만 마리</span>'
-      + '<span class="brow">' + (gw ? '🌐 <b>일반 월드</b> · 레벨/장비 기준' : '🎯 <b>' + esc(goalText(G)) + '</b>') + '</span>'
-      + (gw ? '' : '<span class="brow">패스 ' + esc(passTxt) + '</span>')
-      + (gw ? '<span class="brow">→ 해방은 <b>일반 월드 기준</b> — <b>제네시스 패스 없이 직접</b> 모으는 경로가 기본이고, 이 캐릭터는 <b>흔적 ' + (libPassSet(null) ? "×3" : "×1") + '</b> 기준이에요 (패스는 Lv.255+ 해방 진행 캐릭터만 구매)</span>'
-        : '<span class="brow">→ ' + goalLibText(G) + '</span>')
-      /* 기간·리프·서플라이 마감은 육성 탭(📌 마감 캘린더) 한 곳에만 — 여기서는 반복하지 않는다 */
-      + '</div>';
-    /* 패스·리워드 요약 — 챌린저스 패스 6종이라 일반 월드에는 그리지 않는다 (P0 · v124) */
-    if (!gw) {
-    h += '<details class="c5i-pass">'
-      + '<summary><span>💳 패스·리워드 요약</span><em>5종 · 펼치기</em></summary>'
-      + '<div class="c5i-pgrid">'
-      + '<div class="c5i-pcard"><b>EXP 패스 · 19,800캐시</b><span>판매 종료 3/17 23:50 · 260+<br>일몹뎀 +200% · 추경 +20% · 프리미엄보다 먼저 <b>사용</b></span></div>'
-      + '<div class="c5i-pcard"><b>프리미엄 패스 · 19,800캐시</b><span>판매 종료 3/17 23:50 · 260+<br>EXP 패스를 <b>사용</b>한 뒤 추가 보상</span></div>'
-      + '<div class="c5i-pcard"><b>제네시스 패스 · 30,000캐시</b><span>판매 종료 3/16 23:59 · 효과 종료 3/17 23:59 · 255+<br>어둠의 흔적 3배 · 해방 ' + dateKoLabel(libEta(G.p)) + '</span></div>'
-      + '<div class="c5i-pcard"><b>주간 성장 패스 · 10,000 메플포인트</b><span>놓친 주간 성장 미션 1회 완료(코인 1,500)<br>지난주 미완료분만 · 시즌 중 <b>최대 12회</b></span></div>'
-      + '<div class="c5i-pcard"><b>아티팩트 패스 · 1,000 메플포인트</b><span>도전자의 공훈 <b>2개</b>(1개당 1,000P)<br>챌린저스 아티팩트 전용 — <b>유니온 아티팩트와 다름</b></span></div>'
-      + '</div></details>';
-    }
-    h += goalGuideHtml(G, gw);
-    h += itemStrategyHtml(G, gw);
     /* v242 — 하드 힐데 배율 100% 이상이면 «일자별 아이템 루트» 섹션을 숨겨요 (아래 데이터·함수는 그대로 둬요) */
     if (!hardHildeCutDone()) {
     h += '<section class="c5r-sec"><div class="c5r-hd"><span class="ic">🎯</span><h2>일자별 아이템 루트</h2>'
@@ -3996,8 +3946,8 @@
       + note(gw ? "<b>🌐 일반 월드</b> — 아래 일정은 레벨·장비·사냥터 참고용이에요"
         : "<b>🎯 " + esc(goalText(G)) + "</b> 기준 — <b>목표 필수</b>는 그대로 · <b>목표 밖</b>은 목표 올릴 때만<br>"
         + "각 칸 머리의 <b>🎯 이번 주 강화 목표</b>가 그 주 장비 기준이에요")
-      + (gw ? "" : note("<b>1.2.422 본섭</b> — 메이린(노멀) 보스 <b>Lv.235</b>(270→235)·HP -92.4%·데스 5→10 · <b>입장은 챌린저스 월드 Lv.260+</b> · <b>챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만</b> (일반 월드 캐릭터는 입장 불가)<br>"
-        + "· 해방 미션 장비 착용 제한 삭제 · 아르크스·오디움·도원경 <b>일퀘 심볼 30개</b>"))
+      + (gw ? "" : note("<b>1.2.422 본섭</b> — 메이린(노멀) <b>Lv.235</b> · HP -92.4% · 데스 5→10 · <b>챌린저스 Lv.260+ 미션 진행 캐릭터만</b>"
+        + '<details class="c5more"><summary><span>1.2.422 변경 자세히 보기</span></summary><div class="c5more-b">· 입장은 챌린저스 월드 Lv.260+ · 챌린저스 월드 미션 또는 아이템 버닝 PLUS의 메이린 처치 미션 진행 중(미완료) 캐릭터만 (일반 월드 캐릭터는 입장 불가)<br>· 해방 미션 장비 착용 제한 삭제 · 아르크스·오디움·도원경 <b>일퀘 심볼 30개</b></div></details>'))
       + "</div></section>";
     }
     }   /* if (!gw) */
@@ -4072,7 +4022,11 @@
       var tmp = DOC.createElement("div");
       tmp.innerHTML = map[k](ctx || LAST_CTX);
       var fresh = tmp.firstChild;
-      if (fresh && fresh.nodeType === 1) el.parentNode.replaceChild(fresh, el);
+      if (fresh && fresh.nodeType === 1) {
+        el.parentNode.replaceChild(fresh, el);
+        /* v254 — 다시 그린 탭에도 «긴 설명 접기» 아코디언을 다시 적용 */
+        try { if (typeof window !== "undefined" && window.c5FoldLongNotes) window.c5FoldLongNotes(fresh); } catch (eF) {}
+      }
     }
     mountCalcs(ctx);
   }
@@ -4392,7 +4346,7 @@
     schema: "c5-tab-rest/1",
     tabs: [
       { id: "boss", n: 3, title: "⚔️ 보스·해방" },
-      { id: "tier", n: 4, title: "🏆 티어·계산기" },
+      { id: "tier", n: 4, title: "🏆 계산기" },
       { id: "item", n: 5, title: "🎯 아이템 루트" }
     ],
     renderBoss: renderBoss,
