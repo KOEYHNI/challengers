@@ -542,7 +542,22 @@
     return "";
   }
 
-  function ensure(name, done, force) {
+  /* v256 — 병렬 조회용: 응답(fetch Promise)만 먼저 띄워 둔다(상태 ST 는 건드리지 않음).
+     · /api/char 가 성공한 뒤에만 ensure(name, done, force, pre) 로 이어 받아 적용한다
+     · 실패(없는 닉네임 등)면 이전 캐릭터의 환산을 그대로 둔다 */
+  function prefetch(name, force) {
+    name = String(name || "").trim();
+    if (!name || typeof root.fetch !== "function") return null;
+    var kq = "";
+    try { if (root.CH5 && typeof root.CH5.keyQuery === "function") kq = root.CH5.keyQuery() || ""; } catch (e2) { kq = ""; }
+    try {
+      var pr = root.fetch("api/spec?name=" + encodeURIComponent(name) + (force ? "&force=1" : "") + kq);
+      if (pr && typeof pr.then === "function") { try { pr.catch(function () {}); } catch (e3) {} }
+      return pr || null;
+    } catch (e) { return null; }
+  }
+
+  function ensure(name, done, force, pre) {
     name = String(name || "").trim();
     var fin = (typeof done === "function") ? done : function () {};
     if (!name) { clear(); return null; }
@@ -604,7 +619,8 @@
     }
 
     try {
-      return root.fetch("api/spec?name=" + encodeURIComponent(name) + (force ? "&force=1" : "") + kq)
+      var _fp = (pre && typeof pre.then === "function") ? pre : root.fetch("api/spec?name=" + encodeURIComponent(name) + (force ? "&force=1" : "") + kq);
+      return _fp
         .then(function (r) {
           var st = (r && r.status) || 0;
           return readBody(r).then(function (d) {
@@ -1019,6 +1035,7 @@
     force: forceInfo,
     gate: function (name, diff) { var c = cutOf(name, diff); return c ? gateOf(c) : null; },
     ensure: ensure,
+    prefetch: prefetch,
     clear: clear,
     refresh: refresh,
     /* 테스트·미리보기용 — 네트워크 없이 페이로드를 직접 넣는다(페이지 경로는 ensure 를 써요) */

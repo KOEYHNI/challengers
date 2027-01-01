@@ -542,49 +542,165 @@
     ".c5r-cutrow:first-of-type{border-top:0}",
     ".c5r-cutrow .c5r-u b{color:#dfe4ee}",
 
-    /* v255 — ⭐ 스타포스 계산기 (계산기 탭 최상단) */
+    /* v256 — ⭐ 스타포스 계산기 (원본 starforce-calc UI·기능 전체 이식 + 390px 컴팩트 · 검빨 다크) */
     ".c5sf-sec{margin:0 0 10px}",
     ".c5sf-acc{margin:0!important;border:1px solid rgba(239,68,68,.34)!important;background:#111!important;border-radius:12px!important}",
     ".c5sf-acc>summary{padding:10px 12px!important}",
     ".c5sf-ico{font-size:12px;line-height:1;flex:none}",
     ".c5sf-sub{font-size:10px;font-weight:700;color:#9aa2b4;margin-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}",
-    ".c5sf-b{padding:2px 12px 12px!important}",
-    ".c5sf-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}",
-    ".c5sf-f{display:flex;flex-direction:column;gap:3px;min-width:0}",
-    ".c5sf-f>span{font-size:9px;font-weight:700;color:#8b93a6;letter-spacing:-.01em;white-space:nowrap}",
-    ".c5sf-f input[type=number],.c5sf-f select{width:100%;min-width:0;height:32px;padding:0 7px;border-radius:8px;border:1px solid #2e2e2e;background:#171717;color:#eef1f7;font:inherit;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}",
-    ".c5sf-f select{appearance:none;-webkit-appearance:none;padding-right:18px;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\") !important;background-repeat:no-repeat!important;background-position:right 5px center!important;background-size:10px 10px!important}",
-    ".c5sf-chk{flex-direction:row;align-items:center;justify-content:space-between;gap:4px;padding:0 2px;min-height:32px}",
-    ".c5sf-chk input{width:18px;height:18px;accent-color:#ef4444;flex:none;margin:0}",
-    ".c5sf-man{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:10px;color:#c8cfdd}",
-    ".c5sf-man[hidden]{display:none}",
-    ".c5sf-man label{display:inline-flex;align-items:center;gap:4px}",
-    ".c5sf-man input{width:16px;height:16px;accent-color:#ef4444}",
-    ".c5sf-res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;min-width:0}",
-    ".c5sf-cell{background:#171717;border:1px solid #2a2a2a;border-radius:9px;padding:7px 8px;min-width:0}",
-    ".c5sf-cell em{display:block;font-style:normal;font-size:9px;font-weight:700;color:#8b93a6}",
-    ".c5sf-cell b{display:block;font-size:13px;font-weight:800;color:#ffe4e4;margin-top:2px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}",
-    ".c5sf-cell.sm b{font-size:10px;font-weight:700;color:#dfe4ee;line-height:1.45}",
-    ".c5sf-det{margin:8px 0 0!important;border:1px solid #292929!important;background:#131313!important;border-radius:10px!important}",
+    ".c5sf-b{padding:2px 10px 10px!important;display:flex;flex-direction:column;gap:7px;min-width:0}",
+    ".c5sf-card{background:#161616;border:1px solid #292929;border-radius:10px;padding:8px 9px;min-width:0}",
+    ".c5sf-sh{display:flex;align-items:center;gap:6px;margin-bottom:6px;min-width:0}",
+    ".c5sf-sh>b{font-size:11px;font-weight:800;color:#f3f5fa;letter-spacing:-.01em;white-space:nowrap}",
+    ".c5sf-pill{margin-left:auto;flex:none;font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:999px;border:1px solid #333;background:#1b1b1b;color:#8b93a6;white-space:nowrap}",
+    ".c5sf-pill.on{color:#fecaca;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12)}",
+    ".c5sf-prow2{display:flex;align-items:center;gap:6px;margin-bottom:6px;min-width:0}",
+    ".c5sf-dk{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;color:#fda4af;white-space:nowrap;flex:none}",
+    ".c5sf-dk input{width:14px;height:14px;accent-color:#ef4444;margin:0}",
+    ".c5sf-selitem{flex:1 1 auto;min-width:0;font-size:9.5px;font-weight:700;color:#aeb6c8;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5sf-mini{flex:none;background:#1b1216;border:1px solid rgba(239,68,68,.42);color:#ffd0d0;border-radius:8px;padding:4px 8px;font-size:9.5px;font-weight:800;cursor:pointer;font-family:inherit;min-height:28px}",
+    ".c5sf-presets{display:flex;flex-direction:column;gap:5px;min-width:0}",
+    ".c5sf .preset-row{display:flex;align-items:flex-start;gap:5px;min-width:0}",
+    ".c5sf .lv-tag{flex:none;min-width:42px;text-align:center;font-size:8.5px;font-weight:800;color:#fda4af;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.28);border-radius:6px;padding:4px 3px;white-space:nowrap}",
+    ".c5sf .preset-btns{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 auto;min-width:0}",
+    ".c5sf .p-btn{display:inline-flex;align-items:center;gap:3px;background:#1a1a1a;border:1px solid #2c2c2c;color:#e6e9f1;border-radius:7px;padding:2px 5px;font-size:9px;font-weight:700;cursor:pointer;font-family:inherit;min-height:26px;white-space:nowrap}",
+    ".c5sf .p-btn img{width:17px;height:17px;object-fit:contain;image-rendering:pixelated;flex:none}",
+    ".c5sf .p-btn .p-nm{line-height:1.1}",
+    ".c5sf .p-btn.on{background:rgba(239,68,68,.2);border-color:#ef4444;color:#fff;box-shadow:0 0 0 1px rgba(239,68,68,.35)}",
+    ".c5sf .p-price{font-size:8px;font-weight:800;color:#fda4af}",
+    ".c5sf .p-price.dk{color:#cbd5e1}",
+    ".c5sf-lab{font-size:9px;font-weight:700;color:#8b93a6;margin:5px 0 4px;white-space:nowrap}",
+    ".c5sf-lab i{font-style:normal;color:#6e7688;font-weight:600}",
+    ".c5sf .btn-group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}",
+    ".c5sf .btn-group.two{grid-template-columns:repeat(2,minmax(0,1fr))}",
+    ".c5sf .opt-btn{background:#1a1a1a;border:1px solid #2e2e2e;color:#98a0b3;border-radius:8px;padding:5px 2px;font-size:10px;font-weight:700;cursor:pointer;text-align:center;font-family:inherit;min-height:30px;white-space:nowrap;min-width:0}",
+    ".c5sf .opt-btn.on{background:linear-gradient(180deg,#ef4444,#b91c1c);border-color:#ef4444;color:#fff}",
+    ".c5sf .sf-row{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);min-width:0}",
+    ".c5sf .sf-row:last-child{border-bottom:0;padding-bottom:0}",
+    ".c5sf .sf-row:first-child{padding-top:0}",
+    ".c5sf .sf-k{width:54px;flex:none;font-size:10px;font-weight:800;color:#aeb6c8;white-space:nowrap}",
+    ".c5sf .sf-box{display:inline-flex;gap:3px;border:1px solid #2e2e2e;border-radius:8px;padding:2px;background:#111}",
+    ".c5sf .sf-grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;border:1px solid #2e2e2e;border-radius:8px;padding:2px;background:#111;flex:1;min-width:0}",
+    ".c5sf .sf-chip{background:transparent;border:1px solid transparent;color:#7e8799;border-radius:6px;padding:4px 7px;font-size:9.5px;font-weight:800;cursor:pointer;text-align:center;font-family:inherit;white-space:nowrap;min-height:26px;min-width:0}",
+    ".c5sf .sf-chip.on{background:linear-gradient(180deg,#ef4444,#b91c1c);color:#fff}",
+    ".c5sf .sf-chip.restore.on{background:linear-gradient(180deg,#f87171,#dc2626);color:#fff}",
+    ".c5sf .sf-chip:disabled{opacity:.85;cursor:default}",
+    ".c5sf .sf-switch{position:relative;display:inline-block;width:38px;height:22px;flex:none}",
+    ".c5sf .sf-switch input{opacity:0;width:0;height:0;position:absolute}",
+    ".c5sf .sf-slider{position:absolute;cursor:pointer;inset:0;background:#242424;border:1px solid #333;transition:.15s;border-radius:999px}",
+    ".c5sf .sf-slider:before{position:absolute;content:\"\";height:16px;width:16px;left:2px;top:2px;background:#e5e7eb;transition:.15s;border-radius:50%}",
+    ".c5sf .sf-switch input:checked+.sf-slider{background:#ef4444;border-color:transparent}",
+    ".c5sf .sf-switch input:checked+.sf-slider:before{transform:translateX(16px);background:#fff}",
+    ".c5sf-optd{font-size:9.5px;font-weight:700;color:#8b93a6;white-space:nowrap}",
+    ".c5sf-res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}",
+    ".c5sf-cell{background:#161616;border:1px solid #2a2a2a;border-radius:9px;padding:6px 8px;min-width:0}",
+    ".c5sf-cell em{display:block;font-style:normal;font-size:8.5px;font-weight:700;color:#8b93a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5sf-cell b{display:block;font-size:12px;font-weight:800;color:#ffe4e4;margin-top:1px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}",
+    ".c5sf-cell.sm b{font-size:9.5px;font-weight:700;color:#dfe4ee;line-height:1.4;white-space:normal}",
+    ".c5sf-cell.span2{grid-column:span 2}",
+    ".c5sf-cell.dk{background:rgba(239,68,68,.06);border-color:rgba(239,68,68,.22)}",
+    ".c5sf-cell.dk b{color:#fecaca;font-size:11.5px}",
+    ".c5sf-dkrow{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0}",
+    ".c5sf-dkrow[hidden]{display:none}",
+    ".c5sf-cell b{font-size:11.5px}",
+    ".c5sf-cell[hidden]{display:none}",
+    ".c5sf-ran{padding:7px 8px}",
+    ".c5sf-rrow{display:flex;align-items:center;gap:5px;min-width:0}",
+    ".c5sf-rl{font-size:9.5px;font-weight:700;color:#8b93a6;white-space:nowrap;flex:none}",
+    ".c5sf-sel2{flex:1 1 0;min-width:0;height:30px;background:#111;color:#f3f5fa;border:1px solid #2e2e2e;border-radius:7px;padding:0 4px;font-size:11px;font-weight:800;font-family:inherit}",
+    ".c5sf-arw{font-size:10px;color:#fda4af;flex:none}",
+    ".c5sf-segwrap{display:flex;justify-content:center;margin-top:6px}",
+    ".c5sf-seg{display:inline-flex;background:#111;border:1px solid #2e2e2e;border-radius:8px;padding:2px;gap:2px}",
+    ".c5sf-tb{background:transparent;border:0;color:#8b93a6;border-radius:6px;padding:4px 12px;font-size:10px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;min-height:26px}",
+    ".c5sf-tb.on{background:#ef4444;color:#fff}",
+    ".c5sf-ctrl{display:flex;flex-direction:column;gap:5px;background:#151515;border:1px solid #292929;border-radius:10px;padding:7px 8px;min-width:0}",
+    ".c5sf-cl{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0;font-size:9.5px;font-weight:700;color:#98a0b3}",
+    ".c5sf-miniseg{display:inline-flex;background:#111;border:1px solid #2e2e2e;border-radius:7px;padding:2px;gap:2px;flex:none}",
+    ".c5sf-miniseg button{background:transparent;border:0;color:#8b93a6;padding:3px 8px;border-radius:5px;font-size:9.5px;font-weight:800;cursor:pointer;font-family:inherit;min-height:24px}",
+    ".c5sf-miniseg button.on{background:#ef4444;color:#fff}",
+    ".c5sf-lb{color:#8b93a6;white-space:nowrap;flex:none}",
+    ".c5sf-num{width:48px;min-width:0;height:28px;background:#111;color:#f3f5fa;border:1px solid #2e2e2e;border-radius:7px;padding:0 5px;font-size:11px;font-weight:800;text-align:right;font-family:inherit;flex:none}",
+    ".c5sf-cl .c5sf-mini{margin-left:auto}",
+    ".c5sf-det{margin:0!important;border:1px solid #292929!important;background:#131313!important;border-radius:10px!important}",
     ".c5sf-det>summary{padding:8px 10px!important}",
-    ".c5sf-dsub{font-size:9.5px;font-weight:700;color:#8b93a6!important;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5sf-dsub{font-size:9px;font-weight:700;color:#8b93a6!important;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".c5sf-db{padding:0 6px 6px!important;overflow-x:hidden}",
+    ".c5sf-tw{max-height:274px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;border:1px solid #262626;border-radius:8px;background:#111}",
     ".c5sf-tbl{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}",
-    ".c5sf-tbl th{font-size:8.5px;font-weight:700;color:#8b93a6;padding:5px 2px;text-align:right;border-bottom:1px solid #262626;white-space:nowrap}",
-    ".c5sf-tbl th:first-child,.c5sf-tbl td.c{text-align:left}",
-    ".c5sf-tbl td{font-size:9.5px;font-weight:700;color:#dfe4ee;padding:5px 2px;text-align:right;border-bottom:1px solid rgba(255,255,255,.05);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".c5sf-tbl td.p{font-size:8.5px;color:#9aa2b4}",
-    ".c5sf-tbl td.p .ok{color:#86efac}",
-    ".c5sf-tbl td.p .bad{color:#fca5a5}",
-    ".c5sf-tbl tr.on td{color:#ffe4e4!important;background:rgba(239,68,68,.1)}",
-    ".c5sf-tbl i.c5sf-pb,.c5sf-tbl i.c5sf-rs{font-style:normal;font-size:7.5px;font-weight:800;margin-left:2px;padding:0 2px;border-radius:3px}",
-    ".c5sf-tbl i.c5sf-pb{color:#fde68a;background:rgba(251,191,36,.14)}",
-    ".c5sf-tbl i.c5sf-rs{color:#fca5a5;background:rgba(239,68,68,.16)}",
-    ".c5sf-note{font-size:9px;color:#7b8496;line-height:1.5;margin-top:6px;overflow-wrap:anywhere}",
+    ".c5sf-tbl col.c-c{width:17%}",
+    ".c5sf-tbl col.c-p{width:34%}",
+    ".c5sf-tbl col.c-b{width:13%}",
+    ".c5sf-tbl col.c-e{width:19%}",
+    ".c5sf-tbl col.c-c2{width:17%}",
+    ".c5sf-tbl thead th{position:sticky;top:0;z-index:2;background:#181818;font-size:8px;font-weight:800;color:#8b93a6;padding:0 1px;height:24px;line-height:24px;text-align:right;border-bottom:1px solid #2a2a2a;white-space:nowrap}",
+    ".c5sf-tbl thead th:first-child{text-align:left;padding-left:4px}",
+    ".c5sf-tbl tbody td{font-size:8.8px;font-weight:700;color:#dfe4ee;padding:0 1px;height:25px;line-height:25px;text-align:right;border-bottom:1px solid rgba(255,255,255,.05);white-space:nowrap}",
+    ".c5sf-tbl tbody td.c{text-align:left;padding-left:4px;color:#cbd2e0}",
+    ".c5sf-tbl tbody td.p{font-size:8.2px;color:#9aa2b4;letter-spacing:-.02em}",
+    ".c5sf-tbl tbody td.p .ok{color:#86efac}",
+    ".c5sf-tbl tbody td.p .hold{color:#cbd2e0}",
+    ".c5sf-tbl tbody td.p .bad{color:#fca5a5}",
+    ".c5sf-tbl tbody tr.on td{background:rgba(239,68,68,.07)}",
+    ".c5sf-tbl tbody tr.cur td{background:rgba(239,68,68,.18);color:#fff}",
+    ".c5sf-tbl tbody tr.cur td.c{color:#fecdd3}",
+    ".c5sf-tbl tbody tr:last-child td{border-bottom:0}",
+    ".c5sf-tbl i.c5sf-pb,.c5sf-tbl i.c5sf-rs{font-style:normal;font-size:6.5px;font-weight:800;margin-left:1px;padding:0 1px;border-radius:2px;vertical-align:1px}",
+    ".c5sf-tbl i.c5sf-pb{color:#fde68a;background:rgba(250,204,21,.16)}",
+    ".c5sf-tbl i.c5sf-rs{color:#fca5a5;background:rgba(239,68,68,.18)}",
+    ".c5sf-tnote{font-size:8.5px;color:#7b8496;line-height:1.4;margin-top:4px}",
+    ".c5sf-note{font-size:8.5px;color:#7b8496;line-height:1.5;margin-top:0;overflow-wrap:anywhere}",
+    ".c5sf-reclist{display:flex;flex-direction:column;gap:4px}",
+    ".c5sf .rec-item{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#171717;border:1px solid #2a2a2a;border-radius:8px;padding:5px 7px;cursor:pointer;text-align:left;color:#eef1f7;width:100%;font-family:inherit;min-width:0}",
+    ".c5sf .rec-left{display:flex;align-items:center;gap:5px;min-width:0;flex:1 1 auto}",
+    ".c5sf .rec-rank{width:18px;height:18px;border-radius:5px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;background:#2a2a2a;color:#fda4af}",
+    ".c5sf .rec-rank.top{background:rgba(239,68,68,.25);color:#fecdd3}",
+    ".c5sf .rec-item img{width:22px;height:22px;object-fit:contain;image-rendering:pixelated;flex:none}",
+    ".c5sf .rec-mid{display:flex;flex-direction:column;min-width:0}",
+    ".c5sf .rec-nm{font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5sf .rec-nm i{font-style:normal;color:#fda4af}",
+    ".c5sf .rec-sub{font-size:8.5px;color:#8b93a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".c5sf .rec-r{text-align:right;flex:none;white-space:nowrap;display:flex;flex-direction:column}",
+    ".c5sf .rec-eff{font-size:10px;font-weight:800;color:#fda4af}",
+    ".c5sf .rec-g{font-size:8.5px;color:#8b93a6}",
+    /* v256 — 모바일 #app button{min-height:44px} 전역 규칙보다 우선해 스타포스 버튼을 컴팩트하게(1줄 높이 28~30px) */
+    "#app #calc-sf .c5sf-mini{min-height:28px!important;height:28px!important;padding:0 8px!important;display:inline-flex;align-items:center}",
+    "#app #calc-sf .c5sf-miniseg button{min-height:24px!important;height:24px!important;padding:0 8px!important;line-height:1!important}",
+    "#app #calc-sf .c5sf-tb{min-height:26px!important;height:26px!important;padding:0 12px!important}",
+    "#app #calc-sf .c5sf .p-btn{min-height:26px!important;height:26px!important;padding:0 5px!important}",
+    "#app #calc-sf .c5sf .opt-btn{min-height:30px!important;height:30px!important;padding:0 2px!important}",
+    "#app #calc-sf .c5sf .sf-chip{min-height:26px!important;height:26px!important;padding:0 7px!important}",
+    "#app #calc-sf .rec-item{min-height:40px!important;padding:4px 7px!important}",
+    /* v256 — 계산기 탭 390px 컴팩트(챌섭 티어 · 해방 일정) — 기능·데이터 그대로, 여백·폰트·아이콘만 압축 */
+    "#c5tier-acc .c5c-note,#c5lib-acc .c5c-note,#c5tier-acc .c5r-note,#c5lib-acc .c5r-note{font-size:9.5px!important;line-height:1.42!important;margin-top:4px!important}",
+    "#c5tier-acc .c5c-row{flex-wrap:nowrap!important;gap:4px!important;margin:2px 0 4px!important}",
+    "#c5tier-acc .c5c-row .c5c-f{font-size:10px!important;flex:none;white-space:nowrap}",
+    "#c5tier-acc .c5c-row button{flex:1 1 0;min-width:0;padding:4px 1px!important;font-size:8.8px!important;letter-spacing:-.03em;height:30px!important;min-height:30px!important;line-height:1.15!important;white-space:nowrap;border-radius:7px!important}",
+    "#c5tier-acc .c5r-mount,#c5lib-acc .c5r-mount{padding:8px!important}",
+    "#c5tier-acc .c5cw-sec{padding:8px 8px!important;margin:7px 0 0!important}",
+    "#c5tier-acc .c5cw-res{margin-left:0!important;margin-right:0!important}",
+    "#c5tier-acc .c5cw-res{padding:9px 8px!important;margin-top:7px!important}",
+    "#c5tier-acc .c5cw-lvwrap{margin-bottom:7px!important;gap:8px!important}",
+    "#c5tier-acc .c5cw-bgrid{gap:5px 4px!important}",
+    "#c5tier-acc .c5cw-btile{padding:2px 1px 3px!important;gap:1px!important}",
+    "#c5tier-acc .c5cw-bimg{max-width:32px!important;border-radius:5px!important}",
+    "#c5tier-acc .c5cw-chk{font-size:15px!important}",
+    "#c5tier-acc .c5cw-tgrid{gap:4px!important}",
+    "#c5tier-acc .c5cw-tcell{padding:3px 2px!important}",
+    "#c5lib-acc .c5lib-sec{padding:8px 8px!important;margin-top:7px!important}",
+    "#c5lib-acc .c5r-kvr,#c5lib-acc .c5c-kv{padding:4px 6px!important}",
+    "#c5lib-acc .c5c-grid{gap:4px!important;margin-top:4px!important}",
+    "#c5lib-acc .c5lib-bgrid{gap:5px 5px!important}",
+    "#c5lib-acc .c5lib-card{padding:2px 2px 4px!important;gap:2px!important}",
+    "#c5lib-acc .c5cw-bimg{max-width:32px!important}",
+    "#c5lib-acc .c5lq-grid{margin-top:3px!important;gap:4px!important}",
+    "#c5lib-acc .c5c-tbl td{padding:2px 3px!important;font-size:11px!important}",
+    "#c5lib-acc .c5c-tbl th{padding:2px 3px!important;font-size:10.5px!important}",
+    "#c5lib-acc .c5c-scroll{max-height:230px!important}",
+    "#c5lib-acc .c5r-row{padding:5px 0!important}",
+    "#c5lib-acc .c5c-out{padding:7px 8px!important;margin:5px 0 2px!important}",
     ".c5i-skip>summary::after{content:\"\";margin-left:auto;width:16px;height:16px;flex:none;background:center/16px 16px no-repeat url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239aa3b8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E\");transition:transform .18s ease}",
     ".c5i-skip[open]>summary::after{transform:rotate(180deg)}",
     "@media (min-width:720px){",
-    ".c5sf-form{grid-template-columns:repeat(6,minmax(0,1fr))}",
     ".c5r-board{grid-template-columns:96px minmax(0,1fr)}",
     ".c5r-board .bl{width:96px;height:96px}",
     ".c5r-board .tn{font-size:22px}",
@@ -2545,7 +2661,7 @@
     /* v254 — 사용자 지시 «지워»: 「목표 보스 루트」·「🗓️ 주차별 보스 일정」 블록 화면 출력 제거
        · «해방 일정 계산기» 는 계산기 탭(renderTier)으로 이동 (보스·해방 탭에서 중복 노출 없음)
        · 보스컷 배율·이번 주 스케줄러·보스·해방 공지는 그대로 유지 (routeBody·weeksBody 함수는 데이터로 남겨 둠) */
-    h += sec("🔗", "보스 · 해방 공지", "모바일 바로가기", linkBody("boss", !!gwBoss));
+    /* v256 — 사용자 지시: 보스 · 해방 공지 / 모바일 바로가기 섹션 제거 */
     scheduleMount(ctx);
     return '<div class="c5r" data-c5r-tab="boss">' + h + "</div>";
   }
@@ -2778,27 +2894,17 @@
     var h = "";
     var gwName = gwNameOf(ctx);
     /* v255 — 계산기 탭: ⭐ 스타포스 계산기 → 티어 계산기 → 해방 일정 계산기 3단 아코디언.
-       사용자 지시 «아니다 다접어놔라» — 일반 월드·챌린저스 구분 없이 3개 모두 기본 닫힘 (위/아래 쉐브론 ⌄↔⌃) */
+       사용자 지시 «아니다 다접어놔라» — 일반 월드·챌린저스 구분 없이 3개 모두 기본 닫힘 (위/아래 쉐브론 ⌄↔⌃)
+       v256 — 사용자 지시 «일반월드캐릭도 계산기는 다쓸수있게해»: 일반 월드도 티어 계산기(시뮬레이터)를 그대로 그린다 */
     h += sfSection(ctx);
-    /* 2) 티어 계산기 — 챌섭 포인트 시뮬레이터 (기본 닫힘)
-       · 일반 월드 캐릭터는 챌린저스 포인트·티어 계산기를 아예 그리지 않는다 (P0 · v124) */
-    if (gwName) {
-      h += '<section class="c5r-sec c5r-sec-calc">'
-        + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
-        + '<details class="c5r-acc" id="c5tier-acc">'
-        + '<summary><span class="c5r-acc-h"><span class="c5sf-ico" aria-hidden="true">🏆</span><b>챌린저스 티어 계산기</b>'
-        + '<span class="c5sf-sub">일반 월드 — 해당 없음</span></span></summary>'
-        + '<div class="c5r-acc-b">' + warn("🌐 <b>" + esc(gwName) + " 캐릭터</b> — 챌린저스 포인트·티어 계산기는 <b>챌린저스 월드 전용</b>이에요. 일반 월드 캐릭터는 시즌 점수·주간 미션·코인샵을 쓰지 않으므로 <b>점수·코인·티어를 계산하지 않아요</b>.<br>· <b>미참여 — 티어·점수 해당 없음</b> · 티어 점수표·코인샵·힐데 게이트 표는 이 캐릭터에 해당하지 않아 표시하지 않아요 — 챌린저스 캐릭터를 등록하면 이 자리에 나와요<br>· 보스 조합 참고표는 <b>🗓️ 보스·해방 탭</b>에 「일반 월드 참고용」으로만 남아 있어요(미참여 — 티어·점수 해당 없음)")
-        + '</div></details></div></section>';
-    } else {
-      h += '<section class="c5r-sec c5r-sec-calc">'
-        + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
-        + '<details class="c5r-acc" id="c5tier-acc">'
-        + '<summary><span class="c5r-acc-h"><img src="assets/challengers-logo.png" alt="" style="width:16px;height:16px;object-fit:contain;display:block;flex:none"><b>챌섭 티어 계산기</b>'
-        + '<span class="c5sf-sub">레벨 · 보스 미션</span></span></summary>'
-        + '<div class="c5r-acc-b">' + simBody(ctx) + '</div>'
-        + '</details></div></section>';
-    }
+    /* 2) 티어 계산기 — 챌섭 포인트 시뮬레이터 (기본 닫힘 · 월드 구분 없이 동일) */
+    h += '<section class="c5r-sec c5r-sec-calc">'
+      + '<div class="c5r-calcgrp" data-c5r-calc="cw">'
+      + '<details class="c5r-acc" id="c5tier-acc">'
+      + '<summary><span class="c5r-acc-h"><img src="assets/challengers-logo.png" alt="" style="width:16px;height:16px;object-fit:contain;display:block;flex:none"><b>챌섭 티어 계산기</b>'
+      + '<span class="c5sf-sub">레벨 · 보스 미션</span></span></summary>'
+      + '<div class="c5r-acc-b">' + simBody(ctx) + '</div>'
+      + '</details></div></section>';
     /* v254 — 「티어 기준표」 블록 제거 (ladderBody 함수는 데이터로 남겨 둠) */
     /* v254 — 해방 일정 계산기: 보스·해방 탭에서 계산기 탭으로 이동 (입력·버튼·계산 로직·저장값 동일)
        v255 — 한 줄 아코디언 · 기본 닫힘 (일반 월드 포함) */
@@ -3997,7 +4103,7 @@
       + "</div></section>";
     }
     }   /* if (!gw) */
-    h += sec("🔗", "이벤트 · 공지", "모바일 바로가기", linkBody("item", gw));
+    /* v256 — 사용자 지시: 이벤트 · 공지 / 모바일 바로가기 섹션 제거 */
     return '<div class="c5r" data-c5r-tab="item">' + h + "</div>";
   }
 

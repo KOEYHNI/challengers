@@ -16,12 +16,12 @@
 <meta name="color-scheme" content="dark">
 <title>메이플 가이드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
-<link rel="icon" href="favicon.ico?v=255" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=255">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=255">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=255">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=255">
-<link rel="manifest" href="manifest.json?v=255">
+<link rel="icon" href="favicon.ico?v=256" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=256">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=256">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=256">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=256">
+<link rel="manifest" href="manifest.json?v=256">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="메이플 가이드">
@@ -648,7 +648,7 @@ section[id],.sec,details{scroll-margin-top:64px}
 .c5lo-bd{position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;
   padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));
   background:rgba(4,5,8,.72);-webkit-backdrop-filter:blur(8px) saturate(.9);backdrop-filter:blur(8px) saturate(.9);
-  opacity:0;transition:opacity .22s ease}
+  opacity:0;transition:opacity .1s ease}
 .c5lo-bd[hidden]{display:none!important}
 .c5lo-bd.c5lo-in{opacity:1}
 .c5lo-bd.c5lo-out{opacity:0;pointer-events:none}
@@ -656,9 +656,9 @@ section[id],.sec,details{scroll-margin-top:64px}
   color:#eef1f7;background:linear-gradient(180deg,#1b1719 0%,#111013 58%,#0c0b0e 100%);
   border:1px solid rgba(239,68,68,.26);
   box-shadow:0 24px 60px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.03) inset,0 0 42px -18px rgba(239,68,68,.55);
-  transform:scale(.94);opacity:0;transition:transform .26s cubic-bezier(.2,.9,.25,1.15),opacity .22s ease;will-change:transform,opacity}
+  transform:scale(.94);opacity:0;transition:transform .14s cubic-bezier(.2,.9,.25,1.15),opacity .1s ease;will-change:transform,opacity}
 .c5lo-bd.c5lo-in .c5lo-card{transform:scale(1);opacity:1}
-.c5lo-bd.c5lo-out .c5lo-card{transform:scale(.97);opacity:0;transition:transform .2s ease,opacity .2s ease}
+.c5lo-bd.c5lo-out .c5lo-card{transform:scale(.97);opacity:0;transition:transform .1s ease,opacity .08s ease}
 .c5lo-leaf{display:block;width:34px;height:34px;margin:0 auto 6px;object-fit:contain;border-radius:8px;
   animation:c5loBreathe 2.2s ease-in-out infinite}
 @keyframes c5loBreathe{0%,100%{transform:scale(.94);opacity:.6;filter:drop-shadow(0 0 2px rgba(239,68,68,.35))}
@@ -667,19 +667,19 @@ section[id],.sec,details{scroll-margin-top:64px}
 .c5lo-ring svg{display:block;width:132px;height:132px;overflow:visible}
 .c5lo-trk{stroke:rgba(255,255,255,.09)}
 .c5lo-bar{stroke:url(#c5loGrad);stroke-dasharray:326.73;stroke-dashoffset:326.73;
-  transition:stroke-dashoffset .2s cubic-bezier(.25,.7,.2,1);filter:drop-shadow(0 0 4px rgba(239,68,68,.45))}
+  transition:stroke-dashoffset .12s cubic-bezier(.25,.7,.2,1);filter:drop-shadow(0 0 4px rgba(239,68,68,.45))}
 .c5lo-orbit{transform-origin:60px 60px;transform-box:view-box;animation:c5loSpin 2.4s linear infinite}
 @keyframes c5loSpin{to{transform:rotate(360deg)}}
 .c5lo-pct{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font-size:30px;font-weight:800;letter-spacing:-.02em;
   line-height:1;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 2px 12px rgba(239,68,68,.35)}
 .c5lo-pct span{font-size:13px;font-weight:700;color:#fca5a5;margin-left:2px}
 .c5lo-ttl{font-size:14.5px;font-weight:800;letter-spacing:-.01em;color:#f6f7fb;line-height:1.4;word-break:keep-all;
-  transition:opacity .18s ease}
+  transition:opacity .1s ease}
 .c5lo-stg{margin-top:5px;font-size:12px;font-weight:600;line-height:1.5;color:#c9cfdd;word-break:keep-all}
 .c5lo-sub{margin-top:4px;font-size:10.5px;line-height:1.5;color:#8d94a6;word-break:keep-all}
 .c5lo-steps{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px}
 .c5lo-step{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#6f7688;
-  padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);transition:all .2s ease}
+  padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);transition:all .12s ease}
 .c5lo-step i{width:5px;height:5px;border-radius:50%;background:#4a4f5e;transition:all .2s ease}
 .c5lo-step.on{color:#ffd7d7;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.12)}
 .c5lo-step.on i{background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,.9)}
@@ -1193,7 +1193,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <header class="hero">
     <div class="hhead">
       <div class="htitle">
-        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=255" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
+        <h1><img class="hlogo" id="hlogo" src="assets/icon-192.png?v=256" alt="메이플 가이드"><span id="htitle">메이플 가이드</span></h1>
         <span class="dday" id="dday">D-1</span>
       </div>
       <div class="hact">
@@ -1292,7 +1292,7 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   <!-- v252 — 조회 중 중앙 원형 게이지 로딩창 (단계: 캐릭터 → 환산 → 기록 → 화면) -->
   <div class="c5lo-bd" id="c5loadov" hidden aria-hidden="true">
     <div class="c5lo-card" role="status" aria-live="polite" aria-atomic="true" aria-label="불러오는 중">
-      <img class="c5lo-leaf" src="assets/icon-192.png?v=255" alt="" aria-hidden="true">
+      <img class="c5lo-leaf" src="assets/icon-192.png?v=256" alt="" aria-hidden="true">
       <div class="c5lo-ring">
         <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
           <defs><linearGradient id="c5loGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fca5a5"/><stop offset="55%" stop-color="#ef4444"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient></defs>
@@ -1325,12 +1325,8 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
     최신 업데이트 기준 · 최종 수치는 게임 공지·이벤트에서 확인<br>
     체크는 자동 저장돼요 · 탭 위치도 기억해요
   </footer>
-  <div class="offlinks" aria-label="메이플스토리 공식 링크">
-    <a href="https://maplestory.nexon.com/News/Event/Ongoing/1449" target="_blank" rel="noopener">시즌5 SELECTION 이벤트 ↗</a>
-    <a href="https://maplestory.nexon.com/news/update/819" target="_blank" rel="noopener">1.2.422 이벤트·업데이트 ↗</a>
-    <a href="https://maplestory.nexon.com/news/update/818" target="_blank" rel="noopener">1.2.422 컨텐츠·개선 ↗</a>
-    <a href="https://maplestory.nexon.com/news/update/817" target="_blank" rel="noopener">1.2.422 메카닉 리마스터 ↗</a>
-  </div>
+  <!-- v256 — 하단 푸터 최신 중요 공지(이벤트·보상만) — IMPORTANT_NOTICES 배열에서 렌더 · 매일 10시 자동 반영 대상 -->
+  <div class="offlinks" id="offlinks" aria-label="메이플스토리 공식 링크"></div>
   <div class="credit" id="c5credit">
     <div class="cr-line"></div>
     <div class="cr-row"><span>제작</span><span class="cr-sep">·</span><span class="cr-name">엘리시움 다꺼</span></div>
@@ -1341,30 +1337,30 @@ body.c5-modal-open .ux-fab{opacity:0 !important;visibility:hidden !important;poi
   </div>
 </div>
 
-<script src="c5_icons.js?v=255" defer></script>
-<script src="c5_item_icons.js?v=255" defer></script>
-<script src="c5_skill_icons.js?v=255" defer></script>
-<script src="c5_calc.js?v=255" defer></script>
-<script src="c5_hero.js?v=255" defer></script>
+<script src="c5_icons.js?v=256" defer></script>
+<script src="c5_item_icons.js?v=256" defer></script>
+<script src="c5_skill_icons.js?v=256" defer></script>
+<script src="c5_calc.js?v=256" defer></script>
+<script src="c5_hero.js?v=256" defer></script>
 <!-- 전직업 육성·극딜·시퀀스 데이터 (병렬 3트랙 산출물) + 하위 전직 → 최종 직업 매핑 -->
-<script src="c5_jobs_data.js?v=255" defer></script>
-<script src="c5_jobs_p2.js?v=255" defer></script>
-<script src="c5_jobs_p3.js?v=255" defer></script>
-<script src="c5_jobs_hexa.js?v=255" defer></script>
+<script src="c5_jobs_data.js?v=256" defer></script>
+<script src="c5_jobs_p2.js?v=256" defer></script>
+<script src="c5_jobs_p3.js?v=256" defer></script>
+<script src="c5_jobs_hexa.js?v=256" defer></script>
 <!-- 환산·보스컷 엔진 (다꺼 스펙 & 환산의 core.js 그대로) + 이 앱 연동 모듈 -->
-<script src="job_cuts_extra.js?v=255" defer></script>
-<script src="class_coef_extra.js?v=255" defer></script>
-<script src="core.js?v=255" defer></script>
-<script src="c5_spec.js?v=255" defer></script>
+<script src="job_cuts_extra.js?v=256" defer></script>
+<script src="class_coef_extra.js?v=256" defer></script>
+<script src="core.js?v=256" defer></script>
+<script src="c5_spec.js?v=256" defer></script>
 <!-- 목표 티어·패스 → 추천 장비/로드맵 프로필 (2·5탭 공용) -->
-<script src="c5_goal.js?v=255" defer></script>
-<script src="c5_tab_dash.js?v=255" defer></script>
-<script src="c5_gh_nexon.js?v=255" defer></script>
-<script src="c5_tab_road.js?v=255" defer></script>
-<script src="c5_janus_imgs.js?v=255" defer></script>
-<script src="c5_janus_imgs2.js?v=255" defer></script>
-<script src="c5_janus_imgs3.js?v=255" defer></script>
-<script src="c5_tab_rest.js?v=255" defer></script>
+<script src="c5_goal.js?v=256" defer></script>
+<script src="c5_tab_dash.js?v=256" defer></script>
+<script src="c5_gh_nexon.js?v=256" defer></script>
+<script src="c5_tab_road.js?v=256" defer></script>
+<script src="c5_janus_imgs.js?v=256" defer></script>
+<script src="c5_janus_imgs2.js?v=256" defer></script>
+<script src="c5_janus_imgs3.js?v=256" defer></script>
+<script src="c5_tab_rest.js?v=256" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3718,7 +3714,7 @@ function paintDday(){
     if (htEl) htEl.textContent = isChW ? "챌린저스 가이드" : "메이플 가이드";
     var hlgEl = document.getElementById('hlogo');
     if (hlgEl) {
-      hlgEl.src = isChW ? "assets/challengers-logo.png?v=255" : "assets/icon-192.png?v=255";
+      hlgEl.src = isChW ? "assets/challengers-logo.png?v=256" : "assets/icon-192.png?v=256";
       hlgEl.alt = isChW ? "챌린저스 월드" : "메이플 가이드";
     }
     try { document.title = isChW ? "챌린저스 가이드" : "메이플 가이드"; } catch (eDT) {}
@@ -4571,7 +4567,7 @@ function showMaintModal(info){
 }
 /* 환산 · 보스컷 (c5_spec.js) — 닉네임이 있으면 불러오고, 도착하면 보스 탭을 다시 그려요.
    force=true 면 서버 캐시를 지우고 새로 받는다(상단 새로고침 버튼). */
-function loadSpec(name, force){
+function loadSpec(name, force, pre, onSettle){
   var S = window.C5_SPEC;
   if (!S) return null;
   name = (name || "").trim();
@@ -4585,7 +4581,8 @@ function loadSpec(name, force){
     if (st0 && String(st0.name || "") !== name) S.clear();
   } catch (eC) {}
   var _specPromise = null;
-  try { _specPromise = S.ensure(name, function(){ paint(); try { refreshPresetHint(); } catch (eH) {} }, !!force); } catch(e){ _specPromise = null; }
+  /* v256 — onSettle 이 있으면 적용(계산) 뒤 화면 갱신은 호출자(query)가 맡아요(병렬 조회에서 char 성공 뒤에만 paint) */
+  try { _specPromise = S.ensure(name, function(){ if (typeof onSettle === "function") { try { onSettle(); } catch (eOS) {} return; } paint(); try { refreshPresetHint(); } catch (eH) {} }, !!force, pre || null); } catch(e){ _specPromise = null; }
   /* 55차 (v136) — 응답이 오지 않으면 «환산 계산 중»에서 끝나지 않던 자리.
      · 12초가 지나도 그대로 로딩이면 한 번 다시 그려 «환산 다시 시도»를 쓸 수 있게 안내한다
        (딥링크·새 탭 첫 진입에서 백엔드가 늦을 때 화면이 멈춘 것처럼 보이던 증상) */
@@ -4758,7 +4755,8 @@ function queryFailText(kind, st, code, msg){
    · 12초 워치독 · 6초 뒤 «닫기» 버튼 · 실패 시 즉시 닫힘 · 닫아도 조회는 백그라운드로 계속
    ══════════════════════════════════════════════════════════════════════ */
 var C5_LOAD = (function(){
-  var SHOW_MS = 120, FADE_MS = 220, HOLD100_MS = 110, WATCH_MS = 12000, CLOSE_SHOW_MS = 6000;
+  /* v256 — 체감 지연 최소화: 100% 홀드 50ms + 페이드 100ms = 150ms 이내 (전 110+220=330ms) */
+  var SHOW_MS = 120, FADE_MS = 100, HOLD100_MS = 50, WATCH_MS = 12000, CLOSE_SHOW_MS = 6000;
   var RING_C = 326.73;
   var S = {
     token: 0, active: false, shown: false, finishing: false, done100: false,
@@ -4969,9 +4967,9 @@ var C5_LOAD = (function(){
   function snapshot(){ return { active:S.active, shown:S.shown, finishing:S.finishing, done100:S.done100,
     pct:Math.round(S.pct * 10) / 10, cap:S.cap, stage:S.stage, name:S.name, prev:S.prev,
     charDone:S.charDone, specDone:S.specDone, stateDone:S.stateDone, token:S.token,
-    SHOW_MS:SHOW_MS, WATCH_MS:WATCH_MS, CLOSE_SHOW_MS:CLOSE_SHOW_MS, FADE_MS:FADE_MS }; }
+    SHOW_MS:SHOW_MS, WATCH_MS:WATCH_MS, CLOSE_SHOW_MS:CLOSE_SHOW_MS, FADE_MS:FADE_MS, HOLD100_MS:HOLD100_MS }; }
   return { start:start, charDone:charDone, track:track, fail:fail, close:close, state:snapshot,
-    SHOW_MS:SHOW_MS, WATCH_MS:WATCH_MS };
+    SHOW_MS:SHOW_MS, WATCH_MS:WATCH_MS, FADE_MS:FADE_MS, HOLD100_MS:HOLD100_MS };
 })();
 window.C5_LOAD = C5_LOAD;
 
@@ -5134,6 +5132,13 @@ function query(name, silent, opts){
     paint();
     return null;
   }
+  /* v256 — API 병렬 호출: 의존성 없는 /api/spec · /api/state 를 /api/char 와 동시에 띄운다.
+     · 결과 반영은 /api/char 성공 뒤에만 한다(오타·없는 닉네임일 때 이전 캐릭터의 환산·기록을 건드리지 않게)
+     · 기록(/api/state)은 새 캐릭터 데이터가 확정된 뒤 POST 병합까지 이어서 처리한다 */
+  var _preSpec = null, _preState = null, _charOk = false;
+  try { if (window.C5_SPEC && typeof window.C5_SPEC.prefetch === "function") _preSpec = window.C5_SPEC.prefetch(name, !silent); } catch (ePS0) {}
+  try { if (window.CH5_STATE_SYNC && typeof window.CH5_STATE_SYNC.prefetch === "function") _preState = window.CH5_STATE_SYNC.prefetch(name); } catch (eST0) {}
+  function _onSpecSettle(){ if (_charOk) { try { paint(); } catch (eP1) {} try { refreshPresetHint(); } catch (eH1) {} } }
   /* API 키는 URL 쿼리가 아니라 x-nxopen-api-key 헤더로 보낸다 */
   var fopts = { headers: {} };
   var k0 = apiKey();
@@ -5278,9 +5283,11 @@ function query(name, silent, opts){
       /* v254 — 조회 성공: 맨 위로 정렬하고 로딩창이 닫힐 때 한 번 더 보정 */
       try { window.__c5AlignTopOnHide = true; c5ScrollTopSoon(); } catch (eTop0) {}
       try { C5_LOAD.charDone(_ldTok); } catch (eLD4) {}
-      var _pSpec = null; try { _pSpec = loadSpec(name, !silent); } catch (eLS) { _pSpec = null; }   /* 환산·보스컷도 같이 받아 온다 */
-      /* v204 — 서버 DB 상태(보스 누적·목표/패스·해방 흔적) 불러와 병합 */
-      var _pState = null; try { if (window.CH5_STATE_SYNC) _pState = window.CH5_STATE_SYNC.load(name, state.data); } catch (eSyncQ) {}
+      _charOk = true;
+      /* v256 — 미리 띄워 둔 /api/spec 응답을 이어 받아 환산·보스컷 계산(병렬) */
+      var _pSpec = null; try { _pSpec = loadSpec(name, !silent, _preSpec, _onSpecSettle); } catch (eLS) { _pSpec = null; }
+      /* v204 — 서버 DB 상태(보스 누적·목표/패스·해방 흔적) — 미리 받아 둔 응답을 새 캐릭터 기준으로 병합 */
+      var _pState = null; try { if (window.CH5_STATE_SYNC) _pState = (typeof window.CH5_STATE_SYNC.loadPrefetched === "function") ? window.CH5_STATE_SYNC.loadPrefetched(name, _preState, state.data) : window.CH5_STATE_SYNC.load(name, state.data); } catch (eSyncQ) {}
       try { C5_LOAD.track(_ldTok, _pSpec, _pState); } catch (eLD5) {}
     }
     /* 38차 — 등록 흐름 개선: 조회 성공 여부를 호출자가 알 수 있게 결과를 돌려준다 */
@@ -6818,8 +6825,7 @@ function refreshApi(){
     if (b) b.classList.remove('busy');
     if (b2) b2.classList.remove('busy');
   };
-  var pr = query(state.name, false);       /* force=1 — 서버 캐시를 지우고 새로 받는다 */
-  loadSpec(state.name, true);              /* 환산·보스컷도 같은 시점 값으로 다시 */
+  var pr = query(state.name, false);       /* force=1 — 서버 캐시를 지우고 새로 받는다 (v256: 환산·기록도 안에서 병렬로 다시 받음) */
   if (pr && pr.then) pr.then(fin, fin); else fin();
 }
 
@@ -6838,11 +6844,14 @@ function onbTempPrefs(){
   var el = document.getElementById('c5-onboard');
   var p = Object.assign({}, readPrefs());   /* 43차 (v122) — 읽기 캐시를 직접 고치지 않게 복사본으로 */
   if (!el) return p;
+  /* v256 — 온보딩에서 패스 선택·목표 티어 칩을 뺐어요. 칩이 있을 때만 읽어 기존 값·기본값을 지켜요 */
+  if (el.querySelector('[data-onpass]')) {
+    p.expPass = !!el.querySelector('[data-onpass="expPass"].on');
+    p.premPass = !!el.querySelector('[data-onpass="premPass"].on');
+    p.genPass = !!el.querySelector('[data-onpass="genPass"].on');
+    p.genPlus = false;
+  }
   var on = el.querySelector('[data-ongoal].on');
-  p.expPass = !!el.querySelector('[data-onpass="expPass"].on');
-  p.premPass = !!el.querySelector('[data-onpass="premPass"].on');
-  p.genPass = !!el.querySelector('[data-onpass="genPass"].on');
-  p.genPlus = false;
   if (on) p.goal = on.getAttribute('data-ongoal');
   if (CH5_GOAL_KEYS.indexOf(p.goal) < 0) p.goal = 'gm285';
   return p;
@@ -6934,24 +6943,6 @@ function openOnboard(){
     + ' autocomplete="new-password" spellcheck="false" value="' + esc(apiKey()) + '">'
     + '<button type="button" class="keyhelp" data-onb="keyhelp">발급·등록 방법 ?</button></div>'
     + '<div class="keynote" hidden>키를 넣으면 내 키로 조회해요 · <b>이 기기에만</b> 저장 · openapi.nexon.com에서 무료 발급</div>'
-    + '<div class="c5m-lbl" style="margin-top:12px">패스 선택 <span>구매하거나 구매 예정인 패스를 선택하세요 · 복수 선택 가능</span></div>'
-    + '<div class="c5m-chips g3">';
-  for (var i = 0; i < CH5_PASS_DEFS.length; i++) {
-    var pd = CH5_PASS_DEFS[i];
-    h += '<button type="button" data-onpass="' + pd.k + '" class="c5m-chip' + (p[pd.k] ? ' on' : '') + '">'
-      + '<b>' + esc(pd.t) + '</b><small>' + esc(pd.s) + '</small></button>';
-  }
-  h += '</div>'
-    + '<div class="c5m-note2" style="margin-top:5px">💡 <b>구매하거나 구매 예정인 패스를 선택하세요</b> — 선택하지 않은 패스는 계산·안내에서 빼고 보여 드려요.</div>'
-    + '<div class="c5m-lbl" style="margin-top:12px">목표 티어 · 레벨 <span>로드맵·계산기 연동</span></div>'
-    + '<div class="c5m-chips g3">';
-  for (var j = 0; j < CH5_GOAL_KEYS.length; j++) {
-    var g = CH5_GOALS[CH5_GOAL_KEYS[j]];
-    h += '<button type="button" data-ongoal="' + g.key + '" class="c5m-chip' + (p.goal === g.key ? ' on' : '') + '">'
-      + '<b>' + esc(g.label) + '</b><small>' + comma(g.pt) + '점</small></button>';
-  }
-  h += '</div>'
-    + '<div class="c5m-note2" style="margin-top:5px">일반 월드 캐릭터는 패스·티어 없이도 스펙·환산·보스컷·육성·직업을 그대로 쓸 수 있어요.</div>'
     + '<button type="button" class="c5m-link" data-onb="manual">닉네임 없이 수동입력으로 시작 →</button>'
     + '<div class="c5m-note2">닉네임을 등록하면 레벨·장비·심볼·6차 코어·이번 주 보스까지 자동으로 채워져요. '
     + '넥슨 Open API 점검 중에는 수동입력으로도 모든 탭을 그대로 쓸 수 있어요.</div>'
@@ -7302,39 +7293,59 @@ var CH5_STATE_SYNC = (function(){
     }
     return true;
   }
+  /* v256 — 병렬 조회: GET 만 먼저(응답 Promise) — 적용·POST 는 /api/char 성공 뒤 loadPrefetched 로 */
+  function prefetch(name){
+    name = String(name || "").trim(); curName = name;
+    if (!name || typeof fetch !== "function") return null;
+    var pr = null;
+    try { pr = fetch(apiUrl(name), { headers: { "Accept": "application/json" }, cache: "no-store" }); } catch (eP) { return null; }
+    if (!pr || typeof pr.then !== "function") return null;
+    var out = pr.then(function(r){ return respJson(r); }).catch(function(){ return null; });
+    try { out.catch(function(){}); } catch (e2) {}
+    return out;
+  }
+  function finishLoad(rec, name, charData){
+    if (!rec || !rec.ok) {
+      available = false; lastError = (rec && (rec.error || rec.message)) || "no_response";
+      return rec || null;
+    }
+    /* 서버에 없는 로컬 «클리어 보스 입력»은 첫 동기화 때 DB로 옮겨요(이미 DB에 있는 보스는 서버 값 우선) */
+    var localMan = {};
+    try {
+      if (window.C5_TAB_DASH && typeof window.C5_TAB_DASH.bossSelOverrides === "function")
+        localMan = window.C5_TAB_DASH.bossSelOverrides(name, window.C5_CALC) || {};
+    } catch (eLM) {}
+    /* v226 — 서버에 아직 없는 로컬 «흔적 입력» 값은 첫 동기화 때 DB로 올려요(서버 값이 있으면 서버 우선) */
+    var localHeld0 = null;
+    try { if (window.C5_TAB_DASH && typeof window.C5_TAB_DASH.libHeldManual === "function") localHeld0 = window.C5_TAB_DASH.libHeldManual(name); } catch (eLH0) {}
+    var srvHeld0 = (rec && rec.state && typeof rec.state.lib_held_manual === "number") ? rec.state.lib_held_manual : null;
+    applyServerState(rec, name);
+    /* 지금 조회한 API 스케줄러 격파분·로컬 기존 기록도 바로 누적 반영 */
+    var d = charData || null;
+    if (!d) { try { d = (window.CH5 && CH5.state && CH5.state.data) || null; } catch (e0) {} }
+    if (d && d.ok) {
+      var body = { api_cleared_sel: apiClearedSel(d), lib_clears: libClearsFrom(d) };
+      if (localMan && Object.keys(localMan).length) body.boss_bulk = localMan;
+      if (localHeld0 !== null && localHeld0 !== undefined && srvHeld0 === null) body.lib_held_manual = localHeld0;
+      var gp = curGoalPasses(); if (gp) { body.goal = gp.goal; body.passes = gp.passes; }
+      return post(name, body);
+    }
+    return rec;
+  }
   function load(name, charData){
     name = String(name || "").trim(); curName = name;
     if (!name || typeof fetch !== "function") return null;
     var pr = fetch(apiUrl(name), { headers: { "Accept": "application/json" }, cache: "no-store" });
     if (!pr || typeof pr.then !== "function") return null;
     return pr.then(function(r){ return respJson(r); }).then(function(rec){
-      if (!rec || !rec.ok) {
-        available = false; lastError = (rec && (rec.error || rec.message)) || "no_response";
-        return rec || null;
-      }
-      /* 서버에 없는 로컬 «클리어 보스 입력»은 첫 동기화 때 DB로 옮겨요(이미 DB에 있는 보스는 서버 값 우선) */
-      var localMan = {};
-      try {
-        if (window.C5_TAB_DASH && typeof window.C5_TAB_DASH.bossSelOverrides === "function")
-          localMan = window.C5_TAB_DASH.bossSelOverrides(name, window.C5_CALC) || {};
-      } catch (eLM) {}
-      /* v226 — 서버에 아직 없는 로컬 «흔적 입력» 값은 첫 동기화 때 DB로 올려요(서버 값이 있으면 서버 우선) */
-      var localHeld0 = null;
-      try { if (window.C5_TAB_DASH && typeof window.C5_TAB_DASH.libHeldManual === "function") localHeld0 = window.C5_TAB_DASH.libHeldManual(name); } catch (eLH0) {}
-      var srvHeld0 = (rec && rec.state && typeof rec.state.lib_held_manual === "number") ? rec.state.lib_held_manual : null;
-      applyServerState(rec, name);
-      /* 지금 조회한 API 스케줄러 격파분·로컬 기존 기록도 바로 누적 반영 */
-      var d = charData || null;
-      if (!d) { try { d = (window.CH5 && CH5.state && CH5.state.data) || null; } catch (e0) {} }
-      if (d && d.ok) {
-        var body = { api_cleared_sel: apiClearedSel(d), lib_clears: libClearsFrom(d) };
-        if (localMan && Object.keys(localMan).length) body.boss_bulk = localMan;
-        if (localHeld0 !== null && localHeld0 !== undefined && srvHeld0 === null) body.lib_held_manual = localHeld0;
-        var gp = curGoalPasses(); if (gp) { body.goal = gp.goal; body.passes = gp.passes; }
-        return post(name, body);
-      }
-      return rec;
+      return finishLoad(rec, name, charData);
     }).catch(function(){ available = false; lastError = "network"; return null; });
+  }
+  function loadPrefetched(name, pre, charData){
+    name = String(name || "").trim(); curName = name;
+    var base = (pre && typeof pre.then === "function") ? pre : Promise.resolve(pre);
+    return base.then(function(rec){ return finishLoad(rec, name, charData); })
+      .catch(function(){ available = false; lastError = "network"; return null; });
   }
   function post(name, body){
     name = String(name || curName || "").trim(); curName = name;
@@ -7396,7 +7407,8 @@ var CH5_STATE_SYNC = (function(){
     return { name: name, boss_clears: {}, goal: null, passes: null, liberation_traces: null };
   }
   return {
-    load: load, pushPrefs: pushPrefs, pushBossOp: pushBossOp, pushBossReset: pushBossReset,
+    load: load, prefetch: prefetch, loadPrefetched: loadPrefetched,
+    pushPrefs: pushPrefs, pushBossOp: pushBossOp, pushBossReset: pushBossReset,
     pushLib: pushLib, pushApiSync: pushApiSync, pushLibHeld: pushLibHeld,
     isApplying: function(){ return applying; },
     current: function(){ return server || seedState(curName); },
@@ -7406,7 +7418,31 @@ var CH5_STATE_SYNC = (function(){
 })();
 window.CH5_STATE_SYNC = CH5_STATE_SYNC;
 
+/* ══════════════════════════════════════════════════════════════
+   v256 — 하단 푸터 「최신 중요 공지」 단일 배열 (매일 10:00 자동 점검 스크립트가 이 배열만 교체)
+   · 주요 이벤트·보상만 최대 4~5개 · 클라이언트/점검/마이너 패치 공지는 넣지 않는다
+   · 공식 URL: maplestory.nexon.com (이벤트 News/Event/… · 공지 News/Notice/All/…)
+   ══════════════════════════════════════════════════════════════ */
+var IMPORTANT_NOTICES = [
+  { label: "2027-01-03(일) 스페셜 썬데이 메플 · 미라클 타임", url: "https://maplestory.nexon.com/News/Event/1454" },
+  { label: "시즌5 SELECTION 이벤트", url: "https://maplestory.nexon.com/News/Event/Ongoing/1449" },
+  { label: "챌린저스 월드 접속 장애 보상 (~1/6 23:59)", url: "https://maplestory.nexon.com/News/Notice/All/150734" },
+  { label: "힐데 프리아 오류 사과 보상 (~1/8 23:59)", url: "https://maplestory.nexon.com/News/Notice/All/150712" }
+];
+function renderImportantNotices(){
+  var box = document.getElementById('offlinks');
+  if (!box) return;
+  var h = '';
+  for (var i = 0; i < IMPORTANT_NOTICES.length; i++) {
+    var n = IMPORTANT_NOTICES[i] || {};
+    if (!n.url || !n.label) continue;
+    h += '<a href="' + esc(String(n.url)) + '" target="_blank" rel="noopener">' + esc(String(n.label)) + ' ↗</a>';
+  }
+  box.innerHTML = h;
+}
+try { window.IMPORTANT_NOTICES = IMPORTANT_NOTICES; window.renderImportantNotices = renderImportantNotices; } catch (eTN) {}
 function boot(){
+  try { renderImportantNotices(); } catch (eIN) {}
   var app = document.getElementById('app');
   if (!app) return;
   try { patchBossGateLv(); } catch (eP) {}

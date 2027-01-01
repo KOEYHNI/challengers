@@ -1845,14 +1845,14 @@
   function minimalCard(){
     var h = '<section class="c5d-sec c5d-sec-first c5d-minsec" aria-label="캐릭터 검색">'
       + '<div class="c5d-mincard">'
-      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=255" alt="메이플 가이드" aria-hidden="true">'
+      + '<img class="c5d-minlogo" src="assets/icon-192.png?v=256" alt="메이플 가이드" aria-hidden="true">'
       + '<h2 class="c5d-minttl">닉네임을 검색해 시작해요</h2>'
       + '<div class="c5d-minform">'
       + '<input type="text" class="c5d-mininp" id="mnick" name="mnick" placeholder="캐릭터 닉네임" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="search" aria-label="캐릭터 닉네임"'
       + ' onkeydown="if(window.C5_MINQ&&window.C5_MINQ.enter)window.C5_MINQ.enter(event)">'
       + '<button type="button" class="c5d-minbtn" id="mnickbtn" data-mnq="1" onclick="if(window.C5_MINQ&&window.C5_MINQ.go)window.C5_MINQ.go()">조회</button>'
       + '</div>'
-      + '<div class="c5d-minhelp">일반 월드·챌린저스 모두 레벨·전투력·보스·환산을 한 번에 보여 드려요 · 수동 입력은 우측 연필 아이콘</div>'
+      + '<div class="c5d-minhelp">레벨·전투력·보스·환산을 한 번에 보여 드려요</div>'
       + '</div></section>';
     return h;
   }
@@ -9206,8 +9206,8 @@
         { date: "2026-12-16", time: "23:59", title: "윈터 카운트다운 · VIP 사우나 마감" },
         { date: "2026-12-17", time: "09:00", title: "챌린저스 시즌5 오픈" },
         { date: "2026-12-30", time: "", title: "크림슨 메카베리 수령" },
-        { date: "2027-01-01", time: "", title: "제네시스 무기 최단 해방" },
-        { date: "2027-01-21", time: "", title: "세렌 · 주간 초기화" },
+        { date: "2027-01-03", time: "", title: "스페셜 썬데이 메플 · 미라클 타임" },
+        { date: "2027-01-21", time: "", title: "1차 사전 리프" },
         { date: "2027-03-17", time: "23:59", title: "시즌 종료" },
         { date: "2027-03-31", time: "23:59", title: "리프 마감" }
       ];
