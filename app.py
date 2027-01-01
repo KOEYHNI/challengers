@@ -947,8 +947,26 @@ def _compact(name, key=None):
         _ln = str(ls.get("skill_name") or "").strip()
         if not _ln:
             continue
-        links.append({"name": _ln, "level": _int(ls.get("skill_level")),
+        links.append({"name": _ln, "level": _int(ls.get("skill_level")), "icon": str(ls.get("skill_icon") or "").strip(),
                       "effect": re.sub(r"[\r\n]+", " · ", str(ls.get("skill_effect") or "")).strip(" · ")})
+    # v261 — 링크스킬 프리셋 1~3(character_link_skill_preset_N) + 현재 적용 링크가 어느 프리셋인지 (링크 최적화 아이콘 그리드용 · skill_icon 포함)
+    link_presets = {}
+    for no in (1, 2, 3):
+        rows_ = []
+        for ls in _rows(_dict(data.get("link")).get("character_link_skill_preset_%d" % no)):
+            _ln = str(ls.get("skill_name") or "").strip()
+            if not _ln:
+                continue
+            rows_.append({"name": _ln, "level": _int(ls.get("skill_level")), "icon": str(ls.get("skill_icon") or "").strip(),
+                          "effect": re.sub(r"[\r\n]+", " · ", str(ls.get("skill_effect") or "")).strip(" · ")})
+        if rows_:
+            link_presets[str(no)] = rows_
+    link_preset_no = 0
+    _lk_sig = lambda arr: "|".join("%s:%s" % (x["name"], x["level"]) for x in arr)
+    for no in (1, 2, 3):
+        if link_presets.get(str(no)) and _lk_sig(link_presets[str(no)]) == _lk_sig(links):
+            link_preset_no = no
+            break
     # ── v173 — 육성·스펙 관련 넥슨 Open API 추가분 (빈 응답·null 은 _dict() 로 {} 처리) ──
     hexa_stat = _parse_hexa_stat(data.get("hexastat") or {})
     vmatrix = _dict(data.get("vmatrix"))
@@ -1021,6 +1039,8 @@ def _compact(name, key=None):
         "cw_buff_tier": cw_buff_tier,
         "skill0": skill0,
         "links": links,
+        "link_presets": link_presets,
+        "link_preset_no": link_preset_no,
         "skill_icons": skill_icons,
         "skills13": _skills13(data.get("skill1"), data.get("skill2"), data.get("skill3")),
         "guild_skill": _guild_skill(basic, key),

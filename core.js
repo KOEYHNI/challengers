@@ -5432,7 +5432,8 @@ const CLASS_COEF_RECON = {
   function hyperMap(rows, ci) {
     var o = { main: 0, sub: 0, sub2: 0, force: 0, criRate: 0, criDmg: 0, ignore: 0, dmg: 0, normal: 0, atk: 0, exp: 0, arc: 0 };
     (rows || []).forEach(function (r) {
-      var t = String(r.stat_type || ''), lv = Number(r.stat_level) || 0;
+      /* v261 — 배열 [stat_type, 레벨] 행도 받게 */
+      var t = String(Array.isArray(r) ? r[0] : (r.stat_type || '')), lv = Number(Array.isArray(r) ? r[1] : r.stat_level) || 0;
       if (t === 'STR' || t === 'DEX' || t === 'INT' || t === 'LUK') {
         if (t === ci.main) o.main = lv; else if (t === ci.sub) o.sub = lv; else if (ci.sub2 && t === ci.sub2) o.sub2 = lv;
       } else if (t === 'HP') { if (ci.main === 'HP') o.main = lv; }
@@ -5457,8 +5458,13 @@ const CLASS_COEF_RECON = {
     var st = d.stats || {};
     var hs = d.hyper_stat || {};
     var ur = d.union_raider || {};
-    var useNo = String(hs.use_preset_no || '1');
-    var hrows = hs['hyper_stat_preset_' + useNo] || [];
+    /* v261 — 사냥용 하이퍼·링크 프리셋 자동 선택(일몹 데미지 + 획득 경험치 최고 · 동률이면 현재 적용) */
+    var LO = DK.LINK_OPT || null;
+    var hpk = null, lpk = null;
+    try { hpk = LO ? LO.pickHyper(d, od, 'hunt') : null; } catch (eHP) {}
+    try { lpk = LO ? LO.pickLink(d, od, 'hunt') : null; } catch (eLK) {}
+    var useNo = String((hpk && hpk.no) || hs.use_preset_no || '1');
+    var hrows = (hpk && hpk.rows && hpk.rows.length) ? hpk.rows : (hs['hyper_stat_preset_' + useNo] || []);
     var hyper = hyperMap(hrows, ci);
     var unionList = (ur.union_state_stat && ur.union_state_stat.length) ? ur.union_state_stat : [];
     var union = unionCellsFromState(unionList, ci);
@@ -5483,7 +5489,10 @@ const CLASS_COEF_RECON = {
       addDmg: Number(ci.c.dmg) || 0, addStat: Number(ci.c.stat) || 0, addAtk: Number(ci.c.atk) || 0,
       addCriDmg: Number(ci.c.criDmg) || 0, addIgnore: Number(ci.c.igr) || 0,
       includeHyper: true, includeUnion: true,
-      hyper: hyper, union: union, hasUnion: hasUnion
+      hyper: hyper, union: union, hasUnion: hasUnion,
+      /* v261 — 자동으로 불러온 프리셋 번호(캡션용) · 사냥 링크 프리셋 링크 목록 */
+      hyperPresetNo: Number(useNo) || 1, hyperPresetAuto: !!(hpk && hpk.auto),
+      linkPresetNo: lpk && lpk.no ? lpk.no : 0, linkPresetAuto: !!(lpk && lpk.auto), links: lpk ? (lpk.links || []) : []
     };
   }
 
@@ -5877,7 +5886,13 @@ const CLASS_COEF_RECON = {
     classInfo: classInfo, hyperRows: hyperRows, unionRows: unionRows,
     parseUnionState: parseUnionState, unionCellsFromState: unionCellsFromState,
     hyperMap: hyperMap, defaults: defaults, score: score, optimize: optimize,
-    expGainPct: expGainPct, unionCaps: unionCaps, buildModel: buildModel, syncModel: syncModel, prep: prep
+    expGainPct: expGainPct, unionCaps: unionCaps, buildModel: buildModel, syncModel: syncModel, prep: prep,
+    presetInfo: function (d, od) {
+      var hp = null, lk = null, LO = DK.LINK_OPT || null;
+      try { hp = LO ? LO.pickHyper(d, od, 'hunt') : null; } catch (e1) {}
+      try { lk = LO ? LO.pickLink(d, od, 'hunt') : null; } catch (e2) {}
+      return { hyperNo: hp ? hp.no : 0, hyperAuto: !!(hp && hp.auto), linkNo: lk ? lk.no : 0, linkAuto: !!(lk && lk.auto), empty: !!(lk && lk.empty) };
+    }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -6548,7 +6563,11 @@ const CLASS_COEF_RECON = {
     var st = d.stats || {};
     var recon = (od.payload || {}).recon || {};
     var pick = od.pick || {};
-    var hIdx = (pick.hp != null ? Number(pick.hp) : Number((d.hyper_stat || {}).use_preset_no)) || 1;
+    /* v261 — 보스용 하이퍼·링크 프리셋(보공·크뎀·방무·데미지 중심) 자동 선택 — pick 이 없을 때만 LINK_OPT 점수로 고름 */
+    var LO = DK.LINK_OPT || null, bhp = null, blk = null;
+    try { bhp = LO ? LO.pickHyper(d, od, 'boss') : null; } catch (eBH) {}
+    try { blk = LO ? LO.pickLink(d, od, 'boss') : null; } catch (eBL) {}
+    var hIdx = (pick.hp != null ? Number(pick.hp) : ((bhp && bhp.no) || Number((d.hyper_stat || {}).use_preset_no))) || 1;
     var hpres = ((recon.hyper || {}).p || {})[String(hIdx)] || [];
     var hyper = hyperMap(hpres.length ? hpres : ((d.hyper_stat || {})['hyper_stat_preset_' + hIdx] || []), ci);
     var urIdx = (pick.ur != null ? Number(pick.ur) : (Number((d.union_raider || {}).use_preset_no) || 1)) || 1;
@@ -6563,9 +6582,9 @@ const CLASS_COEF_RECON = {
     var hexa380 = od.hexa != null ? Number(od.hexa) : 0;
     var def = hexa380 >= 50000 ? 380 : 300;
     var links = [];
+    var lno = pick.lk || (blk && blk.no) || 1;
     try {
       var lk = (od.payload || {}).links || {};
-      var lno = pick.lk || 1;
       var arr = lk['preset_' + lno] || lk.active || [];
       links = (arr || []).map(function (r) {
         if (Array.isArray(r)) return { name: r[0], level: r[1], effect: r[2] };
@@ -6581,6 +6600,8 @@ const CLASS_COEF_RECON = {
       hyper: hyper, union: union, basePotion: potion, potion: potion, links: links,
       hexa: hexa, hexaCoreCount: hexa.length || 3, champCoins: 0,
       wLines: [], sLines: [],
+      /* v261 — 자동으로 불러온 프리셋 번호(캡션용) */
+      hyperPresetNo: hIdx, hyperPresetAuto: true, linkPresetNo: lno, linkPresetAuto: true,
       chef: { exitW: 0, exitS: 0, fix: '고정X', weaponKind: '제네시스', reLe: 4, conLe: 4, addBoss: 0, addAtk: 0, addIgnore: 0 }
     };
   }
@@ -6624,7 +6645,239 @@ const CLASS_COEF_RECON = {
     modsOf: modsOf, dealDelta: dealDelta, defaults: defaults, readWeaponLines: readWeaponLines, optimize: optimize,
     solveAll: solveAll, hexaOfCores: hexaOfCores, hexaDelta: hexaDelta, hexaSolve: hexaSolve, dealHexa: dealHexa,
     champSolve: champSolve, champCost: champCost, weaponSolve: weaponSolve, wbCombos: wbCombos, wbSum: wbSum,
-    hexaPlan: hexaPlan
+    hexaPlan: hexaPlan,
+    presetInfo: function (d, od) {
+      var hp = null, lk = null, LO = DK.LINK_OPT || null;
+      try { hp = LO ? LO.pickHyper(d, od, 'boss') : null; } catch (e1) {}
+      try { lk = LO ? LO.pickLink(d, od, 'boss') : null; } catch (e2) {}
+      return { hyperNo: hp ? hp.no : 0, linkNo: lk ? lk.no : 0, empty: !!(lk && lk.empty) };
+    }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+
+/*! v261 — DK.LINK_OPT: 사냥·보스 링크스킬 프리셋 자동 선택 + 추천 링크(아이콘 그리드용) + 하이퍼스탯 프리셋 자동 선택
+ *  · API character/link-skill 의 character_link_skill_preset_1~3(링크 프리셋) · hyper-stat 의 hyper_stat_preset_1~3(하이퍼 프리셋)을 읽어요.
+ *  · 사냥 = '일반 몬스터 공격 시 데미지' + '획득 경험치' 레벨 합이 가장 큰 하이퍼 프리셋 / 경험치·룬·콤보킬·일몹 데미지 링크가 많은 링크 프리셋
+ *  · 보스 = 보공·크뎀·방무·데미지 중심 하이퍼 프리셋 / 보스용 링크(데몬스 퓨리·임피리컬 널리지·시프 커닝·소울 컨트랙트 등)가 많은 링크 프리셋
+ *  · 동률이면 현재 적용(use_preset_no · equipped_no) 프리셋. 점수는 효과 문장을 읽어 매기는 우리 기준 근사치예요. */
+(function (global) {
+  'use strict';
+  var DK = global.DK; if (!DK || DK.LINK_OPT) return;
+
+  /* 사냥 추천 링크(안내 칩) — 경험치 3종 + 사냥 화력 */
+  var HUNT_CHIPS = [
+    ['엘프의 축복', 'exp'], ['룬 퍼시스턴스', 'exp'], ['콤보킬 어드밴티지', 'exp'],
+    ['자연의 벗', 'fire'], ['자신감', 'fire'], ['전투의 흐름', 'fire'], ['와일드 레이지', 'fire'], ['무아', 'fire'],
+    ['인텐시브 인썰트', 'fire'], ['판단', 'fire'], ['이네이트 기프트', 'fire'], ['시그너스 블레스', 'fire']
+  ];
+  /* 사냥에서는 쓰지 않는 보스 전용 링크 */
+  var HUNT_SKIP = /^(소울 컨트랙트|데몬스 퓨리|임피리컬 널리지|시프 커닝|데들리 인스팅트|퍼미에이트|프라이어 프리퍼레이션|커버넌트|노블레스|스피릿 오브 프리덤)$/;
+  /* 보스 추천 링크(안내 칩) */
+  var BOSS_CHIPS = ['데몬스 퓨리', '임피리컬 널리지', '시프 커닝', '소울 컨트랙트', '프라이어 프리퍼레이션', '커버넌트', '와일드 레이지', '무아', '판단'];
+
+  function nm(m) {
+    if (!m) return 0;
+    var v = Array.isArray(m) ? m[1] : m;
+    var mm = /([\d.]+)/.exec(String(v == null ? '' : v));
+    return mm ? (Number(mm[1]) || 0) : 0;
+  }
+
+  /* 링크 1개 점수 — 효과 문장의 수치로 계산(우리 기준 근사) */
+  function scoreLink(L, mode) {
+    var name = String((L && L.name) || ''), e = String((L && L.effect) || '').replace(/\r/g, ' ').replace(/\n/g, ' ');
+    var lv = Number((L && L.level) || 0) || 0, s = 0, m;
+    if (!e) return lv * 1;
+    /* 다른 항목 이름 안에 들어 있는 '데미지 X% 증가' 를 두 번 세지 않게 먼저 빼 둔다 */
+    var rest = e
+      .replace(/(?:일반 몬스터|캐릭터보다 레벨이 낮은 몬스터|상태 이상에 걸린 몬스터|HP가 100%인 몬스터|보스 몬스터) 공격 시 데미지\s*[\d.]+%\s*증가/g, ' ')
+      .replace(/크리티컬 데미지\s*[\d.]+%\s*증가/g, ' ')
+      .replace(/최종 데미지\s*[\d.]+%\s*증가/g, ' ')
+      .replace(/중첩 당 데미지\s*[\d.]+%/g, ' ')
+      .replace(/적에게 상태 이상을 적용시키면[^,]*?데미지\s*[\d.]+%\s*증가/g, ' ');
+    if (mode === 'hunt') {
+      if (HUNT_SKIP.test(name)) return -1;
+      s += nm(/경험치 획득량\s*([\d.]+)%/.exec(e.replace(/콤보킬 구슬 경험치 획득량\s*[\d.]+%/g, ' '))) * 10;
+      s += nm(/콤보킬 구슬 경험치 획득량\s*([\d.]+)%/.exec(e)) * 0.1;
+      s += nm(/룬의 힘 지속시간\s*([\d.]+)%/.exec(e)) * 1.0;
+      s += nm(/일반 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(e)) * 4;
+      s += nm(/캐릭터보다 레벨이 낮은 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(e)) * 3;
+      s += nm(/상태 이상에 걸린 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(e)) * 2;
+      s += nm(/HP가 100%인 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(e)) * 1.5;
+      var reH = /데미지\s*([\d.]+)%\s*증가/g;
+      while ((m = reH.exec(rest))) s += (Number(m[1]) || 0) * 3;
+      s += nm(/크리티컬 데미지\s*([\d.]+)%/.exec(e)) * 3;
+      s += nm(/방어율 무시\s*([\d.]+)%/.exec(e)) * 0.5;
+      s += nm(/모든 능력치\s*([\d.]+)%/.exec(e)) * 0.5;
+      s += nm(/공격력과 마력\s*([\d.]+)/.exec(e)) * 0.2;
+      return s;
+    }
+    /* boss */
+    s += nm(/보스 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(e)) * 4;
+    s += nm(/중첩 당 데미지\s*([\d.]+)%/.exec(e)) * 7.5;
+    s += nm(/중첩 당[^%]*?방어율 무시\s*([\d.]+)%/.exec(e)) * 4.5;
+    s += nm(/적에게 상태 이상을 적용시키면[^%]*?데미지\s*([\d.]+)%/.exec(e)) * 2;
+    s += nm(/상태 이상에 걸린 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(e)) * 2;
+    s += nm(/HP가 100%인 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(e)) * 0.3;
+    s += nm(/일반 몬스터 공격 시 데미지\s*([\d.]+)%/.exec(e)) * 0.5;
+    var reB = /데미지\s*([\d.]+)%\s*증가/g;
+    while ((m = reB.exec(rest))) s += (Number(m[1]) || 0) * 3;
+    s += nm(/크리티컬 데미지\s*([\d.]+)%/.exec(e)) * 3;
+    s += nm(/방어율 무시\s*([\d.]+)%/.exec(e)) * 1.5;
+    s += nm(/모든 능력치\s*([\d.]+)%/.exec(e)) * 0.3;
+    s += nm(/공격력과 마력\s*([\d.]+)/.exec(e)) * 0.1;
+    return s;
+  }
+
+  function normRow(r) {
+    if (!r) return null;
+    if (Array.isArray(r)) return { name: String(r[0] || '').trim(), level: Number(r[1]) || 0, effect: String(r[2] || ''), icon: String(r[3] || '') };
+    var n = String(r.name || r.skill_name || '').trim();
+    return { name: n, level: Number(r.level != null ? r.level : r.skill_level) || 0,
+      effect: String(r.effect != null ? r.effect : (r.skill_effect || '')), icon: String(r.icon || r.skill_icon || '') };
+  }
+  function normList(list) {
+    var out = [], arr = Array.isArray(list) ? list : (list && typeof list === 'object' ? Object.keys(list).map(function (k) { return list[k]; }) : []);
+    for (var i = 0; i < arr.length; i++) { var o = normRow(arr[i]); if (o && o.name) out.push(o); }
+    return out;
+  }
+  function withIcons(links, d) {
+    var si = (d && d.skill_icons) || {};
+    return (links || []).map(function (L) { return { name: L.name, level: L.level, effect: L.effect, icon: L.icon || si[L.name] || '' }; });
+  }
+  /* 링크 프리셋 1~3 — /api/char 의 link_presets 우선, 없으면 /api/spec payload.links(preset_1~3) */
+  function linkPresets(d, od) {
+    d = d || {}; od = od || {};
+    var out = {}, no, key, list;
+    var lp = d.link_presets || d.linkPresets || null;
+    if (lp && typeof lp === 'object') {
+      for (no = 1; no <= 3; no++) {
+        list = lp[String(no)] || lp['preset_' + no] || lp[no];
+        if (list && list.length) out[no] = withIcons(normList(list), d);
+      }
+    }
+    if (!Object.keys(out).length) {
+      var pl = (od.payload || {}).links || {};
+      for (no = 1; no <= 3; no++) {
+        list = pl['preset_' + no];
+        if (list && list.length) out[no] = withIcons(normList(list), d);
+      }
+    }
+    return out;
+  }
+  function appliedLinks(d, od) {
+    d = d || {}; od = od || {};
+    if (d.links && d.links.length) return withIcons(normList(d.links), d);
+    var pl = (od.payload || {}).links || {};
+    return withIcons(normList(pl.active || []), d);
+  }
+  function equippedLinkNo(d, od) {
+    d = d || {}; od = od || {};
+    var n = Number(d.link_preset_no != null ? d.link_preset_no : ((od.payload || {}).links || {}).equipped_no) || 0;
+    return n >= 1 && n <= 3 ? n : 0;
+  }
+  function presetScore(links, mode) {
+    var s = 0; for (var i = 0; i < (links || []).length; i++) { var v = scoreLink(links[i], mode); if (v > 0) s += v; } return s;
+  }
+  /* 목적별 링크 프리셋 자동 선택 — 점수 최고, 동률이면 현재 적용(equipped_no) */
+  function pickLink(d, od, mode) {
+    var ps = linkPresets(d, od), eq = equippedLinkNo(d, od), best = null, scores = {};
+    Object.keys(ps).map(Number).sort(function (a, b) { return a - b; }).forEach(function (no) {
+      var sc = presetScore(ps[no], mode); scores[no] = Math.round(sc * 10) / 10;
+      if (!best || sc > best.sc + 1e-9 || (Math.abs(sc - best.sc) <= 1e-9 && no === eq)) best = { no: no, sc: sc };
+    });
+    if (best) return { no: best.no, auto: true, links: ps[best.no], scores: scores, equippedNo: eq, empty: false };
+    var ap = appliedLinks(d, od);
+    return { no: eq || (ap.length ? 1 : 0), auto: false, links: ap, scores: {}, equippedNo: eq, empty: !ap.length };
+  }
+  /* 추천 링크 — 보유 링크(프리셋 + 현재 적용) 중 점수 상위 N개(기본 12칸) */
+  function poolLinks(d, od) {
+    var ps = linkPresets(d, od), ap = appliedLinks(d, od), map = {}, order = [];
+    function add(L) { if (!L || !L.name) return; if (!map[L.name]) { map[L.name] = L; order.push(L.name); } else if ((L.level || 0) > (map[L.name].level || 0)) map[L.name] = L; if (!map[L.name].icon && L.icon) map[L.name].icon = L.icon; }
+    Object.keys(ps).map(Number).sort().forEach(function (no) { (ps[no] || []).forEach(add); });
+    ap.forEach(add);
+    return order.map(function (n) { return map[n]; });
+  }
+  function recommend(d, od, mode, slots) {
+    var pool = poolLinks(d, od);
+    var arr = pool.map(function (L, i) { return { L: L, i: i, s: scoreLink(L, mode) }; });
+    arr.sort(function (a, b) { return (b.s - a.s) || (a.i - b.i); });
+    var n = Math.max(0, Math.min(slots || 12, arr.length));
+    return arr.slice(0, n).filter(function (x) { return x.s > 0; }).map(function (x) { return x.L; });
+  }
+  /* 사냥 추천 링크 칩 상태 — on(적용 중) / off(미적용 · 추천) / none(미보유) */
+  function chipStatus(name, applied, pool) {
+    var a = applied || [], p = pool || [], i;
+    for (i = 0; i < a.length; i++) if (a[i].name === name) return 'on';
+    for (i = 0; i < p.length; i++) if (p[i].name === name) return 'off';
+    return 'none';
+  }
+
+  /* ── 하이퍼스탯 프리셋 1~3 ─────────────────────────────── */
+  function hyperRaw(d, od) {
+    d = d || {}; od = od || {};
+    var out = {}, no, list;
+    var hs = d.hyper_stat || {};
+    for (no = 1; no <= 3; no++) {
+      list = hs['hyper_stat_preset_' + no];
+      if (list && list.length) out[no] = list;
+    }
+    if (!Object.keys(out).length) {
+      var pres = ((od.payload || {}).hyper || {}).presets || {};
+      for (no = 1; no <= 3; no++) { list = pres[String(no)] || pres[no]; if (list && list.length) out[no] = list; }
+    }
+    if (!Object.keys(out).length) {
+      var rp = (((od.payload || {}).recon || {}).hyper || {}).p || {};
+      for (no = 1; no <= 3; no++) { list = rp[String(no)] || rp[no]; if (list && list.length) out[no] = list.map(function (x) { return { stat_type: x.t, stat_level: x.l }; }); }
+    }
+    return out;
+  }
+  function hyperEquippedNo(d, od) {
+    d = d || {}; od = od || {};
+    var hs = d.hyper_stat || {};
+    var n = Number(hs.use_preset_no || ((od.payload || {}).hyper || {}).equipped_no || (((od.payload || {}).recon || {}).hyper || {}).equipped_no) || 0;
+    return n >= 1 && n <= 3 ? n : 0;
+  }
+  function hyperLevels(rows) {
+    var o = { stat: 0, main: 0, sub: 0, sub2: 0, force: 0, criRate: 0, criDmg: 0, ignore: 0, dmg: 0, boss: 0, normal: 0, atk: 0, exp: 0, arc: 0 };
+    (rows || []).forEach(function (r) {
+      if (!r) return;
+      var t = String(Array.isArray(r) ? r[0] : (r.stat_type || r.t || ''));
+      var lv = Number(Array.isArray(r) ? r[1] : (r.stat_level != null ? r.stat_level : r.l)) || 0;
+      if (t === 'STR' || t === 'DEX' || t === 'INT' || t === 'LUK' || t === 'HP') { o.stat += lv; o.main = Math.max(o.main, lv); }
+      else if (t === 'DF/TF') o.force = lv;
+      else if (t === '크리티컬 확률') o.criRate = lv;
+      else if (t === '크리티컬 데미지') o.criDmg = lv;
+      else if (t === '방어율 무시') o.ignore = lv;
+      else if (t === '데미지') o.dmg = lv;
+      else if (t === '보스 몬스터 공격 시 데미지 증가') o.boss = lv;
+      else if (t === '일반 몬스터 공격 시 데미지 증가') o.normal = lv;
+      else if (t === '공격력/마력') o.atk = lv;
+      else if (t === '획득 경험치') o.exp = lv;
+      else if (t === '아케인포스') o.arc = lv;
+    });
+    return o;
+  }
+  /* 하이퍼 점수 — hunt: 일몹 데미지 + 획득 경험치(+아케인포스 소량) / boss: 보공·크뎀·방무·데미지·주스탯·공마 */
+  function hyperScore(rows, mode) {
+    var h = hyperLevels(rows);
+    if (mode === 'hunt') return h.normal + h.exp + h.arc * 0.1;
+    return h.boss * 2.2 + h.criDmg * 1.0 + h.ignore * 0.8 + h.dmg * 0.8 + h.stat * 0.35 + h.atk * 0.5 + h.criRate * 0.3 + h.arc * 0.05;
+  }
+  function pickHyper(d, od, mode) {
+    var ps = hyperRaw(d, od), eq = hyperEquippedNo(d, od), best = null, scores = {};
+    Object.keys(ps).map(Number).sort(function (a, b) { return a - b; }).forEach(function (no) {
+      var sc = hyperScore(ps[no], mode); scores[no] = Math.round(sc * 100) / 100;
+      if (!best || sc > best.sc + 1e-9 || (Math.abs(sc - best.sc) <= 1e-9 && no === eq)) best = { no: no, sc: sc };
+    });
+    if (best) return { no: best.no, auto: true, rows: ps[best.no], scores: scores, equippedNo: eq };
+    return { no: eq || 1, auto: false, rows: ps[eq] || [], scores: {}, equippedNo: eq };
+  }
+
+  DK.LINK_OPT = {
+    HUNT_CHIPS: HUNT_CHIPS, BOSS_CHIPS: BOSS_CHIPS,
+    scoreLink: scoreLink, presetScore: presetScore, linkPresets: linkPresets, appliedLinks: appliedLinks, equippedLinkNo: equippedLinkNo,
+    pickLink: pickLink, poolLinks: poolLinks, recommend: recommend, chipStatus: chipStatus,
+    hyperRaw: hyperRaw, hyperLevels: hyperLevels, hyperScore: hyperScore, pickHyper: pickHyper, hyperEquippedNo: hyperEquippedNo
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
